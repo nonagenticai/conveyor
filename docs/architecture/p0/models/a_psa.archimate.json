@@ -1,0 +1,459 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "p0-archimate-a-psa-v1",
+  "title": "P0 — Programme definition solution concept (A / PSA)",
+  "description": "The programme's definition at a glance: the definition set and the governance record, the console record and the design site that carry them, the deployment estate beneath, and the sponsoring group, programme office, Architecture Board and delivery projects the definition serves. Source: docs/plans/P0-programme-definition.md (the definition set, the inception standard, tranches), the record's solution-concept entries and its project-context entries.",
+  "elements": [
+    {
+      "key": "ba-sponsor",
+      "kind": "business_actor",
+      "name": "The sponsoring group",
+      "documentation": "Approves the mandate and decides continue, pause or stop at each tranche review on evidence (P0 § 3 item 8, § 7; the record's project-context entry)."
+    },
+    {
+      "key": "ba-office",
+      "kind": "business_actor",
+      "name": "The programme office",
+      "documentation": "Runs the unit protocol and the issue ledger; the end-of-tranche review reads each unit's tranche, brief, ADM phase/plateau and benefits from that ledger (P0 § 5; the record's project-context entry)."
+    },
+    {
+      "key": "ba-board",
+      "kind": "business_actor",
+      "name": "The Architecture Board",
+      "documentation": "Reviews the architecture inception and the artefact standard under its charter, membership and decision limits (P0 § 3 item 14; the record's project-context entry)."
+    },
+    {
+      "key": "ba-projects",
+      "kind": "business_actor",
+      "name": "The delivery projects (T1–T19)",
+      "documentation": "Consume the briefs and the blueprint; each brief names the ADM phase and plateau its architecture inception must satisfy, and each project is blocked by P0 (the record's solution-concept and project-context entries)."
+    },
+    {
+      "key": "bs-define",
+      "kind": "business_service",
+      "name": "Programme definition",
+      "documentation": "The definition set: mandate, brief, blueprint, business case, benefits, dossier, plan, governance, stakeholder profiles, benefits strategy, reuse map, project briefs, analysis pack and architecture capability baseline (P0 § 3)."
+    },
+    {
+      "key": "bs-govern",
+      "kind": "business_service",
+      "name": "Tranche governance",
+      "documentation": "Tranche entry and exit criteria, review dates and the continue, pause or stop decision on evidence (P0 § 7; the record's capability entry)."
+    },
+    {
+      "key": "bs-assure",
+      "kind": "business_service",
+      "name": "Architecture assurance",
+      "documentation": "The architecture contract, the artefact standard and the board's review that each delivery project's architecture must satisfy (P0 § 5, § 3 item 14)."
+    },
+    {
+      "key": "ac-defset",
+      "kind": "application_component",
+      "name": "The definition set",
+      "documentation": "The 21 output categories published on P0 and the design site (the record's solution-concept entry; P0 § 8)."
+    },
+    {
+      "key": "ac-govrecord",
+      "kind": "application_component",
+      "name": "The governance record",
+      "documentation": "Statement of architecture work 01a1fdd2-5041-7f80-8032-3305751d498c, delivery contract 01a1fdd4-ab0f-7802-b7a7-2541a2902e6b, scope baseline 01a1fbb1-b05c-76b6-a5ac-7186fb859dcc and the compliant review 01a1fdd7-8227-7441-8f43-385bd3e186fa (the record's solution-concept entry)."
+    },
+    {
+      "key": "ac-ledger",
+      "kind": "application_component",
+      "name": "The unit ledger",
+      "documentation": "Every delivery unit's issue carries its tranche, brief, ADM phase/plateau and benefits; the end-of-tranche review reads those four fields from the ledger (P0 § 5)."
+    },
+    {
+      "key": "ac-console",
+      "kind": "application_component",
+      "name": "The console record",
+      "documentation": "Stores the definition set on P0 as intermediate outputs in the console (P0 § 1; the record's project-context entry)."
+    },
+    {
+      "key": "do-defset",
+      "kind": "data_object",
+      "name": "The definition record",
+      "documentation": "The typed rows and documents carrying the definition set — the tranche row, the contracts, the baselines and the reviews named in the record's entries."
+    },
+    {
+      "key": "ts-console",
+      "kind": "technology_service",
+      "name": "The console record service",
+      "documentation": "The record surface the console reads and writes (P0 § 1; the record's project-context entry)."
+    },
+    {
+      "key": "ts-site",
+      "kind": "technology_service",
+      "name": "The design site",
+      "documentation": "The public face of the same set: the artefacts are stored on P0 in the console and published on the design site (P0 § 1; the record's solution-concept entry)."
+    },
+    {
+      "key": "ts-store",
+      "kind": "technology_service",
+      "name": "The record store",
+      "documentation": "The live rows the console reads: Postgres 18 on the cluster (P0 § 3 item 3 — the data model and deployment estate)."
+    },
+    {
+      "key": "sw-conveyor",
+      "kind": "system_software",
+      "name": "The conveyor image",
+      "documentation": "Serves the console and the design site from the same app image (P0 § 3 item 3 — the deployment estate)."
+    },
+    {
+      "key": "sw-postgres",
+      "kind": "system_software",
+      "name": "Postgres 18",
+      "documentation": "The record store's database (P0 § 3 item 3 — the deployment estate)."
+    },
+    {
+      "key": "node-cluster",
+      "kind": "node",
+      "name": "The deployment cluster",
+      "documentation": "Runs the conveyor pods and Postgres (P0 § 3 item 3 — the deployment estate)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a-c1",
+      "kind": "composition",
+      "source": "node-cluster",
+      "target": "sw-conveyor"
+    },
+    {
+      "key": "a-c2",
+      "kind": "composition",
+      "source": "node-cluster",
+      "target": "sw-postgres"
+    },
+    {
+      "key": "a-r1",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ts-console"
+    },
+    {
+      "key": "a-r2",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ts-site"
+    },
+    {
+      "key": "a-r3",
+      "kind": "realization",
+      "source": "sw-postgres",
+      "target": "ts-store"
+    },
+    {
+      "key": "a-s1",
+      "kind": "serving",
+      "source": "ts-store",
+      "target": "ac-console"
+    },
+    {
+      "key": "a-s2",
+      "kind": "serving",
+      "source": "ts-console",
+      "target": "ac-defset"
+    },
+    {
+      "key": "a-s3",
+      "kind": "serving",
+      "source": "ts-site",
+      "target": "ac-defset"
+    },
+    {
+      "key": "a-s4",
+      "kind": "serving",
+      "source": "ac-defset",
+      "target": "bs-define"
+    },
+    {
+      "key": "a-s5",
+      "kind": "serving",
+      "source": "ac-govrecord",
+      "target": "bs-govern"
+    },
+    {
+      "key": "a-s6",
+      "kind": "serving",
+      "source": "ac-govrecord",
+      "target": "bs-assure"
+    },
+    {
+      "key": "a-s7",
+      "kind": "serving",
+      "source": "ac-ledger",
+      "target": "bs-govern"
+    },
+    {
+      "key": "a-s8",
+      "kind": "serving",
+      "source": "ac-console",
+      "target": "ba-office"
+    },
+    {
+      "key": "a-s9",
+      "kind": "serving",
+      "source": "bs-define",
+      "target": "ba-projects"
+    },
+    {
+      "key": "a-s10",
+      "kind": "serving",
+      "source": "bs-govern",
+      "target": "ba-sponsor"
+    },
+    {
+      "key": "a-s11",
+      "kind": "serving",
+      "source": "bs-assure",
+      "target": "ba-board"
+    },
+    {
+      "key": "a-ac1",
+      "kind": "access",
+      "source": "ac-defset",
+      "target": "do-defset"
+    },
+    {
+      "key": "a-ac2",
+      "kind": "access",
+      "source": "ac-govrecord",
+      "target": "do-defset"
+    },
+    {
+      "key": "a-ac3",
+      "kind": "access",
+      "source": "ac-ledger",
+      "target": "do-defset"
+    },
+    {
+      "key": "a-f1",
+      "kind": "flow",
+      "source": "ac-console",
+      "target": "ac-defset"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "P0 — Programme definition solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-sponsor",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-office",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ba-board",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ba-projects",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "bs-define",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "bs-govern",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "bs-assure",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-defset",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ac-govrecord",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "ac-ledger",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ac-console",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "do-defset",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "ts-console",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "ts-site",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "ts-store",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "sw-conveyor",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "sw-postgres",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "node-cluster",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        }
+      ],
+      "connections": [
+        "a-c1",
+        "a-c2",
+        "a-r1",
+        "a-r2",
+        "a-r3",
+        "a-s1",
+        "a-s2",
+        "a-s3",
+        "a-s4",
+        "a-s5",
+        "a-s6",
+        "a-s7",
+        "a-s8",
+        "a-s9",
+        "a-s10",
+        "a-s11",
+        "a-ac1",
+        "a-ac2",
+        "a-ac3",
+        "a-f1"
+      ]
+    }
+  ]
+}
