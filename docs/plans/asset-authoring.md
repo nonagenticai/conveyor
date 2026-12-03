@@ -60,7 +60,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 97 satisfied (backed or authored+evidenced), 22 outstanding; 0 legacy null-type.** Projects: 52 (11 with work outstanding); 51 authored, 40 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 99 satisfied (backed or authored+evidenced), 20 outstanding; 0 legacy null-type.** Projects: 52 (10 with work outstanding); 51 authored, 41 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 39 | T12 — One organisation loop | closed | `01a1d039-0d36-7de8-891c-4d3dcf110cf5` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 40 | T13 — Tool platform | closed | `01a1d039-0d37-730f-8f8a-2f50e5a0933d` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |

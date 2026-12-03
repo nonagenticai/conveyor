@@ -1,0 +1,3 @@
+# cap-frontdoor on T15 — Tool authoring and BYO capability map
+
+Action `view_objects.create`.

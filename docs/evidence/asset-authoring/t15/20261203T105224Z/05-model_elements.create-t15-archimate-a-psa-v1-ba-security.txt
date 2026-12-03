@@ -1,0 +1,3 @@
+# Platform security
+
+Action `model_elements.create` (business_actor) in model 01a23b88-c5f4-72c9-b9e0-4e36a7653dec. Source docs/architecture/t15/models/a_psa.archimate.json.
