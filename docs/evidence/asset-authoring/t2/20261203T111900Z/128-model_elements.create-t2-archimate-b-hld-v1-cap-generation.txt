@@ -1,0 +1,3 @@
+# Generation split
+
+Action `model_elements.create` (capability) in model 01a23ba4-b36a-756e-8671-68eaf04b61b2. Source docs/architecture/t2/models/b_hld.archimate.json.
