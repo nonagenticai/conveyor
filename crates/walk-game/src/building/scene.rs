@@ -289,7 +289,7 @@ fn spawn_station(
                     0.22,
                     0.035,
                 );
-                let led = if (j + station.index) % 3 == 0 {
+                let led = if (j + station.index).is_multiple_of(3) {
                     &green
                 } else {
                     &amber
