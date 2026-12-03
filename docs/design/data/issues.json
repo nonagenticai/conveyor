@@ -3,7 +3,7 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-03T18:33:49Z"
+    "generated_at": "2026-12-03T18:36:28Z"
   },
   "issues": [
     {
@@ -570,7 +570,7 @@
       "title": "record: the 19 surviving rework packages closed in one lane \u2014 links, dependency kinds, registers, indexes and B8",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1389",
-      "updatedAt": "2026-12-03T17:36:17Z",
+      "updatedAt": "2026-12-03T18:34:11Z",
       "labels": [
         {
           "name": "unit",
