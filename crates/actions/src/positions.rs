@@ -8,8 +8,8 @@
 //! column its kind names, and maps every refusal to its code. The messages, threads and queues
 //! stay U4's and are not registered here.
 //!
-//! `chart` returns the graph and an **empty** overlay: the RACI overlay is U3's, and inventing
-//! one here would be a second store.
+//! `chart` returns the graph and the RACI letters over its scope in one response; the overlay is
+//! read from the assignment rows `raci.*` writes, never a second store.
 
 use chrono::{DateTime, Utc};
 use conveyor_store as store;
@@ -85,6 +85,19 @@ pub struct EdgeOut {
     pub child_id: Uuid,
 }
 
+/// One RACI letter over the chart's scope.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct OverlayOut {
+    /// The seat that carries the letter.
+    pub position_id: Uuid,
+    /// `R | A | C | I`.
+    pub letter: String,
+    /// The subject kind (the chart's scope kind).
+    pub subject_kind: String,
+    /// The subject row (the chart's scope row).
+    pub subject_id: Uuid,
+}
+
 /// The graph at one scope.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ChartOut {
@@ -97,9 +110,9 @@ pub struct ChartOut {
     pub nodes: Vec<PositionOut>,
     /// The command edges among the nodes.
     pub edges: Vec<EdgeOut>,
-    /// The RACI overlay — U3 fills it; U1 returns none rather than a second store.
+    /// The RACI letters the seats carry over the chart's scope, read in the same action.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub overlay: Vec<Value>,
+    pub overlay: Vec<OverlayOut>,
 }
 
 /// `positions.create` — one seat.
@@ -491,7 +504,16 @@ async fn positions_chart(
                 child_id: edge.child_id,
             })
             .collect(),
-        overlay: Vec::new(),
+        overlay: chart
+            .overlay
+            .into_iter()
+            .map(|row| OverlayOut {
+                position_id: row.position_id,
+                letter: row.letter,
+                subject_kind: row.subject_kind,
+                subject_id: row.subject_id,
+            })
+            .collect(),
     })
 }
 
