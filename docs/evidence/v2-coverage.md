@@ -5,79 +5,79 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | the real route and its Playwright spec exist | 73 |
-| `extend` | a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 2 |
-| `new` | neither the route nor an ancestor exists | 1 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 66 |
+| `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 9 |
+| `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 1 |
 
 ## Rows
 
 | Id | Spec | Kind | Concept | Verdict | Evidence |
 |---|---|---|---|---|---|
-| `table:industry` | §10.3 | table | industry | `exists` | migrations: CREATE TABLE industry |
-| `table:department` | §10.3 | table | department | `extend` | migrations: CREATE TABLE department<br>*V1 has department (0001_platform). V2 adds industry_id, ordinal and is_primary instead of forking the concept (T0, SPEC §4.1).* |
-| `table:job_catalogue` | §10.3 | table | job_catalogue | `exists` | migrations: CREATE TABLE job_catalogue |
-| `table:job_release` | §10.3 | table | job_release | `exists` | migrations: CREATE TABLE job_release |
-| `table:job_binding` | §10.3 | table | job_binding | `exists` | migrations: CREATE TABLE job_binding |
-| `table:approval_policy` | §10.3 | table | approval_policy | `exists` | migrations: CREATE TABLE approval_policy |
-| `table:wbs_node` | §10.3 | table | wbs_node | `exists` | migrations: CREATE TABLE wbs_node |
-| `table:project_baseline` | §10.3 | table | project_baseline | `exists` | migrations: CREATE TABLE project_baseline |
-| `table:programme_cadence` | §10.3 | table | programme_cadence | `exists` | migrations: CREATE TABLE programme_cadence |
-| `table:programme_tranche` | §10.3 | table | programme_tranche | `exists` | migrations: CREATE TABLE programme_tranche |
-| `table:programme_baseline` | §10.3 | table | programme_baseline | `exists` | migrations: CREATE TABLE programme_baseline |
-| `table:project_register_item` | §10.3 | table | project_register_item | `exists` | migrations: CREATE TABLE project_register_item |
-| `table:benefit_profile` | §10.3 | table | benefit_profile | `exists` | migrations: CREATE TABLE benefit_profile |
-| `table:benefit_link` | §10.3 | table | benefit_link | `exists` | migrations: CREATE TABLE benefit_link |
-| `table:benefit_transition` | §10.3 | table | benefit_transition | `exists` | migrations: CREATE TABLE benefit_transition |
-| `table:stakeholder_profile` | §10.3 | table | stakeholder_profile | `exists` | migrations: CREATE TABLE stakeholder_profile |
-| `table:architecture_artifact` | §10.3 | table | architecture_artifact | `exists` | migrations: CREATE TABLE architecture_artifact |
-| `table:architecture_artifact_entry` | §10.3 | table | architecture_artifact_entry | `exists` | migrations: CREATE TABLE architecture_artifact_entry |
-| `table:architecture_artifact_link` | §10.3 | table | architecture_artifact_link | `exists` | migrations: CREATE TABLE architecture_artifact_link |
-| `table:artifact_type` | §10.3 | table | artifact_type | `exists` | migrations: CREATE TABLE artifact_type |
-| `table:adm_profile` | §10.3 | table | adm_profile | `exists` | migrations: CREATE TABLE adm_profile |
-| `table:architecture_contract` | §10.3 | table | architecture_contract | `exists` | migrations: CREATE TABLE architecture_contract |
-| `table:architecture_compliance_review` | §10.3 | table | architecture_compliance_review | `exists` | migrations: CREATE TABLE architecture_compliance_review |
-| `table:architecture_waiver` | §10.3 | table | architecture_waiver | `exists` | migrations: CREATE TABLE architecture_waiver |
-| `table:governance_body` | §10.3 | table | governance_body | `exists` | migrations: CREATE TABLE governance_body |
-| `table:meeting_type` | §10.3 | table | meeting_type | `exists` | migrations: CREATE TABLE meeting_type |
-| `table:meeting` | §10.3 | table | meeting | `exists` | migrations: CREATE TABLE meeting |
-| `table:meeting_agenda_item` | §10.3 | table | meeting_agenda_item | `exists` | migrations: CREATE TABLE meeting_agenda_item |
-| `table:meeting_attendance` | §10.3 | table | meeting_attendance | `exists` | migrations: CREATE TABLE meeting_attendance |
-| `table:meeting_position` | §10.3 | table | meeting_position | `exists` | migrations: CREATE TABLE meeting_position |
-| `table:architecture_maturity` | §10.3 | table | architecture_maturity | `exists` | migrations: CREATE TABLE architecture_maturity |
-| `table:architecture_skill_assessment` | §10.3 | table | architecture_skill_assessment | `exists` | migrations: CREATE TABLE architecture_skill_assessment |
-| `table:decision` | §10.3 | table | decision | `exists` | migrations: CREATE TABLE decision |
-| `table:decision_option` | §10.3 | table | decision_option | `exists` | migrations: CREATE TABLE decision_option |
-| `table:decision_policy` | §10.3 | table | decision_policy | `exists` | migrations: CREATE TABLE decision_policy |
-| `table:lesson` | §10.3 | table | lesson | `exists` | migrations: CREATE TABLE lesson |
-| `table:project_dependency` | §10.3 | table | project_dependency | `exists` | migrations: CREATE TABLE project_dependency |
-| `table:decision_policy_refinement` | §10.3 | table | decision_policy_refinement | `exists` | migrations: CREATE TABLE decision_policy_refinement |
-| `table:laya_inference_config` | §10.3 | table | laya_inference_config | `exists` | migrations: CREATE TABLE laya_inference_config |
-| `actions:programme/plan` | §10.4 | actions | programme/plan | `extend` | actions: baselines.* found (baselines.get, baselines.list, baselines.take)<br>actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)<br>actions: governed_assets.* found (governed_assets.approve, governed_assets.compose, governed_assets.get…)<br>actions: programme_config.* absent<br>actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)<br>actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)<br>actions: registers.* found (registers.create, registers.delete, registers.get…)<br>actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)<br>actions: wbs.* found (wbs.create, wbs.delete, wbs.get…) |
-| `actions:board` | §10.4 | actions | board | `exists` | actions: boards.* found (boards.get, boards.set_member)<br>actions: cards.* found (cards.add_label, cards.archive, cards.assign…) |
-| `actions:benefits` | §10.4 | actions | benefits | `exists` | actions: benefits.* found (benefits.accountable_seat, benefits.create, benefits.delete…) |
-| `actions:architecture` | §10.4 | actions | architecture | `exists` | actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…) |
-| `actions:organisation` | §10.4 | actions | organisation | `exists` | actions: departments.* found (departments.create, departments.list)<br>actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.get, job_bindings.list…)<br>actions: job_releases.* found (job_releases.list, job_releases.publish, job_releases.retire)<br>actions: jobs.* found (jobs.list, jobs.retry) |
-| `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.chain, positions.chart, positions.close…) |
-| `actions:authority` | §10.4 | actions | authority | `exists` | actions: authority.* found (authority.grant, authority.list, authority.resolve…) |
-| `actions:raci` | §10.4 | actions | raci | `exists` | actions: raci.* found (raci.assign, raci.list, raci.matrix…) |
-| `actions:collaboration` | §10.4 | actions | collaboration | `exists` | actions: collaboration.* found (collaboration.answer, collaboration.list, collaboration.request) |
-| `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.list, messages.open_thread, messages.post…) |
-| `actions:queues` | §10.4 | actions | queues | `exists` | actions: queues.* found (queues.position, queues.team, queues.working_set) |
-| `actions:procedures` | §10.4 | actions | procedures | `exists` | actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)<br>actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…) |
-| `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.assets, authoring.draft, authoring.intake…) |
-| `actions:approvals` | §10.4 | actions | approvals | `exists` | actions: approval_policies.* found (approval_policies.get, approval_policies.list, approval_policies.set)<br>actions: approvals.* found (approvals.decide, approvals.list, approvals.request) |
-| `actions:meetings` | §10.4 | actions | meetings | `exists` | actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…)<br>actions: meetings.* found (meetings.agenda_add, meetings.close, meetings.close_item…) |
-| `actions:decision` | §10.4 | actions | decision | `exists` | actions: approvals.* found (approvals.decide, approvals.list, approvals.request)<br>actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)<br>actions: decision_policies.* found (decision_policies.create, decision_policies.list, decision_policies.update)<br>actions: decisions.* found (decisions.create, decisions.get, decisions.list…)<br>actions: ladder.* found (ladder.apply_draft, ladder.evaluate, ladder.list…)<br>actions: laya_configs.* found (laya_configs.create, laya_configs.list)<br>actions: refinements.* found (refinements.list, refinements.publish) |
-| `actions:PM` | §10.4 | actions | PM | `exists` | actions: pm.* found (pm.charter, pm.close, pm.get…) |
-| `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.escalate, coach.interrupt, coach.list…) |
-| `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.adopt, kata.analyse, kata.close…) |
-| `actions:development` | §10.4 | actions | development | `new` | actions: dev.* absent |
-| `actions:operations` | §10.4 | actions | operations | `exists` | actions: ops.* found (ops.ci_status, ops.deployments, ops.events…) |
-| `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.app, analyse.brand, analyse.content…) |
-| `actions:production` | §10.4 | actions | production | `exists` | actions: produce.* found (produce.script) |
-| `actions:tools` | §10.4 | actions | tools | `exists` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.promote, tool_authoring.publish…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)<br>actions: tools.* found (tools.contract_check, tools.get, tools.list…) |
-| `actions:memory` | §10.4 | actions | memory | `exists` | actions: lessons.* found (lessons.get, lessons.list, lessons.promote…) |
-| `actions:metrics` | §10.4 | actions | metrics | `exists` | actions: metrics.* found (metrics.flow, metrics.job, metrics.maturity…) |
+| `table:industry` | §10.3 | table | industry | `exists` | migrations: CREATE TABLE industry<br>migrations: ALTER TABLE industry (the V2 shape) |
+| `table:department` | §10.3 | table | department | `exists` | migrations: CREATE TABLE department<br>migrations: ALTER TABLE department (the V2 shape) |
+| `table:job_catalogue` | §10.3 | table | job_catalogue | `exists` | migrations: CREATE TABLE job_catalogue<br>migrations: ALTER TABLE job_catalogue (the V2 shape) |
+| `table:job_release` | §10.3 | table | job_release | `exists` | migrations: CREATE TABLE job_release<br>migrations: ALTER TABLE job_release (the V2 shape) |
+| `table:job_binding` | §10.3 | table | job_binding | `exists` | migrations: CREATE TABLE job_binding<br>migrations: ALTER TABLE job_binding (the V2 shape) |
+| `table:approval_policy` | §10.3 | table | approval_policy | `exists` | migrations: CREATE TABLE approval_policy<br>migrations: ALTER TABLE approval_policy (the V2 shape) |
+| `table:wbs_node` | §10.3 | table | wbs_node | `exists` | migrations: CREATE TABLE wbs_node<br>migrations: ALTER TABLE wbs_node (the V2 shape) |
+| `table:project_baseline` | §10.3 | table | project_baseline | `exists` | migrations: CREATE TABLE project_baseline<br>migrations: ALTER TABLE project_baseline (the V2 shape) |
+| `table:programme_cadence` | §10.3 | table | programme_cadence | `exists` | migrations: CREATE TABLE programme_cadence<br>migrations: ALTER TABLE programme_cadence (the V2 shape) |
+| `table:programme_tranche` | §10.3 | table | programme_tranche | `exists` | migrations: CREATE TABLE programme_tranche<br>migrations: ALTER TABLE programme_tranche (the V2 shape) |
+| `table:programme_baseline` | §10.3 | table | programme_baseline | `exists` | migrations: CREATE TABLE programme_baseline<br>migrations: ALTER TABLE programme_baseline (the V2 shape) |
+| `table:project_register_item` | §10.3 | table | project_register_item | `exists` | migrations: CREATE TABLE project_register_item<br>migrations: ALTER TABLE project_register_item (the V2 shape) |
+| `table:benefit_profile` | §10.3 | table | benefit_profile | `exists` | migrations: CREATE TABLE benefit_profile<br>migrations: ALTER TABLE benefit_profile (the V2 shape) |
+| `table:benefit_link` | §10.3 | table | benefit_link | `exists` | migrations: CREATE TABLE benefit_link<br>migrations: ALTER TABLE benefit_link (the V2 shape) |
+| `table:benefit_transition` | §10.3 | table | benefit_transition | `exists` | migrations: CREATE TABLE benefit_transition<br>migrations: ALTER TABLE benefit_transition (the V2 shape) |
+| `table:stakeholder_profile` | §10.3 | table | stakeholder_profile | `exists` | migrations: CREATE TABLE stakeholder_profile<br>migrations: ALTER TABLE stakeholder_profile (the V2 shape) |
+| `table:architecture_artifact` | §10.3 | table | architecture_artifact | `exists` | migrations: CREATE TABLE architecture_artifact<br>migrations: ALTER TABLE architecture_artifact (the V2 shape) |
+| `table:architecture_artifact_entry` | §10.3 | table | architecture_artifact_entry | `exists` | migrations: CREATE TABLE architecture_artifact_entry<br>migrations: ALTER TABLE architecture_artifact_entry (the V2 shape) |
+| `table:architecture_artifact_link` | §10.3 | table | architecture_artifact_link | `exists` | migrations: CREATE TABLE architecture_artifact_link<br>migrations: ALTER TABLE architecture_artifact_link (the V2 shape) |
+| `table:artifact_type` | §10.3 | table | artifact_type | `exists` | migrations: CREATE TABLE artifact_type<br>migrations: ALTER TABLE artifact_type (the V2 shape) |
+| `table:adm_profile` | §10.3 | table | adm_profile | `exists` | migrations: CREATE TABLE adm_profile<br>migrations: ALTER TABLE adm_profile (the V2 shape) |
+| `table:architecture_contract` | §10.3 | table | architecture_contract | `exists` | migrations: CREATE TABLE architecture_contract<br>migrations: ALTER TABLE architecture_contract (the V2 shape) |
+| `table:architecture_compliance_review` | §10.3 | table | architecture_compliance_review | `exists` | migrations: CREATE TABLE architecture_compliance_review<br>migrations: ALTER TABLE architecture_compliance_review (the V2 shape) |
+| `table:architecture_waiver` | §10.3 | table | architecture_waiver | `exists` | migrations: CREATE TABLE architecture_waiver<br>migrations: ALTER TABLE architecture_waiver (the V2 shape) |
+| `table:governance_body` | §10.3 | table | governance_body | `exists` | migrations: CREATE TABLE governance_body<br>migrations: ALTER TABLE governance_body (the V2 shape) |
+| `table:meeting_type` | §10.3 | table | meeting_type | `exists` | migrations: CREATE TABLE meeting_type<br>migrations: ALTER TABLE meeting_type (the V2 shape) |
+| `table:meeting` | §10.3 | table | meeting | `exists` | migrations: CREATE TABLE meeting<br>migrations: ALTER TABLE meeting (the V2 shape) |
+| `table:meeting_agenda_item` | §10.3 | table | meeting_agenda_item | `exists` | migrations: CREATE TABLE meeting_agenda_item<br>migrations: ALTER TABLE meeting_agenda_item (the V2 shape) |
+| `table:meeting_attendance` | §10.3 | table | meeting_attendance | `exists` | migrations: CREATE TABLE meeting_attendance<br>migrations: ALTER TABLE meeting_attendance (the V2 shape) |
+| `table:meeting_position` | §10.3 | table | meeting_position | `exists` | migrations: CREATE TABLE meeting_position<br>migrations: ALTER TABLE meeting_position (the V2 shape) |
+| `table:architecture_maturity` | §10.3 | table | architecture_maturity | `exists` | migrations: CREATE TABLE architecture_maturity<br>migrations: ALTER TABLE architecture_maturity (the V2 shape) |
+| `table:architecture_skill_assessment` | §10.3 | table | architecture_skill_assessment | `exists` | migrations: CREATE TABLE architecture_skill_assessment<br>migrations: ALTER TABLE architecture_skill_assessment (the V2 shape) |
+| `table:decision` | §10.3 | table | decision | `exists` | migrations: CREATE TABLE decision<br>migrations: ALTER TABLE decision (the V2 shape) |
+| `table:decision_option` | §10.3 | table | decision_option | `exists` | migrations: CREATE TABLE decision_option<br>migrations: ALTER TABLE decision_option (the V2 shape) |
+| `table:decision_policy` | §10.3 | table | decision_policy | `exists` | migrations: CREATE TABLE decision_policy<br>migrations: ALTER TABLE decision_policy (the V2 shape) |
+| `table:lesson` | §10.3 | table | lesson | `exists` | migrations: CREATE TABLE lesson<br>migrations: ALTER TABLE lesson (the V2 shape) |
+| `table:project_dependency` | §10.3 | table | project_dependency | `exists` | migrations: CREATE TABLE project_dependency<br>migrations: ALTER TABLE project_dependency (the V2 shape) |
+| `table:decision_policy_refinement` | §10.3 | table | decision_policy_refinement | `exists` | migrations: CREATE TABLE decision_policy_refinement<br>migrations: ALTER TABLE decision_policy_refinement (the V2 shape) |
+| `table:laya_inference_config` | §10.3 | table | laya_inference_config | `exists` | migrations: CREATE TABLE laya_inference_config<br>migrations: ALTER TABLE laya_inference_config (the V2 shape) |
+| `actions:programme/plan` | §10.4 | actions | programme/plan | `extend` | actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)<br>actions: programme_config.* absent<br>actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)<br>actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)<br>actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)<br>actions: wbs.* found (wbs.create, wbs.delete, wbs.get…)<br>actions: baselines.* found (baselines.get, baselines.list, baselines.take)<br>actions: registers.* found (registers.create, registers.delete, registers.get…)<br>actions: governed_assets.* found (governed_assets.compose, governed_assets.submit, governed_assets.approve)<br>actions: tranches.* found (tranches.review) |
+| `actions:board` | §10.4 | actions | board | `exists` | actions: cards.* found (cards.add_label, cards.archive, cards.assign…)<br>actions: boards.* found (boards.get, boards.set_member)<br>actions: cards.* found (cards.spec_get, cards.spec_put) |
+| `actions:benefits` | §10.4 | actions | benefits | `extend` | actions: benefits.* found (benefits.list, benefits.get, benefits.create…)<br>actions: benefits.* missing (benefits.baseline, benefits.close, benefits.transition) |
+| `actions:architecture` | §10.4 | actions | architecture | `exists` | actions: architecture.* found (architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries…) |
+| `actions:organisation` | §10.4 | actions | organisation | `extend` | actions: industries.* found (industries.create, industries.get, industries.list)<br>actions: departments.* found (departments.create, departments.list)<br>actions: job_bindings.* found (job_bindings.create, job_bindings.retire, job_bindings.list)<br>actions: job_releases.* found (job_releases.publish, job_releases.retire)<br>actions: jobs.* missing (jobs.create, jobs.release, jobs.retire, jobs.update) |
+| `actions:positions` | §10.4 | actions | positions | `exists` | actions: positions.* found (positions.create, positions.update, positions.close…) |
+| `actions:authority` | §10.4 | actions | authority | `exists` | actions: authority.* found (authority.grant, authority.revoke, authority.list…) |
+| `actions:raci` | §10.4 | actions | raci | `exists` | actions: raci.* found (raci.assign, raci.revoke, raci.list…) |
+| `actions:collaboration` | §10.4 | actions | collaboration | `exists` | actions: collaboration.* found (collaboration.request, collaboration.answer, collaboration.list) |
+| `actions:messages` | §10.4 | actions | messages | `exists` | actions: messages.* found (messages.open_thread, messages.post, messages.list…) |
+| `actions:queues` | §10.4 | actions | queues | `exists` | actions: queues.* found (queues.position) |
+| `actions:procedures` | §10.4 | actions | procedures | `extend` | actions: capabilities.* missing (capabilities.design, capabilities.publish)<br>actions: procedures.* found (procedures.create, procedures.update, procedures.publish…) |
+| `actions:authoring` | §10.4 | actions | authoring | `exists` | actions: authoring.* found (authoring.intake, authoring.draft, authoring.review…) |
+| `actions:approvals` | §10.4 | actions | approvals | `extend` | actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)<br>actions: approvals.* found (approvals.request, approvals.decide)<br>actions: approvals.* missing (approvals.escalate) |
+| `actions:meetings` | §10.4 | actions | meetings | `exists` | actions: architecture.* found (architecture.board_open, architecture.board_get, architecture.board_decide)<br>actions: meetings.* found (meetings.schedule, meetings.open, meetings.invite…) |
+| `actions:decision` | §10.4 | actions | decision | `exists` | actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)<br>actions: decision_policies.* found (decision_policies.create, decision_policies.list, decision_policies.update)<br>actions: laya_configs.* found (laya_configs.create, laya_configs.list)<br>actions: decisions.* found (decisions.create, decisions.get, decisions.list…)<br>actions: approvals.* found (approvals.decide)<br>actions: ladder.* found (ladder.record, ladder.evaluate, ladder.list…)<br>actions: refinements.* found (refinements.publish, refinements.list) |
+| `actions:PM` | §10.4 | actions | PM | `extend` | actions: pm.* found (pm.charter, pm.plan, pm.close)<br>actions: pm.* missing (pm.baseline) |
+| `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…) |
+| `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.open, kata.observe, kata.analyse…) |
+| `actions:development` | §10.4 | actions | development | `new` | actions: dev.* missing (dev.implement, dev.merge, dev.open, dev.release, dev.rollback, dev.verify) |
+| `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_restart_unit, ops.host_status)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
+| `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
+| `actions:production` | §10.4 | actions | production | `extend` | actions: produce.* found (produce.script)<br>actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still) |
+| `actions:tools` | §10.4 | actions | tools | `extend` | actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.validate, tool_authoring.test…)<br>actions: tool_bindings.* found (tool_bindings.create, tool_bindings.update, tool_bindings.retire)<br>actions: tool_calls.* found (tool_calls.list)<br>actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)<br>actions: tools.* found (tools.list, tools.get, tools.probe…)<br>actions: tools.* missing (tools.call, tools.publish) |
+| `actions:memory` | §10.4 | actions | memory | `exists` | actions: lessons.* found (lessons.propose, lessons.review, lessons.promote) |
+| `actions:metrics` | §10.4 | actions | metrics | `exists` | actions: metrics.* found (metrics.flow, metrics.job, metrics.usage…) |
 | `destination:Organisation` | §10.5 | destination | Organisation | `exists` | apps/web/src/app.rs: route '/organisation' found<br>apps/web/e2e/organisation.spec.ts: present<br>apps/web/e2e/organisation.spec.ts: route '/organisation' referenced by a test<br>docs/design/v2.js: page 'organisation' — design reference, not implementation<br>*The mock page is a design study; the app's /organisation route renders the T0/T2 organisation reads, and the write verbs remain T0/T2's.* |
 | `destination:Procedures` | §10.5 | destination | Procedures | `exists` | apps/web/src/app.rs: route '/procedures' found<br>apps/web/e2e/procedures.spec.ts: present<br>apps/web/e2e/procedures.spec.ts: route '/procedures' referenced by a test<br>apps/web/src/app.rs: V1 ancestor '/build/processes', '/build/process-map' found<br>docs/design/v2.js: page 'procedures' — design reference, not implementation<br>*The real /procedures screen reads the tenant's procedures, processes and capabilities and operates the T16 intake, source review and both publication gates. The V1 /build/processes and /build/process-map remain the executable's editor and map. The PKO editor was ruled out on 2026-11-19 and is replaced by the knowledge-pack pairing.* |
 | `destination:Authoring` | §10.5 | destination | Authoring | `exists` | apps/web/src/app.rs: route '/authoring' found<br>apps/web/e2e/authoring.spec.ts: present<br>apps/web/e2e/authoring.spec.ts: route '/authoring' referenced by a test<br>docs/design/v2.js: page 'authoring' — design reference, not implementation<br>*The /authoring route renders and operates the T17 family: the intake queue (the catalogue grouped by `intake_id`, because the intake is write-only and its brief read is #655), the draft catalogue, the review behind an approved `authoring.review` gate, and the release. Section 5.7's dependency order is refused when the draft is attempted, not at publish.* |

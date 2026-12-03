@@ -15,6 +15,10 @@ specs in `apps/web/e2e/`, never the design pack's page registry. A mock page is 
 design reference only (SPEC_V2 D65). The curated answers live in
 `scripts/v2-coverage-overrides.json` and are always shown with their note.
 
+An action family is measured by the actions its §10.4 cell names, never by any action that
+happens to share its prefix: `actions:production` is not `exists` on `produce.script` alone
+when the cell names nine `produce.*` actions (#1416).
+
     python3 scripts/build-v2-coverage.py            # write both files
     python3 scripts/build-v2-coverage.py --check    # fail if either is stale
     python3 scripts/build-v2-coverage.py --self-test  # the parser/verdict fixtures
@@ -43,6 +47,25 @@ ROUTE = re.compile(r'path!\(\s*"([^"]+)"\s*\)')
 ROUTE_VIEW = re.compile(
     r'<Route\s+path=path!\(\s*"([^"]+)"\s*\)\s+view=([A-Za-z_][A-Za-z0-9_]*)\s*/>'
 )
+
+# The record's contract: what each verdict means for each of the three row kinds (#1416).
+VERDICT_DEFINITIONS = {
+    "exists": (
+        "tables: the migration CREATE TABLE (and any V2 ALTER) is present; "
+        "actions: every action the spec names exists; "
+        "destinations: the real route and its Playwright spec exist"
+    ),
+    "extend": (
+        "tables: only an ALTER is present, so the V2 columns are missing; "
+        "actions: some of the actions the spec names exist; "
+        "destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner"
+    ),
+    "new": (
+        "tables: no migration creates or alters the table; "
+        "actions: none of the actions the spec names exists; "
+        "destinations: neither the route nor an ancestor exists"
+    ),
+}
 
 
 def section(text: str, start: str, end: str) -> str:
@@ -81,42 +104,123 @@ def table_verdict(name: str, migrations: str) -> tuple[str, list[str]]:
     created = re.search(rf"CREATE TABLE\s+{re.escape(name)}\b", migrations)
     altered = re.search(rf"ALTER TABLE\s+{re.escape(name)}\b", migrations)
     if created:
-        return "exists", [f"migrations: CREATE TABLE {name}"]
+        evidence = [f"migrations: CREATE TABLE {name}"]
+        if altered:
+            evidence.append(f"migrations: ALTER TABLE {name} (the V2 shape)")
+        return "exists", evidence
     if altered:
         return "extend", [f"migrations: ALTER TABLE {name} (the table exists, the V2 columns do not)"]
     return "new", [f"migrations: no CREATE/ALTER TABLE {name}"]
 
 
-def action_prefixes(cell: str) -> set[str]:
-    """The action families a spec cell names.
+def action_requirements(cell: str, names: set[str]) -> list[tuple[str, str]]:
+    """The requirements a §10.4 cell names, as `(kind, value)` pairs (#1416).
 
-    `jobs.create\\|update\\|retire` means `jobs.create`, `jobs.update`, `jobs.retire`: the
-    variants after the first inherit the first one's family. Only the family is needed here.
+    A backticked token is a family wildcard (`programmes.*`), a prefix wildcard
+    (`ops.k8s_*`), or an action (`jobs.create`). `jobs.create\\|update\\|retire` names three
+    actions: a bare variant is `family.<variant>` when that action exists, else the first
+    verb's noun is carried when that spelling exists (`architecture.board_open\\|get` →
+    `architecture.board_get`), else it is reported in the family's direct form. A wildcard
+    demands one action of its family/prefix; an action demands itself.
     """
-    prefixes = set()
+    requirements: list[tuple[str, str]] = []
     for token in BACKTICK.findall(cell):
-        variants = [part.strip().strip("*") for part in re.split(r"\\?\|", token)]
-        for variant in variants:
-            if "." not in variant:
+        token = token.strip()
+        if token.endswith(".*"):
+            family = token[:-2]
+            if re.fullmatch(r"[a-z][\w]*", family):
+                requirements.append(("family", family))
+            continue
+        if token.endswith("*"):
+            prefix = token[:-1]
+            if re.fullmatch(r"[a-z][\w.]*", prefix):
+                requirements.append(("prefix", prefix))
+            continue
+        parts = [part.strip() for part in re.split(r"\\?\|", token)]
+        first = parts[0]
+        if "." not in first:
+            continue
+        family, _, verb = first.partition(".")
+        if not re.fullmatch(r"[a-z][\w]*", family) or not re.fullmatch(r"[a-z][\w]*", verb):
+            continue
+        requirements.append(("action", first))
+        noun = verb[: verb.rfind("_") + 1] if "_" in verb else ""
+        bare_direct: list[str] = []
+        bare_compound: list[str] = []
+        pending: list[tuple[str, str | None]] = []
+        for bare in parts[1:]:
+            if not re.fullmatch(r"[a-z][\w]*", bare):
                 continue
-            prefix = variant.split(".", 1)[0]
-            if re.fullmatch(r"[a-z][\w]*", prefix):
-                prefixes.add(prefix)
-    return prefixes
+            direct = f"{family}.{bare}"
+            compound = f"{family}.{noun}{bare}" if noun else None
+            if direct in names:
+                bare_direct.append(direct)
+                requirements.append(("action", direct))
+            elif compound and compound in names:
+                bare_compound.append(compound)
+                requirements.append(("action", compound))
+            else:
+                pending.append((direct, compound))
+        for direct, compound in pending:
+            if compound and bare_compound and not bare_direct:
+                requirements.append(("action", compound))
+            else:
+                requirements.append(("action", direct))
+    seen: set[tuple[str, str]] = set()
+    unique: list[tuple[str, str]] = []
+    for requirement in requirements:
+        if requirement not in seen:
+            seen.add(requirement)
+            unique.append(requirement)
+    return unique
 
 
 def action_verdict(cell: str, names: list[str]) -> tuple[str, list[str]]:
-    prefixes = action_prefixes(cell)
-    present = {prefix: [n for n in names if n.startswith(prefix + ".")] for prefix in prefixes}
-    found = {prefix: rows for prefix, rows in present.items() if rows}
-    evidence = [
-        f"actions: {prefix}.* {'found' if rows else 'absent'}"
-        + (f" ({', '.join(rows[:3])}{'…' if len(rows) > 3 else ''})" if rows else "")
-        for prefix, rows in sorted(present.items())
-    ]
-    if prefixes and len(found) == len(prefixes):
+    """`exists` needs every action the cell names, `extend` some, `new` none (#1416)."""
+    registry = set(names)
+    requirements = action_requirements(cell, registry)
+    if not requirements:
+        return "new", ["actions: the cell names no action"]
+
+    def satisfied(kind: str, value: str) -> bool:
+        if kind == "action":
+            return value in registry
+        if kind == "family":
+            return any(name.startswith(value + ".") for name in registry)
+        return any(name.startswith(value) for name in registry)
+
+    met = [requirement for requirement in requirements if satisfied(*requirement)]
+    evidence: list[str] = []
+    for kind, value in requirements:
+        if kind == "family":
+            found = [name for name in names if name.startswith(value + ".")]
+            evidence.append(
+                f"actions: {value}.* {'found' if found else 'absent'}"
+                + (f" ({', '.join(found[:3])}{'…' if len(found) > 3 else ''})" if found else "")
+            )
+        elif kind == "prefix":
+            found = [name for name in names if name.startswith(value)]
+            evidence.append(
+                f"actions: {value}* {'found' if found else 'absent'}"
+                + (f" ({', '.join(found[:3])}{'…' if len(found) > 3 else ''})" if found else "")
+            )
+    by_family: dict[str, list[str]] = {}
+    for kind, value in requirements:
+        if kind == "action":
+            by_family.setdefault(value.split(".", 1)[0], []).append(value)
+    for family, required in sorted(by_family.items()):
+        present = [name for name in required if name in registry]
+        missing = [name for name in required if name not in registry]
+        if present:
+            evidence.append(
+                f"actions: {family}.* found "
+                f"({', '.join(present[:3])}{'…' if len(present) > 3 else ''})"
+            )
+        if missing:
+            evidence.append(f"actions: {family}.* missing ({', '.join(sorted(missing))})")
+    if len(met) == len(requirements):
         return "exists", evidence
-    if found:
+    if met:
         return "extend", evidence
     return "new", evidence
 
@@ -381,11 +485,7 @@ def build() -> dict:
             "apps/web/src/app.rs",
             "apps/web/e2e/*.spec.ts",
         ],
-        "verdicts": {
-            "exists": "the real route and its Playwright spec exist",
-            "extend": "a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner",
-            "new": "neither the route nor an ancestor exists",
-        },
+        "verdicts": VERDICT_DEFINITIONS,
         "counts": dict(sorted(counts.items())),
         "rows": rows,
     }
@@ -531,6 +631,75 @@ def self_test() -> None:
         {"verdict": "new", "note": "the named family is absent"},
     )
     assert verdict == "new", verdict
+
+    # The verb-true action verdict (#1416): a family passes on the actions its cell names.
+    # P1.1 — every named action exists.
+    out = action_verdict("`alpha.one\\|two`", ["alpha.one", "alpha.two"])
+    assert out[0] == "exists", out
+    assert not any("missing" in line for line in out[1]), out
+    # P1.2 — a partial family is extend and names each missing action.
+    produce = (
+        "`produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, "
+        "`produce.render`, `produce.still`, `produce.deck`, `produce.qc`, "
+        "`produce.publish_youtube`"
+    )
+    out = action_verdict(produce, ["produce.script"])
+    assert out[0] == "extend", out
+    missing_line = next(line for line in out[1] if "missing" in line)
+    for name in (
+        "produce.brief",
+        "produce.asset",
+        "produce.speech",
+        "produce.render",
+        "produce.still",
+        "produce.deck",
+        "produce.qc",
+        "produce.publish_youtube",
+    ):
+        assert name in missing_line, (name, missing_line)
+    # P1.3 — none of the named actions is new, naming all six.
+    out = action_verdict(
+        "`dev.open\\|implement\\|verify\\|merge\\|release\\|rollback`", ["other.thing"]
+    )
+    assert out[0] == "new", out
+    missing_line = next(line for line in out[1] if "missing" in line)
+    for name in (
+        "dev.open",
+        "dev.implement",
+        "dev.verify",
+        "dev.merge",
+        "dev.release",
+        "dev.rollback",
+    ):
+        assert name in missing_line, (name, missing_line)
+    # P1.4 — wildcards stay family-level.
+    out = action_verdict("`programmes.*`, `ops.k8s_*`", ["programmes.list", "ops.k8s_read"])
+    assert out[0] == "exists", out
+    # P1.5 — compound shorthand resolves to the spec's names.
+    cell = (
+        "`architecture.board_open\\|get\\|decide`, "
+        "`messages.open_thread\\|post\\|list\\|resolve`"
+    )
+    registry = [
+        "architecture.board_open",
+        "architecture.board_get",
+        "architecture.board_decide",
+        "messages.open_thread",
+        "messages.post",
+        "messages.list",
+        "messages.resolve",
+    ]
+    actions = {
+        value for kind, value in action_requirements(cell, set(registry)) if kind == "action"
+    }
+    assert "architecture.board_get" in actions and "architecture.board_decide" in actions, actions
+    assert {"messages.post", "messages.list", "messages.resolve"} <= actions, actions
+    out = action_verdict(cell, registry)
+    assert out[0] == "exists", out
+    # P2.1 — the record's contract defines all three kinds for each verdict.
+    for definition in VERDICT_DEFINITIONS.values():
+        for kind in ("tables", "actions", "destinations"):
+            assert kind in definition, (kind, definition)
     print("build-v2-coverage: self-test OK")
 
 

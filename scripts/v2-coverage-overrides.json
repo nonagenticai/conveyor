@@ -2,10 +2,6 @@
   "version": 1,
   "note": "Curated verdicts where the mechanical answer is misleading. Every override carries the reason it exists; the generator appends its own mechanical evidence.",
   "overrides": {
-    "table:department": {
-      "verdict": "extend",
-      "note": "V1 has department (0001_platform). V2 adds industry_id, ordinal and is_primary instead of forking the concept (T0, SPEC §4.1)."
-    },
     "destination:Organisation": {
       "note": "The mock page is a design study; the app's /organisation route renders the T0/T2 organisation reads, and the write verbs remain T0/T2's."
     },
