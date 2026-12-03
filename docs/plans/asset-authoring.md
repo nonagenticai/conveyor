@@ -60,7 +60,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 83 satisfied (backed or authored+evidenced), 36 outstanding; 0 legacy null-type.** Projects: 52 (18 with work outstanding); 51 authored, 33 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 85 satisfied (backed or authored+evidenced), 34 outstanding; 0 legacy null-type.** Projects: 52 (17 with work outstanding); 51 authored, 34 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -98,7 +98,7 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 5/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
-| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 38 | T11 — Metrics, metering and maturity | closed | `01a1d039-0d36-782b-8b18-ff07a64dedbe` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
