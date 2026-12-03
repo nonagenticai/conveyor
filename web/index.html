@@ -37,6 +37,7 @@
         building_inventory,
         ui_json,
         platform_json,
+        destinations_json,
       } from "./pkg/walk_game.js";
       await init();
       // The read-only status surface the e2e world spec reads: the latest frame's facts and a
@@ -54,6 +55,9 @@
         // manifest count, the read model, the route, the live stream and the last refusal
         // (the e2e platform spec reads it).
         platform: () => JSON.parse(platform_json()),
+        // The destination screen's read-only facts: the open screen, every read's status,
+        // the write's schema state and outcome (the e2e destinations spec reads it).
+        destinations: () => JSON.parse(destinations_json()),
       };
       run();
     </script>

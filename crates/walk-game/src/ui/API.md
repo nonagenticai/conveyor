@@ -62,7 +62,7 @@ API), give every interactive node a `UiKey`, and return the entities the caller 
 | `list` | `ListRowSpec { title, subtitle }`, `ListSpec { key, rows, active, max_height }`, `spawn_list(..) -> (Entity, Vec<Entity>)`, `RowKey`, `select_row(..)`, `key_rows(..)`; emits `ValueChange<Entity>` / `ReselectListRow` |
 | `table` | `TableColumn { label, width }`, `TableRowSpec { cells }`, `TableSpec`, `spawn_table(..) -> (Entity, Vec<Entity>)`; rows are list items (same events) |
 | `input` | `InputSpec { key, label, hint, initial, multiline }`, `spawn_input(..) -> (block, editable)`; the editable entity carries `EditableText` + `TextInput` |
-| `form` | `FormSpec { key, fields: Vec<FieldSpec>, submit }`, `Forms` registry, `FormRuntime { fields, slots, errors, submitted, pending, attempts }`, `spawn_form(..)`; validation is `ui::form::validate`, errors render verbatim (`name: required`) |
+| `form` | `FormSpec { key, fields: Vec<FieldSpec>, submit, notify }` (P6 addition: `notify` — the widget toasts on validation; a screen that owns the submit sets false and reports the server's outcome itself), `Forms` registry, `FormRuntime { fields, slots, errors, submitted, pending, attempts, notify }`, `spawn_form(..)`; validation is `ui::form::validate`, errors render verbatim (`name: required`) |
 | `scroll` | `ScrollSpec { key, lines, height }`, `spawn_scroll(..) -> Entity`; wheel + PageUp/PageDown |
 | `modal` | `ModalSpec { key, title, width }`, `ModalStack { open, is_open, top, close }`, `open_modal(..) -> dialog Entity`, `close_modal(..)`; the barrier root traps focus and closes on Esc/backdrop |
 | `toast` | `ToastKind::{Info, Success, Refusal}`, `Toasts::push(..)`, 4 s lifetime |

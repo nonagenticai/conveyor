@@ -2,9 +2,21 @@
 //! screen.
 //!
 //! The route set is the frozen census (`docs/evidence/walk-census.json`, 56 routes across eight
-//! rooms). [`registry`] is its native, tested half; the screens ([`screen`]) are wasm-only and
-//! build on the frozen UI API (`ui/render/widgets`) and the platform bridge
-//! (`platform::runtime::invoke` / `subscribe`). The parity instrument
-//! (`scripts/build-walk-coverage.py --check --game`) proves the registry still equals the census.
+//! rooms). [`registry`] and [`screens`] are the native, tested halves — the census rows and the
+//! screen catalog parsed from `data/screens.json`. The wasm-only half is [`state`] (the open
+//! screen, its reads and writes), [`screen`] (the generic panel), [`plugin`] (the route↔screen
+//! binding) and [`bridge`] (`window.__walkGame.destinations()`). The parity instrument
+//! (`scripts/build-walk-coverage.py --check --game`) proves the registry and the catalog still
+//! equal the census.
 
 pub mod registry;
+pub mod screens;
+
+#[cfg(target_arch = "wasm32")]
+pub mod bridge;
+#[cfg(target_arch = "wasm32")]
+pub mod plugin;
+#[cfg(target_arch = "wasm32")]
+pub mod screen;
+#[cfg(target_arch = "wasm32")]
+pub mod state;

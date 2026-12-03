@@ -14,6 +14,9 @@ pub struct Route {
     pub level: Option<u32>,
     /// The room whose sheet is open, if the link names one (always with a level).
     pub room: Option<String>,
+    /// The destination screen open over the world (P6), as its census path (`/portfolio`) or a
+    /// detail instance (`/runs/<id>`). It names the screen; the world stays where it is.
+    pub dest: Option<String>,
 }
 
 impl Route {
@@ -45,6 +48,21 @@ impl Route {
                     }
                     index += 1;
                 }
+                "dest" => {
+                    // The destination path is everything after `dest`, re-joined with its
+                    // leading slash (`dest/design/models` → `/design/models`). Each segment is
+                    // a path or record id (a UUID is 36 characters), so its own alphabet and
+                    // length apply; a hand-typed link can never carry markup into the screen.
+                    let tail = &segments[index + 1..];
+                    if !tail.is_empty() && tail.iter().all(|segment| safe_dest_segment(segment)) {
+                        route.dest = Some(format!("/{}", tail.join("/")));
+                    } else if tail.is_empty() && path.ends_with('/') {
+                        // The entrance is the root destination: `#/floor/5/dest/` names `/`,
+                        // whose path has no non-empty segment to carry.
+                        route.dest = Some("/".to_string());
+                    }
+                    index = segments.len();
+                }
                 _ => index += 1,
             }
         }
@@ -53,11 +71,17 @@ impl Route {
 
     /// The fragment this route names (`""` for the entry state).
     pub fn hash(&self) -> String {
-        match (self.level, self.room.as_deref()) {
-            (Some(level), Some(room)) => format!("#/floor/{level}/room/{room}"),
-            (Some(level), None) => format!("#/floor/{level}"),
-            (None, _) => String::new(),
+        let mut hash = match self.level {
+            Some(level) => format!("#/floor/{level}"),
+            None => String::new(),
+        };
+        if let Some(room) = self.room.as_deref() {
+            hash.push_str(&format!("/room/{room}"));
         }
+        if let Some(dest) = self.dest.as_deref() {
+            hash.push_str(&format!("/dest{dest}"));
+        }
+        hash
     }
 }
 
@@ -67,6 +91,17 @@ fn safe_room(room: &str) -> bool {
     !room.is_empty()
         && room.len() <= 32
         && room
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
+/// A destination path segment: a census path word or a record id. A UUID is 36 characters and
+/// failed the room label's 32-character cap (measured: `/runs/<uuid>` deep links were dropped
+/// at boot), so the destination alphabet gets its own, larger bound.
+fn safe_dest_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment.len() <= 64
+        && segment
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
@@ -81,14 +116,16 @@ mod tests {
             Route::parse("#/floor/3/room/S3-D01"),
             Route {
                 level: Some(3),
-                room: Some("S3-D01".to_string())
+                room: Some("S3-D01".to_string()),
+                dest: None
             }
         );
         assert_eq!(
             Route::parse("/floor/0"),
             Route {
                 level: Some(0),
-                room: None
+                room: None,
+                dest: None
             }
         );
         assert_eq!(Route::parse(""), Route::default());
@@ -103,7 +140,8 @@ mod tests {
             Route::parse("#/foo/bar/floor/2"),
             Route {
                 level: Some(2),
-                room: None
+                room: None,
+                dest: None
             }
         );
         // A non-numeric level is not a floor.
@@ -126,5 +164,47 @@ mod tests {
             assert_eq!(Route::parse(hash).hash(), hash);
         }
         assert_eq!(Route::default().hash(), "");
+    }
+
+    #[test]
+    fn a_destination_path_is_everything_after_dest() {
+        // The census path is the deep link: `/design/models` keeps its second segment.
+        assert_eq!(
+            Route::parse("#/floor/1/dest/design/models"),
+            Route {
+                level: Some(1),
+                room: None,
+                dest: Some("/design/models".to_string())
+            }
+        );
+        // A detail instance is the same grammar; the screen matcher resolves the parameter.
+        assert_eq!(
+            Route::parse("#/floor/3/room/S3-D01/dest/runs/abc-123").dest,
+            Some("/runs/abc-123".to_string())
+        );
+        // A UUID is a legal record id: 36 characters, past the room label's 32-character cap.
+        let uuid = "00000000-0000-4000-8000-000000000000";
+        assert_eq!(
+            Route::parse(&format!("#/floor/5/dest/runs/{uuid}")).dest,
+            Some(format!("/runs/{uuid}"))
+        );
+        // A destination with no path after it is not a state — except the root destination,
+        // which has no non-empty segment and is written with the trailing slash.
+        assert_eq!(Route::parse("#/floor/1/dest").dest, None);
+        assert_eq!(Route::parse("#/floor/5/dest/").dest, Some("/".to_string()));
+        // An unsafe segment refuses the whole destination, never a partial path.
+        assert_eq!(Route::parse("#/floor/1/dest/a/%3Cb%3E").dest, None);
+    }
+
+    #[test]
+    fn the_destination_hash_round_trips() {
+        for hash in [
+            "#/floor/1/dest/design/models",
+            "#/floor/5/dest/portfolio",
+            "#/floor/3/room/S3-D01/dest/runs/abc-123",
+            "#/floor/5/dest/",
+        ] {
+            assert_eq!(Route::parse(hash).hash(), hash);
+        }
     }
 }

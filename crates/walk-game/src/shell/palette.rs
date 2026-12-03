@@ -260,6 +260,7 @@ pub(crate) fn activate(
     active: Res<ActiveFloor>,
     mut directory_state: ResMut<directory::DirectoryState>,
     mut lab_state: ResMut<lab::LabState>,
+    mut pending_destination: ResMut<crate::destinations::plugin::PendingDestination>,
 ) {
     let Some(index) = state.activate.take() else {
         return;
@@ -282,6 +283,12 @@ pub(crate) fn activate(
         {
             pending_room.0 = Some((level, id.to_string()));
         }
+        return;
+    }
+    // A destination row (the destinations part): the plugin walks the world to its floor and
+    // opens its screen; the route is the deep link.
+    if let Some(path) = key.strip_prefix("dest:") {
+        pending_destination.0 = Some(path.to_string());
         return;
     }
     let Some(slug) = key.strip_prefix("command:") else {

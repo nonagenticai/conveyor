@@ -57,6 +57,7 @@ fn apply_pop(
         runtime::settle_route(Route {
             level: Some(active.level),
             room: selection.room.clone(),
+            dest: None,
         });
         return;
     };
@@ -82,9 +83,12 @@ fn settle_selection(mut selection: ResMut<Selection>, active: Res<ActiveFloor>) 
 /// Mirrors the world's floor and selection into the URL: a changed floor or an opened sheet
 /// is a history entry, so Back closes the sheet and returns to the floor that was walked.
 fn history_sync(active: Res<ActiveFloor>, selection: Res<Selection>) {
+    // The destination the route names stays open while the world moves under it; the screen
+    // closes when it (or Esc) writes a route without one.
     let current = Route {
         level: Some(active.level),
         room: selection.room.clone(),
+        dest: runtime::route_now().dest.clone(),
     };
     if runtime::route_pending() {
         // The world catches up one frame after `PendingFloor`; settle, then stay silent.

@@ -61,8 +61,10 @@ SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 EVIDENCE = ROOT / "docs/evidence"
 CENSUS = EVIDENCE / "walk-census.json"
 BUILDING = ROOT / "crates/walk-world/data/building.json"
-# The game's own route registry (P6): one row per census route, proved equal by --game.
+# The game's own route registry and screen catalog (P6): one row per census route, proved
+# equal by --game.
 DESTINATIONS = ROOT / "crates/walk-game/data/destinations.json"
+SCREENS = ROOT / "crates/walk-game/data/screens.json"
 EXEMPTIONS = EVIDENCE / "walk-exemptions.json"
 COVERAGE = EVIDENCE / "walk-coverage.json"
 WALK = ROOT / "apps/walk"
@@ -1116,6 +1118,69 @@ def check_game(census: dict[str, Any]) -> list[str]:
                 gaps.append(
                     f"destinations: {path!r} {field} is {have.get(field)!r}, census says {want.get(field)!r}"
                 )
+    gaps += check_screens(census)
+    return gaps
+
+
+def check_screens(census: dict[str, Any]) -> list[str]:
+    """The game's screen catalog against the census (P6.1, issue #1283).
+
+    Every census route has exactly one screen row, every screen has a floor §4.1 places it
+    on, and every action a screen names is an action the frozen census carries — the console
+    plus the catalog must not invent a read. A screen with no reads must carry its honest
+    gate note, and the manifest console must exist (every granted action describable).
+    """
+    if not SCREENS.is_file():
+        return [f"{SCREENS.relative_to(ROOT)} is missing"]
+    try:
+        document = json.loads(SCREENS.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{SCREENS.relative_to(ROOT)}: {exc}"]
+
+    screens = document.get("screens") or []
+    census_paths = {route["walk"] for route in census.get("routes", [])}
+    actions = {action["name"] for action in census.get("actions", [])}
+    gaps: list[str] = []
+    by_path: dict[str, dict[str, Any]] = {}
+    for screen in screens:
+        path = screen.get("path")
+        if not isinstance(path, str) or path == "":
+            gaps.append("screens: a row has no path")
+            continue
+        if path in by_path:
+            gaps.append(f"screens: duplicate path {path!r}")
+        by_path[path] = screen
+
+    for path in sorted(census_paths - set(by_path)):
+        gaps.append(f"screens: census route {path!r} has no screen")
+    for path in sorted(set(by_path) - census_paths):
+        gaps.append(f"screens: row {path!r} is not a census route")
+
+    console = 0
+    for path in sorted(set(by_path) & census_paths):
+        screen = by_path[path]
+        level = screen.get("level")
+        if not isinstance(level, int) or not 0 <= level <= 8:
+            gaps.append(f"screens: {path!r} level is {level!r}, expected 0..8")
+        reads = screen.get("reads") or []
+        for read in reads:
+            action = read.get("action")
+            get = read.get("get")
+            if bool(action) == bool(get):
+                gaps.append(f"screens: {path!r} a read is exactly one of action/get")
+            if action and action not in actions:
+                gaps.append(f"screens: {path!r} read {action!r} is not a census action")
+            if get and not str(get).startswith("/api/"):
+                gaps.append(f"screens: {path!r} get {get!r} is not an /api path")
+        write = screen.get("write")
+        if write and write.get("action") not in actions:
+            gaps.append(f"screens: {path!r} write {write.get('action')!r} is not a census action")
+        if not reads and not screen.get("note"):
+            gaps.append(f"screens: {path!r} has no reads and no honest gate note")
+        if screen.get("console"):
+            console += 1
+    if console == 0:
+        gaps.append("screens: no screen carries the action console (every action reachable)")
     return gaps
 
 

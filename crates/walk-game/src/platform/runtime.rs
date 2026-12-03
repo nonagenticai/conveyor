@@ -280,6 +280,17 @@ async fn invoke(
     if_match: Option<i64>,
     idempotency_key: Option<&str>,
 ) -> Result<Value, problem::Problem> {
+    invoke_with(name, input, if_match, idempotency_key, None).await
+}
+
+/// The same call with the `approval_id` a destructive action carries in its body.
+async fn invoke_with(
+    name: &str,
+    input: Value,
+    if_match: Option<i64>,
+    idempotency_key: Option<&str>,
+    approval_id: Option<&str>,
+) -> Result<Value, problem::Problem> {
     let headers = session::with_idempotency_key(
         session::with_if_match(
             json_headers(&[("content-type", "application/json")]),
@@ -287,7 +298,11 @@ async fn invoke(
         ),
         idempotency_key,
     );
-    let body = json!({ "input": input }).to_string();
+    let body = match approval_id.filter(|value| !value.is_empty()) {
+        Some(approval_id) => json!({ "input": input, "approval_id": approval_id }),
+        None => json!({ "input": input }),
+    }
+    .to_string();
     let path = format!("/api/actions/{name}/invocations");
     match request("POST", &path, &headers, Some(body)).await {
         Ok(reply) if (200..300).contains(&reply.status) => {
@@ -301,6 +316,73 @@ async fn invoke(
             ..Default::default()
         }),
     }
+}
+
+/// The generic action call (P6, `platform/API.md`): any action the manifest grants. The
+/// idempotency rule is the manifest's own, `if_match` is the caller's held version, and
+/// `approval_id` is sent only when the caller holds one (a destructive action's gate).
+pub async fn invoke_action(
+    name: &str,
+    input: Value,
+    if_match: Option<i64>,
+    approval_id: Option<&str>,
+) -> Result<Value, problem::Problem> {
+    let needs_key = with(|rt| manifest::needs_idempotency_key(&rt.manifest, name));
+    let key = if needs_key {
+        Some(random_string(16))
+    } else {
+        None
+    };
+    invoke_with(name, input, if_match, key.as_deref(), approval_id).await
+}
+
+/// `actions.describe {name}`: the action's input/output schema, effect and tenancy — the
+/// schema-form source. `actions.describe` is a read and idempotent, so it carries no key.
+pub async fn describe(name: &str) -> Result<Value, problem::Problem> {
+    invoke("actions.describe", json!({ "name": name }), None, None).await
+}
+
+/// A literal `GET` read (SPEC §14: the app's read contract where one exists, e.g.
+/// `/api/boards/<id>`), with the same session headers and the same verbatim refusal mapping
+/// as an action invocation.
+pub async fn get_json(path: &str) -> Result<Value, problem::Problem> {
+    let headers = json_headers(&[("accept", "application/json")]);
+    match request("GET", path, &headers, None).await {
+        Ok(reply) if (200..300).contains(&reply.status) => {
+            Ok(serde_json::from_str(&reply.body).unwrap_or(Value::Null))
+        }
+        Ok(reply) => Err(problem::Problem::from_body(reply.status, &reply.body)),
+        Err(message) => Err(problem::Problem {
+            status: 0,
+            detail: message,
+            ..Default::default()
+        }),
+    }
+}
+
+/// Whether the session's manifest grants an action.
+pub fn granted(name: &str) -> bool {
+    with(|rt| rt.manifest.iter().any(|entry| entry.name == name))
+}
+
+/// The manifest's action names, in the server's order.
+pub fn manifest_names() -> Vec<String> {
+    with(|rt| rt.manifest.iter().map(|entry| entry.name.clone()).collect())
+}
+
+/// The manifest's size (the screens reload their reads when it moves, e.g. on sign-in).
+pub fn manifest_len() -> usize {
+    with(|rt| rt.manifest.len())
+}
+
+/// The bridge's lifecycle.
+pub fn status() -> Status {
+    with(|rt| rt.status)
+}
+
+/// The frames the current stream has delivered (the destination screens refetch on a change).
+pub fn sse_frames() -> u32 {
+    with(|rt| rt.sse_frames)
 }
 
 // ── the flows ────────────────────────────────────────────────────────────────────────────
@@ -760,8 +842,17 @@ async fn subscribe(asset_id: &str) -> Result<(), String> {
     if asset_id.is_empty() {
         return Err("cannot subscribe without a record".to_string());
     }
+    subscribe_topic(&format!("governed_asset:{asset_id}"))
+}
+
+/// Subscribes to any topic (`run`, `board:<id>`, …) under the same contract as [`subscribe`]:
+/// one stream at a time, a new call replaces the old, frames are parsed by [`sse`].
+pub fn subscribe_topic(topic: &str) -> Result<(), String> {
+    if topic.is_empty() {
+        return Err("cannot subscribe without a topic".to_string());
+    }
     close_stream();
-    let topic = format!("governed_asset:{asset_id}");
+    let topic = topic.to_string();
     let encoded = topic.replace(':', "%3A");
     let path = format!("/api/events?topics={encoded}");
     let headers = json_headers(&[("accept", "text/event-stream")]);

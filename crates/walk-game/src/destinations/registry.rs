@@ -41,7 +41,7 @@ pub fn load() -> Vec<Destination> {
 }
 
 /// The destinations grouped by their room, in the registry's order.
-pub fn by_room<'a>(rows: &'a [Destination]) -> BTreeMap<&'a str, Vec<&'a Destination>> {
+pub fn by_room(rows: &[Destination]) -> BTreeMap<&str, Vec<&Destination>> {
     let mut grouped: BTreeMap<&str, Vec<&Destination>> = BTreeMap::new();
     for row in rows {
         grouped.entry(row.room.as_str()).or_default().push(row);

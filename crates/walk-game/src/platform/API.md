@@ -44,7 +44,11 @@ Contract version `PLATFORM_API_VERSION = 1` (`platform/bridge.rs`).
 | `create_decision()` | `decisions.create` with the manifest's `Idempotency-Key` rule, then refetch and subscribe |
 | `edit_decision()` | `decisions.update` with `If-Match` at the read model's version, then refetch |
 | `refresh_decisions()` | `decisions.list` |
+| `invoke_action(name, input, if_match, approval_id)` | **P6 addition.** Any manifest action: `POST /api/actions/{name}/invocations` with the session headers, a fresh `Idempotency-Key` when the manifest's rule asks, `If-Match` when a version is held, and `approval_id` in the body when the action is destructive. Returns the response's `output`; a refusal is the mapped `problem`, verbatim |
+| `describe(name)` | **P6 addition.** `actions.describe {name}` → `{input, output, effect, tenancy, confirm, …}`, the schema-form source |
+| `get_json(path)` | **P6 addition.** A literal `GET` read where the app contract has one (`/api/boards/<id>`, `/api/projects`), same headers, same verbatim refusal |
 | `subscribe(id)` | `GET /api/events?topics=governed_asset:<id>`; frames are parsed by `platform::sse` |
+| `subscribe_topic(topic)` | **P6 addition.** The same stream for any topic (`run`, `board:<id>`, …); one stream at a time, a new call replaces the old |
 | `take_pop()` / `route_now()` / `write_route(..)` | the history contract the plugin drives |
 
 ## The rules (native, `cargo test -p walk-game`)

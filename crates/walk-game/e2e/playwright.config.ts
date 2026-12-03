@@ -6,7 +6,7 @@ import { defineConfig } from "@playwright/test";
 // its subject is the real action contract, not a mocked one.
 export default defineConfig({
   testDir: ".",
-  testMatch: /(world|building|ui|platform)\.spec\.ts/,
+  testMatch: /(world|building|ui|platform|destinations)\.spec\.ts/,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

@@ -36,6 +36,10 @@ pub struct FormSpec {
     pub fields: Vec<FieldSpec>,
     /// The submit button's label.
     pub submit: String,
+    /// Whether the widget toasts on validation (`{key}: submitted`). A screen that owns the
+    /// submit — the destinations part — sets false and reports the server's outcome itself;
+    /// toasting "submitted" before the server answered would claim more than the frame knows.
+    pub notify: bool,
 }
 
 /// One field's live controls.
@@ -62,6 +66,8 @@ pub struct FormRuntime {
     pub pending: bool,
     /// How many submissions the form has seen.
     pub attempts: u32,
+    /// Whether validation toasts (`FormSpec::notify`).
+    pub notify: bool,
 }
 
 /// Every form, by key.
@@ -72,6 +78,14 @@ impl Forms {
     /// The runtime for a form key.
     pub fn runtime(&self, key: &str) -> Option<&FormRuntime> {
         self.0.get(key)
+    }
+
+    /// Takes the validated object of a form (the caller owns the submit and reports the
+    /// server's outcome); validation errors stay on the runtime so the field lines still paint.
+    pub fn take_submitted(&mut self, key: &str) -> Option<serde_json::Value> {
+        self.0
+            .get_mut(key)
+            .and_then(|runtime| runtime.submitted.take())
     }
 }
 
@@ -289,6 +303,7 @@ pub fn spawn_form(
             submitted: None,
             pending: false,
             attempts: 0,
+            notify: spec.notify,
         },
     );
     root
@@ -333,7 +348,9 @@ pub(crate) fn process(
             Ok(object) => {
                 runtime.submitted = Some(object);
                 runtime.errors.clear();
-                toasts.push(ToastKind::Success, format!("{key}: submitted"));
+                if runtime.notify {
+                    toasts.push(ToastKind::Success, format!("{key}: submitted"));
+                }
             }
             Err(errors) => {
                 runtime.submitted = None;

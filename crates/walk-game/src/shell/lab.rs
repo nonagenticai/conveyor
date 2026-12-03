@@ -299,6 +299,7 @@ fn spawn_form_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens, form
             key: "lab.form",
             fields,
             submit: "Submit".to_string(),
+            notify: true,
         },
     );
     let row = commands.spawn(style::row_node(tokens)).id();
