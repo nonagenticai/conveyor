@@ -112,6 +112,7 @@ pub fn service_ctx(tenant: TenantId, app_key: &str) -> HandlerCtx {
         app_key: app_key.to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
     }
 }
 

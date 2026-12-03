@@ -151,9 +151,9 @@ use serde_json::{Value, json};
 /// state and its transitions. 674 → 676.
 /// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
 /// seat through the RACI `A` or the change chain's `approve` class. 676 → 677.
-/// **#1308 (U10) adds 3 internal**: `coach.list`, `lessons.list|get` — the coach queue and the
-/// lesson reads. 677 → 680.
-const EXPECTED: [&str; 680] = [
+/// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
+/// the answering build. 677 → 678.
+const EXPECTED: [&str; 681] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -815,6 +815,7 @@ const EXPECTED: [&str; 680] = [
     "webhooks.update",
     "webscraper.scrape_bulk",
     "webscraper.scrape_url",
+    "workers.leases",
     "workers.list",
     "workflow_runs.cancel",
     "workflow_runs.get",
@@ -954,11 +955,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
     // 649 -> 651 internal; external stays 25.
     // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 651 -> 652; external stays 25.
-    // #1308 (U10) adds `coach.list`, `lessons.list` and `lessons.get` (internal): 652 -> 655;
+    // #1317 (U5) adds `workers.leases` (internal): 652 -> 653; external stays 25.
+    // #1308 adds `coach.list`, `lessons.get` and `lessons.list` (internal): 653 -> 656;
     // external stays 25.
-    // Measured at the merged head: 680 actions, 655 internal + 25 external. The action dump
+    // Measured at the merged head: 681 actions, 656 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (655, 25));
+    assert_eq!((internal, external), (656, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

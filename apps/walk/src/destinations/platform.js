@@ -87,7 +87,8 @@ function table(labels, bodyRows, testId) {
  */
 export async function render(ctx) {
   const anyOps = ["ops.flux_status", "ops.ci_status", "ops.deployments", "ops.pods", "ops.host_status"];
-  if (!anyOps.some((name) => ctx.hasAction(name))) {
+  const anyRuntime = ctx.hasAction("workers.leases");
+  if (!anyOps.some((name) => ctx.hasAction(name)) && !anyRuntime) {
     return {
       element: el(
         "section",
@@ -204,6 +205,57 @@ export async function render(ctx) {
     return block;
   }
 
+  /**
+   * The application-runtime read (#1317): the jobs a worker holds right now and the build of
+   * the process answering. It is NOT an ops read, so it survives the unconfigured-ops gate —
+   * a cluster credential's absence must not hide the queue.
+   * @returns {Promise<HTMLElement>}
+   */
+  async function runtimeSection() {
+    const block = el("section", {}, el("h2", { text: "Application runtime" }));
+    if (!ctx.hasAction("workers.leases")) {
+      block.append(el("p", { class: "field-hint", text: "workers.leases is not in this role's manifest." }));
+      return block;
+    }
+    try {
+      const output = (await ctx.api.invoke("workers.leases", {})).output ?? {};
+      const build = output.build ?? {};
+      block.append(
+        el(
+          "p",
+          { class: "field-hint" },
+          el("span", { text: "Build " }),
+          el("span", { class: "mono", text: build.git_sha ?? "not stamped" }),
+          el("span", { text: ` · ${build.build_time ?? "—"}` }),
+        ),
+      );
+      const rows = (Array.isArray(output.items) ? output.items : []).map((row) => [
+        text(row, "id"),
+        text(row, "kind"),
+        text(row, "status"),
+        `${text(row, "attempts")}/${text(row, "max_attempts")}`,
+        text(row, "lease_until"),
+        row.runner
+          ? `${text(row.runner, "image")} · ${text(row.runner, "job_name")} · ${text(row.runner, "status")}`
+          : "—",
+        row.run_id ?? "—",
+      ]);
+      block.append(
+        table(
+          ["Job", "Kind", "Status", "Attempts", "Lease until", "Runner", "Run"],
+          rows,
+          "platform-leases",
+        ),
+      );
+      if (rows.length === 0) {
+        block.append(el("p", { class: "field-hint", text: "No live lease. This is the empty state, not an error." }));
+      }
+    } catch (error) {
+      block.append(ctx.shell.problemPanel(error));
+    }
+    return block;
+  }
+
   async function load() {
     clear(body);
     unconfigured = null;
@@ -240,10 +292,11 @@ export async function render(ctx) {
     if (unconfigured) {
       clear(body);
       body.append(opsGate("Platform", unconfigured));
-      status.textContent = "";
-      return;
+    } else {
+      body.append(hostSection());
     }
-    body.append(hostSection());
+    // #1317: the application runtime is not the ops family; it renders whatever the gate said.
+    body.append(await runtimeSection());
     status.textContent = "";
   }
 

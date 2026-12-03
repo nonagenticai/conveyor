@@ -6182,6 +6182,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // The external displays resolve their base from `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which the harness
         // points at the stub; the answer is the same small document on both transports.
         plain("workers.list", json!({}), None),
+        plain("workers.leases", json!({}), None),
         plain("providers.list", json!({}), None),
         plain("artifacts.list", json!({}), None),
         plain("billing.summary", json!({}), None),
