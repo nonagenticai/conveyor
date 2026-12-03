@@ -264,10 +264,32 @@ pub struct RunGetOut {
     /// The process, when the run is process-driven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub process: Option<RunProcessRef>,
+    /// The `run.execute` job driving this run; `null` when none exists (#1317).
+    ///
+    /// Always serialised, so a client can tell "no job" from an older server. `default` is
+    /// deserialisation-only: a stored body from before the field still parses.
+    #[serde(default)]
+    pub job: Option<RunJobOut>,
     /// This run's edge in the S13 run tree and its direct children.
     pub tree: RunTreeOut,
     /// The caller-supplied run inputs.
     pub inputs: Value,
+}
+
+/// The `run.execute` job that drives a run (#1317) — the read an operator needs to tell a run
+/// that is being worked from one nobody has claimed.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunJobOut {
+    /// The job id.
+    pub id: String,
+    /// The job kind (`run.execute`).
+    pub kind: String,
+    /// `pending | running | succeeded | failed | dead`.
+    pub status: String,
+    /// Attempts so far.
+    pub attempts: i32,
+    /// The lease deadline while a worker holds the job; `null` otherwise.
+    pub lease_until: Option<DateTime<Utc>>,
 }
 
 /// One run's place in the run tree (S13): its parent edge and its direct children.

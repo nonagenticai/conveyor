@@ -157,6 +157,55 @@ struct WorkersView {
     hosts: Vec<WorkerHostRow>,
 }
 
+/// The latest runner attempt dispatched for a leased job (`workers.leases`).
+#[derive(Clone, Debug, Deserialize)]
+struct RunnerAttemptRow {
+    attempt: i32,
+    image: String,
+    job_name: String,
+    status: String,
+}
+
+/// One job holding a live lease (`workers.leases`).
+#[derive(Clone, Debug, Deserialize)]
+struct WorkerLeaseRow {
+    id: String,
+    kind: String,
+    status: String,
+    attempts: i32,
+    max_attempts: i32,
+    lease_until: DateTime<Utc>,
+    #[serde(default)]
+    runner: Option<RunnerAttemptRow>,
+    #[serde(default)]
+    run_id: Option<String>,
+}
+
+/// The answering process's build stamp; either field is null when the image was not stamped.
+#[derive(Clone, Debug, Deserialize)]
+struct BuildView {
+    #[serde(default)]
+    git_sha: Option<String>,
+    #[serde(default)]
+    build_time: Option<String>,
+}
+
+/// The live leases and the build that serves them (`workers.leases`, #1317).
+#[derive(Clone, Debug, Deserialize)]
+struct WorkersLeasesView {
+    #[serde(default)]
+    items: Vec<WorkerLeaseRow>,
+    build: BuildView,
+}
+
+/// The Workers tab: the queue and hosts (critical) plus the lease read, which may be absent
+/// from the role's manifest (`None`) or refused on its own (`Some(Err)`) without blanking them.
+#[derive(Clone, Debug)]
+struct WorkersTab {
+    workers: WorkersView,
+    leases: Option<Result<WorkersLeasesView, ApiError>>,
+}
+
 /// The ledger figure `billing.summary` reports over its window. Internal, not external.
 #[derive(Clone, Debug, Deserialize)]
 struct BillingView {
@@ -173,12 +222,22 @@ enum TabData {
     Jobs(Vec<JobView>),
     Audit(Vec<AuditView>),
     Licence(LicenceView),
-    Workers(WorkersView),
+    Workers(WorkersTab),
     Billing(BillingView),
 }
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
     serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+}
+
+/// The time left on a live lease, compactly. A lease in the read is in the future by definition.
+fn lease_remaining(at: DateTime<Utc>) -> String {
+    let seconds = (at - Utc::now()).num_seconds().max(0);
+    match seconds {
+        0..=59 => format!("in {seconds}s"),
+        60..=3_599 => format!("in {}m {:02}s", seconds / 60, seconds % 60),
+        _ => format!("in {}h {:02}m", seconds / 3_600, (seconds % 3_600) / 60),
+    }
 }
 
 fn load(
@@ -191,6 +250,8 @@ fn load(
         let _tenant = ctx.tenant.get();
         let selected = tab.get();
         let job_filter = job_status.get();
+        // The lease read is optional per role; read the manifest before the first await.
+        let has_leases = ctx.has_action("workers.leases");
         let client = ctx.client();
         async move {
             match selected {
@@ -238,13 +299,29 @@ fn load(
                     )?;
                     Ok(TabData::Licence(licence))
                 }
-                Tab::Workers => Ok(TabData::Workers(parse(
-                    client
-                        .invoke("workers.list", json!({}), InvokeOptions::default())
-                        .await?
-                        .output,
-                    "workers",
-                )?)),
+                Tab::Workers => {
+                    let workers: WorkersView = parse(
+                        client
+                            .invoke("workers.list", json!({}), InvokeOptions::default())
+                            .await?
+                            .output,
+                        "workers",
+                    )?;
+                    let leases = if has_leases {
+                        Some(
+                            match client
+                                .invoke("workers.leases", json!({}), InvokeOptions::default())
+                                .await
+                            {
+                                Ok(invocation) => parse(invocation.output, "leases"),
+                                Err(error) => Err(error),
+                            },
+                        )
+                    } else {
+                        None
+                    };
+                    Ok(TabData::Workers(WorkersTab { workers, leases }))
+                }
                 Tab::Billing => Ok(TabData::Billing(parse(
                     client
                         .invoke("billing.summary", json!({}), InvokeOptions::default())
@@ -351,6 +428,7 @@ pub fn AdminScreen() -> impl IntoView {
                                 detail=detail
                                 describe=describe
                                 on_retry_job=on_retry_job
+                                on_retry=retry
                             />
                         }.into_any(),
                     }}
@@ -368,6 +446,7 @@ fn AdminBody(
     detail: RwSignal<Option<Result<ActionSpec, String>>>,
     describe: Callback<String>,
     on_retry_job: Callback<String>,
+    on_retry: Callback<()>,
 ) -> impl IntoView {
     match body {
         TabData::Actions(actions) => view! {
@@ -507,14 +586,15 @@ fn AdminBody(
                 <p class="muted">"The synced entitlement is authoritative; this screen never writes it."</p>
             </section>
         }.into_any(),
-        TabData::Workers(workers) => {
-            let queue = workers.queue;
-            let hosts = workers.hosts;
+        TabData::Workers(tab) => {
+            let queue = tab.workers.queue;
+            let hosts = tab.workers.hosts;
+            let leases = tab.leases;
             view! {
                 <section class="panel">
                     <div class="ph"><span>"Workers"</span></div>
                     <p class="muted">
-                        "The conveyor's own durable queue and the hosts its agent can reach."
+                        "The conveyor's own durable queue, the hosts its agent can reach, and the leases a worker holds right now."
                     </p>
                     <h3>"Queue"</h3>
                     {if queue.is_empty() {
@@ -559,6 +639,69 @@ fn AdminBody(
                                 </table>
                             </div>
                         }.into_any()
+                    }}
+                    <h3>"Live leases"</h3>
+                    {match leases {
+                        None => view! {
+                            <Planned
+                                title="Live leases are planned".to_owned()
+                                detail="workers.leases is not in this role's manifest; the lease and build read appears when it is granted.".to_owned()
+                            />
+                        }.into_any(),
+                        Some(Err(error)) => view! {
+                            <ErrorPanel error=error on_retry=on_retry/>
+                        }.into_any(),
+                        Some(Ok(leases)) => {
+                            let sha = leases.build.git_sha.clone().unwrap_or_else(|| "not stamped".to_owned());
+                            let built = leases.build.build_time.clone().unwrap_or_else(|| "—".to_owned());
+                            view! {
+                                <p class="muted">
+                                    "Build "
+                                    <span class="mono">{sha}</span>
+                                    " · "
+                                    <span class="mono">{built}</span>
+                                </p>
+                                {if leases.items.is_empty() {
+                                    view! { <Empty message="No live lease.".to_owned()/> }.into_any()
+                                } else {
+                                    view! {
+                                        <div style="overflow-x:auto">
+                                            <table class="table" data-testid="admin-leases">
+                                                <thead><tr>
+                                                    <th>"Job"</th><th>"Kind"</th><th>"Status"</th>
+                                                    <th>"Attempts"</th><th>"Lease expires"</th>
+                                                    <th>"Runner"</th><th>"Run"</th>
+                                                </tr></thead>
+                                                <tbody>
+                                                    {leases.items.into_iter().map(|row| {
+                                                        let id = short_id(Some(&row.id));
+                                                        let kind = row.kind;
+                                                        let status = row.status;
+                                                        let attempts = format!("{}/{}", row.attempts, row.max_attempts);
+                                                        let expires = lease_remaining(row.lease_until);
+                                                        let runner = row.runner.map(|attempt| {
+                                                            format!("{} · {} · {}", attempt.image, attempt.job_name, attempt.status)
+                                                        }).unwrap_or_else(|| "—".to_owned());
+                                                        let run = row.run_id.clone().unwrap_or_else(|| "—".to_owned());
+                                                        view! {
+                                                            <tr>
+                                                                <td class="mono">{id}</td>
+                                                                <td class="mono">{kind}</td>
+                                                                <td><StatusPill status=status/></td>
+                                                                <td class="num">{attempts}</td>
+                                                                <td>{expires}</td>
+                                                                <td class="mono">{runner}</td>
+                                                                <td class="mono">{run}</td>
+                                                            </tr>
+                                                        }
+                                                    }).collect_view()}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }.into_any()
+                                }}
+                            }.into_any()
+                        }
                     }}
                 </section>
             }.into_any()

@@ -121,6 +121,27 @@ pub(crate) fn require_complete(
     ))
 }
 
+/// The publication gate for content: a row may become public only when it has something a public
+/// reader can serve — a text body (the pack renders it) or object-stored bytes with the hash the
+/// byte route verifies. A row with neither would be published and invisible (the output set has
+/// nothing to render) or unservable (the route refuses a key it cannot verify).
+pub(crate) fn require_public_content(
+    body: Option<&str>,
+    object_key: Option<&str>,
+    content_hash: Option<&str>,
+) -> Result<(), ActionError> {
+    if body.is_some() || (object_key.is_some() && content_hash.is_some()) {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        409,
+        "text_body_missing",
+        "a published output needs a text body, or object-stored bytes with their content hash; \
+         this document has neither, so publishing it would leave it invisible — store the decision \
+         text or the bytes first",
+    ))
+}
+
 /// Append one document event in the caller's transaction.
 pub async fn emit_document_event(
     conn: &mut PgConnection,

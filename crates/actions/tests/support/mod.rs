@@ -819,6 +819,27 @@ pub fn config(pg: &Pg) -> Config {
     .expect("test config")
 }
 
+/// [`config`] with an image build stamp (#1317): the HTTP door hands `workers.leases` the
+/// build `Config` carries, so a test pins the sha/time here rather than in the shared process
+/// environment (which every test in the binary shares and `set_var` would race).
+pub fn config_with_build(pg: &Pg, git_sha: &str, build_time: &str) -> Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let git_sha = git_sha.to_owned();
+    let build_time = build_time.to_owned();
+    Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_GIT_SHA" => Some(git_sha.clone()),
+        "CONVEYOR_BUILD_TIME" => Some(build_time.clone()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
 /// [`config`] with the app pointed at a caller-supplied Redis.
 ///
 /// The flush test needs this: `FLUSHALL` is server-wide, so a test that wipes Redis must own the

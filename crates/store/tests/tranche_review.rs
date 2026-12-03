@@ -1,9 +1,9 @@
 //! T10 (#82) P4 — the end-of-tranche review is a programme decision.
 //!
-//! A review records continue, pause or stop with the baselines, the benefit status and the risk
-//! register as evidence; `continue` authorises the next tranche in the same write, and a
-//! project in an unauthorised tranche cannot start. A re-baseline is a change request, never a
-//! side effect of the review.
+//! A review records continue, pause, stop or close with the baselines, the benefit status and
+//! the risk register as evidence; `continue` authorises the next tranche in the same write, and
+//! a project in an unauthorised tranche cannot start. `close` is the last tranche's terminal
+//! decision. A re-baseline is a change request, never a side effect of the review.
 //!
 //! `cargo test -p conveyor-store --test tranche_review`.
 
@@ -593,6 +593,57 @@ async fn pause_and_stop_do_not_need_a_next_tranche() {
     assert_eq!(
         tranche_state(&db, stopped.tenant, stopped.tranche1).await.0,
         "stopped"
+    );
+}
+
+/// The last tranche closes terminally: `close` records `closed` without a successor, and a
+/// close on a tranche that still has a later tranche is refused — a terminal close is not a
+/// mid-programme shortcut.
+#[tokio::test]
+async fn the_last_tranche_closes_terminally() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    review(&db, &f, f.tranche1, "close")
+        .await
+        .expect("the last tranche closes without a successor");
+    let (state, review_id) = tranche_state(&db, f.tenant, f.tranche1).await;
+    assert_eq!(state, "closed", "a close records the terminal state");
+    assert!(review_id.is_none(), "a close authorises no successor");
+
+    let refused = fixture(&db).await;
+    match review(&db, &refused, refused.tranche0, "close").await {
+        Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal)) => {}
+        other => panic!("a close with a later tranche is refused: {other:?}"),
+    }
+    assert_eq!(
+        review_count(&db, refused.tenant, refused.tranche0).await,
+        0,
+        "the refusal writes no review row"
+    );
+}
+
+/// The live tranche-13 shape: a `stop` is on record, then the terminal `close` records `closed`
+/// as a second, dated review. The stop stays on record; the close is what makes the tranche
+/// authorising for its closed member project and the prior `continue`.
+#[tokio::test]
+async fn a_stopped_last_tranche_closes_terminally() {
+    let db = support::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    review(&db, &f, f.tranche1, "stop")
+        .await
+        .expect("the tranche stops");
+    review(&db, &f, f.tranche1, "close")
+        .await
+        .expect("the terminal close follows the stop");
+    let (state, _) = tranche_state(&db, f.tenant, f.tranche1).await;
+    assert_eq!(
+        state, "closed",
+        "the terminal close records the closed state"
+    );
+    assert_eq!(
+        review_count(&db, f.tenant, f.tranche1).await,
+        2,
+        "the stop and the close both stay on record"
     );
 }
 

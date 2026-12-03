@@ -582,12 +582,19 @@ async fn create_source_asset(
 
 /// One draft step as both converters produce it.
 struct DraftStep {
+    /// `computed` for an activity, `gate` for a BPMN gateway (the domain's `StepKind` vocabulary).
+    kind: String,
     action: String,
     action_text: String,
     actor: Option<String>,
     preconditions: Vec<String>,
     effects: Value,
 }
+
+/// The gate catalogue code a converted BPMN gateway carries. The seed ships it; a tenant that has
+/// not imported it refuses a process publish with `UnknownGate`, so the import precedes any
+/// converted process publication.
+const BPMN_GATEWAY_GATE_KIND: &str = "bpmn_gateway";
 
 /// Parse the model's draft into canonical steps; a malformed literal refuses the whole draft.
 fn model_steps(draft: &ModelDraft) -> Result<Vec<DraftStep>, ActionError> {
@@ -620,6 +627,7 @@ fn model_steps(draft: &ModelDraft) -> Result<Vec<DraftStep>, ActionError> {
             },
         )?;
         out.push(DraftStep {
+            kind: "computed".to_owned(),
             action: step.action.trim().to_owned(),
             action_text: if step.action_text.trim().is_empty() {
                 format!("step_{}", index + 1)
@@ -642,22 +650,29 @@ fn model_steps(draft: &ModelDraft) -> Result<Vec<DraftStep>, ActionError> {
 fn step_inputs(steps: &[DraftStep], procedure_id: Uuid) -> Vec<StepInput> {
     steps
         .iter()
-        .map(|step| StepInput {
-            action: step.action.clone(),
-            kind: Some("computed".to_owned()),
-            actor: step.actor.clone(),
-            capability_id: None,
-            process_agent_id: None,
-            procedure_id: Some(procedure_id),
-            child_process_key: None,
-            input_template: json!({}),
-            gate_kind: None,
-            on_result: Some("fail".to_owned()),
-            max_attempts: Some(1),
-            outputs: Vec::new(),
-            action_text: Some(step.action_text.clone()),
-            pddl_preconditions: json!(step.preconditions),
-            pddl_effects: step.effects.clone(),
+        .map(|step| {
+            let is_gate = step.kind == "gate";
+            StepInput {
+                action: step.action.clone(),
+                kind: Some(step.kind.clone()),
+                actor: step.actor.clone(),
+                capability_id: None,
+                process_agent_id: None,
+                procedure_id: Some(procedure_id),
+                child_process_key: None,
+                input_template: json!({}),
+                gate_kind: if is_gate {
+                    Some(BPMN_GATEWAY_GATE_KIND.to_owned())
+                } else {
+                    None
+                },
+                on_result: Some("fail".to_owned()),
+                max_attempts: Some(1),
+                outputs: Vec::new(),
+                action_text: Some(step.action_text.clone()),
+                pddl_preconditions: json!(step.preconditions),
+                pddl_effects: step.effects.clone(),
+            }
         })
         .collect()
 }
@@ -1532,14 +1547,21 @@ async fn procedures_ingest_process(
     let steps: Vec<DraftStep> = draft
         .steps
         .iter()
-        .map(|step| DraftStep {
-            action: String::new(),
-            action_text: step.action_text.clone(),
-            // A diagram names a person's work, not an agent: the activity is mapped to a real
-            // action by the tenant before the draft can publish.
-            actor: Some("human".to_owned()),
-            preconditions: Vec::new(),
-            effects: json!({"add": [], "delete": []}),
+        .map(|step| {
+            let is_gate = step.kind == "gate";
+            DraftStep {
+                kind: step.kind.to_owned(),
+                action: String::new(),
+                // The element's readable name, with the id only when the diagram has none: the
+                // step table and the SOP judge must name what the diagram names.
+                action_text: step.name.clone(),
+                // A gateway is the runtime's authorisation point (actor `system`); an activity
+                // names a person's work, not an agent: the tenant maps it to a real action before
+                // the draft can publish.
+                actor: Some(if is_gate { "system" } else { "human" }.to_owned()),
+                preconditions: Vec::new(),
+                effects: json!({"add": [], "delete": []}),
+            }
         })
         .collect();
     if steps.is_empty() {
@@ -1880,6 +1902,7 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         app_key: "conveyor".to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
     }
 }
 

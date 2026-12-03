@@ -852,13 +852,41 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
     let process_id = field(&body, "process_id").to_owned();
     assert_eq!(output(&body)["steps"], 3, "{body}");
 
-    // Activities become steps, the gateway becomes a gate.
+    // Activities become steps, the gateway becomes a gate, and every step carries the element's
+    // readable name (the element id is only the fallback when the diagram names nothing).
     let steps = step_rows(&pg, &process_id).await;
     assert_eq!(steps.len(), 3);
-    assert_eq!(steps[0].1.as_deref(), Some("task_verify"));
-    assert_eq!(steps[1].0, "computed");
-    assert_eq!(steps[1].1.as_deref(), Some("gateway_stock"));
-    assert_eq!(steps[2].1.as_deref(), Some("task_putaway"));
+    assert_eq!(steps[0].1.as_deref(), Some("Verify the delivery"));
+    assert_eq!(steps[1].0, "gate");
+    assert_eq!(steps[1].1.as_deref(), Some("Stock verified?"));
+    assert_eq!(steps[2].1.as_deref(), Some("Put the pallet away"));
+    let (gate_kind, actor): (Option<String>, String) = sqlx::query_as(
+        "SELECT gate_kind, actor FROM process_step WHERE process_id = $1 AND position = 2",
+    )
+    .bind(uuid::Uuid::parse_str(&process_id).expect("process id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the gateway step");
+    assert_eq!(
+        gate_kind.as_deref(),
+        Some("bpmn_gateway"),
+        "a converted gateway names the converter's gate code"
+    );
+    assert_eq!(actor, "system", "a gate is authorised by the system actor");
+
+    // The converted draft still validates: every step names its SOP judge and carries valid PDDL.
+    let (status, validated) = running
+        .invoke(
+            "procedures.validate",
+            TOKEN,
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{validated}");
+    assert_eq!(output(&validated)["valid"], true, "{validated}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

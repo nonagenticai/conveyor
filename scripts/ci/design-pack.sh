@@ -61,8 +61,14 @@ DATA=(
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
+  # #1200: the walk coverage is a build output on walk-live; a tree that tracks it fails here.
+  "bash scripts/ci/check-walk-coverage-untracked.sh --self-test"
+  "bash scripts/ci/check-walk-coverage-untracked.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   "bash scripts/ci/tests/design_pack.sh"
+  # #1318: a two-writer merge group passes the gap-ledger check against the built ledger;
+  # the pull_request path still reds a stale committed ledger.
+  "bash scripts/ci/tests/gap_ledger_group_test.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
   "python3 scripts/ci/board.py --self-test"

@@ -345,8 +345,11 @@ pub async fn invoke_http(
         let pool = state.pool.clone();
         let tenant = caller.tenant;
         let job = request.clone();
+        // #1317: the build the action reports is the one THIS process was started with.
+        let build = state.config.build_identity();
         tokio::spawn(async move {
-            let settled = conveyor_actions::invoke(&pool, registry(), tenant, job).await;
+            let settled =
+                conveyor_actions::invoke_with_build(&pool, registry(), tenant, job, build).await;
             let (outcome, status, body) = match settled {
                 Ok(outcome) => ("done", outcome.status as i32, outcome.body),
                 Err(error) => ("failed", error.status as i32, error.problem(None, None)),
@@ -381,7 +384,16 @@ pub async fn invoke_http(
     }
 
     let started = Instant::now();
-    match conveyor_actions::invoke(&state.pool, registry(), caller.tenant, request).await {
+    let build = state.config.build_identity();
+    match conveyor_actions::invoke_with_build(
+        &state.pool,
+        registry(),
+        caller.tenant,
+        request,
+        build,
+    )
+    .await
+    {
         Ok(outcome) => {
             state
                 .metrics

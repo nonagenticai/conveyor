@@ -1488,6 +1488,9 @@ async fn resolve_tranche_review_evidence_tx(
 /// The review is an MSP record, not a status: the decision and the evidence are inserted before
 /// the state transition in the caller's transaction, so a review can be read back and a failure
 /// leaves neither row changed.
+///
+/// `continue` closes the reviewed tranche and authorises the next; `pause` and `stop` end it
+/// without a successor; `close` is the last tranche's terminal decision and records `closed`.
 pub async fn review_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1505,6 +1508,7 @@ pub async fn review_tranche_tx(
         "continue" => "closed",
         "pause" => "paused",
         "stop" => "stopped",
+        "close" => "closed",
         other => {
             return Err(PlanStoreError::Vocabulary {
                 what: "tranche decision",
@@ -1527,23 +1531,27 @@ pub async fn review_tranche_tx(
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     // Evidence is citation, not prose: every id must resolve inside the reviewed programme.
     resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, evidence).await?;
-    // A tranche close has one review, with ONE exception (#526 v1-tr2-1): a tranche whose
+    // A tranche close has one review, with two exceptions. (#526 v1-tr2-1) a tranche whose
     // honest review PAUSED it and which was then resumed under its approved `tranche.resume`
     // gate — back in `in_review` — records the second, dated review that can authorise its
-    // successor. The pause stays on record, so the dead end an unreviewable resume would leave
-    // (a programme that can never advance past a paused tranche) is closed without letting a
-    // second review of any other row through. The check runs before the state guard so a second
-    // review of a row the first review closed reports "already reviewed", not "not reviewable".
+    // successor. (#1313) the last tranche's `stop` stays on record and the terminal `close`
+    // follows it as the programme's dated close decision. A pause stays on record, so the dead
+    // end an unreviewable resume would leave (a programme that can never advance past a paused
+    // tranche) is closed without letting a second review of any other row through. The check
+    // runs before the state guard so a second review of a row the first review closed reports
+    // "already reviewed", not "not reviewable".
     let already: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT 1 FROM programme_tranche_review
              WHERE tenant_id = $1 AND tranche_id = $2
                AND NOT (decision = 'pause' AND $3 = 'in_review')
+               AND NOT (decision = 'stop' AND $4 = 'close')
         )",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(&reviewed.state)
+    .bind(decision)
     .fetch_one(&mut *conn)
     .await?;
     if already {
@@ -1560,7 +1568,8 @@ pub async fn review_tranche_tx(
     // A `continue` authorises the next tranche in the same write: the review's outcome is what
     // authorises it, and the start gate reads the state (and the review that set it), never a
     // second document. The next row is locked and checked BEFORE the review is inserted, so a
-    // `continue` with nothing to authorise leaves no review row behind.
+    // `continue` with nothing to authorise leaves no review row behind. A `close` is the mirror
+    // case: it is the last tranche's terminal decision, refused when a later tranche exists.
     let next = if decision == "continue" {
         let sql = format!(
             "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
@@ -1581,6 +1590,25 @@ pub async fn review_tranche_tx(
             }
             Some(row) => Some(row),
         }
+    } else if decision == "close" {
+        // A terminal close belongs to the last tranche. A later tranche in the plan means the
+        // reviewed row is not terminal, so the close is refused BEFORE any review row is
+        // written: only the last tranche can close, and a stopped last tranche may still close.
+        let successor: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM programme_tranche
+                 WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(reviewed.programme_id)
+        .bind(reviewed.number)
+        .fetch_one(&mut *conn)
+        .await?;
+        if successor {
+            return Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal));
+        }
+        None
     } else {
         None
     };
@@ -1779,7 +1807,7 @@ pub struct TrancheReviewRecord {
     pub id: Uuid,
     /// The reviewed tranche.
     pub tranche_id: Uuid,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,

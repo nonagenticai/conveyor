@@ -2943,6 +2943,26 @@ def self_test() -> None:
     expect(drop_authorisation, "tranche_review_without_authorisation")
     expect(drop_authorisation, "project_in_unauthorised_tranche")
 
+    # A terminal close on the last tranche (#1313): the close review records `closed`, so the
+    # prior continue authorises a tranche whose state is in the authorising set. The close has
+    # no successor to authorise, so it must not raise the rule either.
+    def terminal_close(data: Dataset) -> None:
+        last = data.tranche_by_number[1]
+        last["state"] = "closed"
+        last["review_at"] = "2026-12-02T00:00:00+00:00"
+        data.reviews.append(
+            {
+                "id": "rev1",
+                "tranche_id": "tr1",
+                "decision": "close",
+                "reviewed_at": "2026-12-02T00:00:00+00:00",
+                "evidence": {"baselines": {}, "benefit_status": {}, "risk_register": {}},
+            }
+        )
+
+    expect_absent(terminal_close, "tranche_review_without_authorisation")
+    expect_absent(terminal_close, "project_in_unauthorised_tranche")
+
     def drop_output(data: Dataset) -> None:
         data.published["P0"].discard("vision")
 

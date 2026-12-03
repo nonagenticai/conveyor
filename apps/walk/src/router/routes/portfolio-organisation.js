@@ -10,6 +10,27 @@ export default [
     load: () => import("../../destinations/organisation.js"),
   },
   {
+    walk: "/organisation/chart",
+    app: "/organisation/chart",
+    room: "organisation",
+    spec: "e2e/portfolio-organisation/org-chart.spec.ts",
+    load: () => import("../../destinations/org-chart.js"),
+  },
+  {
+    walk: "/organisation/raci",
+    app: "/organisation/raci",
+    room: "organisation",
+    spec: "e2e/portfolio-organisation/raci.spec.ts",
+    load: () => import("../../destinations/raci.js"),
+  },
+  {
+    walk: "/organisation/positions/:id",
+    app: "/organisation/positions/:id",
+    room: "organisation",
+    spec: "e2e/portfolio-organisation/seat.spec.ts",
+    load: () => import("../../destinations/seat.js"),
+  },
+  {
     walk: "/project-types",
     app: "/project-types",
     room: "organisation",
