@@ -873,6 +873,20 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
         "a converted gateway names the converter's gate code"
     );
     assert_eq!(actor, "system", "a gate is authorised by the system actor");
+
+    // The converted draft still validates: every step names its SOP judge and carries valid PDDL.
+    let (status, validated) = running
+        .invoke(
+            "procedures.validate",
+            TOKEN,
+            json!({"process_id": process_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{validated}");
+    assert_eq!(output(&validated)["valid"], true, "{validated}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
