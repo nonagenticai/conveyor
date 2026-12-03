@@ -489,12 +489,14 @@ async fn the_snapshot_projects_published_documents_with_their_publish_state() {
     .fetch_one(&mut *tx)
     .await
     .expect("insert the published body-less render");
+    // The unpublished twin differs only in `published_at` (it is publishable too), so the
+    // exclusion pins the publication filter rather than the publishable bit.
     let byte_draft: Uuid = sqlx::query_scalar(
         "INSERT INTO document
              (tenant_id, project_id, title, category, unit, publishable, status,
               object_key, content_hash)
          VALUES ($1, $2, 'An unpublished render', 'architecture-artifact-instance',
-                 'T-snapshot', false, 'active', 'exports/draft.svg', repeat('b', 64))
+                 'T-snapshot', true, 'active', 'exports/draft.svg', repeat('b', 64))
          RETURNING id",
     )
     .bind(f.tenant_id)

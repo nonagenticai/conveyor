@@ -800,17 +800,6 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
     standard = standard_by_key(live)
     views = resume_views(live, project)
 
-    if only_process is None:
-        # The model loop below skips a binding whose artefact is current (`_current`), so the
-        # publish `ensure_document` performs never runs for a project applied before the engine
-        # could publish a byte-backed render. Heal those stored documents first: nothing is
-        # re-synced, nothing is superseded, and a second apply is a read per document.
-        rows = live.read("architecture.artifacts_list",
-                         {"project_id": target_project}).get("items", [])
-        healed = heal_documents(live, project, rows)
-        if healed:
-            print(f"HEAL   {healed} stored document(s) published")
-
     model_state: dict[str, dict] = {}
     if only_process is None:
         for model in project.models:
@@ -831,6 +820,15 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
         ensure_all_links(live, project, target_project)
         for binding in project.bindings + project.processes:
             approve_artefact(live, binding, target_project)
+
+        # Heal after the loop: a drifted source has just been re-synced and its artefact
+        # superseded with its current document, so the head read here is the one to publish.
+        # A project every model skipped is healed here instead; nothing is re-synced.
+        rows = live.read("architecture.artifacts_list",
+                         {"project_id": target_project}).get("items", [])
+        healed = heal_documents(live, project, rows)
+        if healed:
+            print(f"HEAL   {healed} stored document(s) published")
 
     for binding in project.processes:
         if only_process and binding.get("process_key") != only_process:
@@ -857,7 +855,7 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
     return 0
 
 
-def publish_documents(key: str) -> int:
+def publish_documents(key: str, project_id: str | None = None) -> int:
     """Publish every live-head artefact's stored document, and nothing else.
 
     The surgical repair for a record written before the engine could publish a byte-backed
@@ -866,7 +864,7 @@ def publish_documents(key: str) -> int:
     """
     project = Project(key)
     live = Live(key)
-    target_project = project_id_of(project, None)
+    target_project = project_id_of(project, project_id)
     rows = live.read("architecture.artifacts_list",
                      {"project_id": target_project}).get("items", [])
     published = heal_documents(live, project, rows)
@@ -2337,6 +2335,9 @@ def main() -> int:
                          "--publish-documents, --verify or --self-test")
         if not args.project:
             parser.error("--project is required for this mode")
+        if args.publish_documents and (args.key or args.process or args.approval_id):
+            parser.error("--key, --process and --approval-id are not valid with "
+                         "--publish-documents")
         if args.check:
             problems = check_project(args.project, Profiles())
             for problem in problems:
@@ -2353,7 +2354,7 @@ def main() -> int:
             return apply_project(args.project, approval_id=args.approval_id,
                                  project_id=args.project_id, only_process=args.process)
         if args.publish_documents:
-            return publish_documents(args.project)
+            return publish_documents(args.project, args.project_id)
         if args.verify:
             return verify_project(args.project, args.key)
     except RecorderError as error:
