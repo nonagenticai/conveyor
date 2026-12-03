@@ -76,8 +76,21 @@ impl Refusal {
 
 /// The model spellings that mean "the router picks a provider": an omitted model arrives as the
 /// schema default `gemma`, and the estate's older clients spell the same intent `default`.
-fn router_picks(model: &str) -> bool {
+pub(crate) fn router_picks(model: &str) -> bool {
     matches!(model.trim(), "" | "default" | "gemma")
+}
+
+/// Put the hinted provider FIRST in the chain, keeping the rest as failover.
+///
+/// A hinted backend with no free slot (`has_capacity` false) or one already first leaves the
+/// chain untouched — the queue signal, so a serial fast tier is never deliberately loaded.
+fn hint_first(mut chain: Vec<String>, hinted: &str, has_capacity: bool) -> Vec<String> {
+    if !has_capacity || chain.first().is_some_and(|first| first == hinted) {
+        return chain;
+    }
+    chain.retain(|name| name != hinted);
+    chain.insert(0, hinted.to_owned());
+    chain
 }
 
 /// The router's answer status for a provider failure: a shed slot and an upstream 429/503 are
@@ -269,10 +282,27 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> CompletionOutcome {
+        self.complete_hinted(request, x_provider, policy, None)
+            .await
+    }
+
+    /// `complete`, with the route hint's small alias preferred first in the chain.
+    ///
+    /// `hinted_alias` is consulted ONLY when the caller named no provider itself: a router-pick
+    /// sentinel model and no `X-Provider`. A policy-routed request ignores it (its tier was
+    /// resolved by `tenant_policy`). The hinted provider keeps the rest of the chain behind it,
+    /// so a failing fast tier fails over instead of refusing.
+    pub async fn complete_hinted(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        hinted_alias: Option<&str>,
+    ) -> CompletionOutcome {
         if let Some(hops) = policy {
             return self.complete_policy(hops, request).await;
         }
-        match self.route(request, x_provider) {
+        match self.route_with_hint(request, x_provider, hinted_alias) {
             Route::Pinned {
                 provider,
                 model_override,
@@ -298,10 +328,22 @@ impl RouterService {
         x_provider: Option<&str>,
         policy: Option<&[ResolvedHop]>,
     ) -> StreamOutcome {
+        self.stream_hinted(request, x_provider, policy, None).await
+    }
+
+    /// `stream`, with the route hint's small alias preferred first in the chain (see
+    /// [`Self::complete_hinted`]).
+    pub async fn stream_hinted(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        policy: Option<&[ResolvedHop]>,
+        hinted_alias: Option<&str>,
+    ) -> StreamOutcome {
         if let Some(hops) = policy {
             return self.stream_policy(hops, request).await;
         }
-        match self.route(request, x_provider) {
+        match self.route_with_hint(request, x_provider, hinted_alias) {
             Route::Pinned {
                 provider,
                 model_override,
@@ -474,7 +516,25 @@ impl RouterService {
         }
     }
 
-    fn route(&self, request: &ChatCompletionRequest, x_provider: Option<&str>) -> Route {
+    /// Whether a provider has a free execution slot right now. An unknown or unbounded provider
+    /// answers `true`: the caller's normal failure handling applies there.
+    pub fn provider_has_capacity(&self, name: &str) -> bool {
+        self.providers
+            .get(name)
+            .is_none_or(|provider| provider.available_slots().is_none_or(|slots| slots > 0))
+    }
+
+    /// The dispatch decision, with an optional catalog alias whose owner should lead the chain.
+    ///
+    /// The hint applies only to a router-pick request: an explicit model or an `X-Provider` pin
+    /// is the caller's own choice and is never overridden. A hinted alias no enabled provider
+    /// owns, or whose owner is saturated, leaves the chain exactly as today.
+    fn route_with_hint(
+        &self,
+        request: &ChatCompletionRequest,
+        x_provider: Option<&str>,
+        hinted_alias: Option<&str>,
+    ) -> Route {
         if let Some(name) = x_provider.map(str::trim).filter(|name| !name.is_empty()) {
             let Some(entry) = self.catalog.provider(name) else {
                 return Route::Refused(Refusal::detail(
@@ -552,13 +612,26 @@ impl RouterService {
             ));
         }
 
-        let chain: Vec<String> = self
+        let mut chain: Vec<String> = self
             .catalog
             .default_chain
             .iter()
             .filter(|name| self.providers.contains_key(*name))
             .cloned()
             .collect();
+        // The route hint's small alias leads, for a router-pick request only, and only while
+        // its owner has a free slot. `hinted_alias` is already gated by mode + caller
+        // eligibility; this is the last check that must fail open.
+        let hinted = hinted_alias
+            .map(str::trim)
+            .filter(|alias| !alias.is_empty())
+            .filter(|_| router_picks(&request.model))
+            .and_then(|alias| self.catalog.alias_owner(alias))
+            .and_then(|owner| self.providers.get(owner).map(|provider| (owner, provider)));
+        if let Some((owner, provider)) = hinted {
+            let has_capacity = provider.available_slots().is_none_or(|slots| slots > 0);
+            chain = hint_first(chain, owner, has_capacity);
+        }
         if chain.is_empty() {
             return Route::Refused(Refusal::detail(
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -1734,5 +1807,178 @@ default_chain: [pgx-local]
         assert_eq!(outcome.attempts.len(), 2);
         let error = outcome.response.expect_err("a second blank is refused");
         assert_eq!(error.status, StatusCode::BAD_GATEWAY);
+    }
+
+    // ── the route hint's enforced chain ─────────────────────────────────────────────────────
+
+    fn hint_catalog() -> Catalog {
+        Catalog::from_yaml(
+            r#"
+providers:
+  - name: pgx-local
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:1/v1
+    model: local-llm
+    model_aliases:
+      local-llm: local-llm
+  - name: mini3-low
+    enabled: true
+    customer_eligible: false
+    protocol: openai
+    endpoint: http://127.0.0.1:1/v1
+    model: tiny
+    model_aliases:
+      tier-low: tiny
+default_chain: [pgx-local]
+no_failover_aliases:
+  - tier-low
+"#,
+        )
+        .expect("catalog")
+    }
+
+    /// A provider whose free-slot count the test decides.
+    struct SlotFake {
+        name: String,
+        free: usize,
+    }
+
+    impl Provider for SlotFake {
+        fn name(&self) -> &str {
+            &self.name
+        }
+
+        fn complete<'a>(
+            &'a self,
+            _request: &'a ChatCompletionRequest,
+            _model_override: Option<&'a str>,
+        ) -> provider::BoxFuture<'a, Result<provider::UpstreamResponse, UpstreamError>> {
+            Box::pin(async move {
+                Err(UpstreamError::Transport {
+                    provider: self.name.clone(),
+                    message: "route-only test provider".to_owned(),
+                })
+            })
+        }
+
+        fn stream<'a>(
+            &'a self,
+            _request: &'a ChatCompletionRequest,
+            _model_override: Option<&'a str>,
+        ) -> provider::BoxFuture<'a, Result<provider::ChunkStream, UpstreamError>> {
+            Box::pin(async move {
+                Err(UpstreamError::Transport {
+                    provider: self.name.clone(),
+                    message: "route-only test provider".to_owned(),
+                })
+            })
+        }
+
+        fn available_slots(&self) -> Option<usize> {
+            Some(self.free)
+        }
+    }
+
+    fn hint_service(mini3_free: usize) -> RouterService {
+        let mut providers: BTreeMap<String, Arc<dyn Provider>> = BTreeMap::new();
+        providers.insert(
+            "pgx-local".to_owned(),
+            Arc::new(Fake {
+                name: "pgx-local".to_owned(),
+                answer: Ok(()),
+            }),
+        );
+        providers.insert(
+            "mini3-low".to_owned(),
+            Arc::new(SlotFake {
+                name: "mini3-low".to_owned(),
+                free: mini3_free,
+            }),
+        );
+        RouterService {
+            catalog: hint_catalog(),
+            providers,
+            slot_wait: Duration::from_secs(1),
+        }
+    }
+
+    fn chain_of(route: Route) -> Vec<String> {
+        match route {
+            Route::Chain(chain) => chain,
+            _ => panic!("expected a chain route"),
+        }
+    }
+
+    #[test]
+    fn a_hinted_alias_leads_the_chain_and_keeps_failover() {
+        let service = hint_service(1);
+        assert_eq!(
+            chain_of(service.route_with_hint(&request("gemma"), None, Some("tier-low"))),
+            vec!["mini3-low".to_owned(), "pgx-local".to_owned()]
+        );
+        // The empty and `default` sentinels are the same request.
+        for model in ["", "default"] {
+            assert_eq!(
+                chain_of(service.route_with_hint(&request(model), None, Some("tier-low"))),
+                vec!["mini3-low".to_owned(), "pgx-local".to_owned()]
+            );
+        }
+    }
+
+    #[test]
+    fn a_saturated_hinted_backend_leaves_the_chain_as_today() {
+        let service = hint_service(0);
+        assert_eq!(
+            chain_of(service.route_with_hint(&request("gemma"), None, Some("tier-low"))),
+            vec!["pgx-local".to_owned()]
+        );
+    }
+
+    #[test]
+    fn a_hint_never_overrides_a_pin_or_an_explicit_model() {
+        let service = hint_service(1);
+        match service.route_with_hint(&request("gemma"), Some("pgx-local"), Some("tier-low")) {
+            Route::Pinned { provider, .. } => assert_eq!(provider, "pgx-local"),
+            _ => panic!("an X-Provider pin must stay pinned"),
+        }
+        match service.route_with_hint(&request("local-llm"), None, Some("tier-low")) {
+            Route::Pinned { provider, .. } => assert_eq!(provider, "pgx-local"),
+            _ => panic!("an aliased model must stay pinned to its owner"),
+        }
+        match service.route_with_hint(&request("tiny"), None, Some("tier-low")) {
+            Route::Pinned { provider, .. } => assert_eq!(provider, "mini3-low"),
+            _ => panic!("a provider-served model id must stay pinned"),
+        }
+        match service.route_with_hint(&request("claude-sonnet-5-5"), None, Some("tier-low")) {
+            Route::Refused(_) => {}
+            _ => panic!("an unknown model must stay refused"),
+        }
+    }
+
+    #[test]
+    fn an_absent_hint_alias_leaves_the_chain() {
+        let service = hint_service(1);
+        assert_eq!(
+            chain_of(service.route_with_hint(&request("gemma"), None, None)),
+            vec!["pgx-local".to_owned()]
+        );
+        assert_eq!(
+            chain_of(service.route_with_hint(&request("gemma"), None, Some("no-such-alias"))),
+            vec!["pgx-local".to_owned()]
+        );
+    }
+
+    #[test]
+    fn hint_first_moves_the_hint_to_the_front_and_deduplicates() {
+        let chain = vec!["a".to_owned(), "b".to_owned(), "c".to_owned()];
+        assert_eq!(
+            hint_first(chain.clone(), "c", true),
+            vec!["c".to_owned(), "a".to_owned(), "b".to_owned()]
+        );
+        assert_eq!(hint_first(chain.clone(), "a", true), chain.clone());
+        assert_eq!(hint_first(chain.clone(), "c", false), chain.clone());
+        assert_eq!(hint_first(Vec::new(), "c", true), vec!["c".to_owned()]);
     }
 }
