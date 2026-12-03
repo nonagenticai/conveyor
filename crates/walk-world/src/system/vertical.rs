@@ -4,7 +4,9 @@
 use bevy_ecs::prelude::*;
 
 use crate::building::LinkKind;
-use crate::component::{Avatar, LiftPhase, OnFloor, Position, Vec3, Velocity, VerticalLink};
+use crate::component::{
+    Avatar, FloorId, LiftPhase, OnFloor, Position, Vec3, Velocity, VerticalLink,
+};
 use crate::message::{FloorChanged, Input, InputIn};
 use crate::resource::{SessionState, WorldClock};
 use crate::scene::{STAIR_DOWN, STAIR_UP};
@@ -59,7 +61,9 @@ pub fn integrate_stairs(
 pub fn lift_transit(
     clock: Res<WorldClock>,
     mut reader: MessageReader<InputIn>,
-    mut lift: Query<(&mut VerticalLink, &Position), Without<Avatar>>,
+    // The shaft is the one vertical link with no floor: stairs carry a `FloorId`, so this
+    // query matches exactly one entity and `single_mut` cannot hit the stairs.
+    mut lift: Query<(&mut VerticalLink, &Position), (Without<Avatar>, Without<FloorId>)>,
     mut avatar: Query<(&mut Position, &mut OnFloor), With<Avatar>>,
     mut session: ResMut<SessionState>,
     mut changed: MessageWriter<FloorChanged>,
