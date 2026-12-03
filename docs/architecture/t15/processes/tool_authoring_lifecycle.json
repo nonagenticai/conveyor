@@ -1,0 +1,20 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T15",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t15-process_flow-tool-authoring-lifecycle-v1",
+  "process_key": "tool_authoring_lifecycle",
+  "source_key": "t15-tool-authoring-lifecycle-bpmn-v1",
+  "title": "T15 — Tool authoring and BYO lifecycle",
+  "purpose": "The tool-authoring lifecycle: an OpenAPI document or remote MCP endpoint is imported as a draft, validated and replayed, reviewed, and published behind the human-default approval gate; a binding narrows the ceiling, a job calls it and one tool_call is written; promotion opens a kata or development request.",
+  "scope": "docs/plans/inception/T15/02-architecture-design.md § Acceptance 1–3 and § Architecture artefacts; docs/SPEC_V2.md § 11.6; docs/plans/T15/evidence.md § Claim.",
+  "stakeholders": [
+    "The tenant admin",
+    "The job author",
+    "The named approver",
+    "Platform security"
+  ],
+  "review_note": "Reviewed against the design and SPEC_V2 § 11.6: the import writes no action row, validation and replay precede publication, an absent approval_policy row needs a person and the author cannot decide, and no authoring action stamps a platform version.",
+  "xml": "processes/tool_authoring_lifecycle.bpmn",
+  "links": []
+}

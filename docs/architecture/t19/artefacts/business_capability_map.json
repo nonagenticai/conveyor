@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t19-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T19 — Decision forums capability map",
+  "purpose": "The eleven capabilities the decision forum needs: versioned forum policy, convening, agenda derivation, attendance and seats, position capture, decision arithmetic, outcome disposition, minutes as a governed asset, human participation across surfaces, forum metering and retirement, and the console destination with its two consumer seams.",
+  "scope": "T19 — Decision forums: the meeting aggregate, the participant extension, minutes, the meetings.* action family and the Meetings destination (docs/plans/T19/architecture-design.md § A5 and § C1–C2; the record's business_capability_map row, 11 entries).",
+  "stakeholders": [
+    "The programme architect",
+    "the Architecture Board",
+    "the operations, security and delivery departments",
+    "the programme manager"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

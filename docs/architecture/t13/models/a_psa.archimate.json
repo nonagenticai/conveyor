@@ -1,0 +1,66 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T13",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t13-archimate-a-psa-v1",
+  "title": "T13 — Tool platform solution concept (A / PSA)",
+  "description": "The tool platform at a glance: the broker's seven-step path and the tool, toolkit, tool_binding and tool_call records; credential profiles behind aliases; the tenant-prefixed storage adapter; verify-then-judge; over Postgres, the shared MinIO instance and the reused secret table. Source: the record's solution_concept row 01a22224-708a-7441-8500-02fd62093f69; SPEC_V2 §11.3, §11.9, §11.10.",
+  "elements": [
+    {"key": "ac-broker", "kind": "application_component", "name": "The broker tools.call", "documentation": "The seven-step path: resolve the binding, check effect and budget, validate the closed schema, resolve the credential alias, call the destination, normalise and redact, record and emit; a refusal happens before any network call (record solution_concept entry)."},
+    {"key": "ac-tool", "kind": "application_component", "name": "The tool table", "documentation": "One operation version: input and output schema, effect, idempotency, timeout, redact, destination alias and status (record solution_concept entry)."},
+    {"key": "ac-toolkit", "kind": "application_component", "name": "The toolkit table", "documentation": "An immutable published bundle: key@version, auth adapter, licence app and owner; a version is never edited in place (record solution_concept entry)."},
+    {"key": "ac-binding", "kind": "application_component", "name": "The tool_binding table", "documentation": "Tenant-scoped access: pinned toolkit versions, effect ceiling, credential alias, enabled flag and run_id; the binding narrows and never widens (record solution_concept entry)."},
+    {"key": "ac-call", "kind": "application_component", "name": "The tool_call table", "documentation": "The call ledger: run and step, tool version, input hash, status, latency, bytes and cost; it is not action_invocation and never transitions a card (record solution_concept entry)."},
+    {"key": "ac-credentials", "kind": "application_component", "name": "Credential profiles", "documentation": "Sealed secrets behind aliases; the broker resolves the alias against the reused secret table and injects the value only at the destination (record solution_concept entry)."},
+    {"key": "ac-storage", "kind": "application_component", "name": "The storage adapter", "documentation": "Direct MinIO with tenant, project and run prefixes, server-side encryption, a sha256 content hash and a size cap; no bucket administration from a job (record solution_concept entry; SPEC_V2 §11.10)."},
+    {"key": "ac-aliases", "kind": "application_component", "name": "The destination alias registry", "documentation": "The base URL is registered and reviewed at publication and the alias is resolved at call time, so no caller supplies a URL (record solution_concept entry; the anti-SSRF rule)."},
+    {"key": "ac-verify", "kind": "application_component", "name": "Verify then judge", "documentation": "A write returns read-back checks; a write with no verification path cannot be published, and a failed or absent verdict is check_failed while a passing verdict is ok (record solution_concept entry)."},
+    {"key": "node-postgres", "kind": "node", "name": "PostgreSQL", "documentation": "The store that holds the tool, toolkit, tool_binding and tool_call records (record solution_concept entries)."},
+    {"key": "node-minio", "kind": "node", "name": "The shared MinIO instance", "documentation": "The object store the adapter reads and writes directly under a mandatory tenant prefix (SPEC_V2 §11.10; record solution_concept entry)."},
+    {"key": "node-secrets", "kind": "node", "name": "The reused secret table", "documentation": "The sealed credential store credential profiles resolve against (record solution_concept entry)."}
+  ],
+  "relationships": [
+    {"key": "r-authority", "kind": "serving", "source": "ac-binding", "target": "ac-broker"},
+    {"key": "r-validation", "kind": "flow", "source": "ac-tool", "target": "ac-broker"},
+    {"key": "r-evidence", "kind": "access", "source": "ac-broker", "target": "ac-call"},
+    {"key": "r-separation", "kind": "access", "source": "ac-storage", "target": "node-minio"},
+    {"key": "r-alias", "kind": "flow", "source": "ac-aliases", "target": "ac-broker"},
+    {"key": "r-resolve", "kind": "access", "source": "ac-broker", "target": "ac-credentials"},
+    {"key": "r-secrets", "kind": "access", "source": "ac-credentials", "target": "node-secrets"},
+    {"key": "r-store-tool", "kind": "access", "source": "ac-tool", "target": "node-postgres"},
+    {"key": "r-store-toolkit", "kind": "access", "source": "ac-toolkit", "target": "node-postgres"},
+    {"key": "r-store-binding", "kind": "access", "source": "ac-binding", "target": "node-postgres"},
+    {"key": "r-store-call", "kind": "access", "source": "ac-call", "target": "node-postgres"},
+    {"key": "r-verify", "kind": "flow", "source": "ac-broker", "target": "ac-verify"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T13 — Tool platform solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ac-broker", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ac-aliases", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 1},
+        {"element": "ac-binding", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 2},
+        {"element": "ac-tool", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 3},
+        {"element": "ac-toolkit", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-call", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-verify", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-credentials", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-storage", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 8},
+        {"element": "node-postgres", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "node-minio", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "node-secrets", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 11}
+      ],
+      "connections": [
+        "r-authority", "r-validation", "r-evidence", "r-separation", "r-alias", "r-resolve",
+        "r-secrets", "r-store-tool", "r-store-toolkit", "r-store-binding", "r-store-call", "r-verify"
+      ]
+    }
+  ]
+}

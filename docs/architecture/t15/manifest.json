@@ -1,0 +1,53 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T15",
+  "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "order": 42,
+  "sources": [
+    "docs/plans/inception/T15/02-architecture-design.md § Context and boundary — the authoring front door and its ownership",
+    "docs/plans/inception/T15/02-architecture-design.md § Aggregates, tables and actions — the draft lifecycle, both BYO adapters, the publication gate and the binding",
+    "docs/plans/inception/T15/02-architecture-design.md § Decisions D1–D8 and § Acceptance 1–8",
+    "docs/plans/inception/T15/02-architecture-design.md § Architecture artefacts — the PSA set, solution-concept edges E1–E9 and the TA-1 capability catalogue",
+    "docs/plans/T15/closure-review.md § Outcome vs acceptance and § Decision",
+    "docs/plans/T15/evidence.md § Claim and § Gap",
+    "docs/SPEC_V2.md § 11.5–§ 11.6 (BYO tools D42; tools that generate tools D43) and § 12 T15",
+    "docs/plans/asset-authoring.md row 42 — T15, business_capability_map and solution_concept, order 42",
+    "the record's two approved diagram rows and their entries: solution_concept 01a22c6c-a762-7bbe-90cc-3d0621fb03ee (9 edges) and business_capability_map 01a22c6c-dac1-7c23-9755-e3bd75cbdbed (6 capabilities)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/tool_authoring_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names an authoring lifecycle over aggregates, tables and actions, not an actor-goal use-case set: the seven stakeholders are authors, approvers, reviewers and operators, and the approved keys are ArchiMate diagrams. No approved business_use_case or application_use_case row exists.",
+      "sources": [
+        "docs/plans/inception/T15/02-architecture-design.md § Context and boundary — the front door and its ownership",
+        "docs/plans/inception/T15/02-architecture-design.md § Architecture artefacts — the PSA set",
+        "the record's stakeholder_map row (seven roles, no business_use_case or application_use_case row)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed tool-authoring lifecycle with human gates — a draft, validation and replay, a security review where a destructive tool needs a named approver, publication behind a human-default approval_policy, then binding and one audited call — and no approved process_flow recorded it.",
+      "sources": [
+        "docs/plans/inception/T15/02-architecture-design.md § Acceptance 1 — `toolkits.import_openapi drafts; tool_authoring.validate … a human approvals.decide publishes toolkit@1; a bound job calls a read through tools.call`",
+        "docs/plans/inception/T15/02-architecture-design.md § Acceptance 2 — `With no approval_policy row for tools.publish, publication needs approvals.request and a human approvals.decide; the author cannot decide`",
+        "docs/plans/inception/T15/02-architecture-design.md § Architecture artefacts — `draft/review/publish are actions with evidence` (P3), and solution-concept edges E1–E7",
+        "docs/SPEC_V2.md § 11.6 — `The pipeline is a governed-asset lifecycle: governed_asset(kind='tool_draft') → validation … → security review (a destructive tool needs a named approver) → tools.publish (immutable version) → binding`"
+      ]
+    }
+  }
+}

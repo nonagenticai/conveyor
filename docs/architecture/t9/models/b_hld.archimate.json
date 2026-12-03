@@ -1,0 +1,59 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T9",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t9-archimate-b-hld-v1",
+  "title": "T9 — TOGAF ADM capability map (B / HLD)",
+  "description": "The ten capabilities T9 installs: the typed artefact repository, the phase-gated ADM lifecycle, the contract lifecycle, the compliance review, the waiver record, the Architecture Board and governance, maturity, skills, the architecture project type and the retrospective record assembly. Source: docs/plans/T9-architecture-capability.md § 1, § 4; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-adm", "kind": "capability", "name": "The TOGAF ADM capability", "documentation": "Preliminary establishes the capability; an architecture project walks A–H with mandatory artefacts and contracts (plan § 1; the record's business_capability_map row)."},
+    {"key": "cap-repository", "kind": "capability", "name": "Typed artefact repository", "documentation": "Seven approved A–D artefacts with phase, plateau and kind (record entry 1; plan § 4.1)."},
+    {"key": "cap-phases", "kind": "capability", "name": "Phase-gated ADM lifecycle", "documentation": "Preliminary and A–H with mandatory artefacts per phase and plateau (record entry 2; plan § 4.3)."},
+    {"key": "cap-contracts", "kind": "capability", "name": "Contract lifecycle", "documentation": "Live and superseded states with approvals (record entry 3; plan § 4.3)."},
+    {"key": "cap-compliance", "kind": "capability", "name": "Compliance review", "documentation": "One recorded level per delivery (record entry 4; plan § 4.4)."},
+    {"key": "cap-waiver", "kind": "capability", "name": "Waiver record", "documentation": "A named owner and reassessment date over the register (record entry 5; plan § 4.4)."},
+    {"key": "cap-board", "kind": "capability", "name": "Architecture Board and governance", "documentation": "The board that approves artefacts and contracts (record entry 6; plan § 4.2)."},
+    {"key": "cap-maturity", "kind": "capability", "name": "Architecture maturity assessment", "documentation": "A dated baseline over the nine dimensions (record entry 7; plan § 4.2)."},
+    {"key": "cap-skills", "kind": "capability", "name": "Architecture skills assessment", "documentation": "Proficiency by role against the seven categories (record entry 8; plan § 4.2)."},
+    {"key": "cap-project-type", "kind": "capability", "name": "Architecture project type", "documentation": "Projects of this type run the phase-gated architecture lifecycle (record entry 9; plan § 4.3)."},
+    {"key": "cap-record", "kind": "capability", "name": "Retrospective record assembly", "documentation": "Charter, SoAW, seven artefacts, contract, WBS, review, brief and evidence (record entry 10; plan § 4)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-adm", "target": "cap-repository"},
+    {"key": "c-02", "kind": "composition", "source": "cap-adm", "target": "cap-phases"},
+    {"key": "c-03", "kind": "composition", "source": "cap-adm", "target": "cap-contracts"},
+    {"key": "c-04", "kind": "composition", "source": "cap-adm", "target": "cap-compliance"},
+    {"key": "c-05", "kind": "composition", "source": "cap-adm", "target": "cap-waiver"},
+    {"key": "c-06", "kind": "composition", "source": "cap-adm", "target": "cap-board"},
+    {"key": "c-07", "kind": "composition", "source": "cap-adm", "target": "cap-maturity"},
+    {"key": "c-08", "kind": "composition", "source": "cap-adm", "target": "cap-skills"},
+    {"key": "c-09", "kind": "composition", "source": "cap-adm", "target": "cap-project-type"},
+    {"key": "c-10", "kind": "composition", "source": "cap-adm", "target": "cap-record"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T9 — TOGAF ADM capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-adm", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-repository", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-phases", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-contracts", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-compliance", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-waiver", "bounds": {"x": 1080, "y": 200, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-board", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-maturity", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-skills", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-project-type", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-record", "bounds": {"x": 1080, "y": 340, "w": 220, "h": 80}, "position": 10}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10"]
+    }
+  ]
+}

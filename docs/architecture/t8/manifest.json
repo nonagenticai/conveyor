@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T8",
+  "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+  "order": 51,
+  "sources": [
+    "docs/SPEC_V2.md §12 T8 — the gate sentence: one evidence ref is refused; two independent refs and a review promote a source draft; a bad run never becomes doctrine",
+    "docs/SPEC_V2.md §12 decision D36 — lessons are proposed, reviewed and promoted; execution → memory → lesson → knowledge",
+    "docs/plans/T8/project-brief.md § Outcome and § Capabilities — the lesson lifecycle and the two-reference rule",
+    "docs/plans/T8/project-brief.md § Reuse sources — the governed-asset rows, the approval primitive and migration 0069",
+    "docs/plans/T8/closure-review.md § Outcome vs acceptance — the three gate scenarios and their named tests",
+    "the record's approved rows: solution_concept (4 entries), business_capability_map (2 entries), stakeholder_map (5 entries), driver_goal_objective (4 entries), requirements_catalog (4 entries), data_entity_catalog (4 entries), technology_standards (4 entries)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the four solution entries are lifecycle steps (execution → finding, propose, review, promote), and the brief's acceptance is three gate scenarios proven by named Rust tests, not use cases. The record's stakeholder_map is a role matrix, and no business_use_case or application_use_case key is approved for T8. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/T8/project-brief.md § Outcome and § Acceptance",
+        "docs/plans/T8/closure-review.md § Outcome vs acceptance",
+        "the record's stakeholder_map (5 roles) and requirements_catalog (4 requirements) rows"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "No business process is named: the lesson lifecycle (proposed → reviewed → promoted/rejected) is a state machine enforced in lessons.rs and migration 0069, and the human review is an approval primitive, not a process flow. No approved process_flow row exists for T8 and none is owed.",
+      "sources": [
+        "docs/plans/T8/project-brief.md § Capabilities and § Reuse sources",
+        "docs/plans/T8/closure-review.md § Evidence",
+        "the record's solution_concept and data_entity_catalog rows"
+      ]
+    }
+  }
+}

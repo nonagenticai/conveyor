@@ -47,6 +47,7 @@
     "bpmn": {
       "required": true,
       "keys": ["process_flow"],
+      "reason": "The design's operating model names the role-executed delivery processes — the delivery-unit lifecycle and its claim/PR/handoff gates (03-DELIVERY) and process documents ingesting as procedure drafts (SPEC-V2 §5.6–§5.7) — and this manifest's processes bind the three published process_flow artefacts (the #1312 delivery). The determination is required: the process subject is the operating model's own and it is recorded live; the artefacts are cited, never duplicated.",
       "sources": [
         "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff",
         "docs/SPEC_V2.md §5.6–§5.7 — process documents ingest as procedure drafts"

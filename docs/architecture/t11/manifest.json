@@ -1,0 +1,48 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T11",
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "order": 38,
+  "sources": [
+    "docs/plans/00-INDEX.md — the S02 row (line 22) names T11 (#84) in its unblock set; no T11 slice plan exists because the project is closed",
+    "docs/plans/03-DELIVERY.md — examined; it carries no T11-, metric- or maturity-specific section",
+    "docs/SPEC_V2.md §4.2 — metrics are computed from execution, never stored as opinion (D37)",
+    "docs/SPEC_V2.md — the tranche table's T11 row: flow, quality, cost, governance, C0–C5, metering roll-ups and drill-down, billing reconciliation",
+    "docs/SPEC_V2.md — decision D37 (metrics and maturity): computed read models, C0–C5 thresholds as stored configuration (D50), never-refused gate flag",
+    "docs/SPEC_V2.md — the action-family table: metrics.flow, metrics.job, metrics.usage, metrics.programme, metrics.maturity, metrics.reconcile, metrics.threshold_get, metrics.threshold_update",
+    "the record's approved solution_concept row, 'Solution concept — metrics, metering and maturity' (17 entries)",
+    "the record's approved business_capability_map row, 'Business capability map — metrics, metering and maturity' (12 entries)",
+    "the record's approved requirements_catalog (R1–R12), data_entity_catalog (13 entries), technology_standards (12 entries) and stakeholder_map (9 entries) rows"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: its approved diagram keys are two ArchiMate diagrams, and its behaviour is stated as twelve acceptance-tested requirements (R1–R12) over eight actions, not as use cases. The record carries no business_use_case or application_use_case row.",
+      "sources": [
+        "the record's approved requirements_catalog row (R1–R12: acceptance criteria for system behaviour, not actor goals)",
+        "the record's approved diagram keys: solution_concept and business_capability_map, both ArchiMate",
+        "docs/SPEC_V2.md — the metrics action-family table (eight actions)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: flow and metering are read-time aggregations over ledger rows, and reconciliation is one action whose divergence opens an incident card — a behaviour with an edge, not a procedure with events, activities and gateways. No approved process_flow exists and none is owed.",
+      "sources": [
+        "the record's approved solution_concept row (inference_call → metrics.usage roll-up; metrics.reconcile → incident card)",
+        "the record's approved business_capability_map row (twelve capabilities; no process)",
+        "docs/SPEC_V2.md — the metrics action-family table (eight actions, no process)"
+      ]
+    }
+  }
+}

@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 51 satisfied (backed or authored+evidenced), 66 outstanding; 0 legacy null-type.** Projects: 52 (33 with work outstanding); 33 authored, 18 evidenced; 33 with a recorded determination (18 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 51 satisfied (backed or authored+evidenced), 66 outstanding; 0 legacy null-type.** Projects: 52 (33 with work outstanding); 51 authored, 18 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -95,24 +95,24 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 5/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
-| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 38 | T11 — Metrics, metering and maturity | closed | `01a1d039-0d36-782b-8b18-ff07a64dedbe` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 39 | T12 — One organisation loop | closed | `01a1d039-0d36-7de8-891c-4d3dcf110cf5` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 40 | T13 — Tool platform | closed | `01a1d039-0d37-730f-8f8a-2f50e5a0933d` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 46 | T3 — PM job | closed | `01a1d039-0d33-7915-8833-75f4dc31cc07` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 47 | T4 — Kanban coach | closed | `01a1d039-0d33-7e7e-890e-b437b0c78db9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 48 | T5 — Kata | closed | `01a1d039-0d34-73db-975e-5d178d729cef` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 49 | T6 — Development project | closed | `01a1d039-0d34-7973-8989-0b83246fc888` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 50 | T7 — Operations | closed | `01a1d039-0d34-7f89-a0be-f3de3c9f540e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 52 | T9 — TOGAF ADM capability | closed | `01a1d039-0d35-7bd1-945d-cea12c5dfd6d` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 38 | T11 — Metrics, metering and maturity | closed | `01a1d039-0d36-782b-8b18-ff07a64dedbe` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 39 | T12 — One organisation loop | closed | `01a1d039-0d36-7de8-891c-4d3dcf110cf5` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 40 | T13 — Tool platform | closed | `01a1d039-0d37-730f-8f8a-2f50e5a0933d` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 46 | T3 — PM job | closed | `01a1d039-0d33-7915-8833-75f4dc31cc07` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 47 | T4 — Kanban coach | closed | `01a1d039-0d33-7e7e-890e-b437b0c78db9` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 48 | T5 — Kata | closed | `01a1d039-0d34-73db-975e-5d178d729cef` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 49 | T6 — Development project | closed | `01a1d039-0d34-7973-8989-0b83246fc888` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 50 | T7 — Operations | closed | `01a1d039-0d34-7f89-a0be-f3de3c9f540e` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 52 | T9 — TOGAF ADM capability | closed | `01a1d039-0d35-7bd1-945d-cea12c5dfd6d` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 
 ### Anomalies — named, never silently skipped
 

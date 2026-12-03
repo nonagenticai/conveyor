@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T15",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t15-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T15 — Tool authoring and BYO solution concept",
+  "purpose": "The tool authoring front door at a glance: the draft lifecycle for OpenAPI and MCP sources, the publication gate, the binding ceiling, the alias-only broker call and the promotion path, over Postgres 18 and the secret store.",
+  "scope": "T15 — Tool authoring and BYO: the draft lifecycle, both BYO adapters, tenant binding and promotion (docs/plans/inception/T15/02-architecture-design.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the tenant admin",
+    "the job author",
+    "platform security",
+    "the development job",
+    "operations",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

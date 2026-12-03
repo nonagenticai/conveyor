@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t16-process_flow-procedure-ingestion-lifecycle-v1",
+  "process_key": "procedure_ingestion_lifecycle",
+  "source_key": "t16-procedure-ingestion-lifecycle-bpmn-v1",
+  "title": "T16 — Procedure ingestion lifecycle",
+  "purpose": "A tenant supplies an SOP, OWL/Turtle file or process document; intake validates it and drafts the typed artefacts; a person decides publication; a re-ingest versions the draft; an unreviewed source never binds.",
+  "scope": "docs/SPEC_V2.md § 5.6; the record's driver_goal_objective, requirements_catalog and solution_concept rows.",
+  "stakeholders": [
+    "The tenant author (operations / procedure owners)",
+    "The procedure publishers",
+    "The programme owner"
+  ],
+  "review_note": "Reviewed against docs/SPEC_V2.md § 5.6 and the record's requirements: the drafting job cannot publish, a batch never publishes itself, the publication decision must be a person's, a re-ingest opens the next draft version while the published row keeps its source and pack, and an unreviewed source never binds.",
+  "xml": "processes/procedure_ingestion_lifecycle.bpmn",
+  "links": []
+}
