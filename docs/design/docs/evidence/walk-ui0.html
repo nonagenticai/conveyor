@@ -227,6 +227,147 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs</code></pre>
 <p><strong>Two gate rows miss, so under ADR 0026's pre-registered rule the verdict is No-Go: the JS client stays and the Bevy build stops.</strong> The engine itself did not miss: every runtime row passes — frames are vsync-capped at 16.7 ms, long tasks are zero, the heap is 1.19×/1.17× after five minutes and 20 floor changes (the per-floor load/unload frees; no measurable leak), and the artifact is two requests.</p>
 <p>Both misses are transfer size, and the two ceilings cannot both hold for any non-trivial wasm: at Slow 4G (1.6 Mbps ≈ 200 KB/s) the 6.0 MB byte ceiling alone implies a <strong>≥ 30 s</strong> cold load, 7.5× the 4 000 ms row (even read at a 4 Mbps "Slow 4G", 6 MB is 12 s — still 3× the row); a build that meets 4 000 ms would have to be ≈ 0.8 MB. The measured 10.44 MB gives the measured 51.7 s. The ADR's basis text ("the wasm is a lazy asset, never in the sign-in path") and its 4 s row were written independently of its byte ceiling.</p>
 <p>Consequently, this record does not decide the programme: it decides the pre-registered rule. Either the rule stands (No-Go; the JS client stays) or change control re-baselines the two transfer gates to a wasm reality — e.g. bytes ≤ 12 MB and cold load ≤ 60 s on Slow 4G, with the wasm lazy and outside the sign-in path — in which case this exact build passes every row as measured. Both the measured numbers and the inconsistency are recorded here so that decision is made with them, not around them.</p>
+<h2 id="p7-re-measure--the-finished-game-2026-12-03">P7 re-measure — the finished game (2026-12-03)</h2>
+<p>Measured for P7.2 (#1283, <code>bevy/verify</code>) on the same reference M4 Pro, same venue and protocol as above (headed Chrome, ANGLE Metal, five cold runs with the HTTP cache disabled, 4× CPU throttling and Slow 4G for the load, five-minute soak, 20 floor changes), against the game-branch head <code>34096a841</code> — the world, the building, the UI, the platform bridge and the destination screens all merged. Artifact: <code>walk_game_bg.wasm</code> sha256 <code>9d1969dc04c484c3ee3f66c576e8e4f46cbf71c59b259031184409410ae8d921</code>, 53,453,362 B raw, 11,080,998 B gzip -9; glue <code>walk_game.js</code> 15,655 B over the wire (106,377 B).</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>load → first interactive (ms)</th>
+<th>wasm + glue transfer (B)</th>
+<th>requests</th>
+<th>p50 (ms)</th>
+<th>p95 (ms)</th>
+<th>long tasks</th>
+<th>soak ratio</th>
+<th>20-change ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>55093.8</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.192</td>
+<td>1.173</td>
+</tr>
+<tr>
+<td>2</td>
+<td>54954.6</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.191</td>
+<td>1.174</td>
+</tr>
+<tr>
+<td>3</td>
+<td>54992.1</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.190</td>
+<td>1.171</td>
+</tr>
+<tr>
+<td>4</td>
+<td>55113.5</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.191</td>
+<td>1.174</td>
+</tr>
+<tr>
+<td>5</td>
+<td>55267.5</td>
+<td>11096953</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>1.187</td>
+<td>1.168</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip</td>
+<td>11096953 B</td>
+<td>≤ 12 582 912 B — CR-WALK-004 (proposed)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>3</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>host shell load (DOMContentLoaded, wasm not in the critical path)</td>
+<td>457.7 ms</td>
+<td>≤ 4 000 ms — CR-WALK-004's shell row</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch</td>
+<td>55093.8 (54954.6-55267.5) ms</td>
+<td>≤ 60 000 ms at Slow 4G — CR-WALK-004</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 (16.7-16.7) / 16.7 (16.7-16.8) ms</td>
+<td>≤ 16.9 / 33 ms</td>
+<td>PASS (vsync-capped)</td>
+</tr>
+<tr>
+<td>long tasks after the first frames</td>
+<td>0</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.191× (1.187–1.192)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.173× (1.168–1.174)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>console errors</td>
+<td>0 each</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>Under ADR 0026's <strong>unamended</strong> rows the two transfer gates still miss by the same arithmetic the CR records (bytes 11096953 B &gt; 6 291 456 B; the 4 000 ms row is transfer-bound at any realistic size — measured 55094 ms at 11.10 MB). The runtime rows pass as they did at F-UI0, on a larger artifact: the UI, platform and destinations parts added 0.64 MB gzip and cost ~3.4 s of Slow-4G transfer, and no runtime row moved. The request count is 3 (the platform bridge is its own module since P5), still well inside the row.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/walk-ui0.md</code> at build time.</span>

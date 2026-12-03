@@ -58,9 +58,9 @@ the command that re-runs it.
 
 <!-- register:generated -->
 
-Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
+Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 43 satisfied (backed or authored+evidenced), 74 outstanding; 0 legacy null-type.** Projects: 52 (36 with work outstanding); 16 authored, 16 evidenced; 3 with a recorded determination (48 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 67 satisfied (backed or authored+evidenced), 52 outstanding; 0 legacy null-type.** Projects: 52 (25 with work outstanding); 16 authored, 16 evidenced; 3 with a recorded determination (48 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -73,24 +73,24 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, process_flow, solution_concept | 2/3 | yes | 3/3 | missing |
 | 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, process_flow, solution_concept | 2/3 | yes | 3/3 | missing |
 | 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
 | 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | missing |
-| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 0/4 | uml: not required; bpmn: not required |
-| 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 19 | S03 — Domain and schema — aggregates, state machines, baseline domain migration | closed | `01a1d039-0d28-743b-86c7-0d0698ed69c1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
+| 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 19 | S03 — Domain and schema — aggregates, state machines, baseline domain migration | closed | `01a1d039-0d28-743b-86c7-0d0698ed69c1` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
 | 21 | S06a — mcp_server signed channel — both directions | archived | `01a1d039-0d2a-779c-8d89-3bc79003b513` | — (none) | — | — | — | missing |
-| 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
 | 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
