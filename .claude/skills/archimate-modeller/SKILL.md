@@ -25,6 +25,7 @@ allowed-actions:
   - view_connections.create
   - documents.create
   - documents.request_publish
+  - documents.publish
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -157,13 +158,12 @@ as a free text kind.
 7. **Render the published graph.** `models.render` with the `view_id` and `format` `svg` (or
    `png`/`pdf`); assert the returned `graph_hash` equals the publish `content_hash`. A mismatch
    means the graph changed after publish: re-publish or restore, never ship the older document.
-8. **Store the document.** `documents.create` with `category="architecture-artifact-instance"`,
-   `content_type` `image/svg+xml`, `image/png` or `application/pdf`, the base64 bytes, the project
-   and `meta={model_id, view_id, graph_hash, renderer_version}`. A rendered image is byte-backed,
-   and the engine publishes **text-bodied** outputs only (`documents.publish` refuses a body-less
-   row with a 409): the render stays the artefact's attachment (`document_id`), and the artefact's
-   metadata and entries are the public record. Compose a text body when the document itself must
-   publish.
+8. **Store and publish the document.** `documents.create` with
+   `category="architecture-artifact-instance"`, `content_type` `image/svg+xml`, `image/png` or
+   `application/pdf`, the base64 bytes, the project and `meta={model_id, view_id, graph_hash,
+   renderer_version}`. Publish the byte-backed render with `documents.request_publish` then
+   `documents.publish` (If-Match each version); the pack lists it and serves `attachment-<id>`.
+   The image is the artefact's public output; a row with neither body nor bytes still refuses.
 9. **Create the artefact.** `architecture.artifacts_create` with the standard row's ids,
    `artifact_kind="diagram"`, `document_id`, `purpose`/`stakeholders`/`scope`, the `meta` above
    plus `meta.ruleset="conveyor-archimate-3.2-v1"`, and non-empty `entries`: one row per drawn

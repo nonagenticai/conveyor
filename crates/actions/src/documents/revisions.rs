@@ -74,6 +74,10 @@ async fn documents_publish(
     let was_published = current.published_at.is_some();
     let category = current.category.clone();
     let body = current.body.clone();
+    // Captured before `current` moves into the precondition value below: the transition gate reads
+    // the stored bytes' identity as well as the body.
+    let object_key = current.object_key.clone();
+    let content_hash = current.content_hash.clone();
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,
@@ -84,15 +88,15 @@ async fn documents_publish(
     // category's required headings. An unpublish is always free, and an already-published row is
     // never re-checked — the 86 outputs published before the templates stay public.
     //
-    // v1-outputs-1: the public pack renders a published output from its text body
-    // (`list_published_outputs_tx` filters `body IS NOT NULL`), so a body-less row would be
-    // published and invisible. Refuse that transition; the caller stores the decision text first.
-    if input.publish && !was_published && body.is_none() {
-        return Err(ActionError::new(
-            409,
-            "text_body_missing",
-            "a published output is rendered from its text body; this document has none, so publishing it would leave it invisible — store the decision text as the body first",
-        ));
+    // Publication needs content a public reader can serve: a text body is rendered by the pack; a
+    // byte-backed row is served by the attachment route from object storage, which verifies its
+    // recorded content hash. A row with neither is refused — it would be published and invisible.
+    if input.publish && !was_published {
+        super::require_public_content(
+            body.as_deref(),
+            object_key.as_deref(),
+            content_hash.as_deref(),
+        )?;
     }
     if input.publish && !was_published {
         super::require_complete(category.as_deref(), body.as_deref())?;

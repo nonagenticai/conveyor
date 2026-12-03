@@ -1175,32 +1175,58 @@ def ensure_artefact(live: Live, binding: dict, model: dict, state: dict, profile
 def ensure_document(live: Live, binding: dict, model: dict, rendered: dict, project_id: str) -> str:
     existing = live.read("documents.list", {"project_id": project_id,
                                             "category": CATEGORY, "limit": 200}).get("items", [])
+    document = None
     for row in existing:
         meta = row.get("meta") or {}
         if meta.get("authoring_key") == binding["authoring_key"] \
                 and meta.get("render_sha256") == rendered["content_sha256"]:
-            return row["id"]
-    written = live.write(
-        "documents.create",
-        {"title": f"{binding['title']} — rendered {rendered['format']}",
-         "project_id": project_id, "content_type": rendered["media_type"],
-         "content_base64": rendered["content_b64"], "category": CATEGORY,
-         "unit": model["project_key"],
-         "meta": {"authoring_key": binding["authoring_key"],
-                  "model_id": rendered["model_id"], "view_id": rendered["view_id"],
-                  "graph_hash": rendered["graph_hash"],
-                  "render_sha256": rendered["content_sha256"],
-                  "renderer_version": rendered["renderer_version"],
-                  "artifact_type_key": binding["artifact_type_key"]}},
-        key=binding["authoring_key"],
-        header=f"# {binding['title']} — the render\n\nAction `documents.create` "
-               f"({rendered['media_type']}, {rendered['byte_len']} bytes) of the published graph "
-               f"{rendered['graph_hash'][:12]}.",
-        read_action="documents.get", read_id_from_output="id")
-    document_id = written["id"]
-    print(f"NOTE   document {document_id}: a byte-backed render is the artefact's attachment; the "
-          "engine publishes text-bodied outputs only, so it stays unpublished")
+            document = row
+            break
+    if document is None:
+        document = live.write(
+            "documents.create",
+            {"title": f"{binding['title']} — rendered {rendered['format']}",
+             "project_id": project_id, "content_type": rendered["media_type"],
+             "content_base64": rendered["content_b64"], "category": CATEGORY,
+             "unit": model["project_key"],
+             "meta": {"authoring_key": binding["authoring_key"],
+                      "model_id": rendered["model_id"], "view_id": rendered["view_id"],
+                      "graph_hash": rendered["graph_hash"],
+                      "render_sha256": rendered["content_sha256"],
+                      "renderer_version": rendered["renderer_version"],
+                      "artifact_type_key": binding["artifact_type_key"]}},
+            key=binding["authoring_key"],
+            header=f"# {binding['title']} — the render\n\nAction `documents.create` "
+                   f"({rendered['media_type']}, {rendered['byte_len']} bytes) of the published graph "
+                   f"{rendered['graph_hash'][:12]}.",
+            read_action="documents.get", read_id_from_output="id")
+        print(f"CREATE document {document['id']}: the render is stored as bytes")
+    document_id = document["id"]
+    ensure_published(live, document_id, binding)
     return document_id
+
+
+def ensure_published(live: Live, document_id: str, binding: dict) -> None:
+    """The render is a public output: request and publish it (idempotent).
+
+    The engine refuses a public row with no servable content; a byte-backed row with its hash is
+    served by the same route as a published parent's attachments, so this is the sanctioned path.
+    """
+    current = live.read("documents.get", {"id": document_id})
+    if current.get("published_at"):
+        print(f"SKIP   publish {document_id}: already a public output")
+        return
+    requested = live.write(
+        "documents.request_publish", {"id": document_id}, key=binding["authoring_key"],
+        header=f"# Request publish {document_id}\n\nAction `documents.request_publish` at If-Match "
+               f"{current['version']}.",
+        if_match=current["version"], read_action="documents.get", read_input={"id": document_id})
+    live.write(
+        "documents.publish", {"id": document_id, "publish": True}, key=binding["authoring_key"],
+        header=f"# Publish the render {document_id}\n\nAction `documents.publish` at If-Match "
+               f"{requested['version']}. The render is the artefact's public image.",
+        if_match=requested["version"], read_action="documents.get", read_input={"id": document_id})
+    print(f"PUBLISH document {document_id}: the render is a public output")
 
 
 def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
@@ -1539,6 +1565,9 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         problems.append("document content_hash != meta.render_sha256")
     if document.get("content_type") != rendered.get("media_type"):
         problems.append("document content_type != the render's media type")
+    if not document.get("published_at"):
+        problems.append("the render document is not published; the artefact's image is not a "
+                        "public output")
     if binding.get("artifact_type_key") in ("business_use_case", "application_use_case"):
         if meta.get("diagram_kind") not in Profiles().diagrams():
             problems.append(f"diagram_kind {meta.get('diagram_kind')!r} is not one of the five")
