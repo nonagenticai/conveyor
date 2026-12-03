@@ -35,3 +35,5 @@ Models: `s06d-archimate-a-psa-v1` `01a23ace-8efe-7009-b157-593365d9260c` (graph
    outputs only. The artefact metadata and entries are the public record.
 2. **The pack lags the live record.** The register's `backed` column follows the committed pack;
    `--verify` is the truth until the pack lane refreshes.
+
+**Addendum (2026-12-03):** since #1352 the harness publishes the stored document; the `--publish-documents` heal (run 20261203T090049Z) published both documents of this project. The statement above records the state at apply time.

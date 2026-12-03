@@ -43,3 +43,5 @@ First apply `writes=125 reads=34` (run `20261203T062304Z`, exit 0).
    are the public record (the same engine limitation named in P0, S00 and S01).
 2. **The pack lags the live record.** The register's `backed` column follows the committed pack;
    `--verify` is the truth until the pack lane refreshes.
+
+**Addendum (2026-12-03):** since #1352 the harness publishes the stored document; the `--publish-documents` heal (run 20261203T085855Z) published both documents of this project. The statement above records the state at apply time.

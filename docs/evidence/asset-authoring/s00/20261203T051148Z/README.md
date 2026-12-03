@@ -40,3 +40,5 @@ edited). The capability map carries a `derivation` link to the solution concept.
 4. **The renders are attachments, not published pages.** `documents.create` stores the SVG
    byte-backed and the engine publishes text-bodied outputs only; the artefact metadata and
    entries are the public record.
+
+**Addendum (2026-12-03):** since #1352 the harness publishes the stored document; the `--publish-documents` heal (run 20261203T085811Z) published both documents of this project. The statement above records the state at apply time.
