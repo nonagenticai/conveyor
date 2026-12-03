@@ -298,9 +298,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
-| `record_refresh` | delivery | force | mutable | `0125_record_snapshot.sql` |
-| `record_snapshot` | delivery | force | append-only (created, never updated) | `0125_record_snapshot.sql` |
-| `record_state` | delivery | force | mutable (updated in place) | `0125_record_snapshot.sql` |
+| `record_refresh` | delivery | force | mutable | `0126_record_snapshot.sql` |
+| `record_snapshot` | delivery | force | append-only (created, never updated) | `0126_record_snapshot.sql` |
+| `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |

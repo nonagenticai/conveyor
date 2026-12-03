@@ -183,16 +183,17 @@ pub async fn start_published_tx(
             .await?;
     }
 
-    let andon = store::andon::get_tx(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| crate::control::store_error(error, action))?;
-    if andon.is_some_and(|state| state.engaged) {
-        return Err(ActionError::new(
-            409,
-            "andon-engaged",
-            "the tenant's andon cord is pulled; no run may be started while it is engaged",
-        ));
-    }
+    // The cord stops this row by its scope: the run's project, the project's programme and (when
+    // the run names a card) that work package. A tenant cord still stops every row.
+    crate::control::run_create::ensure_andon_tx(
+        &mut *tx,
+        ctx.tenant,
+        project_id,
+        card.as_ref().map(|card| card.id),
+        action,
+        "started",
+    )
+    .await?;
 
     // S15's run wiring: a run that names an executor carries that executor's capability. The
     // SAME readiness guard the process seam runs applies here — before the run row — so a

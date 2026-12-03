@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPEC-V2 — the delivery-unit lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR and
+  § Handoff. The reader walks the sequence flows first; element ids double as the step
+  action text, so they are the readable names below. Every element carries a `name` too.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="spec-v2-delivery-unit-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/spec-v2">
+  <process id="delivery_unit_lifecycle" name="Delivery-unit lifecycle" isExecutable="false">
+    <startEvent id="work_requested" name="A unit of work is requested"/>
+    <userTask id="issue_the_unit_brief" name="Issue the unit brief"/>
+    <exclusiveGateway id="ready_to_claim" name="Definition of ready met?"/>
+    <userTask id="revise_the_brief" name="Revise the brief"/>
+    <userTask id="run_the_four_claim_checks" name="Run the four claim checks"/>
+    <exclusiveGateway id="already_claimed" name="Already claimed?"/>
+    <userTask id="join_the_existing_claim" name="Join the existing branch and PR"/>
+    <userTask id="push_the_claim" name="Push the signed claim and label the issue"/>
+    <userTask id="work_in_the_issue_worktree" name="Implement in the issue worktree"/>
+    <userTask id="run_the_local_gate" name="Run the local gate"/>
+    <exclusiveGateway id="local_gate_green" name="Local gate green?"/>
+    <userTask id="fix_locally" name="Fix locally"/>
+    <userTask id="open_the_single_pr" name="Open the one non-draft PR"/>
+    <serviceTask id="ci_runs_the_pr_gate" name="CI runs the PR gate"/>
+    <exclusiveGateway id="ci_green" name="CI green?"/>
+    <userTask id="fix_on_the_same_branch" name="Fix on the same branch"/>
+    <userTask id="enqueue_the_merge" name="Enqueue the merge"/>
+    <exclusiveGateway id="merge_landed" name="Merge landed?"/>
+    <userTask id="record_the_blocker_and_handoff" name="Record the blocker and hand off"/>
+    <userTask id="deploy_the_merge" name="Deploy the merge"/>
+    <userTask id="prove_the_live_acceptance" name="Prove the live acceptance"/>
+    <endEvent id="unit_closed" name="Unit closed"/>
+
+    <sequenceFlow id="flow_01" sourceRef="work_requested" targetRef="issue_the_unit_brief"/>
+    <sequenceFlow id="flow_02" sourceRef="issue_the_unit_brief" targetRef="ready_to_claim"/>
+    <sequenceFlow id="flow_03" sourceRef="ready_to_claim" targetRef="revise_the_brief"/>
+    <sequenceFlow id="flow_04" sourceRef="revise_the_brief" targetRef="issue_the_unit_brief"/>
+    <sequenceFlow id="flow_05" sourceRef="ready_to_claim" targetRef="run_the_four_claim_checks"/>
+    <sequenceFlow id="flow_06" sourceRef="run_the_four_claim_checks" targetRef="already_claimed"/>
+    <sequenceFlow id="flow_07" sourceRef="already_claimed" targetRef="join_the_existing_claim"/>
+    <sequenceFlow id="flow_08" sourceRef="already_claimed" targetRef="push_the_claim"/>
+    <sequenceFlow id="flow_09" sourceRef="push_the_claim" targetRef="work_in_the_issue_worktree"/>
+    <sequenceFlow id="flow_10" sourceRef="join_the_existing_claim" targetRef="work_in_the_issue_worktree"/>
+    <sequenceFlow id="flow_11" sourceRef="work_in_the_issue_worktree" targetRef="run_the_local_gate"/>
+    <sequenceFlow id="flow_12" sourceRef="run_the_local_gate" targetRef="local_gate_green"/>
+    <sequenceFlow id="flow_13" sourceRef="local_gate_green" targetRef="fix_locally"/>
+    <sequenceFlow id="flow_14" sourceRef="fix_locally" targetRef="run_the_local_gate"/>
+    <sequenceFlow id="flow_15" sourceRef="local_gate_green" targetRef="open_the_single_pr"/>
+    <sequenceFlow id="flow_16" sourceRef="open_the_single_pr" targetRef="ci_runs_the_pr_gate"/>
+    <sequenceFlow id="flow_17" sourceRef="ci_runs_the_pr_gate" targetRef="ci_green"/>
+    <sequenceFlow id="flow_18" sourceRef="ci_green" targetRef="fix_on_the_same_branch"/>
+    <sequenceFlow id="flow_19" sourceRef="fix_on_the_same_branch" targetRef="ci_runs_the_pr_gate"/>
+    <sequenceFlow id="flow_20" sourceRef="ci_green" targetRef="enqueue_the_merge"/>
+    <sequenceFlow id="flow_21" sourceRef="enqueue_the_merge" targetRef="merge_landed"/>
+    <sequenceFlow id="flow_22" sourceRef="merge_landed" targetRef="record_the_blocker_and_handoff"/>
+    <sequenceFlow id="flow_23" sourceRef="merge_landed" targetRef="deploy_the_merge"/>
+    <sequenceFlow id="flow_24" sourceRef="deploy_the_merge" targetRef="prove_the_live_acceptance"/>
+    <sequenceFlow id="flow_25" sourceRef="prove_the_live_acceptance" targetRef="unit_closed"/>
+  </process>
+</definitions>

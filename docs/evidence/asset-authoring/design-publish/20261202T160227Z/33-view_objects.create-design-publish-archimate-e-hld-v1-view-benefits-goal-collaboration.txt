@@ -1,0 +1,3 @@
+# goal-collaboration on DESIGN-PUBLISH — Benefits
+
+Action `view_objects.create`.
