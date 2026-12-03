@@ -1588,3 +1588,45 @@ async fn a_pinned_caller_gets_the_hint_beside_the_pin() {
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["route_hint_reason"], "short_prompt");
 }
+
+#[tokio::test]
+async fn a_disconnect_while_the_open_is_pending_carries_the_hint() {
+    use futures_util::StreamExt;
+
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stream_stub_provider_with(Duration::from_millis(300), false).await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state_with(
+        db.pool.clone(),
+        address,
+        recorder.clone(),
+        &[
+            ("INFERENCE_ROUTER_ROUTE_HINT", "shadow"),
+            ("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"),
+            ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
+            ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+        ],
+    )
+    .await;
+
+    let response = send_request(state, stream_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let mut body = response.into_body().into_data_stream();
+    // One keepalive proves the head went out while the open was pending; then walk away, which
+    // is the Drop path that finalises the stream row.
+    body.next()
+        .await
+        .expect("a keepalive frame")
+        .expect("frame bytes");
+    drop(body);
+
+    wait_for_rows(&db.pool, 1).await;
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["stream_status"], "client_disconnect");
+    // The Drop-rebuilt context carries the same hint the open path would have.
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["route_hint_reason"], "short_prompt");
+}

@@ -70,6 +70,22 @@ async fn the_ledger_keeps_its_constraints() {
         "an unknown stream_status must be refused"
     );
 
+    // The route-hint check is NOT VALID too, and the three tier names are the whole vocabulary.
+    let bad_hint = sqlx::query(
+        "INSERT INTO inference_call (requested_model, request_sha256, latency_ms, status, route_hint)
+         VALUES ('m', repeat('c', 64), 1, 'ok', 'tier-huge')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(bad_hint.is_err(), "an unknown route_hint must be refused");
+    sqlx::query(
+        "INSERT INTO inference_call (requested_model, request_sha256, latency_ms, status, route_hint, route_hint_reason)
+         VALUES ('m', repeat('d', 64), 1, 'ok', 'tier-small', 'short_prompt')",
+    )
+    .execute(&database.pool)
+    .await
+    .expect("a declared tier is accepted");
+
     // The request-id index is unique where the id is present.
     let duplicate = async {
         for _ in 0..2 {
