@@ -1093,8 +1093,17 @@ window.CONVEYOR_DELIVERY = (function () {
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(row);
     });
-    const numbers = [...groups.keys()].sort((a, b) =>
-      a === "—" ? 1 : b === "—" ? -1 : Number(a) - Number(b),
+    // #1322: the level shows every tranche the record carries, not only the ones a project row
+    // happens to name. A stopped or closed tranche whose work has left the board index keeps its
+    // measure, and a tranche with no member project still states its level rather than vanishing.
+    (a.stateByNumber || new Map()).forEach((tranche, number) => {
+      if (tranche && tranche.id && snapshotTranches[tranche.id]) {
+        const key = String(number);
+        if (!groups.has(key)) groups.set(key, []);
+      }
+    });
+    const numbers = [...groups.keys()].sort((x, y) =>
+      x === "—" ? 1 : y === "—" ? -1 : Number(x) - Number(y),
     );
     const out = [];
     numbers.forEach((key) => {
@@ -1363,10 +1372,13 @@ window.CONVEYOR_DELIVERY = (function () {
   }
 
   function ganttTable(rows) {
+    // #1322: the table view is a reader of the same rows, so it lists the tranche dividers too —
+    // dropping the group rows there hid the tranche level from every table-only reader.
     const body = list(rows)
-      .filter((row) => !row.group)
-      .map(
-        (row) => `<tr><td><strong>${esc(row.name)}</strong><small>${esc(row.sub || "")}</small></td>
+      .map((row) =>
+        row.group
+          ? `<tr class="gantt-table-group"><td colspan="6"><strong>${esc(row.label)}</strong><small>${esc(row.sub || "")}</small></td></tr>`
+          : `<tr><td><strong>${esc(row.name)}</strong><small>${esc(row.sub || "")}</small></td>
           <td>${esc(row.state === "completed" ? "completed" : "in progress")}</td>
           <td>${esc(day(row.start))}</td><td>${esc(day(row.end))}</td>
           <td>${esc(Number.isFinite(row.tokens) ? tokens(row.tokens) : "—")}</td>
