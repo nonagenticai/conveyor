@@ -134,7 +134,7 @@ test("a programme's benefits name their accountable seats", async ({ page, reque
   await createBenefit(request, programme.id, `BEN-${tag}`);
 
   await page.goto("/programme");
-  await page.getByLabel("Programme").selectOption({ label: name });
+  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
   await expect(page.getByTestId("programme-benefits")).toContainText(`BEN-${tag}`);
   await expect(page.getByTestId("programme-benefits")).toContainText(`Benefits seat ${tag}`);
 });
@@ -145,6 +145,6 @@ test("a benefit with no seat in its chain shows the server's refusal", async ({ 
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
   await createBenefit(request, programme.id, `BEN-${tag}`);
   await page.goto("/programme");
-  await page.getByLabel("Programme").selectOption({ label: name });
+  await page.getByRole("combobox", { name: "Programme" }).selectOption({ label: name });
   await expect(page.getByTestId("programme-benefits")).toContainText("no_authority_in_chain");
 });
