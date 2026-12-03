@@ -1,0 +1,3 @@
+# cap-first-response on S06d — Interaction connector standard capability map
+
+Action `view_objects.create`.

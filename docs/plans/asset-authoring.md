@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 61 satisfied (backed or authored+evidenced), 56 outstanding; 0 legacy null-type.** Projects: 52 (28 with work outstanding); 51 authored, 23 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 63 satisfied (backed or authored+evidenced), 54 outstanding; 0 legacy null-type.** Projects: 52 (27 with work outstanding); 51 authored, 24 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -84,7 +84,7 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 21 | S06a — mcp_server signed channel — both directions | archived | `01a1d039-0d2a-779c-8d89-3bc79003b513` | — (none) | — | — | — | missing |
 | 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
