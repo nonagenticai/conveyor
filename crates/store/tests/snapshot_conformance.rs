@@ -473,6 +473,35 @@ async fn the_snapshot_projects_published_documents_with_their_publish_state() {
     .fetch_one(&mut *tx)
     .await
     .expect("insert the draft document");
+    // #1352: a byte-backed render is served from object storage, so its row has no body — only
+    // `object_key` and `content_hash`. Publication, not the body, is the projection's filter; a
+    // snapshot that required a body read every model-backed artefact's Document absent.
+    let byte_backed: Uuid = sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, category, unit, publishable, status,
+              published_at, object_key, content_hash)
+         VALUES ($1, $2, 'A published render', 'architecture-artifact-instance', 'T-snapshot',
+                 true, 'active', now(), 'exports/render.svg', repeat('a', 64))
+         RETURNING id",
+    )
+    .bind(f.tenant_id)
+    .bind(f.bound_project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the published body-less render");
+    let byte_draft: Uuid = sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, category, unit, publishable, status,
+              object_key, content_hash)
+         VALUES ($1, $2, 'An unpublished render', 'architecture-artifact-instance',
+                 'T-snapshot', false, 'active', 'exports/draft.svg', repeat('b', 64))
+         RETURNING id",
+    )
+    .bind(f.tenant_id)
+    .bind(f.bound_project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the unpublished body-less render");
     tx.commit().await.expect("commit the documents");
 
     let data = snapshot(&db, f.tenant).await;
@@ -494,5 +523,20 @@ async fn the_snapshot_projects_published_documents_with_their_publish_state() {
     assert!(
         documents.iter().all(|row| row["id"] != draft.to_string()),
         "a draft is never projected"
+    );
+    let render = documents
+        .iter()
+        .find(|row| row["id"] == byte_backed.to_string())
+        .expect("a body-less published render is projected");
+    assert!(render["published_at"].is_string(), "{render}");
+    assert!(
+        render.get("body").is_none(),
+        "the projection carries no body: {render}"
+    );
+    assert!(
+        documents
+            .iter()
+            .all(|row| row["id"] != byte_draft.to_string()),
+        "an unpublished render is never projected"
     );
 }
