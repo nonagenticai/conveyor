@@ -311,29 +311,52 @@ pub fn render_outputs(
             .created_by
             .and_then(|id| names.get(&id))
             .map(|name| redact_text(name));
-        let attachment_entries: Vec<AttachmentEntry> = by_parent
-            .get(&record.id)
-            .map(|rows| {
-                rows.iter()
-                    .map(|row| AttachmentEntry {
-                        id: row.id.to_string(),
-                        filename: redact_text(&row.title),
-                        content_type: row
-                            .meta
-                            .get("content_type")
-                            .and_then(serde_json::Value::as_str)
-                            .unwrap_or("application/octet-stream")
-                            .to_owned(),
-                        size_bytes: row
-                            .meta
-                            .get("size_bytes")
-                            .and_then(serde_json::Value::as_i64)
-                            .unwrap_or(0),
-                        path: format!("docs/attachment-{}", row.id),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
+        let attachment_entries: Vec<AttachmentEntry> = {
+            let mut rows: Vec<AttachmentEntry> = by_parent
+                .get(&record.id)
+                .map(|rows| {
+                    rows.iter()
+                        .map(|row| AttachmentEntry {
+                            id: row.id.to_string(),
+                            filename: redact_text(&row.title),
+                            content_type: row
+                                .meta
+                                .get("content_type")
+                                .and_then(serde_json::Value::as_str)
+                                .unwrap_or("application/octet-stream")
+                                .to_owned(),
+                            size_bytes: row
+                                .meta
+                                .get("size_bytes")
+                                .and_then(serde_json::Value::as_i64)
+                                .unwrap_or(0),
+                            path: format!("docs/attachment-{}", row.id),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            // A published byte-backed output is its own attachment: the page presents the render
+            // the record stores, and `attachments_html` embeds image types / links the rest.
+            if record.body.is_none() && record.object_key.is_some() {
+                rows.push(AttachmentEntry {
+                    id: record.id.to_string(),
+                    filename: redact_text(&record.title),
+                    content_type: record
+                        .meta
+                        .get("content_type")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or("application/octet-stream")
+                        .to_owned(),
+                    size_bytes: record
+                        .meta
+                        .get("size_bytes")
+                        .and_then(serde_json::Value::as_i64)
+                        .unwrap_or(0),
+                    path: format!("docs/attachment-{}", record.id),
+                });
+            }
+            rows
+        };
         let provenance = Provenance::of(record, author.as_deref(), commit);
         let title = redact_text(&record.title);
         let page = output_page(
@@ -503,12 +526,25 @@ fn attachments_html(attachments: &[AttachmentEntry]) -> String {
     for attachment in attachments {
         // The page lives at /design/docs/output-<id>.html, so a sibling attachment is
         // `attachment-<id>`; the `path` in `outputs.js` is relative to /design/ instead.
-        out.push_str(&format!(
-            "<li><a href=\"attachment-{}\" rel=\"noopener\">{}</a> <span class=\"muted\">{}</span></li>",
-            escape_html(&attachment.id),
-            escape_html(&attachment.filename),
-            escape_html(&attachment.content_type),
-        ));
+        //
+        // PNG and JPEG are the two types the byte route serves inline, so the page shows them;
+        // every other type (SVG and PDF included) stays a download link — never inline SVG.
+        if matches!(attachment.content_type.as_str(), "image/png" | "image/jpeg") {
+            out.push_str(&format!(
+                "<li><a href=\"attachment-{}\" rel=\"noopener\"><img src=\"attachment-{}\" alt=\"{}\"></a> <span class=\"muted\">{}</span></li>",
+                escape_html(&attachment.id),
+                escape_html(&attachment.id),
+                escape_html(&attachment.filename),
+                escape_html(&attachment.content_type),
+            ));
+        } else {
+            out.push_str(&format!(
+                "<li><a href=\"attachment-{}\" rel=\"noopener\">{}</a> <span class=\"muted\">{}</span></li>",
+                escape_html(&attachment.id),
+                escape_html(&attachment.filename),
+                escape_html(&attachment.content_type),
+            ));
+        }
     }
     out.push_str("</ul>");
     out
@@ -540,6 +576,58 @@ fn escape_html(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_attachments_are_embedded_and_other_types_are_links() {
+        let entries = vec![
+            AttachmentEntry {
+                id: "png".to_owned(),
+                filename: "diagram.png".to_owned(),
+                content_type: "image/png".to_owned(),
+                size_bytes: 4,
+                path: "docs/attachment-png".to_owned(),
+            },
+            AttachmentEntry {
+                id: "svg".to_owned(),
+                filename: "diagram.svg".to_owned(),
+                content_type: "image/svg+xml".to_owned(),
+                size_bytes: 4,
+                path: "docs/attachment-svg".to_owned(),
+            },
+            AttachmentEntry {
+                id: "pdf".to_owned(),
+                filename: "diagram.pdf".to_owned(),
+                content_type: "application/pdf".to_owned(),
+                size_bytes: 4,
+                path: "docs/attachment-pdf".to_owned(),
+            },
+        ];
+        let html = output_page(
+            "A render",
+            "",
+            "2026-12-03",
+            Some("S00"),
+            None,
+            &entries,
+            &Provenance::default(),
+        );
+        assert!(
+            html.contains("<img src=\"attachment-png\""),
+            "a png is embedded: {html}"
+        );
+        assert!(
+            html.contains("href=\"attachment-svg\""),
+            "an svg stays a link: {html}"
+        );
+        assert!(
+            !html.contains("<img src=\"attachment-svg\""),
+            "an svg is never inline: {html}"
+        );
+        assert!(
+            html.contains("href=\"attachment-pdf\""),
+            "a pdf stays a link: {html}"
+        );
+    }
 
     #[test]
     fn raw_html_is_text_not_markup() {

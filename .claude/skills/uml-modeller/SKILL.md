@@ -25,6 +25,7 @@ allowed-actions:
   - view_connections.create
   - documents.create
   - documents.request_publish
+  - documents.publish
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -144,12 +145,12 @@ refused, not renamed into one of the five.
    truncate). A graph edited after this point invalidates the next render.
 8. **Render.** `models.render` with the `view_id` and `format` `svg`/`png`/`pdf`; assert
    `graph_hash == content_hash`. A mismatch is a post-publish edit: re-publish or restore.
-9. **Store the document.** `documents.create` with `category="architecture-artifact-instance"`,
-   the matching content type and bytes, and `meta={model_id, view_id, diagram_kind, graph_hash,
-   renderer_version}`. A rendered image is byte-backed, and the engine publishes **text-bodied**
-   outputs only (`documents.publish` refuses a body-less row with a 409): the render is the
-   artefact's attachment (`document_id`), and the artefact's metadata and entries are the public
-   record.
+9. **Store and publish the document.** `documents.create` with
+   `category="architecture-artifact-instance"`, the matching content type and bytes, and
+   `meta={model_id, view_id, diagram_kind, graph_hash, renderer_version}`. Publish the byte-backed
+   render with `documents.request_publish` then `documents.publish` (If-Match each version); the
+   pack lists it and serves `attachment-<id>`. The image is the artefact's public output; a row
+   with neither a body nor verifiable bytes still refuses 409.
 10. **Create the artefact and link it.** `architecture.artifacts_create` with the standard row's
     ids, `artifact_kind="diagram"`, `document_id`, a `meta` carrying `building_block="UML 2.5.1"`,
     `viewpoint`, `diagram_kind`, `model_id`, `view_id`, `graph_hash`, `render_sha256` and

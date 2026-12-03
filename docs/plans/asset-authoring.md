@@ -22,8 +22,10 @@ split, not a claim.
   `meta.model_id`, `meta.view_id`, `meta.graph_hash`, `meta.render_sha256`, non-empty entries and
   its links. The validation hash, the publish `content_hash` and the render `graph_hash` are the
   same value; `render.content_sha256` is `meta.render_sha256`.
-- A render is byte-backed: the engine publishes text-bodied outputs only, so the image is the
-  artefact's attachment and the artefact's metadata and entries are the public record.
+- A render is byte-backed and published: `documents.create` stores the bytes, then
+  `documents.request_publish` → `documents.publish` makes the render a public output. The design
+  pack lists it and serves its bytes at `attachment-<id>` (PNG/JPEG embedded, SVG/PDF downloads);
+  the artefact's metadata and entries remain the public record alongside the image.
 - An approved row is never edited: `architecture.artifacts_supersede` writes the next draft, which
   is updated, re-rendered, re-linked and approved by the tenant's `conveyor-approver` seat under
   its published standing delegation — never the author.
@@ -32,7 +34,8 @@ split, not a claim.
   step table and `meta.renderer = "none"` (no BPMN-to-image renderer exists).
 - The transport is the operator path in `scripts/programme-record.py` (the pod's
   `conveyor admin action invoke`); the machine channel does not grant the model or procedure
-  family, and `documents.create` needs the pod's object storage.
+  family, and `documents.create` needs the pod's object storage. The render's
+  `documents.request_publish`/`documents.publish` travel on the same operator path.
 
 **The unit template.** One user story — *As a conveyor delivery architect, I want <project>'s
 diagram rows recorded as validated, rendered, model-backed artefacts, so that the architecture
