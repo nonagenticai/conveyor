@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "p0-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "P0 — Programme definition solution concept",
+  "purpose": "The programme's definition at a glance: the definition set and its governance record, the console and the design site that carry it, and the sponsoring group, programme office, Architecture Board and delivery projects it serves.",
+  "scope": "P0 — Programme definition — vision, blueprint, plan and project briefs (docs/plans/P0-programme-definition.md; the record's solution-concept row).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme office",
+    "the Architecture Board",
+    "the delivery projects T1–T19"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

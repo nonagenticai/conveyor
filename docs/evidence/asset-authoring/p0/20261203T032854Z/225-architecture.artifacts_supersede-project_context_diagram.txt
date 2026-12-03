@@ -1,0 +1,3 @@
+# Supersede Project Context Diagram — P0 (retrospective, 2026-11-26)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

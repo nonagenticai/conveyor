@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "p0-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "P0 — Programme definition benefits",
+  "purpose": "Link the definition set to the benefit the programme records: B1 Auditable decisions, its measurement baseline and licensing condition, and the six-group profiles and benefits map the definition produces.",
+  "scope": "P0 — the B1 auditable-decisions benefit and the definition-set outputs it depends on (the record's benefits row; profile 01a1e9e0-1b2e-7353-9361-16a81a99d354).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme office",
+    "the benefit owner (BCM)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}
