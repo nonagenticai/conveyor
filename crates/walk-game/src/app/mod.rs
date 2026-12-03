@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use wasm_bindgen::prelude::*;
 
 use crate::model::{CANVAS_ID, TITLE};
+use crate::platform::plugin::PlatformPlugin;
 use crate::shell::ShellPlugin;
 use crate::ui::render::UiPlugin;
 use crate::world::WorldPlugin;
@@ -31,5 +32,8 @@ pub fn run() {
         .add_plugins(WorldPlugin)
         .add_plugins(UiPlugin)
         .add_plugins(ShellPlugin)
+        // The platform bridge boots after the world exists: its first read writes the route
+        // and the panel, and its history systems mirror the world into the URL.
+        .add_plugins(PlatformPlugin)
         .run();
 }

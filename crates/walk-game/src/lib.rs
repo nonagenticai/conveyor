@@ -14,6 +14,7 @@
 
 pub mod building;
 pub mod model;
+pub mod platform;
 pub mod ui;
 
 #[cfg(target_arch = "wasm32")]

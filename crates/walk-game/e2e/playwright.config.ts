@@ -1,11 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
-// The world spec runs against the wasm artifact bevy.yml built for this branch:
-// `web/pkg/` is downloaded from the run's `walk-game-wasm` artifact before the suite starts
-// (gitignored, never committed). The suite proves the app, not a fixture.
+// The specs run against the wasm artifact this branch built: `web/pkg/` is the local build
+// (gitignored, never committed). The platform spec is the exception in what it needs — a real
+// conveyor server behind the host's `/api` proxy (WALK_API, default 127.0.0.1:8951) — because
+// its subject is the real action contract, not a mocked one.
 export default defineConfig({
   testDir: ".",
-  testMatch: /(world|building|ui)\.spec\.ts/,
+  testMatch: /(world|building|ui|platform)\.spec\.ts/,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

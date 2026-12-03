@@ -76,4 +76,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_shader",
 ] }
 wasm-bindgen = "=0.2.130"
+# The platform bridge (F-UI6): `js_sys` reaches the host page's `__platform` module, and
+# `wasm-bindgen-futures` awaits its promises inside `spawn_local`. Both were already in the
+# lock through bevy; these entries make them direct dependencies without a resolution change.
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
 console_error_panic_hook = "0.1.7"

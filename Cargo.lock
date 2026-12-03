@@ -9554,9 +9554,11 @@ dependencies = [
  "bevy",
  "bevy_ecs",
  "console_error_panic_hook",
+ "js-sys",
  "serde",
  "serde_json",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

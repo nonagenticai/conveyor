@@ -24,6 +24,10 @@
   <body>
     <canvas id="walk-game-canvas" tabindex="0"></canvas>
     <script type="module">
+      // The thin platform bridge (P5, F-UI6). The Rust side calls these functions through
+      // `js_sys`; the page installs the module's namespace before the wasm app starts.
+      import * as platform from "./platform.js";
+      window.__platform = platform;
       // pkg/ is the wasm-bindgen output: built by bevy.yml (the branch compile loop), never
       // committed. `init` is wasm-bindgen's default export; `run` is the app entry.
       import init, {
@@ -32,6 +36,7 @@
         room_screen,
         building_inventory,
         ui_json,
+        platform_json,
       } from "./pkg/walk_game.js";
       await init();
       // The read-only status surface the e2e world spec reads: the latest frame's facts and a
@@ -45,6 +50,10 @@
         // The UI's read-only frame facts: focus, the open modal, the live widget families, the
         // text values, toasts, and each keyed node's rectangle (the e2e ui spec reads it).
         ui: () => JSON.parse(ui_json()),
+        // The bridge's read-only frame facts: the session (never the token itself), the
+        // manifest count, the read model, the route, the live stream and the last refusal
+        // (the e2e platform spec reads it).
+        platform: () => JSON.parse(platform_json()),
       };
       run();
     </script>
