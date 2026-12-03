@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — DESIGN-PUBLISH (retrospective, 2026-11-26)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

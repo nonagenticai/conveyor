@@ -1,0 +1,37 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "order": 1,
+  "sources": [
+    "docs/plans/03-DELIVERY.md",
+    "docs/SPEC_V2.md §5.6–§5.7",
+    "docs/plans/asset-authoring.md row 34"
+  ],
+  "models": [],
+  "artefacts": [],
+  "processes": [
+    "processes/delivery_unit_lifecycle.json",
+    "processes/tranche_review.json",
+    "processes/close_gate.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The three delivery processes are procedures, not software structure or actor-goal use cases; the sources examined name no UML subject.",
+      "sources": [
+        "docs/plans/03-DELIVERY.md",
+        "docs/SPEC_V2.md §5.6–§5.7"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": ["process_flow"],
+      "sources": [
+        "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff",
+        "docs/SPEC_V2.md §5.6–§5.7 — process documents ingest as procedure drafts"
+      ]
+    }
+  }
+}

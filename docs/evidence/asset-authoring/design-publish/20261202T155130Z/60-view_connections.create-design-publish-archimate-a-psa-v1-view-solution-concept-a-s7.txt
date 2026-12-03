@@ -1,0 +1,3 @@
+# a-s7 on DESIGN-PUBLISH — Solution concept
+
+Action `view_connections.create`.

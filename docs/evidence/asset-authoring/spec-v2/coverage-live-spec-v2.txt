@@ -1,0 +1,14 @@
+{
+  "backed": [
+    "process_flow"
+  ],
+  "null_type": 0,
+  "project_key": "SPEC-V2",
+  "typed": [
+    "benefits_diagram",
+    "business_capability_map",
+    "process_flow",
+    "project_context_diagram",
+    "solution_concept"
+  ]
+}
