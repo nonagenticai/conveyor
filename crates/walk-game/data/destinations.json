@@ -153,6 +153,24 @@
       "owner": "S1"
     },
     {
+      "path": "/organisation/chart",
+      "view": "OrgChartScreen",
+      "room": "organisation",
+      "owner": "T20"
+    },
+    {
+      "path": "/organisation/positions/:id",
+      "view": "PositionSeatScreen",
+      "room": "organisation",
+      "owner": "T20"
+    },
+    {
+      "path": "/organisation/raci",
+      "view": "RaciScreen",
+      "room": "organisation",
+      "owner": "T20"
+    },
+    {
       "path": "/project-types",
       "view": "ProjectTypesScreen",
       "room": "organisation",

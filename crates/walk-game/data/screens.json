@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "docs/evidence/walk-census.json (the 56 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
+  "source": "docs/evidence/walk-census.json (the 59 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
   "screens": [
     {
       "path": "/",
@@ -1972,6 +1972,125 @@
       "write": {
         "action": "departments.create",
         "label": "Create department",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/organisation/chart",
+      "title": "Org chart",
+      "lede": "One graph, four projections. Every seat opens its own page.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "positions.chart",
+          "input": {
+            "scope_kind": "tenant"
+          },
+          "title": "Chart"
+        }
+      ]
+    },
+    {
+      "path": "/organisation/positions/:id",
+      "title": "Seat",
+      "lede": "The seat's chain, its delegations with their expiry, and the escalation each decision class resolves to.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "positions.get",
+          "input": {
+            "id": "$id"
+          },
+          "title": "Seat",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Chain",
+              "key": "chain"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            }
+          ]
+        },
+        {
+          "action": "authority.list",
+          "input": {
+            "position_id": "$id",
+            "limit": 50
+          },
+          "title": "Authority",
+          "columns": [
+            {
+              "label": "Action",
+              "key": "action"
+            },
+            {
+              "label": "Class",
+              "key": "decision_class"
+            },
+            {
+              "label": "Allowed",
+              "key": "allowed"
+            },
+            {
+              "label": "Ceiling",
+              "key": "max_effect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/organisation/raci",
+      "title": "RACI",
+      "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "raci.matrix",
+          "input": {},
+          "title": "Matrix"
+        },
+        {
+          "action": "raci.list",
+          "input": {},
+          "title": "Assignments",
+          "columns": [
+            {
+              "label": "Subject kind",
+              "key": "subject_kind"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_id"
+            },
+            {
+              "label": "Letter",
+              "key": "letter"
+            },
+            {
+              "label": "Seat",
+              "key": "position_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "raci.assign",
+        "label": "Assign a RACI letter",
         "destructive": false
       }
     },

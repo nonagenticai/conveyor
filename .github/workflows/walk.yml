@@ -105,7 +105,7 @@ jobs:
       - name: The parity instrument and its failure modes
         run: |
           set -euo pipefail
-          python3 scripts/build-walk-coverage.py --check
+          python3 scripts/build-walk-coverage.py --check --game
           python3 scripts/build-walk-coverage.py --self-test
           bash scripts/ci/tests/walk_coverage.sh
 

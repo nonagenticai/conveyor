@@ -132,3 +132,44 @@ transfer-bound at any realistic size — measured 55094 ms at 11.10 MB). The
 runtime rows pass as they did at F-UI0, on a larger artifact: the UI, platform and destinations
 parts added 0.64 MB gzip and cost ~3.4 s of Slow-4G transfer, and no runtime row moved. The request
 count is 3 (the platform bridge is its own module since P5), still well inside the row.
+
+## The fix re-measure — the final artifact (2026-12-03)
+
+The merge of `origin/main` brought #1323's census movement (56 → 59 routes); three screens were
+added, the catalog and its Rust pins followed, and the artifact was rebuilt. This is the
+pre-registered five-run protocol re-run on that final artifact at the same venue
+(`walk_game_bg.wasm` sha256 `ea943aa6bf16e81ebdf51b04a451b7db608c8198cac1e17fb596f922a505a6dd`,
+53,456,630 B raw, 11,081,911 B gzip -9; glue 15,655 B and `platform.js` 8,494 B over the wire).
+
+| Run | load → first interactive (ms) | transfer, gzip (B) | requests | p50 (ms) | p95 (ms) | long tasks | soak ratio | 20-change ratio |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 55042.4 | 11106342 | 3 | 16.7 | 16.7 | 0 | 1.166 | 1.149 |
+| 2 | 55177.2 | 11106342 | 3 | 16.7 | 16.8 | 0 | 1.167 | 1.150 |
+| 3 | 55010.2 | 11106342 | 3 | 16.7 | 16.7 | 0 | 1.156 | 1.138 |
+| 4 | 55005.3 | 11106342 | 3 | 16.7 | 16.7 | 0 | 1.166 | 1.149 |
+| 5 | 55049.7 | 11106342 | 3 | 16.7 | 16.7 | 0 | 1.155 | 1.139 |
+
+| Metric | Median (min–max) | Ceiling | Verdict |
+|---|---|---|---|
+| wasm + glue + platform.js bytes, gzip | 11106342 B | ≤ 12 582 912 B — CR-WALK-004 (proposed) | PASS |
+| request count | 3 (3–3) | ≤ 6 | PASS |
+| host shell load (DOMContentLoaded, wasm not in the critical path) | 457.0 ms (456.0–459.3) | ≤ 4 000 ms — CR-WALK-004's shell row | PASS |
+| game ready after the lazy wasm fetch | 55042.4 (55005.3–55177.2) ms | ≤ 60 000 ms at Slow 4G — CR-WALK-004 | PASS |
+| steady frame p50 / p95 | 16.7 (16.7–16.7) / 16.7 (16.7–16.8) ms | ≤ 16.9 / 33 ms | PASS (vsync-capped) |
+| long tasks after the first frames | 0 (0–0) | 0 | PASS |
+| heap after 5 minutes | 1.166× (1.155–1.167) | ≤ 1.5× | PASS |
+| heap after 20 floor changes | 1.149× (1.137–1.150) | ≤ 1.5× | PASS |
+| console errors | 0 each | 0 | PASS |
+
+The three added screens move the measured artifact by 3,268 B raw / 913 B gzip -9 and the
+measured rows are unchanged within noise: the transfer is 11.11 MB (0.9% of the 12.58 MB row's
+headroom used by the fix), the load is 55.0 s against 55.1 s before, and the heap rows are
+slightly lower than the P7 set (1.166/1.149 against 1.191/1.173) — run-to-run heap noise. Under
+ADR 0026's **unamended** rows the two transfer gates still miss by the same arithmetic the CR
+records; under CR-WALK-004's proposed rows every row passes.
+
+Harness note: this batch runs ~28 minutes (five five-minute soaks) and `browser-lease.py run`
+acquires a single 900 s lease with no renewal, so the lease expired mid-batch. The transfer bytes
+are byte-identical across the five runs, every frame row is 16.7 ms and the heap rows are inside
+the P7 set's spread, so no concurrent load is visible in the record; the lease tool's `run`
+wrapper not renewing is a harness limitation recorded here, not a measurement claim.
