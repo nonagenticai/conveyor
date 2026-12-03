@@ -142,7 +142,6 @@ pub fn drive_avatar(
     mut players: Query<(Entity, &mut AnimationPlayer)>,
     mut avatars: Query<(Entity, &mut Transform), (With<Avatar>, Without<AnimationPlayer>)>,
     parents: Query<&ChildOf>,
-    mut posed: Local<bool>,
     mut last: Local<Option<Vec3>>,
 ) {
     let Ok((avatar_entity, mut avatar)) = avatars.single_mut() else {
@@ -179,10 +178,10 @@ pub fn drive_avatar(
             } else if let Some(animation) = player.animation_mut(node) {
                 animation.pause();
             }
-        } else if !*posed {
+        } else if player.animation(node).is_none() {
+            // A floor figure (a new floor's figures included): hold a settled stance.
             player.play(node).set_seek_time(FIGURE_POSE_SECONDS).pause();
         }
     }
-    *posed = true;
     walk.walking = moving;
 }

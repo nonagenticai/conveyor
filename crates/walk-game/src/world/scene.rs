@@ -126,6 +126,7 @@ pub(crate) fn setup(
         &mut meshes,
         &mut materials,
         &art,
+        &character.scene,
         &building.0,
         active.level,
         colliders.as_mut(),
@@ -140,6 +141,7 @@ pub fn spawn_floor(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
     art: &Art,
+    character: &Handle<bevy::world_serialization::WorldAsset>,
     building: &crate::model::building::Building,
     level: u32,
     colliders: &mut CollisionMap,
@@ -153,7 +155,9 @@ pub fn spawn_floor(
         ))
         .id();
     commands.entity(root).with_children(|parent| {
-        scene::furnish(parent, meshes, materials, art, building, level, colliders);
+        scene::furnish(
+            parent, meshes, materials, art, character, building, level, colliders,
+        );
     });
     root
 }
@@ -174,6 +178,7 @@ pub(crate) fn apply_floor_change(
     mut selection: ResMut<Selection>,
     mut colliders: ResMut<CollisionMap>,
     mut look: ResMut<LookStats>,
+    character: Res<super::character::Character>,
     boom: Res<Boom>,
     roots: Query<Entity, With<FloorRoot>>,
     mut avatar: Query<&mut Transform, (With<Avatar>, Without<Camera3d>)>,
@@ -201,6 +206,7 @@ pub(crate) fn apply_floor_change(
         &mut meshes,
         &mut materials,
         &art,
+        &character.scene,
         &building.0,
         target,
         colliders.as_mut(),
