@@ -1123,9 +1123,16 @@ async fn documents_update(
         category_final = canonical_category_slot(category_final)?;
     }
     // The transition to public is the gate; an edit to a row already public is never re-checked,
-    // and an unpublish never is. The body being judged is the one the row will carry after this
-    // update, so a body and a publish bit in the same call are checked together.
+    // and an unpublish never is. The content being judged is the one the row will carry after this
+    // update, so a body and a publish bit in the same call are checked together. This path shares
+    // `documents.publish`'s content gate: a row with neither a body nor verifiable bytes must not
+    // enter the public window through an update either.
     if input.publishable == Some(true) && current.published_at.is_none() {
+        super::require_public_content(
+            body.as_deref().or(current.body.as_deref()),
+            current.object_key.as_deref(),
+            content_hash.as_deref().or(current.content_hash.as_deref()),
+        )?;
         super::require_complete(
             category_final.as_deref(),
             body.as_deref().or(current.body.as_deref()),
