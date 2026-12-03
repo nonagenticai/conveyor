@@ -702,6 +702,25 @@ pub async fn position_delegation_create_tx(
         .await?)
 }
 
+/// Every delegation of one seat, newest first. A lapsed or revoked row is still returned, with
+/// its window, so the seat page can show the expiry; the resolver ignores it.
+pub async fn position_delegations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Vec<DelegationRow>, PositionStoreError> {
+    let sql = format!(
+        "SELECT {DELEGATION_COLUMNS} FROM position_delegation
+          WHERE tenant_id = $1 AND position_id = $2
+          ORDER BY created_at DESC, id"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(position_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// The live delegation for one seat and class, if any. Live means not revoked, started, and not
 /// lapsed — a lapsed row is simply not returned.
 pub async fn live_delegation_tx(

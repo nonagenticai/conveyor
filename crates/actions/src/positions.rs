@@ -74,6 +74,10 @@ pub struct PositionOut {
     /// The seat's ancestors, nearest first (empty on the list and chart reads).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ancestors: Vec<AncestorOut>,
+    /// The seat's delegations, newest first, with their windows (empty on the list and chart
+    /// reads).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delegations: Vec<DelegationOut>,
 }
 
 /// One chart edge.
@@ -327,7 +331,7 @@ async fn positions_create(
     )
     .await
     .map_err(|error| position_error(error, "positions.create"))?;
-    position_detail(&mut *tx, &row, "positions.create").await
+    position_detail(&mut *tx, ctx.tenant, &row, "positions.create").await
 }
 
 /// Update the mutable half of a seat.
@@ -365,7 +369,7 @@ async fn positions_update(
         store::positions::position_update_tx(&mut *tx, ctx.tenant, input.id, input.version, &patch)
             .await
             .map_err(|error| position_error(error, "positions.update"))?;
-    position_detail(&mut *tx, &row, "positions.update").await
+    position_detail(&mut *tx, ctx.tenant, &row, "positions.update").await
 }
 
 /// Close one seat.
@@ -388,7 +392,7 @@ async fn positions_close(
     let row = store::positions::position_close_tx(&mut *tx, ctx.tenant, input.id, input.version)
         .await
         .map_err(|error| position_error(error, "positions.close"))?;
-    position_detail(&mut *tx, &row, "positions.close").await
+    position_detail(&mut *tx, ctx.tenant, &row, "positions.close").await
 }
 
 /// Read one seat and its chain of command.
@@ -411,7 +415,7 @@ async fn positions_get(
     let row = store::positions::position_get_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| position_error(error, "positions.get"))?;
-    position_detail(&mut *tx, &row, "positions.get").await
+    position_detail(&mut *tx, ctx.tenant, &row, "positions.get").await
 }
 
 /// Every seat of the tenant, filtered.
@@ -537,7 +541,7 @@ async fn positions_chain(
     let row = store::positions::position_get_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| position_error(error, "positions.chain"))?;
-    position_detail(&mut *tx, &row, "positions.chain").await
+    position_detail(&mut *tx, ctx.tenant, &row, "positions.chain").await
 }
 
 /// The computed escalation: the lowest ancestor holding a decision class, or a typed refusal.
@@ -810,12 +814,14 @@ fn position_view(row: &store::positions::PositionRow) -> PositionOut {
         created_at: row.created_at,
         updated_at: row.updated_at,
         ancestors: Vec::new(),
+        delegations: Vec::new(),
     }
 }
 
-/// One row with its `chain_of_command` ancestors filled in.
+/// One row with its `chain_of_command` ancestors and delegations filled in.
 async fn position_detail(
     conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
     row: &store::positions::PositionRow,
     action: &str,
 ) -> Result<PositionOut, ActionError> {
@@ -825,6 +831,12 @@ async fn position_detail(
         .map_err(|error| position_error(error, action))?
         .into_iter()
         .map(|(position_id, depth)| AncestorOut { position_id, depth })
+        .collect();
+    out.delegations = store::positions::position_delegations_tx(&mut *conn, tenant, row.id)
+        .await
+        .map_err(|error| position_error(error, action))?
+        .iter()
+        .map(delegation_view)
         .collect();
     Ok(out)
 }
