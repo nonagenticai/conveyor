@@ -238,7 +238,7 @@ fn spend_label(spend: Option<&Spend>) -> (String, String) {
 }
 
 #[component]
-fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
+pub(crate) fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
     view! {
         <div class="panel planned-panel">
             <h2>"Not yet live"</h2>
