@@ -660,6 +660,7 @@
     "webhooks.update",
     "webscraper.scrape_bulk",
     "webscraper.scrape_url",
+    "workers.leases",
     "workers.list",
     "workflow_runs.cancel",
     "workflow_runs.get",

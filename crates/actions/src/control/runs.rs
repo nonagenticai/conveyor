@@ -26,7 +26,7 @@ use crate::spec::HandlerOutput;
 
 use super::run_create::{BoundRun, create_bound_run_tx};
 use super::views::{
-    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunListIn, RunOut,
+    IdIn, RunCancelIn, RunCreateIn, RunFinishIn, RunGetIn, RunGetOut, RunJobOut, RunListIn, RunOut,
     RunProcessRef, RunStepOut, RunTreeChildOut, RunTreeOut,
 };
 use super::{invalid, parse_run_status, run_error, store_error};
@@ -783,6 +783,25 @@ async fn runs_get(
 
     let mut run = run_out(&record);
     run.output = output;
+    // #1317: the job that drives this run. The `run.execute` dedupe key is the link
+    // (`run:<id>`); a run whose job row was reaped or never queued reports `null`.
+    let job = store::jobs::by_dedupe(
+        &mut *tx,
+        ctx.tenant,
+        store::run::RUN_EXECUTE_KIND,
+        &store::run::run_execute_dedupe_key(input.id),
+    )
+    .await
+    .map_err(|error| store_error(error, ACTION))?
+    .into_iter()
+    .next()
+    .map(|row| RunJobOut {
+        id: row.id.to_string(),
+        kind: row.kind,
+        status: row.status,
+        attempts: row.attempts,
+        lease_until: row.lease_until,
+    });
     Ok(HandlerOutput::ok(RunGetOut {
         run,
         steps: steps
@@ -812,6 +831,7 @@ async fn runs_get(
             })
             .collect(),
         process,
+        job,
         tree: RunTreeOut {
             parent_run_id: detail.parent_run_id.map(|id| id.to_string()),
             step_id: detail.step_id.map(|id| id.to_string()),

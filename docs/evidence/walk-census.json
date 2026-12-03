@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "23c40ae477edbac3d5931e2a1c8b002e4c4c6709",
+    "git_sha": "029febc5037ceb0c2fb5b8277f903a542d69d864",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 59,
-    "actions": 679,
-    "attrs": 651,
+    "actions": 680,
+    "attrs": 652,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "e350d72ee586e97618b18a43852571c639ff86218041e942e45ee13a6aab8f63",
-    "actions_json_sha256": "ac9204935140fb59d77608ca4b3a543a47d8f16194064430873e2c7ed8fc1c7c",
+    "actions_sha256": "6c46feb2f7bc55c03cf2e2c4146f09bbac18de9c83fc2cffe6ed72bdd2d6d606",
+    "actions_json_sha256": "a757bba6ad25f46688e43e0640ccdf160aeba3c1e41c50be058699c9915aea5b",
     "scope_map_entries": 77
   },
   "routes": [
@@ -10419,6 +10419,21 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "workers.leases",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {
