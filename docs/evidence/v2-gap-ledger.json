@@ -30,12 +30,12 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "c92d7b67b1ea3fedeb2c2db0aeb590dce8091b6d1be8d987db8a928500fe379b",
+        "sha256": "b34b3787261a36f513bae569fb929c61b23ace284ad7720717195c71375e3bcd",
         "role": "post-close snapshot; absent set"
       },
       {
         "path": "docs/design/docs",
-        "sha256": "78908fc5ae7699a6d08cf0765e1494935080f6755d250cb772b0c4a2842144d4",
+        "sha256": "be9b531f1cd412900d7daef714c9554b499ea4cde0317c906895425b00cd7249",
         "role": "published pages the record resolves document headings from"
       },
       {
@@ -60,7 +60,7 @@
       },
       {
         "path": "governance/conformance.json",
-        "sha256": "aa0aa8eff10e732592273cd235ea3dd58633cd4c8eafcb2f3d5bad242a3b77aa",
+        "sha256": "137f4f9d12116d3b22bc16566aea97c33ede4af5e91e901f203e99ea6fb23f7e",
         "role": "rule standard and spec refs for baseline rows"
       },
       {

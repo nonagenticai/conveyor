@@ -429,7 +429,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
-| `run_nudge` | work | force | append-only (created, never updated) | `0127_run_nudge.sql` |
+| `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |

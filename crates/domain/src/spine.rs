@@ -150,6 +150,12 @@ pub enum PlanError {
         /// The state the next row carries.
         state: String,
     },
+    /// A terminal `close` belongs to the last tranche; a later tranche in the plan makes it
+    /// illegal, so a close can never silently end a tranche that still has work behind it.
+    #[error(
+        "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
+    )]
+    TrancheCloseNotTerminal,
     /// A dependency edge closed a cycle.
     #[error("the dependency {from} -> {to} would close a cycle")]
     DependencyCycle {

@@ -82,7 +82,7 @@
       "rework": {
         "title": "Record the tranche gate decision",
         "dod": [
-          "A tranche_review row carries continue|pause|stop with its evidence for the tranche",
+          "A tranche_review row carries continue|pause|stop|close with its evidence for the tranche",
           "No project is active or closed in that tranche without the authorising decision"
         ]
       }

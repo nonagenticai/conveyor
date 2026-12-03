@@ -1230,7 +1230,7 @@ is a wish.
 | Benefit profile | `benefit_profile` (six field groups, below), indexed by `project_register_item(kind='benefit')` | the BCM and SRO approve; the baseline is measured before the transition |
 | Benefits map | `benefit_link` edges: output → capability → operational outcome → benefit/disbenefit → strategic objective | the map is accepted with the profiles |
 | Projects dossier | `project` rows + programme membership, each with outputs, resources, timescales, dependencies, requirements, budget, contribution and risks | first-tranche authorisation |
-| Programme plan and tranches | `programme_tranche` + the T1 plan spine | end-of-tranche review: continue / pause / stop |
+| Programme plan and tranches | `programme_tranche` + the T1 plan spine | end-of-tranche review: continue / pause / stop, with a terminal close on the last tranche |
 | Refined vision | `governed_asset(kind='refined_vision')` | programme board |
 | Management, governance and boundary baselines | `programme_baseline(kind='management' \| 'governance' \| 'boundary')` | the baseline that the next tranche is managed against |
 | Benefits management strategy and benefits realization plan | `governed_asset(kind='benefits_strategy' \| 'benefits_realization_plan')` | transition readiness |
@@ -1253,8 +1253,8 @@ is a wish.
 together. `programme_tranche(number, state, entry_criteria, exit_criteria, baseline_ref, review_at)` holds the unit;
 the review is an approval (`gate='tranche_review'`) with the sponsoring group as approver and the baselines, the
 benefit status and the risk register as its evidence. A project does not start before the first tranche is
-authorised; a review continues, pauses or stops, and a re-baseline goes through change control, never through the
-review itself. The preparation plan for definition is P0's own plan, not a separate artefact: it names the
+authorised; a review continues, pauses or stops, the last tranche closes terminally, and a re-baseline goes
+through change control, never through the review itself. The preparation plan for definition is P0's own plan, not a separate artefact: it names the
 resources, boundaries, controls and cost of producing the definition set.
 
 | Tranche activity | V2 mechanism |
