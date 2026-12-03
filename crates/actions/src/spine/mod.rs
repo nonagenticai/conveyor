@@ -210,6 +210,11 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "next_tranche_not_planned",
             format!("the next tranche is {state}; only a planned tranche can be authorised"),
         ),
+        PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal) => ActionError::new(
+            409,
+            "tranche_close_not_terminal",
+            "the tranche has a later tranche; only the last tranche can close terminally",
+        ),
         PlanStoreError::Illegal(PlanError::BenefitBaselineMissing) => invalid(
             "baseline",
             "benefit_baseline_missing",
@@ -968,7 +973,7 @@ pub struct TrancheCreateIn {
 pub struct TrancheReviewIn {
     /// The tranche.
     pub id: Uuid,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence: baselines, benefit status and the risk register.
     pub evidence: Value,
@@ -1013,7 +1018,7 @@ pub struct TrancheReviewOut {
     pub id: String,
     /// The reviewed tranche.
     pub tranche_id: String,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
