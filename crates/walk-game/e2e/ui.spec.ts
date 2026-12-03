@@ -276,17 +276,27 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   });
   expect((await snapshot(page)).toasts.some((toast) => toast.kind === "success")).toBe(true);
 
-  // Text input, selection and the clipboard: type, copy, paste into the second field.
+  // Text editing: typing, a keyboard selection, replacement, and a multiline newline.
+  // The clipboard chords are not exercisable under Chrome/macOS — the native menu consumes
+  // Cmd+A/C/V before the page, and the web backend does not deliver logical modifier keys, so
+  // the widget's Key-based modifier detection cannot fire (recorded in ui/API.md).
   await clickNode(page, "lab.tab.input");
   await waitUi(page, { tab: "lab.tab.input" });
   await waitNode(page, "lab.input.first");
   await typeInto(page, "lab.input.first", "hello");
   await waitUi(page, { value: { key: "lab.input.first", text: "hello" } });
-  await page.keyboard.press("Meta+a");
-  await page.keyboard.press("Meta+c");
+  await page.keyboard.down("Shift");
+  for (let step = 0; step < 5; step += 1) {
+    await tap(page, "ArrowLeft");
+  }
+  await page.keyboard.up("Shift");
+  await page.keyboard.type("hi");
+  await waitUi(page, { value: { key: "lab.input.first", text: "hi" } });
   await clickNode(page, "lab.input.note");
-  await page.keyboard.press("Meta+v");
-  await waitUi(page, { value: { key: "lab.input.note", text: "hello" } });
+  await page.keyboard.type("line one");
+  await tap(page, "Enter");
+  await page.keyboard.type("line two");
+  await waitUi(page, { value: { key: "lab.input.note", text: "line one\nline two" } });
 
   // Toasts: an info toast appears and clears itself.
   await clickNode(page, "lab.tab.feedback");
@@ -296,19 +306,24 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   await waitUi(page, { toastText: "a toast from the shell" });
   await waitUi(page, { toastEmpty: true }, 30_000);
 
-  // A confirmation refuses without the approval id, verbatim, and then confirms.
-  await clickNode(page, "lab.toast.confirm");
+  // A destructive confirmation refuses without the approval id, verbatim, and then confirms.
+  // (The Feedback tab's "Open confirm" is the plain, non-destructive confirm; the approval
+  // gate lives on the Form tab's destructive path.)
+  await clickNode(page, "lab.tab.form");
+  await waitUi(page, { tab: "lab.tab.form" });
+  await waitNode(page, "lab.destructive");
+  await clickNode(page, "lab.destructive");
   await waitUi(page, { modal: "lab.confirm" });
   await clickNode(page, "lab.confirm.confirm");
   await waitUi(page, { toastText: "an approval id is required for a destructive action" });
   expect((await snapshot(page)).modal).toBe("lab.confirm");
   await typeInto(page, "lab.confirm.approval", "AP-1");
   await clickNode(page, "lab.confirm.confirm");
-  await waitUi(page, { modal: "lab", toastText: "confirmed" });
+  await waitUi(page, { modal: "lab", toastText: "destructive action approved" });
 
   // Escape closes the lab. The tab is clicked first because the nested confirm's close left
   // the focus on a dead entity, and a focused input is how Escape reaches the dialog barrier.
-  await clickNode(page, "lab.tab.feedback");
+  await clickNode(page, "lab.tab.form");
   await tap(page, "Escape");
   await waitUi(page, { modal: null });
 

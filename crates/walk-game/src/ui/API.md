@@ -11,6 +11,13 @@ The text input's editing contract (typing, selection, Home/End, word movement, c
 IME composition and the async wasm paste) is `bevy_ui_widgets::TextInput` +
 `bevy_text::EditableText`; the app never re-implements it.
 
+**Browser limits, measured 2026-12-03 (Chrome, macOS, Playwright).** Typing, selection and
+multiline editing are proven in `ui.spec.ts`. The clipboard and IME paths are not exercisable
+there: macOS Chrome's native menu consumes Cmd+A/C/V before the page, and the web backend does
+not deliver logical modifier keys, so the widget's `ButtonInput<Key>`-based modifier detection
+cannot fire; IME composition has no Playwright driver. Both remain the widget's platform API;
+a DOM `copy`/`paste`/`composition` bridge in `web/` is the follow-up if in-field use demands it.
+
 ## The status surface (`ui/render/bridge.rs`)
 
 `window.__walkGame.ui()` returns the frame's read-only UI facts, contract version
