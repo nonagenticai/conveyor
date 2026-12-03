@@ -1,0 +1,44 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S01",
+  "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+  "order": 17,
+  "sources": [
+    "docs/plans/slices/S01-ui-spike.md § 1 — the objective and the decision rule",
+    "docs/plans/slices/S01-ui-spike.md § 4 — the source material",
+    "docs/plans/slices/S01-ui-spike.md § 5 — the deliverables (the eight metrics and ADR 0001)",
+    "docs/plans/slices/S01-ui-spike.md § 6 — the build order",
+    "docs/decisions/0001-ui-stack.md — the surviving record",
+    "the record's two approved diagram rows and their entries (6 + 7)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a measured comparison and an ADR, not an actor-goal use-case set: the six stakeholders are the reviewers, the consumer slice and the readers, and the record's approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S01-ui-spike.md § 1 — the objective",
+        "docs/plans/slices/S01-ui-spike.md § 5 — the deliverables",
+        "the record's stakeholder_map row (six roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The build order and the measurement gate are the spike's own execution runbook, not a business process the product or the organisation runs; the ADR is the deliverable and the spike is deleted. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S01-ui-spike.md § 6 — the build order",
+        "docs/plans/slices/S01-ui-spike.md § 7 — the gate"
+      ]
+    }
+  }
+}

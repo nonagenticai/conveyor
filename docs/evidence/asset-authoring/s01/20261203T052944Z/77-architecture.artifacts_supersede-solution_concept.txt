@@ -1,0 +1,3 @@
+# Supersede Solution concept — UI stack
+
+Action `architecture.artifacts_supersede` at If-Match 3.

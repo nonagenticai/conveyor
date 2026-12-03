@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S19",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "s19-process_flow-eval-authoring-lifecycle-v1",
+  "process_key": "eval_authoring_lifecycle",
+  "source_key": "s19-eval-authoring-lifecycle-bpmn-v1",
+  "title": "S19 — Eval authoring lifecycle",
+  "purpose": "The eval builder's authoring lifecycle: a flow is defined, its input set built and split, the inputs signed off, the metrics and grader chosen and signed off, then a pilot and a baseline are run and the report read.",
+  "scope": "docs/plans/slices/S19-eval-builder.md § 1, § 5 and § 7 — the objective, the deliverables and the gate (no run without both sign-offs; an edit voids the sign-off).",
+  "stakeholders": [
+    "The eval author",
+    "The inputs sign-off seat",
+    "The grading sign-off seat"
+  ],
+  "review_note": "Reviewed against docs/plans/slices/S19-eval-builder.md § 1 and § 7: the two sign-offs gate the runs, and an edited input or grading config voids its sign-off and returns through the revise step.",
+  "xml": "processes/eval_authoring_lifecycle.bpmn",
+  "links": []
+}

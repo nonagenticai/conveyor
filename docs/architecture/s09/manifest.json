@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S09",
+  "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+  "order": 27,
+  "sources": [
+    "docs/plans/slices/S09-documents-integrations.md § 1 — the objective",
+    "docs/plans/slices/S09-documents-integrations.md § 3 — the scope and the declared UI surface",
+    "docs/plans/slices/S09-documents-integrations.md § 5 — the deliverables, § 5.1–§ 5.7",
+    "docs/plans/slices/S09-documents-integrations.md § 6 — the build order",
+    "docs/plans/slices/S09-documents-integrations.md § 9 — the decisions closed here",
+    "the record's two approved diagram rows and their entries (14 + 10)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: § 3 enumerates four tables, the front-matter's actions, one module and read-only displays; § 5 names files and routes; the only UI named is a surface declared for S12; and § 7's properties are acceptance checks, not use cases. The record's two approved keys are both ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S09-documents-integrations.md § 3 — tables, actions, module and the S12 UI surface",
+        "docs/plans/slices/S09-documents-integrations.md § 5 — files and routes, not use cases",
+        "docs/plans/slices/S09-documents-integrations.md § 7 — the seven properties as acceptance checks",
+        "the record's approved keys (business_capability_map, solution_concept; no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the delete-then-purge sequence and the strata ingest push are application flows — a job that re-checks the tombstone and one multipart external call — and § 6 is the project's execution runbook. No approved process_flow row exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S09-documents-integrations.md § 5.6 — documents.ingest as one external call",
+        "docs/plans/slices/S09-documents-integrations.md § 8 traps 0b and 7 — the purge as an application flow",
+        "docs/plans/slices/S09-documents-integrations.md § 6 — the build order",
+        "the record's approved keys (no process_flow)"
+      ]
+    }
+  }
+}

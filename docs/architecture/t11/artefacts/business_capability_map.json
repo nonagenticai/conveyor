@@ -1,0 +1,30 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T11",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t11-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T11 — Metrics, metering and maturity capability map",
+  "purpose": "The twelve capabilities T11 establishes: flow, cost, governance, quality (approval- and run-derived, and eval- and benchmark-backed), MSP programme metrics, metering roll-ups, drill-down, C0–C5 maturity, billing reconciliation, console reporting and knowledge metrics.",
+  "scope": "T11 — Metrics, metering and maturity: the computed metrics, metering and maturity capability set (the record's approved business_capability_map row; SPEC_V2's T11 tranche row and D37).",
+  "stakeholders": [
+    "The programme architect",
+    "the programme manager and PMO",
+    "the BCM",
+    "job and department owners",
+    "delivery teams — T12, S17–S20"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

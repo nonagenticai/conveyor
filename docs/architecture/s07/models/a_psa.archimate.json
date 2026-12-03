@@ -1,0 +1,82 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S07",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s07-archimate-a-psa-v1",
+  "title": "S07 — Requirements and search solution concept (A / PSA)",
+  "description": "The S07 approach at a glance: one governed_asset lifecycle for requirements, principles and decisions over S03's tables; one revision per mutation with a Rust diff; an advisory rubric scored post-commit; FTS-plus-trigram search measured by a 40-query eval set; the per-tenant catalogue importer; trace links written only by their actions; and an idempotent project-request intake. Source: docs/plans/slices/S07-requirements-search.md § 1, § 5; the record's solution_concept entries.",
+  "elements": [
+    {"key": "ba-architect", "kind": "business_actor", "name": "The programme architect", "documentation": "Authors the plan, the artefacts and the delivery contract, and reads the eval harness's evidence for the § 7 gate (the record's stakeholder row; plan § 7)."},
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "Approves the artefact set and the Phase-G review (the record's stakeholder row)."},
+    {"key": "ba-s12", "kind": "business_actor", "name": "The S12 owner (requirements editor and search UI)", "documentation": "Builds the requirements editor, the revision diff and the ranked results S07 declares as its UI surface (plan § 3; the record's stakeholder row)."},
+    {"key": "ba-tenants", "kind": "business_actor", "name": "Tenants and requirement authors", "documentation": "Use the lifecycle, the quality score and search results in their own tenant (plan § 1; the record's stakeholder row)."},
+    {"key": "bs-requirements", "kind": "business_service", "name": "The requirements lifecycle, quality and retrieval surface", "documentation": "One lifecycle for requirements, principles and decisions, one revision per mutation, read-only quality scoring, FTS+trigram search, catalogue import and project intake over S03's governed_asset, revision, catalogue_entry and trace_link (plan § 1, § 5)."},
+    {"key": "ac-migration", "kind": "application_component", "name": "The requirements schema delta (0007)", "documentation": "quality_evaluation, principle_conflict and project_request with FKs, indexes, FORCE RLS and policies; pg_trgm plus the trigram GINs; reuses S03's governed_asset, revision, catalogue_entry and trace_link. The outline pair shipped in 0007 and was dropped by 0011 (plan § 5.1 and its 2026-11-08 note; the record's solution entry)."},
+    {"key": "ac-governance", "kind": "application_component", "name": "domain::governance — transition legality", "documentation": "transition(kind, from, to) is the only legality check and is proptested; kind never arrives as an input (plan § 5.2; the record's solution entry)."},
+    {"key": "ac-compare", "kind": "application_component", "name": "domain::compare — the Rust diff", "documentation": "Field-level added/removed/changed over two revision content documents, with acceptance matched by criterion id (plan § 5.3; the record's solution entry)."},
+    {"key": "ac-quality", "kind": "application_component", "name": "domain::quality — the rubric", "documentation": "Rubric v1 weights summing to 1 over clarity, testability, atomicity, traceability and uniqueness; criteria records raw and weighted values (plan § 5.5; the record's solution entry)."},
+    {"key": "ac-store", "kind": "application_component", "name": "crates/store — the transaction boundary", "documentation": "governed_asset, revision, catalogue, quality, search and project_request stores; the asset write and its revision insert share one transaction (plan § 5.3, § 5.7; the record's solution entry)."},
+    {"key": "ac-actions", "kind": "application_component", "name": "crates/actions and crates/api — the 32-action surface", "documentation": "32 actions declared through the S04 registry and served as unversioned /api/<resource>; search/rank and search/query are a module, not a crate (plan § 5.2; the record's solution entry)."},
+    {"key": "ac-seed", "kind": "application_component", "name": "The catalogue importer (apps/server seed)", "documentation": "migrate --seed imports the checked-in export per tenant and at tenant create; ON CONFLICT DO UPDATE is gated by IS DISTINCT FROM; card_type stays its own table while every other line is a catalogue_entry kind (plan § 5.4; the record's solution entry)."},
+    {"key": "ac-quality-job", "kind": "application_component", "name": "The quality.score post-commit job", "documentation": "Enqueued after commit with dedupe_key revision:<id>; it writes quality_evaluation only and never the asset (plan § 5.5; the record's solution entry)."},
+    {"key": "ac-outbox", "kind": "application_component", "name": "The event outbox", "documentation": "One row per mutation in the mutation's transaction across the eleven event types of plan § 5.8 (the record's solution entry)."},
+    {"key": "ac-search", "kind": "application_component", "name": "search.query — the three-arm read", "documentation": "governed_asset, card and catalogue_entry arms unioned with per-arm limits; every predicate stays in SQL and ts_headline is capped at 50 (plan § 5.6; the record's solution entry)."},
+    {"key": "ac-eval", "kind": "application_component", "name": "The search eval harness", "documentation": "40 human-labelled queries across exact_key, title, body_phrase, paraphrase and typo; baselines A and B, live RM baseline C and the pgvector contingency D; recall@5 ≥ 0.75 and MRR ≥ 0.60 with B ≥ C (plan § 5.6; the record's solution entry)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The record of every aggregate with forced row-level security; the GINs are dead until ts_match_vq and word_similarity_op are LEAKPROOF (plan § 5.1, § 5.6, § 7)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-requirements", "target": "ba-tenants"},
+    {"key": "r-02", "kind": "serving", "source": "bs-requirements", "target": "ba-s12"},
+    {"key": "r-03", "kind": "serving", "source": "bs-requirements", "target": "ba-architect"},
+    {"key": "r-04", "kind": "serving", "source": "bs-requirements", "target": "ba-board"},
+    {"key": "r-05", "kind": "realization", "source": "ac-actions", "target": "bs-requirements"},
+    {"key": "r-06", "kind": "realization", "source": "ac-search", "target": "bs-requirements"},
+    {"key": "r-07", "kind": "realization", "source": "ac-seed", "target": "bs-requirements"},
+    {"key": "r-08", "kind": "realization", "source": "ac-quality-job", "target": "bs-requirements"},
+    {"key": "r-09", "kind": "realization", "source": "ac-outbox", "target": "bs-requirements"},
+    {"key": "r-10", "kind": "realization", "source": "ac-migration", "target": "bs-requirements"},
+    {"key": "r-11", "kind": "composition", "source": "ac-actions", "target": "ac-governance"},
+    {"key": "r-12", "kind": "composition", "source": "ac-actions", "target": "ac-compare"},
+    {"key": "r-13", "kind": "composition", "source": "ac-actions", "target": "ac-quality"},
+    {"key": "r-14", "kind": "composition", "source": "ac-actions", "target": "ac-store"},
+    {"key": "r-15", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-16", "kind": "access", "source": "ac-search", "target": "node-postgres"},
+    {"key": "r-17", "kind": "access", "source": "ac-migration", "target": "node-postgres"},
+    {"key": "r-18", "kind": "serving", "source": "ac-eval", "target": "ba-architect"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S07 — Requirements and search solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-architect", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-board", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-s12", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-tenants", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "bs-requirements", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-migration", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-governance", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-compare", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-quality", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-store", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-actions", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-seed", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-quality-job", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-outbox", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "ac-search", "bounds": {"x": 40, "y": 400, "w": 220, "h": 80}, "position": 14},
+        {"element": "ac-eval", "bounds": {"x": 300, "y": 400, "w": 220, "h": 80}, "position": 15},
+        {"element": "node-postgres", "bounds": {"x": 560, "y": 400, "w": 220, "h": 80}, "position": 16}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09",
+        "r-10", "r-11", "r-12", "r-13", "r-14", "r-15", "r-16", "r-17", "r-18"
+      ]
+    }
+  ]
+}

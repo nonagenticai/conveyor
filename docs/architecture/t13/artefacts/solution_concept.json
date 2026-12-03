@@ -1,0 +1,24 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T13",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t13-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T13 — Tool platform solution concept",
+  "purpose": "The tool platform at a glance: the broker's seven-step path and the tool, toolkit, tool_binding and tool_call records; credential profiles behind aliases; the tenant-prefixed storage adapter; verify-then-judge; over Postgres, the shared MinIO instance and the reused secret table.",
+  "scope": "T13 — Tool platform: the broker, the catalogue tables, effect classes, credential profiles and the storage adapter (SPEC_V2 §11; the record's solution_concept row 01a22224-708a-7441-8500-02fd62093f69).",
+  "stakeholders": [
+    "The programme architect",
+    "the delivery teams (T14–T17 consume the tool platform)",
+    "the operators",
+    "the tool authors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

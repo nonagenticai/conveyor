@@ -1,0 +1,3 @@
+# cap-doctrine on T8 — Organisational memory capability map
+
+Action `view_objects.create`.

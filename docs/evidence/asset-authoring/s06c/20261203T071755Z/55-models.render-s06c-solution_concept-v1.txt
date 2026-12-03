@@ -1,0 +1,3 @@
+# Render S06c — MCP tasks solution concept
+
+Action `models.render` of view 01a23ac6-5eb2-7401-a84e-ffb140b2697e at graph 6c5f82744043.

@@ -1,0 +1,3 @@
+# S03 — Domain and schema solution concept — the render
+
+Action `documents.create` (image/svg+xml, 12453 bytes) of the published graph 3a3a2bf239dd.

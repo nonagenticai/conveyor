@@ -1,0 +1,3 @@
+# as-approval on T7 — Operations solution concept
+
+Action `view_objects.create`.

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T17 — the tenant asset authoring lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/T17/evidence.md § Claim and
+  docs/plans/T17/closure-review.md § Outcome vs acceptance: a brief drafts a catalogue, linked
+  procedure and policy drafts are checked against unpublished references, a person reviews it,
+  and the catalogue publishes with its decisions — no asset publishes itself. Element ids double
+  as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t17-asset-authoring-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t17">
+  <process id="asset_authoring_lifecycle" name="Tenant asset authoring lifecycle" isExecutable="false">
+    <startEvent id="authoring_brief_received" name="An authoring brief is received"/>
+    <userTask id="intake_the_brief" name="Intake the short brief"/>
+    <userTask id="draft_the_org_and_job_catalogue" name="Draft the departments and jobs"/>
+    <userTask id="draft_linked_procedures_and_policies" name="Draft the linked procedures and policies"/>
+    <userTask id="check_the_draft_references" name="Check the drafts' references"/>
+    <exclusiveGateway id="references_unpublished_asset" name="Does a draft reference an unpublished asset?"/>
+    <userTask id="refuse_the_dependency_and_name_the_asset" name="Refuse the dependency and name the unpublished asset"/>
+    <userTask id="submit_the_catalogue_for_review" name="Submit the catalogue for review"/>
+    <exclusiveGateway id="review_decision_is_human" name="Is the review decision a person's?"/>
+    <userTask id="return_the_non_human_decision" name="Return the non-human decision: the gate needs a person"/>
+    <exclusiveGateway id="catalogue_approved" name="Catalogue approved?"/>
+    <userTask id="return_the_catalogue_with_its_findings" name="Return the catalogue with its findings"/>
+    <userTask id="publish_the_catalogue_with_its_decisions" name="Publish the catalogue with its decisions"/>
+    <endEvent id="catalogue_published" name="The catalogue is published with its decisions"/>
+    <endEvent id="authoring_blocked" name="Authoring is blocked at its gate"/>
+
+    <sequenceFlow id="flow_01" sourceRef="authoring_brief_received" targetRef="intake_the_brief"/>
+    <sequenceFlow id="flow_02" sourceRef="intake_the_brief" targetRef="draft_the_org_and_job_catalogue"/>
+    <sequenceFlow id="flow_03" sourceRef="draft_the_org_and_job_catalogue" targetRef="draft_linked_procedures_and_policies"/>
+    <sequenceFlow id="flow_04" sourceRef="draft_linked_procedures_and_policies" targetRef="check_the_draft_references"/>
+    <sequenceFlow id="flow_05" sourceRef="check_the_draft_references" targetRef="references_unpublished_asset"/>
+    <sequenceFlow id="flow_06" sourceRef="references_unpublished_asset" targetRef="refuse_the_dependency_and_name_the_asset" name="yes"/>
+    <sequenceFlow id="flow_07" sourceRef="refuse_the_dependency_and_name_the_asset" targetRef="draft_linked_procedures_and_policies"/>
+    <sequenceFlow id="flow_08" sourceRef="references_unpublished_asset" targetRef="submit_the_catalogue_for_review" name="no"/>
+    <sequenceFlow id="flow_09" sourceRef="submit_the_catalogue_for_review" targetRef="review_decision_is_human"/>
+    <sequenceFlow id="flow_10" sourceRef="review_decision_is_human" targetRef="return_the_non_human_decision" name="no"/>
+    <sequenceFlow id="flow_11" sourceRef="return_the_non_human_decision" targetRef="authoring_blocked"/>
+    <sequenceFlow id="flow_12" sourceRef="review_decision_is_human" targetRef="catalogue_approved" name="yes"/>
+    <sequenceFlow id="flow_13" sourceRef="catalogue_approved" targetRef="return_the_catalogue_with_its_findings" name="no"/>
+    <sequenceFlow id="flow_14" sourceRef="return_the_catalogue_with_its_findings" targetRef="draft_linked_procedures_and_policies"/>
+    <sequenceFlow id="flow_15" sourceRef="catalogue_approved" targetRef="publish_the_catalogue_with_its_decisions" name="yes"/>
+    <sequenceFlow id="flow_16" sourceRef="publish_the_catalogue_with_its_decisions" targetRef="catalogue_published"/>
+  </process>
+</definitions>

@@ -1,0 +1,3 @@
+# Validate T11 — Metrics, metering and maturity solution concept (A / PSA)
+
+Action `models.validate` for model 01a23b6c-b939-7824-a23f-a20856a86fb0.

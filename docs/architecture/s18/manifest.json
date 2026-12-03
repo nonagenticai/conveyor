@@ -20,5 +20,25 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The kata design names one durable job and the actions it invokes, not an actor-goal use-case set.",
+      "sources": [
+        "docs/plans/slices/S18-kata-improvement.md § 1 — the improvement iteration",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The improvement iteration (start candidate → wait → compare → keep/revert/inconclusive) is, by the design's own decision, a durable job invoking the existing actions with 'no private store, no second state machine and no privileged path'; it is application behaviour recorded in the approved solution concept, not a separately designed role-executed process.",
+      "sources": [
+        "docs/plans/slices/S18-kata-improvement.md § 5 — `starts a run, waits …, compares with the baseline, and records keep | revert | inconclusive`",
+        "docs/plans/slices/S18-kata-improvement.md § 9 — `no private store, no second state machine and no privileged path`"
+      ]
+    }
+  }
 }

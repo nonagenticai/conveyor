@@ -1,0 +1,3 @@
+# Validate S06c — MCP tasks capability map (B / HLD)
+
+Action `models.validate` for model 01a23ac9-0611-759c-b8dd-3e8e4fc768a7.

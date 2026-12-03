@@ -151,6 +151,17 @@ impl Config {
         Self::from_lookup(|k| std::env::var(k).ok())
     }
 
+    /// The build identity the HTTP door hands to an action that reports it (#1317).
+    ///
+    /// The same two facts `from_lookup` parsed from the image environment, in the action
+    /// surface's type. Unset variables stay `None` here as they do there — never a default.
+    pub fn build_identity(&self) -> conveyor_actions::build::BuildIdentity {
+        conveyor_actions::build::BuildIdentity {
+            git_sha: self.git_sha.clone(),
+            build_time: self.build_time.clone(),
+        }
+    }
+
     /// Testable core. Empty values count as unset.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
         let get = |k: &str| get(k).filter(|v| !v.trim().is_empty());

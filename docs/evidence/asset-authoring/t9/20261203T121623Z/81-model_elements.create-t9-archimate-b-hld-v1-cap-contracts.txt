@@ -1,0 +1,3 @@
+# Contract lifecycle
+
+Action `model_elements.create` (capability) in model 01a23bdb-4df0-75f6-aac8-748c0f714b60. Source docs/architecture/t9/models/b_hld.archimate.json.

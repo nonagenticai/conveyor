@@ -1,0 +1,20 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T6",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t6-process_flow-development-project-lifecycle-v1",
+  "process_key": "development_project_lifecycle",
+  "source_key": "t6-development-project-lifecycle-bpmn-v1",
+  "title": "T6 — Development project lifecycle",
+  "purpose": "The development project's ordered lifecycle: charter, design note, lane, implement, verify, independent review, merge gate, deploy and live verify, close — with red CI, an unimplemented gate and an untested rollback each refusing the next step.",
+  "scope": "docs/SPEC_V2.md § 6.4 (Triggers, Scope, Procedure, Gates, Never) and § 9.1 (steps 1–9); docs/plans/T6/closure-review.md § Outcome vs acceptance.",
+  "stakeholders": [
+    "The implementer",
+    "the independent reviewer",
+    "the merge-gate approver",
+    "the release manager"
+  ],
+  "review_note": "Reviewed against docs/SPEC_V2.md § 6.4 and § 9.1: the nine steps, the independent reviewer, the merge and deploy gates, and the never-rules (red CI refuses the merge; no deploy without a tested rollback) are carried in sequence order.",
+  "xml": "processes/development_project_lifecycle.bpmn",
+  "links": []
+}

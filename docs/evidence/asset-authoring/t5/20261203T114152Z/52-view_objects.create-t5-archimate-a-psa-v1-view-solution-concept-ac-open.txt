@@ -1,0 +1,3 @@
+# ac-open on T5 — Kata solution concept
+
+Action `view_objects.create`.

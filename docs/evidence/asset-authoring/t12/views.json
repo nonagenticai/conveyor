@@ -1,0 +1,218 @@
+{
+  "t12-archimate-a-psa-v1": {
+    "view-solution-concept": {
+      "view_id": "01a23b75-ba83-72e4-bd30-3bfbb1bddd5b",
+      "placement_sha": "61d9abe2a49a27f180e9540edf92326fd75484080f4dcc6acf2f37533f293707",
+      "objects": {
+        "ba-tenant": {
+          "object_id": "01a23b75-c283-73b7-b367-63963bbcb4df",
+          "version": 1
+        },
+        "ba-pm": {
+          "object_id": "01a23b75-ca18-70dd-af97-2d4e710311a1",
+          "version": 1
+        },
+        "ba-coach-kata": {
+          "object_id": "01a23b75-d2f3-7bda-8979-cd41a9200d66",
+          "version": 1
+        },
+        "ba-delivery-ops": {
+          "object_id": "01a23b75-dbc5-72e4-8a8f-43bb994e5d06",
+          "version": 1
+        },
+        "ba-bcm": {
+          "object_id": "01a23b75-e2f8-79bf-910b-19e819fde853",
+          "version": 1
+        },
+        "ba-board": {
+          "object_id": "01a23b75-eaaa-70ba-9a8f-dba8e976237d",
+          "version": 1
+        },
+        "ba-sro": {
+          "object_id": "01a23b75-f36e-7dc5-888b-d8f3592a8da9",
+          "version": 1
+        },
+        "bs-loop": {
+          "object_id": "01a23b75-fb06-7fd4-b3b5-4ead421046c7",
+          "version": 1
+        },
+        "ac-platform": {
+          "object_id": "01a23b76-01df-71f1-9fd0-3f733d9d338e",
+          "version": 1
+        },
+        "ac-actions": {
+          "object_id": "01a23b76-0928-7d1c-befe-d053c28cfd4b",
+          "version": 1
+        },
+        "ac-store": {
+          "object_id": "01a23b76-1156-762d-a359-9c5a23af9397",
+          "version": 1
+        },
+        "ac-audit": {
+          "object_id": "01a23b76-1807-70aa-87fe-11b7898837cb",
+          "version": 1
+        },
+        "ac-budget": {
+          "object_id": "01a23b76-1f9d-7c62-b4db-6c97208261f9",
+          "version": 1
+        },
+        "ac-harness": {
+          "object_id": "01a23b76-2729-73fc-99c4-4d5fff6e8b30",
+          "version": 1
+        },
+        "node-postgres": {
+          "object_id": "01a23b76-2e0f-78b7-bc56-d631bad335f1",
+          "version": 1
+        },
+        "node-router": {
+          "object_id": "01a23b76-355d-7c9b-9617-d34ad9d29e18",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r-01": {
+          "connection_id": "01a23b76-3d80-74b3-8e94-65720795adb5",
+          "version": 1
+        },
+        "r-02": {
+          "connection_id": "01a23b76-4530-711b-b9e4-a76ec3c803ef",
+          "version": 1
+        },
+        "r-03": {
+          "connection_id": "01a23b76-4d54-7bb5-9260-92d40160b758",
+          "version": 1
+        },
+        "r-04": {
+          "connection_id": "01a23b76-557a-7b54-944f-b7df431647d9",
+          "version": 1
+        },
+        "r-05": {
+          "connection_id": "01a23b76-5d49-744b-b85f-366cd58c2d0d",
+          "version": 1
+        },
+        "r-06": {
+          "connection_id": "01a23b76-643f-7b27-8016-261237eec14f",
+          "version": 1
+        },
+        "r-07": {
+          "connection_id": "01a23b76-6b18-741a-accc-54625b8b897b",
+          "version": 1
+        },
+        "r-08": {
+          "connection_id": "01a23b76-7216-7022-a409-d12dc8fcb8e7",
+          "version": 1
+        },
+        "r-09": {
+          "connection_id": "01a23b76-7ae2-7c84-899a-4bf42612adf4",
+          "version": 1
+        },
+        "r-10": {
+          "connection_id": "01a23b76-8259-76d1-bf2b-f73681893ad3",
+          "version": 1
+        },
+        "r-11": {
+          "connection_id": "01a23b76-892c-7ea7-9f07-b41eec6f8843",
+          "version": 1
+        },
+        "r-12": {
+          "connection_id": "01a23b76-9052-71c6-a3c4-34f7d1a14be2",
+          "version": 1
+        },
+        "r-13": {
+          "connection_id": "01a23b76-9795-7a43-94d4-5ae6ba52afcd",
+          "version": 1
+        },
+        "r-14": {
+          "connection_id": "01a23b76-9e9f-75bb-831e-29975baf1c7e",
+          "version": 1
+        },
+        "r-15": {
+          "connection_id": "01a23b76-a5a5-74ba-b235-dca2266c62da",
+          "version": 1
+        },
+        "r-16": {
+          "connection_id": "01a23b76-ac3b-7945-8ec9-7a419219778f",
+          "version": 1
+        },
+        "r-17": {
+          "connection_id": "01a23b76-b3b9-7e8d-9ace-79f9c5288711",
+          "version": 1
+        },
+        "r-18": {
+          "connection_id": "01a23b76-bac2-7ea9-94cc-dd4b959da230",
+          "version": 1
+        }
+      }
+    }
+  },
+  "t12-archimate-b-hld-v1": {
+    "view-capability-map": {
+      "view_id": "01a23b77-9ece-7b0e-a67a-e029d642129f",
+      "placement_sha": "05c9956ebea91784178fa06ac434da586d99e9b66b530a2fc2c06982416e8827",
+      "objects": {
+        "cap-loop": {
+          "object_id": "01a23b77-a5a4-7f95-90dd-02eb7dc868bc",
+          "version": 1
+        },
+        "cap-programme": {
+          "object_id": "01a23b77-ad0a-7dd3-a92a-2e53423195bb",
+          "version": 1
+        },
+        "cap-delivery": {
+          "object_id": "01a23b77-b4a1-7803-beb5-8079a747cfd4",
+          "version": 1
+        },
+        "cap-coaching": {
+          "object_id": "01a23b77-bb68-75a5-a318-828dedbb7b1b",
+          "version": 1
+        },
+        "cap-operations": {
+          "object_id": "01a23b77-c295-7620-8348-af57a44bf032",
+          "version": 1
+        },
+        "cap-audit": {
+          "object_id": "01a23b77-c9bb-7aea-bd1d-8c916659bc65",
+          "version": 1
+        },
+        "cap-benefits": {
+          "object_id": "01a23b77-d198-7ff4-923f-7498a3d72a67",
+          "version": 1
+        },
+        "cap-governance": {
+          "object_id": "01a23b77-d8ef-7056-be30-f6f37d28a2c1",
+          "version": 1
+        }
+      },
+      "connections": {
+        "c-01": {
+          "connection_id": "01a23b77-df7e-7925-aeff-5589979ea21c",
+          "version": 1
+        },
+        "c-02": {
+          "connection_id": "01a23b77-e74d-73f5-8708-0fe9591744dc",
+          "version": 1
+        },
+        "c-03": {
+          "connection_id": "01a23b77-ef96-7701-a481-e2821460313c",
+          "version": 1
+        },
+        "c-04": {
+          "connection_id": "01a23b77-f873-731f-8b79-fdd7d145d41a",
+          "version": 1
+        },
+        "c-05": {
+          "connection_id": "01a23b78-005f-7440-a990-e9465c81d55a",
+          "version": 1
+        },
+        "c-06": {
+          "connection_id": "01a23b78-06d7-7e91-aec6-54020769883e",
+          "version": 1
+        },
+        "c-07": {
+          "connection_id": "01a23b78-0f23-7813-bb8c-79a991885261",
+          "version": 1
+        }
+      }
+    }
+  }
+}

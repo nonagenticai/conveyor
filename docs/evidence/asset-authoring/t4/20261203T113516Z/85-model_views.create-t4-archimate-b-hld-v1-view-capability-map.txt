@@ -1,0 +1,3 @@
+# View T4 — Kanban coach capability map
+
+Action `model_views.create` (archimate_view) in model 01a23bb2-126f-7f64-beab-a7e425a637f7. Source docs/architecture/t4/models/b_hld.archimate.json.

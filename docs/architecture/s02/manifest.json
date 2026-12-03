@@ -1,0 +1,42 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S02",
+  "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+  "order": 18,
+  "sources": [
+    "docs/plans/slices/S02-skeleton.md § 1 — the objective",
+    "docs/plans/slices/S02-skeleton.md § 5 — the deliverables",
+    "docs/plans/slices/S02-skeleton.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (7 + 12)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a runnable skeleton (the binary, its crates and stores), not an actor-goal use-case set: the eight stakeholders are approvers, consumers, operators and two seeded tenants, and the record's approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S02-skeleton.md § 1 — the objective",
+        "docs/plans/slices/S02-skeleton.md § 5 — the deliverables",
+        "the record's stakeholder_map row (eight roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the job runner and the SSE stream are application components (lease, renew, reclaim; ordered replay), and the build order is the project's execution runbook. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S02-skeleton.md § 5 — the job runner and the SSE stream as components",
+        "docs/plans/slices/S02-skeleton.md § 6 — the build order"
+      ]
+    }
+  }
+}

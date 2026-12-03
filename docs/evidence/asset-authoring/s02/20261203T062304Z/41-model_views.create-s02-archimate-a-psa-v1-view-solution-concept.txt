@@ -1,0 +1,3 @@
+# View S02 — Skeleton solution concept
+
+Action `model_views.create` (archimate_view) in model 01a23a92-4031-7d0b-b8ea-475aac3e2d58. Source docs/architecture/s02/models/a_psa.archimate.json.

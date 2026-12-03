@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T0",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t0-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T0 — Model and contracts solution concept",
+  "purpose": "The organisation spine at a glance: industry, ordered departments, job_catalogue, immutable job_release and tenant-scoped job_binding in Postgres 18, the Executor seam, the action registry with its served-spec lock, and the decision-ladder types T2 will evaluate.",
+  "scope": "T0 — Model and contracts: the organisation spine, the Executor contract and the action contracts (docs/SPEC_V2.md §12's T0 row; the record's solution_concept and stakeholder_map rows).",
+  "stakeholders": [
+    "The programme architect",
+    "the Architecture Board",
+    "the conveyor-approver seat",
+    "the delivery jobs of the first software departments",
+    "later V2 slices T1, T2, T3 and T13",
+    "the agent platform"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

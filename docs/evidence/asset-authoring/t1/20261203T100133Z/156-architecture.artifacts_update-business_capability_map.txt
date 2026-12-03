@@ -1,0 +1,3 @@
+# T1 — Plan spine capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b5e-d37a-704b-91b5-4087f98408b4, graph c9bbbafddedf.

@@ -1,0 +1,3 @@
+# S00 — Usage inventory capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23a5b-3768-716b-ab9b-3b5479e119a3, graph 330055757eb2.

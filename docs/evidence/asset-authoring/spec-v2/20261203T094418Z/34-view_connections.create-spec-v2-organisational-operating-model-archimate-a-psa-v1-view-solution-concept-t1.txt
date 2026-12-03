@@ -1,0 +1,3 @@
+# t1 on SPEC-V2 — Solution concept
+
+Action `view_connections.create`.

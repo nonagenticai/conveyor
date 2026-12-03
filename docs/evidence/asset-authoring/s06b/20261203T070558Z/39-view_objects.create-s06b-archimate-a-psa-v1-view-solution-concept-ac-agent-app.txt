@@ -1,0 +1,3 @@
+# ac-agent-app on S06b — Agent interface solution concept
+
+Action `view_objects.create`.

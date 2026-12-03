@@ -1,0 +1,53 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T14",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t14-archimate-b-hld-v1",
+  "title": "T14 — Estate toolkits capability map (B / HLD)",
+  "description": "The eight capabilities the estate-toolkit wave establishes: governed estate import, publication proof, scientific-compute discipline, zero-use retirement, outage resilience, draft intake, broker-only execution and receipt-backed evidence. Source: docs/SPEC_V2.md §12 T14 row; docs/plans/06-TOOL-PROVENANCE.md; the record's business_capability_map (8 entries) and driver_goal_objective rows.",
+  "elements": [
+    {"key": "cap-estate", "kind": "capability", "name": "Estate toolkits", "documentation": "The capability the T14 wave establishes: the named live services become governed, proven and retired-on-evidence toolkits on the T13 family (the record's business_capability_map; driver_goal_objective G1)."},
+    {"key": "cap-import", "kind": "capability", "name": "Governed estate import", "documentation": "The live services become toolkits on the T13 family; claimed built in the record, not evidenced — the snapshot carries no toolkit rows for T14 (business_capability_map entry 1; requirement R6)."},
+    {"key": "cap-publication", "kind": "capability", "name": "Publication proof", "documentation": "A probe and one live call per published toolkit; declared in the SPEC_V2 §12 T14 gate, not evidenced — no probe or live-call receipt is in the snapshot (entry 2; requirement R1)."},
+    {"key": "cap-scientific", "kind": "capability", "name": "Scientific-compute discipline", "documentation": "Scale up for the probe and live call, then scale back; declared in the gate, not evidenced — no scale-up or scale-back receipt exists (entry 3; requirement R2)."},
+    {"key": "cap-retirement", "kind": "capability", "name": "Zero-use retirement", "documentation": "A zero-use report and the provenance and retirement gate; the gate is named by issue 558 (closed) and docs/plans/06-TOOL-PROVENANCE.md, while the report is not evidenced (entry 4; requirement R3)."},
+    {"key": "cap-outage", "kind": "capability", "name": "Outage resilience", "documentation": "New runs unbind while in-flight runs finish; declared in the T14 gate's fourth clause, not evidenced — no outage-unbind test output is in the snapshot (entry 5; requirement R4)."},
+    {"key": "cap-draft", "kind": "capability", "name": "Draft intake", "documentation": "evidence_review, discovery and the planned AHTAPol services enter as draft; partly progressed — issue 560 (the scientific toolkit as a draft) is closed and issue 561 is open, with no draft-state rows in the snapshot (entry 6; requirement R5)."},
+    {"key": "cap-broker", "kind": "capability", "name": "Broker-only execution", "documentation": "Every call through tools.call with one tool_call row; inherited from T13 and evidenced there at lane head 582e2dc6 (2026-11-22) against acceptance/programme/T13.toml, not re-run for T14 (entry 7; requirement R9)."},
+    {"key": "cap-receipts", "kind": "capability", "name": "Receipt-backed evidence", "documentation": "No claim without a receipt; the record's built status is not backed by receipts, and this pack supplies the lifecycle set, not the receipts (entry 8; requirement R10 and technology_standards entry 10)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-estate", "target": "cap-import"},
+    {"key": "c-02", "kind": "composition", "source": "cap-estate", "target": "cap-publication"},
+    {"key": "c-03", "kind": "composition", "source": "cap-estate", "target": "cap-scientific"},
+    {"key": "c-04", "kind": "composition", "source": "cap-estate", "target": "cap-retirement"},
+    {"key": "c-05", "kind": "composition", "source": "cap-estate", "target": "cap-outage"},
+    {"key": "c-06", "kind": "composition", "source": "cap-estate", "target": "cap-draft"},
+    {"key": "c-07", "kind": "composition", "source": "cap-estate", "target": "cap-broker"},
+    {"key": "c-08", "kind": "composition", "source": "cap-estate", "target": "cap-receipts"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T14 — Estate toolkits capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-estate", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-import", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-publication", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-scientific", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-retirement", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-outage", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-draft", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-broker", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-receipts", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 8}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08"]
+    }
+  ]
+}

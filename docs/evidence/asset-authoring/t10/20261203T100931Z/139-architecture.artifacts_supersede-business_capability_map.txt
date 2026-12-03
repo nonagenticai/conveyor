@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T10 SAFe cadence and MSP tranches (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

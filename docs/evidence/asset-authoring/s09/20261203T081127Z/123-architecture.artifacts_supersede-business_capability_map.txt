@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S09 Documents and integrations (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

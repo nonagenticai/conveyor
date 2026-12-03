@@ -1,0 +1,3 @@
+# S16 — Inference ledger and prompt audit capability map — the render
+
+Action `documents.create` (image/svg+xml, 2484 bytes) of the published graph 2c8fd6db1bd5.

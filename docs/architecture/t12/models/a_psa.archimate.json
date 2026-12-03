@@ -1,0 +1,80 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T12",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t12-archimate-a-psa-v1",
+  "title": "T12 — One organisation loop solution concept (A / PSA)",
+  "description": "The one organisation loop at a glance: a tenant request turned into a chartered project and WBS; cards bound and run; an interruption carried as a coach card and a kata; the kata's development project deployed and live-verified; a failed deploy's incident card and promoted lesson — every transition audited, within budget, over the unchanged action surface and store. Source: docs/plans/T12/evidence.md § Claim; docs/SPEC_V2.md § 12; the record's solution_concept and stakeholder_map entries.",
+  "elements": [
+    {"key": "ba-tenant", "kind": "business_actor", "name": "The tenant sponsor", "documentation": "Accountable for the loop as V2's acceptance and approves the charter gate (the record's stakeholder row 1; SPEC_V2 § 12 — T12)."},
+    {"key": "ba-pm", "kind": "business_actor", "name": "The PM job", "documentation": "Turns the request into a project, charter, WBS and baseline, and raises the approval (the record's stakeholder row 2; solution_concept entry 1)."},
+    {"key": "ba-coach-kata", "kind": "business_actor", "name": "The coach and kata jobs", "documentation": "Carry one interruption and one remedy, then a kata with six Gets and a prediction (the record's stakeholder row 3; solution_concept entry 3)."},
+    {"key": "ba-delivery-ops", "kind": "business_actor", "name": "The delivery and operations jobs", "documentation": "Execute the cards, deploy the digest, verify health and open the incident (the record's stakeholder row 4; solution_concept entries 2 and 5)."},
+    {"key": "ba-bcm", "kind": "business_actor", "name": "The BCM", "documentation": "Owns the operational-area attribution and the benefit baseline and delta (the record's stakeholder row 5; requirement R4)."},
+    {"key": "ba-board", "kind": "business_actor", "name": "The Architecture Board", "documentation": "Reviews the artefact set and the Phase-G level (the record's stakeholder row 6)."},
+    {"key": "ba-sro", "kind": "business_actor", "name": "The SRO", "documentation": "Accepts the project's closure at the tranche-13 review (the record's stakeholder row 7)."},
+    {"key": "bs-loop", "kind": "business_service", "name": "The one organisation loop", "documentation": "Request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, every transition audited and the loop within budget (evidence § Claim; SPEC_V2 § 12 — T12)."},
+    {"key": "ac-platform", "kind": "application_component", "name": "The conveyor platform (unchanged)", "documentation": "The existing workspace, action layer and store consumed unchanged: zero new tables, actions, modules or migrations (requirement R5; technology standards rows 1–4)."},
+    {"key": "ac-actions", "kind": "application_component", "name": "The registered action surface", "documentation": "Every loop stage is driven through conveyor_actions::invoke on one tenant (requirement R1; technology standards row 4)."},
+    {"key": "ac-store", "kind": "application_component", "name": "The existing record", "documentation": "project, wbs_node, card, job_binding, run, runner_artefact and inference_call are read and written in place (data entity catalog rows 1–5; solution_concept entries 1, 2 and 6)."},
+    {"key": "ac-audit", "kind": "application_component", "name": "The audit writer", "documentation": "One audit_event per transition with tenant, actor kind and evidence ref (requirement R2; solution_concept entry 6)."},
+    {"key": "ac-budget", "kind": "application_component", "name": "The spend derivation", "documentation": "Spend is derived at call grain from inference_call, and an over-budget call is refused before it is made (requirement R3)."},
+    {"key": "ac-harness", "kind": "application_component", "name": "The loop harness", "documentation": "apps/server/tests/organisation_loop.rs proves the 12 scenarios, including every_loop_transition_audited, loop_within_budget and architecture_and_benefits_acceptance (evidence § Evidence)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The one store: no second store, table or migration (requirement R5; technology standards row 2)."},
+    {"key": "node-router", "kind": "node", "name": "The inference router", "documentation": "The call grain that carries the spend; the observed over-budget refusal is its 429 budget_exceeded (evidence § Gap)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-loop", "target": "ba-tenant"},
+    {"key": "r-02", "kind": "serving", "source": "bs-loop", "target": "ba-pm"},
+    {"key": "r-03", "kind": "serving", "source": "bs-loop", "target": "ba-coach-kata"},
+    {"key": "r-04", "kind": "serving", "source": "bs-loop", "target": "ba-delivery-ops"},
+    {"key": "r-05", "kind": "serving", "source": "bs-loop", "target": "ba-bcm"},
+    {"key": "r-06", "kind": "serving", "source": "bs-loop", "target": "ba-board"},
+    {"key": "r-07", "kind": "serving", "source": "bs-loop", "target": "ba-sro"},
+    {"key": "r-08", "kind": "realization", "source": "ac-platform", "target": "bs-loop"},
+    {"key": "r-09", "kind": "composition", "source": "ac-platform", "target": "ac-actions"},
+    {"key": "r-10", "kind": "composition", "source": "ac-platform", "target": "ac-store"},
+    {"key": "r-11", "kind": "composition", "source": "ac-platform", "target": "ac-audit"},
+    {"key": "r-12", "kind": "composition", "source": "ac-platform", "target": "ac-budget"},
+    {"key": "r-13", "kind": "composition", "source": "ac-platform", "target": "ac-harness"},
+    {"key": "r-14", "kind": "serving", "source": "ac-actions", "target": "ba-pm"},
+    {"key": "r-15", "kind": "serving", "source": "ac-actions", "target": "ba-delivery-ops"},
+    {"key": "r-16", "kind": "serving", "source": "ac-actions", "target": "ba-coach-kata"},
+    {"key": "r-17", "kind": "access", "source": "ac-store", "target": "node-postgres"},
+    {"key": "r-18", "kind": "access", "source": "ac-budget", "target": "node-router"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T12 — One organisation loop solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-tenant", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-pm", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-coach-kata", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-delivery-ops", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-bcm", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-board", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ba-sro", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "bs-loop", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-platform", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-actions", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-store", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-audit", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-budget", "bounds": {"x": 40, "y": 400, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-harness", "bounds": {"x": 300, "y": 400, "w": 220, "h": 80}, "position": 13},
+        {"element": "node-postgres", "bounds": {"x": 560, "y": 400, "w": 220, "h": 80}, "position": 14},
+        {"element": "node-router", "bounds": {"x": 820, "y": 400, "w": 220, "h": 80}, "position": 15}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09",
+        "r-10", "r-11", "r-12", "r-13", "r-14", "r-15", "r-16", "r-17", "r-18"
+      ]
+    }
+  ]
+}

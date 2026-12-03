@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T7",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t7-archimate-b-hld-v1",
+  "title": "T7 — Operations capability map (B / HLD)",
+  "description": "The six capabilities the operations project establishes: incident intake, triage and runbooks, gated writes, mitigation, postmortem and kata, and the operations console. Source: docs/SPEC_V2.md § 9.2, § 10.4; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-operations", "kind": "capability", "name": "Operations", "documentation": "The operations capability: incidents, runbooks, gated writes and postmortems (§ 9.2; the record's business_capability_map row)."},
+    {"key": "cap-intake", "kind": "capability", "name": "Incident intake", "documentation": "Open an incident card with the service, severity and detection time (the record's capability entry; channel ops.incident)."},
+    {"key": "cap-triage", "kind": "capability", "name": "Triage and runbooks", "documentation": "Select a runbook procedure and record the triage (the record's capability entry; channel ops.triage)."},
+    {"key": "cap-writes", "kind": "capability", "name": "Gated writes", "documentation": "Restart, scale, rollback and flag-flip behind the destructive-write gate (the record's capability entry; driver D3)."},
+    {"key": "cap-mitigation", "kind": "capability", "name": "Mitigation", "documentation": "An approved write or a no-action record (the record's capability entry; driver D5)."},
+    {"key": "cap-postmortem", "kind": "capability", "name": "Postmortem and kata", "documentation": "One postmortem, one kata when systemic (the record's capability entry; driver D4)."},
+    {"key": "cap-console", "kind": "capability", "name": "Operations console", "documentation": "The live incident and write view (the record's capability entry; requirement R9)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-operations", "target": "cap-intake"},
+    {"key": "c-02", "kind": "composition", "source": "cap-operations", "target": "cap-triage"},
+    {"key": "c-03", "kind": "composition", "source": "cap-operations", "target": "cap-writes"},
+    {"key": "c-04", "kind": "composition", "source": "cap-operations", "target": "cap-mitigation"},
+    {"key": "c-05", "kind": "composition", "source": "cap-operations", "target": "cap-postmortem"},
+    {"key": "c-06", "kind": "composition", "source": "cap-operations", "target": "cap-console"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T7 — Operations capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-operations", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-intake", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-triage", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-writes", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-mitigation", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-postmortem", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-console", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06"]
+    }
+  ]
+}

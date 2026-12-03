@@ -1,0 +1,41 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T5",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t5-archimate-b-hld-v1",
+  "title": "T5 — Kata capability map (B / HLD)",
+  "description": "The five capabilities the kata establishes or reuses: the kata lifecycle (open, analyse, propose, measure, adopt, propagate, close), instrument reuse, approval reuse, organisational memory and the development handoff. Source: the record's business_capability_map entries; docs/plans/T5/closure-review.md § Outcome vs acceptance.",
+  "elements": [
+    {"key": "cap-kata", "kind": "capability", "name": "Kata lifecycle", "documentation": "One capability: open, analyse, propose, measure, adopt, propagate, close (the record's capability entry)."},
+    {"key": "cap-instrument", "kind": "capability", "name": "Instrument reuse", "documentation": "Eval and benchmark versions, splits and sign-offs; the kata never defines a metric (the record's capability entry)."},
+    {"key": "cap-approval", "kind": "capability", "name": "Approval reuse", "documentation": "An approval row and its policy; adoption is a human decision (the record's capability entry)."},
+    {"key": "cap-lessons", "kind": "capability", "name": "Organisational memory", "documentation": "lessons.propose receives the kata's candidates; promotion is T8's (the record's capability entry)."},
+    {"key": "cap-development", "kind": "capability", "name": "Development handoff", "documentation": "An adopted code candidate becomes a T6 project, never a silent edit (the record's capability entry)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-kata", "target": "cap-instrument"},
+    {"key": "c-02", "kind": "composition", "source": "cap-kata", "target": "cap-approval"},
+    {"key": "c-03", "kind": "composition", "source": "cap-kata", "target": "cap-lessons"},
+    {"key": "c-04", "kind": "composition", "source": "cap-kata", "target": "cap-development"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T5 — Kata capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-kata", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-instrument", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-approval", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-lessons", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-development", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04"]
+    }
+  ]
+}

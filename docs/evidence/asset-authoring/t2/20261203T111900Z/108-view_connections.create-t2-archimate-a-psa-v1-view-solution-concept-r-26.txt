@@ -1,0 +1,3 @@
+# r-26 on T2 — Decision ladder solution concept
+
+Action `view_connections.create`.

@@ -1,0 +1,3 @@
+# Validate S06b — Agent interface capability map (B / HLD)
+
+Action `models.validate` for model 01a23abe-50e7-7fca-aaf5-e725ec099013.

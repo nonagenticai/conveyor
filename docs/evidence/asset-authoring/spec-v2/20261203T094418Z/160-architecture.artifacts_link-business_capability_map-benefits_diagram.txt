@@ -1,0 +1,3 @@
+# business_capability_map -realization-> benefits_diagram
+
+Action `architecture.artifacts_link`.

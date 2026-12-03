@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T7",
+  "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "order": 50,
+  "sources": [
+    "docs/plans/asset-authoring.md — the register row for T7 (order 50, closed, the two approved diagram keys)",
+    "docs/plans/00-INDEX.md and docs/plans/03-DELIVERY.md — searched for a T7 slice plan; neither names one, so the design is the record's approved rows",
+    "docs/SPEC_V2.md § 9.2 — Operations: the platform perspective (the incident card, runbooks, read-first, postmortem)",
+    "docs/SPEC_V2.md § 10.4 — the operations action family (ops.incident|triage|mitigate|resolve|postmortem)",
+    "docs/SPEC_V2.md — R12 (operations blast radius) and D35 (operations is a job family on k8s and git)",
+    "the record's approved diagram rows and their entries (7 + 6): solution_concept (Phase A) and business_capability_map (Phase B)",
+    "the record's driver_goal_objective (D1–D6, G1–G6), requirements_catalog (R1–R10), stakeholder_map, data_entity_catalog and technology_standards rows"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the record's two approved diagram rows are both ArchiMate, and its stakeholder row names roles with engagement and influence levels, not use cases. The lifecycle the solution concept draws is an action-and-card design, not a UML subject.",
+      "sources": [
+        "the record's solution_concept entries (seven lifecycle beats; no business_use_case or application_use_case row)",
+        "the record's stakeholder_map row (ten roles with engagement and influence, not actor-goal use cases)",
+        "the record's approved diagram rows: business_capability_map and solution_concept, both ArchiMate"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The incident lifecycle is a card state progression over typed actions, not a role-executed process model. § 9.2 says `Incident is a card type with service, severity, detected_at, mitigated_at, resolved_at`, and the runbook it names is `a published procedure whose steps are k8s/git actions with gates` — a procedure row, not a T7 process_flow. The solution-concept channels are the typed actions (ops.incident/triage/mitigate/postmortem/resolve, enforce_destructive_gate); no approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/SPEC_V2.md § 9.2 — `Incident is a card type with service, severity, detected_at, mitigated_at, resolved_at`; `Runbook is a published procedure whose steps are k8s/git actions with gates`",
+        "docs/SPEC_V2.md § 10.4 — the operations action family `ops.incident|triage|mitigate|resolve|postmortem`",
+        "the record's driver row D1 — `An incident is a card with one lifecycle: open → triaged → mitigated → resolved`",
+        "the record's solution_concept entries — the channels are the typed actions and the destructive-write gate"
+      ]
+    }
+  }
+}

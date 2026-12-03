@@ -1902,6 +1902,7 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         app_key: "conveyor".to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
     }
 }
 

@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T8",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t8-archimate-b-hld-v1",
+  "title": "T8 — Organisational memory capability map (B / HLD)",
+  "description": "The six capabilities of the organisational memory: observation capture, lesson proposal, evidence independence, human promotion, doctrine adoption and auditable learning. Source: docs/SPEC_V2.md §12 T8 and D36; docs/plans/T8/project-brief.md § Capabilities; the record's business_capability_map, requirements_catalog and driver_goal_objective rows.",
+  "elements": [
+    {"key": "cap-memory", "kind": "capability", "name": "Organisational memory", "documentation": "The programme keeps what its runs taught it; both record capability entries are delivered (the record's business-capability-map entries)."},
+    {"key": "cap-capture", "kind": "capability", "name": "Observation capture", "documentation": "A run produces an observation a lesson can be proposed from (the record's solution entry 1; data-entity row 'run finding')."},
+    {"key": "cap-proposal", "kind": "capability", "name": "Lesson proposal", "documentation": "A lesson is proposed with its evidence references (the record's solution entry 2; requirements R1–R4)."},
+    {"key": "cap-evidence", "kind": "capability", "name": "Evidence independence", "documentation": "A lesson with one evidence reference is refused; two independent references are required before review (the brief's Outcome; requirements R1–R2)."},
+    {"key": "cap-promotion", "kind": "capability", "name": "Human promotion", "documentation": "A person's review promotes or rejects a source draft, and an approval row records it (the record's solution entry 3 and driver row 'Human review')."},
+    {"key": "cap-doctrine", "kind": "capability", "name": "Doctrine adoption", "documentation": "A promoted lesson changes how the programme acts: the next unit reads it (the record's solution entry 4)."},
+    {"key": "cap-audit", "kind": "capability", "name": "Auditable learning", "documentation": "A promoted lesson carries its references and its review, so the learning is auditable (the record's second business-capability-map entry; data-entity row 'approval')."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-memory", "target": "cap-capture"},
+    {"key": "c-02", "kind": "composition", "source": "cap-memory", "target": "cap-proposal"},
+    {"key": "c-03", "kind": "composition", "source": "cap-memory", "target": "cap-evidence"},
+    {"key": "c-04", "kind": "composition", "source": "cap-memory", "target": "cap-promotion"},
+    {"key": "c-05", "kind": "composition", "source": "cap-memory", "target": "cap-doctrine"},
+    {"key": "c-06", "kind": "composition", "source": "cap-memory", "target": "cap-audit"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T8 — Organisational memory capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-memory", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-capture", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-proposal", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-evidence", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-promotion", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-doctrine", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-audit", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06"]
+    }
+  ]
+}

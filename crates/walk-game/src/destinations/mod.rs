@@ -1,0 +1,22 @@
+//! The destinations part (plan §7.1 `bevy/destinations`, F-UI5): every census route as a game
+//! screen.
+//!
+//! The route set is the frozen census (`docs/evidence/walk-census.json`, 59 routes across eight
+//! rooms). [`registry`] and [`screens`] are the native, tested halves — the census rows and the
+//! screen catalog parsed from `data/screens.json`. The wasm-only half is [`state`] (the open
+//! screen, its reads and writes), [`screen`] (the generic panel), [`plugin`] (the route↔screen
+//! binding) and [`bridge`] (`window.__walkGame.destinations()`). The parity instrument
+//! (`scripts/build-walk-coverage.py --check --game`) proves the registry and the catalog still
+//! equal the census.
+
+pub mod registry;
+pub mod screens;
+
+#[cfg(target_arch = "wasm32")]
+pub mod bridge;
+#[cfg(target_arch = "wasm32")]
+pub mod plugin;
+#[cfg(target_arch = "wasm32")]
+pub mod screen;
+#[cfg(target_arch = "wasm32")]
+pub mod state;

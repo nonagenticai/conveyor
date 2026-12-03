@@ -1,0 +1,3 @@
+# ac-stakeholder on T1 — Plan spine solution concept
+
+Action `view_objects.create`.

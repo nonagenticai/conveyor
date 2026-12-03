@@ -27,5 +27,27 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The game's design names a player's walk through the floors and the Kanban Coach's andon intervention, but no actor-goal use-case set: the walk is a game interaction and the coach's act belongs to the control plane. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/design/GEMBA-WALK-SPEC.md § 2 — the andon: the coach inspects, a kata addresses the cause, a person releases",
+        "docs/design/GEMBA-WALK-SPEC.md § 5 — `andon.release` is a person's act",
+        "the record's four approved diagram rows (no business_use_case or application_use_case among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The one multi-step process the spec names — the andon (coach inspects, kata addresses the systemic cause, a person releases) — is the control plane's process, recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the game is a client of it, so it is cited, not duplicated.",
+      "sources": [
+        "docs/design/GEMBA-WALK-SPEC.md § 2 and § 5 — the andon and the person's release",
+        "docs/plans/GEMBA-WALK.md — the game's scope",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
 }

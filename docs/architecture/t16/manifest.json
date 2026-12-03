@@ -1,0 +1,51 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+  "order": 43,
+  "sources": [
+    "docs/plans/asset-authoring.md — the T16 row (register order 43; approved keys business_capability_map and solution_concept; project closed)",
+    "docs/plans/00-INDEX.md — the S11 procedure row (the SOP `procedure` table) and the S13 procedure→process rename that T16 builds on",
+    "docs/SPEC_V2.md § 5.6 — Procedure authoring and SOP ingestion (SOP intake, conversion, ontology ingestion, process documents, design reuse, knowledge pairing, gates)",
+    "docs/SPEC_V2.md — the procedures action row (procedures.create|update|publish|retire, ingest_sop|ingest_process|ingest_rdf, validate, review_source) and the screens row naming T16",
+    "docs/plans/04-TOOL-ESTATE-INVENTORY.md — the external row: strata_ingest and strata_rag are shared ingest and retrieval (ADR 0005 § 2)",
+    "the record's current approved rows and their entries: driver_goal_objective (4), requirements_catalog (6), stakeholder_map (6), solution_concept (6), business_capability_map (5), data_entity_catalog (5) and technology_standards (5)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/procedure_ingestion_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a role-executed ingestion lifecycle, not an actor-goal use-case set: the record's solution_concept row is a component-and-edge diagram (source intake, draft rows, knowledge pack, publication gate, process engine) and the approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/SPEC_V2.md § 5.6 — SOP intake, conversion, ontology ingestion, process documents and gates",
+        "the record's solution_concept row (six entries: five components and one edge)",
+        "the record's requirements_catalog row (six intake, gate, versioning and binding requirements)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed ingestion lifecycle with a human publication decision: a tenant supplies an SOP, OWL/Turtle file or process document; intake validates it; typed drafts are produced; a person decides publication; a re-ingest versions the draft; an unreviewed source never binds. No approved process_flow recorded it, so the source is processes/procedure_ingestion_lifecycle.bpmn, following the s19/T17 process_flow precedent.",
+      "sources": [
+        "docs/SPEC_V2.md § 5.6 — `A tenant supplies SOPs — PDF, web URL or another document — singly or as a batch`",
+        "docs/SPEC_V2.md § 5.6 — `Every SOP-derived artefact is a draft behind a review gate (default: human, tenant-configurable)` and `a batch never publishes itself`",
+        "docs/SPEC_V2.md § 5.6 — `RDF/OWL/Turtle documents are ingest material for domain knowledge: the document is imported into strata_ingest, the returned job id becomes the procedure's knowledge_pack_ref`",
+        "the record's requirements_catalog row — `Publication needs a human approval; the drafting job cannot publish`, `A re-ingest creates a new draft version; the published row keeps its source and pack`, `A bound job runs the PDDL steps; an unreviewed source cannot bind`",
+        "the record's driver_goal_objective row — G1 ingested typed drafts, G2 human publication gate, G3 versioned re-ingest, G4 reviewed sources only"
+      ]
+    }
+  }
+}

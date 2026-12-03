@@ -1,0 +1,3 @@
+# T6 — Development project capability map (B / HLD)
+
+Action `models.create` for project T6, archimate 3.2 at b/hld. Source docs/architecture/t6/models/b_hld.archimate.json (d0de54ac00f6).

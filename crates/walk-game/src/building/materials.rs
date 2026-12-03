@@ -1,0 +1,472 @@
+//! The material library: every surface the game paints, built from the procedural art.
+//!
+//! Textures are generated once at boot (`model::art`) and uploaded as mipmapped images; the
+//! materials are the cinematic direction — a polished terrazzo floor, woven zone carpets,
+//! timber, brushed metal, painted plaster and a glass curtain wall — with the emissive surfaces
+//! (screens, ceiling coves) that bloom makes read as light.
+//!
+//! `Art::textured` counts the materials that carry a base-colour texture; the state surface
+//! publishes it, so the browser spec proves the look is textured rather than trusting prose.
+
+use std::collections::HashMap;
+
+use bevy::asset::RenderAssetUsages;
+use bevy::image::{ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
+use bevy::math::Affine2;
+use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+
+use crate::model::art;
+use crate::model::building::{Building, hex_to_srgb};
+
+/// The generated material set for one boot.
+#[derive(Resource)]
+pub struct Art {
+    /// The polished aisle floor.
+    pub floor: Handle<StandardMaterial>,
+    /// Painted plaster walls.
+    pub wall: Handle<StandardMaterial>,
+    /// The structural columns' concrete.
+    pub concrete: Handle<StandardMaterial>,
+    /// The ceiling plane.
+    pub ceiling: Handle<StandardMaterial>,
+    /// The skirting board along the walls.
+    pub baseboard: Handle<StandardMaterial>,
+    /// The panelled band above the skirting.
+    pub wainscot: Handle<StandardMaterial>,
+    /// One carpet per zone, tinted by the zone's base colour.
+    pub carpets: HashMap<String, Handle<StandardMaterial>>,
+    /// Timber: desk tops, board frames, council tables.
+    pub wood: Handle<StandardMaterial>,
+    /// Darker timber and shelving.
+    pub wood_dark: Handle<StandardMaterial>,
+    /// Brushed steel: legs, rails, lift doors.
+    pub metal: Handle<StandardMaterial>,
+    /// Dark metal: racks, monitor bodies.
+    pub dark_metal: Handle<StandardMaterial>,
+    /// Upholstery: chairs.
+    pub fabric: Handle<StandardMaterial>,
+    /// Figure clothing, cycled by station like the mock's agent tints.
+    pub tints: Vec<Handle<StandardMaterial>>,
+    /// The curtain wall's glazing.
+    pub glass: Handle<StandardMaterial>,
+    /// Window mullions and frames.
+    pub mullion: Handle<StandardMaterial>,
+    /// Emissive monitor glass.
+    pub screen: Handle<StandardMaterial>,
+    /// Emissive ceiling light coves.
+    pub cove: Handle<StandardMaterial>,
+    /// The far city backdrop (unlit).
+    pub city: Handle<StandardMaterial>,
+    /// The ground far below the building (unlit).
+    pub ground: Handle<StandardMaterial>,
+    /// Plant foliage.
+    pub plant: Handle<StandardMaterial>,
+    /// Pots, mugs, cups.
+    pub ceramic: Handle<StandardMaterial>,
+    /// Paper: sheets, notes, labels.
+    pub paper: Handle<StandardMaterial>,
+    /// Skin tones for the figures.
+    pub skin: Vec<Handle<StandardMaterial>>,
+    /// Hair.
+    pub hair: Handle<StandardMaterial>,
+    /// Trousers and shoes.
+    pub trousers: Handle<StandardMaterial>,
+    /// The andon cord's red.
+    pub accent_red: Handle<StandardMaterial>,
+    /// Emissive rack LEDs.
+    pub led_green: Handle<StandardMaterial>,
+    /// Emissive rack LEDs.
+    pub led_amber: Handle<StandardMaterial>,
+    /// The look surface's textured-material count.
+    pub textured: usize,
+    /// The generated image count (the look surface's second number).
+    pub images: usize,
+}
+
+const AGENT_TINTS: [&str; 6] = [
+    "#659887", "#cc9d70", "#9699be", "#729daf", "#c58879", "#b6a36c",
+];
+
+fn sampler(repeat: bool) -> ImageSampler {
+    ImageSampler::Descriptor(ImageSamplerDescriptor {
+        label: None,
+        address_mode_u: if repeat {
+            ImageAddressMode::Repeat
+        } else {
+            ImageAddressMode::ClampToEdge
+        },
+        address_mode_v: if repeat {
+            ImageAddressMode::Repeat
+        } else {
+            ImageAddressMode::ClampToEdge
+        },
+        address_mode_w: ImageAddressMode::ClampToEdge,
+        mag_filter: ImageFilterMode::Linear,
+        min_filter: ImageFilterMode::Linear,
+        mipmap_filter: ImageFilterMode::Linear,
+        lod_min_clamp: 0.0,
+        lod_max_clamp: 32.0,
+        compare: None,
+        anisotropy_clamp: 8,
+        border_color: None,
+    })
+}
+
+/// Box-filters an RGBA8 image down to a full mip chain, concatenated level 0 first.
+fn mip_chain(data: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
+    let mut all = Vec::with_capacity(data.len() * 4 / 3);
+    all.extend_from_slice(data);
+    let mut level = data.to_vec();
+    let (mut w, mut h) = (width, height);
+    let mut levels = 1;
+    while w > 1 || h > 1 {
+        let nw = (w / 2).max(1);
+        let nh = (h / 2).max(1);
+        let mut next = Vec::with_capacity((nw * nh * 4) as usize);
+        for y in 0..nh {
+            for x in 0..nw {
+                let mut sum = [0u32; 4];
+                let mut count = 0u32;
+                for dy in 0..2 {
+                    for dx in 0..2 {
+                        let sx = (x * 2 + dx).min(w - 1);
+                        let sy = (y * 2 + dy).min(h - 1);
+                        let index = ((sy * w + sx) * 4) as usize;
+                        for (channel, slot) in sum.iter_mut().enumerate() {
+                            *slot += data_or(&level, index + channel) as u32;
+                        }
+                        count += 1;
+                    }
+                }
+                for value in sum {
+                    next.push((value / count) as u8);
+                }
+            }
+        }
+        all.extend_from_slice(&next);
+        level = next;
+        w = nw;
+        h = nh;
+        levels += 1;
+    }
+    (all, levels)
+}
+
+fn data_or(data: &[u8], index: usize) -> u8 {
+    data.get(index).copied().unwrap_or(0)
+}
+
+fn image(size: u32, height: u32, data: Vec<u8>, srgb: bool, repeat: bool) -> Image {
+    let format = if srgb {
+        TextureFormat::Rgba8UnormSrgb
+    } else {
+        TextureFormat::Rgba8Unorm
+    };
+    let (data, levels) = mip_chain(&data, size, height);
+    let mut image = Image::new_uninit(
+        Extent3d {
+            width: size,
+            height,
+            depth_or_array_layers: 1,
+        },
+        TextureDimension::D2,
+        format,
+        RenderAssetUsages::RENDER_WORLD,
+    );
+    image.texture_descriptor.mip_level_count = levels;
+    image.data = Some(data);
+    image.sampler = sampler(repeat);
+    image
+}
+
+/// The colour a zone's base hex becomes once the (grey) carpet texture multiplies it: the
+/// texture averages below white, so the tint is brightened to keep the mock's palette reading.
+fn carpet_tint(hex: &str) -> Color {
+    let [r, g, b] = hex_to_srgb(hex).unwrap_or([0.7, 0.7, 0.7]);
+    Color::srgb(
+        (r * 1.22).min(1.0),
+        (g * 1.22).min(1.0),
+        (b * 1.22).min(1.0),
+    )
+}
+
+impl Art {
+    /// Builds every material once, from the building's own zone palette.
+    pub fn build(
+        building: &Building,
+        materials: &mut Assets<StandardMaterial>,
+        images: &mut Assets<Image>,
+    ) -> Self {
+        let size = art::TEX;
+        let floor_tex = images.add(image(size, size, art::terrazzo(size), true, true));
+        let floor_rough = images.add(image(
+            size,
+            size,
+            art::roughness_map(size, 0.12, 0.22, 3),
+            false,
+            true,
+        ));
+        let carpet_tex = images.add(image(size, size, art::carpet(size), true, true));
+        let wood_tex = images.add(image(size, size, art::wood(size), true, true));
+        let brushed_tex = images.add(image(size, size, art::brushed(size), true, true));
+        let plaster_tex = images.add(image(size, size, art::plaster(size), true, true));
+        let city_tex = images.add(image(
+            art::BACKDROP_W,
+            art::BACKDROP_H,
+            art::backdrop(art::BACKDROP_W, art::BACKDROP_H),
+            true,
+            false,
+        ));
+        let image_count = 7;
+
+        let floor = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.60, 0.58, 0.55),
+            base_color_texture: Some(floor_tex),
+            metallic_roughness_texture: Some(floor_rough),
+            perceptual_roughness: 1.0,
+            metallic: 0.05,
+            reflectance: 0.55,
+            uv_transform: Affine2::from_scale(Vec2::new(6.0, 4.0)),
+            ..default()
+        });
+        let wall = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.86, 0.84, 0.80),
+            base_color_texture: Some(plaster_tex.clone()),
+            perceptual_roughness: 0.88,
+            uv_transform: Affine2::from_scale(Vec2::new(3.0, 1.5)),
+            ..default()
+        });
+        let concrete = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.55, 0.54, 0.51),
+            base_color_texture: Some(plaster_tex.clone()),
+            perceptual_roughness: 0.8,
+            uv_transform: Affine2::from_scale(Vec2::new(2.0, 3.0)),
+            ..default()
+        });
+        let ceiling = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.88, 0.87, 0.84),
+            base_color_texture: Some(plaster_tex),
+            perceptual_roughness: 0.95,
+            uv_transform: Affine2::from_scale(Vec2::new(4.0, 3.0)),
+            ..default()
+        });
+        let baseboard = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.20, 0.21, 0.22),
+            perceptual_roughness: 0.55,
+            metallic: 0.2,
+            ..default()
+        });
+        let wainscot = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.34, 0.29, 0.24),
+            base_color_texture: Some(wood_tex.clone()),
+            perceptual_roughness: 0.48,
+            uv_transform: Affine2::from_scale(Vec2::new(3.0, 1.0)),
+            ..default()
+        });
+        let wood = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.82, 0.63, 0.42),
+            base_color_texture: Some(wood_tex.clone()),
+            perceptual_roughness: 0.42,
+            reflectance: 0.45,
+            uv_transform: Affine2::from_scale(Vec2::new(1.5, 1.0)),
+            ..default()
+        });
+        let wood_dark = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.34, 0.27, 0.21),
+            base_color_texture: Some(wood_tex),
+            perceptual_roughness: 0.55,
+            uv_transform: Affine2::from_scale(Vec2::new(1.5, 1.0)),
+            ..default()
+        });
+        let metal = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.74, 0.77, 0.79),
+            base_color_texture: Some(brushed_tex.clone()),
+            metallic: 1.0,
+            perceptual_roughness: 0.32,
+            uv_transform: Affine2::from_scale(Vec2::new(1.0, 3.0)),
+            ..default()
+        });
+        let dark_metal = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.22, 0.26, 0.29),
+            base_color_texture: Some(brushed_tex),
+            metallic: 0.9,
+            perceptual_roughness: 0.45,
+            uv_transform: Affine2::from_scale(Vec2::new(1.0, 3.0)),
+            ..default()
+        });
+        let fabric = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.30, 0.33, 0.37),
+            base_color_texture: Some(carpet_tex.clone()),
+            perceptual_roughness: 0.95,
+            uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
+            ..default()
+        });
+        let glass = materials.add(StandardMaterial {
+            base_color: Color::srgba(0.62, 0.73, 0.80, 0.16),
+            metallic: 0.0,
+            perceptual_roughness: 0.04,
+            reflectance: 0.75,
+            alpha_mode: AlphaMode::Blend,
+            double_sided: true,
+            cull_mode: None,
+            ..default()
+        });
+        let mullion = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.10, 0.11, 0.12),
+            metallic: 0.85,
+            perceptual_roughness: 0.38,
+            ..default()
+        });
+        let screen = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.02, 0.03, 0.05),
+            emissive: LinearRgba::rgb(0.16, 0.52, 0.95),
+            perceptual_roughness: 0.08,
+            ..default()
+        });
+        let cove = materials.add(StandardMaterial {
+            base_color: Color::srgb(1.0, 0.96, 0.88),
+            emissive: LinearRgba::rgb(4.0, 3.4, 2.5),
+            ..default()
+        });
+        let city = materials.add(StandardMaterial {
+            base_color: Color::BLACK,
+            base_color_texture: Some(city_tex),
+            unlit: true,
+            ..default()
+        });
+        let ground = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.045, 0.05, 0.06),
+            unlit: true,
+            ..default()
+        });
+        let plant = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.15, 0.36, 0.19),
+            perceptual_roughness: 0.72,
+            ..default()
+        });
+        let ceramic = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.82, 0.79, 0.72),
+            perceptual_roughness: 0.3,
+            ..default()
+        });
+        let paper = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.92, 0.88, 0.78),
+            perceptual_roughness: 0.9,
+            ..default()
+        });
+        let skin: Vec<Handle<StandardMaterial>> = ["#e6c2a2", "#b9825a", "#7a5238"]
+            .iter()
+            .map(|hex| {
+                let [r, g, b] = hex_to_srgb(hex).unwrap_or([0.8, 0.7, 0.6]);
+                materials.add(StandardMaterial {
+                    base_color: Color::srgb(r, g, b),
+                    perceptual_roughness: 0.62,
+                    ..default()
+                })
+            })
+            .collect();
+        let hair = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.10, 0.08, 0.06),
+            perceptual_roughness: 0.75,
+            ..default()
+        });
+        let trousers = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.13, 0.15, 0.18),
+            base_color_texture: Some(carpet_tex.clone()),
+            perceptual_roughness: 0.9,
+            uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
+            ..default()
+        });
+        let accent_red = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.72, 0.13, 0.10),
+            emissive: LinearRgba::rgb(0.35, 0.02, 0.01),
+            perceptual_roughness: 0.5,
+            ..default()
+        });
+        let led_green = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.2, 0.9, 0.35),
+            emissive: LinearRgba::rgb(0.3, 2.4, 0.6),
+            ..default()
+        });
+        let led_amber = materials.add(StandardMaterial {
+            base_color: Color::srgb(0.95, 0.6, 0.15),
+            emissive: LinearRgba::rgb(2.2, 1.0, 0.15),
+            ..default()
+        });
+
+        let mut carpets = HashMap::new();
+        for zone in &building.zones {
+            let handle = materials.add(StandardMaterial {
+                base_color: carpet_tint(&zone.base),
+                base_color_texture: Some(carpet_tex.clone()),
+                perceptual_roughness: 0.97,
+                uv_transform: Affine2::from_scale(Vec2::new(2.0, 1.0)),
+                ..default()
+            });
+            carpets.insert(zone.id.clone(), handle);
+        }
+
+        let tints: Vec<Handle<StandardMaterial>> = AGENT_TINTS
+            .iter()
+            .map(|hex| {
+                let [r, g, b] = hex_to_srgb(hex).unwrap_or([0.5, 0.5, 0.5]);
+                materials.add(StandardMaterial {
+                    base_color: Color::srgb(r, g, b),
+                    base_color_texture: Some(carpet_tex.clone()),
+                    perceptual_roughness: 0.9,
+                    uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
+                    ..default()
+                })
+            })
+            .collect();
+
+        let textured = [
+            &floor,
+            &wall,
+            &ceiling,
+            &wood,
+            &wood_dark,
+            &metal,
+            &dark_metal,
+            &fabric,
+            &city,
+        ]
+        .len()
+            + carpets.len()
+            + tints.len();
+
+        Self {
+            floor,
+            wall,
+            concrete,
+            ceiling,
+            baseboard,
+            wainscot,
+            carpets,
+            wood,
+            wood_dark,
+            metal,
+            dark_metal,
+            fabric,
+            tints,
+            glass,
+            mullion,
+            screen,
+            cove,
+            city,
+            ground,
+            plant,
+            ceramic,
+            paper,
+            skin,
+            hair,
+            trousers,
+            accent_red,
+            led_green,
+            led_amber,
+            textured,
+            images: image_count,
+        }
+    }
+}

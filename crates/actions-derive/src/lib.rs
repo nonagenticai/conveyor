@@ -269,6 +269,10 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         // `kata_executor`, so a machine cannot sign off its own lesson (D36).
         ("scope", "lessons:write") => "LessonsWrite",
         ("scope", "lessons:review") => "LessonsReview",
+        // #1308 (U10). The coach queue and the lessons are readable by every role; the writes
+        // above are the member/admin acts.
+        ("scope", "coach:read") => "CoachRead",
+        ("scope", "lessons:read") => "LessonsRead",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),

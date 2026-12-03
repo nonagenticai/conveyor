@@ -1,0 +1,3 @@
+# View S20 — Eval hillclimb solution concept
+
+Action `model_views.create` (archimate_view) in model 01a23b42-c215-75ad-9162-a035ae1000d8. Source docs/architecture/s20/models/a_psa.archimate.json.

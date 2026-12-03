@@ -1,0 +1,3 @@
+# T5 — Kata improvement loop
+
+Action `procedures.ingest_process` from processes/kata_improvement_loop.bpmn (99cccbae6f96). The source lands as a governed sop_source asset.

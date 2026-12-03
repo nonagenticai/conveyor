@@ -1,0 +1,3 @@
+# T6 — Development project lifecycle — the step table
+
+Action `documents.compose` from the published procedure 01a23bc0-e29f-7d06-8b3c-be4dd5d654ea.

@@ -1,0 +1,3 @@
+# T10 — Programme cadence and tranche-review lifecycle — the step table
+
+Action `documents.compose` from the published procedure 01a23b66-1042-7b39-bdfa-a5f9ecd620cf.

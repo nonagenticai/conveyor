@@ -20,5 +20,25 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The harness design names an automated benchmark pipeline, not an actor-goal use-case set.",
+      "sources": [
+        "docs/plans/slices/S17-benchmark-harness.md § 1 — the objective",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The pipeline (patch → sandbox test → verdict → compare) is an automated application pipeline recorded in the approved solution concept; the verdict is computed rather than a role decision, and baseline promotion is an action, not a process state.",
+      "sources": [
+        "docs/plans/slices/S17-benchmark-harness.md § 1 — `produce a patch per instance, run the graded test, parse the log, store the verdict, compare runs`",
+        "docs/plans/slices/S17-benchmark-harness.md § 5 — the deliverables"
+      ]
+    }
+  }
 }

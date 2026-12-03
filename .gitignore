@@ -55,3 +55,6 @@ docs/evidence/rework/batch/*.jsonl.lock
 apps/walk/pkg/
 apps/walk/node_modules/
 apps/walk/test-results/
+# The game's wasm-bindgen package is built by bevy.yml into web/pkg (100 MB raw): generated,
+# never committed, exactly like the walk package above.
+web/pkg/

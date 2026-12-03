@@ -289,3 +289,30 @@
   overflow-wrap: anywhere;
 }
 
+
+/* #1235 — a model-backed artefact's rendered diagram, served as a published attachment. */
+.v2-render {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.v2-render-frame {
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sunk);
+}
+.v2-render-frame img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: min(100%, 640px);
+  height: auto;
+  margin: 0 auto;
+}
+.v2-render figcaption {
+  font-size: 10px;
+  color: var(--muted);
+}

@@ -355,10 +355,16 @@ pub enum Scope {
     KataRead,
     /// Open a kata and record its Gets and its held-out measurement.
     KataWrite,
+    // T4/T10 (#1308): the Kanban Coach's queue and the lessons are readable by every role;
+    // the writes stay on their own scopes.
+    /// Read the coach queue: flow interruptions and their remedies.
+    CoachRead,
     // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory. A job's
     // executor proposes a lesson (`lessons:write`); only a person may review or promote it
     // (`lessons:review`, granted to the two human roles literally — never the machine
     // `kata_executor`).
+    /// Read lessons and their evidence.
+    LessonsRead,
     /// Propose a lesson with its independent evidence references.
     LessonsWrite,
     /// Review a lesson and promote it to a knowledge-source draft — a person's act.
@@ -375,7 +381,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 77] = [
+    pub const ALL: [Scope; 79] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -448,8 +454,10 @@ impl Scope {
         Scope::CapabilitiesWrite,
         Scope::OrganisationRead,
         Scope::OrganisationWrite,
+        Scope::CoachRead,
         Scope::KataRead,
         Scope::KataWrite,
+        Scope::LessonsRead,
         Scope::LessonsWrite,
         Scope::LessonsReview,
         Scope::OpsWrite,
@@ -533,6 +541,8 @@ impl Scope {
             Self::OrganisationWrite => "organisation:write",
             Self::KataRead => "kata:read",
             Self::KataWrite => "kata:write",
+            Self::CoachRead => "coach:read",
+            Self::LessonsRead => "lessons:read",
             Self::LessonsWrite => "lessons:write",
             Self::LessonsReview => "lessons:review",
         }
@@ -595,6 +605,8 @@ impl Scope {
             | Self::CapabilitiesRead
             | Self::ToolsRead
             | Self::OrganisationRead
+            | Self::CoachRead
+            | Self::LessonsRead
             | Self::KataRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
@@ -1199,12 +1211,14 @@ mod tests {
         assert_eq!(Scope::OrganisationWrite.as_str(), "organisation:write");
         assert_eq!(Scope::KataRead.as_str(), "kata:read");
         assert_eq!(Scope::KataWrite.as_str(), "kata:write");
+        assert_eq!(Scope::CoachRead.as_str(), "coach:read");
+        assert_eq!(Scope::LessonsRead.as_str(), "lessons:read");
         assert_eq!(Scope::LessonsWrite.as_str(), "lessons:write");
         assert_eq!(Scope::LessonsReview.as_str(), "lessons:review");
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 77);
+        assert_eq!(Scope::ALL.len(), 79);
     }
 
     #[test]

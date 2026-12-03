@@ -1,0 +1,3 @@
+# T5 — Kata solution concept — the render
+
+Action `documents.create` (image/svg+xml, 12170 bytes) of the published graph ee2b196b9f37.

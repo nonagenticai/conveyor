@@ -6138,6 +6138,27 @@ window.installV2 = function (api, enterprise) {
       diagram && art && art.artifact_kind === "diagram" && entryState && entryState.loaded
         ? diagram.inspector(art, entryState.items, standard)
         : "";
+    // #1235: a model-backed artefact carries its rendered diagram as a published attachment.
+    // The studio shows that render in a figure, naming its notation and viewpoint, and states
+    // plainly when the record carries none — never a blank panel that reads as missing data.
+    const renderMeta = (art && art.meta) || {};
+    const renderDocument = (art && (art.document_id || renderMeta.document_id)) || "";
+    const renderNotation = renderMeta.notation || renderMeta.metamodel || "diagram";
+    const renderCaption = `${art ? art.title : ""} — ${renderNotation}${
+      renderMeta.viewpoint ? ` · ${renderMeta.viewpoint}` : ""
+    }`;
+    const renderBlock =
+      art && renderMeta.render_sha256 && renderDocument
+        ? `<figure class="v2-render"><div class="v2-render-frame"><img src="docs/attachment-${E(
+            renderDocument,
+          )}" alt="${E(renderCaption)}" loading="lazy"></div><figcaption><span class="mono">${E(
+            renderNotation,
+          )}</span>${renderMeta.viewpoint ? ` · ${E(renderMeta.viewpoint)}` : ""}${
+            renderMeta.building_block ? ` · ${E(renderMeta.building_block)}` : ""
+          } · <a href="docs/output-${E(renderDocument)}.html" target="_blank" rel="noopener">public ↗</a></figcaption></figure>`
+        : art
+          ? note("No diagram render is recorded for this artefact.")
+          : "";
     const entryBlock = !art
       ? note("No artefact is recorded in this repository yet.")
       : !entryState || entryState.error
@@ -6258,7 +6279,7 @@ window.installV2 = function (api, enterprise) {
               ["Scope", E(admText(art.scope))],
               ["Document", E(short(art.document_id, 8) || "—")],
               ["Contract", E(short(art.contract_id, 8) || "—")],
-            ])}${diagramBlock}${entryBlock}`,
+            ])}${renderBlock}${diagramBlock}${entryBlock}`,
       )}${art ? panel("Links · derivation, realization, reuse, dependency", linksBlock) : ""}</div></div>`;
 
     const boardTab = `<div class="v2-split"><div>${panel(

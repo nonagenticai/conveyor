@@ -1,0 +1,3 @@
+# ac-adapters on S06d — Interaction connector standard solution concept
+
+Action `view_objects.create`.

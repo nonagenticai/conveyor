@@ -3715,7 +3715,7 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let id = seed_run(pg, ctx, RunStatus::Queued).await;
             ctx.push("runs.start", id);
         }
-        "runs.finish" | "runs.cancel" | "runs.get" => {
+        "runs.finish" | "runs.cancel" | "runs.get" | "runs.nudge" => {
             let id = seed_run(pg, ctx, RunStatus::Running).await;
             ctx.push(sample.name, id);
         }
@@ -5518,6 +5518,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.cancel"), "reason": "parity"}));
             sample
         },
+        {
+            // #1259 P3: a nudge to a live run is stored pending; the executor injects it at the
+            // next step or tool boundary. The prepare seeds a fresh `running` run per round.
+            let mut sample = plain("runs.nudge", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(
+                |ctx: &Ctx| json!({"run_id": ctx.pop("runs.nudge"), "message": "parity nudge"}),
+            );
+            expecting(sample, 200)
+        },
         plain("runs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("runs.get", json!({}), None);
@@ -5525,6 +5535,9 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("runs.get")}));
             sample
         },
+        // #1259 P2: the tenant's presence read takes no input; it reports the live runs both
+        // transports see. Two executions are compared through the round's idempotency replay.
+        expecting(plain("presence.list", json!({}), None), 200),
         {
             // A single-approver gate per round: the first approve resolves it.
             let mut sample = plain("approvals.decide", json!({}), None);
@@ -6182,6 +6195,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // The external displays resolve their base from `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which the harness
         // points at the stub; the answer is the same small document on both transports.
         plain("workers.list", json!({}), None),
+        plain("workers.leases", json!({}), None),
         plain("providers.list", json!({}), None),
         plain("artifacts.list", json!({}), None),
         plain("billing.summary", json!({}), None),
@@ -9053,6 +9067,14 @@ fn spine_samples() -> Vec<Sample> {
             sample
         },
         plain("portfolios.list", json!({"limit": 10}), None),
+        // #1308 (U10): the coach queue and the lesson reads. The queue and the list are empty
+        // pages on this tenant; the get names an absent id and both lanes answer 404 alike.
+        plain("coach.list", json!({"limit": 10}), None),
+        plain("lessons.list", json!({"limit": 10}), None),
+        expecting(
+            plain("lessons.get", json!({"lesson_id": Uuid::now_v7()}), None),
+            404,
+        ),
         {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;

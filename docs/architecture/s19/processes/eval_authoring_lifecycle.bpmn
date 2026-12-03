@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  S19 — the eval authoring lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/slices/S19-eval-builder.md § 1 (the objective), § 5
+  (the deliverables: evals, versions, cases, split, sign-offs, runs, report) and § 7 (the gate:
+  no run without both sign-offs; an edit voids the sign-off). Element ids double as the step
+  action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="s19-eval-authoring-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/s19">
+  <process id="eval_authoring_lifecycle" name="Eval authoring lifecycle" isExecutable="false">
+    <startEvent id="flow_to_evaluate_identified" name="A flow to evaluate is identified"/>
+    <userTask id="define_the_eval_flow" name="Define the eval: the flow, its subject and its intent"/>
+    <userTask id="build_the_input_set" name="Build the input set as eval cases"/>
+    <userTask id="draw_the_train_test_split" name="Draw the train/test split, fixed once"/>
+    <userTask id="request_the_inputs_sign_off" name="Request the inputs sign-off"/>
+    <exclusiveGateway id="inputs_signed_off" name="Inputs signed off?"/>
+    <userTask id="revise_the_inputs_and_redraw_the_split" name="Revise the inputs and re-draw the split"/>
+    <userTask id="choose_metrics_and_grader" name="Choose the metrics and the grader"/>
+    <userTask id="request_the_grading_sign_off" name="Request the grading sign-off"/>
+    <exclusiveGateway id="grading_signed_off" name="Grading signed off?"/>
+    <userTask id="revise_the_metrics_and_grader" name="Revise the metrics and the grader"/>
+    <userTask id="run_the_pilot" name="Run the pilot"/>
+    <exclusiveGateway id="pilot_rows_complete" name="Does the pilot yield complete result rows?"/>
+    <userTask id="record_the_pilot_failure" name="Record the pilot failure and its class"/>
+    <userTask id="run_the_baseline" name="Run the baseline"/>
+    <userTask id="read_the_report" name="Read the report: mean, interval and per-tag breakdown"/>
+    <endEvent id="eval_ready" name="The eval is defined, signed off and reported"/>
+
+    <sequenceFlow id="flow_01" sourceRef="flow_to_evaluate_identified" targetRef="define_the_eval_flow"/>
+    <sequenceFlow id="flow_02" sourceRef="define_the_eval_flow" targetRef="build_the_input_set"/>
+    <sequenceFlow id="flow_03" sourceRef="build_the_input_set" targetRef="draw_the_train_test_split"/>
+    <sequenceFlow id="flow_04" sourceRef="draw_the_train_test_split" targetRef="request_the_inputs_sign_off"/>
+    <sequenceFlow id="flow_05" sourceRef="request_the_inputs_sign_off" targetRef="inputs_signed_off"/>
+    <sequenceFlow id="flow_06" sourceRef="inputs_signed_off" targetRef="revise_the_inputs_and_redraw_the_split" name="not signed off"/>
+    <sequenceFlow id="flow_07" sourceRef="revise_the_inputs_and_redraw_the_split" targetRef="request_the_inputs_sign_off"/>
+    <sequenceFlow id="flow_08" sourceRef="inputs_signed_off" targetRef="choose_metrics_and_grader" name="signed off"/>
+    <sequenceFlow id="flow_09" sourceRef="choose_metrics_and_grader" targetRef="request_the_grading_sign_off"/>
+    <sequenceFlow id="flow_10" sourceRef="request_the_grading_sign_off" targetRef="grading_signed_off"/>
+    <sequenceFlow id="flow_11" sourceRef="grading_signed_off" targetRef="revise_the_metrics_and_grader" name="not signed off"/>
+    <sequenceFlow id="flow_12" sourceRef="revise_the_metrics_and_grader" targetRef="request_the_grading_sign_off"/>
+    <sequenceFlow id="flow_13" sourceRef="grading_signed_off" targetRef="run_the_pilot" name="signed off"/>
+    <sequenceFlow id="flow_14" sourceRef="run_the_pilot" targetRef="pilot_rows_complete"/>
+    <sequenceFlow id="flow_15" sourceRef="pilot_rows_complete" targetRef="record_the_pilot_failure" name="incomplete"/>
+    <sequenceFlow id="flow_16" sourceRef="record_the_pilot_failure" targetRef="run_the_pilot"/>
+    <sequenceFlow id="flow_17" sourceRef="pilot_rows_complete" targetRef="run_the_baseline" name="complete"/>
+    <sequenceFlow id="flow_18" sourceRef="run_the_baseline" targetRef="read_the_report"/>
+    <sequenceFlow id="flow_19" sourceRef="read_the_report" targetRef="eval_ready"/>
+  </process>
+</definitions>

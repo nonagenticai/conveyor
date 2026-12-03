@@ -1,0 +1,3 @@
+# cap-development on T5 — Kata capability map
+
+Action `view_objects.create`.

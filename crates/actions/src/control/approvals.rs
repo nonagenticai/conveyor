@@ -1223,7 +1223,9 @@ async fn emit_run_event(
             prev_data: Value::Null,
         },
     )
-    .await
+    .await?;
+    // D78 / conveyor#1259 P2: the tenant-wide presence pointer commits with the run event.
+    super::presence::publish_from_event_tx(conn, ctx.tenant, run_id, event_type).await
 }
 
 /// Map one stored gate onto the wire document.

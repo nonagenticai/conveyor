@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S12",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s12-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S12 — UI build-out capability map",
+  "purpose": "The four capability groups of the declared UI surface: boards and work (screens 1–4), authoring (screens 5–8 and 22), operations and admin (screens 9–12) and measurement (screens 13–21).",
+  "scope": "S12 — UI build-out: the twenty-two declared screens, their Playwright specs and the parity coverage rule (docs/plans/slices/S12-ui-buildout.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The tenant user",
+    "the declaring slice owner (S01–S20)",
+    "the programme owner"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

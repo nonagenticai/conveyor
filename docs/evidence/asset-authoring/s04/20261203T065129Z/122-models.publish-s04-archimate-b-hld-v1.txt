@@ -1,0 +1,3 @@
+# Publish S04 — Action registry capability map (B / HLD)
+
+Action `models.publish` for model 01a23ab2-97bb-740d-9a0b-59be5ef37c97 at If-Match 1 after validation 97e03ea5b9aa.

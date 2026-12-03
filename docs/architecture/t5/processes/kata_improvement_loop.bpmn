@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T5 — the kata improvement loop (BPMN 2.0).
+
+  The source of the steps is the record's seven solution-concept entries (Observe, Open,
+  Candidate, Measure, Adopt or revert, Propagate, Close), docs/plans/T5/evidence.md § Claim and
+  docs/plans/T5/closure-review.md § Outcome vs acceptance: a kata opens only with an instrument
+  and a recorded prediction, is measured on the held-out split, reverts on a measured
+  regression, adopts nothing on a flat or incomparable result, and cannot approve its own
+  adoption. Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t5-kata-improvement-loop"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t5">
+  <process id="kata_improvement_loop" name="Kata improvement loop" isExecutable="false">
+    <startEvent id="replayable_flow_observed" name="A replayable flow is observed"/>
+    <userTask id="state_the_problem_with_data" name="State the problem with data"/>
+    <userTask id="open_the_kata" name="Open the kata: instrument version, prediction and signature"/>
+    <exclusiveGateway id="instrument_and_prediction_present" name="Are an instrument and a pre-registered prediction present?"/>
+    <userTask id="refuse_the_open_and_name_the_missing_part" name="Refuse the open and name the missing instrument or prediction"/>
+    <userTask id="propose_one_candidate" name="Propose one candidate with its base version and target reference"/>
+    <userTask id="measure_on_the_held_out_split" name="Measure on the held-out split and record the noise band"/>
+    <exclusiveGateway id="measured_regression" name="Is the result a measured regression?"/>
+    <exclusiveGateway id="result_comparable_and_better" name="Is the result comparable and better than the base?"/>
+    <userTask id="submit_the_candidate_for_adoption" name="Submit the candidate for adoption"/>
+    <exclusiveGateway id="adoption_decision_is_a_distinct_person" name="Is the adoption decision a person's, distinct from the kata's actor?"/>
+    <userTask id="refuse_the_self_approval" name="Refuse the self-approval: the gate needs a distinct person"/>
+    <exclusiveGateway id="candidate_adopted" name="Adopt the candidate?"/>
+    <userTask id="revert_the_candidate_and_restore_the_base" name="Revert the candidate and restore the recorded base"/>
+    <userTask id="propagate_to_each_target_under_its_own_approval" name="Propagate to each target under its own approval"/>
+    <endEvent id="kata_closed_with_one_audited_record" name="The kata closes on one audited record"/>
+    <endEvent id="kata_not_opened" name="The kata is not opened"/>
+    <endEvent id="candidate_reverted" name="The candidate is reverted and the base restored"/>
+    <endEvent id="nothing_adopted" name="Nothing is adopted: the result is flat or incomparable"/>
+    <endEvent id="adoption_refused" name="The adoption is refused at its gate"/>
+
+    <sequenceFlow id="flow_01" sourceRef="replayable_flow_observed" targetRef="state_the_problem_with_data"/>
+    <sequenceFlow id="flow_02" sourceRef="state_the_problem_with_data" targetRef="open_the_kata"/>
+    <sequenceFlow id="flow_03" sourceRef="open_the_kata" targetRef="instrument_and_prediction_present"/>
+    <sequenceFlow id="flow_04" sourceRef="instrument_and_prediction_present" targetRef="refuse_the_open_and_name_the_missing_part" name="no"/>
+    <sequenceFlow id="flow_05" sourceRef="refuse_the_open_and_name_the_missing_part" targetRef="kata_not_opened"/>
+    <sequenceFlow id="flow_06" sourceRef="instrument_and_prediction_present" targetRef="propose_one_candidate" name="yes"/>
+    <sequenceFlow id="flow_07" sourceRef="propose_one_candidate" targetRef="measure_on_the_held_out_split"/>
+    <sequenceFlow id="flow_08" sourceRef="measure_on_the_held_out_split" targetRef="measured_regression"/>
+    <sequenceFlow id="flow_09" sourceRef="measured_regression" targetRef="revert_the_candidate_and_restore_the_base" name="yes"/>
+    <sequenceFlow id="flow_10" sourceRef="measured_regression" targetRef="result_comparable_and_better" name="no"/>
+    <sequenceFlow id="flow_11" sourceRef="result_comparable_and_better" targetRef="nothing_adopted" name="no"/>
+    <sequenceFlow id="flow_12" sourceRef="result_comparable_and_better" targetRef="submit_the_candidate_for_adoption" name="yes"/>
+    <sequenceFlow id="flow_13" sourceRef="submit_the_candidate_for_adoption" targetRef="adoption_decision_is_a_distinct_person"/>
+    <sequenceFlow id="flow_14" sourceRef="adoption_decision_is_a_distinct_person" targetRef="refuse_the_self_approval" name="no"/>
+    <sequenceFlow id="flow_15" sourceRef="refuse_the_self_approval" targetRef="adoption_refused"/>
+    <sequenceFlow id="flow_16" sourceRef="adoption_decision_is_a_distinct_person" targetRef="candidate_adopted" name="yes"/>
+    <sequenceFlow id="flow_17" sourceRef="candidate_adopted" targetRef="revert_the_candidate_and_restore_the_base" name="no"/>
+    <sequenceFlow id="flow_18" sourceRef="candidate_adopted" targetRef="propagate_to_each_target_under_its_own_approval" name="yes"/>
+    <sequenceFlow id="flow_19" sourceRef="propagate_to_each_target_under_its_own_approval" targetRef="kata_closed_with_one_audited_record"/>
+    <sequenceFlow id="flow_20" sourceRef="revert_the_candidate_and_restore_the_base" targetRef="candidate_reverted"/>
+  </process>
+</definitions>

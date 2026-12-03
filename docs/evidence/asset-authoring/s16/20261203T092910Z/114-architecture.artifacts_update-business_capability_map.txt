@@ -1,0 +1,3 @@
+# S16 — Inference ledger and prompt audit capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b3f-ff3a-751e-aae7-d70b9e217667, graph 2c8fd6db1bd5.

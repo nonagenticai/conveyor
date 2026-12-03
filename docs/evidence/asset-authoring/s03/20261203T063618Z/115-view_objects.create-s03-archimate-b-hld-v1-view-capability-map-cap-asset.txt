@@ -1,0 +1,3 @@
+# cap-asset on S03 — Domain and schema capability map
+
+Action `view_objects.create`.

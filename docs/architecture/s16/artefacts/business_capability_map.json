@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S16",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s16-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S16 — Inference ledger and prompt audit capability map",
+  "purpose": "The three capabilities the slice establishes — inference capture, prompt audit and cost attribution — under the slice's one capability: every call becomes a row, every owned prompt surface becomes findings, and the rows answer cost and cache questions.",
+  "scope": "S16 — Inference ledger and prompt audit: cost and cache visibility, prompt-surface audit and the publish gate (docs/plans/slices/S16-inference-audit.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The SRO",
+    "the platform engineer",
+    "the tenant admin"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

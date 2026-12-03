@@ -1,0 +1,62 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t19-archimate-b-hld-v1",
+  "title": "T19 — Decision forums capability map (B / HLD)",
+  "description": "The eleven capabilities the decision forum needs: versioned forum policy, convening, agenda derivation, attendance and seats, position capture, decision arithmetic, outcome disposition, minutes as a governed asset, human participation across surfaces, forum metering and retirement, and the console destination with its two consumer seams. Source: docs/plans/T19/architecture-design.md § A5, § B1–B2, § C1–C2; the record's business_capability_map row (11 entries).",
+  "elements": [
+    {"key": "cap-forum", "kind": "capability", "name": "The decision forum", "documentation": "Meetings become the decision forum over the four existing primitives; no fifth unit, no chat and no second decision store (A5; AD1)."},
+    {"key": "cap-policy", "kind": "capability", "name": "Forum policy management", "documentation": "Versioned meeting_type rows with agenda sources, required participation, quorum, decision rule, evidence minimum, window and allowed outcomes (record entry C1; A1 P7)."},
+    {"key": "cap-convene", "kind": "capability", "name": "Convening", "documentation": "A meeting card per cadence slot, with chair, pinned type version, opening and decision window (record entry C2; C1)."},
+    {"key": "cap-agenda", "kind": "capability", "name": "Agenda derivation", "documentation": "The item set is an L0 query over the sources plus explicit agenda_add actions; the LLM never selects an item (record entry C3; AD5)."},
+    {"key": "cap-attendance", "kind": "capability", "name": "Attendance and seats", "documentation": "Job bindings and humans, departments, invitation and response state, delegation where the type allows (record entry C4; B2)."},
+    {"key": "cap-position", "kind": "capability", "name": "Position capture", "documentation": "One live typed position per participant per item, live or asynchronous, immutable once the item closes (record entry C5; R5)."},
+    {"key": "cap-decide", "kind": "capability", "name": "Decision arithmetic", "documentation": "Per-seat approval_decision rows and the stricter of the meeting rule and the approval policy (record entry C6; AD4)."},
+    {"key": "cap-commit", "kind": "capability", "name": "Outcome disposition", "documentation": "Commitments become dependencies or cards, actions become cards, deferral and information stay on the record (record entry C7; R6)."},
+    {"key": "cap-minutes", "kind": "capability", "name": "Minutes as a governed asset", "documentation": "Drafted from the rows, chaired publish gate, dissent kept verbatim; every line matches a row (record entry C8; AD6)."},
+    {"key": "cap-participate", "kind": "capability", "name": "Human participation across surfaces", "documentation": "The web room, the asynchronous queue, Telegram and MCP, with one decision recorded once across surfaces (record entry C9; R9)."},
+    {"key": "cap-metering", "kind": "capability", "name": "Forum metering and retirement", "documentation": "Participant-hours as a D52 source and the flag for a forum with no decision over a cycle (record entry C10; R11–R12)."},
+    {"key": "cap-console", "kind": "capability", "name": "Console destination and seams", "documentation": "/meetings with meetings.spec.ts, and the T9 governance_body and T10 cadence consumers (record entry C11; R13)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-forum", "target": "cap-policy"},
+    {"key": "c-02", "kind": "composition", "source": "cap-forum", "target": "cap-convene"},
+    {"key": "c-03", "kind": "composition", "source": "cap-forum", "target": "cap-agenda"},
+    {"key": "c-04", "kind": "composition", "source": "cap-forum", "target": "cap-attendance"},
+    {"key": "c-05", "kind": "composition", "source": "cap-forum", "target": "cap-position"},
+    {"key": "c-06", "kind": "composition", "source": "cap-forum", "target": "cap-decide"},
+    {"key": "c-07", "kind": "composition", "source": "cap-forum", "target": "cap-commit"},
+    {"key": "c-08", "kind": "composition", "source": "cap-forum", "target": "cap-minutes"},
+    {"key": "c-09", "kind": "composition", "source": "cap-forum", "target": "cap-participate"},
+    {"key": "c-10", "kind": "composition", "source": "cap-forum", "target": "cap-metering"},
+    {"key": "c-11", "kind": "composition", "source": "cap-forum", "target": "cap-console"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T19 — Decision forums capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-forum", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-policy", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-convene", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-agenda", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-attendance", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-position", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-decide", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-commit", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-minutes", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-participate", "bounds": {"x": 40, "y": 480, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-metering", "bounds": {"x": 300, "y": 480, "w": 220, "h": 80}, "position": 10},
+        {"element": "cap-console", "bounds": {"x": 560, "y": 480, "w": 220, "h": 80}, "position": 11}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11"]
+    }
+  ]
+}

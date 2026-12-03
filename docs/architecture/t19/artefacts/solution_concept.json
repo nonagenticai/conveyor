@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t19-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T19 — Decision forums solution concept",
+  "purpose": "The decision forum at a glance: a versioned meeting_type policy, the meeting card, its agenda items and one linked approval, attendance and typed positions, close_item's per-seat approval_decision arithmetic, minutes as a chaired governed asset, outcome disposition, the four human surfaces and the metering, over PostgreSQL 18 with RLS.",
+  "scope": "T19 — Decision forums: the meeting aggregate, the participant extension, minutes, the meetings.* action family and the Meetings destination (docs/plans/T19/architecture-design.md § A5; the record's solution_concept row, 12 entries).",
+  "stakeholders": [
+    "The owner / sponsoring group",
+    "the chair",
+    "the operations, security and delivery departments",
+    "job bindings",
+    "the observers",
+    "the Architecture Board (T9)",
+    "the programme cadence (T10)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

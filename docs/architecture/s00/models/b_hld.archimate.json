@@ -1,0 +1,90 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S00",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s00-archimate-b-hld-v1",
+  "title": "S00 — Usage inventory capability map (B / HLD)",
+  "description": "The seven capabilities that produce the signed usage inventory, composed under the inventory capability: surface enumeration, call-site attribution, traffic measurement, identity and normalisation, classification, gate and sign-off, and residual honesty. Source: docs/plans/slices/S00-usage-inventory.md § 4, § 5, § 9; the record's business_capability_map entries.",
+  "elements": [
+    {
+      "key": "cap-inventory",
+      "kind": "capability",
+      "name": "Usage inventory",
+      "documentation": "The capability that turns four served surfaces and their evidence into one signed contract of 1,300 classified rows (plan § 5; the record's capability row)."
+    },
+    {
+      "key": "cap-enumerate",
+      "kind": "capability",
+      "name": "Surface enumeration",
+      "documentation": "Four application sets become one manifest union: 785 fr operations over 616 paths, 314 RM decorators, 67 Planka paths and the active n8n tuples, reconciled into parity.yaml by the gate (plan § 6; the record's capability entry)."
+    },
+    {
+      "key": "cap-attribute",
+      "kind": "capability",
+      "name": "Call-site attribution",
+      "documentation": "A reachable caller makes a surface used without any traffic: A1 active n8n workflows and A2 call sites through the MCP channel, webhooks, workers and cron (plan § 4; the record's capability entry)."
+    },
+    {
+      "key": "cap-measure",
+      "kind": "capability",
+      "name": "Traffic measurement",
+      "documentation": "Two 24-hour Loki samples with a positive control: sample 1 on 2026-11-07 and sample 2 on 2026-11-08, each above zero under the host filter (plan § 4 B1/B2; the record's capability entry)."
+    },
+    {
+      "key": "cap-identity",
+      "kind": "capability",
+      "name": "Identity and normalisation",
+      "documentation": "One id per surface, allocated once and never reused; UUID and numeric segments become :id, methods are uppercased, rows are deduplicated and P-0001 to P-1300 are assigned (plan § 6 step 6; the record's capability entry)."
+    },
+    {
+      "key": "cap-classify",
+      "kind": "capability",
+      "name": "Classification",
+      "documentation": "Used, rare, unused and dropped under one precedence: decision-drop, then A, then B, then C, then D — 218 used, 295 rare, 543 unused and 244 dropped in parity.yaml (plan § 9; the record's capability entry)."
+    },
+    {
+      "key": "cap-gate",
+      "kind": "capability",
+      "name": "Gate and sign-off",
+      "documentation": "G1 to G7 plus schema validation, then a signed hash: SUMMARY.md records the gate output and the signature over the sha256 of parity.yaml (plan § 7; the record's capability entry)."
+    },
+    {
+      "key": "cap-residual",
+      "kind": "capability",
+      "name": "Residual honesty",
+      "documentation": "The dated samples are recorded as not re-measurable; the rework note's residuals are repeated without softening (the record's capability entry)."
+    }
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-inventory", "target": "cap-enumerate"},
+    {"key": "c-02", "kind": "composition", "source": "cap-inventory", "target": "cap-attribute"},
+    {"key": "c-03", "kind": "composition", "source": "cap-inventory", "target": "cap-measure"},
+    {"key": "c-04", "kind": "composition", "source": "cap-inventory", "target": "cap-identity"},
+    {"key": "c-05", "kind": "composition", "source": "cap-inventory", "target": "cap-classify"},
+    {"key": "c-06", "kind": "composition", "source": "cap-inventory", "target": "cap-gate"},
+    {"key": "c-07", "kind": "composition", "source": "cap-inventory", "target": "cap-residual"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S00 — Usage inventory capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-inventory", "bounds": {"x": 480, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-enumerate", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-attribute", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-measure", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-identity", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-classify", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-gate", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-residual", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

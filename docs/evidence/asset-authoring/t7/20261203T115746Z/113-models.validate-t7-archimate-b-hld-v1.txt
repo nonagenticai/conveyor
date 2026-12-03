@@ -1,0 +1,3 @@
+# Validate T7 — Operations capability map (B / HLD)
+
+Action `models.validate` for model 01a23bc7-362b-7306-a54c-5aa77325e57d.

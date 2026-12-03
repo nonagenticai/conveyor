@@ -1,0 +1,3 @@
+# cap-ingestion on T16 — Procedure ingestion capability map
+
+Action `view_objects.create`.

@@ -1,0 +1,3 @@
+# S16 — Inference ledger and prompt audit solution concept (A / PSA)
+
+Action `models.create` for project S16, archimate 3.2 at a/psa. Source docs/architecture/s16/models/a_psa.archimate.json (0fe304909e68).

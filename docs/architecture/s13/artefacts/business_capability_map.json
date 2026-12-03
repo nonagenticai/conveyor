@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S13",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s13-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S13 — Process engine capability map",
+  "purpose": "The seven capabilities the engine establishes: process authoring and publish, process execution, judged acceptance, run-tree orchestration, durable bus delivery, map authoring and read, and flow disposition parity.",
+  "scope": "S13 — Process engine, judge, map and care-bus (docs/plans/slices/S13-n8n-engine.md § 1, § 5.2-§ 5.9; the record's business_capability_map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the delivery teams",
+    "the project tenants",
+    "the kanban coach"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

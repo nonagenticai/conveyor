@@ -1,0 +1,3 @@
+# r-06 on T7 — Operations solution concept
+
+Action `view_connections.create`.
