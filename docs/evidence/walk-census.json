@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "87518bd7ce544f6dec63c96ed972fdb5fc21067f",
+    "git_sha": "00e47f405",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -17,7 +17,7 @@
   },
   "provenance": {
     "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "9df6cdfc6280ab2e92272d66ddffd3ed71d3c3bf1c37fdbab3e69827dabf71e4",
+    "actions_sha256": "d82c097eae48739810a9506578f1e02f87bf2cc0c67b64ebf94c9ada2c293e71",
     "actions_json_sha256": "5a99c29923b6cae81045cd8ffcba723377f19ab56d3e0ea7cb954fe2f1da4d16",
     "scope_map_entries": 77
   },
