@@ -2140,20 +2140,33 @@ class Runner:
         )
         return {}
 
+    def board_decision_payload(self, contract_id: str, note: str) -> dict:
+        """The architecture.board_decide input that approves one contract.
+
+        `delegation_ref` is the ACTION's input, not only evidence: the writer records the
+        `approval_decision` row (its `decided_by_kind` and `via.delegation_ref`) only when the
+        top-level field is present (`crates/store/src/architecture.rs`). Passing it inside
+        `evidence` alone leaves an approved approval with no decision record — measured
+        2026-12-03: all 34 live T1–T17 contracts had none.
+        """
+        return {
+            "body_id": self.board,
+            "decision": "approved",
+            "evidence": {
+                "delegation_ref": self.delegation,
+                "manifest": f"acceptance/programme/{self.project}.toml",
+                "sha": self.head,
+                "note": note,
+            },
+            "subject_kind": "contract",
+            "subject_id": contract_id,
+            "delegation_ref": self.delegation,
+        }
+
     def approve_contract(self, contract_id: str, note: str, version: int = 1) -> dict:
         decision = self.invoke(
             "architecture.board_decide",
-            {
-                "body_id": self.board,
-                "decision": "approved",
-                "evidence": {
-                    "delegation_ref": self.delegation,
-                    "manifest": f"acceptance/programme/{self.project}.toml",
-                    "sha": self.head,
-                },
-                "subject_kind": "contract",
-                "subject_id": contract_id,
-            },
+            self.board_decision_payload(contract_id, note),
             actor=APPROVER,
             read_action="architecture.board_get",
             read_input={"key": "conveyor-architecture-board"},
@@ -2212,6 +2225,21 @@ def self_test() -> None:
         )
     if payload.get("decision") != "approve" or payload.get("approval_id") != "01a2":
         raise SystemExit(f"self-test: the decision payload lost its shape: {payload}")
+
+    # The board decision that approves a contract cites the delegation as the ACTION's input.
+    # The store writes the `approval_decision` row only for the top-level field; a reference
+    # that lives only in `evidence` records no decided_by_kind and no via.delegation_ref
+    # (measured 2026-12-03: all 34 live T1–T17 contracts had no decision row).
+    board = default.board_decision_payload("01a3", "approved in the self-test")
+    if board.get("delegation_ref") != default.delegation:
+        raise SystemExit(
+            "self-test: a contract decision must pass the delegation as the action input, "
+            "not only inside evidence"
+        )
+    if board.get("evidence", {}).get("delegation_ref") != default.delegation:
+        raise SystemExit(f"self-test: the board evidence lost the delegation: {board}")
+    if board.get("subject_kind") != "contract" or board.get("subject_id") != "01a3":
+        raise SystemExit(f"self-test: the board decision payload lost its shape: {board}")
 
     # The artefact repair loop must re-read the record before it repairs. The view read at step
     # 5 is stale for every row the main loop just documented, and the second supersede is

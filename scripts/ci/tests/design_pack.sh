@@ -42,6 +42,10 @@ chk "the data list names the egress self-test (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
 chk "the data list names the egress check (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
+chk "the data list names the walk-coverage guard self-test (#1200)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-walk-coverage-untracked.sh --self-test')" "1"
+chk "the data list names the walk-coverage guard (#1200)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-walk-coverage-untracked.sh')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
