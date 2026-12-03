@@ -206,8 +206,6 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
                             <Route path=path!("/validation") view=ValidationScreen/>
-                            <Route path=path!("/improve") view=Improve/>
-                            <Route path=path!("/operations") view=Operations/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>

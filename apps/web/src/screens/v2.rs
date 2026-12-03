@@ -1,8 +1,8 @@
 //! The V2 destinations: the shell's route targets for SPEC_V2 §10.5.
 //!
-//! T18-1 lands the route registry, the Portfolio and Programme reads, and the L1–L4 delivery
-//! view. Every other V2 destination is a [`DestinationGate`]: an honest "not yet live" page
-//! that names its owning slice. No fixture data is rendered — the reads are the app's existing
+//! T18 lands the route registry and the V2 destinations; each destination renders its real
+//! screen, and the coverage record decides `exists` from the route and its spec (SPEC_V2
+//! §10.5, D65). No fixture data is rendered — the reads are the app's existing
 //! literal GETs (`/api/projects`, `/api/projects/{id}`, `/api/boards/{id}`,
 //! `/api/boards/{id}/cards`) and the existing actions (`programmes.list`,
 //! `inference_usage.report`).
@@ -247,52 +247,6 @@ fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
             </p>
         </div>
     }
-}
-
-/// A V2 destination whose slice has not landed. The route is reserved; a deep link is honest.
-#[component]
-pub fn DestinationGate(title: &'static str, slice: &'static str) -> impl IntoView {
-    view! {
-        <section class="screen">
-            <header class="screen-head">
-                <div><h1>{title}</h1></div>
-            </header>
-            <NotYetLive
-                slice=slice
-                detail="This destination is not wired in the app yet; its screen and actions are absent"
-            />
-        </section>
-    }
-}
-
-#[component]
-pub fn OrganisationGate() -> impl IntoView {
-    view! { <DestinationGate title="Organisation" slice="T0 · T2"/> }
-}
-
-#[component]
-pub fn ProceduresGate() -> impl IntoView {
-    view! { <DestinationGate title="Procedures" slice="T16"/> }
-}
-
-#[component]
-pub fn AuthoringGate() -> impl IntoView {
-    view! { <DestinationGate title="Authoring" slice="T17"/> }
-}
-
-#[component]
-pub fn PlanGate() -> impl IntoView {
-    view! { <DestinationGate title="Plan" slice="T1"/> }
-}
-
-#[component]
-pub fn AdmGate() -> impl IntoView {
-    view! { <DestinationGate title="Architecture capability" slice="T9"/> }
-}
-
-#[component]
-pub fn KnowledgeGate() -> impl IntoView {
-    view! { <DestinationGate title="Knowledge & memory" slice="T8 · T15"/> }
 }
 
 #[component]
