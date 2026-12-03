@@ -176,6 +176,13 @@ pub async fn create_chat_completion(
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return budget_refusal(&gate).into_response();
     }
+    // The shadow route hint: computed from the request alone, recorded on the row, and never
+    // passed to the router (routing.rs does not know it exists).
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
     let outcome = state.router().complete(&request, x_provider, hops).await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
@@ -187,6 +194,8 @@ pub async fn create_chat_completion(
         license_id: identity.license_id.clone(),
         delegated_by: effective.delegated_by.clone(),
         actor_id: actor_id(&headers, state.config().service_actor_id.as_deref()),
+        route_hint: hint.map(|hint| hint.tier.to_owned()),
+        route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
         ..CallContext::default()
     };
     record(
@@ -206,8 +215,10 @@ pub async fn create_chat_completion(
 }
 
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
-/// multi-part message contributes the sum of its `text` parts.
-fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
+/// multi-part message contributes the sum of its `text` parts. Shared by the budget gate and
+/// the route hint; `tools` are not counted (a tool-bearing request is caught by its own hint
+/// rule).
+pub(crate) fn estimate_tokens(request: &ChatCompletionRequest) -> i64 {
     let mut chars = 0_i64;
     for message in &request.messages {
         match &message.content {
@@ -399,6 +410,18 @@ fn capture_allowed(headers: &HeaderMap, allowlist: &[String]) -> bool {
 /// in this port are awaited inline in the request path, so neither can fail independently; the two
 /// pre-seeded series stay, so "always zero" is distinguishable from "never registered".
 async fn write_ledger(state: &AppState, row: &LedgerRow) {
+    // One line per hinted call so shadow mode is visible while it runs; off mode logs nothing
+    // extra (the ledger is the durable surface either way).
+    if let Some(hint) = row.route_hint.as_deref() {
+        tracing::info!(
+            route_hint = hint,
+            route_hint_reason = row.route_hint_reason.as_deref(),
+            requested_model = %row.requested_model,
+            served_provider = ?row.served_provider,
+            status = %row.status,
+            "route hint recorded"
+        );
+    }
     let Some(pool) = state.deps().ledger.as_ref() else {
         crate::metrics::record_write_failed("db_not_initialised");
         return;
@@ -707,6 +730,13 @@ async fn stream_completion(
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return budget_refusal(&gate).into_response();
     }
+    // The shadow route hint, computed once and carried on every context this path builds
+    // (including the early-head body's later stages). Routing never reads it.
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
 
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
@@ -737,6 +767,7 @@ async fn stream_completion(
                 &effective,
                 decision.as_ref(),
                 outcome.served_hop.as_ref(),
+                hint,
             );
             match outcome.stream {
                 Ok(served) => sse_response(Body::from_stream(RelayStream::new(
@@ -773,6 +804,7 @@ async fn stream_completion(
                 identity,
                 effective,
                 decision,
+                hint,
                 gate,
                 started,
                 open,
@@ -806,6 +838,7 @@ fn stream_context(
     effective: &EffectiveTenant,
     decision: Option<&PolicyDecision>,
     served_hop: Option<&ServedHop>,
+    hint: Option<crate::route_hint::RouteHint>,
 ) -> CallContext {
     attributed(
         CallContext {
@@ -813,6 +846,8 @@ fn stream_context(
             license_id: identity.license_id.clone(),
             delegated_by: effective.delegated_by.clone(),
             actor_id: actor_id(headers, state.config().service_actor_id.as_deref()),
+            route_hint: hint.map(|hint| hint.tier.to_owned()),
+            route_hint_reason: hint.map(|hint| hint.reason.to_owned()),
             ..CallContext::default()
         },
         headers,
@@ -833,6 +868,7 @@ struct GracefulStream {
     identity: CallerIdentity,
     effective: EffectiveTenant,
     decision: Option<PolicyDecision>,
+    hint: Option<crate::route_hint::RouteHint>,
     gate: crate::billing::GateDecision,
     started: Instant,
     open: BoxFuture<'static, StreamOutcome>,
@@ -904,6 +940,7 @@ fn open_graceful(this: &mut GracefulStream, outcome: StreamOutcome) {
         &this.effective,
         this.decision.as_ref(),
         outcome.served_hop.as_ref(),
+        this.hint,
     );
     match outcome.stream {
         Ok(served) => {
@@ -986,6 +1023,7 @@ impl Drop for GracefulStream {
             &self.effective,
             self.decision.as_ref(),
             None,
+            self.hint,
         );
         let state = self.state.clone();
         let request = self.request.clone();
