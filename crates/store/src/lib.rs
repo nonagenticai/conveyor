@@ -170,6 +170,8 @@ pub mod rbac;
 pub mod repository;
 pub mod retire;
 pub mod revision;
+// #1212: the served standards record's version, snapshot and refresh outbox.
+pub mod record;
 // T0 (SPEC_V2 §4, §10.3): industry, job catalogue, immutable release, binding and the
 // `organisation` snapshot section.
 pub mod organisation;
@@ -206,7 +208,7 @@ pub use actions::{
     AuditRow, DepartmentRow, EventRowOut, InvocationRecord, JobRow, MemberRow, RegistryRow,
     ScheduleRowOut, TenantRow, VersionMismatch,
 };
-pub use andon::{AndonState, AndonStoreError};
+pub use andon::{ANDON_SCOPE_KINDS, AndonScope, AndonState, AndonStoreError, AndonTransition};
 pub use approval::{
     ApprovalStoreError, NewApproval, expire_due_tx, insert_approval_tx, record_decision_tx,
 };

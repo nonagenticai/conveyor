@@ -1225,6 +1225,14 @@ async fn documents_update(
         )
         .await?;
     }
+    // #1212: a public output is part of the served standards record. An edit that leaves the row
+    // public, or a transition into or out of the public window, changes the record; the version
+    // and its durable refresh commit with the update, exactly as `documents.publish` does.
+    if current.published_at.is_some() || updated.published_at.is_some() {
+        store::record::bump_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?;
+    }
     let etag = etag(updated.version.get());
     Ok(
         HandlerOutput::ok(document_out_with_names(&mut *tx, updated, action).await?)
@@ -1262,6 +1270,8 @@ async fn documents_delete(
         .await
         .map_err(|error| document_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("such document"))?;
+    // The tombstone removes the row from the served record only while it was public.
+    let was_public = current.published_at.is_some();
     let expected = crate::control::require_precondition_with(
         &ctx,
         action,
@@ -1311,6 +1321,13 @@ async fn documents_delete(
         json!({"id": deleted.id}),
     )
     .await?;
+    // #1212: deleting a public output removes it from the served record; the version and its
+    // durable refresh commit with the tombstone. A draft was never in the record.
+    if was_public {
+        store::record::bump_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| crate::control::store_error(error, action))?;
+    }
     Ok(HandlerOutput::no_content(()))
 }
 

@@ -517,6 +517,14 @@ mod tests {
                 // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
                 // does not name one (0124_portfolio_default.sql).
                 (124, "portfolio default".to_owned()),
+                // #1258 (SPEC_V2 D78): the andon cord's scope — `scope_kind`/`scope_id` on
+                // `andon_state`, today's row backfilled to the tenant scope, and the one row
+                // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
+                // #1257's 0123/0124 at this rebase).
+                (125, "andon scope".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox (renumbered
+                // above #1258's 0125 at this merge).
+                (126, "record snapshot".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

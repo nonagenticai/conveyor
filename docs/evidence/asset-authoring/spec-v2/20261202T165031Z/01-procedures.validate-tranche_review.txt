@@ -1,0 +1,3 @@
+# Validate the tranche_review draft
+
+Action `procedures.validate`.

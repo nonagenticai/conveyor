@@ -1,0 +1,15 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "spec-v2-process_flow-close-gate-v1",
+  "process_key": "close_gate",
+  "source_key": "spec-v2-close-gate-bpmn-v1",
+  "title": "SPEC-V2 — Close gate",
+  "purpose": "The project closure gate: declared outputs published, the register set complete, retirement evidenced and an independent acceptance before the owner's decision.",
+  "scope": ".claude/skills/quality-manager/SKILL.md § Procedure, closure (#302) and retirement (#303).",
+  "stakeholders": ["Owner/SRO", "Quality manager", "Programme office"],
+  "review_note": "Reviewed against .claude/skills/quality-manager/SKILL.md § Procedure, including closure (#302) and retirement (#303); the steps follow the close-gate sequence flows.",
+  "xml": "processes/close_gate.bpmn",
+  "links": []
+}
