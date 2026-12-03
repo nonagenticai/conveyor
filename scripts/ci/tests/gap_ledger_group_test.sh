@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# #1318: the v2 gap-ledger check is group-safe and content-strict.
+# #1364 (retiring #1318's group tolerance): the v2 gap ledger is a build output, not a branch
+# artefact. The checker derives it from the materialised pack at check time, so no merge group,
+# no push and no branch can carry a stale hash row into the queue.
 #
-# A merge group combines several PRs, so the committed ledger's source pins can describe no
-# single tree the group builds. This test proves the three acceptance scenarios without a
-# 104 MB pack copy:
-#   P1.1  a merge group whose committed ledger drifted passes against the built ledger
-#   P1.2  a genuinely stale ledger on a pull_request still reds and names the changed input
-#   P2.1  the push to main after the group passes with no new commit
-# plus the local (no event) strict behaviour and the two audit probes:
-#   P1.2b a pin-only drift on a pull_request passes with a NOTE (main after a group merge)
-#   P1.2c a live input the committed ledger does not record reds on a pull_request
+# This test proves the four acceptance scenarios without a 104 MB pack copy:
+#   P1.1  a fresh checkout with no ledger builds the ledger and passes
+#   P1.2  a tree that tracks the path is refused by the guard (seeded-index self-test, both ways)
+#   P1.3  a stale written ledger at the default path cannot affect the bare check
+#   P2.1  two `--build --ledger` outputs of the same pack are byte-identical
 #
 # Run: bash scripts/ci/tests/gap_ledger_group_test.sh
 set -euo pipefail
@@ -29,137 +27,70 @@ if [ ! -f docs/design/data/manifest.json ]; then
   bash scripts/ci/build-design-pack.sh
 fi
 
-# One real ledger against the materialised pack; every replay uses a copy of this file.
-if python3 -I scripts/check-v2-gap-ledger.py --build --ledger "$tmp/live.json" >"$tmp/build.log" 2>&1; then
-  ok "the committed pack builds a ledger"
+ledger=docs/evidence/v2-gap-ledger.json
+
+# P1.1: no ledger on disk at all — the bare check builds from sources and passes.
+saved=""
+if [ -e "$ledger" ]; then
+  saved="$tmp/saved.json"
+  mv "$ledger" "$saved"
+fi
+set +e
+out=$(python3 -I scripts/check-v2-gap-ledger.py 2>&1)
+rc=$?
+set -e
+if [ "$rc" = 0 ] && printf '%s' "$out" | grep -qF "v2-gap-ledger: PASS"; then
+  ok "P1.1 a fresh checkout with no ledger builds and passes"
 else
-  bad "the committed pack could not build a ledger"
-  cat "$tmp/build.log"
-  exit 1
+  bad "P1.1 a fresh checkout with no ledger failed: exit $rc"
+  printf '%s\n' "$out" | tail -5
+fi
+[ -z "$saved" ] || mv "$saved" "$ledger"
+
+# P1.2: a tracked path is refused. The guard's self-test seeds temporary indexes and proves the
+# tracked predicate both ways; the bare guard proves this checkout tracks nothing.
+if bash scripts/ci/check-v2-gap-ledger-untracked.sh --self-test >"$tmp/guard.log" 2>&1; then
+  ok "P1.2 the guard detects a tracked ledger (seeded index)"
+else
+  bad "P1.2 the guard self-test failed"
+  cat "$tmp/guard.log"
+fi
+if bash scripts/ci/check-v2-gap-ledger-untracked.sh >"$tmp/guard-bare.log" 2>&1; then
+  ok "P1.2 this checkout does not track the ledger"
+else
+  bad "P1.2 this checkout tracks the ledger"
+  cat "$tmp/guard-bare.log"
 fi
 
-cp "$tmp/live.json" "$tmp/stale.json"
-cp "$tmp/live.json" "$tmp/pin-only.json"
-cp "$tmp/live.json" "$tmp/missing-source.json"
-
-# Three shapes of committed ledger:
-#   stale          the output tree's pin moves and one row disappears (the two-writer group)
-#   pin-only       only the pin moves; the rows still match the build (main after a group)
-#   missing-source the ledger no longer records a live input (a hand-edited or conflicted file)
-python3 - "$tmp/live.json" "$tmp/stale.json" "$tmp/pin-only.json" "$tmp/missing-source.json" <<'PY'
-import copy
-import json
-import sys
-
-live_path, stale_path, pin_path, missing_path = sys.argv[1:5]
-
-
-def load(path):
-    with open(path, encoding="utf-8") as handle:
-        return json.load(handle)
-
-
-def sources(doc):
-    return (doc.get("generated_from") or {}).get("sources") or []
-
-
-def docs_entry(doc):
-    entry = next(
-        (item for item in sources(doc) if str(item.get("path", "")).endswith("docs/design/docs")),
-        None,
-    )
-    if entry is None:
-        raise SystemExit("the ledger records no docs/design/docs source")
-    return entry
-
-
-def flip(entry):
-    sha = str(entry.get("sha256") or "")
-    if len(sha) != 64:
-        raise SystemExit(f"the recorded docs/design/docs sha is not sha256: {sha!r}")
-    entry["sha256"] = ("0" if sha[:1] != "0" else "1") + sha[1:]
-
-
-base = load(live_path)
-
-stale = copy.deepcopy(base)
-flip(docs_entry(stale))
-rows = stale.get("rows") or []
-drop = next((index for index, row in enumerate(rows) if row.get("kind") == "ledger"), None)
-if drop is None:
-    # A clean ledger carries no open `ledger:` row; the dropped-row shape does not apply, and
-    # the pin-only and missing-source shapes still prove the group tolerance (#1389).
-    print("note: the committed ledger carries no open ledger row; the stale-row scenarios are skipped")
-    import os
-    os.unlink(stale_path)
-    stale = None
-else:
-    rows.pop(drop)
-    stale["rows"] = rows
-
-pin_only = copy.deepcopy(base)
-flip(docs_entry(pin_only))
-
-missing = copy.deepcopy(base)
-sources(missing).remove(docs_entry(missing))
-
-for path, doc in ((stale_path, stale), (pin_path, pin_only), (missing_path, missing)):
-    if doc is None:
-        continue
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump(doc, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
-PY
-ok "the committed ledger fixture is prepared (stale-row shapes only when a ledger row exists)"
-
-run_case() {
-  name="$1"; want="$2"; want_text="$3"; ledger="$4"; shift 4
-  set +e
-  out=$(env "$@" python3 -I scripts/check-v2-gap-ledger.py --ledger "$ledger" 2>&1)
-  rc=$?
-  set -e
-  if [ "$rc" != "$want" ]; then
-    bad "$name: exit $rc, expected $want"
-    printf '%s\n' "$out" | tail -5
-    return
-  fi
-  if ! printf '%s' "$out" | grep -qF "$want_text"; then
-    bad "$name: output does not contain '$want_text'"
-    printf '%s\n' "$out" | tail -5
-    return
-  fi
-  ok "$name: exit $rc and the drift is named"
-}
-
-if [ -f "$tmp/stale.json" ]; then
-  run_case "P1.1 merge_group" 0 "NOTE group-tolerant" "$tmp/stale.json" \
-    GITHUB_EVENT_NAME=merge_group GITHUB_REF=refs/heads/gh-readonly-queue/main/pr-1-abc
-  run_case "P1.2 pull_request" 1 "input changed since the ledger was built: " "$tmp/stale.json" \
-    GITHUB_EVENT_NAME=pull_request GITHUB_REF=refs/pull/1/merge
-  run_case "P2.1 push to main" 0 "NOTE group-tolerant" "$tmp/stale.json" \
-    GITHUB_EVENT_NAME=push GITHUB_REF=refs/heads/main
-else
-  ok "the stale-row scenarios are skipped: the committed ledger carries no open ledger row"
+# P1.3: a stale file at the default path must not influence the bare check — it never reads it.
+if [ -e "$ledger" ]; then
+  cp "$ledger" "$tmp/keep.json"
 fi
-run_case "P1.2b pin-only pull_request" 0 "NOTE pin-only drift" "$tmp/pin-only.json" \
-  GITHUB_EVENT_NAME=pull_request GITHUB_REF=refs/pull/1/merge
-run_case "P1.2c missing recorded source" 1 "is not recorded in the ledger" "$tmp/missing-source.json" \
-  GITHUB_EVENT_NAME=pull_request GITHUB_REF=refs/pull/1/merge
+printf '{"schema": "tampered", "rows": []}\n' >"$ledger"
+set +e
+out=$(python3 -I scripts/check-v2-gap-ledger.py 2>&1)
+rc=$?
+set -e
+if [ "$rc" = 0 ] && printf '%s' "$out" | grep -qF "v2-gap-ledger: PASS"; then
+  ok "P1.3 a stale written ledger cannot affect the bare check"
+else
+  bad "P1.3 the bare check read the stale written ledger: exit $rc"
+  printf '%s\n' "$out" | tail -5
+fi
+if [ -e "$tmp/keep.json" ]; then cp "$tmp/keep.json" "$ledger"; else rm -f "$ledger"; fi
 
-# Local runs carry no event and stay content-strict.
-if [ -f "$tmp/stale.json" ]; then
-  set +e
-  out=$(env -u GITHUB_EVENT_NAME -u GITHUB_REF python3 -I scripts/check-v2-gap-ledger.py --ledger "$tmp/stale.json" 2>&1)
-  rc=$?
-  set -e
-  if [ "$rc" = 1 ] && printf '%s' "$out" | grep -qF "input changed since the ledger was built: "; then
-    ok "local (no event): exit 1 and the drift is named"
+# P2.1: two builds of the same pack are byte-identical (the pack's git_sha pins the build).
+if python3 -I scripts/check-v2-gap-ledger.py --build --ledger "$tmp/first.json" >"$tmp/first.log" 2>&1 \
+  && python3 -I scripts/check-v2-gap-ledger.py --build --ledger "$tmp/second.json" >"$tmp/second.log" 2>&1; then
+  if cmp -s "$tmp/first.json" "$tmp/second.json"; then
+    ok "P2.1 two --build outputs are byte-identical"
   else
-    bad "local (no event): exit $rc, expected the strict drift"
-    printf '%s\n' "$out" | tail -5
+    bad "P2.1 two --build outputs differ"
+    cmp "$tmp/first.json" "$tmp/second.json" || true
   fi
 else
-  ok "the local strictness case is skipped with the stale-row scenarios"
+  bad "P2.1 a --build run failed"
+  cat "$tmp/first.log" "$tmp/second.log" 2>/dev/null || true
 fi
 
 echo "gap_ledger_group_test: passed=$pass failed=$fail"

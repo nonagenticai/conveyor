@@ -49,6 +49,9 @@ docs/evidence/rework/batch/*.jsonl.lock
 # (#1195, #1200): a local --write leaves it here, ignored; the design-pack guard fails a tree
 # that tracks it.
 /docs/evidence/walk-coverage.json
+# The v2 gap ledger is derived at check time and never committed (#1364): the bare check builds
+# it from the pack in memory, and the design-pack guard fails a tree that tracks it.
+/docs/evidence/v2-gap-ledger.json
 
 # The Gemba Walk's wasm package and its browser test artefacts are built, never committed
 # (ADR 0022/0023: the image stage and CI own the build).

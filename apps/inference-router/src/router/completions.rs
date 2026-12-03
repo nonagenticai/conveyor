@@ -159,11 +159,20 @@ pub async fn create_chat_completion(
     let x_provider = headers
         .get("x-provider")
         .and_then(|value| value.to_str().ok());
+    // The route hint is computed from the request alone: recorded on the row always, and passed
+    // to selection only in enforce mode (policy tenants below, non-policy tenants at dispatch).
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
+    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
-    let decision = match tenant_policy(&state, &identity, &effective, &request, x_provider).await {
-        Ok(decision) => decision,
-        Err(refusal) => return refusal.into_response(),
-    };
+    let decision =
+        match tenant_policy(&state, &identity, &effective, &request, x_provider, hint).await {
+            Ok(decision) => decision,
+            Err(refusal) => return refusal.into_response(),
+        };
     let hops = decision.as_ref().map(|decision| decision.hops.as_slice());
     // The pre-spend gate is at ADMISSION: every path that can spend money passes through here
     // first, including the failover attempts and the (future) canary forward.
@@ -176,14 +185,10 @@ pub async fn create_chat_completion(
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return budget_refusal(&gate).into_response();
     }
-    // The shadow route hint: computed from the request alone, recorded on the row, and never
-    // passed to the router (routing.rs does not know it exists).
-    let hint = crate::route_hint::compute(
-        state.config().route_hint_mode,
-        &request,
-        state.config().route_hint_small_max_tokens,
-    );
-    let outcome = state.router().complete(&request, x_provider, hops).await;
+    let outcome = state
+        .router()
+        .complete_hinted(&request, x_provider, hops, hinted_alias.as_deref())
+        .await;
     // The write path runs on EVERY outcome, not only on success: a request that failed over spent
     // money on the attempts that did not serve it, and the cost bus is billed per attempt.
     // The "who" half of the context is decided here; `record` fills in the attribution and
@@ -212,6 +217,29 @@ pub async fn create_chat_completion(
         Ok(response) => Json(response).into_response(),
         Err(refusal) => refusal.into_response(),
     }
+}
+
+/// The hinted catalog alias selection may prefer first, or `None`.
+///
+/// Enforce mode only, and only for a caller with commercial access under the estate's existing
+/// `COMMERCIAL_PLATFORM_TENANT_IDS` rule: the hinted small tier's provider is not
+/// customer-eligible, and the listing endpoints already use this same predicate to decide who
+/// may see it. Every other caller keeps today's route while the hint is still recorded.
+fn hinted_alias_for(
+    state: &AppState,
+    identity: &CallerIdentity,
+    effective: &EffectiveTenant,
+    hint: Option<crate::route_hint::RouteHint>,
+) -> Option<String> {
+    if !state.config().route_hint_mode.enforces() || !hint.is_some_and(|hint| hint.is_small()) {
+        return None;
+    }
+    let commercial = auth::has_commercial_access(
+        &state.config().commercial_platform_tenant_ids,
+        identity,
+        effective.tenant_id.as_deref(),
+    );
+    commercial.then(|| state.config().route_hint_small_alias.clone())
 }
 
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
@@ -267,6 +295,7 @@ async fn tenant_policy(
     effective: &EffectiveTenant,
     request: &ChatCompletionRequest,
     x_provider: Option<&str>,
+    hint: Option<crate::route_hint::RouteHint>,
 ) -> Result<Option<PolicyDecision>, Refusal> {
     if state.config().policy_mode != PolicyMode::On {
         return Ok(None);
@@ -296,7 +325,33 @@ async fn tenant_policy(
         return Err(refusal);
     }
     let model_explicit = request.model != policy::DEFAULT_MODEL;
-    match policy::resolve(&active.doc, &request.model, model_explicit, x_provider) {
+    let resolved = policy::resolve(&active.doc, &request.model, model_explicit, x_provider);
+    // Enforce mode: a router-pick request resolves its declared small tier first. The document's
+    // own inheritance already falls back within itself (`small -> medium -> high`), so a document
+    // with no small tier resolves exactly as today; a first hop with no free slot also falls back
+    // to the caller's own resolution. Fail-open by construction.
+    let enforce = state.config().route_hint_mode.enforces()
+        && hint.is_some_and(|hint| hint.is_small())
+        && crate::routing::router_picks(&request.model)
+        && x_provider.is_none();
+    let resolved = if enforce {
+        let hinted = policy::resolve(&active.doc, "tier-small", true, None);
+        match hinted {
+            Some(hops)
+                if hops.first().is_none_or(|hop| {
+                    state
+                        .router()
+                        .provider_has_capacity(&hop.hop.target.provider)
+                }) =>
+            {
+                Some(hops)
+            }
+            _ => resolved,
+        }
+    } else {
+        resolved
+    };
+    match resolved {
         Some(hops) => Ok(Some(PolicyDecision {
             hops,
             version: active.version,
@@ -709,12 +764,19 @@ async fn stream_completion(
         .get("x-provider")
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
+    let hint = crate::route_hint::compute(
+        state.config().route_hint_mode,
+        &request,
+        state.config().route_hint_small_max_tokens,
+    );
+    let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     let decision = match tenant_policy(
         &state,
         &identity,
         &effective,
         &request,
         x_provider.as_deref(),
+        hint,
     )
     .await
     {
@@ -730,21 +792,19 @@ async fn stream_completion(
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
         return budget_refusal(&gate).into_response();
     }
-    // The shadow route hint, computed once and carried on every context this path builds
-    // (including the early-head body's later stages). Routing never reads it.
-    let hint = crate::route_hint::compute(
-        state.config().route_hint_mode,
-        &request,
-        state.config().route_hint_small_max_tokens,
-    );
-
     // Owned so the response body can keep waiting after the head has been sent.
     let open_router = state.router_shared();
     let open_request = request.clone();
     let open_hops = decision.as_ref().map(|decision| decision.hops.clone());
+    let open_hint = hinted_alias.clone();
     let mut open: BoxFuture<'static, StreamOutcome> = Box::pin(async move {
         open_router
-            .stream(&open_request, x_provider.as_deref(), open_hops.as_deref())
+            .stream_hinted(
+                &open_request,
+                x_provider.as_deref(),
+                open_hops.as_deref(),
+                open_hint.as_deref(),
+            )
             .await
     });
 
