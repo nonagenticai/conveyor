@@ -163,6 +163,40 @@ const LIVE_ADM = (() => {
       meta: {},
       version: 1,
     },
+    // #1235: a model-backed diagram artefact — its SVG render is a published attachment that
+    // the studio embeds in a figure naming the notation and viewpoint.
+    {
+      id: "art-live-4",
+      project_id: "p-s02",
+      artifact_type_id: "at-live-3",
+      phase_code: "E",
+      plateau: "hld",
+      artifact_kind: "diagram",
+      title: "Live capability map",
+      status: "approved",
+      artifact_version: 1,
+      author_id: "u-1",
+      reviewer_id: "u-1",
+      reviewed_at: stamp,
+      change_initiative: "",
+      purpose: "the delivered capabilities",
+      stakeholders: [],
+      scope: "tenant",
+      document_id: "d-live-render",
+      contract_id: null,
+      supersedes_id: null,
+      superseded_by_id: null,
+      meta: {
+        model_id: "m-live-1",
+        view_id: "view-live-1",
+        graph_hash: "a".repeat(32),
+        render_sha256: "b".repeat(32),
+        notation: "archimate",
+        viewpoint: "Business capability map",
+        building_block: "capability",
+      },
+      version: 1,
+    },
   ];
   return {
     profile: {
@@ -5981,6 +6015,25 @@ function readBody(req, done) {
         1,
         "the live diagram is drawn from its entries",
       );
+      // #1235: an artefact with no published render says so; a model-backed artefact shows its
+      // render as a figure that names the notation and viewpoint it was drawn from.
+      assert.match(
+        await page.locator("#main").innerText(),
+        /no diagram render/i,
+        "an artefact with no render states that plainly",
+      );
+      await page.click('[data-v2="adm-artifact"][data-id="art-live-4"]');
+      await page.waitForSelector("#main figure.v2-render img");
+      assert.equal(
+        await page
+          .locator('#main figure.v2-render img[src="docs/attachment-d-live-render"]')
+          .count(),
+        1,
+        "the figure embeds the artefact's render attachment",
+      );
+      const renderCaption = await page.locator("#main figure.v2-render").innerText();
+      assert.match(renderCaption, /archimate/, "the figure names its notation");
+      assert.match(renderCaption, /Business capability map/, "the figure names its viewpoint");
       assert.match(
         await page.locator("#main").innerText(),
         /derivation/,

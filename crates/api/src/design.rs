@@ -382,8 +382,9 @@ fn not_modified_with(headers: &HeaderMap, etag: &str, cache: &'static str) -> Op
 /// The row is read in the public tenant and must be active, object-backed and hashed, and either
 /// published itself (a byte-backed output) or an active attachment whose parent is published. The
 /// bytes are re-hashed and compared with the row's hash — a mismatch is corruption, never a file.
-/// Only PNG and JPEG are `inline`; PDF, SVG, JSON, CSV and text are
-/// downloads, with `nosniff` and a sandbox CSP on every response.
+/// The route serves images only: SVG, PNG and JPEG are `inline`, and any other recorded type is
+/// refused with 415 so the public route never becomes a file server for arbitrary bytes. Every
+/// response carries `nosniff` and a sandbox CSP — an inline SVG renders but cannot run script.
 async fn answer_attachment(
     state: &AppState,
     slug: &str,
@@ -427,6 +428,21 @@ async fn answer_attachment(
     let Some(record) = record else {
         return miss(StatusCode::NOT_FOUND, "no such attachment");
     };
+    // #1235: the route serves images only, and the type is the recorded one. A non-image row is
+    // refused before its bytes are fetched, so the public route is never a file server for
+    // arbitrary tenant bytes. SVG is inline so the page can display it as a figure; the sandbox
+    // CSP on every response means an inline SVG renders but cannot run script.
+    let content_type = record
+        .meta
+        .get("content_type")
+        .and_then(Value::as_str)
+        .unwrap_or("application/octet-stream");
+    if !matches!(content_type, "image/svg+xml" | "image/png" | "image/jpeg") {
+        return problem(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "the attachment is not a served image type",
+        );
+    }
     let (Some(key), Some(expected_hash)) =
         (record.object_key.as_deref(), record.content_hash.as_deref())
     else {
@@ -460,16 +476,7 @@ async fn answer_attachment(
     if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
         return response;
     }
-    let content_type = record
-        .meta
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("application/octet-stream");
-    let disposition = if matches!(content_type, "image/png" | "image/jpeg") {
-        format!("inline; filename=\"{}\"", safe_filename(&record.title))
-    } else {
-        format!("attachment; filename=\"{}\"", safe_filename(&record.title))
-    };
+    let disposition = format!("inline; filename=\"{}\"", safe_filename(&record.title));
     let mut response = StatusCode::OK.into_response();
     let response_headers = response.headers_mut();
     response_headers.insert(

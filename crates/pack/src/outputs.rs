@@ -527,15 +527,18 @@ fn attachments_html(attachments: &[AttachmentEntry]) -> String {
         // The page lives at /design/docs/output-<id>.html, so a sibling attachment is
         // `attachment-<id>`; the `path` in `outputs.js` is relative to /design/ instead.
         //
-        // PNG and JPEG are the two types the byte route serves inline, so the page shows them;
-        // every other type (SVG and PDF included) stays a download link — never inline SVG.
-        if matches!(attachment.content_type.as_str(), "image/png" | "image/jpeg") {
+        // PNG, JPEG and SVG are the image types the byte route serves inline, so the page
+        // displays them; a model-backed artefact's SVG render is the page's figure (#1235).
+        // Every other type stays a download link.
+        if matches!(
+            attachment.content_type.as_str(),
+            "image/png" | "image/jpeg" | "image/svg+xml"
+        ) {
             out.push_str(&format!(
-                "<li><a href=\"attachment-{}\" rel=\"noopener\"><img src=\"attachment-{}\" alt=\"{}\"></a> <span class=\"muted\">{}</span></li>",
-                escape_html(&attachment.id),
-                escape_html(&attachment.id),
-                escape_html(&attachment.filename),
-                escape_html(&attachment.content_type),
+                "<li><figure class=\"render\"><a href=\"attachment-{id}\" rel=\"noopener\"><img src=\"attachment-{id}\" alt=\"{name}\"></a><figcaption>{name} <span class=\"muted\">{kind}</span></figcaption></figure></li>",
+                id = escape_html(&attachment.id),
+                name = escape_html(&attachment.filename),
+                kind = escape_html(&attachment.content_type),
             ));
         } else {
             out.push_str(&format!(
@@ -616,12 +619,9 @@ mod tests {
             "a png is embedded: {html}"
         );
         assert!(
-            html.contains("href=\"attachment-svg\""),
-            "an svg stays a link: {html}"
-        );
-        assert!(
-            !html.contains("<img src=\"attachment-svg\""),
-            "an svg is never inline: {html}"
+            html.contains("<figure class=\"render\"><a href=\"attachment-svg\"")
+                && html.contains("<img src=\"attachment-svg\""),
+            "an svg render is the page's figure: {html}"
         );
         assert!(
             html.contains("href=\"attachment-pdf\""),
