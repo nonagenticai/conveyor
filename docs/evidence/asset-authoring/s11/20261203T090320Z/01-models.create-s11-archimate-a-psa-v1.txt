@@ -1,0 +1,3 @@
+# S11 — Processes, steps and SOPs solution concept (A / PSA)
+
+Action `models.create` for project S11, archimate 3.2 at a/psa. Source docs/architecture/s11/models/a_psa.archimate.json (bbae2299f7b2).
