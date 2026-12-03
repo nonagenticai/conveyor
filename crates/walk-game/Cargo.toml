@@ -58,6 +58,11 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   "bevy_clipboard",
   "default_font",
   "bevy_picking",
+  # The pointer pipeline alone does not compile bevy_ui's picking backend: `ui_picking` is the
+  # feature that turns on `bevy_ui/bevy_picking` and registers `UiPickingPlugin`. Without it the
+  # UI renders and keys work, but every pointer hit falls through to the 3D world (measured:
+  # HUD and list-row clicks did nothing and cleared focus).
+  "ui_picking",
   # Mesh picking is a bevy_picking feature, not part of the crate feature: without it the
   # `MeshPickingPlugin` type does not exist (the pointer pipeline alone still compiles).
   "mesh_picking",
