@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 55 satisfied (backed or authored+evidenced), 62 outstanding; 0 legacy null-type.** Projects: 52 (31 with work outstanding); 51 authored, 20 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 57 satisfied (backed or authored+evidenced), 60 outstanding; 0 legacy null-type.** Projects: 52 (30 with work outstanding); 51 authored, 21 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 19 | S03 — Domain and schema — aggregates, state machines, baseline domain migration | closed | `01a1d039-0d28-743b-86c7-0d0698ed69c1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 21 | S06a — mcp_server signed channel — both directions | archived | `01a1d039-0d2a-779c-8d89-3bc79003b513` | — (none) | — | — | — | missing |
 | 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
