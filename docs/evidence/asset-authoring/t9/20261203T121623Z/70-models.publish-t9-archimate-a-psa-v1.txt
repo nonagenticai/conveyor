@@ -1,0 +1,3 @@
+# Publish T9 — TOGAF ADM capability solution concept (A / PSA)
+
+Action `models.publish` for model 01a23bd5-b99c-7f68-8886-eaa76cddedfe at If-Match 1 after validation 356d51204749.

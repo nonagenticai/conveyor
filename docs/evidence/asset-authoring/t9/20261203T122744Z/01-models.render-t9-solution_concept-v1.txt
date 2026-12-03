@@ -1,0 +1,3 @@
+# Verify render T9 — TOGAF ADM capability solution concept
+
+Action `models.render` as the verification probe.

@@ -1,0 +1,3 @@
+# Render T9 — TOGAF ADM capability solution concept
+
+Action `models.render` of view 01a23bd8-20e1-74cb-8544-5e289deb6a74 at graph 356d51204749.
