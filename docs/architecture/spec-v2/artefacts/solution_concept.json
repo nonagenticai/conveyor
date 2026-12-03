@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "spec-v2-organisational-operating-model-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "SPEC-V2 — Solution concept",
+  "purpose": "The organisational operating model at a glance: the owner and tenant members as deciders, a job as a configured position with a pinned release, gated work as the business service, and the one service, action registry, record and identity realm beneath it.",
+  "scope": "SPEC-V2 — the organisational operating model (docs/SPEC_V2.md §4.1–§4.7, §5.1–§5.5; the record's solution concept row).",
+  "stakeholders": [
+    "Owner / sponsoring group",
+    "the tenants",
+    "the delivery projects"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
+    },
+    {
+      "to": "project_context_diagram",
+      "kind": "derivation"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S10",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s10-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S10 — Copilot / AG-UI solution concept",
+  "purpose": "The copilot at a glance: the turn runner, the agent-surface projection, the proposal path, the execution claim, the conversation routes and SSE, the AG-UI serializer and the sweeps over S04's registry and invoke, S06's approval, Postgres 18 and inference-router.",
+  "scope": "S10 — Copilot / AG-UI: one action surface, proposals, conversations (docs/plans/slices/S10-copilot-ag-ui.md; the record's solution-concept row).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the web copilot user",
+    "the agent app and MCP consumer",
+    "the tenant admin",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

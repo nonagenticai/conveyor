@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S12",
+  "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+  "order": 30,
+  "sources": [
+    "docs/plans/slices/S12-ui-buildout.md § 1 — the objective",
+    "docs/plans/slices/S12-ui-buildout.md § 2 — the starting state",
+    "docs/plans/slices/S12-ui-buildout.md § 3 — the scope",
+    "docs/plans/slices/S12-ui-buildout.md § 5 — the deliverables (the twenty-two-screen table and the coverage rule)",
+    "docs/plans/slices/S12-ui-buildout.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (6 + 4)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design's subject is a screen build-out, not an actor-goal use-case set: § 5 is a twenty-two-row route table (screen, declaring slice, actions, read model/SSE, spec), § 6 is the one-screen-at-a-time build order, and the record's approved keys are the two ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S12-ui-buildout.md § 1 — the objective (the screens plus their specs)",
+        "docs/plans/slices/S12-ui-buildout.md § 3 — the scope (the twenty-two screens, each with a Playwright spec)",
+        "docs/plans/slices/S12-ui-buildout.md § 5 — the screen table (route, declaring slice, actions, read model/SSE, spec)",
+        "the record's stakeholder_map row (six roles, no use_case row)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design authors no business process: screen 7 renders S11's process rows and screen 22's process map is a declarative read/author map, explicitly never an execution graph; the build order is the project's execution runbook, and no approved process_flow exists or is owed.",
+      "sources": [
+        "docs/plans/slices/S12-ui-buildout.md § 3 — the scope (OUT: the execution-graph editor; screen 22's process map is a declarative map)",
+        "docs/plans/slices/S12-ui-buildout.md § 5 — row 22 (read/author on a Leptos/SVG map, never an execution graph)",
+        "docs/plans/slices/S12-ui-buildout.md § 6 — the build order (the project's execution runbook)",
+        "the record's approved diagram keys (business_capability_map, solution_concept; no process_flow)"
+      ]
+    }
+  }
+}

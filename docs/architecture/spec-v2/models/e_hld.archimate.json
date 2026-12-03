@@ -1,0 +1,366 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "spec-v2-organisational-operating-model-archimate-e-hld-v1",
+  "title": "SPEC-V2 — Benefits and project context (E / HLD)",
+  "description": "The goals and outcomes the operating model serves, and the work package against the tenants, the one service, the record and the identity realm it touches. Source: docs/SPEC_V2.md §1.1, §1.3, §4, §5.4, §8 and §10.1; the record's benefits and project context rows.",
+  "elements": [
+    {
+      "key": "stk-owner",
+      "kind": "stakeholder",
+      "name": "The owner / sponsoring group",
+      "documentation": "Signs the gates and owns the programme record (§6.7, §10.1)."
+    },
+    {
+      "key": "drv-carry",
+      "kind": "driver",
+      "name": "V1 answered how work is carried, not who the organisation is (§1.1)",
+      "documentation": "The field builds agent conversations; organisations run on positions, work products, gates, baselines and evidence (§1.3)."
+    },
+    {
+      "key": "goal-positions",
+      "kind": "goal",
+      "name": "G1 The organisation is a set of configured positions",
+      "documentation": "The catalogue and its immutable releases are the organisation's spine (§4.1–§4.2)."
+    },
+    {
+      "key": "goal-rigour",
+      "kind": "goal",
+      "name": "G2 The rigour is executable",
+      "documentation": "Each framework artefact is a row, a gate or a piece of evidence (§8)."
+    },
+    {
+      "key": "goal-audit",
+      "kind": "goal",
+      "name": "O3 Every decision is auditable",
+      "documentation": "TOGAF, SAFe, PMP and MSP artefacts are rows, gates and evidence; every decision row names its option, confidence and policy (§8, §10.1)."
+    },
+    {
+      "key": "out-pinned",
+      "kind": "outcome",
+      "name": "Every job runs a pinned release",
+      "documentation": "A binding pins one immutable release; a new release is a new binding and a gate, never a silent update (§4.4)."
+    },
+    {
+      "key": "out-gates",
+      "kind": "outcome",
+      "name": "Every gate can fail and carries evidence",
+      "documentation": "A gate with no evidence is refused; a gate that never refuses in a full cycle is flagged (§5.4)."
+    },
+    {
+      "key": "out-record",
+      "kind": "outcome",
+      "name": "The record agrees with itself",
+      "documentation": "Seed, coverage and the checklist read from one record (§10.1)."
+    },
+    {
+      "key": "asm-never-refuses",
+      "kind": "assessment",
+      "name": "Gates that never refuse in a full programme cycle",
+      "documentation": "The governance audit flags a gate that has never refused anything: a broken gate, not a healthy one (§5.4)."
+    },
+    {
+      "key": "wp-model",
+      "kind": "work_package",
+      "name": "The operating-model work package",
+      "documentation": "SPEC V2's organisational operating model: the catalogue, the work model and their executable rigour (§4, §5, §8)."
+    },
+    {
+      "key": "wp-catalogue",
+      "kind": "work_package",
+      "name": "Position catalogue work package",
+      "documentation": "Industry, department, job_catalogue and job_release rows and their release gates (§4.1–§4.4)."
+    },
+    {
+      "key": "wp-work",
+      "kind": "work_package",
+      "name": "Work-model work package",
+      "documentation": "Portfolio, programme, project, WBS, card, run and register rows (§5.1–§5.5)."
+    },
+    {
+      "key": "del-record",
+      "kind": "deliverable",
+      "name": "The programme record",
+      "documentation": "Jobs, releases, bindings, cards, runs, approvals and register items as one record (§10.1)."
+    },
+    {
+      "key": "del-gates",
+      "kind": "deliverable",
+      "name": "The gate and evidence set",
+      "documentation": "Approval rows with required decisions, evidence refs and an approval policy per gate (§5.4)."
+    },
+    {
+      "key": "ba-tenant",
+      "kind": "business_actor",
+      "name": "The tenants",
+      "documentation": "nonagentic, AHTAPol and w2v, each with its own departments and jobs (§4.6)."
+    },
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "The owner / sponsoring group",
+      "documentation": "The deciding humans the gates default to (§5.4)."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres — the one record",
+      "documentation": "The rows the operating model runs on (§10.1)."
+    },
+    {
+      "key": "ts-keycloak",
+      "kind": "technology_service",
+      "name": "Keycloak",
+      "documentation": "Human and agent principals in the identity realm (§5.4)."
+    },
+    {
+      "key": "ac-service",
+      "kind": "application_component",
+      "name": "The conveyor service",
+      "documentation": "The typed action registry that applies the model (§10.4)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-i1",
+      "kind": "influence",
+      "source": "drv-carry",
+      "target": "goal-positions"
+    },
+    {
+      "key": "b-i2",
+      "kind": "influence",
+      "source": "stk-owner",
+      "target": "goal-rigour"
+    },
+    {
+      "key": "b-i3",
+      "kind": "influence",
+      "source": "asm-never-refuses",
+      "target": "goal-rigour"
+    },
+    {
+      "key": "b-r1",
+      "kind": "realization",
+      "source": "out-pinned",
+      "target": "goal-positions"
+    },
+    {
+      "key": "b-r2",
+      "kind": "realization",
+      "source": "out-gates",
+      "target": "goal-rigour"
+    },
+    {
+      "key": "b-r3",
+      "kind": "realization",
+      "source": "out-record",
+      "target": "goal-audit"
+    },
+    {
+      "key": "p-c1",
+      "kind": "composition",
+      "source": "wp-model",
+      "target": "wp-catalogue"
+    },
+    {
+      "key": "p-c2",
+      "kind": "composition",
+      "source": "wp-model",
+      "target": "wp-work"
+    },
+    {
+      "key": "p-r1",
+      "kind": "realization",
+      "source": "wp-catalogue",
+      "target": "del-record"
+    },
+    {
+      "key": "p-r2",
+      "kind": "realization",
+      "source": "wp-work",
+      "target": "del-gates"
+    },
+    {
+      "key": "p-t1",
+      "kind": "triggering",
+      "source": "ba-tenant",
+      "target": "wp-model"
+    },
+    {
+      "key": "p-s1",
+      "kind": "serving",
+      "source": "wp-model",
+      "target": "ba-tenant"
+    },
+    {
+      "key": "p-s2",
+      "kind": "serving",
+      "source": "del-record",
+      "target": "ts-postgres"
+    },
+    {
+      "key": "p-s3",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ts-keycloak"
+    },
+    {
+      "key": "p-s4",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ba-owner"
+    },
+    {
+      "key": "p-f1",
+      "kind": "flow",
+      "source": "ba-owner",
+      "target": "wp-model"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "SPEC-V2 — Benefits diagram",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stk-owner",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "drv-carry",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "goal-positions",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "goal-rigour",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "goal-audit",
+          "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "out-pinned",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "out-gates",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "out-record",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "asm-never-refuses",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 8
+        }
+      ],
+      "connections": [
+        "b-i1",
+        "b-i2",
+        "b-i3",
+        "b-r1",
+        "b-r2",
+        "b-r3"
+      ]
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "SPEC-V2 — Project context diagram",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "wp-model",
+          "bounds": {"x": 40, "y": 40, "w": 240, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "wp-catalogue",
+          "bounds": {"x": 40, "y": 180, "w": 240, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "wp-work",
+          "bounds": {"x": 320, "y": 180, "w": 240, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "del-record",
+          "bounds": {"x": 40, "y": 320, "w": 240, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "del-gates",
+          "bounds": {"x": 320, "y": 320, "w": 240, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ba-tenant",
+          "bounds": {"x": 600, "y": 40, "w": 240, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ba-owner",
+          "bounds": {"x": 600, "y": 180, "w": 240, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ac-service",
+          "bounds": {"x": 600, "y": 320, "w": 240, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 880, "y": 320, "w": 240, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "ts-keycloak",
+          "bounds": {"x": 880, "y": 180, "w": 240, "h": 80},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "p-c1",
+        "p-c2",
+        "p-r1",
+        "p-r2",
+        "p-t1",
+        "p-s1",
+        "p-s2",
+        "p-s3",
+        "p-s4",
+        "p-f1"
+      ]
+    }
+  ]
+}

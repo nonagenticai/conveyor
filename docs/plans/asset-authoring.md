@@ -57,7 +57,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 47 satisfied (backed or authored+evidenced), 70 outstanding; 0 legacy null-type.** Projects: 52 (34 with work outstanding); 22 authored, 18 evidenced; 22 with a recorded determination (29 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 51 satisfied (backed or authored+evidenced), 66 outstanding; 0 legacy null-type.** Projects: 52 (33 with work outstanding); 33 authored, 18 evidenced; 33 with a recorded determination (18 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -83,18 +83,18 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 21 | S06a — mcp_server signed channel — both directions | archived | `01a1d039-0d2a-779c-8d89-3bc79003b513` | — (none) | — | — | — | missing |
 | 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
-| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 1/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
+| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
+| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 5/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
 | 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |

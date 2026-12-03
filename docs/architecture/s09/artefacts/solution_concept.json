@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S09",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s09-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S09 — Documents and integrations solution concept",
+  "purpose": "The boundary at a glance: the four tables and the tenant-first store, the documents/repositories/secrets API, the integrations module and the S04 registry, over Postgres 18, MinIO, strata_ingest and the declared external services.",
+  "scope": "S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display (docs/plans/slices/S09-documents-integrations.md § 1, § 3, § 5; the record's solution_concept row).",
+  "stakeholders": [
+    "The programme owner",
+    "the Architecture Board",
+    "the programme architect",
+    "the delivery teams",
+    "the operators",
+    "the tenants' users",
+    "S12 UI",
+    "the security reviewer"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
