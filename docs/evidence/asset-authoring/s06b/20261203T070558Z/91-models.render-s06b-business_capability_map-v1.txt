@@ -1,0 +1,3 @@
+# Render S06b — Agent interface capability map
+
+Action `models.render` of view 01a23abf-4190-7c45-96d9-b2329e92eeaf at graph e1cd5fb44ae4.
