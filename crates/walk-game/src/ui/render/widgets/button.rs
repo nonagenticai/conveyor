@@ -44,7 +44,7 @@ fn colours(tokens: &Tokens, kind: ButtonKind) -> (Rgba, Rgba) {
     match kind {
         ButtonKind::Default => (tokens.button, tokens.panel_border),
         ButtonKind::Primary => (tokens.button_primary, tokens.accent),
-        ButtonKind::Ghost => (Rgba::rgba(0.0, 0.0, 0.0, 0.0), tokens.panel_border),
+        ButtonKind::Ghost => (Rgba::with_alpha(0.0, 0.0, 0.0, 0.0), tokens.panel_border),
         ButtonKind::Danger => (tokens.button_danger, tokens.danger),
     }
 }

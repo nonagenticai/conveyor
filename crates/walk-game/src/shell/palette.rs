@@ -277,10 +277,10 @@ pub(crate) fn activate(
     }
     if let Some(rest) = key.strip_prefix("room:") {
         let mut parts = rest.splitn(2, ':');
-        if let (Some(level), Some(id)) = (parts.next(), parts.next()) {
-            if let Ok(level) = level.parse::<u32>() {
-                pending_room.0 = Some((level, id.to_string()));
-            }
+        if let (Some(level), Some(id)) = (parts.next(), parts.next())
+            && let Ok(level) = level.parse::<u32>()
+        {
+            pending_room.0 = Some((level, id.to_string()));
         }
         return;
     }

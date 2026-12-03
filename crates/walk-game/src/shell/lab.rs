@@ -167,7 +167,7 @@ fn spawn_widgets_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             key: "lab.list",
             rows,
             active: Some(0),
-            max_height: 132.0,
+            max_height: 96.0,
         },
     );
     list::key_rows(commands, &list_rows, "lab.list");
@@ -224,6 +224,7 @@ fn spawn_widgets_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
             },
         ],
         active: Some(0),
+        height: 150.0,
     };
     let (table_entity, table_rows) = table::spawn_table(commands, parent, tokens, &spec);
     list::key_rows(commands, &table_rows, "lab.table");
@@ -248,7 +249,7 @@ fn spawn_widgets_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens) {
         &ScrollSpec {
             key: "lab.scroll",
             lines,
-            height: 140.0,
+            height: 100.0,
         },
     );
 }

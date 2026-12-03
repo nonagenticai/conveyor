@@ -41,6 +41,8 @@ pub struct TableSpec {
     pub rows: Vec<TableRowSpec>,
     /// The row that starts selected.
     pub active: Option<usize>,
+    /// The visible height in logical pixels.
+    pub height: f32,
 }
 
 fn cell(
@@ -90,7 +92,7 @@ pub fn spawn_table(
                 width: Val::Percent(100.0),
                 flex_direction: FlexDirection::Column,
                 row_gap: Val::Px(1.0),
-                max_height: Val::Px(220.0),
+                max_height: Val::Px(spec.height),
                 overflow: Overflow::scroll_y(),
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(8.0)),

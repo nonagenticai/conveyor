@@ -25,7 +25,7 @@ impl Rgba {
     }
 
     /// A colour with straight alpha.
-    pub const fn rgba(r: f32, g: f32, b: f32, a: f32) -> Self {
+    pub const fn with_alpha(r: f32, g: f32, b: f32, a: f32) -> Self {
         Self { r, g, b, a }
     }
 
@@ -159,11 +159,11 @@ impl Tokens {
             accent: Rgba::from_hex("#e8c76e").expect("accent"),
             danger: Rgba::from_hex("#ff8a75").expect("danger"),
             success: Rgba::from_hex("#8fe3b4").expect("success"),
-            panel: Rgba::rgba(0.055, 0.102, 0.102, 0.94),
-            panel_border: Rgba::rgba(0.91, 0.78, 0.43, 0.35),
-            field: Rgba::rgba(0.09, 0.15, 0.15, 0.96),
-            field_border: Rgba::rgba(0.62, 0.67, 0.63, 0.45),
-            button: Rgba::rgba(0.18, 0.27, 0.26, 0.96),
+            panel: Rgba::with_alpha(0.055, 0.102, 0.102, 0.94),
+            panel_border: Rgba::with_alpha(0.91, 0.78, 0.43, 0.35),
+            field: Rgba::with_alpha(0.09, 0.15, 0.15, 0.96),
+            field_border: Rgba::with_alpha(0.62, 0.67, 0.63, 0.45),
+            button: Rgba::with_alpha(0.18, 0.27, 0.26, 0.96),
             // The mock's teal (#2f8070) is 4.13:1 against parchment, under the 4.5:1 the button
             // label needs; the darker teal is 6.1:1 and reads the same at a button's size.
             button_primary: Rgba::from_hex("#236354").expect("primary"),
@@ -172,7 +172,7 @@ impl Tokens {
             wood_dark: Rgba::from_hex("#3d2f25").expect("wood dark"),
             parchment: Rgba::from_hex("#f8efd9").expect("parchment"),
             focus: Rgba::from_hex("#ffd166").expect("focus"),
-            backdrop: Rgba::rgba(0.02, 0.03, 0.03, 0.62),
+            backdrop: Rgba::with_alpha(0.02, 0.03, 0.03, 0.62),
             radius: 12.0,
             space: [4.0, 8.0, 12.0, 16.0, 24.0, 32.0],
             font_eyebrow: 11.0,
@@ -192,18 +192,18 @@ impl Tokens {
             accent: Rgba::from_hex("#ffd166").expect("accent"),
             danger: Rgba::from_hex("#ff7a66").expect("danger"),
             success: Rgba::from_hex("#7dffb0").expect("success"),
-            panel: Rgba::rgba(0.0, 0.0, 0.0, 0.97),
-            panel_border: Rgba::rgba(1.0, 0.82, 0.4, 0.9),
-            field: Rgba::rgba(0.0, 0.0, 0.0, 0.99),
-            field_border: Rgba::rgba(1.0, 1.0, 1.0, 0.8),
-            button: Rgba::rgba(0.1, 0.1, 0.1, 1.0),
+            panel: Rgba::with_alpha(0.0, 0.0, 0.0, 0.97),
+            panel_border: Rgba::with_alpha(1.0, 0.82, 0.4, 0.9),
+            field: Rgba::with_alpha(0.0, 0.0, 0.0, 0.99),
+            field_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.8),
+            button: Rgba::with_alpha(0.1, 0.1, 0.1, 1.0),
             button_primary: Rgba::from_hex("#0a5c4c").expect("primary"),
             button_danger: Rgba::from_hex("#7a1f12").expect("danger surface"),
             wood: Rgba::from_hex("#1a1a1a").expect("wood"),
             wood_dark: Rgba::from_hex("#000000").expect("wood dark"),
             parchment: Rgba::from_hex("#ffffff").expect("parchment"),
             focus: Rgba::from_hex("#ffd166").expect("focus"),
-            backdrop: Rgba::rgba(0.0, 0.0, 0.0, 0.82),
+            backdrop: Rgba::with_alpha(0.0, 0.0, 0.0, 0.82),
             radius: 8.0,
             space: [4.0, 8.0, 12.0, 16.0, 24.0, 32.0],
             font_eyebrow: 12.0,

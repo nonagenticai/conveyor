@@ -65,11 +65,14 @@ pub fn open_modal(
     stack: &mut ModalStack,
     spec: ModalSpec,
 ) -> Entity {
+    // A later modal must draw and pick above an earlier one (the lab's confirm above the lab):
+    // equal global z-indices leave the order to the spawn sequence, which is not a contract.
+    let depth = stack.open.len() as i32;
     let root = commands
         .spawn((
             ModalDialogBarrier,
             ModalMarker,
-            GlobalZIndex(120),
+            GlobalZIndex(120 + depth),
             Node {
                 position_type: PositionType::Absolute,
                 left: Val::Px(0.0),

@@ -112,7 +112,7 @@ pub fn fields_from_schema(schema: &Value) -> Vec<FieldSpec> {
         .unwrap_or_default();
     let mut fields: Vec<FieldSpec> = properties
         .iter()
-        .map(|(name, raw)| field_for(name, raw, required.iter().any(|r| *r == name.as_str())))
+        .map(|(name, raw)| field_for(name, raw, required.contains(&name.as_str())))
         .collect();
     fields.sort_by(|a, b| a.name.cmp(&b.name));
     fields
