@@ -503,6 +503,7 @@ async fn pm_charter(
             description: String::new(),
             status: Some("active".to_owned()),
             programme_id: None,
+            portfolio_id: None,
             project_type_code: input.project_type_code,
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),

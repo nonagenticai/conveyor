@@ -1020,6 +1020,7 @@ async fn seed_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 name,
                 status: None,
                 owner_user_id: None,
+                portfolio_id: None,
                 shared_config: serde_json::json!({}),
             },
         )
@@ -1674,6 +1675,23 @@ async fn seed_parity_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
             .fetch_one(&mut *tx)
             .await
             .expect("insert programme");
+    tx.commit().await.expect("commit");
+    id
+}
+
+async fn seed_parity_portfolio(pg: &support::Pg, ctx: &Ctx) -> Uuid {
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    let suffix = Uuid::now_v7().simple().to_string();
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(ctx.tenant_id)
+    .bind(format!("parity-{suffix}"))
+    .bind(format!("Parity portfolio {suffix}"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert portfolio");
     tx.commit().await.expect("commit");
     id
 }
@@ -2937,6 +2955,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("project_dependencies.list", p);
         }
+        "portfolios.get" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.get", p);
+        }
+        "portfolios.update" => {
+            let p = seed_parity_portfolio(pg, ctx).await;
+            ctx.push("portfolios.update", p);
+        }
         "portfolio.in_flight" => {
             // An empty set: the tenant's configured in-flight status matches no project, so
             // the computed view is stable across both rounds.
@@ -2970,6 +2996,14 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let g = seed_parity_programme(pg, ctx).await;
             let b = seed_parity_benefit(pg, ctx, g).await;
             ctx.push("benefits.get", b);
+        }
+        "benefits.accountable_seat" => {
+            // T20 U7 (#1194): the fixture tenant has no position or RACI row, so the read
+            // exercises the empty-chain arm on both transports — a deterministic
+            // `409 no_authority_in_chain` naming the class and a null root.
+            let g = seed_parity_programme(pg, ctx).await;
+            let b = seed_parity_benefit(pg, ctx, g).await;
+            ctx.push(sample.name, b);
         }
         "benefits.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -3754,11 +3788,15 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "andon.release" => {
             // Releasing needs a pulled cord, so each round starts engaged at version 1.
             scoped(pg, ctx, async |conn| {
+                // 0123 replaced the tenant-only primary key with the scoped unique index
+                // (`uq_andon_state_scope`, NULLS NOT DISTINCT); the arbiter names the whole
+                // scope so the tenant row's NULL `scope_id` still collides with itself.
                 sqlx::query(
                     "INSERT INTO andon_state
-                         (tenant_id, engaged, engaged_by, engaged_at, reason, version)
-                     VALUES ($1, true, $2, now(), 'parity', 1)
-                     ON CONFLICT (tenant_id) DO UPDATE
+                         (tenant_id, scope_kind, scope_id, engaged, engaged_by, engaged_at,
+                          reason, version)
+                     VALUES ($1, 'tenant', NULL, true, $2, now(), 'parity', 1)
+                     ON CONFLICT (tenant_id, scope_kind, scope_id) DO UPDATE
                         SET engaged = true, engaged_by = excluded.engaged_by,
                             engaged_at = now(), released_at = NULL,
                             reason = excluded.reason, version = 1",
@@ -6963,6 +7001,18 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.prepare = true;
             sample
         },
+        // The scoped cord's reads (#1258): after the pair above the tenant cord is RELEASED,
+        // so both independent executions read one unchanged state and its transitions.
+        {
+            let mut sample = expecting(plain("andon.state", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
+        {
+            let mut sample = expecting(plain("andon.history", json!({}), None), 200);
+            sample.deterministic = true;
+            sample
+        },
         // ── S17's benchmark surface ─────────────────────────────────────────────────────────
         {
             let mut sample = plain("benchmark_suites.list", json!({"limit": 10}), None);
@@ -8980,6 +9030,30 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 200)
         },
         {
+            // `portfolio.key` is unique per tenant, so it is minted per ROUND.
+            let mut sample = plain("portfolios.create", json!({}), None);
+            sample.input = Box::new(|_: &Ctx| {
+                let suffix = Uuid::now_v7().simple().to_string();
+                json!({
+                    "key": format!("parity-{suffix}"),
+                    "name": format!("Parity portfolio {suffix}"),
+                })
+            });
+            sample
+        },
+        on_prepared("portfolios.get", None),
+        {
+            let mut sample = on_prepared("portfolios.update", Some("\"1\""));
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("portfolios.update"),
+                    "name": format!("Renamed portfolio {}", Uuid::now_v7().simple()),
+                })
+            });
+            sample
+        },
+        plain("portfolios.list", json!({"limit": 10}), None),
+        {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;
             sample.input = Box::new(|ctx: &Ctx| {
@@ -9047,6 +9121,9 @@ fn spine_samples() -> Vec<Sample> {
             expecting(sample, 422)
         },
         expecting(on_prepared("benefits.get", None), 200),
+        // T20 U7 (#1194): a benefit with no RACI `A` and no change-chain seat refuses with the
+        // server's own code; the seeded fixture has neither, so both transports agree.
+        expecting(on_prepared("benefits.accountable_seat", None), 409),
         {
             let mut sample = plain("benefits.list", json!({}), None);
             sample.prepare = true;

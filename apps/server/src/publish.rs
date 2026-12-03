@@ -499,7 +499,8 @@ fn collect_flat(
     Ok(())
 }
 
-/// Append one publish event; a failure is logged, never allowed to undo an opened PR.
+/// Append one publish event — and, when the publish changed the pack, advance the served record
+/// version — in ONE transaction. A failure is logged, never allowed to undo an opened PR.
 async fn append_event(
     pool: &PgPool,
     tenant: TenantId,
@@ -523,6 +524,13 @@ async fn append_event(
         store::outbox::append(&mut tx, tenant, &event)
             .await
             .map_err(|error| error.to_string())?;
+        // #1212: a completed publish wrote a new pack, so the served record's version advances in
+        // the same transaction as the completion event. An unchanged pack announced nothing.
+        if event_type == "publish.completed" {
+            store::record::bump_tx(&mut tx, tenant)
+                .await
+                .map_err(|error| error.to_string())?;
+        }
         tx.commit().await.map_err(|error| error.to_string())
     }
     .await;

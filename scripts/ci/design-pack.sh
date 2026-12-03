@@ -12,6 +12,11 @@
 # #1056, #1057 and #1058 each passed the declared local gate and each failed `design-pack` in CI
 # (`build-coverage.py --check`, the documents index, `check-v2`).
 #
+# The pack is a build output (#1215): before the checks run, --data/--surfaces materialise the
+# published ref (scripts/ci/fetch-design-pack.sh) and regenerate the source-derived half
+# (scripts/ci/build-design-pack.sh). Set DESIGN_PACK_PREBUILT=1 to skip that when a caller in the
+# same job has just built it (the CI job's second step), never to skip it across jobs.
+#
 # --surfaces needs the pinned playwright installed IN THIS CHECKOUT, exactly as CI does it:
 #   npm install --prefix "$PWD" --no-save --no-package-lock playwright@1.62.1
 #   npx playwright install chromium
@@ -46,6 +51,10 @@ DATA=(
   "python3 scripts/check-output-standard.py"
   "python3 scripts/generate-standards.py --self-test"
   "python3 scripts/generate-standards.py --check --snapshot docs/design/data"
+  # #1242: verify the committed gap ledger against the committed pack; a pack refresh that
+  # changes the sources reds this list instead of leaving the ledger stale.
+  "python3 -I scripts/check-v2-gap-ledger.py --self-test"
+  "python3 -I scripts/check-v2-gap-ledger.py"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -55,6 +64,7 @@ DATA=(
   "bash scripts/ci/tests/gate_affected.sh"
   "bash scripts/ci/tests/design_pack.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
+  "bash scripts/ci/tests/design_pack_ref.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -63,6 +73,8 @@ DATA=(
   "node docs/design/scripts/check-game.cjs"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
+  # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
+  "bash scripts/ci/tests/image_cache_auth.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
@@ -127,14 +139,21 @@ run_list() {
   done
 }
 
+build_pack() {
+  [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
+  bash scripts/ci/build-design-pack.sh
+}
+
 case "$MODE" in
   --data)
     [ "$LIST" = 1 ] && { list_for --data; exit 0; }
+    build_pack
     run_list data "${DATA[@]}"
     echo "design-pack: data OK"
     ;;
   --surfaces)
     [ "$LIST" = 1 ] && { list_for --surfaces; exit 0; }
+    build_pack
     if ! playwright_local; then
       echo "design-pack: NOTE — surfaces NOT run locally: npm install --prefix \"\$PWD\" --no-save --no-package-lock playwright@1.62.1 && npx playwright install chromium; CI runs them."
       exit 0

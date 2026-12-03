@@ -11,8 +11,12 @@ generated now. A served record older than the publication interval is the failur
 check names.
 
 Usage:
-    scripts/publish-record.py --out DIR [--root ROOT]
+    scripts/publish-record.py --out DIR [--root ROOT] [--snapshot DIR] [--outputs-dir DIR]
     scripts/publish-record.py --self-test
+
+The record derives from `--snapshot` (default `ROOT/docs/design/data`) and `--outputs-dir`
+(default `ROOT/docs/design/docs`). The defaults are the committed pack the CI publisher reads;
+the record worker passes the fresh snapshot it generated from the live store (#1212).
 
 Exit: 0 the record was written; 2 the generator failed or the record is unusable.
 """
@@ -68,6 +72,8 @@ def js_assignment(name: str, payload: object) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parents[1])
+    parser.add_argument("--snapshot", type=pathlib.Path, default=None)
+    parser.add_argument("--outputs-dir", type=pathlib.Path, default=None)
     parser.add_argument("--out", type=pathlib.Path, default=None)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -76,15 +82,19 @@ def main() -> int:
     if args.out is None:
         parser.error("--out is required unless --self-test is named")
     root = args.root.resolve()
+    # The worker's fresh snapshot: the record derives from the store, not from the checkout's
+    # committed pack. CI names neither, so the committed pack stays the default.
+    snapshot = (args.snapshot or root / "docs" / "design" / "data").resolve()
+    outputs_dir = (args.outputs_dir or root / "docs" / "design" / "docs").resolve()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     command = [
         sys.executable,
         str(root / "scripts" / "generate-standards.py"),
         "--snapshot",
-        str(root / "docs" / "design" / "data"),
+        str(snapshot),
         "--outputs-dir",
-        str(root / "docs" / "design" / "docs"),
+        str(outputs_dir),
         "--gaps",
         str(root / "docs" / "evidence" / "conformance-gap-register.json"),
         "--data-out",

@@ -560,16 +560,49 @@ pub struct ApprovalDecisionOut {
 
 // ── andon ───────────────────────────────────────────────────────────────────────────────
 
-/// `andon.engage` — why the cord is being pulled.
+/// `andon.engage` — which cord is being pulled and why.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AndonEngageIn {
     /// The reason, recorded on the row and the event.
     pub reason: String,
+    /// D78's scope kind (`tenant`, `floor`, `group`, `agent`, `portfolio`, `programme`,
+    /// `project`, `work_package`). Absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
 }
 
-/// `andon.engage` / `.release` — the tenant's singleton andon state.
+/// `andon.release` — which cord is being released.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonReleaseIn {
+    /// D78's scope kind; absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
+}
+
+/// `andon.state` / `andon.history` — which cord to read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonScopeIn {
+    /// D78's scope kind; absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
+}
+
+/// `andon.engage` / `.release` / `.state` — one cord's current state.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AndonOut {
+    /// The scope kind the row stops (`tenant` for the global cord).
+    pub scope_kind: String,
+    /// The scoped row; `None` exactly for the tenant cord.
+    pub scope_id: Option<String>,
     /// Whether the cord is currently pulled.
     pub engaged: bool,
     /// Who pulled it.
@@ -582,6 +615,26 @@ pub struct AndonOut {
     pub reason: String,
     /// The row version.
     pub version: i64,
+}
+
+/// `andon.history` — the cord's transitions, oldest first.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonHistoryOut {
+    /// Each `andon.engaged` / `andon.released` transition for the requested scope.
+    pub transitions: Vec<AndonTransitionOut>,
+}
+
+/// One historical cord transition (D78 makes the scope the filter, not a payload field).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonTransitionOut {
+    /// `andon.engaged` or `andon.released`.
+    pub kind: String,
+    /// When the transition committed.
+    pub at: DateTime<Utc>,
+    /// The actor that appended the transition (a person for a release; engage may be a machine).
+    pub actor: Option<String>,
+    /// The engage reason; `None` on a release.
+    pub reason: Option<String>,
 }
 
 // ── messages and notifications ──────────────────────────────────────────────────────────

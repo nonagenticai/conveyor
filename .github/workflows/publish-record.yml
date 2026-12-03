@@ -1,15 +1,18 @@
 name: publish-record
 
-# #1022: the served standards record follows main.
+# #1022 / #1212: the static standards export is published by the merge event, never a timer.
 #
 # One writer, coalesced and atomic: the concurrency group cancels an in-flight publication when a
-# newer head arrives; the generator runs against the checked-out snapshot; and the two record
-# files are force-committed to the rolling `record-live` ref as a single commit. There is no
-# generated-data pull request and no commit on main — the app reads that ref and serves it behind
-# a 30 s cache (`crates/api/src/record.rs`).
-#
-# The committed pack stays the fallback: if this workflow has never run, or last failed, the app
-# serves the baked record with its real age, and the page shows it red past the interval.
+# newer head arrives; the generator runs against the pack's build output, materialised from
+# refs/heads/design-pack-live (#1215 — main's tree carries source only); and the two record files
+# are force-committed to the rolling `record-live` ref as a single commit. There is no
+# generated-data pull request and no commit on main. The `record-live` ref is the static/offline
+# export and the bootstrap fallback (`crates/api/src/record.rs`); the live route reads the
+# `record_snapshot` table, which the record worker refreshes on a record-changing event (#1212).
+# A timer is deliberately absent: an event is the freshness mechanism, and a periodic run would
+# only hide a lost event. The committed pack stays the fallback: if this workflow has never run,
+# or last failed, the app serves the baked record with its real age, and the page shows it red
+# past the interval.
 
 on:
   push:
@@ -21,11 +24,6 @@ on:
       - "seed/**"
       - "scripts/generate-standards.py"
       - ".github/workflows/publish-record.yml"
-  schedule:
-    # The interval's backstop: a merge that changes the record is published by the push trigger;
-    # the schedule republishes on a quiet tree, so a served record never drifts past the interval
-    # while this workflow is healthy.
-    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -46,8 +44,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 1
-      - name: the record from the checked-out snapshot
+          # Two commits: design-pack-live may not exist yet on the merge that removed the pack
+          # from main, and origin/main~1 is the bootstrap source that still carries it.
+          fetch-depth: 2
+      # The pack is a build output (#1215): materialise the rolling ref and regenerate the record's
+      # inputs before the generator reads them. No pandoc — the record needs the standards data,
+      # not the rendered pages.
+      - name: the pack's build output
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          docs/design/scripts/publish-standards.sh
+      - name: the record from the pack's build output
         run: |
           set -euo pipefail
           python3 scripts/publish-record.py --out "$RUNNER_TEMP/record"

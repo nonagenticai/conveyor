@@ -1,0 +1,40 @@
+# act: architecture.artifacts_retire
+# project: DESIGN-PUBLISH  key: solution_concept
+# row: 01a20218-bf6f-7a43-be88-f32af148b851  replacement: 01a2278f-b25f-7a22-b04a-401c068676c8  version: 3
+# input:
+{"id":"01a20218-bf6f-7a43-be88-f32af148b851","replaced_by_id":"01a2278f-b25f-7a22-b04a-401c068676c8","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a20218-e974-76a5-bacf-38b55d027d82",
+  "id": "01a20218-bf6f-7a43-be88-f32af148b851",
+  "meta": {
+    "artifact_key": "solution_concept",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:12.487274+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "a",
+  "plateau": "psa",
+  "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+  "purpose": "Show, surface by surface, what each reader touches and what stands behind it, so a proposed surface is not mistaken for a live one.",
+  "reviewed_at": "2026-11-22T07:12:16.865412Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The pack's two surfaces — the public site and the operator console — and their data sources at 2026-11-21.",
+  "stakeholders": [],
+  "status": "superseded",
+  "superseded_by_id": "01a2278f-b25f-7a22-b04a-401c068676c8",
+  "supersedes_id": "01a1ff4b-9c7f-75eb-b797-5e40226c6ef0",
+  "title": "Solution Concept Diagram — DESIGN-PUBLISH",
+  "version": 4
+}
+--- exit: 0 ---

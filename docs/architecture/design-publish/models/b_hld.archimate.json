@@ -1,0 +1,217 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "design-publish-archimate-b-hld-v1",
+  "title": "DESIGN-PUBLISH — Business capability map (B / HLD)",
+  "description": "The three capabilities the publication exercises — design publication, evidence generation and closure governance — with the recorded maturity and the evidence named in the record. Source: the record's business-capability-map entries and docs/evidence/rework/DESIGN-PUBLISH.md.",
+  "elements": [
+    {
+      "key": "cap-design-publication",
+      "kind": "capability",
+      "name": "Design publication",
+      "documentation": "One committed pack published as live pages (the record's capability entry; declared built, meta.measured_status=built)."
+    },
+    {
+      "key": "cap-committed-pack",
+      "kind": "capability",
+      "name": "The committed pack",
+      "documentation": "165 outputs committed; artefacts.json documents and docs/evidence/rework/DESIGN-PUBLISH.md (the record's evidence)."
+    },
+    {
+      "key": "cap-live-pages",
+      "kind": "capability",
+      "name": "The live pages",
+      "documentation": "102 outputs live at the 2026-11-21 record; the U7 republish is the residual (the rework note)."
+    },
+    {
+      "key": "cap-evidence",
+      "kind": "capability",
+      "name": "Evidence generation",
+      "documentation": "An evidence page and an acceptance record per project (the record's capability entry; declared built)."
+    },
+    {
+      "key": "cap-evidence-page",
+      "kind": "capability",
+      "name": "Evidence pages",
+      "documentation": "Evidence document 01a1e686-6efd-7683-9d5a-27e5b05081de; docs/evidence/rework/DESIGN-PUBLISH.json (the record's evidence)."
+    },
+    {
+      "key": "cap-acceptance-record",
+      "kind": "capability",
+      "name": "Acceptance records",
+      "documentation": "scripts/verify-project.py: 11 checks and 0 failures at d7293f96 (the rework note)."
+    },
+    {
+      "key": "cap-closure",
+      "kind": "capability",
+      "name": "Closure governance",
+      "documentation": "A one-gate closure with a distinct approver (the record's capability entry; declared built)."
+    },
+    {
+      "key": "cap-gate",
+      "kind": "capability",
+      "name": "The closure gate",
+      "documentation": "Closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 (the record's evidence)."
+    },
+    {
+      "key": "cap-approver",
+      "kind": "capability",
+      "name": "A distinct approver",
+      "documentation": "The gate was decided by a distinct approver (the record's evidence)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-c1",
+      "kind": "composition",
+      "source": "cap-design-publication",
+      "target": "cap-committed-pack"
+    },
+    {
+      "key": "b-c2",
+      "kind": "composition",
+      "source": "cap-design-publication",
+      "target": "cap-live-pages"
+    },
+    {
+      "key": "b-c3",
+      "kind": "composition",
+      "source": "cap-evidence",
+      "target": "cap-evidence-page"
+    },
+    {
+      "key": "b-c4",
+      "kind": "composition",
+      "source": "cap-evidence",
+      "target": "cap-acceptance-record"
+    },
+    {
+      "key": "b-c5",
+      "kind": "composition",
+      "source": "cap-closure",
+      "target": "cap-gate"
+    },
+    {
+      "key": "b-c6",
+      "kind": "composition",
+      "source": "cap-closure",
+      "target": "cap-approver"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "DESIGN-PUBLISH — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-design-publication",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-evidence",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-closure",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-committed-pack",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-live-pages",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-evidence-page",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-acceptance-record",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-gate",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "cap-approver",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "b-c1",
+        "b-c2",
+        "b-c3",
+        "b-c4",
+        "b-c5",
+        "b-c6"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "design-publish-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "DESIGN-PUBLISH — Solution concept",
+  "purpose": "The publication at a glance: the design pack, its acceptance instrument, its governance record and the public site, with the services, software and node beneath them.",
+  "scope": "DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live (docs/design/STUDIO-SPEC.md; the record's solution-concept row).",
+  "stakeholders": [
+    "The programme office",
+    "the public reader",
+    "readers of the published design pack"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

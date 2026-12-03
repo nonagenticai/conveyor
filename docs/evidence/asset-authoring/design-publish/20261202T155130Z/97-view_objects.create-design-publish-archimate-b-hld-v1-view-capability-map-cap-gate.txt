@@ -1,0 +1,3 @@
+# cap-gate on DESIGN-PUBLISH — Business capability map
+
+Action `view_objects.create`.

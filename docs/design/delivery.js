@@ -1117,6 +1117,40 @@ window.CONVEYOR_DELIVERY = (function () {
             entry.inconsistent ? ` · ${entry.inconsistent} inconsistent` : ""
           }`
         : "";
+      // #1231: a tranche group carries the same delivery measure as its member rows. A snapshot
+      // without the tranche entry falls back to the members' own counts, exactly as the work
+      // package total does.
+      const memberScenarios = rows.reduce(
+        (acc, row) => {
+          const value = row.progress && row.progress.scenarios;
+          if (value) {
+            acc.evidenced += Number(value.evidenced) || 0;
+            acc.total += Number(value.total) || 0;
+          }
+          return acc;
+        },
+        { evidenced: 0, total: 0 },
+      );
+      const memberSpecs = rows.reduce(
+        (acc, row) => {
+          const value = row.progress && row.progress.specs;
+          if (value) {
+            acc.authored += Number(value.authored) || 0;
+            acc.total += Number(value.total) || 0;
+          }
+          return acc;
+        },
+        { authored: 0, total: 0 },
+      );
+      const measureScenarios =
+        entry && entry.scenarios && entry.scenarios.total > 0 ? entry.scenarios : memberScenarios;
+      const measureSpecs =
+        entry && entry.specs && entry.specs.total > 0 ? entry.specs : memberSpecs;
+      const measure = `${
+        measureScenarios.total > 0
+          ? ` · ${measureScenarios.evidenced}/${measureScenarios.total} scenarios`
+          : ""
+      }${measureSpecs.total > 0 ? ` · ${measureSpecs.authored}/${measureSpecs.total} specs` : ""}`;
       out.push({
         group: true,
         id: `tranche-${key}`,
@@ -1126,7 +1160,7 @@ window.CONVEYOR_DELIVERY = (function () {
             : `Tranche ${key}${tranche ? ` · ${tranche.state || "planned"}` : ""}`,
         sub: `${rows.length} project${rows.length === 1 ? "" : "s"} · ${done} completed${
           counts ? ` · ${counts}` : ""
-        }${integrity}`,
+        }${measure}${integrity}`,
         progress: entry,
       });
       out.push(...rows);
@@ -1227,6 +1261,16 @@ window.CONVEYOR_DELIVERY = (function () {
       row.total > 0
         ? `<span class="gantt-progress" title="${row.done} of ${row.total} work packages done">${row.done}/${row.total} work packages</span>`
         : "";
+    // #1231: the delivery standard's own measure, derived by `work.progress` and already carried
+    // at every level. A level with no scenario or no work package states nothing rather than 0/0.
+    const scenarios =
+      row.progress && row.progress.scenarios && row.progress.scenarios.total > 0
+        ? `<span class="gantt-scenarios" title="${row.progress.scenarios.evidenced} of ${row.progress.scenarios.total} acceptance scenarios evidenced">${row.progress.scenarios.evidenced}/${row.progress.scenarios.total} scenarios</span>`
+        : "";
+    const specs =
+      row.progress && row.progress.specs && row.progress.specs.total > 0
+        ? `<span class="gantt-specs" title="${row.progress.specs.authored} of ${row.progress.specs.total} work packages carry a §5.8 spec">${row.progress.specs.authored}/${row.progress.specs.total} specs</span>`
+        : "";
     const integrity =
       row.progress && (row.progress.unproven || row.progress.inconsistent)
         ? `<span class="gantt-integrity">${
@@ -1261,7 +1305,7 @@ window.CONVEYOR_DELIVERY = (function () {
         row.kind === "programme"
           ? ""
           : ` · ${esc(row.status)}${row.type ? ` · ${esc(row.type)}` : ""}`
-      }</small>${state}${progress}${integrity}${artefacts}${costCell(row)}</div>
+      }</small>${state}${progress}${scenarios}${specs}${integrity}${artefacts}${costCell(row)}</div>
       <div class="gantt-track">${track}</div>
     </div>`;
   }
@@ -1366,7 +1410,29 @@ window.CONVEYOR_DELIVERY = (function () {
       runsByCard.set(run.card_id, rows);
     });
     const now = Date.now();
-    return roots.map((card) => {
+    const projectProgress = (((work || {}).progress || {}).project || {})[project.id] || null;
+    // #1231: the project's own measure sits above its work-package rows, exactly as the tranche
+    // group carries its members' measure. A project with no scenario states nothing.
+    const measure =
+      projectProgress && projectProgress.scenarios && projectProgress.scenarios.total > 0
+        ? `${projectProgress.scenarios.evidenced}/${projectProgress.scenarios.total} scenarios${
+            projectProgress.specs && projectProgress.specs.total > 0
+              ? ` · ${projectProgress.specs.authored}/${projectProgress.specs.total} specs`
+              : ""
+          }`
+        : "";
+    return [
+      ...(measure
+        ? [
+            {
+              group: true,
+              id: `project-${project.id}-standard`,
+              label: `${project.key} · delivery standard`,
+              sub: measure,
+            },
+          ]
+        : []),
+      ...roots.map((card) => {
       const entry = cardProgress[card.id] || null;
       const times = [
         card.created_at,
@@ -1399,7 +1465,8 @@ window.CONVEYOR_DELIVERY = (function () {
         progress: entry,
         href: entry ? `#projects/${project.id}/wp/${card.id}` : null,
       };
-    });
+    }),
+    ];
   }
 
   /* ---------------------------------------------------------------- the kanban */
@@ -1812,6 +1879,8 @@ window.CONVEYOR_DELIVERY = (function () {
       // delivery type or one a WBS work-package node links. Only such a card states the DoR
       // refusal when it has no spec; a meeting or system card is outside the rule.
       isWorkPackage: Boolean((((work || {}).progress || {}).card || {})[cardId]),
+      // #1231: the card's derived progress entry (done, scenarios, specs), rendered in the head.
+      progress: (((work || {}).progress || {}).card || {})[cardId] || null,
       wpBase: `#projects/${projectId}/wp`,
       backHref: `#projects/${projectId}`,
     };
@@ -1822,11 +1891,20 @@ window.CONVEYOR_DELIVERY = (function () {
       return `<div class="kanban kanban-empty muted">This card is not on this project's boards in the published snapshot.</div>`;
     }
     const done = model.children.filter((child) => isDone(child, model.laneKinds)).length;
+    // #1231: the card's own delivery measure, derived at card level by `work.progress`.
+    const measure =
+      model.progress && model.progress.scenarios && model.progress.scenarios.total > 0
+        ? ` · ${model.progress.scenarios.evidenced}/${model.progress.scenarios.total} scenarios${
+            model.progress.specs && model.progress.specs.total > 0
+              ? ` · ${model.progress.specs.authored}/${model.progress.specs.total} specs`
+              : ""
+          }`
+        : "";
     const head = `<div class="kanban-package-head"><a class="gantt-name" href="${esc(model.backHref)}">← ${esc(
       model.parent.name,
     )}</a><span class="muted">work package · ${
       model.children.length ? `${done}/${model.children.length} cards done` : "no child cards"
-    }</span></div>`;
+    }${measure}</span></div>`;
     // The register package is the reason the card exists; it is read before the execution record.
     const rework = reworkPackagePanel(model.rework, list((architecture || {}).standard));
     // #1191: the card's own §5.8 spec — the same four artefacts `cards.spec_get` returns. A
@@ -2000,7 +2078,9 @@ window.CONVEYOR_DELIVERY = (function () {
             (row) =>
               `<li class="${row && row.met ? "met" : "open"}">${
                 row && row.met ? "met" : "open"
-              } · ${esc(row ? row.item : "—")}</li>`,
+              } · ${esc(row ? row.item : "—")}${
+                row && row.evidence ? ` <small class="muted">${esc(row.evidence)}</small>` : ""
+              }</li>`,
           )
           .join("")}</ul>`
       : `<p class="muted">This package carries no Definition of Done item.</p>`;

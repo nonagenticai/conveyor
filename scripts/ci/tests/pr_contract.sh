@@ -156,6 +156,152 @@ else
   bad "P1.3 expected exit 0 stating the legacy date, got exit $rc: $out"
 fi
 
+# B1 — the exact template headings pass (the PR template's shape).
+pr="$tmp/b1-exact.md"
+write_pr "$pr"
+if out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1); then
+  ok "B1 the exact template headings pass"
+else
+  bad "B1 the exact headings were refused: $out"
+fi
+
+# B2 — the natural suffixes name the same sections and parse separately.
+pr="$tmp/b2-suffixed.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Acceptance criteria\n", "## Acceptance criteria (Gherkin)\n")
+text = text.replace("## Definition of ready\n", "## Definition of Ready — INVEST\n")
+text = text.replace("## Definition of done\n", "## Definition of Done — one row per scenario\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
+if out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1); then
+  ok "B2 the suffixed headings pass"
+else
+  bad "B2 the suffixed headings were refused: $out"
+fi
+
+# B3 — a shared prefix is not the section.
+pr="$tmp/b3-donegal.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of done\n", "## Definition of donegal\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Definition of done"* ]]; then
+  ok "B3 a shared prefix is not the DoD section"
+else
+  bad "B3 expected exit 1 naming the DoD section, got exit $rc: $out"
+fi
+
+# B4 — an unfilled DoD evidence cell is still refused.
+pr="$tmp/b4-unfilled.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace(
+    "| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |",
+    "| P1.1 | to fill | pass | abc1234 |",
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"P1.1"* ]]; then
+  ok "B4 an unfilled DoD evidence cell is refused"
+else
+  bad "B4 expected exit 1 naming P1.1, got exit $rc: $out"
+fi
+
+# B5 — a suffixed DoR still names a missing INVEST criterion.
+pr="$tmp/b5-missing-invest.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of ready\n", "## Definition of Ready — INVEST\n")
+text = text.replace("- [x] **Small** — one issue, one PR\n", "")
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Small"* ]]; then
+  ok "B5 a suffixed DoR still names the missing Small criterion"
+else
+  bad "B5 expected exit 1 naming Small, got exit $rc: $out"
+fi
+
+# B6 — a later Scenario-evidence table cannot fill a missing DoD row.
+pr="$tmp/b6-scenario-evidence.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of done\n", "## Definition of Done — one row per scenario\n")
+text = text.replace("| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n", "")
+text += (
+    "\n## Scenario evidence\n\n"
+    "| Scenario | Command / test | Result | SHA |\n"
+    "|---|---|---|---|\n"
+    "| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n"
+    "| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n"
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"P1.2"* ]]; then
+  ok "B6 a Scenario-evidence row does not fill a missing DoD row"
+else
+  bad "B6 expected exit 1 naming P1.2, got exit $rc: $out"
+fi
+
+# B7 — the PR template's DoR table is read as the six criteria.
+pr="$tmp/b7-table-dor.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+old = """## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+"""
+new = """## Definition of ready
+| Criterion | Evidence |
+|---|---|
+| Independent | one new file, no blocked-by |
+| Negotiable | the outcome is fixed; the parser shape was settled at delivery |
+| Valuable | the story's so that: the standard is evidenced |
+| Estimable | baseline main@abc1234 and four files |
+| Small | one issue, one PR |
+| Testable | both scenarios ran through the fixture matrix |
+"""
+if old not in text:
+    raise SystemExit("B7 fixture: the DoR block was not found")
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
+PY
+if out=$($P --pr-body "$pr" --issue-body "$issue" --issue-number 1233 --issue-created 2026-12-02 2>&1); then
+  ok "B7 the PR DoR table is read as the six criteria"
+else
+  bad "B7 the PR DoR table was refused: $out"
+fi
+
 # A PR naming no issue (a small fix) is not applicable, not red.
 small_pr="$tmp/small-fix.md"
 cat >"$small_pr" <<'EOF'

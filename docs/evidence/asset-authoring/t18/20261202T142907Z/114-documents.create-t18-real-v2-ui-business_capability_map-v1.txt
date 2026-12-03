@@ -1,0 +1,3 @@
+# T18 — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 6762 bytes) of the published graph 7e4a7f83a145.

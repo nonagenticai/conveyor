@@ -52,6 +52,7 @@ fn seat_input(
         chain: chain.to_owned(),
         scope_kind: scope_kind.to_owned(),
         department_id: None,
+        portfolio_id: None,
         programme_id: None,
         project_id: None,
         work_package_id: None,
@@ -65,6 +66,7 @@ fn seat_input(
     };
     match scope_kind {
         "department" => input.department_id = scope,
+        "portfolio" => input.portfolio_id = scope,
         "programme" => input.programme_id = scope,
         "project" => input.project_id = scope,
         "work_package" => input.work_package_id = scope,
@@ -326,6 +328,148 @@ async fn the_implementer_cannot_be_the_accountable() {
         matches!(refused, RaciStoreError::DualControl),
         "{refused:?}"
     );
+}
+
+/// T20 U7 (#1194): narrow the fixture to exactly one active human member, the sole-holder mode.
+async fn only_human(fx: &Fixture) {
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(fx.tenant.as_uuid())
+        .bind(fx.user)
+        .execute(&fx.db.super_pool)
+        .await
+        .expect("leave exactly one human member");
+}
+
+/// U7.1 — a one-human tenant completes a subject with two seats.
+#[tokio::test]
+async fn a_one_human_tenant_completes_a_subject_with_two_seats() {
+    let fx = fixture("raci-u71").await;
+    only_human(&fx).await;
+    let mut tx = begin_scoped(&fx.db.runtime, fx.tenant).await.expect("tx");
+
+    // Two distinct seats, both held by the tenant's sole member.
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "A", fx.programme_seat),
+    )
+    .await
+    .expect("the sole member may be accountable on one seat");
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "R", fx.project_seat),
+    )
+    .await
+    .expect("and responsible on another");
+
+    let matrix = raci_matrix_tx(&mut tx, fx.tenant, Some("project"), Some(fx.project))
+        .await
+        .expect("matrix");
+    assert!(
+        matrix.sole_holder,
+        "the tenant reports the sole-holder mode"
+    );
+    assert!(matrix.rows[0].complete, "two seats complete the pair");
+}
+
+/// U7.2 — a two-human tenant keeps the holder-level rule.
+#[tokio::test]
+async fn a_two_human_tenant_keeps_the_holder_level_rule() {
+    let fx = fixture("raci-u72").await;
+    let mut tx = begin_scoped(&fx.db.runtime, fx.tenant).await.expect("tx");
+
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "A", fx.programme_seat),
+    )
+    .await
+    .expect("the accountable");
+    // `programme_seat` and `project_seat` are different seats held by the same member.
+    let refused = raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "R", fx.project_seat),
+    )
+    .await
+    .expect_err("two humans keep the holder-level rule");
+    assert!(
+        matches!(refused, RaciStoreError::DualControl),
+        "{refused:?}"
+    );
+
+    let matrix = raci_matrix_tx(&mut tx, fx.tenant, Some("project"), Some(fx.project))
+        .await
+        .expect("matrix");
+    assert!(
+        !matrix.sole_holder,
+        "two humans are not the sole-holder mode"
+    );
+    assert!(
+        !matrix.rows[0].complete,
+        "the refused R leaves the pair incomplete"
+    );
+}
+
+/// U7.3 — one seat is never both accountable and responsible, even in a one-human tenant.
+#[tokio::test]
+async fn one_seat_is_never_both_letters_in_a_one_human_tenant() {
+    let fx = fixture("raci-u73").await;
+    only_human(&fx).await;
+    let mut tx = begin_scoped(&fx.db.runtime, fx.tenant).await.expect("tx");
+
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "A", fx.programme_seat),
+    )
+    .await
+    .expect("the accountable");
+    let refused = raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "R", fx.programme_seat),
+    )
+    .await
+    .expect_err("the same seat cannot wear both letters");
+    assert!(
+        matches!(refused, RaciStoreError::DualControl),
+        "{refused:?}"
+    );
+
+    let matrix = raci_matrix_tx(&mut tx, fx.tenant, Some("project"), Some(fx.project))
+        .await
+        .expect("matrix");
+    assert!(!matrix.rows[0].complete, "one seat is not a complete pair");
+}
+
+/// U7.4 — the sole member may be accountable for the project they implement.
+#[tokio::test]
+async fn the_sole_member_may_account_for_the_project_they_implement() {
+    let fx = fixture("raci-u74").await;
+    only_human(&fx).await;
+    sqlx::query(
+        "INSERT INTO development_project
+            (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+         VALUES ($1, $2, 'nonagenticai/conveyor', 'issue/1194-accountable-seat', $3, 'cargo test')",
+    )
+    .bind(fx.tenant.as_uuid())
+    .bind(fx.project)
+    .bind(fx.user)
+    .execute(&fx.db.super_pool)
+    .await
+    .expect("charter the project");
+
+    let mut tx = begin_scoped(&fx.db.runtime, fx.tenant).await.expect("tx");
+    // `project_seat` is held by the implementer and the tenant has one human.
+    raci_assign_tx(
+        &mut tx,
+        fx.tenant,
+        &new("project", fx.project, "A", fx.project_seat),
+    )
+    .await
+    .expect("the sole member may be accountable for what they implement");
 }
 
 #[tokio::test]

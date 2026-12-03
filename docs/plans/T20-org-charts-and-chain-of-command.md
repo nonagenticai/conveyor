@@ -5,7 +5,7 @@ status: active
 depends_on: [T0, T1, T2, T9, T10, T19, P0]
 spec_sections: ["§4.7", "§4.2", "§6.6", "§6.7", "§10.3", "§10.4", "§10.5", "§12 T20", "§15.1 D70–D76"]
 adds_tables: [position, position_authority, position_delegation, raci_assignment, collaboration_request, message_thread]
-adds_actions: [positions.create, positions.update, positions.close, positions.get, positions.list, positions.chart, positions.chain, positions.escalate_for, positions.delegate, positions.revoke_delegation, authority.grant, authority.revoke, authority.list, authority.resolve, raci.assign, raci.revoke, raci.list, raci.matrix, collaboration.request, collaboration.answer, collaboration.list, messages.open_thread, messages.post, messages.list, messages.resolve, queues.position, queues.working_set, queues.team]
+adds_actions: [positions.create, positions.update, positions.close, positions.get, positions.list, positions.chart, positions.chain, positions.escalate_for, positions.delegate, positions.revoke_delegation, authority.grant, authority.revoke, authority.list, authority.resolve, raci.assign, raci.revoke, raci.list, raci.matrix, collaboration.request, collaboration.answer, collaboration.list, messages.open_thread, messages.post, messages.list, messages.resolve, queues.position, queues.working_set, queues.team, benefits.accountable_seat]
 adds_events: []
 adds_modules: [positions, org-chart, raci]
 parity_ids: []
@@ -32,9 +32,11 @@ chain instead of quoted in a charter.
 
 **Gate (T20).** A programme and a project each render their chart from the one graph. A seat resolves `accept` to the
 lowest ancestor holding it, and refuses `409 no_authority_in_chain` where none does. A second `A` on a subject is
-`409 accountable_exists`; one holder as both `R` and `A` is `422 dual_control_same_holder`. The implementer of a work
-package cannot be the seat that accepts it. A lapsed delegation stops resolving on its own date. A note to a vacant
-seat is `409 position_vacant`, and no note moves a card.
+`409 accountable_exists`; one seat as both `R` and `A` is `422 dual_control_same_holder`, while a tenant with exactly
+one active human member may carry the `R` and the `A` on two seats held by that member. A benefit resolves to its
+accountable seat through the RACI `A` or the change chain's `approve` class. The implementer of a work package cannot
+be the seat that accepts it. A lapsed delegation stops resolving on its own date. A note to a vacant seat is
+`409 position_vacant`, and no note moves a card.
 
 ## 2. Starting state (measured 2026-11-30, `main@831e63929`)
 
@@ -160,7 +162,7 @@ follows U4's sequencing and lands before U5, which consumes its `sole_holder` mo
 | **U4** | `0122`: `collaboration_request`, `message_thread` and the `message` seat-addressing columns; the three queues | a note to a vacant seat is `409 position_vacant`; a thread resolves into a card or an approval and never a decision; a consultation writes a `C` row or is refused |
 | **U5** | the three `apps/web` destinations and the walk's Organisation routes | each spec asserts empty, error, happy and one refusal; the chart's node is a URL |
 | **U6** | registration and the acceptance | `seed/programme.json` is unchanged by T20's own actions; T12 re-runs with the chart and names the accountable seat per benefit |
-| **U7** | the sole-holder seat rule; `benefits.accountable_seat` — the `A` over the benefit's governing subject, else the change-chain root checked and escalated for `approve` | a one-human tenant may wear two seats as `R` and `A`; one seat as both letters stays `422 dual_control_same_holder`; a benefit resolves to a seat, a vacant seat is `409 position_vacant`, none is `409 no_authority_in_chain` |
+| **U7** | the sole-holder seat rule; `benefits.accountable_seat` — the `A` over the benefit's governing subject, else the change-chain root checked and escalated for `approve` | a tenant with exactly one active human member may wear two seats as `R` and `A`; one seat as both letters stays `422 dual_control_same_holder`; a benefit resolves to its accountable seat through the RACI `A` or the change chain's `approve` class; a vacant seat is `409 position_vacant`, none is `409 no_authority_in_chain` |
 
 ## 9. Acceptance gate per unit
 
