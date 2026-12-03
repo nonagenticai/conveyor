@@ -99,7 +99,6 @@ pub fn furnish(
     let lift = handle_for(&mut cache, materials, "#718482");
     let stair = handle_for(&mut cache, materials, "#bdbea9");
     let cord = handle_for(&mut cache, materials, "#c94f42");
-    let leg = handle_for(&mut cache, materials, "#757f76");
 
     // The floor slab: 32 x 21.6, top at the root's y.
     cube_at(parent, &cube, &slab, 0.0, -0.1, 1.8, 32.0, 0.2, 21.6);
