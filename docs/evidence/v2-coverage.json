@@ -609,7 +609,7 @@
       "concept": "coach",
       "verdict": "exists",
       "evidence": [
-        "actions: coach.* found (coach.escalate, coach.interrupt, coach.remedy…)"
+        "actions: coach.* found (coach.escalate, coach.interrupt, coach.list…)"
       ]
     },
     {
@@ -683,7 +683,7 @@
       "concept": "memory",
       "verdict": "exists",
       "evidence": [
-        "actions: lessons.* found (lessons.promote, lessons.propose, lessons.review)"
+        "actions: lessons.* found (lessons.get, lessons.list, lessons.promote…)"
       ]
     },
     {

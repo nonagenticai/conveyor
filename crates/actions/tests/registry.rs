@@ -151,7 +151,9 @@ use serde_json::{Value, json};
 /// state and its transitions. 674 → 676.
 /// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
 /// seat through the RACI `A` or the change chain's `approve` class. 676 → 677.
-const EXPECTED: [&str; 677] = [
+/// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
+/// the answering build. 677 → 678.
+const EXPECTED: [&str; 681] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -297,6 +299,7 @@ const EXPECTED: [&str; 677] = [
     "channels.unbind",
     "coach.escalate",
     "coach.interrupt",
+    "coach.list",
     "coach.remedy",
     "coach.triage",
     "coding_jobs.create",
@@ -465,6 +468,8 @@ const EXPECTED: [&str; 677] = [
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
+    "lessons.get",
+    "lessons.list",
     "lessons.promote",
     "lessons.propose",
     "lessons.review",
@@ -810,6 +815,7 @@ const EXPECTED: [&str; 677] = [
     "webhooks.update",
     "webscraper.scrape_bulk",
     "webscraper.scrape_url",
+    "workers.leases",
     "workers.list",
     "workflow_runs.cancel",
     "workflow_runs.get",
@@ -949,9 +955,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
     // 649 -> 651 internal; external stays 25.
     // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 651 -> 652; external stays 25.
-    // Measured at the merged head: 677 actions, 652 internal + 25 external. The action dump
+    // #1317 (U5) adds `workers.leases` (internal): 652 -> 653; external stays 25.
+    // #1308 adds `coach.list`, `lessons.get` and `lessons.list` (internal): 653 -> 656;
+    // external stays 25.
+    // Measured at the merged head: 681 actions, 656 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (652, 25));
+    assert_eq!((internal, external), (656, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

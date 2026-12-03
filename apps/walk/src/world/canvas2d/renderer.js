@@ -23,7 +23,9 @@ export function draw(ctx, view, viewport) {
   ctx.fillStyle = PARCHMENT;
   ctx.fillRect(0, 0, viewport.width, viewport.height);
 
-  const sprites = [...view.sprites].sort((a, b) => a.position[2] - b.position[2]);
+  const sprites = [...(view.nodes ?? view.sprites ?? [])].sort(
+    (a, b) => (a.transform ?? a.position)[2] - (b.transform ?? b.position)[2],
+  );
   for (const sprite of sprites) {
     const rect = spriteRect(sprite, view.camera, viewport);
     const highlighted = view.highlight && JSON.stringify(view.highlight) === JSON.stringify(sprite.id);
@@ -68,8 +70,9 @@ export function draw(ctx, view, viewport) {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.5;
       ctx.stroke();
+      const at = sprite.transform ?? sprite.position;
       const ahead = project(
-        [sprite.position[0] + Math.sin(sprite.facing) * 0.6, sprite.position[1], sprite.position[2] + Math.cos(sprite.facing) * 0.6],
+        [at[0] + Math.sin(sprite.facing) * 0.6, at[1], at[2] + Math.cos(sprite.facing) * 0.6],
         view.camera,
         viewport,
       );

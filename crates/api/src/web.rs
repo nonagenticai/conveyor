@@ -248,12 +248,13 @@ async fn serve_host(
 
     let root = root?;
 
-    // The game host is a separate application: the walk tree at the root, `/config.json`
-    // and the API. It never serves the operator index, a directory index or the design pack.
+    // The game host is a separate application: the game tree (the Bevy game, `web/` baked as
+    // `/srv/site/game`) is at the root, with `/config.json` and the API. It never serves the
+    // operator index, a directory index or the design pack.
     if dispatch.game {
         let relative = sanitize(path)?;
         if relative.extension().is_some() {
-            let file = root.join("walk").join(&relative);
+            let file = root.join("game").join(&relative);
             if let Ok(bytes) = tokio::fs::read(&file).await {
                 return Some(file_response(
                     file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
@@ -261,10 +262,10 @@ async fn serve_host(
                     method,
                 ));
             }
-            // A missing walk asset is a 404, never the SPA entry.
+            // A missing game asset is a 404, never the SPA entry.
             return None;
         }
-        let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
+        let bytes = tokio::fs::read(root.join("game/index.html")).await.ok()?;
         return Some(file_response("html", bytes, method));
     }
 
@@ -775,12 +776,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_game_host_serves_the_walk_tree_at_the_root() {
+    async fn the_game_host_serves_the_game_tree() {
         let root =
             std::env::temp_dir().join(format!("conveyor-web-unit-game-{}", std::process::id()));
-        tokio::fs::create_dir_all(root.join("walk/src"))
+        tokio::fs::create_dir_all(root.join("game/pkg"))
             .await
-            .expect("the walk tree");
+            .expect("the game tree");
         tokio::fs::write(
             root.join("index.html"),
             "<!doctype html><title>operator</title>",
@@ -788,16 +789,20 @@ mod tests {
         .await
         .expect("the operator index");
         tokio::fs::write(
-            root.join("walk/index.html"),
-            "<!doctype html><title>walk</title>",
+            root.join("game/index.html"),
+            "<!doctype html><title>game</title>",
         )
         .await
-        .expect("the walk index");
-        tokio::fs::write(root.join("walk/src/main.js"), "console.log('walk')")
+        .expect("the game index");
+        tokio::fs::write(root.join("game/platform.js"), "console.log('game')")
             .await
-            .expect("the walk asset");
+            .expect("the platform bridge");
+        let wasm = b"\0asm\x01\0\0\0";
+        tokio::fs::write(root.join("game/pkg/walk_game_bg.wasm"), wasm)
+            .await
+            .expect("the game wasm");
 
-        // Every non-asset path is the walk entry, never the operator index.
+        // Every non-asset path is the game entry, never the operator index.
         for path in ["/", "/portfolio", "/board/01a1"] {
             let response = serve_host(
                 &game_config(),
@@ -807,25 +812,46 @@ mod tests {
                 &Uri::from_static(path),
             )
             .await
-            .unwrap_or_else(|| panic!("{path} is a walk path"));
+            .unwrap_or_else(|| panic!("{path} is a game path"));
             assert_eq!(response.status(), StatusCode::OK, "{path}");
             let body = body_text(response).await;
-            assert!(body.contains("<title>walk</title>"), "{path}: {body}");
+            assert!(body.contains("<title>game</title>"), "{path}: {body}");
         }
 
-        let asset = serve_host(
+        let platform = serve_host(
             &game_config(),
             game_dispatch(),
             Some(&root),
             &Method::GET,
-            &Uri::from_static("/src/main.js"),
+            &Uri::from_static("/platform.js"),
         )
         .await
-        .expect("the walk asset");
+        .expect("the platform bridge");
+        assert_eq!(platform.status(), StatusCode::OK);
         assert_eq!(
-            asset.headers().get(header::CONTENT_TYPE).unwrap(),
+            platform.headers().get(header::CONTENT_TYPE).unwrap(),
             "text/javascript; charset=utf-8"
         );
+        assert_eq!(body_text(platform).await, "console.log('game')");
+
+        let wasm_response = serve_host(
+            &game_config(),
+            game_dispatch(),
+            Some(&root),
+            &Method::GET,
+            &Uri::from_static("/pkg/walk_game_bg.wasm"),
+        )
+        .await
+        .expect("the game wasm");
+        assert_eq!(wasm_response.status(), StatusCode::OK);
+        assert_eq!(
+            wasm_response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "application/wasm"
+        );
+        let bytes = axum::body::to_bytes(wasm_response.into_body(), usize::MAX)
+            .await
+            .expect("the wasm body");
+        assert_eq!(&bytes[..], &wasm[..]);
 
         assert!(
             serve_host(
@@ -833,11 +859,11 @@ mod tests {
                 game_dispatch(),
                 Some(&root),
                 &Method::GET,
-                &Uri::from_static("/src/missing.js"),
+                &Uri::from_static("/pkg/missing.js"),
             )
             .await
             .is_none(),
-            "a missing walk asset is a 404, never the entry"
+            "a missing game asset is a 404, never the entry"
         );
 
         // `/config.json` answers the game client, without needing a web root.
@@ -870,6 +896,24 @@ mod tests {
         );
 
         let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
+    async fn the_game_host_walk_prefix_maps_to_the_game() {
+        let response = serve_host(
+            &game_config(),
+            game_dispatch(),
+            None,
+            &Method::GET,
+            &Uri::from_static("/walk/portfolio"),
+        )
+        .await
+        .expect("the legacy redirect");
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/portfolio"
+        );
     }
 
     #[tokio::test]

@@ -6182,6 +6182,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         // The external displays resolve their base from `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which the harness
         // points at the stub; the answer is the same small document on both transports.
         plain("workers.list", json!({}), None),
+        plain("workers.leases", json!({}), None),
         plain("providers.list", json!({}), None),
         plain("artifacts.list", json!({}), None),
         plain("billing.summary", json!({}), None),
@@ -9053,6 +9054,14 @@ fn spine_samples() -> Vec<Sample> {
             sample
         },
         plain("portfolios.list", json!({"limit": 10}), None),
+        // #1308 (U10): the coach queue and the lesson reads. The queue and the list are empty
+        // pages on this tenant; the get names an absent id and both lanes answer 404 alike.
+        plain("coach.list", json!({"limit": 10}), None),
+        plain("lessons.list", json!({"limit": 10}), None),
+        expecting(
+            plain("lessons.get", json!({"lesson_id": Uuid::now_v7()}), None),
+            404,
+        ),
         {
             let mut sample = plain("tranches.create", json!({}), None);
             sample.prepare = true;

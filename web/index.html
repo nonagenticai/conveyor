@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gemba Walk — game</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1b1a17;
+      }
+      #walk-game-canvas {
+        display: block;
+        /* fit_canvas_to_parent sizes the buffer to this parent; the parent has an explicit
+           height, so the canvas never feeds its own size back into the layout. */
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="walk-game-canvas" tabindex="0"></canvas>
+    <script type="module">
+      // The thin platform bridge (P5, F-UI6). The Rust side calls these functions through
+      // `js_sys`; the page installs the module's namespace before the wasm app starts.
+      import * as platform from "./platform.js";
+      window.__platform = platform;
+      // pkg/ is the wasm-bindgen output: built by bevy.yml (the branch compile loop), never
+      // committed. `init` is wasm-bindgen's default export; `run` is the app entry.
+      import init, {
+        run,
+        state_json,
+        room_screen,
+        building_inventory,
+        ui_json,
+        platform_json,
+        destinations_json,
+      } from "./pkg/walk_game.js";
+      await init();
+      // The read-only status surface the e2e world spec reads: the latest frame's facts and a
+      // room's viewport position. The game itself never reads it back.
+      window.__walkGame = {
+        state: () => JSON.parse(state_json()),
+        roomScreen: (id) => JSON.parse(room_screen(id)),
+        // The active floor's live content: the stations the renderer spawned, their counts
+        // and the fixtures (the e2e building spec reads it).
+        inventory: () => JSON.parse(building_inventory()),
+        // The UI's read-only frame facts: focus, the open modal, the live widget families, the
+        // text values, toasts, and each keyed node's rectangle (the e2e ui spec reads it).
+        ui: () => JSON.parse(ui_json()),
+        // The bridge's read-only frame facts: the session (never the token itself), the
+        // manifest count, the read model, the route, the live stream and the last refusal
+        // (the e2e platform spec reads it).
+        platform: () => JSON.parse(platform_json()),
+        // The destination screen's read-only facts: the open screen, every read's status,
+        // the write's schema state and outcome (the e2e destinations spec reads it).
+        destinations: () => JSON.parse(destinations_json()),
+      };
+      run();
+    </script>
+  </body>
+</html>

@@ -29,6 +29,8 @@ pub mod benchmark;
 pub mod board;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
+// #1317 (GEMBA-WALK U5): the running image's own build identity.
+pub mod build;
 // S15: the capability aggregate — `capabilities.*` and `capability_agents.*`.
 pub mod capability;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
@@ -146,7 +148,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke,
+    UsageContext, invoke, invoke_with_build,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,

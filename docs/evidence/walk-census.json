@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-03",
-    "git_sha": "b11359920b881e35a266b04bbe87598391835ebb",
+    "git_sha": "029febc5037ceb0c2fb5b8277f903a542d69d864",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 59,
-    "actions": 677,
-    "attrs": 649,
+    "actions": 681,
+    "attrs": 653,
     "manual": 28
   },
   "provenance": {
-    "app_sha256": "473c67d56f651b87ad6d47f7adb46fbd5e2f283d81c2aec5f71476ad8882c6f9",
-    "actions_sha256": "a37b787e0eeb739603c3ae77f6d5b0716f42878be0e9df97b4e1f1f160ab4ec8",
-    "actions_json_sha256": "00e903f5aea4a1e0115bceab5ef8faac9a38caba73f109dc2059355486213327",
-    "scope_map_entries": 77
+    "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
+    "actions_sha256": "4a49b34396f17787e1e39b8d3c51129edee8bfc44729af0fe00be794e22a9c77",
+    "actions_json_sha256": "4ed01d9e1febbd8bb78b4a4355d911945ca2970cc60438194a40cb7e9e99fbdd",
+    "scope_map_entries": 79
   },
   "routes": [
     {
@@ -2733,6 +2733,21 @@
       "status": "absent"
     },
     {
+      "name": "coach.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "coach:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "coach.remedy",
       "source": "attr",
       "kind": "internal",
@@ -5234,6 +5249,36 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "lessons.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "lessons.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "lessons:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {
@@ -10389,6 +10434,21 @@
       "timeout_ms": null,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "workers.leases",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

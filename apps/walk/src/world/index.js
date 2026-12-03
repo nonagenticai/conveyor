@@ -55,8 +55,10 @@ export class World {
     requestAnimationFrame(this.loop);
   }
 
-  config() {
-    return {
+  /** @param {any} [module] the wasm module, when it exposes the embedded building */
+  config(module = null) {
+    /** @type {{seed: number, rooms: any[], walls: any[], building?: any}} */
+    const config = {
       // `WorldConfig` deserializes with a required `seed`; the constructor argument is
       // authoritative and overwrites it, but the field must be present for the parse.
       seed: SEED,
@@ -68,12 +70,18 @@ export class World {
         view: wall.view,
       })),
     };
+    // The building graph lives in the wasm crate (P2 owns `crates/walk-world/data`), so the
+    // shell asks the module for it instead of shipping a second copy.
+    if (module && module.WasmWalkWorld && typeof module.WasmWalkWorld.building_json === "function") {
+      config.building = JSON.parse(module.WasmWalkWorld.building_json());
+    }
+    return config;
   }
 
   async startEngine() {
     try {
       const module = await loadEngine();
-      this.engine = new module.WasmWalkWorld(BigInt(SEED), JSON.stringify(this.config()));
+      this.engine = new module.WasmWalkWorld(BigInt(SEED), JSON.stringify(this.config(module)));
       this.canvas.dataset.engine = "ecs";
       this.canvas.setAttribute(
         "aria-label",

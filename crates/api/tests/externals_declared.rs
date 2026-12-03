@@ -138,6 +138,7 @@ fn the_displays_are_read_only_and_carry_a_timeout() {
     // timeout — the kind changed, the security property did not.
     let local = [
         "workers.list",
+        "workers.leases",
         "providers.list",
         "artifacts.list",
         "billing.summary",
