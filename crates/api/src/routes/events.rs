@@ -237,7 +237,9 @@ fn topic_scope(aggregate: &str) -> Option<conveyor_actions::Scope> {
     Some(match aggregate {
         "board" | "list" | "label" | "custom_field" | "comment" => Scope::BoardsRead,
         "card" | "task" | "task_list" => Scope::CardsRead,
-        "run" | "run_step" => Scope::RunsRead,
+        // #1259 P2 (D78): the tenant-wide presence stream is a projection of live runs, so it
+        // exposes the same scope a `run:<id>` subscription does.
+        "run" | "run_step" | "presence" => Scope::RunsRead,
         "approval" => Scope::ApprovalsRead,
         "benchmark_run" | "benchmark_case" | "benchmark_suite" => Scope::BenchmarksRead,
         "eval" | "eval_version" | "eval_case" | "eval_metric" | "eval_run" | "eval_result"

@@ -147,13 +147,17 @@ use serde_json::{Value, json};
 /// retired against its typed replacement. 659 → 660.
 /// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
 /// portfolio. 670 → 674.
+/// **#1259 (U2) adds 2 internal**: `presence.list` — the tenant's live-run presence read, and
+/// `runs.nudge` — the pause-inject-resume steering write. 674 → 676.
 /// **#1258 adds 2 internal**: `andon.state|andon.history` — the scoped cord's current
-/// state and its transitions. 674 → 676.
+/// state and its transitions. 676 → 678.
 /// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
-/// seat through the RACI `A` or the change chain's `approve` class. 676 → 677.
+/// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
 /// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
-/// the answering build. 677 → 678.
-const EXPECTED: [&str; 681] = [
+/// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
+/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
+/// 683 actions, 658 internal + 25 external.
+const EXPECTED: [&str; 683] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -597,6 +601,7 @@ const EXPECTED: [&str; 681] = [
     "positions.list",
     "positions.revoke_delegation",
     "positions.update",
+    "presence.list",
     "principles.create",
     "principles.dismiss_conflict",
     "principles.get",
@@ -724,6 +729,7 @@ const EXPECTED: [&str; 681] = [
     "runs.finish",
     "runs.get",
     "runs.list",
+    "runs.nudge",
     "runs.start",
     "schedules.list",
     "schedules.upsert",
@@ -952,15 +958,13 @@ fn the_registry_is_exactly_the_declared_set() {
     // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
     // all internal: 635 -> 645; external stays 25.
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
-    // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
-    // 649 -> 651 internal; external stays 25.
-    // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 651 -> 652; external stays 25.
-    // #1317 (U5) adds `workers.leases` (internal): 652 -> 653; external stays 25.
-    // #1308 adds `coach.list`, `lessons.get` and `lessons.list` (internal): 653 -> 656;
+    // #1259 (U2) adds two internal actions (`presence.list`, `runs.nudge`): 649 -> 651;
     // external stays 25.
-    // Measured at the merged head: 681 actions, 656 internal + 25 external. The action dump
-    // was regenerated from this same registry.
-    assert_eq!((internal, external), (656, 25));
+    // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
+    // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
+    // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
+    // external = 683. The action dump was regenerated from this same registry.
+    assert_eq!((internal, external), (658, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

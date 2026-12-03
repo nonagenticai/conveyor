@@ -1384,6 +1384,273 @@ pub async fn reap_dead_runs_tx(
     Ok(rows)
 }
 
+// ── presence (D78, conveyor#1259 P2) ──────────────────────────────────────────────────────
+
+/// The tenant's default long-running threshold, when `tenant.settings` names none.
+pub const DEFAULT_LONG_RUNNING_SECS: i64 = 600;
+
+/// One live run in the tenant's presence projection.
+///
+/// Presence is a computed read over the `run` row and the driving `run.execute` job's lease —
+/// never a stored heartbeat (docs/design/GEMBA-WALK-PRESENCE.md §1). `working` is true only for
+/// a `running` run whose latest `run.execute` job holds an unexpired lease; a queued or
+/// waiting run is listed with `working = false` and its own status, so the HUD can say
+/// *waiting*, not *idle*.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct PresenceRecord {
+    /// The live run.
+    pub run_id: Uuid,
+    /// The card it executes, when card-scoped.
+    pub card_id: Option<Uuid>,
+    /// The organisation binding pin, when the run has one.
+    pub job_binding_id: Option<Uuid>,
+    /// The binding's job/agent display name: the job title, else the agent key.
+    pub agent: Option<String>,
+    /// The executor kind pinned at creation.
+    pub executor_kind: Option<String>,
+    /// When execution started; `None` for a queued run.
+    pub started_at: Option<DateTime<Utc>>,
+    /// `queued | running | waiting_approval`.
+    pub status: String,
+    /// The lease that makes the run live: the latest `run.execute` job's `lease_until`.
+    pub lease_until: Option<DateTime<Utc>>,
+    /// `status = 'running'` and that lease is unexpired.
+    pub working: bool,
+}
+
+/// The latest `run.execute` job per run: the lease that proves liveness.
+///
+/// The same statement the presence read and the stream pointer run, so the list and a
+/// `presence.changed` frame cannot disagree about `working`. `run:<id>` is
+/// [`run_execute_dedupe_key`]'s spelling, written here with `'run:' || r.id::text` because it
+/// is a join key, not a bind.
+const LATEST_RUN_JOB_CTE: &str = "latest_job AS (
+     SELECT DISTINCT ON (j.dedupe_key) j.dedupe_key, j.lease_until
+       FROM job j
+      WHERE j.tenant_id = $1 AND j.kind = 'run.execute'
+      ORDER BY j.dedupe_key, j.created_at DESC, j.id DESC
+ )";
+
+/// Every live run in the tenant, with its seat, status and lease.
+///
+/// One row per `queued`/`running`/`waiting_approval` run, ordered by start (unstarted last),
+/// then creation, so the HUD's list is stable between reads. The agent name comes from the
+/// binding's job title (the seat), falling back to the agent configuration's key.
+pub async fn presence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<PresenceRecord>, sqlx::Error> {
+    let sql = format!(
+        "WITH {LATEST_RUN_JOB_CTE}
+         SELECT r.id AS run_id,
+                r.card_id,
+                r.job_binding_id,
+                coalesce(jc.title, ca.key) AS agent,
+                r.executor_kind,
+                r.started_at,
+                r.status,
+                lj.lease_until,
+                (r.status = 'running'
+                 AND lj.lease_until IS NOT NULL
+                 AND lj.lease_until > now()) AS working
+           FROM run r
+           LEFT JOIN latest_job lj ON lj.dedupe_key = 'run:' || r.id::text
+           LEFT JOIN job_binding b
+                  ON b.tenant_id = r.tenant_id AND b.id = r.job_binding_id
+           LEFT JOIN job_catalogue jc
+                  ON jc.tenant_id = b.tenant_id AND jc.id = b.job_id
+           LEFT JOIN capability_agent ca
+                  ON ca.tenant_id = b.tenant_id AND ca.id = b.capability_agent_id
+          WHERE r.tenant_id = $1
+            AND r.status IN ('queued', 'running', 'waiting_approval')
+          ORDER BY r.started_at NULLS LAST, r.created_at, r.id"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await
+}
+
+/// Whether `run_id` is `running` behind an unexpired `run.execute` lease.
+///
+/// The stream pointer calls this in the transition's own transaction, so a `presence.changed`
+/// frame's `working` has the same source as [`presence_tx`]'s. A run that does not exist in
+/// this tenant answers `false`, never an error: the frame follows a committed transition.
+pub async fn run_working_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let sql = format!(
+        "WITH {LATEST_RUN_JOB_CTE}
+         SELECT (r.status = 'running'
+                 AND lj.lease_until IS NOT NULL
+                 AND lj.lease_until > now()) AS working
+           FROM run r
+           LEFT JOIN latest_job lj ON lj.dedupe_key = 'run:' || r.id::text
+          WHERE r.tenant_id = $1 AND r.id = $2"
+    );
+    let working: Option<bool> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(working.unwrap_or(false))
+}
+
+/// The tenant's long-running threshold in seconds.
+///
+/// `tenant.settings -> 'presence' -> 'long_running_after_s'`; a missing, malformed or
+/// non-positive value falls back to [`DEFAULT_LONG_RUNNING_SECS`]. The client never hard-codes
+/// the number: `presence.list` returns it beside the rows.
+pub async fn presence_long_running_secs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<i64, sqlx::Error> {
+    let raw: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT settings -> 'presence' -> 'long_running_after_s' FROM tenant WHERE id = $1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *conn)
+    .await?
+    .flatten();
+    Ok(raw
+        .and_then(|value| value.as_i64())
+        .filter(|secs| *secs > 0)
+        .unwrap_or(DEFAULT_LONG_RUNNING_SECS))
+}
+
+// ── nudge (D78, conveyor#1259 P3) ─────────────────────────────────────────────────────────
+
+/// The most characters one nudge may carry (docs/design/GEMBA-WALK-PRESENCE.md §4).
+///
+/// Characters, not bytes: the action's bound and the migration's `char_length` CHECK are the
+/// same unit, so a 2,000-character message is accepted whichever side counts it.
+pub const NUDGE_MAX_CHARS: usize = 2_000;
+
+/// One `run_nudge` row: a steering message a player sent to a live run.
+///
+/// A nudge is **executor input, not a delivered conversation** (design §4), so it lives here and
+/// never in the `message` family. `status` moves `pending` -> `injected` exactly once, at the
+/// executor's step boundary; `injected_at` is the instant the message entered the model context.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct RunNudgeRecord {
+    /// The nudge row.
+    pub id: Uuid,
+    /// The tenant that owns it.
+    pub tenant_id: Uuid,
+    /// The run the executor steers.
+    pub run_id: Uuid,
+    /// The steering message, verbatim.
+    pub message: String,
+    /// Who sent it; `None` for the engine's nil actor.
+    pub requested_by: Option<Uuid>,
+    /// `pending | injected`.
+    pub status: String,
+    /// When `runs.nudge` accepted it.
+    pub created_at: DateTime<Utc>,
+    /// When the executor injected it into the model context; `None` while pending.
+    pub injected_at: Option<DateTime<Utc>>,
+}
+
+/// The executor's one boundary read: the run's status and its pending nudges.
+///
+/// The loop calls this at the top of every iteration, before the next model or tool call. A
+/// status outside the live set stops the loop, and each pending nudge is applied as a steering
+/// turn before that call — so a stop or a nudge never interrupts an in-flight call and the
+/// executor never fabricates a partial step.
+#[derive(Clone, Debug)]
+pub struct RunBoundaryRecord {
+    /// The run's current status.
+    pub status: RunStatus,
+    /// The nudges not yet injected, oldest first.
+    pub nudges: Vec<RunNudgeRecord>,
+}
+
+/// Read one run's status and its pending nudges, in one call.
+///
+/// `None` means the run does not exist in this tenant; the executor treats that as "not live"
+/// and stops rather than spend against a row it cannot see. The two statements run on the
+/// caller's connection; READ COMMITTED gives each its own snapshot, so a status that moves
+/// between them is caught by the loop's next boundary, never acted on twice.
+pub async fn run_boundary_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<RunBoundaryRecord>, RunStoreError> {
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some(status) = status else {
+        return Ok(None);
+    };
+    let nudges: Vec<RunNudgeRecord> = sqlx::query_as(
+        "SELECT id, tenant_id, run_id, message, requested_by, status, created_at, injected_at
+           FROM run_nudge
+          WHERE tenant_id = $1 AND run_id = $2 AND status = 'pending'
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(Some(RunBoundaryRecord {
+        status: RunStatus::from_str(&status).map_err(|_| RunStoreError::UnknownStatus(status))?,
+        nudges,
+    }))
+}
+
+/// Store one nudge against a live run, in the caller's transaction.
+///
+/// The action refuses a non-live run *before* this write; the store keeps the row tenant-scoped
+/// and lets the migration's CHECK hold the character bound.
+pub async fn insert_nudge_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    message: &str,
+    requested_by: Option<Uuid>,
+) -> Result<RunNudgeRecord, sqlx::Error> {
+    sqlx::query_as(
+        "INSERT INTO run_nudge (tenant_id, run_id, message, requested_by)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, tenant_id, run_id, message, requested_by, status, created_at, injected_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(message)
+    .bind(requested_by)
+    .fetch_one(&mut *conn)
+    .await
+}
+
+/// Mark the applied nudges `injected`, in the caller's transaction.
+///
+/// Matching on `status = 'pending'` makes the second mark of the same row a no-op (idempotent
+/// replay), and `injected_at` is the database clock so the row and the executor cannot disagree
+/// about when the message entered the context.
+pub async fn mark_nudges_injected_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    ids: &[Uuid],
+) -> Result<u64, sqlx::Error> {
+    let updated = sqlx::query(
+        "UPDATE run_nudge
+            SET status = 'injected', injected_at = now()
+          WHERE tenant_id = $1 AND run_id = $2 AND status = 'pending' AND id = ANY($3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(ids)
+    .execute(&mut *conn)
+    .await?;
+    Ok(updated.rows_affected())
+}
+
 // ── the run.execute job (S06 §5.3) ────────────────────────────────────────────────────────
 
 /// The kind of the job that drives one run's execution.
