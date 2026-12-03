@@ -264,6 +264,7 @@ jobs:
           cd apps/walk
           PLAYWRIGHT_CHANNEL=chromium \
             DEV_AUTH_TOKEN=dev:alice \
+            E2E_PRESENCE_CLAIM=1 \
             npx playwright test
 
       - name: the previous published coverage is the parity-lie baseline

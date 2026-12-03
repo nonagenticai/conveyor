@@ -2486,7 +2486,12 @@ async fn emit_run_event(
             StepFailure::retryable(format!("database: {error}"))
         }
         other => StepFailure::permanent(format!("event: {other}")),
-    })
+    })?;
+    // D78 / conveyor#1259 P2: the tenant-wide presence pointer commits with the run event. A
+    // `run_step.changed` is a no-op; the process loop's terminal transitions publish.
+    crate::control::presence::publish_from_event_tx(conn, tenant, context.id, event_type)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("presence: {error}")))
 }
 
 /// The step input for a `tools.call` step: the run and the step are execution facts, not template

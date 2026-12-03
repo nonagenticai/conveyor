@@ -528,6 +528,11 @@ mod tests {
                 // #1313: the last tranche's terminal close — the review vocabulary gains
                 // `close`, applied by the store only to the last tranche (0127_tranche_close.sql).
                 (127, "tranche close".to_owned()),
+                // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
+                // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
+                // with the tenant-isolation policy (0128_run_nudge.sql, renumbered above
+                // #1313's 0127 at this integration merge).
+                (128, "run nudge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

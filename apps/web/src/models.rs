@@ -499,6 +499,30 @@ pub struct RunOut {
     pub work_package_spec_version: Option<i64>,
 }
 
+/// `presence.list` — one live run's projection (conveyor#1259 P1 §1): the run and the job lease,
+/// never a stored heartbeat. `working` is true only for a running run with an unexpired lease.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PresenceItem {
+    pub run_id: String,
+    #[serde(default)]
+    pub card_id: Option<String>,
+    #[serde(default)]
+    pub job_binding_id: Option<String>,
+    /// The binding's job/agent display name.
+    #[serde(default)]
+    pub agent: Option<String>,
+    #[serde(default)]
+    pub executor_kind: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<DateTime<Utc>>,
+    pub status: String,
+    /// The lease that makes the run live.
+    #[serde(default)]
+    pub lease_until: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub working: bool,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ApprovalOut {
     pub id: String,

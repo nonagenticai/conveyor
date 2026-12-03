@@ -202,7 +202,7 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
     assert_eq!(head.status(), 200);
     assert!(head.bytes().await.expect("head bytes").is_empty());
 
-    // An SVG is a download, never inline.
+    // #1235: the render is served inline so the public page can display it.
     let svg = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
     let (status, svg_attachment) = running
         .invoke(
@@ -232,8 +232,8 @@ async fn published_attachments_are_served_safely_and_leave_with_the_parent() {
             .get("content-disposition")
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
-            .starts_with("attachment"),
-        "an svg is never inline"
+            .starts_with("inline"),
+        "the render is served inline"
     );
 
     // The public index carries both attachments under the published output.
@@ -662,7 +662,7 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         .await;
     assert_eq!(status, 200, "{published}");
 
-    // The bytes are served under the recorded type; an SVG is a download, never inline.
+    // The bytes are served under the recorded type, inline, under a sandbox CSP.
     let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
     assert_eq!(response.status(), 200);
     assert_eq!(
@@ -678,8 +678,8 @@ async fn a_published_byte_backed_document_is_a_public_output() {
             .get("content-disposition")
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default()
-            .starts_with("attachment"),
-        "an svg is never inline"
+            .starts_with("inline"),
+        "the render is served inline"
     );
     assert_eq!(
         response
@@ -690,7 +690,7 @@ async fn a_published_byte_backed_document_is_a_public_output() {
     );
     assert_eq!(response.bytes().await.expect("bytes").as_ref(), svg_bytes);
 
-    // The pack lists it and its page links the render — an SVG is a link, never an <img>.
+    // The pack lists it and its page embeds the render in a figure (#1235).
     let index = get(&running, "/design/docs/outputs.js")
         .await
         .text()
@@ -705,8 +705,10 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         "{html}"
     );
     assert!(
-        !html.contains(&format!("<img src=\"attachment-{svg_id}\"")),
-        "{html}"
+        html.contains(&format!(
+            "<figure class=\"render\"><a href=\"attachment-{svg_id}\" rel=\"noopener\"><img src=\"attachment-{svg_id}\""
+        )),
+        "the render is the page's figure: {html}"
     );
 
     // A PNG is embedded by the page; it stays inline from the byte route.
@@ -748,6 +750,38 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         html.contains(&format!("<img src=\"attachment-{png_id}\"")),
         "{html}"
     );
+
+    // #1235 P1.2: the route serves images only. A published non-image byte-backed document is
+    // refused with 415 before its bytes are read, so the public route is never a file server.
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "a report (pdf)",
+                "content_type": "application/pdf",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(b"%PDF-1.4\n"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let pdf_id = created["output"]["id"].as_str().expect("pdf id").to_owned();
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": pdf_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let response = get(&running, &format!("/design/docs/attachment-{pdf_id}")).await;
+    assert_eq!(response.status(), 415, "a non-image attachment is refused");
 
     // Unpublishing removes it on the next request. The publish transition does not move the
     // content version, so the ETag is still the create version.
