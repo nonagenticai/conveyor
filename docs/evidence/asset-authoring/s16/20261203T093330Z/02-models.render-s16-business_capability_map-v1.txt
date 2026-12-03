@@ -1,0 +1,3 @@
+# Verify render S16 — Inference ledger and prompt audit capability map
+
+Action `models.render` as the verification probe.
