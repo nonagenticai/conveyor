@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06b",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s06b-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S06b — Agent interface solution concept",
+  "purpose": "The agent's direct interface at a glance: the agent app's /mcp over rmcp streamable HTTP with a licence bearer, the action registry scoped by principal, the store's NULL-run approvals and attributed decisions, the licences introspection and the events.list polling fallback.",
+  "scope": "S06b — Agent direct interface: the conveyor's own MCP surface (docs/plans/slices/S06b-agent-direct-interface.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the agent platform team",
+    "the tenant admin",
+    "the Architecture Board",
+    "S14 — cutover"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

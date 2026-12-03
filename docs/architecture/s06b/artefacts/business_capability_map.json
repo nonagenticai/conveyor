@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06b",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s06b-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S06b — Agent interface capability map",
+  "purpose": "The five capabilities the agent interface establishes: machine identity, scoped tool access, agent-operated project delivery, gate escalation, and attributable decisions.",
+  "scope": "S06b — Agent direct interface: the conveyor's own MCP surface (docs/plans/slices/S06b-agent-direct-interface.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the agent platform team",
+    "the tenant admin",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {"to": "solution_concept", "kind": "derivation"}
+  ]
+}

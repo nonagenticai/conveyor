@@ -1,0 +1,43 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S03",
+  "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+  "order": 19,
+  "sources": [
+    "docs/plans/slices/S03-domain-schema.md § 1 — the objective",
+    "docs/plans/slices/S03-domain-schema.md § 5 — the deliverables",
+    "docs/plans/slices/S03-domain-schema.md § 6 — the build order",
+    "docs/plans/slices/S03-domain-schema.md § 9 — the decisions closed here",
+    "the record's two approved diagram rows and their entries (9 + 19)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a schema and its state machines, not an actor-goal use-case set: the eight stakeholders are authorisers, reviewers, the teams that inherit the tables and the tenants RLS protects, and the record's approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S03-domain-schema.md § 1 — the objective",
+        "docs/plans/slices/S03-domain-schema.md § 5 — the deliverables",
+        "the record's stakeholder_map row (eight roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The run and card state machines are application data invariants (terminal-wins transitions, the may_move matrix), not a business process a role executes; the build order is the project's execution runbook. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S03-domain-schema.md § 5 — the run and card state machines",
+        "docs/plans/slices/S03-domain-schema.md § 6 — the build order"
+      ]
+    }
+  }
+}

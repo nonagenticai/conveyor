@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S04",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s04-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S04 — Action registry solution concept",
+  "purpose": "The action registry at a glance: the derive macro and the Registry with its six checks, the one invocation transaction, the MCP surface, the OpenAPI lock and the external ingester, over action_registry on Postgres.",
+  "scope": "S04 — Action registry: derive, manifest, OpenAPI, MCP, invocation, external ingest (docs/plans/slices/S04-action-registry.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The S12/S13/S14 gates",
+    "the fr registry",
+    "the agent runtime catalog",
+    "the platform operator",
+    "the external services",
+    "tenant users and roles",
+    "the agent gateway",
+    "the S05–S11 slices"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}
