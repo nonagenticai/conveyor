@@ -22,6 +22,7 @@ pub mod metrics;
 pub mod policy;
 pub mod provider;
 pub mod reads;
+pub mod route_hint;
 pub mod router;
 pub mod routing;
 pub mod state;

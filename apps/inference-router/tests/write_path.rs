@@ -1387,3 +1387,246 @@ async fn a_disconnect_while_the_open_is_pending_is_booked() {
     // No chunk was ever relayed, so there is nothing to hash.
     assert_eq!(row["response_sha256"], Value::Null);
 }
+
+// ── the shadow route hint ───────────────────────────────────────────────────────────────────
+
+/// The same attributed request, carrying tool definitions: the tools rule fires first.
+fn tools_request() -> Body {
+    Body::from(
+        json!({
+            "model": "stub-model",
+            "messages": [{"role": "user", "content": "attributed"}],
+            "max_tokens": 8,
+            "tools": [{"type": "function", "function": {"name": "lookup", "parameters": {}}}]
+        })
+        .to_string(),
+    )
+}
+
+/// A streamed request whose prompt is over the default threshold (~2000 estimated tokens).
+fn long_stream_request() -> Body {
+    Body::from(
+        json!({
+            "model": "stub-model",
+            "messages": [{"role": "user", "content": "x".repeat(8000)}],
+            "max_tokens": 8,
+            "stream": true
+        })
+        .to_string(),
+    )
+}
+
+async fn send_request(state: AppState, body: Body) -> axum::response::Response {
+    conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-tenant-id", "7d9c2b6e-0f3a-4a57-9c1e-2b6a1f0e4d55")
+                .body(body)
+                .expect("request"),
+        )
+        .await
+        .expect("router answers")
+}
+
+#[tokio::test]
+async fn a_shadowed_request_records_the_hint_and_chooses_exactly_what_off_chooses() {
+    let address = stub_provider().await;
+    let recorder = Arc::new(Recorder::default());
+
+    // Mode off (the default): the row carries NULL in both hint columns.
+    let off_db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&off_db.pool)
+        .await
+        .expect("migrations");
+    let off_state = streaming_state_with(off_db.pool.clone(), address, recorder.clone(), &[]).await;
+    let response = send_request(off_state, tools_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let off_row = one_row(&off_db.pool).await;
+    assert_eq!(off_row["route_hint"], Value::Null);
+    assert_eq!(off_row["route_hint_reason"], Value::Null);
+
+    // Shadow mode: the SAME request records the hint and chooses the SAME provider.
+    let shadow_db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&shadow_db.pool)
+        .await
+        .expect("migrations");
+    let shadow_state = streaming_state_with(
+        shadow_db.pool.clone(),
+        address,
+        recorder.clone(),
+        &[("INFERENCE_ROUTER_ROUTE_HINT", "shadow")],
+    )
+    .await;
+    let response = send_request(shadow_state, tools_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let shadow_row = one_row(&shadow_db.pool).await;
+    assert_eq!(shadow_row["route_hint"], "tier-medium");
+    assert_eq!(shadow_row["route_hint_reason"], "tools");
+    for key in [
+        "served_provider",
+        "requested_model",
+        "served_model",
+        "served_model_root",
+        "status",
+    ] {
+        assert_eq!(shadow_row[key], off_row[key], "{key} must be unchanged");
+    }
+}
+
+#[tokio::test]
+async fn a_streamed_request_carries_the_hint() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stream_stub_provider().await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state_with(
+        db.pool.clone(),
+        address,
+        recorder.clone(),
+        &[("INFERENCE_ROUTER_ROUTE_HINT", "shadow")],
+    )
+    .await;
+
+    let response = send_request(state, long_stream_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+
+    wait_for_rows(&db.pool, 1).await;
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["streamed"], true);
+    assert_eq!(row["route_hint"], "tier-medium");
+    assert_eq!(row["route_hint_reason"], "long_prompt");
+}
+
+#[tokio::test]
+async fn a_stream_that_fails_after_the_head_still_carries_the_hint() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stream_stub_provider_with(Duration::from_millis(300), true).await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state_with(
+        db.pool.clone(),
+        address,
+        recorder.clone(),
+        &[
+            ("INFERENCE_ROUTER_ROUTE_HINT", "shadow"),
+            ("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"),
+            ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
+            ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+        ],
+    )
+    .await;
+
+    let response = send_request(state, stream_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+
+    wait_for_rows(&db.pool, 1).await;
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["status"], "502");
+    // The never-opened row the early-head path writes still carries the hint.
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["route_hint_reason"], "short_prompt");
+}
+
+#[tokio::test]
+async fn a_pinned_caller_gets_the_hint_beside_the_pin() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    // Two providers: the alias `tier-low` is owned by stub-low alone, so it auto-pins there.
+    let catalog = Catalog::from_yaml(&format!(
+        "providers:\n  - name: stub-openai\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      stub-model: stub-model\n  - name: stub-low\n    enabled: true\n    customer_eligible: false\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      tier-low: stub-model\ndefault_chain: [stub-openai]\nno_failover_aliases:\n  - tier-low\n"
+    ))
+    .expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let recorder = Arc::new(Recorder::default());
+    let map: std::collections::HashMap<String, String> = [(
+        "INFERENCE_ROUTER_ROUTE_HINT".to_owned(),
+        "shadow".to_owned(),
+    )]
+    .into_iter()
+    .collect();
+    let config = Config::from_lookup(|key| map.get(key).cloned()).expect("config");
+    let state = AppState::with_deps(
+        config,
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: recorder.clone(),
+            ..AppDeps::default()
+        },
+    );
+
+    let body = Body::from(
+        json!({
+            "model": "tier-low",
+            "messages": [{"role": "user", "content": "hi"}],
+            "max_tokens": 8
+        })
+        .to_string(),
+    );
+    let response = send_request(state, body).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+
+    let row = one_row(&db.pool).await;
+    // The pin decided the provider; the hint is recorded beside it, not instead of it.
+    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["requested_model"], "tier-low");
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["route_hint_reason"], "short_prompt");
+}
+
+#[tokio::test]
+async fn a_disconnect_while_the_open_is_pending_carries_the_hint() {
+    use futures_util::StreamExt;
+
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stream_stub_provider_with(Duration::from_millis(300), false).await;
+    let recorder = Arc::new(Recorder::default());
+    let state = streaming_state_with(
+        db.pool.clone(),
+        address,
+        recorder.clone(),
+        &[
+            ("INFERENCE_ROUTER_ROUTE_HINT", "shadow"),
+            ("INFERENCE_ROUTER_STREAM_HEADERS_GRACE_MS", "50"),
+            ("INFERENCE_ROUTER_STREAM_KEEPALIVE_MS", "20"),
+            ("INFERENCE_ROUTER_PROVIDER_SLOT_WAIT_TIMEOUT", "0.05"),
+        ],
+    )
+    .await;
+
+    let response = send_request(state, stream_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let mut body = response.into_body().into_data_stream();
+    // One keepalive proves the head went out while the open was pending; then walk away, which
+    // is the Drop path that finalises the stream row.
+    body.next()
+        .await
+        .expect("a keepalive frame")
+        .expect("frame bytes");
+    drop(body);
+
+    wait_for_rows(&db.pool, 1).await;
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["stream_status"], "client_disconnect");
+    // The Drop-rebuilt context carries the same hint the open path would have.
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["route_hint_reason"], "short_prompt");
+}
