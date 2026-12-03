@@ -1,0 +1,9 @@
+approvals.request → approvals.decide (designated conveyor-approver, human decision), 2026-12-02
+
+01a237a8-64b2-779c-a994-40764ee959d8  approved  procedures.publish  target 01a237a6-0da7-7ba5-bfa2-9a5080be231b  decision: approve (human)
+01a237a8-7c11-7f55-9597-b74d9aabb9e2  approved  procedures.publish  target 01a237a6-a020-71fd-ae64-ce321b812b00  decision: approve (human)
+01a237a8-93ef-7524-8ddb-8504dde547f4  approved  procedures.publish  target 01a237a7-1e7e-72d9-a0f0-dc313c979e7d  decision: approve (human)
+
+Read back with `approvals.list` at 2026-12-02T16:50Z. The deciding actor is a user token from the
+`conveyor-agent-approver` client; the decision records `decided_by_kind=human`. No credential is
+stored in this repository.

@@ -1,0 +1,3 @@
+# SPEC-V2 — Tranche review
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a237a6-a020-71fd-ae64-ce321b812b00, document 01a237aa-8d8d-77c9-bfd2-275847a5c432.

@@ -1,0 +1,15 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "spec-v2-process_flow-delivery-unit-lifecycle-v1",
+  "process_key": "delivery_unit_lifecycle",
+  "source_key": "spec-v2-delivery-unit-lifecycle-bpmn-v1",
+  "title": "SPEC-V2 — Delivery-unit lifecycle",
+  "purpose": "The end-to-end path a delivery unit takes from a ready issue to a proven live result.",
+  "scope": "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff.",
+  "stakeholders": ["Delivery session", "Reviewer", "Programme office"],
+  "review_note": "Reviewed against docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR and § Handoff; the steps follow the delivery-unit sequence flows.",
+  "xml": "processes/delivery_unit_lifecycle.bpmn",
+  "links": []
+}
