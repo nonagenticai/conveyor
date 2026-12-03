@@ -41,3 +41,7 @@ docs/design/output-retrofit-analysis.html` (52 rows, the totals, and the non-dia
 3. **The synthesis states its findings as measured, not as approved actions.** Every finding
    cites a model/artefact id or a design section; the actionable ones become issues after the
    lane merges (owner decision 2026-12-03), never silently inside this lane.
+
+**Addendum (2026-12-03T13:08Z):** the independent audit found four unsupported counts in v1; the
+document was corrected and republished as v2 — see `../20261203T130821Z/README.md` for the defects
+and the correction cycle.

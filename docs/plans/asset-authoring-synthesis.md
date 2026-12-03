@@ -13,7 +13,7 @@ per-project matrix is in the register; this document reads it against the live r
 rows are model-backed, evidenced and verified live; 0 are outstanding; 0 legacy null-type rows
 remain; 51 projects carry a recorded UML/BPMN determination** (0 missing; S06a, archived with no
 approved rows, is the one named exception, and 2 approved rows belong to no project). At this
-lane's start the same gate failed on 76 outstanding rows and 48 missing determinations.
+lane's start the same gate failed on 74 outstanding rows and 48 missing determinations.
 
 **The document-backed record is complete too.** The new
 `--coverage --non-diagram --check` reads every approved catalogue, matrix and principles row and
@@ -22,11 +22,11 @@ publication: **300 approved document-backed rows (catalog=239, matrix=59, princi
 across 51 projects, 0 anomalies**. The adopted standard names their types as mandatory but owes a
 document, not a model; every one is a published, active document.
 
-**What was built where.** 34 projects were authored and applied on this lane (S02–S13, S16, S20,
-SPEC-V2, T0–T16, T19, T2–T9), each with `--verify` OK for every key, a second apply `writes=0`,
-and its two renders published; P0 (#1321) and S00/S01 preceded it. Eleven of them name a
-role-executed process of their own and carry a published `process_flow` artefact (S13, S20, T3,
-T5, T6, T10, T12, T15, T16 and SPEC-V2's three cited delivery processes).
+**What was built where.** 34 projects were authored and applied on this lane (S02–S04, S06b–S06d,
+S07–S13, S16, S20, SPEC-V2, T0, T1, T10–T16, T19, T2–T9), each with `--verify` OK for every key,
+a second apply `writes=0`, and its diagram renders published; P0 (#1321) and S00/S01 preceded it.
+Ten of them name a role-executed process of their own and carry a published `process_flow`
+artefact (S13, S20, T3, T5, T6, T10, T12, T15, T16 and SPEC-V2's three cited delivery processes).
 
 **The record half that is not a model.** P0's retrospective unit authored six catalogue/matrix
 types the adopted profile does not name (`architecture_requirement`,
@@ -69,7 +69,7 @@ Each risk is a measured finding with the check that now holds it.
 1. **The record drifts to prose when delivery outpaces authoring.** Measured: 76 approved diagram
    rows with no model and 48 missing determinations at the lane's start. The check is
    `--coverage --complete` (exit 0 required) and `--coverage --check` (the register matches the
-   record); `docs/plans/asset-authoring.md` rows 15–57 are the live matrix.
+   record); `docs/plans/asset-authoring.md` rows 1–52 are the live matrix.
 2. **The published pack lags the live record.** The register's `backed` column follows the
    committed pack (2026-12-03T07:25:41Z); the live record ran ahead of it throughout the lane.
    The check is `--verify --project <K>` per project and the live `--coverage --live` read; the
