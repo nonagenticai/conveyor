@@ -55,7 +55,7 @@
       },
       {
         "path": "docs/evidence/v1-conformance-findings.json",
-        "sha256": "ca16bc49863e98d99740891603922c9b192e5ec897d6381ade9e4de1a838ab9f",
+        "sha256": "2be19a336a38f326aee7dd0ad7d37b53456162ad83ac1f07afedf91fbc381edc",
         "role": "v1 findings; open ledger"
       },
       {
