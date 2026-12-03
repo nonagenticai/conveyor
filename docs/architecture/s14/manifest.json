@@ -20,5 +20,26 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The cutover design names an acceptance checklist and the new product's workflows, not an actor-goal use-case set; the agent `/mcp` lifecycle it exercises is a runtime interaction of the existing API.",
+      "sources": [
+        "docs/plans/slices/S14-cutover.md § 5 — the required new-product workflows",
+        "docs/plans/slices/S14-cutover.md § 7 — the acceptance gate"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The workflows S14 requires the new product to support (card intake, process gate) are the delivery-unit lifecycle already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the cutover itself is the seven-step acceptance gate in §7, a verification checklist rather than a designed process.",
+      "sources": [
+        "docs/plans/slices/S14-cutover.md § 5 — the workflow table",
+        "docs/plans/slices/S14-cutover.md § 7 — the gate steps",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
 }

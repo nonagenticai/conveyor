@@ -20,5 +20,25 @@
     "artefacts/solution_concept.json",
     "artefacts/business_capability_map.json"
   ],
-  "processes": []
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The board's design names screens, lists, cards and fields, not an actor-goal use-case set; the actors' goals are recorded as capabilities in the approved business capability map.",
+      "sources": [
+        "docs/plans/slices/S05-board.md — the board's scope and deliverables",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The card lifecycle the board implements (intake → active → waiting_approval → done) is the delivery-unit lifecycle already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the board is its surface, so the process is cited, not duplicated.",
+      "sources": [
+        "docs/plans/slices/S05-board.md — the board's scope",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
 }

@@ -57,24 +57,24 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 39 satisfied (backed or authored+evidenced), 78 outstanding; 0 legacy null-type.** Projects: 52 (37 with work outstanding); 15 authored, 15 evidenced; 2 with a recorded determination (49 missing).
+**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 39 satisfied (backed or authored+evidenced), 78 outstanding; 0 legacy null-type.** Projects: 52 (37 with work outstanding); 15 authored, 15 evidenced; 13 with a recorded determination (38 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
 | 1 | T19F — Decision-forum governance (follow-on) | active | `01a210ba-b6cb-76cc-82a3-a2b45cfb498f` | business_capability_map, business_use_case, process_flow, solution_concept | 4/4 | yes | 4/4 | uml: required (business_use_case); bpmn: required (process_flow) |
-| 2 | GEMBA-WALK — The Gemba Walk — a separate game-style client | active | `01a21af4-f064-79b3-b302-7d9d81f9d072` | business_capability_map, principle_derivation, principle_realization, solution_concept | 4/4 | yes | 4/4 | missing |
-| 3 | PLATFORM — CI, runners and platform | active | `01a1d039-0d39-79ce-84b6-1173b94bc67f` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | missing |
-| 4 | S05 — Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | active | `01a1d039-0d29-796d-967b-1e819a4dd40a` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 5 | S06 — Control plane — claims, runs, approvals, andon, comms and notifications | active | `01a1d039-0d2a-7007-bcd8-29bb24f36b54` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 6 | S14 — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka | active | `01a1d039-0d2f-75f2-a1fb-aa95893aa206` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 2 | GEMBA-WALK — The Gemba Walk — a separate game-style client | active | `01a21af4-f064-79b3-b302-7d9d81f9d072` | business_capability_map, principle_derivation, principle_realization, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
+| 3 | PLATFORM — CI, runners and platform | active | `01a1d039-0d39-79ce-84b6-1173b94bc67f` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
+| 4 | S05 — Board — projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | active | `01a1d039-0d29-796d-967b-1e819a4dd40a` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 5 | S06 — Control plane — claims, runs, approvals, andon, comms and notifications | active | `01a1d039-0d2a-7007-bcd8-29bb24f36b54` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 6 | S14 — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka | active | `01a1d039-0d2f-75f2-a1fb-aa95893aa206` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
+| 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | missing |
-| 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | missing |
+| 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
 | 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 0/4 | — | 0/4 | missing |
 | 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
 | 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
