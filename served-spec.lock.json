@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "844bdd6a056d5aafab50c11cf93bb9bdd5eb20d8a228e6d355f12668c1ec6147",
+    "GET /api/actions": "64970fe3af4990f6cd6dc67637717470bcdf2948fa008beb565971257a686bfd",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -201,6 +201,12 @@
     "POST /api/actions/decks.render/invocations": "88a4cd8b5fc1794f06f656a9b3333415480a72bcfe7caa66af311c74856c490e",
     "POST /api/actions/departments.create/invocations": "b9c76b4eabd2f83813526698dd2ca566c533f5ea1d5395848d18d2613c8a2287",
     "POST /api/actions/departments.list/invocations": "0f40f82a6d6153238bc49b956b05cc32acd824978d4de1143911f200c5364b01",
+    "POST /api/actions/dev.implement/invocations": "421d855b0b69de58175d67ebbe79f0c24bf8e9e2d90aa7c4a9fdf4d5e336f536",
+    "POST /api/actions/dev.merge/invocations": "d0cdd96e024d6d94834e9a990507dc7da24c20f40f5d703ce148e71bb462a4a3",
+    "POST /api/actions/dev.open/invocations": "b16d3dfaaa2ae795f420ff01d7327b389932ca6ea750ec6a9a6d0f851597e524",
+    "POST /api/actions/dev.release/invocations": "877202dd2858a8a03abe1aee98083639815b8aa4d7d72e0d1e2f8b76d46f4fa1",
+    "POST /api/actions/dev.rollback/invocations": "04cd8f025ef69c3560759baef81bf7aa6ea509f8245eacf0080eae0204843f8b",
+    "POST /api/actions/dev.verify/invocations": "03cda4bb98ab5515cd72e1e39ed493c5abb4c139b4fbade8fb1a85c9ea59af54",
     "POST /api/actions/development_projects.change_judging_surface/invocations": "ec9e613f1b10942c4968638fc5d5b80f739920f928febe556c49d20ef8164f78",
     "POST /api/actions/development_projects.charter/invocations": "ba7de68d43832317204d596b2a99d75bb44b3dcd44de580b02f4816b3205c844",
     "POST /api/actions/development_projects.close/invocations": "acf8e21938e5874b6d633024786c7a8b4528a059a36275f1eed7b225df152b9d",
