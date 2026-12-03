@@ -290,7 +290,9 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   await clickNode(page, "lab.confirm.confirm");
   await waitUi(page, { modal: "lab", toastText: "confirmed" });
 
-  // Escape closes the lab.
+  // Escape closes the lab. The tab is clicked first because the nested confirm's close left
+  // the focus on a dead entity, and a focused input is how Escape reaches the dialog barrier.
+  await clickNode(page, "lab.tab.feedback");
   await tap(page, "Escape");
   await waitUi(page, { modal: null });
 

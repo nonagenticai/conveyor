@@ -5,10 +5,14 @@
 //! field's value, the toast queue, zoom and contrast, the palette/directory/lab state, and each
 //! keyed node's rectangle in logical pixels so the spec can click the real controls. Nothing here
 //! reads input or changes UI state.
+//!
+//! The two [`SystemParam`] groups keep the publish system inside Bevy's sixteen-parameter
+//! system arity while still naming every dependency.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy::text::EditableText;
 use bevy::ui::UiScale;
@@ -114,82 +118,77 @@ fn kind_code(kind: ToastKind) -> &'static str {
     }
 }
 
+/// The UI resources the snapshot reports.
+#[derive(SystemParam)]
+pub(crate) struct UiResources<'w> {
+    focus: Res<'w, FocusSnapshot>,
+    config: Res<'w, UiConfig>,
+    scale: Res<'w, UiScale>,
+    stack: Res<'w, ModalStack>,
+    toasts: Res<'w, Toasts>,
+    forms: Res<'w, Forms>,
+    lab: Res<'w, LabState>,
+    palette: Res<'w, PaletteState>,
+    entries: Res<'w, PaletteEntries>,
+    directory: Res<'w, DirectoryState>,
+    active: Res<'w, ActiveFloor>,
+    building: Res<'w, BuildingData>,
+}
+
+/// The widget-family markers, one query each.
+#[derive(SystemParam)]
+pub(crate) struct Markers<'w, 's> {
+    panels: Query<'w, 's, (), With<PanelMarker>>,
+    tab_strips: Query<'w, 's, (), With<TabsMarker>>,
+    lists: Query<'w, 's, (), With<ListMarker>>,
+    tables: Query<'w, 's, (), With<TableMarker>>,
+    form_roots: Query<'w, 's, (), With<FormMarker>>,
+    input_nodes: Query<'w, 's, (), With<InputMarker>>,
+    scroll_nodes: Query<'w, 's, (), With<ScrollMarker>>,
+    modals: Query<'w, 's, (), With<ModalMarker>>,
+    toast_layers: Query<'w, 's, (), With<ToastMarker>>,
+    hud_roots: Query<'w, 's, (), With<HudMarker>>,
+    palette_bodies: Query<'w, 's, (), With<PaletteMarker>>,
+    directory_bodies: Query<'w, 's, (), With<DirectoryMarker>>,
+    lab_bodies: Query<'w, 's, (), With<LabMarker>>,
+}
+
+impl Markers<'_, '_> {
+    fn families(&self) -> Vec<&'static str> {
+        let mut widgets: Vec<&'static str> = Vec::new();
+        let mut add = |present: bool, name: &'static str| {
+            if present {
+                widgets.push(name);
+            }
+        };
+        add(!self.panels.is_empty(), "panel");
+        add(!self.tab_strips.is_empty(), "tabs");
+        add(!self.lists.is_empty(), "list");
+        add(!self.tables.is_empty(), "table");
+        add(!self.form_roots.is_empty(), "form");
+        add(!self.input_nodes.is_empty(), "textinput");
+        add(!self.scroll_nodes.is_empty(), "scroll");
+        add(!self.modals.is_empty(), "modal");
+        add(!self.toast_layers.is_empty(), "toast");
+        add(!self.hud_roots.is_empty(), "hud");
+        add(!self.palette_bodies.is_empty(), "palette");
+        add(!self.directory_bodies.is_empty(), "directory");
+        add(!self.lab_bodies.is_empty(), "lab");
+        widgets
+    }
+}
+
 /// Publishes the UI snapshot each frame, after the UI layout has been computed.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn publish(
-    focus: Res<FocusSnapshot>,
-    config: Res<UiConfig>,
-    scale: Res<UiScale>,
-    stack: Res<ModalStack>,
-    toasts: Res<Toasts>,
-    forms: Res<Forms>,
-    lab: Res<LabState>,
-    palette: Res<PaletteState>,
-    entries: Res<PaletteEntries>,
-    directory: Res<DirectoryState>,
-    active: Res<ActiveFloor>,
-    building: Res<BuildingData>,
+    state: UiResources,
+    markers: Markers,
     keyed: Query<(&UiKey, &ComputedNode, &UiGlobalTransform)>,
     inputs: Query<(&UiKey, &EditableText)>,
     scroll_areas: Query<(&UiKey, &ScrollPosition)>,
     hud: Query<&BackgroundColor, With<HudRoot>>,
-    panels: Query<(), With<PanelMarker>>,
-    tab_strips: Query<(), With<TabsMarker>>,
-    lists: Query<(), With<ListMarker>>,
-    tables: Query<(), With<TableMarker>>,
-    form_roots: Query<(), With<FormMarker>>,
-    input_nodes: Query<(), With<InputMarker>>,
-    scroll_nodes: Query<(), With<ScrollMarker>>,
-    modals: Query<(), With<ModalMarker>>,
-    toast_layers: Query<(), With<ToastMarker>>,
-    hud_roots: Query<(), With<HudMarker>>,
-    palette_bodies: Query<(), With<PaletteMarker>>,
-    directory_bodies: Query<(), With<DirectoryMarker>>,
-    lab_bodies: Query<(), With<LabMarker>>,
     mut frame: Local<u64>,
 ) {
     *frame = frame.wrapping_add(1);
-
-    let mut widgets: Vec<&'static str> = Vec::new();
-    if !panels.is_empty() {
-        widgets.push("panel");
-    }
-    if !tab_strips.is_empty() {
-        widgets.push("tabs");
-    }
-    if !lists.is_empty() {
-        widgets.push("list");
-    }
-    if !tables.is_empty() {
-        widgets.push("table");
-    }
-    if !form_roots.is_empty() {
-        widgets.push("form");
-    }
-    if !input_nodes.is_empty() {
-        widgets.push("textinput");
-    }
-    if !scroll_nodes.is_empty() {
-        widgets.push("scroll");
-    }
-    if !modals.is_empty() {
-        widgets.push("modal");
-    }
-    if !toast_layers.is_empty() {
-        widgets.push("toast");
-    }
-    if !hud_roots.is_empty() {
-        widgets.push("hud");
-    }
-    if !palette_bodies.is_empty() {
-        widgets.push("palette");
-    }
-    if !directory_bodies.is_empty() {
-        widgets.push("directory");
-    }
-    if !lab_bodies.is_empty() {
-        widgets.push("lab");
-    }
 
     let mut values: BTreeMap<String, String> = BTreeMap::new();
     for (key, text) in &inputs {
@@ -217,26 +216,28 @@ pub(crate) fn publish(
         scrolls.insert(key.0.clone(), position.0.y);
     }
 
-    let lab_form = forms.runtime("lab.form");
+    let lab_form = state.forms.runtime("lab.form");
     let lab_snapshot = LabSnapshot {
-        tab: lab.tab,
-        list: lab.list_selected,
-        table: lab.table_selected,
+        tab: state.lab.tab,
+        list: state.lab.list_selected,
+        table: state.lab.table_selected,
         submitted: lab_form.and_then(|runtime| runtime.submitted.clone()),
         refusal: lab_form.and_then(|runtime| {
             (!runtime.errors.is_empty()).then(|| refusal_text(&runtime.errors))
         }),
         attempts: lab_form.map(|runtime| runtime.attempts).unwrap_or(0),
     };
-    let palette_results = palette
+    let palette_results = state
+        .palette
         .results
         .iter()
-        .filter_map(|index| entries.0.get(*index))
+        .filter_map(|index| state.entries.0.get(*index))
         .map(|entry| entry.key.clone())
         .collect();
-    let directory_rooms = building
+    let directory_rooms = state
+        .building
         .0
-        .rooms_on(directory.floor)
+        .rooms_on(state.directory.floor)
         .iter()
         .map(|room| room.id.clone())
         .collect();
@@ -244,12 +245,13 @@ pub(crate) fn publish(
     let snapshot = Snapshot {
         frame: *frame,
         version: UI_API_VERSION,
-        focus: focus.key.clone(),
-        focus_visible: focus.visible,
-        modal: stack.top(),
-        widgets,
+        focus: state.focus.key.clone(),
+        focus_visible: state.focus.visible,
+        modal: state.stack.top(),
+        widgets: markers.families(),
         values,
-        toasts: toasts
+        toasts: state
+            .toasts
             .items
             .iter()
             .map(|item| ToastRow {
@@ -257,23 +259,23 @@ pub(crate) fn publish(
                 text: item.text.clone(),
             })
             .collect(),
-        zoom: scale.0,
-        contrast: config.contrast.code(),
+        zoom: state.scale.0,
+        contrast: state.config.contrast.code(),
         hud_background: hud
             .single()
             .map(|background| style::to_hex(background.0))
             .unwrap_or_default(),
-        floor: active.level,
+        floor: state.active.level,
         lab: lab_snapshot,
         palette: PaletteSnapshot {
-            open: stack.is_open("palette"),
-            query: palette.query.clone(),
-            active: palette.active,
+            open: state.stack.is_open("palette"),
+            query: state.palette.query.clone(),
+            active: state.palette.active,
             results: palette_results,
         },
         directory: DirectorySnapshot {
-            open: stack.is_open("directory"),
-            floor: directory.floor,
+            open: state.stack.is_open("directory"),
+            floor: state.directory.floor,
             rooms: directory_rooms,
         },
         nodes,

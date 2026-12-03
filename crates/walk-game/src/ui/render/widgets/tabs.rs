@@ -8,6 +8,7 @@ use bevy::input_focus::InputFocus;
 use bevy::input_focus::InputFocusVisible;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::Selected;
 use bevy::ui_widgets::{SelectedTab, Tab, TabList, tablist_self_update};
 
 use crate::ui::render::Theme;

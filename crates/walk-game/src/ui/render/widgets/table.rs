@@ -14,7 +14,8 @@ use crate::ui::render::focus::UiKey;
 use crate::ui::render::style::{self, TextRole};
 use crate::ui::tokens::Tokens;
 
-use super::{RowKey, TableMarker};
+use super::TableMarker;
+use super::list::RowKey;
 
 /// One column.
 pub struct TableColumn {

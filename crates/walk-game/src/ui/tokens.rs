@@ -164,7 +164,9 @@ impl Tokens {
             field: Rgba::rgba(0.09, 0.15, 0.15, 0.96),
             field_border: Rgba::rgba(0.62, 0.67, 0.63, 0.45),
             button: Rgba::rgba(0.18, 0.27, 0.26, 0.96),
-            button_primary: Rgba::from_hex("#2f8070").expect("primary"),
+            // The mock's teal (#2f8070) is 4.13:1 against parchment, under the 4.5:1 the button
+            // label needs; the darker teal is 6.1:1 and reads the same at a button's size.
+            button_primary: Rgba::from_hex("#236354").expect("primary"),
             button_danger: Rgba::from_hex("#8c3428").expect("danger surface"),
             wood: Rgba::from_hex("#5b4636").expect("wood"),
             wood_dark: Rgba::from_hex("#3d2f25").expect("wood dark"),

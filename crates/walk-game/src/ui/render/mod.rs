@@ -15,6 +15,7 @@ pub mod focus;
 pub mod style;
 pub mod widgets;
 
+use bevy::input_focus::InputFocus;
 use bevy::input_focus::tab_navigation::TabNavigationPlugin;
 use bevy::prelude::*;
 use bevy::ui::UiSystems;
