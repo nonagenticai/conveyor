@@ -1,0 +1,234 @@
+# P2 — S12: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 13; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-70cf-798c-b847-7ccf459b574b",
+      "name": "Board",
+      "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S12-ui-buildout.md",
+    "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+    "key": "S12",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 10 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S01"
+        },
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S07"
+        },
+        {
+          "kind": "needs",
+          "to": "S08"
+        },
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S17"
+        },
+        {
+          "kind": "needs",
+          "to": "S18"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        6,
+        26,
+        27,
+        28,
+        370,
+        375,
+        389,
+        390,
+        391,
+        392,
+        400,
+        459,
+        468,
+        470,
+        471
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S12-ui-buildout.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+      "reopened_at": "2026-11-30T07:23:52.367576+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 10,
+      "viability": "rework"
+    },
+    "name": "UI build-out",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 14
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-70cf-798c-b847-7ccf459b574b",
+      "name": "Board",
+      "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S12-ui-buildout.md",
+    "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+    "key": "S12",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 10 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S01"
+        },
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S07"
+        },
+        {
+          "kind": "needs",
+          "to": "S08"
+        },
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S17"
+        },
+        {
+          "kind": "needs",
+          "to": "S18"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        6,
+        26,
+        27,
+        28,
+        370,
+        375,
+        389,
+        390,
+        391,
+        392,
+        400,
+        459,
+        468,
+        470,
+        471
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S12-ui-buildout.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+      "reopened_at": "2026-11-30T07:23:52.367576+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 10,
+      "viability": "rework"
+    },
+    "name": "UI build-out",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 14
+  }
+}
+

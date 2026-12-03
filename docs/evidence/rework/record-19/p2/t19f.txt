@@ -1,0 +1,146 @@
+# P2 — T19F: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 3; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a210ba-b766-753d-a807-d5248d0818c2",
+      "name": "Board",
+      "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
+    "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+    "key": "T19F",
+    "meta": {
+      "adm_phase": "G",
+      "closure_deferred_to_tranche": 6,
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T19"
+        },
+        {
+          "kind": "needs",
+          "to": "T17"
+        },
+        {
+          "kind": "needs",
+          "to": "T9"
+        },
+        {
+          "kind": "needs",
+          "to": "T10"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a reviewed policy asset publishes a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one approval_decision with via='meeting'; a cadence row materialises exactly one meeting; the direct board path is unchanged",
+      "issues": [
+        682,
+        683,
+        684,
+        722
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/T19F-meeting-bindings.md",
+      "plan_status": "built",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 6
+    },
+    "name": "Decision-forum governance (follow-on)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": null,
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 4
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a210ba-b766-753d-a807-d5248d0818c2",
+      "name": "Board",
+      "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
+    "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+    "key": "T19F",
+    "meta": {
+      "adm_phase": "G",
+      "closure_deferred_to_tranche": 6,
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T19"
+        },
+        {
+          "kind": "needs",
+          "to": "T17"
+        },
+        {
+          "kind": "needs",
+          "to": "T9"
+        },
+        {
+          "kind": "needs",
+          "to": "T10"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a reviewed policy asset publishes a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one approval_decision with via='meeting'; a cadence row materialises exactly one meeting; the direct board path is unchanged",
+      "issues": [
+        682,
+        683,
+        684,
+        722
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/T19F-meeting-bindings.md",
+      "plan_status": "built",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 6
+    },
+    "name": "Decision-forum governance (follow-on)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": null,
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 4
+  }
+}
+

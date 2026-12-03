@@ -1,0 +1,164 @@
+# P2 — S19: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 8; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-8379-7885-ac9e-5ef7c2be5f41",
+      "name": "Board",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S19-eval-builder.md",
+    "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+    "key": "S19",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S16"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        13,
+        31
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S19-eval-builder.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Eval builder",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-8379-7885-ac9e-5ef7c2be5f41",
+      "name": "Board",
+      "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S19-eval-builder.md",
+    "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+    "key": "S19",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S16"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        13,
+        31
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S19-eval-builder.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Eval builder",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}
+

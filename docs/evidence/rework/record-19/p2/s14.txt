@@ -1,0 +1,132 @@
+# P2 — S14: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 10; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-766a-7acb-926e-ceef76daae9d",
+      "name": "Board",
+      "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S14-cutover.md",
+    "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+    "key": "S14",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S00"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        },
+        {
+          "kind": "needs",
+          "to": "S12"
+        },
+        {
+          "kind": "needs",
+          "to": "S13"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        8,
+        29
+      ],
+      "measured_status": "partial",
+      "plan": "docs/plans/slices/S14-cutover.md",
+      "plan_status": "executed (2026-11-18; gitops-production",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 11,
+      "viability": "rework"
+    },
+    "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 11
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-766a-7acb-926e-ceef76daae9d",
+      "name": "Board",
+      "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S14-cutover.md",
+    "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+    "key": "S14",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S00"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        },
+        {
+          "kind": "needs",
+          "to": "S12"
+        },
+        {
+          "kind": "needs",
+          "to": "S13"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        8,
+        29
+      ],
+      "measured_status": "partial",
+      "plan": "docs/plans/slices/S14-cutover.md",
+      "plan_status": "executed (2026-11-18; gitops-production",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 11,
+      "viability": "rework"
+    },
+    "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 11
+  }
+}
+

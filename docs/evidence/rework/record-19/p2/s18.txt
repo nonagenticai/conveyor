@@ -1,0 +1,124 @@
+# P2 — S18: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 10; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-80c6-7865-80b4-fa20c657dfc4",
+      "name": "Board",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
+    "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+    "key": "S18",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S13"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        },
+        {
+          "kind": "needs",
+          "to": "S17"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        12,
+        30
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S18-kata-improvement.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 9,
+      "viability": "rework"
+    },
+    "name": "Kata continuous improvement",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 11
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-80c6-7865-80b4-fa20c657dfc4",
+      "name": "Board",
+      "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S18-kata-improvement.md",
+    "id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+    "key": "S18",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S13"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        },
+        {
+          "kind": "needs",
+          "to": "S17"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        12,
+        30
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S18-kata-improvement.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 9,
+      "viability": "rework"
+    },
+    "name": "Kata continuous improvement",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 11
+  }
+}
+

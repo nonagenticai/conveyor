@@ -1,0 +1,130 @@
+# P2 — S15: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 8; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-793c-779a-88d6-94f04a96a5d2",
+      "name": "Board",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
+    "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+    "key": "S15",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        9
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "Capability, knowledge and memory",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-793c-779a-88d6-94f04a96a5d2",
+      "name": "Board",
+      "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
+    "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+    "key": "S15",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        9
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "Capability, knowledge and memory",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}
+

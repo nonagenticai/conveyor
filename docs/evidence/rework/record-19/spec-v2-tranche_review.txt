@@ -1,0 +1,16 @@
+# SPEC-V2 — process_flow —realization-> solution_concept (tranche_review)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a237aa-c726-7601-b4dd-f9aeb1faad0e",
+      "id": "01a23d24-f46a-7ba6-a5ed-1ace566af363",
+      "kind": "realization",
+      "to_artifact_id": "01a23b4b-aadc-7284-8049-5c5f5c195e2c",
+      "version": 1
+    }
+  ]
+}

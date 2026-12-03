@@ -1,0 +1,128 @@
+# P2 — T2: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 12; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-902f-7b1b-8d0a-59341a7e37f3",
+      "name": "Board",
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T2 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+    "key": "T2",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
+      "issues": [
+        73
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+      "reopened_at": "2026-11-21T23:03:50.639092+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 2,
+      "viability": "rework"
+    },
+    "name": "Decision ladder",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-902f-7b1b-8d0a-59341a7e37f3",
+      "name": "Board",
+      "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T2 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+    "key": "T2",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
+      "issues": [
+        73
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+      "reopened_at": "2026-11-21T23:03:50.639092+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 2,
+      "viability": "rework"
+    },
+    "name": "Decision ladder",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+

@@ -1,0 +1,124 @@
+# P2 — S06: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 9; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-572f-756a-98ea-35c53c40bd64",
+      "name": "Board",
+      "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06-control-plane.md",
+    "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+    "key": "S06",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        4,
+        604
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06-control-plane.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 5,
+      "viability": "rework"
+    },
+    "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 10
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-572f-756a-98ea-35c53c40bd64",
+      "name": "Board",
+      "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06-control-plane.md",
+    "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+    "key": "S06",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        4,
+        604
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06-control-plane.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 5,
+      "viability": "rework"
+    },
+    "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 10
+  }
+}
+

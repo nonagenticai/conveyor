@@ -1,0 +1,154 @@
+# P2 — S06d: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 10; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-613b-7229-baf6-a70ab09186fa",
+      "name": "Board",
+      "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06d-connector-standard.md",
+    "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+    "key": "S06d",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 8 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        },
+        {
+          "kind": "needs",
+          "to": "S06c"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06d-connector-standard.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 8 (#526)",
+      "reopened_at": "2026-11-29T21:19:06.939461+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 11
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-613b-7229-baf6-a70ab09186fa",
+      "name": "Board",
+      "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06d-connector-standard.md",
+    "id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+    "key": "S06d",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 8 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        },
+        {
+          "kind": "needs",
+          "to": "S06c"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06d-connector-standard.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 8 (#526)",
+      "reopened_at": "2026-11-29T21:19:06.939461+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Interaction connector standard \u2014 web, Telegram, MCP first",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 11
+  }
+}
+

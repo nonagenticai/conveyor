@@ -1,0 +1,122 @@
+# P2 — T11: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 16; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-a74c-756b-85c8-2a37fb7e8c58",
+      "name": "Board",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+    "key": "T11",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "Close T11 after the tranche-1 rework (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
+      "issues": [
+        84,
+        458
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+      "reopened_at": "2026-11-21T20:59:37.893031+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Metrics, metering and maturity",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 17
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-a74c-756b-85c8-2a37fb7e8c58",
+      "name": "Board",
+      "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+    "key": "T11",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "Close T11 after the tranche-1 rework (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
+      "issues": [
+        84,
+        458
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+      "reopened_at": "2026-11-21T20:59:37.893031+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Metrics, metering and maturity",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 17
+  }
+}
+

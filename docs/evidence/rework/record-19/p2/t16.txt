@@ -1,0 +1,138 @@
+# P2 — T16: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 12; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-b3e5-7989-9b2e-62898666a207",
+      "name": "Board",
+      "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T16 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+    "key": "T16",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T13"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
+      "issues": [
+        85,
+        448
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:10:34.662059+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "SOP, RDF/OWL and process-document ingestion",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-b3e5-7989-9b2e-62898666a207",
+      "name": "Board",
+      "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T16 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+    "key": "T16",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T13"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
+      "issues": [
+        85,
+        448
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:10:34.662059+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "SOP, RDF/OWL and process-document ingestion",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+

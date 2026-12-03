@@ -1,0 +1,138 @@
+# P2 — S06c: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 10; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-5ebd-7d67-a249-07b992604c44",
+      "name": "Board",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06c-mcp-tasks.md",
+    "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+    "key": "S06c",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 7 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06c-mcp-tasks.md",
+      "plan_status": "built 2026-11-09",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+      "reopened_at": "2026-11-29T20:41:15.868622+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "MCP tasks \u2014 a long-running project asks for input",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 11
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-5ebd-7d67-a249-07b992604c44",
+      "name": "Board",
+      "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06c-mcp-tasks.md",
+    "id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+    "key": "S06c",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 7 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        },
+        {
+          "kind": "needs",
+          "to": "S06b"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S06c-mcp-tasks.md",
+      "plan_status": "built 2026-11-09",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+      "reopened_at": "2026-11-29T20:41:15.868622+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "MCP tasks \u2014 a long-running project asks for input",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 11
+  }
+}
+

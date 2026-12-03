@@ -1,0 +1,158 @@
+# P2 — T9: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 16; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-a1da-7460-a812-8ad15db56d08",
+      "name": "Board",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T9 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+    "key": "T9",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design",
+        "architecture-principles",
+        "adm-profile",
+        "artifact-standard",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "compliance-review",
+        "waiver",
+        "maturity-assessment",
+        "skills-assessment"
+      ],
+      "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
+      "issues": [
+        81,
+        503
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:35:13.951428+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "TOGAF ADM capability",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 17
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-a1da-7460-a812-8ad15db56d08",
+      "name": "Board",
+      "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T9 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+    "key": "T9",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design",
+        "architecture-principles",
+        "adm-profile",
+        "artifact-standard",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "compliance-review",
+        "waiver",
+        "maturity-assessment",
+        "skills-assessment"
+      ],
+      "gate": "an architecture project passes Preliminary and A\u2013F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata",
+      "issues": [
+        81,
+        503
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:35:13.951428+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "TOGAF ADM capability",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 17
+  }
+}
+
