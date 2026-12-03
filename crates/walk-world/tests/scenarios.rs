@@ -11,7 +11,7 @@ fn walk_to_wall_prompts() {
 
     let wall_id = world
         .view()
-        .sprites
+        .nodes
         .iter()
         .find(|sprite| matches!(sprite.id, Some(InteractableId::Wall(_))))
         .and_then(|sprite| sprite.id.clone())

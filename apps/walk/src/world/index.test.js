@@ -1,13 +1,21 @@
-// The canvas dispatch: a picked sprite must open the right sheet. `spriteAt` (frame.js) is
+// The canvas dispatch: a picked node must open the right sheet. `spriteAt` (frame.js) is
 // unit-tested on its own; this covers the wiring between the pointer event, the hit and the
-// wall/room callbacks, and the fallback panels when the engine is absent.
+// wall/room callbacks, the fallback panels when the engine is absent, and the config's
+// building half.
 
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import { World } from "./index.js";
 
-const camera = { mode: "Third", position: [0, 0, 0], target: [0, 0, 0] };
+const camera = {
+  mode: "Third",
+  position: [0, 0, 0],
+  target: [0, 0, 0],
+  yaw: 0,
+  pitch: 0,
+  fov: 60,
+};
 const viewport = { width: 800, height: 600, scale: 40 };
 
 function world() {
@@ -33,20 +41,27 @@ function world() {
   return { w, hits, worldData };
 }
 
+function node(fields) {
+  return {
+    kind: "wall",
+    floor: 3,
+    size: [1, 1],
+    facing: 0,
+    tint: "",
+    material: "",
+    label: "Wall",
+    ...fields,
+  };
+}
+
 const wallView = {
   camera,
-  overlays: [],
-  sprites: [
-    {
-      id: { Wall: 0 },
-      kind: "wall",
-      position: [1, 0, 0],
-      size: [1, 1],
-      facing: 0,
-      tint: "",
-      label: "Wall",
-    },
+  nodes: [
+    node({ id: { kind: "wall", id: 0 }, transform: [1, 0, 0] }),
   ],
+  vertical: [],
+  overlays: [],
+  floor: 3,
 };
 
 test("the engine config carries the seed and the census rows", () => {
@@ -59,6 +74,16 @@ test("the engine config carries the seed and the census rows", () => {
   assert.deepEqual(config.walls, [
     { route: "/portfolio", room: "portfolio", label: "Portfolio & plan", view: "Portfolio & plan" },
   ]);
+  assert.equal(config.building, undefined, "without the module there is no building to send");
+});
+
+test("the engine config carries the building the module embeds", () => {
+  const { w } = world();
+  const building = { schema: 1, floors: [{ id: "O1", index: 3 }] };
+  const module = {
+    WasmWalkWorld: { building_json: () => JSON.stringify(building) },
+  };
+  assert.deepEqual(w.config(module).building, building);
 });
 
 test("a wall picked on the canvas opens that wall's sheet, not a room", () => {
@@ -69,7 +94,7 @@ test("a wall picked on the canvas opens that wall's sheet, not a room", () => {
   assert.deepEqual(hits.rooms, []);
 });
 
-test("a click that hits no sprite does nothing", () => {
+test("a click that hits no node does nothing", () => {
   const { w, hits } = world();
   w.view = wallView;
   w.pointer({ clientX: 10, clientY: 10 });
@@ -81,22 +106,34 @@ test("a room picked on the canvas opens its room sheet", () => {
   const { w, hits } = world();
   w.view = {
     camera,
-    overlays: [],
-    sprites: [
-      {
-        id: { Room: 0 },
+    nodes: [
+      node({
+        id: { kind: "room", id: 0 },
         kind: "room",
-        position: [0, 0, 0],
+        transform: [0, 0, 0],
         size: [2, 2],
-        facing: 0,
-        tint: "",
-        label: "Room",
-      },
+      }),
     ],
+    vertical: [],
+    overlays: [],
+    floor: 3,
   };
   w.pointer({ clientX: 400, clientY: 372 });
   assert.deepEqual(hits.rooms, ["portfolio"]);
   assert.deepEqual(hits.walls, []);
+});
+
+test("the legacy InteractableId shape still picks the wall", () => {
+  const { w, hits, worldData } = world();
+  w.view = {
+    camera,
+    nodes: [node({ id: { Wall: 0 }, transform: [1, 0, 0] })],
+    vertical: [],
+    overlays: [],
+    floor: 3,
+  };
+  w.pointer({ clientX: 440, clientY: 360 });
+  assert.deepEqual(hits.walls, [worldData.walls[0]]);
 });
 
 test("the fallback panels stay clickable without the engine", () => {

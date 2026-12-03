@@ -27,8 +27,6 @@ pub fn read_input(
                     session.sheet = Some(target);
                 }
             }
-            Input::Select(target) => session.selection = Some(target.clone()),
-            Input::ClearSelection => session.selection = None,
             Input::OpenSheet(target) => session.sheet = Some(target.clone()),
             Input::CloseSheet => session.sheet = None,
             Input::SetCamera { mode } => camera.mode = *mode,
@@ -52,6 +50,9 @@ pub fn read_input(
                     subject: subject.clone(),
                 });
             }
+            // Select and ClearSelection resolve in `interaction::resolve_pick` against the
+            // active floor; the lift, role and andon inputs have their own systems.
+            _ => {}
         }
     }
 }
