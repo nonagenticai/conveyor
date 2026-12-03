@@ -40,7 +40,7 @@ active floor's solids. On O1 the values measured in the browser are:
 | wasm (raw, name section stripped) | 54,811,061 B |
 | glue `walk_game.js` | 106,812 B |
 | wasm gzip (level 9) | 11,321,367 B |
-| transfer measured (gzip wasm + glue) | *filled by the F-UI0 batch* |
+| transfer measured (gzip wasm + glue) | 11,345,847 B |
 
 CR-WALK-004's proposed transfer ceiling is 12.0 MB (12,582,912 B); the artifact is inside it.
 `bevy_post_process` (bloom) is the one feature added; the tonemapping curve stays analytic, so
@@ -48,7 +48,26 @@ CR-WALK-004's proposed transfer ceiling is 12.0 MB (12,582,912 B); the artifact 
 
 ## F-UI0, five cold runs on this artifact
 
-*filled by the F-UI0 batch*
+`crates/walk-game/e2e/fui0.mjs`, one run per browser-lease session (the batch outlives the
+lease's 900 s cap; the limitation was recorded on #1283). Cold context each run, cache disabled,
+Slow 4G and 4x CPU for the load row only.
+
+| Metric | Median (min–max) | Ceiling | Verdict |
+|---|---|---|---|
+| bytes gzip (wasm+glue) | 11,345,847 (min 11,345,847, max 11,345,847) B | 12,582,912 B (CR-WALK-004 proposed) | PASS |
+| bytes gzip, unamended row | 11,345,847 (min 11,345,847, max 11,345,847) B | 6,291,456 B (pre-registration) | MISS 1.80x |
+| request count | 3 (min 3, max 3) | 6 | PASS |
+| cold load → first interactive | 56,228 (min 56,222, max 56,351) ms | 4,000 ms | MISS (the pre-registration row; CR-WALK-004 splits it by artifact) |
+| frame p50 / p95 | 16.7 / 16.8 ms | 16.9 / 33 ms | PASS |
+| long tasks > 50 ms in the frame window | 0 (min 0, max 0) | 0 | PASS |
+| long tasks > 50 ms during the throttled boot | 2 (min 2, max 2) | — (recorded) | — |
+| heap after 5 min | 1.052x (1.036–1.085) | 1.5x | PASS |
+| heap after 20 floor changes | 1.067x (1.052–1.101) | 1.5x | PASS |
+| console errors | 0 across five runs | 0 | PASS |
+
+The runtime rows are what the look had to preserve (six fixtures, one shadow cascade, bloom): the
+frame budget holds. The two transfer rows are the pre-registration's own arithmetic, unchanged by
+this unit; they were inside CR-WALK-004's proposed ceilings in the previous artifact and remain so.
 
 ## e2e
 
