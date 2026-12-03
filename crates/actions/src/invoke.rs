@@ -308,6 +308,9 @@ pub struct HandlerCtx {
     pub approval_id: Option<Uuid>,
     /// The request's model-call attribution, when the caller supplied one (§7.4).
     pub usage: Option<UsageContext>,
+    /// The build identity of the process answering (#1317). The image's own stamp — a transport
+    /// supplies the `Config` it started with, never a caller. `None` fields mean "not stamped".
+    pub build: crate::build::BuildIdentity,
 }
 
 impl HandlerCtx {
@@ -1488,7 +1491,32 @@ pub async fn invoke(
     tenant: TenantId,
     request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
-    invoke_with_timeout(pool, registry, tenant, request, None).await
+    invoke_with_timeout(
+        pool,
+        registry,
+        tenant,
+        request,
+        None,
+        crate::build::BuildIdentity::from_env(),
+    )
+    .await
+}
+
+/// [`invoke`] with the serving process's build identity supplied by the transport.
+///
+/// The HTTP door knows the `Config` it was started with (parsed once from the image
+/// environment); a handler that reports the build must answer with THAT value, not re-read a
+/// mutable process environment. Tests use this seam to pin a build without `set_var`
+/// (`Running::start_with_config`). Every other transport keeps [`invoke`] and therefore the
+/// process environment — the same values in production, where `Config` came from it.
+pub async fn invoke_with_build(
+    pool: &PgPool,
+    registry: &Registry,
+    tenant: TenantId,
+    request: InvokeRequest,
+    build: crate::build::BuildIdentity,
+) -> Result<InvokeOutcome, ActionError> {
+    invoke_with_timeout(pool, registry, tenant, request, None, build).await
 }
 
 /// [`invoke`] with a per-request ceiling on the action's own timeout.
@@ -1503,6 +1531,7 @@ pub async fn invoke_with_timeout(
     tenant: TenantId,
     request: InvokeRequest,
     timeout_ms: Option<u64>,
+    build: crate::build::BuildIdentity,
 ) -> Result<InvokeOutcome, ActionError> {
     // S04 P1: a name the binary does not compile resolves through the tenant's approved
     // registry rows. The compiled path is untouched, and both transports reach this function,
@@ -1542,6 +1571,7 @@ pub async fn invoke_with_timeout(
         app_key: request.app_key.clone(),
         approval_id: request.approval_id,
         usage: request.usage.clone(),
+        build,
     };
 
     // T13 (SPEC_V2 §11.3): the tool broker is dispatched here, on the pool, because it must

@@ -833,6 +833,7 @@ async fn decide(
             credential_alias: None,
         },
         laya_timeout_ms,
+        crate::build::BuildIdentity::from_env(),
     )
     .await;
     let latency_ms = i32::try_from(started.elapsed().as_millis()).ok();

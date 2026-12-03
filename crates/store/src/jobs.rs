@@ -634,6 +634,66 @@ pub async fn counts_tx(
     .await
 }
 
+/// One job holding a live lease, with the latest runner attempt dispatched for it.
+///
+/// The runner columns are `None` when the job was claimed but never dispatched to a pod (the
+/// in-process kinds do not write `runner_run`). They carry the LATEST attempt — the one the
+/// job's current `attempts` counts. The fencing token is deliberately not part of this row:
+/// a lease is read-only intelligence, and the token never leaves the store.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct LiveLease {
+    pub id: Uuid,
+    pub kind: String,
+    pub dedupe_key: String,
+    pub status: String,
+    pub attempts: i32,
+    pub max_attempts: i32,
+    pub lease_until: DateTime<Utc>,
+    pub runner_attempt: Option<i32>,
+    pub runner_image: Option<String>,
+    pub runner_job_name: Option<String>,
+    pub runner_status: Option<String>,
+}
+
+/// One page of the tenant's live leases — `status='running'` with a lease that has not expired.
+///
+/// "Live" is exactly that predicate; it is the one the claim's reclaim arm tests from the other
+/// side (`lease_until < now()`), so a row here is a job a worker is holding right now. A
+/// deferred dispatch between two polls has no lease and is therefore absent: nobody holds it.
+/// Nearest deadline first; the cursor is `(lease_until, id)`, the same shape `jobs.list` uses.
+pub async fn live_leases_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<LiveLease>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT j.id, j.kind, j.dedupe_key, j.status, j.attempts, j.max_attempts, j.lease_until,
+                r.attempt AS runner_attempt, r.image AS runner_image,
+                r.job_name AS runner_job_name, r.status AS runner_status
+           FROM job j
+           LEFT JOIN LATERAL (
+                SELECT rr.attempt, rr.image, rr.job_name, rr.status
+                  FROM runner_run rr
+                 WHERE rr.job_id = j.id
+                 ORDER BY rr.attempt DESC
+                 LIMIT 1
+           ) r ON true
+          WHERE j.tenant_id = $1
+            AND j.status = 'running'
+            AND j.lease_until > now()
+            AND ($2::timestamptz IS NULL OR (j.lease_until, j.id) > ($2, $3))
+          ORDER BY j.lease_until ASC, j.id ASC
+          LIMIT $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cursor.map(|at| at.0))
+    .bind(cursor.map(|at| at.1))
+    .bind(limit)
+    .fetch_all(conn)
+    .await
+}
+
 fn truncate(error: &str) -> String {
     error.chars().take(MAX_ERROR_CHARS).collect()
 }
