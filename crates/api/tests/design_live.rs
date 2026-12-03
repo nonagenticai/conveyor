@@ -738,6 +738,9 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         )
         .await;
     assert_eq!(status, 200, "{published}");
+    // The live view is held for 5 s in-process; a page published after the previous build is
+    // served only once that view expires.
+    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
     let page = get(&running, &format!("/design/docs/output-{png_id}.html")).await;
     assert_eq!(page.status(), 200);
     let html = page.text().await.expect("png page");
