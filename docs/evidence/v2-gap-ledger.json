@@ -35,7 +35,7 @@
       },
       {
         "path": "docs/design/docs",
-        "sha256": "0161fbf25b355b4d6401b896490bbcf3cee0b73ed62b261f8c70bbc436a630cc",
+        "sha256": "70438b7f65d73a793af395ad12a4001ae5755573b466d789c6c938cac69e5f96",
         "role": "published pages the record resolves document headings from"
       },
       {
@@ -60,7 +60,7 @@
       },
       {
         "path": "governance/conformance.json",
-        "sha256": "aa0aa8eff10e732592273cd235ea3dd58633cd4c8eafcb2f3d5bad242a3b77aa",
+        "sha256": "137f4f9d12116d3b22bc16566aea97c33ede4af5e91e901f203e99ea6fb23f7e",
         "role": "rule standard and spec refs for baseline rows"
       },
       {
