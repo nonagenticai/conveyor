@@ -614,6 +614,155 @@ async fn a_closed_pool_is_a_503_not_a_placeholder() {
     );
 }
 
+/// #1326: a published byte-backed document is a public output. Its render is listed in the pack
+/// index, its page carries the render (PNG embedded, SVG a download link), and its bytes are
+/// served by the same route that serves a published parent's attachments. Unpublished, it is 404.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_published_byte_backed_document_is_a_public_output() {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "public", "alice", "Alice").await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+
+    let svg_bytes = b"<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>";
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "A rendered diagram",
+                "content_type": "image/svg+xml",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(svg_bytes),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let svg_id = created["output"]["id"].as_str().expect("svg id").to_owned();
+
+    // Unpublished: the byte route does not serve it.
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(
+        response.status(),
+        404,
+        "an unpublished byte row is not public"
+    );
+
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": svg_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+
+    // The bytes are served under the recorded type; an SVG is a download, never inline.
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok()),
+        Some("image/svg+xml")
+    );
+    assert!(
+        response
+            .headers()
+            .get("content-disposition")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .starts_with("attachment"),
+        "an svg is never inline"
+    );
+    assert_eq!(
+        response
+            .headers()
+            .get("x-content-type-options")
+            .and_then(|value| value.to_str().ok()),
+        Some("nosniff")
+    );
+    assert_eq!(response.bytes().await.expect("bytes").as_ref(), svg_bytes);
+
+    // The pack lists it and its page links the render — an SVG is a link, never an <img>.
+    let index = get(&running, "/design/docs/outputs.js")
+        .await
+        .text()
+        .await
+        .expect("outputs index");
+    assert!(index.contains(&svg_id), "{index}");
+    let page = get(&running, &format!("/design/docs/output-{svg_id}.html")).await;
+    assert_eq!(page.status(), 200);
+    let html = page.text().await.expect("output page");
+    assert!(
+        html.contains(&format!("href=\"attachment-{svg_id}\"")),
+        "{html}"
+    );
+    assert!(
+        !html.contains(&format!("<img src=\"attachment-{svg_id}\"")),
+        "{html}"
+    );
+
+    // A PNG is embedded by the page; it stays inline from the byte route.
+    let png_bytes = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    let (status, created) = running
+        .invoke(
+            "documents.create",
+            "dev:alice",
+            json!({
+                "title": "A rendered diagram (png)",
+                "content_type": "image/png",
+                "content_base64": base64::engine::general_purpose::STANDARD.encode(png_bytes),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let png_id = created["output"]["id"].as_str().expect("png id").to_owned();
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": png_id, "publish": true}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let page = get(&running, &format!("/design/docs/output-{png_id}.html")).await;
+    assert_eq!(page.status(), 200);
+    let html = page.text().await.expect("png page");
+    assert!(
+        html.contains(&format!("<img src=\"attachment-{png_id}\"")),
+        "{html}"
+    );
+
+    // Unpublishing removes it on the next request. The publish transition does not move the
+    // content version, so the ETag is still the create version.
+    let (status, unpublished) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": svg_id, "publish": false}),
+            Some("\"1\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unpublished}");
+    let response = get(&running, &format!("/design/docs/attachment-{svg_id}")).await;
+    assert_eq!(response.status(), 404);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unknown_public_tenant_is_a_closed_window() {
     let pg = support::Pg::fresh().await;
