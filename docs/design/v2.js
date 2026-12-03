@@ -100,6 +100,10 @@ window.installV2 = function (api, enterprise) {
   })();
   const studyOn = () => consoleOn() || designStudy;
   const list = (value) => (Array.isArray(value) ? value : []);
+  // A declared dependency is a bare key (the historical seed) or a typed edge
+  // ({"to": <KEY>, "kind": …}); the readers render the key either way.
+  const depKey = (dep) =>
+    typeof dep === "string" ? dep : (dep && (dep.to || dep.project)) || "";
   const short = (value, n = 12) => String(value == null ? "" : value).slice(0, n);
   const count = {
     industries: 0,
@@ -5500,7 +5504,9 @@ window.installV2 = function (api, enterprise) {
       (d) => `<tr><td class="mono">${E(mspProjectName(d.from_project))}</td><td>→</td><td class="mono">${E(mspProjectName(d.to_project))}</td><td>${B(d.kind || "—")}</td><td>${E(d.status || "—")}</td><td>${button("Delete", "msp-delete", `data-kind="dependency" data-id="${E(d.id)}"`, "small", "close")}</td></tr>`,
     );
     if (!typed.length) rows.forEach((project) =>
-      list((project.meta || {}).depends_on).forEach((key) => {
+      list((project.meta || {}).depends_on).forEach((raw) => {
+        const key = depKey(raw);
+        if (!key) return;
         const dep = rows.find((row) => row.key === key) || null;
         deps.push(
           `<tr><td class="mono">${E(project.key)}</td><td>→</td><td class="mono">${E(key)}</td><td>${E(
@@ -5630,7 +5636,9 @@ window.installV2 = function (api, enterprise) {
       return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
     });
     const dependencies = rows.flatMap((p) =>
-      list((p.meta || {}).depends_on).map((dep) => ({ from: p.key, to: dep })),
+      list((p.meta || {}).depends_on)
+        .map((dep) => ({ from: p.key, to: depKey(dep) }))
+        .filter((edge) => edge.to),
     );
     const depRows = dependencies
       .slice(0, 60)

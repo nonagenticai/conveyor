@@ -884,7 +884,7 @@ const SNAPSHOT = {
           track: "v1",
           plan: "docs/plans/slices/S03-domain-schema.md",
           issues: [],
-          depends_on: ["S02"],
+          depends_on: [{ to: "S02", kind: "needs" }],
         },
       },
       {
@@ -3891,6 +3891,11 @@ function readBody(req, done) {
       assert.match(portfolioText, /S02/, "the live portfolio renders the snapshot's project");
       assert.match(portfolioText, /Skeleton/, "the real project name renders");
       assert.match(portfolioText, /Programme queue/, "the public queue renders");
+      assert.doesNotMatch(
+        portfolioText,
+        /\[object Object\]/,
+        "a typed dependency edge renders its project key, not an object",
+      );
       assert.doesNotMatch(
         portfolioText,
         /Identity & access|Citizen services/,
