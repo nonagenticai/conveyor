@@ -368,6 +368,148 @@ FUI0_SUMMARIZE=1 FUI0_OUT=/tmp/fui0-head.json node fui0.mjs</code></pre>
 </tbody>
 </table>
 <p>Under ADR 0026's <strong>unamended</strong> rows the two transfer gates still miss by the same arithmetic the CR records (bytes 11096953 B &gt; 6 291 456 B; the 4 000 ms row is transfer-bound at any realistic size — measured 55094 ms at 11.10 MB). The runtime rows pass as they did at F-UI0, on a larger artifact: the UI, platform and destinations parts added 0.64 MB gzip and cost ~3.4 s of Slow-4G transfer, and no runtime row moved. The request count is 3 (the platform bridge is its own module since P5), still well inside the row.</p>
+<h2 id="the-fix-re-measure--the-final-artifact-2026-12-03">The fix re-measure — the final artifact (2026-12-03)</h2>
+<p>The merge of <code>origin/main</code> brought #1323's census movement (56 → 59 routes); three screens were added, the catalog and its Rust pins followed, and the artifact was rebuilt. This is the pre-registered five-run protocol re-run on that final artifact at the same venue (<code>walk_game_bg.wasm</code> sha256 <code>ea943aa6bf16e81ebdf51b04a451b7db608c8198cac1e17fb596f922a505a6dd</code>, 53,456,630 B raw, 11,081,911 B gzip -9; glue 15,655 B and <code>platform.js</code> 8,494 B over the wire).</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>load → first interactive (ms)</th>
+<th>transfer, gzip (B)</th>
+<th>requests</th>
+<th>p50 (ms)</th>
+<th>p95 (ms)</th>
+<th>long tasks</th>
+<th>soak ratio</th>
+<th>20-change ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>55042.4</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.166</td>
+<td>1.149</td>
+</tr>
+<tr>
+<td>2</td>
+<td>55177.2</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.8</td>
+<td>0</td>
+<td>1.167</td>
+<td>1.150</td>
+</tr>
+<tr>
+<td>3</td>
+<td>55010.2</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.156</td>
+<td>1.138</td>
+</tr>
+<tr>
+<td>4</td>
+<td>55005.3</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.166</td>
+<td>1.149</td>
+</tr>
+<tr>
+<td>5</td>
+<td>55049.7</td>
+<td>11106342</td>
+<td>3</td>
+<td>16.7</td>
+<td>16.7</td>
+<td>0</td>
+<td>1.155</td>
+<td>1.139</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Median (min–max)</th>
+<th>Ceiling</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue + platform.js bytes, gzip</td>
+<td>11106342 B</td>
+<td>≤ 12 582 912 B — CR-WALK-004 (proposed)</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>request count</td>
+<td>3 (3–3)</td>
+<td>≤ 6</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>host shell load (DOMContentLoaded, wasm not in the critical path)</td>
+<td>457.0 ms (456.0–459.3)</td>
+<td>≤ 4 000 ms — CR-WALK-004's shell row</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>game ready after the lazy wasm fetch</td>
+<td>55042.4 (55005.3–55177.2) ms</td>
+<td>≤ 60 000 ms at Slow 4G — CR-WALK-004</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>steady frame p50 / p95</td>
+<td>16.7 (16.7–16.7) / 16.7 (16.7–16.8) ms</td>
+<td>≤ 16.9 / 33 ms</td>
+<td>PASS (vsync-capped)</td>
+</tr>
+<tr>
+<td>long tasks after the first frames</td>
+<td>0 (0–0)</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 5 minutes</td>
+<td>1.166× (1.155–1.167)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>heap after 20 floor changes</td>
+<td>1.149× (1.137–1.150)</td>
+<td>≤ 1.5×</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>console errors</td>
+<td>0 each</td>
+<td>0</td>
+<td>PASS</td>
+</tr>
+</tbody>
+</table>
+<p>The three added screens move the measured artifact by 3,268 B raw / 913 B gzip -9 and the measured rows are unchanged within noise: the transfer is 11.11 MB (0.9% of the 12.58 MB row's headroom used by the fix), the load is 55.0 s against 55.1 s before, and the heap rows are slightly lower than the P7 set (1.166/1.149 against 1.191/1.173) — run-to-run heap noise. Under ADR 0026's <strong>unamended</strong> rows the two transfer gates still miss by the same arithmetic the CR records; under CR-WALK-004's proposed rows every row passes.</p>
+<p>Harness note: this batch runs ~28 minutes (five five-minute soaks) and <code>browser-lease.py run</code> acquires a single 900 s lease with no renewal, so the lease expired mid-batch. The transfer bytes are byte-identical across the five runs, every frame row is 16.7 ms and the heap rows are inside the P7 set's spread, so no concurrent load is visible in the record; the lease tool's <code>run</code> wrapper not renewing is a harness limitation recorded here, not a measurement claim.</p>
 </main>
     <footer class="doc-footer">
       <span>Rendered from <code>docs/evidence/walk-ui0.md</code> at build time.</span>
