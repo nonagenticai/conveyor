@@ -47,6 +47,13 @@ test("a seat shows its chain, its delegations and the resolution per class", asy
     holder_user_id: holder.user_id,
     title: `Seat child ${tag}`,
   });
+  // Only an active seat delegates; a seat is born `open`.
+  const created = await invoke<{ version: number }>(request, "positions.get", { id: child });
+  await invoke(request, "positions.update", {
+    id: child,
+    version: created.version,
+    status: "active",
+  });
   const now = new Date();
   const ends = new Date(now.getTime() + 60 * 60 * 1000);
   await invoke(request, "positions.delegate", {

@@ -47,7 +47,7 @@ test("the chart renders the graph and a node is a URL", async ({ page }) => {
 
   await open.click();
   await expect(page).toHaveURL(new RegExp(`/organisation/positions/${seat.id}$`));
-  await expect(page.getByRole("heading", { name: "Seat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seat", exact: true })).toBeVisible();
 });
 
 test("a scope with no seat says what would create one", async ({ page }) => {

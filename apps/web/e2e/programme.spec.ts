@@ -66,14 +66,62 @@ test("a duplicate programme is refused by the server", async ({ request }) => {
 
 // T20 U5 (#1182): the benefits section names the accountable seat the server resolves, and a
 // benefit with no seat in its chain shows the server's own refusal.
+
+/** A benefit profile needs its owner job; create the catalogue chain the action validates. */
+async function ownerJob(
+  request: Parameters<typeof invoke>[0],
+): Promise<string> {
+  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const industry = await invoke<{ id: string }>(request, "industries.create", {
+    key: `benefit_${stamp}`,
+    name: `Benefit industry ${stamp}`,
+  });
+  const department = await invoke<{ id: string }>(request, "departments.create", {
+    name: `Benefit department ${stamp}`,
+    industry_id: industry.id,
+    ordinal: 1,
+    is_primary: true,
+  });
+  const job = await invoke<{ id: string }>(request, "job_catalogue.create", {
+    job_key: `benefit_${stamp}`,
+    industry_id: industry.id,
+    family: "engineering",
+    title: `Benefit owner ${stamp}`,
+    departments: [{ department_id: department.id, ordinal: 1, is_primary: true }],
+  });
+  return job.id;
+}
+
+async function createBenefit(
+  request: Parameters<typeof invoke>[0],
+  programmeId: string,
+  reference: string,
+): Promise<void> {
+  const owner = await ownerJob(request);
+  await invoke(request, "benefits.create", {
+    programme_id: programmeId,
+    reference,
+    description: "fewer handoffs",
+    baseline: { value: 14, measured_at: "2026-11-01" },
+    target: { value: 8 },
+    measurement_method: "card and run timestamps, weekly",
+    benefit_owner_job_id: owner,
+    capabilities: ["delivery"],
+    operational_area: "delivery",
+  });
+}
+
 test("a programme's benefits name their accountable seats", async ({ page, request }) => {
   const tag = Date.now();
   const name = `Benefits programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  // An accountable seat must have a holder: a vacant seat is 409 position_vacant.
+  const members = await invoke<{ items: any[] }>(request, "members.list", { limit: 50 });
   const seat = await invoke<{ id: string }>(request, "positions.create", {
     chain: "change",
     scope_kind: "programme",
     scope_id: programme.id,
+    holder_user_id: members.items[0].user_id,
     title: `Benefits seat ${tag}`,
   });
   await invoke(request, "raci.assign", {
@@ -82,11 +130,7 @@ test("a programme's benefits name their accountable seats", async ({ page, reque
     letter: "A",
     position_id: seat.id,
   });
-  await invoke(request, "benefits.create", {
-    programme_id: programme.id,
-    reference: `BEN-${tag}`,
-    observable_outcome: "fewer handoffs",
-  });
+  await createBenefit(request, programme.id, `BEN-${tag}`);
 
   await page.goto("/programme");
   await page.getByLabel("Programme").selectOption({ label: name });
@@ -98,10 +142,7 @@ test("a benefit with no seat in its chain shows the server's refusal", async ({ 
   const tag = Date.now();
   const name = `No seat programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
-  await invoke(request, "benefits.create", {
-    programme_id: programme.id,
-    reference: `BEN-${tag}`,
-  });
+  await createBenefit(request, programme.id, `BEN-${tag}`);
   await page.goto("/programme");
   await page.getByLabel("Programme").selectOption({ label: name });
   await expect(page.getByTestId("programme-benefits")).toContainText("no_authority_in_chain");

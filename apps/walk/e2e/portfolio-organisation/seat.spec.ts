@@ -34,7 +34,7 @@ test("a seat page shows its chain and an unknown id is a not-found state", async
   });
 
   await page.goto(`/organisation/positions/${child.id}`);
-  await expect(page.getByRole("heading", { name: "Seat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Seat", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: `Walk seat child ${tag}`, level: 2 })).toBeVisible();
   await expect(page.getByRole("link", { name: root.id })).toBeVisible();
   await expect(page.getByTestId("seat-escalations")).toContainText("no_authority_in_chain");
