@@ -258,6 +258,15 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets --locked -- -D warnings
 
+      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
+      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
+      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
+      # builds the binary with the same `checks` rust-cache the clippy step just warmed.
+      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
+      # #1354 measures adoption of this gate.
+      - name: served-spec lock (a stale lock must not merge)
+        run: cargo run --locked -q -p conveyor-server --bin conveyor -- --print-openapi --check-lock >/dev/null
+
   # DCO 1.1. Every contributor commit in the PR carries a `Signed-off-by:` trailer; GitHub's own
   # merge commit is not a contributor commit (`--no-merges`). A failure names each offending sha.
   # Runs on the queue too: a required context that never reports on `merge_group` stalls every
