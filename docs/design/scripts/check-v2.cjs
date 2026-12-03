@@ -162,6 +162,15 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       return {
         total: artefacts.length,
         mandatory: artefacts.filter((artefact) => artefact.mandatory !== false).length,
+        scheduled: artefacts.filter((artefact) => (artefact.due_state || "due") === "scheduled")
+          .length,
+        required_due: artefacts.filter(
+          (artefact) => artefact.mandatory !== false && (artefact.due_state || "due") === "due",
+        ).length,
+        required_scheduled: artefacts.filter(
+          (artefact) =>
+            artefact.mandatory !== false && (artefact.due_state || "due") === "scheduled",
+        ).length,
         summary: record.summary || {},
         required_absent_id: requiredAbsent ? requiredAbsent.id : null,
       };
@@ -222,6 +231,133 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       optionalRows === standardsRecord.total - standardsRecord.mandatory,
       `the optional filter lists every optional artefact (${optionalRows})`,
     );
+
+    // 3d. Every filter chip labels the rows it would show, and the label is the destination
+    // (#1350): the count is computed under the other active filters, the class chips carry the
+    // all-due-state counts the summary names its scope around, and the label equals the table
+    // the reader lands on.
+    const chips = async () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#main a.rail-chip")].map((chip) => ({
+          text: (chip.textContent || "").replace(/\s+/g, " ").trim(),
+          href: chip.getAttribute("href") || "",
+        })),
+      );
+    const rowsAt = async (href) => {
+      await page.goto(base + href);
+      await page.reload();
+      await page.waitForSelector("h1");
+      const rows = await page.locator("#main table.e-table tbody tr").count();
+      const showing = await page.evaluate(() => {
+        const text = document.querySelector("#main")?.innerText || "";
+        const match = text.match(/Showing\s+(\d+)\s+of\s+(\d+)\s+artefacts/);
+        return match ? Number(match[1]) : null;
+      });
+      return { rows, showing };
+    };
+    const labelCount = (text) => {
+      const match = text.match(/(\d+)\s*$/);
+      return match ? Number(match[1]) : NaN;
+    };
+    const everyChipIsItsDestination = async (route, label) => {
+      await nav(route);
+      const listed = await chips();
+      check(listed.length > 0, `${label}: the destination renders filter chips`);
+      for (const chip of listed) {
+        const wanted = labelCount(chip.text);
+        const { rows, showing } = await rowsAt(chip.href);
+        check(Number.isFinite(wanted) && rows === wanted, `${label}: "${chip.text}" lists ${rows}`);
+        check(showing === wanted, `${label}: "${chip.text}" says Showing ${showing}`);
+      }
+    };
+    await everyChipIsItsDestination("standards", "every standards chip counts its destination");
+    await everyChipIsItsDestination(
+      "standards/all/absent/all/all",
+      "a status filter still counts every chip's destination",
+    );
+    await nav("standards/all/all/all/required");
+    const requiredChips = await chips();
+    const dueChip = requiredChips.find((chip) => /^due \d+$/.test(chip.text));
+    const scheduledChip = requiredChips.find((chip) => /^scheduled \d+$/.test(chip.text));
+    check(
+      dueChip && labelCount(dueChip.text) === stdSummary.required_due,
+      "the class required view labels the required-and-due count",
+    );
+    check(
+      scheduledChip && labelCount(scheduledChip.text) === standardsRecord.required_scheduled,
+      "the class required view labels the required-but-scheduled count",
+    );
+    check(
+      standardsText.includes("Required · due only") &&
+        standardsText.includes("Optional · due only"),
+      "the summary states its due scope",
+    );
+    check(
+      standardsText.match(/Scheduled\s+(\d+)\s+not due/)?.[1] ===
+        String(standardsRecord.scheduled),
+      "the Scheduled summary counts the record's scheduled rows",
+    );
+
+    // P3.2's Given: a record that actually carries a third `due_state`. The probe page loads the
+    // pack's record through a setter that appends one deferred row, so the Scheduled summary and
+    // the Due=scheduled chip must agree by excluding it — not because the fixture happens to
+    // contain only two values.
+    const probeContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const probePage = await probeContext.newPage();
+      await probePage.addInitScript(() => {
+        let record;
+        Object.defineProperty(window, "CONVEYOR_STANDARDS", {
+          configurable: true,
+          get: () => record,
+          set: (value) => {
+            if (
+              value &&
+              Array.isArray(value.artefacts) &&
+              value.artefacts.length &&
+              !value.artefacts.some((artefact) => artefact.id === "std-third-state-probe")
+            ) {
+              value.artefacts.push({
+                ...value.artefacts[0],
+                id: "std-third-state-probe",
+                due_state: "deferred",
+              });
+            }
+            record = value;
+          },
+        });
+      });
+      await probePage.goto(`${base}#standards`);
+      await probePage.waitForFunction(
+        () => (document.querySelector("#main")?.innerText || "").includes("Scheduled"),
+        { timeout: 20000 },
+      );
+      const probe = await probePage.evaluate(() => {
+        const text = document.querySelector("#main")?.innerText || "";
+        const summary = text.match(/Scheduled\s+(\d+)\s+not due/);
+        const chip = [...document.querySelectorAll("#main a.rail-chip")]
+          .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
+          .find((label) => /^scheduled \d+$/.test(label));
+        const current = window.CONVEYOR_STANDARDS || {};
+        return {
+          summary: summary ? Number(summary[1]) : null,
+          chip: chip ? Number(chip.match(/(\d+)$/)[1]) : null,
+          expected: (current.artefacts || []).filter(
+            (artefact) => (artefact.due_state || "due") === "scheduled",
+          ).length,
+          hasProbe: (current.artefacts || []).some(
+            (artefact) => artefact.id === "std-third-state-probe",
+          ),
+        };
+      });
+      check(probe.hasProbe, "the probe record carries a third due_state");
+      check(
+        probe.summary === probe.expected && probe.chip === probe.expected,
+        "a third due_state leaves the Scheduled summary and the Due chip equal",
+      );
+    } finally {
+      await probeContext.close();
+    }
 
     // 3c. One stamp: the summary rail and the destination state the same provenance (#1167 P2.1).
     // The QA init script above suppresses the snapshot (the fixtures' shape), and the programme

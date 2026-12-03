@@ -1,13 +1,13 @@
 ---
 project: T20
 title: Org charts, the chain of command and RACI
-status: active
+status: built
 depends_on: [T0, T1, T2, T9, T10, T19, P0]
 spec_sections: ["§4.7", "§4.2", "§6.6", "§6.7", "§10.3", "§10.4", "§10.5", "§12 T20", "§15.1 D70–D76"]
 adds_tables: [position, position_authority, position_delegation, raci_assignment, collaboration_request, message_thread]
 adds_actions: [positions.create, positions.update, positions.close, positions.get, positions.list, positions.chart, positions.chain, positions.escalate_for, positions.delegate, positions.revoke_delegation, authority.grant, authority.revoke, authority.list, authority.resolve, raci.assign, raci.revoke, raci.list, raci.matrix, collaboration.request, collaboration.answer, collaboration.list, messages.open_thread, messages.post, messages.list, messages.resolve, queues.position, queues.working_set, queues.team, benefits.accountable_seat]
 adds_events: []
-adds_modules: [positions, org-chart, raci]
+adds_modules: [positions, apps/web/src/screens/org_chart.rs, raci]
 parity_ids: []
 ---
 
