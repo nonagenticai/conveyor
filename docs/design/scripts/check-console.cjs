@@ -5639,6 +5639,9 @@ function readBody(req, done) {
       assert.equal(mspSent("tranches.review").length, 2, "the terminal close was sent");
       assert.equal(consoleState.msp.reviews.length, 3, "the terminal close crossed the wire");
       assert.equal(consoleState.msp.reviews.at(-1).decision, "close", "tranches.review carries decision close");
+      // `mspRefresh` clears the table and reloads it asynchronously; wait for the recorded close
+      // row rather than racing the reload (a cold CI runner lost that race on PR #1397).
+      await page.waitForSelector('td[data-decision="close"] .badge', { timeout: 15000 });
       const closeTone = await page.$eval('td[data-decision="close"] .badge', (el) => el.className);
       assert.ok(closeTone.includes("green"), "the recorded close is badged green");
       await page.click('[data-v2="msp-tranche"][data-id="tr-2"]');
