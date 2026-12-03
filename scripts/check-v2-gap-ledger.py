@@ -14,11 +14,12 @@ appears exactly once as a `ledger:` row.
 
 Defaults are the committed pack in this repository; a live-record ledger needs an
 explicit `--snapshot` (the defaults are the committed pack).
-On a `merge_group` or `push` (and a manual dispatch on `refs/heads/main`) the committed
-ledger's source pins cannot describe a tree no single PR authored: when they drift, the
-ledger is rebuilt from the materialised sources and that built ledger is checked, with the
-drift named in a NOTE. `pull_request` and a local run stay strict, so every writer is still
-held to the ledger its own tree produces.
+The ledger's CONTENT is the truth; its source pins are provenance. Every event refuses a live
+input the committed ledger does not record at all. When the pins drift, the ledger is rebuilt
+from the materialised sources: a `pull_request` whose committed rows match that build passes
+with a NOTE (a pin-only drift, for example main after a group merge) and reds only when its
+content differs; a `merge_group` or a `push` to main (and a dispatch on main) checks the built
+ledger, because no single PR authored the combined tree.
 Exit 0 = all proofs hold; exit 1 = at least one proof failed.
 """
 
@@ -408,13 +409,18 @@ def row_text(row: dict, source: dict, exp: dict) -> str:
     return ""
 
 
-def source_drift(ledger: dict, source: dict) -> list[str]:
-    """The recorded source hashes that no longer match the materialised inputs."""
-    recorded = {
+def recorded_sources(ledger: dict) -> dict[str, str]:
+    """The path -> sha256 map the committed ledger records."""
+    return {
         str(entry.get("path")): str(entry.get("sha256") or "")
         for entry in (ledger.get("generated_from") or {}).get("sources") or []
         if isinstance(entry, dict)
     }
+
+
+def source_drift(ledger: dict, source: dict) -> list[str]:
+    """The recorded source hashes that no longer match the materialised inputs."""
+    recorded = recorded_sources(ledger)
     problems: list[str] = []
     for entry in source.get("inputs") or []:
         path, live = str(entry["path"]), str(entry["sha256"])
@@ -426,17 +432,36 @@ def source_drift(ledger: dict, source: dict) -> list[str]:
     return problems
 
 
+def source_missing(ledger: dict, source: dict) -> list[str]:
+    """The live inputs the committed ledger does not record at all."""
+    recorded = recorded_sources(ledger)
+    return [
+        f"source {str(entry['path'])} is not recorded in the ledger; rebuild it"
+        for entry in source.get("inputs") or []
+        if str(entry["path"]) not in recorded
+    ]
+
+
+def rows_equal(left: dict, right: dict) -> bool:
+    """The committed rows and the built rows carry the same content, order-insensitive."""
+    def row_map(ledger: dict) -> dict:
+        return {str(row.get("key")): row for row in ledger.get("rows") or []}
+
+    return row_map(left) == row_map(right)
+
+
 def group_tolerant_event() -> bool:
     """True where the committed ledger cannot describe the tree being built.
 
-    A merge group combines several PRs; main's push is the same combined tree one event
+    A merge group combines several PRs; a push to main is the same combined tree one event
     later. Only the pull_request path (and a local run, and a dispatch off main) can hold a
-    writer to the ledger its own tree produces, so only those stay strict.
+    writer to the ledger its own tree produces, so only those stay content-strict.
     """
     event = os.environ.get("GITHUB_EVENT_NAME", "")
-    if event in {"merge_group", "push"}:
+    ref = os.environ.get("GITHUB_REF", "")
+    if event == "merge_group":
         return True
-    return event == "workflow_dispatch" and os.environ.get("GITHUB_REF") == "refs/heads/main"
+    return ref == "refs/heads/main" and event in {"push", "workflow_dispatch"}
 
 
 def check(ledger: dict, source: dict) -> list[str]:
@@ -447,6 +472,7 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     problems += source_drift(ledger, source)
+    problems += source_missing(ledger, source)
     rows = ledger.get("rows")
     if not isinstance(rows, list) or not rows:
         return problems + ["rows is missing or empty"]
@@ -658,14 +684,31 @@ def main() -> int:
         else:
             committed = read(args.ledger)
             drift = source_drift(committed, source)
-            if drift and group_tolerant_event():
+            missing = source_missing(committed, source)
+            if (drift or missing) and group_tolerant_event():
                 ledger = build(source, args, lane_pin())
                 problems = check(ledger, source)
-                for note in drift:
+                for note in drift + missing:
                     print(
                         "v2-gap-ledger: NOTE group-tolerant: "
                         f"{note}; the built ledger was checked instead"
                     )
+            elif missing:
+                ledger = committed
+                problems = check(ledger, source)
+            elif drift:
+                built = build(source, args, lane_pin())
+                if rows_equal(committed, built):
+                    ledger = built
+                    problems = check(built, source)
+                    for note in drift:
+                        print(
+                            "v2-gap-ledger: NOTE pin-only drift: "
+                            f"{note}; the committed rows match the built ledger"
+                        )
+                else:
+                    ledger = committed
+                    problems = check(ledger, source)
             else:
                 ledger = committed
                 problems = check(ledger, source)
