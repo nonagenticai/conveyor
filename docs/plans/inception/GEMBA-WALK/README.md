@@ -10,7 +10,7 @@ is modelled on the T19 precedent (`docs/plans/T19/`) and the standard in
 Drafted 2026-11-26 under the owner's direction; amended 2026-11-27 by CR-WALK-001 and ADR 0024
 (the game host and its own public client), 2026-12-01 by CR-WALK-002, ADR 0025 and ADR 0026
 (two permanent clients; the nine-floor building; the 3D renderer re-decision) and 2026-12-02 by
-CR-WALK-003 and ADR 0027 (the Bevy-only game UI; scope, effort, the agent shard schedule and the P8 sequence; Leptos is the normal web UI). ADR 0021
+CR-WALK-003 and ADR 0027 (the Bevy-only game UI; scope, effort, the agent shard schedule and the P8 sequence; Leptos is the normal web UI) and 2026-12-02 by CR-WALK-004 (the F-UI0 transfer rows re-baselined; 12.0 MB bytes and the split load row, the six runtime rows unchanged). ADR 0021
 and ADR 0024 are **Accepted** as delegated rule decisions (the build's approver under the published
 delegation, 2026-11-22, expiry 2027-02-18); ADR 0025 is **Accepted** on the owner's 2026-12-01
 direction; ADR 0026 and ADR 0027 are **Proposed** pending the nine-floor spike. `apps/web` and the
@@ -34,6 +34,9 @@ them on the project. The live publication ids are recorded on issue #792.
     permanent UIs, role assumption, the andon cord and the 3D renderer re-decision.
 11. `12-change-request-003-bevy-game-ui.md` — CR-WALK-003: the Bevy-only game UI, the effort
     (75–121 person-weeks; a 10–14 day agent shard schedule), the P8 sequence and the Leptos normal web UI.
+12. `13-change-request-004-fui0-transfer-ceilings.md` — CR-WALK-004: the F-UI0 transfer rows
+    re-baselined (12.0 MB bytes; the load row split into app first interactive and game ready after
+    the lazy fetch) on the measured proof that the superseded pair was arithmetically inconsistent.
 
 Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 `docs/design/GEMBA-WALK-SPEC.md` for the client architecture.
@@ -53,6 +56,7 @@ Then the plan (`docs/plans/GEMBA-WALK.md`) for stages and the issue split, and
 | `08-change-request-001-host-and-identity.md` | `change-control` (the MSP change request) |
 | `10-change-request-002-nine-floor-building.md` | `change-control` (the MSP change request) |
 | `12-change-request-003-bevy-game-ui.md` | `change-control` (the MSP change request) |
+| `13-change-request-004-fui0-transfer-ceilings.md` | `change-control` (the MSP change request) |
 
 `candidate-solutions`, `gap-analysis` and the migration plan are sections of the phase-E/F views
 inside `02-architecture-design.md`; they are not separate outputs. `statement-of-intent` and

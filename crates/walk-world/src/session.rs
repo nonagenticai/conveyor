@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::component::CameraMode;
-use crate::entity::{InteractableId, SeatId};
+use crate::entity::{InteractableId, LevelId, RoleKey, SeatId};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CameraSnapshot {
@@ -15,6 +15,10 @@ pub struct CameraSnapshot {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SessionSnapshot {
     pub seat: SeatId,
+    #[serde(default)]
+    pub role: Option<RoleKey>,
+    #[serde(default)]
+    pub floor: LevelId,
     pub sheet: Option<InteractableId>,
     pub selection: Option<InteractableId>,
     pub camera: CameraSnapshot,

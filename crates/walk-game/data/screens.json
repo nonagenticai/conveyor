@@ -1,0 +1,2802 @@
+{
+  "schema": 1,
+  "source": "docs/evidence/walk-census.json (the 59 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
+  "screens": [
+    {
+      "path": "/",
+      "title": "Today",
+      "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
+      "level": 5,
+      "reads": [
+        {
+          "action": "portfolios.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Portfolios",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_user_id"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "programmes.create",
+        "label": "New programme",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/agents",
+      "title": "Agents",
+      "lede": "The capability agents a binding can execute, and the actions each may call.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "capability_agents.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Agents",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Model",
+              "key": "model_ref"
+            },
+            {
+              "label": "Prompt",
+              "key": "prompt_ref"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/approvals",
+      "title": "Approvals",
+      "lede": "The gates waiting for a person, the policy that governs each action, and the principal's own decision. The walk never acquires an approval on your behalf.",
+      "level": 5,
+      "reads": [
+        {
+          "action": "approvals.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Gates",
+          "columns": [
+            {
+              "label": "Gate",
+              "key": "gate"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Decisions",
+              "key": "required_decisions"
+            },
+            {
+              "label": "Requested by",
+              "key": "requested_by_label"
+            }
+          ]
+        },
+        {
+          "action": "approval_policies.list",
+          "input": {},
+          "title": "Approval policies",
+          "columns": [
+            {
+              "label": "Action",
+              "key": "action"
+            },
+            {
+              "label": "Approval",
+              "key": "approval"
+            },
+            {
+              "label": "Self-approval",
+              "key": "self_approval"
+            },
+            {
+              "label": "Decisions",
+              "key": "required_decisions"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "approvals.decide",
+        "label": "Approve",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/architecture",
+      "title": "System architecture",
+      "lede": "The models that describe the tenant's system, their languages and head revisions.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "models.list",
+          "input": {
+            "page": {
+              "limit": 100
+            }
+          },
+          "title": "Models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Version",
+              "key": "language_version"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/authoring",
+      "title": "Authoring",
+      "lede": "An intake is the brief a source arrives in; the assets drafted from it are reviewed against an approval and published into the procedure, standards or knowledge families.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "authoring.intakes",
+          "input": {
+            "limit": 100
+          },
+          "title": "Intakes",
+          "columns": [
+            {
+              "label": "Brief",
+              "key": "brief"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        },
+        {
+          "action": "authoring.assets",
+          "input": {
+            "limit": 100
+          },
+          "title": "Assets",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "authoring.intake",
+        "label": "New intake",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/board/:board_id",
+      "title": "Board",
+      "lede": "The board's lanes and cards.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/boards/$board_id",
+          "input": {},
+          "title": "Board",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Project",
+              "key": "project_id"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "get": "/api/boards/$board_id/cards?limit=200",
+          "input": {},
+          "title": "Cards",
+          "columns": [
+            {
+              "label": "Card",
+              "key": "name"
+            },
+            {
+              "label": "Type",
+              "key": "card_type_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "cards.create",
+        "label": "New card",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/boards",
+      "title": "Boards",
+      "lede": "The tenant's projects, each with its boards. A board opens its lanes and cards.",
+      "level": 4,
+      "reads": [
+        {
+          "get": "/api/projects?limit=50&include=boards",
+          "input": {},
+          "title": "Boards",
+          "columns": [
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Boards",
+              "key": "boards"
+            }
+          ]
+        },
+        {
+          "action": "catalogues.list",
+          "input": {
+            "kind": "project_type",
+            "include_inactive": false,
+            "limit": 50
+          },
+          "title": "Project types",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "projects.create",
+        "label": "New project",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/build/process-map",
+      "title": "Process map",
+      "lede": "Every process map a card type can run, its ordered steps, and its draft/published state.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "process_maps.list",
+          "input": {
+            "page": {
+              "limit": 100
+            }
+          },
+          "title": "Process maps",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "process_maps.create",
+        "label": "New map",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/build/process-map/:map_id",
+      "title": "Process map",
+      "lede": "The process a card type runs, drawn as its ordered steps.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "process_maps.get",
+          "input": {
+            "map_id": "$map_id"
+          },
+          "title": "Steps",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "process_maps.publish",
+        "label": "Publish",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/build/processes",
+      "title": "Processes",
+      "lede": "The process definitions a card type runs, their drafts and published versions, and the run each one starts.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "processes.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Processes",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "processes.create",
+        "label": "New process",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/build/processes/:process_id",
+      "title": "Process",
+      "level": 3,
+      "reads": [
+        {
+          "action": "processes.get",
+          "input": {
+            "process_id": "$process_id"
+          },
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Card type",
+              "key": "card_type_code"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_user_id"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "process_runs.start",
+        "label": "Start a run",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/card/:card_id",
+      "title": "Card",
+      "lede": "The card, its runs and the gates that wait on it.",
+      "level": 5,
+      "reads": [
+        {
+          "get": "/api/cards/$card_id",
+          "input": {},
+          "title": "The card",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Type",
+              "key": "card_type_code"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "runs.list",
+          "input": {
+            "card_id": "$card_id",
+            "limit": 50
+          },
+          "title": "Runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Attempt",
+              "key": "attempt"
+            }
+          ]
+        },
+        {
+          "action": "approvals.list",
+          "input": {
+            "card_id": "$card_id",
+            "limit": 50
+          },
+          "title": "Approvals",
+          "columns": [
+            {
+              "label": "Gate",
+              "key": "gate"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Target",
+              "key": "target"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "cards.update",
+        "label": "Edit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/copilot",
+      "title": "Copilot",
+      "level": 1,
+      "note": "The copilot's conversations are served by the copilot slice; this screen names that gate rather than inventing a read."
+    },
+    {
+      "path": "/decisions",
+      "title": "Decisions",
+      "lede": "The ladder's recorded decisions and the policies behind them.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "ladder.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Recorded decisions",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Rung",
+              "key": "rung"
+            },
+            {
+              "label": "Question",
+              "key": "question"
+            },
+            {
+              "label": "Answer",
+              "key": "answer"
+            }
+          ]
+        },
+        {
+          "action": "decision_policies.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Decision policies",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/design/adm",
+      "title": "ADM",
+      "lede": "The adopted ADM profile, the Board's decisions and the delivery contracts awaiting a signature. Every act below is an engine action; the Board decides its own gates.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "architecture.profile_get",
+          "input": {},
+          "title": "The adopted profile",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Adopted",
+              "key": "adopted_at"
+            }
+          ]
+        },
+        {
+          "action": "architecture.board_list",
+          "input": {
+            "limit": 20
+          },
+          "title": "Board decisions",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "architecture.contracts_list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Delivery contracts",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Approved by",
+              "key": "approved_by"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "architecture.phases_advance",
+        "label": "Advance a phase",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/design/models",
+      "title": "Models",
+      "lede": "The architecture models, their languages and revisions.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "models.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Models",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "models.create",
+        "label": "New model",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/design/models/:model_id",
+      "title": "Model",
+      "lede": "The model's identity and the views generated from it.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "models.get",
+          "input": {
+            "id": "$model_id"
+          },
+          "columns": [
+            {
+              "label": "Language",
+              "key": "language"
+            },
+            {
+              "label": "Head revision",
+              "key": "head_revision"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        },
+        {
+          "action": "model_views.list",
+          "input": {
+            "model_id": "$model_id",
+            "limit": 50
+          },
+          "title": "Views",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "models.update",
+        "label": "Edit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/design/requirements",
+      "title": "Requirements",
+      "lede": "The requirements the architecture answers, each with its status, version and phase.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "requirements.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Requirements",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "requirements.create",
+        "label": "New requirement",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/design/requirements/:id",
+      "title": "Requirement",
+      "level": 1,
+      "reads": [
+        {
+          "action": "requirements.get",
+          "input": {
+            "id": "$id"
+          },
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Phase",
+              "key": "phase_code"
+            }
+          ]
+        },
+        {
+          "action": "trace_links.list",
+          "input": {
+            "from_id": "$id",
+            "limit": 50
+          },
+          "title": "Trace links",
+          "columns": [
+            {
+              "label": "From",
+              "key": "from_type"
+            },
+            {
+              "label": "To",
+              "key": "to_type"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "requirements.update",
+        "label": "Edit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/evals",
+      "title": "Evals",
+      "lede": "One flow per eval: its cases, its frozen versions, its runs and the health audit over each frozen instrument.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "evals.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Evals",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_kind"
+            },
+            {
+              "label": "Entry action",
+              "key": "entry_action"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "evals.create",
+        "label": "New eval",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/evals/:eval_id",
+      "title": "Eval",
+      "level": 2,
+      "reads": [
+        {
+          "action": "evals.get",
+          "input": {
+            "id": "$eval_id"
+          },
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "eval_cases.create",
+        "label": "New case",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/evals/:eval_id/:tab",
+      "title": "Eval",
+      "lede": "The eval's runs, audits and cases.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "eval_runs.list",
+          "input": {
+            "eval_id": "$eval_id",
+            "limit": 100
+          },
+          "title": "Runs",
+          "columns": [
+            {
+              "label": "Variant",
+              "key": "variant"
+            },
+            {
+              "label": "Mode",
+              "key": "mode"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Round",
+              "key": "round"
+            },
+            {
+              "label": "Cases",
+              "key": "case_count"
+            }
+          ]
+        },
+        {
+          "action": "eval_audits.list",
+          "input": {
+            "eval_id": "$eval_id",
+            "limit": 100
+          },
+          "title": "Audits",
+          "columns": [
+            {
+              "label": "Audit",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Oracle",
+              "key": "oracle_score"
+            },
+            {
+              "label": "Null",
+              "key": "null_score"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "eval_cases.create",
+        "label": "New case",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/evals/benchmarks",
+      "title": "Benchmarks",
+      "lede": "A suite fixes the task set; a run measures one arm against it. Gold and empty control the suite, conveyor measures a capability agent, and a comparison is exact or refused.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "benchmark_suites.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Suites",
+          "columns": [
+            {
+              "label": "Suite",
+              "key": "slug"
+            },
+            {
+              "label": "Version",
+              "key": "swebench_version"
+            },
+            {
+              "label": "Baseline run",
+              "key": "baseline_run_id"
+            }
+          ]
+        },
+        {
+          "action": "benchmark_runs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Suite",
+              "key": "suite_id"
+            },
+            {
+              "label": "Arm",
+              "key": "arm"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "benchmark_runs.start",
+        "label": "Start a run",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/evals/benchmarks/run/:run_id",
+      "title": "Benchmark run",
+      "level": 2,
+      "reads": [
+        {
+          "action": "benchmark_runs.get",
+          "input": {
+            "id": "$run_id"
+          },
+          "columns": [
+            {
+              "label": "Suite",
+              "key": "suite_id"
+            },
+            {
+              "label": "Arm",
+              "key": "arm"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/evals/improvement",
+      "title": "Improve",
+      "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
+      "level": 2,
+      "write": {
+        "action": "kata.open",
+        "label": "Open an improvement",
+        "destructive": false
+      },
+      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+    },
+    {
+      "path": "/execution",
+      "title": "Execution room",
+      "lede": "The tenant's runs, with the selected run's steps and tool ledger.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "runs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            }
+          ]
+        },
+        {
+          "action": "runs.get",
+          "input": {
+            "id": "@0:/items/0/id"
+          },
+          "title": "Steps",
+          "columns": [
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Attempt",
+              "key": "attempt"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "tool_calls.list",
+          "input": {
+            "run_id": "@0:/items/0/id",
+            "limit": 50
+          },
+          "title": "Tools",
+          "columns": [
+            {
+              "label": "Tool",
+              "key": "tool"
+            },
+            {
+              "label": "Version",
+              "key": "toolkit_version"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/feedback",
+      "title": "Feedback",
+      "lede": "Report a bug or request a feature for the platform itself. This page shows only your tenant's submissions.",
+      "level": 5,
+      "reads": [
+        {
+          "action": "feedback.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Your tenant's submissions",
+          "columns": [
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Sent from",
+              "key": "route"
+            },
+            {
+              "label": "When",
+              "key": "created_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "feedback.create",
+        "label": "Send feedback",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/improve",
+      "title": "Improve",
+      "lede": "The kata that measures a systemic finding: its Gets, the held-out measurement and a person's adoption.",
+      "level": 2,
+      "write": {
+        "action": "kata.open",
+        "label": "Open an improvement",
+        "destructive": false
+      },
+      "note": "There is no kata list read: an improvement is named by its id and opened through the action console (kata.get)."
+    },
+    {
+      "path": "/jobs",
+      "title": "Jobs",
+      "lede": "The catalogue, the published releases, and the bindings that pin them.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "job_catalogue.list",
+          "input": {},
+          "title": "Jobs",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Family",
+              "key": "family"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "job_releases.list",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          },
+          "title": "Releases",
+          "columns": [
+            {
+              "label": "Hash",
+              "key": "release_hash"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "job_bindings.list",
+          "input": {
+            "job_id": "@0:/items/0/id"
+          },
+          "title": "Bindings",
+          "columns": [
+            {
+              "label": "Release",
+              "key": "release_hash"
+            },
+            {
+              "label": "Executor",
+              "key": "executor_kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "job_releases.publish",
+        "label": "Publish release",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/knowledge",
+      "title": "Knowledge",
+      "lede": "Retrieval from a capability's pinned knowledge packs, and the lesson lifecycle that turns a finding into organisational memory.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "capabilities.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Capabilities",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "lessons.propose",
+        "label": "Propose a lesson",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/knowledge/memory",
+      "title": "Memory",
+      "lede": "The hot rows a work package learned and the lesson lifecycle that can promote a finding to doctrine.",
+      "level": 1,
+      "write": {
+        "action": "lessons.propose",
+        "label": "Propose a lesson",
+        "destructive": false
+      },
+      "note": "Memory is read for a card: open it from the card's sheet or through the action console (memory.recall)."
+    },
+    {
+      "path": "/knowledge/sources",
+      "title": "Sources & retrieval",
+      "lede": "Capability-bound retrieval over the organisation's pinned knowledge packs, and the intake catalogue its drafts become.",
+      "level": 1,
+      "reads": [
+        {
+          "action": "capabilities.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Capabilities",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "authoring.assets",
+          "input": {
+            "limit": 100
+          },
+          "title": "Intake catalogue",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/measure",
+      "title": "Measure",
+      "lede": "The retained instruments, each read from the server's own action and linked to the screen that renders it in full.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "evals.list",
+          "input": {
+            "limit": 5
+          },
+          "title": "Evals",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "benchmark_suites.list",
+          "input": {
+            "limit": 5
+          },
+          "title": "Benchmarks",
+          "columns": [
+            {
+              "label": "Suite",
+              "key": "slug"
+            }
+          ]
+        },
+        {
+          "action": "prompt_audits.list",
+          "input": {
+            "limit": 5
+          },
+          "title": "Prompt audit",
+          "columns": [
+            {
+              "label": "Audit",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/measure/prompt-audit",
+      "title": "Prompt audit",
+      "lede": "The audit scans the selected surfaces for obsolete prompt text, keeps a finding for each, and records the decision a person makes about it.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "prompt_audits.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Audits",
+          "columns": [
+            {
+              "label": "Audit",
+              "key": "id"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Findings",
+              "key": "finding_count"
+            },
+            {
+              "label": "Model",
+              "key": "target_model"
+            },
+            {
+              "label": "When",
+              "key": "created_at"
+            }
+          ]
+        },
+        {
+          "action": "prompt_findings.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Findings",
+          "columns": [
+            {
+              "label": "Finding",
+              "key": "id"
+            },
+            {
+              "label": "Location",
+              "key": "location"
+            },
+            {
+              "label": "Pattern",
+              "key": "pattern"
+            },
+            {
+              "label": "Confidence",
+              "key": "confidence"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "prompt_audits.start",
+        "label": "Start an audit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/measure/usage",
+      "title": "Usage",
+      "lede": "The tenant's metering and the conveyor's own ledger figure over the last 30 days. Each source reports its own availability; a failed read is never a zero.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "metrics.usage",
+          "input": {
+            "level": "tenant"
+          },
+          "title": "Usage by tenant",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Calls",
+              "key": "calls"
+            },
+            {
+              "label": "Tool calls",
+              "key": "tool_calls"
+            },
+            {
+              "label": "Tokens",
+              "key": "tokens"
+            },
+            {
+              "label": "Cost USD",
+              "key": "cost_usd"
+            },
+            {
+              "label": "Runs",
+              "key": "runs"
+            }
+          ]
+        },
+        {
+          "action": "billing.summary",
+          "input": {
+            "window_days": 30
+          },
+          "title": "Billing summary",
+          "columns": [
+            {
+              "label": "From",
+              "key": "from"
+            },
+            {
+              "label": "To",
+              "key": "to"
+            },
+            {
+              "label": "Total USD",
+              "key": "total_usd"
+            },
+            {
+              "label": "Inference calls",
+              "key": "inference_calls"
+            },
+            {
+              "label": "Tool calls",
+              "key": "tool_calls"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/meetings",
+      "title": "Meetings",
+      "lede": "The meetings and the forum policies they schedule from.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "meetings.type_list",
+          "input": {},
+          "title": "Forum policies",
+          "columns": [
+            {
+              "label": "Type",
+              "key": "meeting_type_name"
+            },
+            {
+              "label": "Version",
+              "key": "meeting_type_version"
+            },
+            {
+              "label": "Decision rule",
+              "key": "decision_rule"
+            }
+          ]
+        },
+        {
+          "action": "meetings.list",
+          "input": {},
+          "title": "Meetings",
+          "columns": [
+            {
+              "label": "Meeting",
+              "key": "card_name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/meetings/:id",
+      "title": "Meeting",
+      "level": 3,
+      "reads": [
+        {
+          "action": "meetings.get",
+          "input": {
+            "meeting_id": "$id"
+          },
+          "columns": [
+            {
+              "label": "Meeting",
+              "key": "card_name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Rule",
+              "key": "decision_rule"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "meetings.open",
+        "label": "Open meeting",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/metering",
+      "title": "Metering",
+      "lede": "The conveyor's own ledger figure and the tenant's metering row over the last 30 days. Each source reports its own availability; a failed read is never a zero.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "billing.summary",
+          "input": {
+            "window_days": 30
+          },
+          "title": "Billing summary",
+          "columns": [
+            {
+              "label": "From",
+              "key": "from"
+            },
+            {
+              "label": "To",
+              "key": "to"
+            },
+            {
+              "label": "Total USD",
+              "key": "total_usd"
+            },
+            {
+              "label": "Inference calls",
+              "key": "inference_calls"
+            },
+            {
+              "label": "Tool calls",
+              "key": "tool_calls"
+            }
+          ]
+        },
+        {
+          "action": "metrics.usage",
+          "input": {
+            "level": "tenant"
+          },
+          "title": "Usage by tenant",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Calls",
+              "key": "calls"
+            },
+            {
+              "label": "Tool calls",
+              "key": "tool_calls"
+            },
+            {
+              "label": "Tokens",
+              "key": "tokens"
+            },
+            {
+              "label": "Cost USD",
+              "key": "cost_usd"
+            },
+            {
+              "label": "Runs",
+              "key": "runs"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/operations",
+      "title": "Operations",
+      "lede": "Incidents, the cluster and host reads, and the gated acts. Every write is an engine action; a destructive one opens its approval gate and changes nothing until that gate is approved.",
+      "level": 4,
+      "reads": [
+        {
+          "action": "ops.pods",
+          "input": {
+            "namespace": "conveyor",
+            "limit": 50
+          },
+          "title": "Pods",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "metadata.name"
+            },
+            {
+              "label": "Phase",
+              "key": "status.phase"
+            }
+          ]
+        },
+        {
+          "action": "ops.events",
+          "input": {
+            "namespace": "conveyor",
+            "limit": 50
+          },
+          "title": "Events",
+          "columns": [
+            {
+              "label": "Reason",
+              "key": "reason"
+            },
+            {
+              "label": "Message",
+              "key": "message"
+            }
+          ]
+        },
+        {
+          "action": "ops.ci_status",
+          "input": {},
+          "title": "CI",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "name"
+            },
+            {
+              "label": "Branch",
+              "key": "head_branch"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Conclusion",
+              "key": "conclusion"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "ops.incident",
+        "label": "Open an incident",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/organisation",
+      "title": "Organisation",
+      "lede": "The tenant's industries, departments, positions, policies and ladder.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "industries.list",
+          "input": {},
+          "title": "Industries",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "departments.list",
+          "input": {},
+          "title": "Departments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Parent",
+              "key": "parent_id"
+            },
+            {
+              "label": "Industry",
+              "key": "industry_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "job_catalogue.list",
+          "input": {},
+          "title": "Catalogue positions",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Family",
+              "key": "family"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "departments.create",
+        "label": "Create department",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/organisation/chart",
+      "title": "Org chart",
+      "lede": "One graph, four projections. Every seat opens its own page.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "positions.chart",
+          "input": {
+            "scope_kind": "tenant"
+          },
+          "title": "Chart"
+        }
+      ]
+    },
+    {
+      "path": "/organisation/positions/:id",
+      "title": "Seat",
+      "lede": "The seat's chain, its delegations with their expiry, and the escalation each decision class resolves to.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "positions.get",
+          "input": {
+            "id": "$id"
+          },
+          "title": "Seat",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Chain",
+              "key": "chain"
+            },
+            {
+              "label": "Scope",
+              "key": "scope_kind"
+            }
+          ]
+        },
+        {
+          "action": "authority.list",
+          "input": {
+            "position_id": "$id",
+            "limit": 50
+          },
+          "title": "Authority",
+          "columns": [
+            {
+              "label": "Action",
+              "key": "action"
+            },
+            {
+              "label": "Class",
+              "key": "decision_class"
+            },
+            {
+              "label": "Allowed",
+              "key": "allowed"
+            },
+            {
+              "label": "Ceiling",
+              "key": "max_effect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/organisation/raci",
+      "title": "RACI",
+      "lede": "A row is a subject, a cell is a seat. The letters assign; only an approval decides.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "raci.matrix",
+          "input": {},
+          "title": "Matrix"
+        },
+        {
+          "action": "raci.list",
+          "input": {},
+          "title": "Assignments",
+          "columns": [
+            {
+              "label": "Subject kind",
+              "key": "subject_kind"
+            },
+            {
+              "label": "Subject",
+              "key": "subject_id"
+            },
+            {
+              "label": "Letter",
+              "key": "letter"
+            },
+            {
+              "label": "Seat",
+              "key": "position_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "raci.assign",
+        "label": "Assign a RACI letter",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/plan",
+      "title": "Plan",
+      "lede": "The tenant's projects. The selected project's WBS, baselines and registers follow it.",
+      "level": 3,
+      "reads": [
+        {
+          "get": "/api/projects?limit=200",
+          "input": {},
+          "title": "Projects",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "changes.request",
+        "label": "Request change",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/platform",
+      "title": "Platform",
+      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments — and the action console, where every manifest action is describable and invocable.",
+      "level": 6,
+      "reads": [
+        {
+          "action": "ops.flux_status",
+          "input": {},
+          "title": "Flux reconciliation",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "State",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "ops.ci_status",
+          "input": {},
+          "title": "CI",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Branch",
+              "key": "head_branch"
+            },
+            {
+              "label": "State",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "ops.deployments",
+          "input": {
+            "namespace": "conveyor",
+            "limit": 20
+          },
+          "title": "Deployments",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Namespace",
+              "key": "namespace"
+            },
+            {
+              "label": "State",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "console": true
+    },
+    {
+      "path": "/portfolio",
+      "title": "Portfolio",
+      "lede": "Programmes the tenant holds. Reads and writes go through the action registry.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "portfolios.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Portfolios",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_user_id"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "programmes.create",
+        "label": "New programme",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/portfolio/:programme_id",
+      "title": "Programme",
+      "level": 2,
+      "reads": [
+        {
+          "action": "programmes.get",
+          "input": {
+            "id": "$programme_id"
+          },
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_user_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "programmes.update",
+        "label": "Edit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/procedures",
+      "title": "Procedures",
+      "lede": "The procedure families, their drafts and published versions, the capabilities they bind, the gates they wait on, and the ingest paths that convert an existing source into a draft.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "procedures.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Procedures",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        },
+        {
+          "action": "processes.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Processes",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "capabilities.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Capabilities",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "procedures.create",
+        "label": "New procedure",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/programme",
+      "title": "Programme",
+      "lede": "The programme definition read, from the tenant's rows.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "programmes.list",
+          "input": {
+            "limit": 200
+          },
+          "title": "Programmes",
+          "columns": [
+            {
+              "label": "Programme",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Owner",
+              "key": "owner_user_id"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/project-types",
+      "title": "Project types",
+      "lede": "The tenant's project requests, from draft to approved and promoted.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "project_requests.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Requests",
+          "columns": [
+            {
+              "label": "External ref",
+              "key": "external_ref"
+            },
+            {
+              "label": "Origin",
+              "key": "external_origin"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Repository",
+              "key": "repository_url"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "project_requests.approve",
+        "label": "Approve",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/runs",
+      "title": "Runs",
+      "lede": "The queue, newest first. Every row is the state machine's current position.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "runs.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Runs",
+          "columns": [
+            {
+              "label": "Run",
+              "key": "id"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            },
+            {
+              "label": "Attempt",
+              "key": "attempt"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/runs/:run_id",
+      "title": "Run",
+      "level": 5,
+      "reads": [
+        {
+          "action": "runs.get",
+          "input": {
+            "id": "$run_id"
+          },
+          "columns": [
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Attempt",
+              "key": "attempt"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Created",
+              "key": "created_at"
+            },
+            {
+              "label": "Card",
+              "key": "card_id"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "runs.cancel",
+        "label": "Cancel run",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/search",
+      "title": "Search",
+      "lede": "One ranked query across the governed assets, cards and catalogue entries this tenant holds.",
+      "level": 5,
+      "note": "Search takes a query: every granted action, search.query included, is invocable through the action console."
+    },
+    {
+      "path": "/settings/admin",
+      "title": "Settings",
+      "lede": "The tenant, its settings and the actions that change them.",
+      "level": 6,
+      "reads": [
+        {
+          "action": "tenants.get",
+          "input": {},
+          "title": "Tenant",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Slug",
+              "key": "slug"
+            },
+            {
+              "label": "Settings",
+              "key": "settings"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "tenants.update_settings",
+        "label": "Update settings",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/settings/inference",
+      "title": "Settings",
+      "lede": "The tenant's inference policy.",
+      "level": 6,
+      "reads": [
+        {
+          "action": "approval_policies.list",
+          "input": {},
+          "title": "Approval policies",
+          "columns": [
+            {
+              "label": "Name",
+              "key": "name"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "approval_policies.set",
+        "label": "Set a policy",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/settings/members",
+      "title": "Settings",
+      "lede": "The tenant's members and their roles.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "members.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Members",
+          "columns": [
+            {
+              "label": "Member",
+              "key": "label"
+            },
+            {
+              "label": "Role",
+              "key": "role"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "members.set_role",
+        "label": "Change role",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/settings/roles",
+      "title": "Settings",
+      "lede": "The tenant's role policy.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "roles.policy_get",
+          "input": {},
+          "title": "Role policy",
+          "columns": [
+            {
+              "label": "Role",
+              "key": "role"
+            },
+            {
+              "label": "Scope",
+              "key": "scope"
+            },
+            {
+              "label": "Allowed",
+              "key": "allowed"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "roles.policy_set",
+        "label": "Set the policy",
+        "destructive": true
+      }
+    },
+    {
+      "path": "/tools",
+      "title": "Tools",
+      "lede": "The published catalogue, its versions and probes, the grants that bind a toolkit to a job or run, the call ledger and the path that brings a new tool in.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "tools.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Catalogue",
+          "columns": [
+            {
+              "label": "Toolkit",
+              "key": "toolkit"
+            },
+            {
+              "label": "Version",
+              "key": "toolkit_version"
+            },
+            {
+              "label": "Tool",
+              "key": "tool"
+            },
+            {
+              "label": "Effect",
+              "key": "effect"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "action": "tool_bindings.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Grants",
+          "columns": [
+            {
+              "label": "Grant",
+              "key": "id"
+            },
+            {
+              "label": "Job binding",
+              "key": "job_binding_id"
+            },
+            {
+              "label": "Run",
+              "key": "run_id"
+            },
+            {
+              "label": "Ceiling",
+              "key": "effect_ceiling"
+            },
+            {
+              "label": "Enabled",
+              "key": "enabled"
+            }
+          ]
+        },
+        {
+          "action": "toolkits.list",
+          "input": {
+            "page": {
+              "limit": 50
+            }
+          },
+          "title": "Toolkits",
+          "columns": [
+            {
+              "label": "Toolkit",
+              "key": "toolkit"
+            },
+            {
+              "label": "Version",
+              "key": "version"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "toolkits.publish",
+        "label": "Publish toolkit",
+        "destructive": false
+      }
+    },
+    {
+      "path": "/validation",
+      "title": "Validation",
+      "lede": "Every project's status and recorded evidence, from the tenant's own rows.",
+      "level": 3,
+      "reads": [
+        {
+          "get": "/api/projects?limit=200",
+          "input": {},
+          "title": "Projects",
+          "columns": [
+            {
+              "label": "Key",
+              "key": "key"
+            },
+            {
+              "label": "Project",
+              "key": "name"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Phase",
+              "key": "meta.phase"
+            },
+            {
+              "label": "Evidence",
+              "key": "meta.evidence"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

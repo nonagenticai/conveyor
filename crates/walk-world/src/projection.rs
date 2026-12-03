@@ -6,11 +6,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::component::{
-    AbsentSince, Headline, Highlight, Interactable, Position, Title, Vec3, Version,
+    AbsentSince, AndonState, FloorId, Headline, Highlight, Interactable, PlayerToken, Position,
+    Title, Vec3, Version,
 };
 use crate::entity::{InteractableId, RecordKey, RecordKind, RecordRef};
-use crate::message::{DeltaIn, ResyncRequested, SnapshotIn};
-use crate::resource::{RecordIndex, SessionState, SnapshotGeneration};
+use crate::message::{AndonStateIn, DeltaIn, PresenceIn, ResyncRequested, SnapshotIn};
+use crate::resource::{AndonMirror, PresenceState, RecordIndex, SessionState, SnapshotGeneration};
 
 /// One mirrored record, as the shell fetched it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -187,5 +188,61 @@ pub fn pinned_keys(session: &SessionState) -> BTreeMap<RecordKey, ()> {
     match &session.sheet {
         Some(InteractableId::Record(key)) => BTreeMap::from([(key.clone(), ())]),
         _ => BTreeMap::new(),
+    }
+}
+
+/// The tenant andon topic is mirror truth: it writes the mirror resource and every cord's
+/// state. A pull's own call never writes it (ECS §1/§8).
+pub fn apply_andon(
+    mut reader: MessageReader<AndonStateIn>,
+    mut mirror: ResMut<AndonMirror>,
+    mut cords: Query<&mut AndonState>,
+) {
+    for input in reader.read() {
+        mirror.engaged = input.engaged;
+        mirror.reason = input.reason.clone();
+        for mut state in &mut cords {
+            state.engaged = input.engaged;
+            state.reason = input.reason.clone();
+        }
+    }
+}
+
+/// The gated presence stream: upsert each other player's body by id, despawn the absent ones.
+/// Presence entities are not floor-scene entities; a floor activation never swaps them.
+pub fn apply_presence(
+    mut reader: MessageReader<PresenceIn>,
+    mut commands: Commands,
+    mut state: ResMut<PresenceState>,
+    existing: Query<(Entity, &PlayerToken)>,
+    mut bodies: Query<(&PlayerToken, &mut Position, &mut FloorId)>,
+) {
+    for PresenceIn(players) in reader.read() {
+        state.players = players.clone();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        for player in players {
+            seen.insert(player.id.clone());
+            let position = Vec3::new(player.x, 0.0, player.z);
+            if let Some((_, mut body, mut floor)) = bodies
+                .iter_mut()
+                .find(|(token, _, _)| token.id == player.id)
+            {
+                body.0 = position;
+                floor.0 = player.floor;
+            } else {
+                commands.spawn((
+                    PlayerToken {
+                        id: player.id.clone(),
+                    },
+                    Position(position),
+                    FloorId(player.floor),
+                ));
+            }
+        }
+        for (entity, token) in &existing {
+            if !seen.contains(&token.id) {
+                commands.entity(entity).despawn();
+            }
+        }
     }
 }

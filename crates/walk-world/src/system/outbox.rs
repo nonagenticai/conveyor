@@ -4,16 +4,17 @@ use bevy_ecs::prelude::*;
 
 use crate::command::{Outcome, Problem};
 use crate::component::{Interactable, PendingCall};
-use crate::message::{ActionResolved, ReceiptIn, ValidatedRequested};
+use crate::message::{ActionResolved, AndonRequested, ReceiptIn, ValidatedRequested};
 use crate::resource::{LastProblem, Outbox};
 
 pub fn drain_requests(
-    mut reader: MessageReader<ValidatedRequested>,
+    mut validated: MessageReader<ValidatedRequested>,
+    mut andon: MessageReader<AndonRequested>,
     mut outbox: ResMut<Outbox>,
     mut commands: Commands,
     subjects: Query<(Entity, &Interactable)>,
 ) {
-    for request in reader.read() {
+    for request in validated.read() {
         outbox.queue.push(request.call.clone());
         if let Some(target) = &request.subject
             && let Some((entity, _)) = subjects
@@ -22,6 +23,9 @@ pub fn drain_requests(
         {
             commands.entity(entity).insert(PendingCall(request.call.id));
         }
+    }
+    for request in andon.read() {
+        outbox.queue.push(request.call.clone());
     }
 }
 

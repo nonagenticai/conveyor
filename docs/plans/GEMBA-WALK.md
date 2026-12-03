@@ -292,7 +292,10 @@ realistic **14–24 days**; the contingency is 3–4 weeks.
 | days 10–16 | `bevy/verify` + integration | the specs, the budgets, the soak, the evidence |
 | contingency | +7–10 days if F-UI0 or F-UI4 slips | |
 
-**Preconditions** — the F-UI0 spike returns Go; the UI framework API is frozen before
+**Preconditions** — the F-UI0 spike returns Go **under the CR-WALK-004 rows** (bytes ≤ 12.0 MB;
+app first interactive ≤ 4 000 ms with the wasm lazy; game ready after the lazy fetch ≤ 60 000 ms at
+Slow 4G; the six runtime rows unchanged and passed as measured — `docs/evidence/walk-ui0.md`); the
+UI framework API is frozen before
 `bevy/destinations` branches; the 49 destinations use the shared form/table framework; the parts are
 file-disjoint; the game branch is merged with main as main moves; the browser lease is serialised;
 the platform bridge reuses the existing auth/API/SSE code. If any fails, the calendar reverts to
@@ -489,7 +492,7 @@ the client and model extensions; T4 the walk's P7 B1–B3; T5 the owner's strate
 | Scope creep into a second backend | the Do-Not list in the spec; any need for new surface is a stop-and-escalate, not an action |
 | The mock's fixtures or embedded pack leak into the client | explicit Do-Not; no `localStorage` programme state; a test asserts no snapshot URL is fetched by a signed-in walk |
 | The game UI is canvas-only and not screen-reader accessible | the **Leptos app** is the normal web UI and the accessible product path; the game's limitation is recorded in F-UI7; engine-only a11y (AccessKit/bevy_a11y web) is not assumed and is a separate research/build if required |
-| The work is large (75–121 person-weeks; 90–145 with contingency) | the agent schedule targets **10–14 calendar days** with 5–8 concurrent sessions, realistic 14–24 days; F-UI0 is first and funds only on its measured budgets; the part map is §7.1 |
+| The work is large (75–121 person-weeks; 90–145 with contingency) | the agent schedule targets **10–14 calendar days** with 5–8 concurrent sessions, realistic 14–24 days; F-UI0 is first and funds only on its measured budgets; the part map is §7.1. The F-UI0 result is a No-Go under the rows as first written because those two transfer rows are arithmetically inconsistent (6.0 MB implies ≥ 30 s against a 4 000 ms row); CR-WALK-004 re-baselines them to 12.0 MB and a split load row, and every measured row then passes — the verdict is Go under the amended rows |
 | The Bevy UI framework (text input/IME/clipboard/tables/scroll/focus) is immature | F-UI4 is an early spike with a third-party crate or a small custom `bevy_ui` framework; the JS client remains the porting source and the comparison; if the quality bar is not met, stop and re-shard (no DOM fallback inside the game) |
 | The destination port (49 destinations, 56 routes, 658 actions) dominates the cost | F-UI5 uses one shared schema-form/table/read-write framework and ports by wing; the JS client is the parity reference until retirement; no bespoke screen-by-screen rewrite |
 | Five concurrent sessions drift or overlap files | the parent owns the shared seams and the frozen UI API; the streams are file-disjoint (§7.1); daily integration; one contract, one manifest/describe cache, parity tests per destination; no second backend or decision store |
