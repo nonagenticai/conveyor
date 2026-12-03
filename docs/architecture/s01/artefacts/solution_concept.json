@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S01",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s01-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S01 — UI stack spike solution concept",
+  "purpose": "The UI-stack spike at a glance: one shared tree built twice over one fixture, measured by the Playwright/CDP harness, recorded in ADR 0001 with its unrecoverable set named, and the Board, approver, S12, S00 and readers it serves.",
+  "scope": "S01 — UI spike: Leptos CSR (WASM) vs Leptos SSR (docs/plans/slices/S01-ui-spike.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The programme architect",
+    "the Architecture Board",
+    "the programme approver",
+    "S12 — the UI buildout",
+    "S00 — parity ids",
+    "readers of the published programme site"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

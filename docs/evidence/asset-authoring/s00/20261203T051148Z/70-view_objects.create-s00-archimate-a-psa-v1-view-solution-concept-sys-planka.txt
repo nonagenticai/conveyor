@@ -1,0 +1,3 @@
+# sys-planka on S00 — Usage inventory solution concept
+
+Action `view_objects.create`.

@@ -1,0 +1,3 @@
+# c-04 on S00 — Usage inventory capability map
+
+Action `view_connections.create`.
