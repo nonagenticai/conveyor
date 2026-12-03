@@ -1,0 +1,3 @@
+# P0 — Programme definition capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a239fc-f889-726a-b022-13000cbe631f, graph 026ef3946a6f.

@@ -72,10 +72,13 @@ and each activity or gateway is appended once as reached. When the graph cannot 
 — no start event, or an element the walk never reaches — the same elements are taken in document
 order instead. Either way the result is deterministic and each step appears once.
 
-The converter records **every** ingested step as kind `computed` and sets `action_text` to the
-BPMN element's `id`; the element's `name` and its activity/gateway kind are not carried into the
-process step — a named gap, stated rather than papered over. Author readable ids, and let the step
-table name the kind truthfully as `computed`.
+The converter keeps what the diagram says: each activity's `action_text` is the element's `name`
+(the `id` only when the diagram names nothing), and each gateway becomes a `gate` step with
+`gate_kind="bpmn_gateway"` and actor `system`. Branch conditions are not modelled — a converted
+gateway parks the run for authorisation, the procedure model's only representation of a decision
+point. The tenant's gate catalogue must carry `bpmn_gateway` (`seed/catalogue.json`, imported by
+`catalogues.import`) before a converted process can publish; without it the publish refuses
+`UnknownGate`.
 
 Out of the reader's scope: data objects, lanes and pools as separate steps, message flows,
 compensations, boundary events and any executable semantics. A document with no process, no
@@ -115,8 +118,8 @@ start event or no step is refused by the ingest, not repaired by you.
    change is the next draft version, not an in-place edit.
 7. **Bridge to the standard (conditional).** When step 1 found a process-flow diagram key:
    `documents.compose` a Markdown step table — one row per returned step, in order: ordinal, the
-   step's `action_text` (the BPMN element id), and its kind, which the converter records as
-   `computed` — with `category="architecture-artifact-instance"` and the project; then
+   step's `action_text` (the element's name), and its kind (`computed` or `gate`) — with
+   `category="architecture-artifact-instance"` and the project; then
    `documents.request_publish`. The table is text-bodied, so an admin can publish it; you never
    call `documents.publish`.
 8. **Create the artefact (conditional).** `architecture.artifacts_create` with the standard row's

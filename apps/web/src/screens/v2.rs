@@ -1,8 +1,8 @@
 //! The V2 destinations: the shell's route targets for SPEC_V2 §10.5.
 //!
-//! T18-1 lands the route registry, the Portfolio and Programme reads, and the L1–L4 delivery
-//! view. Every other V2 destination is a [`DestinationGate`]: an honest "not yet live" page
-//! that names its owning slice. No fixture data is rendered — the reads are the app's existing
+//! T18 lands the route registry and the V2 destinations; each destination renders its real
+//! screen, and the coverage record decides `exists` from the route and its spec (SPEC_V2
+//! §10.5, D65). No fixture data is rendered — the reads are the app's existing
 //! literal GETs (`/api/projects`, `/api/projects/{id}`, `/api/boards/{id}`,
 //! `/api/boards/{id}/cards`) and the existing actions (`programmes.list`,
 //! `inference_usage.report`).
@@ -19,6 +19,8 @@ use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
 use crate::models::{
     BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
 };
+use crate::screens::org_chart::{refusal, select_value};
+use crate::screens::v2_data::{read_rows, text};
 use crate::state::AppCtx;
 
 /// One project's 30-day inference spend, as the ledger grouped it.
@@ -238,7 +240,7 @@ fn spend_label(spend: Option<&Spend>) -> (String, String) {
 }
 
 #[component]
-fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
+pub(crate) fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
     view! {
         <div class="panel planned-panel">
             <h2>"Not yet live"</h2>
@@ -247,52 +249,6 @@ fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
             </p>
         </div>
     }
-}
-
-/// A V2 destination whose slice has not landed. The route is reserved; a deep link is honest.
-#[component]
-pub fn DestinationGate(title: &'static str, slice: &'static str) -> impl IntoView {
-    view! {
-        <section class="screen">
-            <header class="screen-head">
-                <div><h1>{title}</h1></div>
-            </header>
-            <NotYetLive
-                slice=slice
-                detail="This destination is not wired in the app yet; its screen and actions are absent"
-            />
-        </section>
-    }
-}
-
-#[component]
-pub fn OrganisationGate() -> impl IntoView {
-    view! { <DestinationGate title="Organisation" slice="T0 · T2"/> }
-}
-
-#[component]
-pub fn ProceduresGate() -> impl IntoView {
-    view! { <DestinationGate title="Procedures" slice="T16"/> }
-}
-
-#[component]
-pub fn AuthoringGate() -> impl IntoView {
-    view! { <DestinationGate title="Authoring" slice="T17"/> }
-}
-
-#[component]
-pub fn PlanGate() -> impl IntoView {
-    view! { <DestinationGate title="Plan" slice="T1"/> }
-}
-
-#[component]
-pub fn AdmGate() -> impl IntoView {
-    view! { <DestinationGate title="Architecture capability" slice="T9"/> }
-}
-
-#[component]
-pub fn KnowledgeGate() -> impl IntoView {
-    view! { <DestinationGate title="Knowledge & memory" slice="T8 · T15"/> }
 }
 
 #[component]
@@ -627,11 +583,72 @@ pub fn ProgrammeScreen() -> impl IntoView {
     }
 }
 
+/// One programme's benefits and, per benefit, the accountable seat the server resolves.
+async fn load_benefits(
+    ctx: AppCtx,
+    programme: String,
+) -> Result<Vec<(serde_json::Value, String)>, ApiError> {
+    if programme.is_empty() {
+        return Ok(Vec::new());
+    }
+    let client = ctx.client();
+    let benefits = read_rows(
+        &client,
+        "benefits.list",
+        json!({ "programme_id": programme }),
+    )
+    .await?;
+    let mut out = Vec::new();
+    for benefit in benefits {
+        let id = text(&benefit, "id");
+        let seat = if ctx.has_action("benefits.accountable_seat") {
+            match client
+                .invoke(
+                    "benefits.accountable_seat",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => {
+                    let seat = invocation.output;
+                    let scope = seat["scope_id"].as_str().unwrap_or("—");
+                    format!(
+                        "{} · {} · {} {}",
+                        text(&seat, "title"),
+                        text(&seat, "holder_user_id"),
+                        text(&seat, "scope_kind"),
+                        scope
+                    )
+                }
+                Err(error) => refusal(&error),
+            }
+        } else {
+            "—".to_owned()
+        };
+        out.push((benefit, seat));
+    }
+    Ok(out)
+}
+
 #[component]
 fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let mut programmes = data.programmes;
     programmes.sort_by(|left, right| left.name.cmp(&right.name));
     let projects = data.projects;
+    let names: Vec<(String, String)> = programmes
+        .iter()
+        .map(|programme| (programme.id.clone(), programme.name.clone()))
+        .collect();
+    let selected = RwSignal::new(names.first().map(|(id, _)| id.clone()).unwrap_or_default());
+    let has_benefits = move || ctx.has_action("benefits.list");
+    let benefits = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_benefits(ctx, programme).await }
+    });
+    let retry_benefits = Callback::new(move |_| benefits.refetch());
     let count = |id: &str| {
         projects
             .iter()
@@ -663,9 +680,53 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                 </table>
             }.into_any()
         }}
+        {move || (has_benefits() && !names.is_empty()).then(|| view! {
+            <section>
+                <h2>"Benefits and their accountable seats"</h2>
+                <label class="field">
+                    <span>"Programme"</span>
+                    <select on:change=move |event| selected.set(select_value(&event))>
+                        {names
+                            .iter()
+                            .map(|(id, name)| view! { <option value=id.clone()>{name.clone()}</option> })
+                            .collect_view()}
+                    </select>
+                </label>
+                {move || match benefits.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_benefits/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No benefits on this programme yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => view! {
+                        <table class="table" data-testid="programme-benefits">
+                            <thead>
+                                <tr>
+                                    <th>"Reference"</th>
+                                    <th>"Outcome"</th>
+                                    <th>"Accountable seat"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows
+                                    .into_iter()
+                                    .map(|(benefit, seat)| view! {
+                                        <tr>
+                                            <td>{text(&benefit, "reference")}</td>
+                                            <td>{text(&benefit, "observable_outcome")}</td>
+                                            <td>{seat}</td>
+                                        </tr>
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
+            </section>
+        })}
         <NotYetLive
             slice="T10"
-            detail="The benefit profiles, the benefits map and the tranche reviews are not rendered here yet"
+            detail="The benefits map and the tranche reviews are not rendered here yet"
         />
     }
 }

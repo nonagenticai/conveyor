@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "p0-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "P0 — Programme definition project context",
+  "purpose": "Place the definition work in its producing and consuming context: the sponsoring group and the programme office, the definition-set and review work packages, the definition set, the briefs and the tranche authorisation as deliverables, and the console record that stores them.",
+  "scope": "P0 — the sponsoring group, the programme office and the delivery projects the definition serves (the record's project-context row; docs/plans/P0-programme-definition.md §§ 3–7).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme office",
+    "the delivery projects T1–T19"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}
