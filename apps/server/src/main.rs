@@ -17,8 +17,8 @@ use tokio::net::TcpListener;
 use uuid::Uuid;
 
 use conveyor_server::{
-    admin, bus_relay, export, programme_export, seed, session, shutdown, snapshot, telemetry,
-    worker,
+    admin, bus_relay, export, programme_export, record_worker, seed, session, shutdown, snapshot,
+    telemetry, worker,
 };
 
 #[derive(Debug, Parser)]
@@ -80,6 +80,17 @@ enum Command {
     },
     /// Run the job poller: schedules, claims, fenced finishes (S02b).
     Worker,
+    /// Run the record snapshot worker: refresh the served standards record from the store.
+    ///
+    /// Claims the durable `record_refresh` outbox that a record-changing mutation writes, runs
+    /// the live pipeline (`conveyor snapshot` + `scripts/publish-record.py`) and writes
+    /// `record_snapshot` at the claimed version (#1212). One long-running process, never a timer.
+    RecordWorker {
+        /// The repository root carrying `scripts/`, `seed/` and `docs/evidence/`.
+        /// Defaults to `CONVEYOR_RECORD_ROOT`, then the current directory.
+        #[arg(long)]
+        root: Option<PathBuf>,
+    },
     /// Write the public design-site snapshot for one tenant (read-only).
     ///
     /// Deterministic JSON + `snapshot.js` under `--out`; no secret value, email or key id is
@@ -640,6 +651,7 @@ async fn run(command: Command) -> Result<(), RunError> {
             process_catalogue,
         } => migrate(dev_seed, seed_catalogue, tenant, process_catalogue).await,
         Command::Worker => worker().await,
+        Command::RecordWorker { root } => record_worker(root).await,
         Command::Auth { command } => auth(command).await,
         Command::Snapshot {
             tenant,
@@ -757,6 +769,49 @@ async fn worker() -> Result<(), RunError> {
     // Both limbs call the same idempotent `execute_step`, and the consumer shares this pool.
     worker::spawn_bus_consumer(runtime.pool().clone(), runtime.app_key().to_owned());
     runtime.run().await?;
+    Ok(())
+}
+
+/// The record worker (#1212): the durable outbox is the event, the loop is the process.
+///
+/// The root is validated before the first pass, so a Deployment that mounted nothing fails at
+/// start with the missing file named rather than dead-lettering every tenant's refresh.
+async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
+    let config = Config::from_env()?;
+    let pool = store::connect(&config.database_url).await?;
+    let root = root
+        .or_else(|| std::env::var_os("CONVEYOR_RECORD_ROOT").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("."));
+    let root = root.canonicalize().map_err(|error| {
+        RunError::Refused(format!(
+            "the record worker root {} is not readable: {error}",
+            root.display()
+        ))
+    })?;
+    for required in [
+        "scripts/publish-record.py",
+        "scripts/generate-standards.py",
+        "scripts/compose-artefact-bodies.py",
+        "seed/output-standard.json",
+        "seed/programme.json",
+        "docs/evidence/conformance-gap-register.json",
+    ] {
+        if !root.join(required).is_file() {
+            return Err(RunError::Refused(format!(
+                "the record worker root {} has no {required}; it must be a checkout of this \
+                 repository or a tree that carries the pipeline's inputs",
+                root.display()
+            )));
+        }
+    }
+    let generate = record_worker::generator(root, Some(config.database_url.clone()));
+    tracing::info!("record worker started; polling the refresh outbox");
+    tokio::select! {
+        () = store::record::run_forever(&pool, generate) => {},
+        () = shutdown::signal() => {},
+    }
+    pool.close().await;
+    tracing::info!("record worker stopped");
     Ok(())
 }
 

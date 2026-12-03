@@ -174,9 +174,11 @@ ENV CONVEYOR_BUILD_TIME=${BUILD_TIME}
 # openssh-client (#172): the `ops.host_*` family reaches a bare-metal host through its
 # forced-command agent over ssh, and the client spawns the real binary rather than linking a
 # second SSH implementation. The key and the pinned known_hosts come from a mounted emptyDir.
+# python3 (#1212): the record worker runs the stdlib-only publish-record/generate-standards
+# pipeline; the binary itself never links Python.
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
+    && apt-get install -y --no-install-recommends ca-certificates curl openssh-client python3 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 65532 app \
     && useradd --system --uid 65532 --gid 65532 --home-dir /var/lib/app --create-home app
@@ -184,6 +186,15 @@ COPY --from=build /out/conveyor /usr/local/bin/conveyor
 # The same-origin UI. The server serves it when /srv/site exists; no deployment change is
 # needed beyond this copy (CONVEYOR_WEB_ROOT overrides the path for a local run).
 COPY --from=web /out/site /srv/site
+# The record worker's repo-shaped root (#1212). The worker validates these paths at start:
+# the Python pipeline, the output standard and programme seed, the conformance gap register,
+# and the issue registry the snapshot reads (the rework register is optional). The rest of
+# `docs/design` is a build output (#1215), fetched by the checks, never copied here. It writes
+# only to its own temp dir.
+COPY scripts /srv/repo/scripts
+COPY seed /srv/repo/seed
+COPY docs/evidence /srv/repo/docs/evidence
+COPY docs/design/data /srv/repo/docs/design/data
 # The contract port is the image default so the HEALTHCHECK below has a real port even when
 # BIND_ADDR is not supplied (`docker run conveyor-app` serves on 8930 and passes its own
 # probe). An explicit BIND_ADDR still moves the probe with it; the DATABASE_* URLs are

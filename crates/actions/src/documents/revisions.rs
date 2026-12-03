@@ -119,6 +119,17 @@ async fn documents_publish(
         json!({"id": updated.id, "publishable": updated.publishable}),
     )
     .await?;
+    // The served record is derived from the store; this publish/unpublish is the event that
+    // advances its version and leaves the durable refresh in the same transaction (#1212).
+    store::record::bump_tx(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|_| {
+            ActionError::new(
+                500,
+                "record_version_failed",
+                "the record version could not be advanced",
+            )
+        })?;
     let etag = etag(updated.version.get());
     Ok(
         HandlerOutput::ok(document_out_with_names(&mut *tx, updated, action).await?)

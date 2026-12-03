@@ -69,6 +69,21 @@ async fn emit_spine_event(
     Ok(())
 }
 
+/// Advance the served record version in the caller's transaction (#1212).
+///
+/// A register row is part of the public standards record the snapshot worker derives (the MSP
+/// registers and the gap analysis read them), so a create/edit/delete is a record-changing
+/// mutation. The version and its durable refresh commit with the row itself.
+async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
+    store::record::bump_tx(&mut *conn, ctx.tenant)
+        .await
+        .map(|_version| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
+}
+
 /// A plan store failure as the status the caller can act on.
 pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
     match error {
@@ -2212,6 +2227,7 @@ async fn registers_create(
         "created",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2364,6 +2380,7 @@ async fn registers_update(
         "updated",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2486,6 +2503,7 @@ async fn registers_delete(
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "project_register_item", input.id, "deleted").await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::no_content(()))
 }
 

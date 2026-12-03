@@ -522,11 +522,14 @@ mod tests {
                 // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
                 // #1257's 0123/0124 at this rebase).
                 (125, "andon scope".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox (renumbered
+                // above #1258's 0125 at this merge).
+                (126, "record snapshot".to_owned()),
                 // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
                 // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
-                // with the tenant-isolation policy (0126_run_nudge.sql, renumbered above
-                // #1258's 0125 at this integration merge).
-                (126, "run nudge".to_owned()),
+                // with the tenant-isolation policy (0127_run_nudge.sql, renumbered above
+                // #1212's 0126 at this integration merge).
+                (127, "run nudge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

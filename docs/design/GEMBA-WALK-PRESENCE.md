@@ -66,9 +66,9 @@ boundary is step/tool-granular: a nudge never interrupts an in-flight model call
 execution, and the executor never fabricates a partial step. A nudge that arrives after the run
 finished is refused by the action, never delivered late.
 
-Migration: `0126_run_nudge.sql` (0122 landed as #1169's collaboration tables; 0123/0124 landed as
-#1257's portfolio hierarchy and default, and 0125 as #1258's andon scope, so the nudge renumbered
-clear of all of them at the integration merge). Columns: `tenant_id, id, run_id, message, requested_by,
+Migration: `0127_run_nudge.sql` (0122 landed as #1169's collaboration tables; 0123/0124 landed as
+#1257's portfolio hierarchy and default, 0125 as #1258's andon scope and 0126 as #1212's record
+snapshot, so the nudge renumbered clear of all of them at the integration merge). Columns: `tenant_id, id, run_id, message, requested_by,
 status (pending|injected), created_at, injected_at`; the tenant-scoped read is by `(tenant_id,
 run_id, status)`.
 

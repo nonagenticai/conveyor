@@ -308,12 +308,21 @@ def check_project(key: str, profiles: Profiles) -> list[str]:
             problems.append(f"{model['_path'].name}: no artefact binds this model")
         for binding in bound:
             problems += check_binding(binding, project, profiles)
+    # A model-backed artefact is one per type: the register counts an approved diagram key once.
+    # A procedure is an instance, not a key: a project may publish several process flows, each
+    # with its own process_key and a unique authoring_key (the live row's identity).
     seen_types: set[str] = set()
-    for binding in project.bindings + project.processes:
+    for binding in project.bindings:
         type_key = binding.get("artifact_type_key")
         if type_key in seen_types:
             problems.append(f"{binding['_path'].name}: a second binding for type {type_key!r}")
         seen_types.add(type_key)
+    seen_authoring: set[str] = set()
+    for binding in project.bindings + project.processes:
+        authoring_key = binding.get("authoring_key")
+        if authoring_key in seen_authoring:
+            problems.append(f"{binding['_path'].name}: a duplicate authoring_key {authoring_key!r}")
+        seen_authoring.add(authoring_key)
     for binding in project.processes:
         problems += check_process(binding, project)
     problems += check_notation(project)
@@ -771,7 +780,8 @@ def find_artefact(rows: list, binding: dict):
 # ── apply: ArchiMate and UML ────────────────────────────────────────────────────────────
 
 
-def apply_project(key: str, *, approval_id: str | None, project_id: str | None) -> int:
+def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
+                  only_process: str | None = None) -> int:
     profiles = Profiles()
     project = Project(key)
     problems = check_project(key, profiles)
@@ -779,32 +789,38 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None) 
         for problem in problems:
             print(f"FAIL: {problem}", file=sys.stderr)
         return 1
+    if only_process and not any(b.get("process_key") == only_process
+                                for b in project.processes):
+        raise Refusal(f"{key}: no process binding named {only_process!r}")
     live = Live(key)
     target_project = project_id_of(project, project_id)
     standard = standard_by_key(live)
     views = resume_views(live, project)
 
     model_state: dict[str, dict] = {}
-    for model in project.models:
-        bound = project.bindings_for(model)
-        rows = live.read("architecture.artifacts_list", {"project_id": target_project}).get("items", [])
-        pending = [b for b in bound if not _current(live, rows, b, model)]
-        if not pending:
-            print(f"SKIP   model {model['_path'].name}: every bound artefact is current and approved")
-            continue
-        authored = sync_model(live, model, target_project, profiles, views)
-        content_hash = publish_model(live, model, authored)
-        model_state[model["_path"].name] = {**authored, "content_hash": content_hash,
-                                            "views": views.get(model["authoring_key"], {})}
-        for binding in pending:
-            ensure_artefact(live, binding, model, model_state[model["_path"].name], profiles,
-                            target_project, standard)
+    if only_process is None:
+        for model in project.models:
+            bound = project.bindings_for(model)
+            rows = live.read("architecture.artifacts_list", {"project_id": target_project}).get("items", [])
+            pending = [b for b in bound if not _current(live, rows, b, model)]
+            if not pending:
+                print(f"SKIP   model {model['_path'].name}: every bound artefact is current and approved")
+                continue
+            authored = sync_model(live, model, target_project, profiles, views)
+            content_hash = publish_model(live, model, authored)
+            model_state[model["_path"].name] = {**authored, "content_hash": content_hash,
+                                                "views": views.get(model["authoring_key"], {})}
+            for binding in pending:
+                ensure_artefact(live, binding, model, model_state[model["_path"].name], profiles,
+                                target_project, standard)
 
-    ensure_all_links(live, project, target_project)
-    for binding in project.bindings + project.processes:
-        approve_artefact(live, binding, target_project)
+        ensure_all_links(live, project, target_project)
+        for binding in project.bindings + project.processes:
+            approve_artefact(live, binding, target_project)
 
     for binding in project.processes:
+        if only_process and binding.get("process_key") != only_process:
+            continue
         rows = live.read("architecture.artifacts_list", {"project_id": target_project}).get("items", [])
         own = find_artefact(rows, binding)
         if own and own.get("status") == "approved" \
@@ -815,8 +831,11 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None) 
 
     # The process artefact and its links exist only after its publication; both passes are
     # idempotent, so the diagram duties land even when the human gate is still outstanding.
-    ensure_all_links(live, project, target_project)
+    if only_process is None:
+        ensure_all_links(live, project, target_project)
     for binding in project.bindings + project.processes:
+        if only_process and binding.get("process_key") != only_process:
+            continue
         approve_artefact(live, binding, target_project)
 
     live.save_views(views)
@@ -1272,8 +1291,9 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
             reviewed = live.write(
                 "procedures.review_source",
                 {"asset_id": asset_id, "decision": "approve",
-                 "note": "Reviewed against the T19F design and the T19 meeting lifecycle; the "
-                         "steps follow the decision-forum sequence flows.",
+                 "note": binding.get("review_note") or (
+                     f"Reviewed against the sources cited in {binding['_path'].name}; the steps "
+                     f"follow the process's sequence flows."),
                  "delegation_ref": DELEGATION},
                 key=binding["process_key"], actor=APPROVER,
                 header=f"# Review the {binding['process_key']} source\n\nAction "
@@ -1459,8 +1479,12 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
     problems += type_problems(row, binding, standard)
     if row.get("status") != "approved":
         problems.append(f"status is {row.get('status')!r}, not approved")
+    # The check is for a prose row the unit should have retired. Another harness-authored row
+    # of the same type is a different instance (a project may publish several procedures), not
+    # an un-retired prose row; `meta.authoring_key` is the harness row's identity.
     others = [r for r in rows if r.get("artifact_type_id") == row.get("artifact_type_id")
-              and r.get("id") != row.get("id") and r.get("status") == "approved"]
+              and r.get("id") != row.get("id") and r.get("status") == "approved"
+              and not (r.get("meta") or {}).get("authoring_key")]
     if others:
         problems.append(f"another approved row of the same type still exists ({others[0]['id']}); "
                         "the prose row was not retired")
@@ -1851,9 +1875,20 @@ def coverage_live() -> int:
         artefacts = record("architecture.artifacts_list",
                            {"project_id": project.get("id")}).get("read") or {}
         classes = classify_rows(artefacts.get("items") or [], type_by_id)
+        # The list projection carries no entries (measured 2026-12-02 on SPEC-V2: three approved
+        # process_flow rows read as entries=0), so reading backing from it alone can never mark a
+        # live row backed. Read the entries only for rows that pass every other part of the
+        # predicate; that is the live proof the steps exist.
+        backed = set()
+        for item in classes["typed"]:
+            if not row_backed({**item, "entries": [True]}):
+                continue
+            entries = record("architecture.artifacts_entries", {"id": item["id"]}).get("read") or {}
+            if entries.get("items"):
+                backed.add(item["key"])
         rows.append({"project_key": project.get("key"),
                      "typed": sorted({item["key"] for item in classes["typed"]}),
-                     "backed": sorted({item["key"] for item in classes["typed"] if row_backed(item)}),
+                     "backed": sorted(backed),
                      "null_type": len(classes["null_type"])})
     print(json.dumps({"source": "live", "projects": rows}, indent=2, sort_keys=True))
     return 0
@@ -1915,6 +1950,50 @@ def self_test() -> int:
             if not any(phrase in problem for problem in problems):
                 print(f"FAIL: the self-test did not refuse {phrase!r}: {problems}", file=sys.stderr)
                 return 1
+        # A project may publish several process flows of one type, each with its own
+        # authoring_key; a duplicate authoring_key is refused.
+        two = root / "two"
+        (two / "processes").mkdir(parents=True)
+
+        def process_json(name: str, authoring: str) -> dict:
+            return {"schema": SCHEMA, "project_key": "TWO", "artifact_type_key": "process_flow",
+                    "authoring_key": authoring, "process_key": name, "source_key": f"{name}-v1",
+                    "title": name, "xml": f"processes/{name}.bpmn"}
+
+        xml = ('<?xml version="1.0"?><definitions '
+               'xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">'
+               '<startEvent id="s"/><task id="t"/></process></definitions>')
+        (two / "manifest.json").write_text(json.dumps({
+            "schema": SCHEMA, "project_key": "TWO",
+            "project_id": "00000000-0000-0000-0000-000000000000",
+            "models": [], "artefacts": [],
+            "processes": ["processes/one.json", "processes/two.json"],
+            "notation": {
+                "uml": {"required": False, "keys": [], "reason": "none",
+                        "sources": ["docs/SPEC_V2.md"]},
+                "bpmn": {"required": True, "keys": ["process_flow"],
+                         "sources": ["docs/SPEC_V2.md"]}}}))
+        for name in ("one", "two"):
+            (two / "processes" / f"{name}.json").write_text(
+                json.dumps(process_json(name, f"two-{name}")))
+            (two / "processes" / f"{name}.bpmn").write_text(xml)
+        try:
+            ARCH_ROOT = root
+            multi = check_project("TWO", profiles)
+        finally:
+            ARCH_ROOT = original
+        if any("second binding" in problem for problem in multi):
+            print(f"FAIL: a project's second process flow was refused: {multi}", file=sys.stderr)
+            return 1
+        (two / "processes" / "two.json").write_text(json.dumps(process_json("two", "two-one")))
+        try:
+            ARCH_ROOT = root
+            duplicate = check_project("TWO", profiles)
+        finally:
+            ARCH_ROOT = original
+        if not any("duplicate authoring_key" in problem for problem in duplicate):
+            print(f"FAIL: a duplicate authoring_key was accepted: {duplicate}", file=sys.stderr)
+            return 1
         # A superseded row keeps its authoring_key; the live row is the head of the chain.
         # Order is deliberately adverse: the superseded row comes first.
         superseded = {"id": "old", "artifact_version": 2, "status": "superseded",
@@ -2096,6 +2175,7 @@ def main() -> int:
     parser.add_argument("--format", choices=("md", "json"), default="md")
     parser.add_argument("--project")
     parser.add_argument("--key")
+    parser.add_argument("--process", help="with --apply: apply only this process_key")
     parser.add_argument("--project-id")
     parser.add_argument("--approval-id")
     parser.add_argument("--out", type=Path)
@@ -2104,9 +2184,9 @@ def main() -> int:
         if args.coverage:
             if any((args.inventory, args.plan, args.apply, args.verify, args.self_test)):
                 parser.error("--coverage is a mode of its own")
-            if args.project or args.key or args.project_id or args.approval_id:
-                parser.error("--coverage is project-agnostic; drop --project/--key/--project-id/"
-                             "--approval-id")
+            if args.project or args.key or args.process or args.project_id or args.approval_id:
+                parser.error("--coverage is project-agnostic; drop --project/--key/--process/"
+                             "--project-id/--approval-id")
             actions = [name for name, flag in (("--report", args.report), ("--check", args.check),
                                                ("--complete", args.complete),
                                                ("--live", args.live)) if flag]
@@ -2138,9 +2218,11 @@ def main() -> int:
             return 0
         if args.plan:
             return plan_project(args.project, args.project_id)
+        if args.process and not args.apply:
+            parser.error("--process is only valid with --apply")
         if args.apply:
             return apply_project(args.project, approval_id=args.approval_id,
-                                 project_id=args.project_id)
+                                 project_id=args.project_id, only_process=args.process)
         if args.verify:
             return verify_project(args.project, args.key)
     except RecorderError as error:
