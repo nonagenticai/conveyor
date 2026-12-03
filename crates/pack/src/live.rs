@@ -216,13 +216,21 @@ pub(crate) fn programme_csv(programme: &Value) -> String {
             .and_then(Value::as_str)
             .unwrap_or_default();
         let meta = project.get("meta").cloned().unwrap_or(Value::Null);
-        let strings = |field: &str| -> Vec<String> {
+        let dependency_keys = |field: &str| -> Vec<String> {
             meta.get(field)
                 .and_then(Value::as_array)
                 .map(|rows| {
                     rows.iter()
-                        .filter_map(Value::as_str)
-                        .map(str::to_owned)
+                        .filter_map(|row| match row {
+                            Value::String(key) => Some(key.trim().to_owned()),
+                            Value::Object(map) => map
+                                .get("to")
+                                .or_else(|| map.get("project"))
+                                .and_then(Value::as_str)
+                                .map(|key| key.trim().to_owned()),
+                            _ => None,
+                        })
+                        .filter(|key| !key.is_empty())
                         .collect()
                 })
                 .unwrap_or_default()
@@ -233,7 +241,7 @@ pub(crate) fn programme_csv(programme: &Value) -> String {
             .map(|rows| rows.iter().filter_map(Value::as_i64).collect())
             .unwrap_or_default();
 
-        let depends_on = strings("depends_on");
+        let depends_on = dependency_keys("depends_on");
         let blocked_by: Vec<&str> = depends_on
             .iter()
             .map(String::as_str)
@@ -354,8 +362,8 @@ mod tests {
                 {"key": "A", "name": "Closed, with a comma", "status": "closed",
                  "meta": {"tranche": 1, "depends_on": [], "issues": [], "plan": "docs/a.md"}},
                 {"key": "B", "name": "Draft", "status": "draft",
-                 "meta": {"tranche": 2, "depends_on": ["A", "C"], "issues": [2, 3],
-                          "plan": "docs/b.md"}},
+                 "meta": {"tranche": 2, "depends_on": ["A", {"to": "C", "kind": "needs"}],
+                          "issues": [2, 3], "plan": "docs/b.md"}},
                 {"key": "C", "name": "Also draft", "status": "draft",
                  "meta": {"tranche": 3, "depends_on": [], "issues": [], "plan": "docs/c.md"}},
             ],
