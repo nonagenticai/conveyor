@@ -221,6 +221,61 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       `the optional filter lists every optional artefact (${optionalRows})`,
     );
 
+    // 3d. Every filter chip labels the rows it would show, and the label is the destination
+    // (#1350): the count is computed under the other active filters, the class chips carry the
+    // all-due-state counts the summary names its scope around, and the label equals the table
+    // the reader lands on.
+    const chips = async () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#main a.rail-chip")].map((chip) => ({
+          text: (chip.textContent || "").replace(/\s+/g, " ").trim(),
+          href: chip.getAttribute("href") || "",
+        })),
+      );
+    const rowsAt = async (href) => {
+      await page.goto(base + href);
+      await page.reload();
+      await page.waitForSelector("h1");
+      return page.locator("#main table.e-table tbody tr").count();
+    };
+    const labelCount = (text) => {
+      const match = text.match(/(\d+)\s*$/);
+      return match ? Number(match[1]) : NaN;
+    };
+    const everyChipIsItsDestination = async (route, label) => {
+      await nav(route);
+      const listed = await chips();
+      check(listed.length > 0, `${label}: the destination renders filter chips`);
+      for (const chip of listed) {
+        const wanted = labelCount(chip.text);
+        const got = await rowsAt(chip.href);
+        check(Number.isFinite(wanted) && got === wanted, `${label}: "${chip.text}" lists ${got}`);
+      }
+    };
+    await everyChipIsItsDestination("standards", "every standards chip counts its destination");
+    await everyChipIsItsDestination(
+      "standards/all/absent/all/all",
+      "a status filter still counts every chip's destination",
+    );
+    await nav("standards/all/all/all/required");
+    const requiredChips = await chips();
+    const dueChip = requiredChips.find((chip) => /^due \d+$/.test(chip.text));
+    const scheduledChip = requiredChips.find((chip) => /^scheduled \d+$/.test(chip.text));
+    check(
+      dueChip && labelCount(dueChip.text) === stdSummary.required_due,
+      "the class required view labels the required-and-due count",
+    );
+    check(
+      scheduledChip &&
+        labelCount(scheduledChip.text) === standardsRecord.mandatory - stdSummary.required_due,
+      "the class required view labels the required-but-scheduled count",
+    );
+    check(
+      standardsText.includes("Required · due only") &&
+        standardsText.includes("Optional · due only"),
+      "the summary states its due scope",
+    );
+
     // 3c. One stamp: the summary rail and the destination state the same provenance (#1167 P2.1).
     // The QA init script above suppresses the snapshot (the fixtures' shape), and the programme
     // rail renders from the snapshot, so this pair is asserted on a page without that flag.
