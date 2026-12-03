@@ -94,3 +94,41 @@ transfer gates to a wasm reality — e.g. bytes ≤ 12 MB and cold load ≤ 60 s
 wasm lazy and outside the sign-in path — in which case this exact build passes every row as
 measured. Both the measured numbers and the inconsistency are recorded here so that decision is
 made with them, not around them.
+
+
+## P7 re-measure — the finished game (2026-12-03)
+
+Measured for P7.2 (#1283, `bevy/verify`) on the same reference M4 Pro, same venue and protocol as
+above (headed Chrome, ANGLE Metal, five cold runs with the HTTP cache disabled, 4× CPU throttling
+and Slow 4G for the load, five-minute soak, 20 floor changes), against the game-branch head
+`34096a841` — the world, the building, the UI, the platform bridge and the destination screens all
+merged. Artifact: `walk_game_bg.wasm` sha256
+`9d1969dc04c484c3ee3f66c576e8e4f46cbf71c59b259031184409410ae8d921`, 53,453,362 B raw,
+11,080,998 B gzip -9; glue `walk_game.js` 15,655 B over the wire (106,377 B).
+
+| Run | load → first interactive (ms) | wasm + glue transfer (B) | requests | p50 (ms) | p95 (ms) | long tasks | soak ratio | 20-change ratio |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 55093.8 | 11096953 | 3 | 16.7 | 16.7 | 0 | 1.192 | 1.173 |
+| 2 | 54954.6 | 11096953 | 3 | 16.7 | 16.7 | 0 | 1.191 | 1.174 |
+| 3 | 54992.1 | 11096953 | 3 | 16.7 | 16.7 | 0 | 1.190 | 1.171 |
+| 4 | 55113.5 | 11096953 | 3 | 16.7 | 16.7 | 0 | 1.191 | 1.174 |
+| 5 | 55267.5 | 11096953 | 3 | 16.7 | 16.8 | 0 | 1.187 | 1.168 |
+
+| Metric | Median (min–max) | Ceiling | Verdict |
+|---|---|---|---|
+| wasm + glue bytes, gzip | 11096953 B | ≤ 12 582 912 B — CR-WALK-004 (proposed) | PASS |
+| request count | 3 | ≤ 6 | PASS |
+| host shell load (DOMContentLoaded, wasm not in the critical path) | 457.7 ms | ≤ 4 000 ms — CR-WALK-004's shell row | PASS |
+| game ready after the lazy wasm fetch | 55093.8 (54954.6-55267.5) ms | ≤ 60 000 ms at Slow 4G — CR-WALK-004 | PASS |
+| steady frame p50 / p95 | 16.7 (16.7-16.7) / 16.7 (16.7-16.8) ms | ≤ 16.9 / 33 ms | PASS (vsync-capped) |
+| long tasks after the first frames | 0 | 0 | PASS |
+| heap after 5 minutes | 1.191× (1.187–1.192) | ≤ 1.5× | PASS |
+| heap after 20 floor changes | 1.173× (1.168–1.174) | ≤ 1.5× | PASS |
+| console errors | 0 each | 0 | PASS |
+
+Under ADR 0026's **unamended** rows the two transfer gates still miss by the same arithmetic the
+CR records (bytes 11096953 B > 6 291 456 B; the 4 000 ms row is
+transfer-bound at any realistic size — measured 55094 ms at 11.10 MB). The
+runtime rows pass as they did at F-UI0, on a larger artifact: the UI, platform and destinations
+parts added 0.64 MB gzip and cost ~3.4 s of Slow-4G transfer, and no runtime row moved. The request
+count is 3 (the platform bridge is its own module since P5), still well inside the row.
