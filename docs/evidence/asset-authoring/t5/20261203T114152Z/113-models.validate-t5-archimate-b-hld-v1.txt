@@ -1,0 +1,3 @@
+# Validate T5 — Kata capability map (B / HLD)
+
+Action `models.validate` for model 01a23bb8-efbd-744f-b32f-5d75af93d058.

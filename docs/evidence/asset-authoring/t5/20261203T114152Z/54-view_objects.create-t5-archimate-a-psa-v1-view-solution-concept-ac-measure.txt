@@ -1,0 +1,3 @@
+# ac-measure on T5 — Kata solution concept
+
+Action `view_objects.create`.
