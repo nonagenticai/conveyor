@@ -1,6 +1,8 @@
 //! The native model: plain data shared by the wasm app and the headless tests.
 
+pub mod art;
 pub mod building;
+pub mod collision;
 pub mod layout;
 
 /// The id of the canvas element the host page provides for the game.

@@ -1,13 +1,13 @@
 //! The design tokens the Bevy UI paints with (F-UI4, plan §7.1 `bevy/ui`).
 //!
-//! The palette is the JS client's own (`apps/walk/style.css` `:root`): parchment and wood at the
-//! edges, teal for live surfaces, gold for focus. It is data, not styling code, so the contrast
-//! ratios are asserted natively — this module compiles without the renderer — and the same
-//! numbers feed the Bevy painters and the `ui_json` status surface.
+//! The standard set is the game's cinematic direction (#1379): near-black glass surfaces, warm
+//! off-white ink, a hot accent, gold focus. It is data, not styling code, so the contrast ratios
+//! are asserted natively — this module compiles without the renderer — and the same numbers feed
+//! the Bevy painters and the `ui_json` status surface.
 //!
-//! Two complete token sets exist: the standard parchment/teal direction and a high-contrast set
-//! (black surfaces, white ink, gold focus) selected by the shell's contrast control. Nothing reads
-//! a raw hex outside this module.
+//! Two complete token sets exist: the standard cinematic direction and a high-contrast set
+//! (black surfaces, white ink, gold focus) selected by the shell's contrast control. Nothing
+//! reads a raw hex outside this module.
 
 /// A colour in sRGB with straight alpha, 0–1 per channel.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -151,29 +151,28 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    /// The standard direction, ported from `apps/walk/style.css`.
+    /// The standard direction: the game's cinematic dark direction (#1379).
     pub fn standard() -> Self {
         Self {
-            ink: Rgba::from_hex("#efe6cc").expect("ink"),
-            muted: Rgba::from_hex("#9ea8a0").expect("muted"),
-            accent: Rgba::from_hex("#e8c76e").expect("accent"),
-            danger: Rgba::from_hex("#ff8a75").expect("danger"),
-            success: Rgba::from_hex("#8fe3b4").expect("success"),
-            panel: Rgba::with_alpha(0.055, 0.102, 0.102, 0.94),
-            panel_border: Rgba::with_alpha(0.91, 0.78, 0.43, 0.35),
-            field: Rgba::with_alpha(0.09, 0.15, 0.15, 0.96),
-            field_border: Rgba::with_alpha(0.62, 0.67, 0.63, 0.45),
-            button: Rgba::with_alpha(0.18, 0.27, 0.26, 0.96),
-            // The mock's teal (#2f8070) is 4.13:1 against parchment, under the 4.5:1 the button
-            // label needs; the darker teal is 6.1:1 and reads the same at a button's size.
-            button_primary: Rgba::from_hex("#236354").expect("primary"),
-            button_danger: Rgba::from_hex("#8c3428").expect("danger surface"),
-            wood: Rgba::from_hex("#5b4636").expect("wood"),
-            wood_dark: Rgba::from_hex("#3d2f25").expect("wood dark"),
-            parchment: Rgba::from_hex("#f8efd9").expect("parchment"),
+            ink: Rgba::from_hex("#f4f1ea").expect("ink"),
+            muted: Rgba::from_hex("#aab1bb").expect("muted"),
+            accent: Rgba::from_hex("#ff7aa2").expect("accent"),
+            danger: Rgba::from_hex("#ff8f7a").expect("danger"),
+            success: Rgba::from_hex("#86e6b4").expect("success"),
+            panel: Rgba::with_alpha(0.043, 0.055, 0.071, 0.90),
+            panel_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.10),
+            field: Rgba::with_alpha(0.063, 0.078, 0.102, 0.96),
+            field_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.22),
+            button: Rgba::with_alpha(0.102, 0.122, 0.153, 0.96),
+            // A deep rose that keeps the parchment label at 5.8:1.
+            button_primary: Rgba::from_hex("#b3204d").expect("primary"),
+            button_danger: Rgba::from_hex("#8c2f22").expect("danger surface"),
+            wood: Rgba::from_hex("#141920").expect("bar"),
+            wood_dark: Rgba::from_hex("#080a0e").expect("bar deep"),
+            parchment: Rgba::from_hex("#f7f4ef").expect("bar ink"),
             focus: Rgba::from_hex("#ffd166").expect("focus"),
-            backdrop: Rgba::with_alpha(0.02, 0.03, 0.03, 0.62),
-            radius: 12.0,
+            backdrop: Rgba::with_alpha(0.008, 0.010, 0.014, 0.72),
+            radius: 10.0,
             space: [4.0, 8.0, 12.0, 16.0, 24.0, 32.0],
             font_eyebrow: 11.0,
             font_title: 21.0,
@@ -190,7 +189,7 @@ impl Tokens {
             ink: Rgba::from_hex("#ffffff").expect("ink"),
             muted: Rgba::from_hex("#e8e8e8").expect("muted"),
             accent: Rgba::from_hex("#ffd166").expect("accent"),
-            danger: Rgba::from_hex("#ff7a66").expect("danger"),
+            danger: Rgba::from_hex("#ff9a8a").expect("danger"),
             success: Rgba::from_hex("#7dffb0").expect("success"),
             panel: Rgba::with_alpha(0.0, 0.0, 0.0, 0.97),
             panel_border: Rgba::with_alpha(1.0, 0.82, 0.4, 0.9),

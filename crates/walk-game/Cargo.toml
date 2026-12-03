@@ -44,6 +44,10 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # zstd backends stay out of the build. Measured as part of the F-UI0 byte prune.
   "bevy_pbr",
   "bevy_light",
+  # The bloom pass (look): `Bloom` lives in `bevy_post_process`, and DefaultPlugins registers
+  # its plugin only when this feature is on. The tonemapping curve stays analytic (ACES fitted),
+  # so `tonemapping_luts` is still out of the build.
+  "bevy_post_process",
   "bevy_asset",
   "bevy_image",
   "bevy_text",

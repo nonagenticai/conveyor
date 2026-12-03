@@ -1,27 +1,27 @@
-//! Keyboard and pointer input: movement, the boom's orbit, the lift keys and E to inspect.
+//! Keyboard and pointer input: movement with collision and sliding, the boom's orbit, the lift
+//! keys and E to inspect.
 
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 
 use crate::model::building::LEVELS;
+use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
 use crate::model::layout::map_floor;
 
 use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, Selection};
 
 const WALK_SPEED: f32 = 3.2;
 const RUN_SPEED: f32 = 6.0;
-/// The walkable bounds of a floor (the mock's avatar bounds).
-const BOUNDS_X: f32 = 15.3;
-const BOUNDS_Z: f32 = 8.3;
 /// How close the avatar must stand for E to open a room's sheet.
 const INSPECT_RANGE: f32 = 3.5;
 
-/// WASD moves the avatar relative to the camera's yaw; Shift runs.
+/// WASD moves the avatar relative to the camera's yaw; Shift runs; solids stop and slide it.
 pub(super) fn move_avatar(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
     boom: Res<Boom>,
     capture: Res<crate::ui::render::KeyboardCapture>,
+    colliders: Res<CollisionMap>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
     if capture.0 {
@@ -54,8 +54,15 @@ pub(super) fn move_avatar(
         WALK_SPEED
     };
     let step = direction.normalize() * speed * time.delta_secs().min(0.1);
-    avatar.translation.x = (avatar.translation.x + step.x).clamp(-BOUNDS_X, BOUNDS_X);
-    avatar.translation.z = (avatar.translation.z + step.z).clamp(-BOUNDS_Z, BOUNDS_Z);
+    let (x, z) = colliders.resolve(
+        avatar.translation.x,
+        avatar.translation.z,
+        step.x,
+        step.z,
+        AVATAR_RADIUS,
+    );
+    avatar.translation.x = x;
+    avatar.translation.z = z;
 }
 
 /// Left-drag orbits the boom; the wheel zooms it; the arrow keys turn it.
@@ -73,7 +80,7 @@ pub(super) fn orbit(
     }
     if buttons.pressed(MouseButton::Left) && motion.delta != Vec2::ZERO {
         boom.yaw -= motion.delta.x * 0.005;
-        boom.pitch = (boom.pitch + motion.delta.y * 0.004).clamp(0.06, 1.25);
+        boom.pitch = (boom.pitch + motion.delta.y * 0.004).clamp(0.05, 0.85);
     }
     let dt = time.delta_secs().min(0.1);
     if keys.pressed(KeyCode::ArrowLeft) {
@@ -83,13 +90,13 @@ pub(super) fn orbit(
         boom.yaw -= 1.8 * dt;
     }
     if keys.pressed(KeyCode::ArrowUp) {
-        boom.pitch = (boom.pitch - 1.1 * dt).clamp(0.06, 1.25);
+        boom.pitch = (boom.pitch - 1.1 * dt).clamp(0.05, 0.85);
     }
     if keys.pressed(KeyCode::ArrowDown) {
-        boom.pitch = (boom.pitch + 1.1 * dt).clamp(0.06, 1.25);
+        boom.pitch = (boom.pitch + 1.1 * dt).clamp(0.05, 0.85);
     }
     if scroll.delta.y != 0.0 {
-        boom.distance = (boom.distance - scroll.delta.y * 0.25).clamp(3.0, 14.0);
+        boom.distance = (boom.distance - scroll.delta.y * 0.25).clamp(2.6, 7.5);
     }
 }
 

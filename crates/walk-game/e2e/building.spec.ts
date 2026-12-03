@@ -18,6 +18,8 @@ type Inventory = {
   stations: Station[];
   counts: Record<string, number>;
   fixtures: Record<string, boolean>;
+  /** The figures the renderer spawned on the floor (one per station, #1379). */
+  figures: number;
 };
 
 /** The read-only surface the host page exposes; world.spec.ts owns its full declaration. */
@@ -112,6 +114,9 @@ test("P3.1 every level's stations and fixtures are rendered and labelled", async
     expect(inventory.counts).toEqual(expected);
     expect(inventory.stations.length).toBe(total);
     expect(inventory.roomsOnFloor).toBe(total);
+    // #1379: every station has its figure, and the inventory counts the figures the renderer
+    // actually spawned (not a plan restated).
+    expect(inventory.figures).toBe(total);
 
     const rooms = new Set(inventory.stations.map((station) => station.room));
     expect(rooms.size).toBe(total);

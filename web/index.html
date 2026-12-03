@@ -35,6 +35,7 @@
         state_json,
         room_screen,
         building_inventory,
+        collision_json,
         ui_json,
         platform_json,
         destinations_json,
@@ -48,6 +49,9 @@
         // The active floor's live content: the stations the renderer spawned, their counts
         // and the fixtures (the e2e building spec reads it).
         inventory: () => JSON.parse(building_inventory()),
+        // The active floor's collision boxes: [minX, minZ, maxX, maxZ] per solid. The look spec
+        // asserts the avatar never enters one (#1379).
+        collision: () => JSON.parse(collision_json()),
         // The UI's read-only frame facts: focus, the open modal, the live widget families, the
         // text values, toasts, and each keyed node's rectangle (the e2e ui spec reads it).
         ui: () => JSON.parse(ui_json()),

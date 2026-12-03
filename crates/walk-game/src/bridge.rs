@@ -13,6 +13,7 @@ use wasm_bindgen::prelude::*;
 thread_local! {
     static STATE: RefCell<String> = const { RefCell::new(String::new()) };
     static SCREENS: RefCell<String> = const { RefCell::new(String::new()) };
+    static COLLISION: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 /// Stores the latest snapshot JSON (called by the publish system).
@@ -23,6 +24,24 @@ pub fn publish_state(json: String) {
 /// Stores the latest room-to-viewport map JSON (called by the publish system).
 pub fn publish_screens(json: String) {
     SCREENS.with(|screens| *screens.borrow_mut() = json);
+}
+
+/// Stores the active floor's collision boxes, `[[min_x, min_z, max_x, max_z], …]` (#1379).
+pub fn publish_collision(json: String) {
+    COLLISION.with(|collision| *collision.borrow_mut() = json);
+}
+
+/// The active floor's collision boxes, as JSON (`[]` before the first floor).
+#[wasm_bindgen]
+pub fn collision_json() -> String {
+    COLLISION.with(|collision| {
+        let value = collision.borrow();
+        if value.is_empty() {
+            "[]".to_string()
+        } else {
+            value.clone()
+        }
+    })
 }
 
 /// The latest snapshot, as JSON (`{}` before the app's first published frame).
