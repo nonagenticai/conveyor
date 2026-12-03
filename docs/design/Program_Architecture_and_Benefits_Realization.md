@@ -34,7 +34,7 @@ library:
    contributes to an organisational objective.
 2. **A tranche review is a programme decision, not a demo.** A demo shows a deliverable; a tranche
    review decides **continue, pause or stop** on evidence — the baselines, the benefit status
-   against the profiles, the risk register and the blueprint alignment.
+   against the profiles, the risk register and the blueprint alignment. The last tranche closes terminally.
 
 ## 2. The programme architecture
 
@@ -195,7 +195,7 @@ meeting supplies the record (D66).
 | Framework | Named procedure | Convener | Agenda sources | Decision rule | Outcome |
 |---|---|---|---|---|---|
 | MSP | programme board | sponsoring group / SRO | programme register, benefit-at-risk, tranche decisions | chair (type policy) | decision / commitment |
-| MSP | tranche review | sponsoring group | baselines, benefit status, risk register | unanimous or chair (type policy) | continue / pause / stop |
+| MSP | tranche review | sponsoring group | baselines, benefit status, risk register | unanimous or chair (type policy) | continue / pause / stop, with the last tranche closing terminally |
 | TOGAF | Architecture Board sitting | `governance_body` | architecture contracts, compliance reviews, waivers, change requests | majority | decision / action |
 | TOGAF | Design Board sitting | `governance_body` | solution designs, design gate, deviations | majority | decision / action |
 | SAFe | PI planning | programme manager | backlog by WSJF, capacity, plan approval | majority | decision / commitment |

@@ -1432,7 +1432,7 @@ window.installV2 = function (api, enterprise) {
       ["exit_criteria", "Exit criteria", "area"], ["baseline_ref", "Baseline ref"], ["review_at", "Review at (date)"],
     ],
     review: [
-      ["decision", "Decision", ["continue", "pause", "stop"]],
+      ["decision", "Decision", ["continue", "pause", "stop", "close"]],
       ["baselines", "Evidence · baselines", "area"], ["benefit_status", "Evidence · benefit status", "area"],
       ["risk_register", "Evidence · risk register", "area"],
     ],
@@ -1461,7 +1461,16 @@ window.installV2 = function (api, enterprise) {
     dependency: [["to_project", "To project", null, "project"], ["kind", "Kind", ["blocks", "needs", "supersedes", "informs"]]],
   };
   const mspDialog = (kind, title, row = {}, source = mspSource()) => {
-    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${(MSP_DEFS[kind] || []).map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
+    // The terminal close belongs to the last tranche only: the action refuses it on a tranche
+    // with a later one (`tranche_close_not_terminal`), so the dialog never offers it there.
+    const defs = (MSP_DEFS[kind] || []).map((def) => {
+      if (kind !== "review" || def[0] !== "decision") return def;
+      const tranches = list(source.tranches);
+      const chosen = tranches.find((t) => t.id === row.id);
+      const terminal = Boolean(chosen) && !tranches.some((t) => Number(t.number) > Number(chosen.number));
+      return [def[0], def[1], (def[2] || []).filter((option) => option !== "close" || terminal)];
+    });
+    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${defs.map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
     const footer = `${button("Save", "msp-save", `data-kind="${E(kind)}" data-id="${E(row.id || "")}" data-version="${E(row.version == null ? "" : row.version)}"`, "primary", "check")}${btn("Close", "close-dialog")}`;
     openDialog(title, body, footer, true);
   };
@@ -1857,7 +1866,7 @@ window.installV2 = function (api, enterprise) {
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td>${B(r.decision || "—", r.decision === "continue" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td>${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;
@@ -4479,7 +4488,7 @@ window.installV2 = function (api, enterprise) {
         ["Current position", "V1 is live; T0's organisation spine is merged; 50 projects are in the programme. The programme's definition set is at tranche 0."],
         ["Drivers", "One-off tooling cost, duplicated project machinery and unmeasured outcomes across the estate."],
         ["Deliverables and boundaries", "The organisation spine, the plan spine, the decision ladder, the tool estate and benefits realization. Out of scope: customer-facing applications."],
-        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence."],
+        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence, and the last tranche closes terminally."],
         ["Success and constraints", "Benefits realized against their profiles; no project starts before the first tranche is authorised; public/opt-in licensing frame."],
       ],
       artefacts: [
@@ -4691,7 +4700,7 @@ window.installV2 = function (api, enterprise) {
        name, importance, influence, interest, support_level, support_trend, engagement_target,
        concerns, sensitivities, disbenefits); organisation and role are study-only columns. */
     stakeholders: [
-      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
+      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop, and closes the last tranche terminally", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
       { id: "SH-02", name: "G. Dekker", organisation: "asset owners", role: "SRO · asset owner, operations", importance: "High", influence: "High · accepts waivers, operational risk and cost", interest: "High · run cost and reliability", support_level: "supportive", support_trend: "improving", engagement_target: "manage closely · every design gate and waiver", concerns: "a waiver without a reassessment date becomes permanent", sensitivities: "outage window", disbenefits: "extra maintenance load on the operations job" },
       { id: "SH-03", name: "R. Slot", organisation: "delivery", role: "programme manager", importance: "Medium", influence: "Medium · owns the WBS, the cadence and the gate route", interest: "High · schedule and dependencies", support_level: "neutral", support_trend: "stable", engagement_target: "keep informed · weekly plan review", concerns: "a re-baseline after every forecast variance", sensitivities: "schedule slip", disbenefits: "rework when a baseline moves" },
     ],
@@ -5781,7 +5790,7 @@ window.installV2 = function (api, enterprise) {
           reviewEvidence.map((r) => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td></tr>`),
         )}${gate === "tranche-continue" ? note("<strong>Decision recorded · continue</strong> · tranche 0 closes and B1 becomes the management baseline for tranche 1. The next tranche is authorised on this evidence.", "ok") : gate === "tranche-hold" ? note("<strong>Decision recorded · pause</strong> · tranche 1 does not start; the definition set returns to the board with the named gaps.", "bad") : note("A review with no evidence is refused. A re-baseline goes through change control; the review never rewrites the baseline.")}`,
         `${button("Continue to tranche 1", "tranche-continue", "", "small", "shield")}${button("Hold the tranche", "tranche-hold", "", "small", "replay")}`,
-      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`;
+      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`;
 
     const realization =
       `${panel("Transition and measurement", `${table(
@@ -6790,7 +6799,7 @@ window.installV2 = function (api, enterprise) {
       ["Kind", "Period", "State", ""],
       rows.length ? rows.map((c) => `<tr><td>${B(c.kind || "—")}</td><td><strong>${E(c.period || "—")}</strong></td><td>${E(c.state || "—")}</td><td>${source.readOnly ? "" : `${button("Edit", "msp-cadence-edit", `data-id="${E(c.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="cadence" data-id="${E(c.id)}" data-version="${E(c.version)}"`, "small", "close")}`}</td></tr>`)
         : [`<tr><td colspan="4">No cadence is recorded.</td></tr>`]
-    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
+    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
   }
 
   /* Change control (T10) on the plan spine: the programme register's `change` rows when a

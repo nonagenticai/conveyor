@@ -2905,7 +2905,10 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           const input = body.input || {};
           const tranche = state.msp.tranches.find((x) => x.id === input.id);
           assert.ok(tranche, "tranches.review names a real tranche");
-          assert.ok(["continue", "pause", "stop"].includes(input.decision), "tranches.review records a decision");
+          assert.ok(
+            ["continue", "pause", "stop", "close"].includes(input.decision),
+            "tranches.review records a decision, including the terminal close",
+          );
           const evidence = input.evidence || {};
           for (const key of ["baselines", "benefit_status", "risk_register"]) {
             assert.ok(evidence[key], `tranches.review carries the ${key} evidence`);
@@ -5613,6 +5616,29 @@ function readBody(req, done) {
       await mspDone();
       assert.equal(mspSent("tranches.review").length, 1, "tranches.review was sent");
       assert.equal(consoleState.msp.reviews.length, 2, "the review crossed the wire");
+      // The terminal close belongs to the last tranche only: tr-1 has a successor and must not
+      // offer it; tr-3 is the last tranche and must offer it beside stop.
+      await page.click('[data-v2="msp-review"][data-id="tr-1"]');
+      await page.waitForSelector("#msp-decision");
+      const firstOptions = await page.$$eval("#msp-decision option", (rows) => rows.map((row) => row.value));
+      assert.ok(!firstOptions.includes("close"), "a non-terminal tranche's review offers no terminal close");
+      await page.click('#dialog [data-action="close-dialog"]');
+      await page.click('[data-v2="msp-tranche"][data-id="tr-3"]');
+      await page.waitForSelector('[data-v2="msp-review"][data-id="tr-3"]');
+      await page.click('[data-v2="msp-review"][data-id="tr-3"]');
+      await page.waitForSelector("#msp-decision");
+      const lastOptions = await page.$$eval("#msp-decision option", (rows) => rows.map((row) => row.value));
+      assert.ok(lastOptions.includes("close"), "the last tranche's review offers the terminal close");
+      assert.ok(lastOptions.includes("stop"), "the last tranche can still be stopped");
+      await page.selectOption("#msp-decision", "close");
+      await page.fill("#msp-baselines", "the scope baseline is frozen");
+      await page.fill("#msp-benefit_status", "BEN-01 is tracking");
+      await page.fill("#msp-risk_register", "no high risk is open");
+      await page.click('[data-v2="msp-save"][data-kind="review"][data-id="tr-3"]');
+      await mspDone();
+      assert.equal(mspSent("tranches.review").length, 2, "the terminal close was sent");
+      assert.equal(consoleState.msp.reviews.length, 3, "the terminal close crossed the wire");
+      assert.equal(consoleState.msp.reviews.at(-1).decision, "close", "tranches.review carries decision close");
       await page.click('[data-v2="msp-tranche"][data-id="tr-2"]');
       await page.waitForSelector('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
       await page.click('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
