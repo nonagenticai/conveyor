@@ -273,6 +273,11 @@ fn kata_panel(
 ) -> AnyView {
     // #1308 (U10): the kata's own topic keeps the panel live. A frame refetches the row it
     // names; the effect re-subscribes only when the looked-up kata changes, and cleanup aborts.
+    //
+    // `subscribed_id` is read UNTRACKED: it is bookkeeping, not a dependency. A tracked read
+    // made this effect its own trigger — the empty branch's `set("")` notifies unconditionally
+    // (reactive_graph 0.3 `Set::set` has no equality check), so the effect re-ran forever and
+    // starved the main thread, freezing every /improve test (#1311's web-gate red).
     let subscription = RwSignal::new(Option::<crate::sse::Subscription>::None);
     let subscribed_id = RwSignal::new(String::new());
     Effect::new(move |_| {
@@ -282,7 +287,8 @@ fn kata_panel(
             .and_then(|row| row.get("id"))
             .and_then(Value::as_str)
             .map(str::to_owned);
-        if current.as_deref() == Some(subscribed_id.get().as_str()) {
+        let previous = subscribed_id.get_untracked();
+        if current.as_deref() == Some(previous.as_str()) {
             return;
         }
         subscription.update(|slot| {
@@ -291,7 +297,9 @@ fn kata_panel(
             }
         });
         let Some(id) = current else {
-            subscribed_id.set(String::new());
+            if !previous.is_empty() {
+                subscribed_id.set(String::new());
+            }
             return;
         };
         subscribed_id.set(id.clone());
