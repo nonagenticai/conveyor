@@ -4,13 +4,15 @@
 //! render-free, and the Bevy app modules here are gated to `wasm32` so a host build never
 //! links a renderer. The native half is `model`, the plain data the app and the tests share.
 //!
-//! Part map (plan §7.1): `world` is this part (app entry, scene, camera, picking); `building`,
-//! `ui`, `platform`, `destinations` and `verify` are separate file-disjoint part branches.
+//! Part map (plan §7.1): `world` is this part (app entry, scene lifecycle, camera, picking);
+//! `building` is the nine-floor content (station kinds, fixtures, the live inventory); `ui`,
+//! `platform`, `destinations` and `verify` are separate file-disjoint part branches.
 
 // Bevy's system queries are filter-wrapped by design; the lint fires on the legitimate
 // `(With<A>, Without<B>)` duplication guards that make two queries disjoint.
 #![allow(clippy::type_complexity)]
 
+pub mod building;
 pub mod model;
 
 #[cfg(target_arch = "wasm32")]

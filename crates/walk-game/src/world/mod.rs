@@ -1,11 +1,11 @@
 //! The world part (plan §7.1 `bevy/world`): the nine-floor scene, the third-person boom
 //! camera, room picking, movement and the per-floor load/unload.
 //!
-//! One floor is drawn at a time: `scene::spawn_floor` builds the active floor's slab, zone
-//! bands, desks, figures, lift, stairs and andon cord under a `FloorRoot`, and a floor change
-//! despawns that root (children included) before spawning the next. That is the F-UI0
-//! load/unload subject: after a change exactly one floor root exists, and the previous floor's
-//! meshes and materials are freed with it.
+//! One floor is drawn at a time: `scene::spawn_floor` creates a `FloorRoot` and the
+//! `building` part furnishes it (slab, zone bands, stations, figures, lift, stairs and the
+//! per-floor andon cord); a floor change despawns that root (children included) before
+//! spawning the next. That is the F-UI0 load/unload subject: after a change exactly one floor
+//! root exists, and the previous floor's meshes and materials are freed with it.
 
 mod camera;
 mod input;
@@ -109,7 +109,8 @@ impl Plugin for WorldPlugin {
             )
             .add_systems(
                 PostUpdate,
-                state::publish.after(TransformSystems::Propagate),
+                (state::publish, crate::building::inventory::publish)
+                    .after(TransformSystems::Propagate),
             );
     }
 }
