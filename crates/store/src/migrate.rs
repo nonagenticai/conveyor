@@ -525,6 +525,9 @@ mod tests {
                 // #1212: the served record's version, snapshot and refresh outbox (renumbered
                 // above #1258's 0125 at this merge).
                 (126, "record snapshot".to_owned()),
+                // #1313: the last tranche's terminal close — the review vocabulary gains
+                // `close`, applied by the store only to the last tranche (0127_tranche_close.sql).
+                (127, "tranche close".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

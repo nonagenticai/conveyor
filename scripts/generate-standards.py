@@ -3464,6 +3464,32 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
     )
     assert rows and rows[0]["waivers"] == 0, rows
     assert rows[0]["title"] == "None recorded — 0 waivers for this capability", rows
+
+    # The Document section of a model-backed artefact (#1352): the snapshot projects a published
+    # document as the white-list `{id, project_id, kind, title, category, unit, publishable,
+    # published_at, updated_at, created_at}` with NO body or content_type
+    # (crates/store/src/snapshot.rs:358). Publishing the byte-backed render is what puts it there;
+    # the resolver must resolve the id from that shape, and an id the snapshot does not carry is
+    # absent.
+    snap = json.loads(json.dumps(fixture))
+    document = next(row for row in snap["artefacts"]["documents"] if row["id"] == "d3")
+    # The resolver must work off the projection, not a body. The fixture starts in the
+    # white-list shape, and this assertion fails the day someone adds a body here expecting the
+    # resolver to read it — the reason the real bug was invisible.
+    assert "body" not in document and "content_type" not in document, document
+    document["published_at"] = "2026-12-03T00:00:00Z"
+    rows = computed_rows(
+        "artifact_document", {}, snap,
+        {"kind": "artifact", "id": "a1", "document_id": "d3", "project_id": "p1"}, {},
+    )
+    assert [row["id"] for row in rows] == ["d3"], rows
+    assert "published_at" in rows[0], rows
+    assert "body" not in rows[0] and "content_type" not in rows[0], rows
+    missing = computed_rows(
+        "artifact_document", {}, snap,
+        {"kind": "artifact", "id": "a1", "document_id": "d-unpublished", "project_id": "p1"}, {},
+    )
+    assert missing == [], missing
     print("generate-standards: self-test case computed-sources OK")
 
 

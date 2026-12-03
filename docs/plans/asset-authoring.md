@@ -22,8 +22,10 @@ split, not a claim.
   `meta.model_id`, `meta.view_id`, `meta.graph_hash`, `meta.render_sha256`, non-empty entries and
   its links. The validation hash, the publish `content_hash` and the render `graph_hash` are the
   same value; `render.content_sha256` is `meta.render_sha256`.
-- A render is byte-backed: the engine publishes text-bodied outputs only, so the image is the
-  artefact's attachment and the artefact's metadata and entries are the public record.
+- A render is byte-backed and published: `documents.create` stores the bytes, then
+  `documents.request_publish` → `documents.publish` makes the render a public output. The design
+  pack lists it and serves its bytes at `attachment-<id>` (PNG/JPEG embedded, SVG/PDF downloads);
+  the artefact's metadata and entries remain the public record alongside the image.
 - An approved row is never edited: `architecture.artifacts_supersede` writes the next draft, which
   is updated, re-rendered, re-linked and approved by the tenant's `conveyor-approver` seat under
   its published standing delegation — never the author.
@@ -32,7 +34,8 @@ split, not a claim.
   step table and `meta.renderer = "none"` (no BPMN-to-image renderer exists).
 - The transport is the operator path in `scripts/programme-record.py` (the pod's
   `conveyor admin action invoke`); the machine channel does not grant the model or procedure
-  family, and `documents.create` needs the pod's object storage.
+  family, and `documents.create` needs the pod's object storage. The render's
+  `documents.request_publish`/`documents.publish` travel on the same operator path.
 
 **The unit template.** One user story — *As a conveyor delivery architect, I want <project>'s
 diagram rows recorded as validated, rendered, model-backed artefacts, so that the architecture
@@ -55,9 +58,9 @@ the command that re-runs it.
 
 <!-- register:generated -->
 
-Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
+Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 117 typed in place (+2 project-less) — 39 backed in the pack, 69 satisfied (backed or authored+evidenced), 48 outstanding; 0 legacy null-type.** Projects: 52 (24 with work outstanding); 51 authored, 27 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 73 satisfied (backed or authored+evidenced), 46 outstanding; 0 legacy null-type.** Projects: 52 (23 with work outstanding); 51 authored, 28 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -70,25 +73,25 @@ Generated from the record pack at 2026-12-02T16:52:06.552183+00:00 by `scripts/m
 | 7 | S15 — Capability, knowledge and memory | active | `01a1d039-0d2f-7ca0-9d3d-534ca7d673fb` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 8 | S17 — Native benchmark harness | active | `01a1d039-0d30-794f-bd53-c72986b18e60` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 9 | S18 — Kata continuous improvement | active | `01a1d039-0d30-7f95-9d93-30eaabfec6da` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
-| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, solution_concept | 3/2 | yes | 2/2 | uml: not required; bpmn: required (process_flow) |
+| 10 | S19 — Eval builder | active | `01a1d039-0d31-77b6-80e2-1c7205d63f99` | business_capability_map, process_flow, solution_concept | 3/3 | yes | 3/3 | uml: not required; bpmn: required (process_flow) |
 | 11 | S21 — Message construction (the compiled prompt) | active | `01a1d039-0d32-71f6-bad4-81493c102060` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
-| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, solution_concept | 3/2 | yes | 2/2 | uml: not required; bpmn: required (process_flow) |
+| 12 | T17 — Tenant asset authoring | active | `01a1d039-0d38-7db1-b685-d76bd4cebf47` | business_capability_map, process_flow, solution_concept | 3/3 | yes | 3/3 | uml: not required; bpmn: required (process_flow) |
 | 13 | T18 — The real V2 UI | active | `01a20c80-b734-748a-b299-879ea19be681` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 14 | DESIGN-PUBLISH — Publish the SPEC_V2 studio design pack, live | closed | `01a1d039-0d39-7414-b43c-450de170ffe1` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
-| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 0/4 | uml: not required; bpmn: not required |
-| 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 19 | S03 — Domain and schema — aggregates, state machines, baseline domain migration | closed | `01a1d039-0d28-743b-86c7-0d0698ed69c1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
+| 15 | P0 — Programme definition — vision, blueprint, plan and project briefs | closed | `01a1dcb8-d24b-76de-b901-56fd56e001bc` | benefits_diagram, business_capability_map, project_context_diagram, solution_concept | 4/4 | yes | 4/4 | uml: not required; bpmn: not required |
+| 16 | S00 — Usage inventory → parity/parity.yaml | closed | `01a1d039-0d26-7573-9b0c-e0f60af92003` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 17 | S01 — UI spike — Leptos CSR vs Leptos SSR | closed | `01a1d039-0d27-724c-9bae-af96b2d926b1` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 18 | S02 — Skeleton — workspace, tenancy, auth, jobs, SSE | closed | `01a1d039-0d27-7b45-abb5-bf851a4c3d4a` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 19 | S03 — Domain and schema — aggregates, state machines, baseline domain migration | closed | `01a1d039-0d28-743b-86c7-0d0698ed69c1` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 20 | S04 — Action registry — derive, manifest, OpenAPI, MCP, invocation, external ingest | closed | `01a1d039-0d28-7eb6-a62a-f420e742595c` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
 | 21 | S06a — mcp_server signed channel — both directions | archived | `01a1d039-0d2a-779c-8d89-3bc79003b513` | — (none) | — | — | — | missing |
-| 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
-| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 22 | S06b — Agent direct interface — the conveyor's own MCP surface | closed | `01a1d039-0d2a-7ea9-b809-929452f221fd` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 23 | S06c — MCP tasks — a long-running project asks for input | closed | `01a1d039-0d2b-7542-9574-e961ffd1b597` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 24 | S06d — Interaction connector standard — web, Telegram, MCP first | closed | `01a1d039-0d2b-7b80-93fe-c1daf60c5c1f` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 2/2 | yes | 2/2 | uml: not required; bpmn: not required |
+| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |

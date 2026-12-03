@@ -377,12 +377,12 @@ fn not_modified_with(headers: &HeaderMap, etag: &str, cache: &'static str) -> Op
     Some(response)
 }
 
-/// Serve one published attachment's bytes.
+/// Serve one public document's bytes.
 ///
-/// The row is read in the public tenant and must be an active attachment whose parent is active
-/// and published (`published_at IS NOT NULL`). The bytes are re-hashed and compared with the
-/// row's hash — a mismatch is corruption, never a file. Only PNG and JPEG are `inline`; PDF, SVG,
-/// JSON, CSV and text are
+/// The row is read in the public tenant and must be active, object-backed and hashed, and either
+/// published itself (a byte-backed output) or an active attachment whose parent is published. The
+/// bytes are re-hashed and compared with the row's hash — a mismatch is corruption, never a file.
+/// Only PNG and JPEG are `inline`; PDF, SVG, JSON, CSV and text are
 /// downloads, with `nosniff` and a sandbox CSP on every response.
 async fn answer_attachment(
     state: &AppState,
@@ -412,7 +412,7 @@ async fn answer_attachment(
             );
         }
     };
-    let record = match store::document::get_published_attachment_tx(&mut tx, tenant, id).await {
+    let record = match store::document::get_public_document_bytes_tx(&mut tx, tenant, id).await {
         Ok(record) => record,
         Err(error) => {
             tracing::error!(%error, "the attachment row could not be read");

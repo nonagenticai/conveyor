@@ -8757,8 +8757,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       mandatory: pick(4),
     };
     // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
-    // `due_state` and every row is due; `mandatory` is the required/optional split.
-    const isDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
+    // `due_state` and every row is due; `mandatory` is the required/optional split. `dueState`
+    // is the one spelling of the field, so the summary and the Due filter cannot disagree.
+    const dueState = (artefact) => artefact.due_state || "due";
+    const isDue = (artefact) => dueState(artefact) === "due";
+    const isScheduled = (artefact) => dueState(artefact) === "scheduled";
     const isRequired = (artefact) => artefact.mandatory !== false;
     const stat = (rows) => ({
       total: rows.length,
@@ -8770,7 +8773,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const due = artefacts.filter(isDue);
     const required = stat(due.filter(isRequired));
     const optional = stat(due.filter((artefact) => !isRequired(artefact)));
-    const scheduled = artefacts.filter((artefact) => artefact.due_state === "scheduled").length;
+    const scheduled = artefacts.filter(isScheduled).length;
     const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
     const href = (overrides = {}) => {
       const merged = { ...filters, ...overrides };
@@ -8779,17 +8782,22 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       );
       return `#standards/${parts.join("/")}`;
     };
+    // One predicate serves the table and the chip labels: a chip counts exactly the rows its
+    // destination would list with the current other filters still applied.
+    const matches = (artefact, active) => {
+      if (active.standard && artefact.standard !== active.standard) return false;
+      if (active.status && artefact.status !== active.status) return false;
+      if (active.due && dueState(artefact) !== active.due) return false;
+      if (active.mandatory === "required" && !isRequired(artefact)) return false;
+      if (active.mandatory === "optional" && isRequired(artefact)) return false;
+      return true;
+    };
+    const countFor = (overrides = {}) =>
+      artefacts.filter((artefact) => matches(artefact, { ...filters, ...overrides })).length;
     const chip = (label, overrides, active) =>
-      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}">${label}</a>`;
+      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}"><b>${label}</b> ${countFor(overrides)}</a>`;
     const rows = artefacts
-      .filter((artefact) => {
-        if (filters.standard && artefact.standard !== filters.standard) return false;
-        if (filters.status && artefact.status !== filters.status) return false;
-        if (filters.due && (artefact.due_state || "due") !== filters.due) return false;
-        if (filters.mandatory === "required" && !isRequired(artefact)) return false;
-        if (filters.mandatory === "optional" && isRequired(artefact)) return false;
-        return true;
-      })
+      .filter((artefact) => matches(artefact, filters))
       .sort((left, right) => {
         const rank = { absent: 0, partial: 1, evidenced: 2 };
         return (
@@ -8850,7 +8858,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         ),
       ],
       [
-        "Class",
+        filters.due ? "Class" : "Class · all due states",
         chip("All", { mandatory: "" }, !filters.mandatory),
         ...["required", "optional"].map((cls) =>
           chip(cls, { mandatory: cls }, filters.mandatory === cls),
@@ -8871,11 +8879,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       record,
     )}</span><div class="rail-chips"><span class="rail-chip std-chip"><b>All</b> ${all.total} · ${
       all.evidenced
-    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due</b> ${
+    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due only</b> ${
       required.evidenced
     }/${required.total} evidenced · ${required.partial} partial · ${
       required.absent
-    } absent</span><span class="rail-chip"><b>Optional · due</b> ${
+    } absent</span><span class="rail-chip"><b>Optional · due only</b> ${
       optional.evidenced
     }/${optional.total} evidenced · ${optional.absent} absent</span><span class="rail-chip"><b>Scheduled</b> ${scheduled} not due</span></div></div>
       ${filterGroups}

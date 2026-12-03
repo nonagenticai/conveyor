@@ -1,27 +1,27 @@
 {
   "schema": "v2-gap-ledger/v1",
-  "lane_pin": "a294f3a0",
+  "lane_pin": "49f5907f",
   "generated_from": {
     "artefact_record": {
       "command": "python3 scripts/generate-standards.py --snapshot docs/design/data --outputs-dir docs/design/docs --register docs/design/data/rework.json --data-out $TMP --findings-out $TMP/findings.json",
       "summary": {
         "absent": 148,
-        "artefacts": 1754,
-        "due": 1517,
+        "artefacts": 1756,
+        "due": 1519,
         "due_absent": 128,
-        "due_evidenced": 1229,
-        "due_partial": 160,
-        "evidenced": 1406,
+        "due_evidenced": 1243,
+        "due_partial": 148,
+        "evidenced": 1420,
         "excluded": 0,
-        "findings": 42,
-        "mandatory": 1490,
+        "findings": 30,
+        "mandatory": 1492,
         "optional_absent": 127,
         "optional_due": 214,
-        "partial": 200,
+        "partial": 188,
         "required_absent": 1,
-        "required_due": 1303,
-        "required_evidenced": 1143,
-        "required_partial": 159,
+        "required_due": 1305,
+        "required_evidenced": 1157,
+        "required_partial": 147,
         "scheduled": 237,
         "scope_through_tranche": 8,
         "standard_version": 4
@@ -30,22 +30,22 @@
     "sources": [
       {
         "path": "docs/design/data",
-        "sha256": "5c94babd66166639cd8addbf99b542e8ee4253109b97df6a3804fc25a8b201d9",
+        "sha256": "957a003160839d5363f6a30cd1b6c9e7a9a355b468a39e7084e9ad8275a0f21c",
         "role": "post-close snapshot; absent set"
       },
       {
         "path": "docs/design/docs",
-        "sha256": "b5bb97d3b66ff0f2cfb481aefba23cbae0bd18e80b17d14db4a6298082ba05d9",
+        "sha256": "b774681a5775c071177fd6ac644c7c0e875e1b940de0ebeaedef7d1f10eb9e03",
         "role": "published pages the record resolves document headings from"
       },
       {
         "path": "docs/design/data/rework.json",
-        "sha256": "8ac73804f85d57cb6a9f03c2409618ea0f8a50000686809e233fc1bac02f2fef",
+        "sha256": "d2eccfaaa7ca1213612e35c0caec1abec4df363efa0482766df83e9634de0586",
         "role": "rework register; fix cards and owners"
       },
       {
         "path": "docs/evidence/conformance-gap-register.json",
-        "sha256": "0bf62259056d2fcffa9f8248ee1300385221ae3e855430cd38aa6a49afee374c",
+        "sha256": "38ed1ab3a6dc24877f27c0988bbf496a41583424594f5cc3a96438da9187f69f",
         "role": "live gaps; baseline liveness"
       },
       {
@@ -60,7 +60,7 @@
       },
       {
         "path": "governance/conformance.json",
-        "sha256": "aa0aa8eff10e732592273cd235ea3dd58633cd4c8eafcb2f3d5bad242a3b77aa",
+        "sha256": "137f4f9d12116d3b22bc16566aea97c33ede4af5e91e901f203e99ea6fb23f7e",
         "role": "rule standard and spec refs for baseline rows"
       },
       {

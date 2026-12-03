@@ -15,6 +15,7 @@ Modes:
   --check --project KEY             offline: profile kinds, endpoint rules, viewpoint, unique keys
   --plan  --project KEY             the offline check plus the live rows it would change (no writes)
   --apply --project KEY             apply through scripts/programme-record.py (writes + evidence)
+  --publish-documents --project KEY publish each live-head artefact's stored document only
   --verify --project KEY [--key K]  read the live rows back and assert the acceptance fields
   --self-test                       the offline refusals, on a throwaway fixture
 
@@ -37,8 +38,10 @@ decide it (the `conveyor-gate-approval` skill), then re-runs with `--approval-id
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -818,6 +821,15 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
         for binding in project.bindings + project.processes:
             approve_artefact(live, binding, target_project)
 
+        # Heal after the loop: a drifted source has just been re-synced and its artefact
+        # superseded with its current document, so the head read here is the one to publish.
+        # A project every model skipped is healed here instead; nothing is re-synced.
+        rows = live.read("architecture.artifacts_list",
+                         {"project_id": target_project}).get("items", [])
+        healed = heal_documents(live, project, rows)
+        if healed:
+            print(f"HEAL   {healed} stored document(s) published")
+
     for binding in project.processes:
         if only_process and binding.get("process_key") != only_process:
             continue
@@ -840,6 +852,24 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
 
     live.save_views(views)
     print(f"apply {key}: writes={live.writes} reads={live.reads} evidence={live.run_dir.relative_to(ROOT)}")
+    return 0
+
+
+def publish_documents(key: str, project_id: str | None = None) -> int:
+    """Publish every live-head artefact's stored document, and nothing else.
+
+    The surgical repair for a record written before the engine could publish a byte-backed
+    render. An apply re-syncs any model whose source has drifted and supersedes its artefacts;
+    this mode never touches a model, an artefact or a link. Idempotent.
+    """
+    project = Project(key)
+    live = Live(key)
+    target_project = project_id_of(project, project_id)
+    rows = live.read("architecture.artifacts_list",
+                     {"project_id": target_project}).get("items", [])
+    published = heal_documents(live, project, rows)
+    print(f"publish-documents {key}: {published} published, writes={live.writes} "
+          f"reads={live.reads} evidence={live.run_dir.relative_to(ROOT)}")
     return 0
 
 
@@ -1175,32 +1205,79 @@ def ensure_artefact(live: Live, binding: dict, model: dict, state: dict, profile
 def ensure_document(live: Live, binding: dict, model: dict, rendered: dict, project_id: str) -> str:
     existing = live.read("documents.list", {"project_id": project_id,
                                             "category": CATEGORY, "limit": 200}).get("items", [])
+    document = None
     for row in existing:
         meta = row.get("meta") or {}
         if meta.get("authoring_key") == binding["authoring_key"] \
                 and meta.get("render_sha256") == rendered["content_sha256"]:
-            return row["id"]
-    written = live.write(
-        "documents.create",
-        {"title": f"{binding['title']} — rendered {rendered['format']}",
-         "project_id": project_id, "content_type": rendered["media_type"],
-         "content_base64": rendered["content_b64"], "category": CATEGORY,
-         "unit": model["project_key"],
-         "meta": {"authoring_key": binding["authoring_key"],
-                  "model_id": rendered["model_id"], "view_id": rendered["view_id"],
-                  "graph_hash": rendered["graph_hash"],
-                  "render_sha256": rendered["content_sha256"],
-                  "renderer_version": rendered["renderer_version"],
-                  "artifact_type_key": binding["artifact_type_key"]}},
-        key=binding["authoring_key"],
-        header=f"# {binding['title']} — the render\n\nAction `documents.create` "
-               f"({rendered['media_type']}, {rendered['byte_len']} bytes) of the published graph "
-               f"{rendered['graph_hash'][:12]}.",
-        read_action="documents.get", read_id_from_output="id")
-    document_id = written["id"]
-    print(f"NOTE   document {document_id}: a byte-backed render is the artefact's attachment; the "
-          "engine publishes text-bodied outputs only, so it stays unpublished")
+            document = row
+            break
+    if document is None:
+        document = live.write(
+            "documents.create",
+            {"title": f"{binding['title']} — rendered {rendered['format']}",
+             "project_id": project_id, "content_type": rendered["media_type"],
+             "content_base64": rendered["content_b64"], "category": CATEGORY,
+             "unit": model["project_key"],
+             "meta": {"authoring_key": binding["authoring_key"],
+                      "model_id": rendered["model_id"], "view_id": rendered["view_id"],
+                      "graph_hash": rendered["graph_hash"],
+                      "render_sha256": rendered["content_sha256"],
+                      "renderer_version": rendered["renderer_version"],
+                      "artifact_type_key": binding["artifact_type_key"]}},
+            key=binding["authoring_key"],
+            header=f"# {binding['title']} — the render\n\nAction `documents.create` "
+                   f"({rendered['media_type']}, {rendered['byte_len']} bytes) of the published graph "
+                   f"{rendered['graph_hash'][:12]}.",
+            read_action="documents.get", read_id_from_output="id")
+        print(f"CREATE document {document['id']}: the render is stored as bytes")
+    document_id = document["id"]
+    ensure_published(live, document_id, binding)
     return document_id
+
+
+def ensure_published(live: Live, document_id: str, binding: dict) -> None:
+    """The render is a public output: request and publish it (idempotent).
+
+    The engine refuses a public row with no servable content; a byte-backed row with its hash is
+    served by the same route as a published parent's attachments, so this is the sanctioned path.
+    """
+    current = live.read("documents.get", {"id": document_id})
+    if current.get("published_at"):
+        print(f"SKIP   publish {document_id}: already a public output")
+        return
+    requested = live.write(
+        "documents.request_publish", {"id": document_id}, key=binding["authoring_key"],
+        header=f"# Request publish {document_id}\n\nAction `documents.request_publish` at If-Match "
+               f"{current['version']}.",
+        if_match=current["version"], read_action="documents.get", read_input={"id": document_id})
+    live.write(
+        "documents.publish", {"id": document_id, "publish": True}, key=binding["authoring_key"],
+        header=f"# Publish the render {document_id}\n\nAction `documents.publish` at If-Match "
+               f"{requested['version']}. The render is the artefact's public image.",
+        if_match=requested["version"], read_action="documents.get", read_input={"id": document_id})
+    print(f"PUBLISH document {document_id}: the render is a public output")
+
+
+def heal_documents(live: Live, project: Project, rows: list) -> int:
+    """Publish a live-head artefact's stored document when it is not a public output.
+
+    A byte-backed render created before the engine could publish bytes stays unpublished, and an
+    apply that skips a current artefact never reaches `ensure_document` to fix it. The document is
+    already the artefact's (`document_id`), so publishing it is the whole repair: no model is
+    re-synced, no artefact is superseded, and a published document costs one read.
+    """
+    published = 0
+    for binding in project.bindings:
+        own = find_artefact(rows, binding) or {}
+        document_id = str(own.get("document_id") or "")
+        if not document_id or str(own.get("status") or "") not in {"approved", "draft"}:
+            continue
+        if live.read("documents.get", {"id": document_id}).get("published_at"):
+            continue
+        ensure_published(live, document_id, binding)
+        published += 1
+    return published
 
 
 def ensure_all_links(live: Live, project: Project, project_id: str) -> None:
@@ -1539,6 +1616,9 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         problems.append("document content_hash != meta.render_sha256")
     if document.get("content_type") != rendered.get("media_type"):
         problems.append("document content_type != the render's media type")
+    if not document.get("published_at"):
+        problems.append("the render document is not published; the artefact's image is not a "
+                        "public output")
     if binding.get("artifact_type_key") in ("business_use_case", "application_use_case"):
         if meta.get("diagram_kind") not in Profiles().diagrams():
             problems.append(f"diagram_kind {meta.get('diagram_kind')!r} is not one of the five")
@@ -2112,6 +2192,50 @@ def self_test() -> int:
                 "prose\n\n" + REGISTER_MARKER):
             print("FAIL: compose_register truncated a marker-less document", file=sys.stderr)
             return 1
+    # The skip-path heal: an apply skips a current artefact, so `ensure_document` (and the
+    # publish it now performs) never runs for a render created before the engine could publish
+    # bytes. `heal_documents` publishes the stored document with no model write, a published
+    # document costs one read, and a rejected artefact's document is never published.
+    class FakeLive:
+        def __init__(self, published: bool) -> None:
+            self.published = published
+            self.writes: list[str] = []
+
+        def read(self, action: str, payload: dict):
+            assert action == "documents.get", action
+            return {"id": payload["id"], "version": 3,
+                    "published_at": "2026-12-03T00:00:00Z" if self.published else None}
+
+        def write(self, action: str, payload: dict, **_kwargs):
+            self.writes.append(action)
+            return {"id": payload.get("id"), "version": 4}
+
+    class HealProject:
+        bindings = [{"artifact_type_key": "solution_concept",
+                     "authoring_key": "p1-solution_concept"}]
+
+    heal_row = {"id": "art1", "status": "approved", "superseded_by_id": None,
+                "artifact_version": 1, "document_id": "doc1",
+                "meta": {"authoring_key": "p1-solution_concept"}}
+    with contextlib.redirect_stdout(io.StringIO()):
+        unpublished = FakeLive(published=False)
+        healed = heal_documents(unpublished, HealProject(), [heal_row])
+        published_state = FakeLive(published=True)
+        already = heal_documents(published_state, HealProject(), [heal_row])
+        rejected = FakeLive(published=False)
+        skipped = heal_documents(rejected, HealProject(), [{**heal_row, "status": "rejected"}])
+    if healed != 1 or unpublished.writes != ["documents.request_publish", "documents.publish"]:
+        print(f"FAIL: the document heal did not publish an unpublished render: "
+              f"{unpublished.writes}", file=sys.stderr)
+        return 1
+    if already != 0 or published_state.writes:
+        print(f"FAIL: the document heal wrote for an already-published render: "
+              f"{published_state.writes}", file=sys.stderr)
+        return 1
+    if skipped != 0 or rejected.writes:
+        print(f"FAIL: the document heal published a rejected artefact's document: "
+              f"{rejected.writes}", file=sys.stderr)
+        return 1
     print("self-test: ok")
     return 0
 
@@ -2160,6 +2284,8 @@ def main() -> int:
     mode.add_argument("--inventory", action="store_true")
     mode.add_argument("--plan", action="store_true")
     mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--publish-documents", action="store_true",
+                      help="publish each live-head artefact's stored document only")
     mode.add_argument("--verify", action="store_true")
     mode.add_argument("--self-test", action="store_true")
     parser.add_argument("--coverage", action="store_true",
@@ -2182,7 +2308,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.coverage:
-            if any((args.inventory, args.plan, args.apply, args.verify, args.self_test)):
+            if any((args.inventory, args.plan, args.apply, args.publish_documents, args.verify,
+                    args.self_test)):
                 parser.error("--coverage is a mode of its own")
             if args.project or args.key or args.process or args.project_id or args.approval_id:
                 parser.error("--coverage is project-agnostic; drop --project/--key/--process/"
@@ -2203,11 +2330,14 @@ def main() -> int:
             return self_test()
         if args.inventory:
             return inventory(args.out)
-        if not any((args.check, args.plan, args.apply, args.verify)):
+        if not any((args.check, args.plan, args.apply, args.publish_documents, args.verify)):
             parser.error("choose a mode: --inventory, --coverage, --check, --plan, --apply, "
-                         "--verify or --self-test")
+                         "--publish-documents, --verify or --self-test")
         if not args.project:
             parser.error("--project is required for this mode")
+        if args.publish_documents and (args.key or args.process or args.approval_id):
+            parser.error("--key, --process and --approval-id are not valid with "
+                         "--publish-documents")
         if args.check:
             problems = check_project(args.project, Profiles())
             for problem in problems:
@@ -2223,6 +2353,8 @@ def main() -> int:
         if args.apply:
             return apply_project(args.project, approval_id=args.approval_id,
                                  project_id=args.project_id, only_process=args.process)
+        if args.publish_documents:
+            return publish_documents(args.project, args.project_id)
         if args.verify:
             return verify_project(args.project, args.key)
     except RecorderError as error:
