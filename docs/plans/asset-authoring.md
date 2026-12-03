@@ -60,7 +60,7 @@ the command that re-runs it.
 
 Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 101 satisfied (backed or authored+evidenced), 18 outstanding; 0 legacy null-type.** Projects: 52 (9 with work outstanding); 51 authored, 42 evidenced; 51 with a recorded determination (0 missing).
+**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 103 satisfied (backed or authored+evidenced), 16 outstanding; 0 legacy null-type.** Projects: 52 (8 with work outstanding); 51 authored, 43 evidenced; 51 with a recorded determination (0 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -107,7 +107,7 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, solution_concept | 3/2 | yes | 0/2 | uml: not required; bpmn: required (process_flow) |
-| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
+| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 2/2 | yes | 0/2 | uml: not required; bpmn: not required |
 | 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |
 | 46 | T3 — PM job | closed | `01a1d039-0d33-7915-8833-75f4dc31cc07` | business_capability_map, solution_concept | 3/2 | — | 0/2 | uml: not required; bpmn: required (process_flow) |
 | 47 | T4 — Kanban coach | closed | `01a1d039-0d33-7e7e-890e-b437b0c78db9` | business_capability_map, solution_concept | 2/2 | — | 0/2 | uml: not required; bpmn: not required |

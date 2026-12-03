@@ -1,0 +1,3 @@
+# T19 — Decision forums solution concept (A / PSA)
+
+Action `models.create` for project T19, archimate 3.2 at a/psa. Source docs/architecture/t19/models/a_psa.archimate.json (d390c6316bfa).
