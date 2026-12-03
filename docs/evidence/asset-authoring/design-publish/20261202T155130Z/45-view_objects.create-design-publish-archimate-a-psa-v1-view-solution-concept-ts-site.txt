@@ -1,0 +1,3 @@
+# ts-site on DESIGN-PUBLISH — Solution concept
+
+Action `view_objects.create`.

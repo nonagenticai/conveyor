@@ -1,0 +1,3 @@
+# Relationship a-s7 (serving)
+
+Action `model_relationships.create` in model 01a23774-4e52-792b-ae88-173da3ae321c. Source docs/architecture/design-publish/models/a_psa.archimate.json.

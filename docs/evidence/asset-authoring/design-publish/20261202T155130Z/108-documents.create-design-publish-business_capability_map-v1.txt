@@ -1,0 +1,3 @@
+# DESIGN-PUBLISH — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 4736 bytes) of the published graph ddcaef09cf3e.
