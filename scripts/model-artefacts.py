@@ -646,10 +646,15 @@ class Live:
 
 
 def resume_views(live: Live, project: Project) -> dict:
-    """The view journal, rebuilt from the write journal when a run died before saving it."""
+    """The view journal, rebuilt from the write journal when a run died before saving it.
+
+    The write journal is appended per write, so it holds what a killed run had placed even when
+    `views.json` was never written or was written before the killed model — the old early return
+    on a non-empty `views.json` lost exactly that evidence. Entries already journaled are kept;
+    a view the write journal shows created but not fully placed is recorded as `partial`, which
+    `sync_views` completes from the same source instead of refusing (conveyor#1384).
+    """
     views = live.load_views()
-    if views:
-        return views
     if not live.journal_path.exists():
         return views
     rows = []
@@ -661,6 +666,8 @@ def resume_views(live: Live, project: Project) -> dict:
     for model in project.models:
         for view in model.get("views") or []:
             prefix = f"{model['authoring_key']}-{view['key']}"
+            if (views.get(model["authoring_key"]) or {}).get(view["key"]):
+                continue
             created = next((r for r in rows if r.get("action") == "model_views.create"
                             and r.get("key") == prefix and isinstance(r.get("write"), dict)), None)
             if not created:
@@ -681,11 +688,14 @@ def resume_views(live: Live, project: Project) -> dict:
                 if row:
                     connections[connection_key] = {"connection_id": row["write"]["id"],
                                                    "version": row["write"].get("version", 1)}
-            if len(objects) == len(view.get("objects") or []):
-                views.setdefault(model["authoring_key"], {})[view["key"]] = {
-                    "view_id": created["write"]["id"],
-                    "placement_sha": placement_sha(view),
-                    "objects": objects, "connections": connections}
+            entry = {"view_id": created["write"]["id"],
+                     "objects": objects, "connections": connections}
+            if (len(objects) == len(view.get("objects") or [])
+                    and len(connections) == len(view.get("connections") or [])):
+                entry["placement_sha"] = placement_sha(view)
+            else:
+                entry["partial"] = True
+            views.setdefault(model["authoring_key"], {})[view["key"]] = entry
     return views
 
 
@@ -1011,6 +1021,72 @@ def placement_sha(view: dict) -> str:
     return hashlib.sha256(json.dumps(placement, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def place_view(live: Live, model: dict, model_id: str, view: dict, view_id: str,
+               objects: dict[str, dict], connections: dict[str, dict],
+               element_ids: dict[str, str], relationship_ids: dict[str, str],
+               resumed: bool = False) -> None:
+    """Place every object and connection `view` declares that the maps do not yet hold.
+
+    The create path starts from empty maps; the resume path starts from the journal's own
+    record, so the placement rule lives in one place (conveyor#1384).
+    """
+    key = view["key"]
+    suffix = " (resuming an interrupted apply)" if resumed else ""
+    for position, obj in enumerate(view.get("objects") or []):
+        if obj["element"] in objects:
+            continue
+        placed = live.write(
+            "view_objects.create",
+            {"view_id": view_id, "element_id": element_ids[obj["element"]],
+             "bounds": obj.get("bounds") or {}, "position": position,
+             "label": obj.get("label")},
+            key=f"{model['authoring_key']}-{key}-{obj['element']}",
+            header=f"# {obj['element']} on {view['name']}\n\nAction `view_objects.create`{suffix}.",
+            read_action="model_views.list", read_input={"model_id": model_id})
+        objects[obj["element"]] = {"object_id": placed["id"],
+                                   "version": placed.get("version", 1)}
+    for connection_key in view.get("connections") or []:
+        if connection_key in connections:
+            continue
+        relationship = next(r for r in model["relationships"] if r["key"] == connection_key)
+        drawn = live.write(
+            "view_connections.create",
+            {"view_id": view_id, "relationship_id": relationship_ids[connection_key],
+             "source_object_id": objects[relationship["source"]]["object_id"],
+             "target_object_id": objects[relationship["target"]]["object_id"]},
+            key=f"{model['authoring_key']}-{key}-{connection_key}",
+            header=f"# {connection_key} on {view['name']}\n\nAction "
+                   f"`view_connections.create`{suffix}.",
+            read_action="model_views.list", read_input={"model_id": model_id})
+        connections[connection_key] = {"connection_id": drawn["id"],
+                                       "version": drawn.get("version", 1)}
+
+
+def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
+                        record: dict, element_ids: dict[str, str],
+                        relationship_ids: dict[str, str]) -> dict:
+    """Complete a view a killed apply placed partially (conveyor#1384).
+
+    Only the journal's own record is adopted: the record must name the live view, and every
+    element and connection key it placed must be one this source declares. Anything else is a
+    placement from a different source, which still needs the destructive view gate.
+    """
+    key = view["key"]
+    wanted_elements = {obj["element"] for obj in view.get("objects") or []}
+    wanted_connections = set(view.get("connections") or [])
+    if (not set(record.get("objects") or {}) <= wanted_elements
+            or not set(record.get("connections") or {}) <= wanted_connections):
+        raise Refusal(f"{model['_path'].name}: view {key!r} carries objects this source does not "
+                      "declare; rebuilding a placed view needs the destructive view gate — a "
+                      "follow-up unit, not a silent rebuild")
+    objects = dict(record.get("objects") or {})
+    connections = dict(record.get("connections") or {})
+    place_view(live, model, model_id, view, current["id"], objects, connections,
+               element_ids, relationship_ids, resumed=True)
+    return {"view_id": current["id"], "placement_sha": placement_sha(view),
+            "objects": objects, "connections": connections}
+
+
 def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, str],
                relationship_ids: dict[str, str], views: dict) -> dict[str, str]:
     existing = live.read("model_views.list", {"model_id": model_id, "limit": 200}).get("items", [])
@@ -1035,6 +1111,13 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
                                if_match=current["version"],
                                read_action="model_views.list", read_input={"model_id": model_id})
                 continue
+            if record.get("partial") and record.get("view_id") == current["id"]:
+                # conveyor#1384: the journal shows OUR view, partially placed — complete it from
+                # the same source rather than send the operator through the destructive gate.
+                journal[key] = resume_partial_view(
+                    live, model, model_id, view, current, record, element_ids, relationship_ids)
+                live.save_views(views)
+                continue
             raise Refusal(f"{model['_path'].name}: view {key!r} exists with a different placement; "
                           "rebuilding a placed view needs the destructive view gate — a follow-up "
                           "unit, not a silent rebuild")
@@ -1048,28 +1131,9 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
         view_id = written["id"]
         ids[key] = view_id
         objects: dict[str, dict] = {}
-        for position, obj in enumerate(view.get("objects") or []):
-            placed = live.write(
-                "view_objects.create",
-                {"view_id": view_id, "element_id": element_ids[obj["element"]],
-                 "bounds": obj.get("bounds") or {}, "position": position,
-                 "label": obj.get("label")},
-                key=f"{model['authoring_key']}-{key}-{obj['element']}",
-                header=f"# {obj['element']} on {view['name']}\n\nAction `view_objects.create`.",
-                read_action="model_views.list", read_input={"model_id": model_id})
-            objects[obj["element"]] = {"object_id": placed["id"], "version": placed.get("version", 1)}
         connections: dict[str, dict] = {}
-        for connection_key in view.get("connections") or []:
-            relationship = next(r for r in model["relationships"] if r["key"] == connection_key)
-            drawn = live.write(
-                "view_connections.create",
-                {"view_id": view_id, "relationship_id": relationship_ids[connection_key],
-                 "source_object_id": objects[relationship["source"]]["object_id"],
-                 "target_object_id": objects[relationship["target"]]["object_id"]},
-                key=f"{model['authoring_key']}-{key}-{connection_key}",
-                header=f"# {connection_key} on {view['name']}\n\nAction `view_connections.create`.",
-                read_action="model_views.list", read_input={"model_id": model_id})
-            connections[connection_key] = {"connection_id": drawn["id"], "version": drawn.get("version", 1)}
+        place_view(live, model, model_id, view, view_id, objects, connections,
+                   element_ids, relationship_ids)
         journal[key] = {"view_id": view_id, "placement_sha": placement_sha(view),
                         "objects": objects, "connections": connections}
         live.save_views(views)
@@ -2509,6 +2573,112 @@ def self_test() -> int:
     if excused:
         print(f"FAIL: a recorded exception did not admit its type: {excused}", file=sys.stderr)
         return 1
+    # conveyor#1384: an apply killed mid-view leaves a partial view. The write journal is the
+    # evidence (views.json may predate the killed model); the next apply completes the view and
+    # a second apply writes nothing. A placement from a different source still refuses.
+    class FakeViews:
+        def __init__(self, journal_path: Path, live_view: dict) -> None:
+            self.journal_path = journal_path
+            self.live_view = live_view
+            self.loaded: dict = {}
+            self.saved: dict | None = None
+            self.writes: list[str] = []
+
+        def load_views(self) -> dict:
+            return self.loaded
+
+        def save_views(self, views: dict) -> None:
+            self.saved = json.loads(json.dumps(views))
+
+        def read(self, action: str, payload: dict):
+            assert action == "model_views.list", action
+            return {"items": [self.live_view]}
+
+        def write(self, action: str, payload: dict, **_kwargs):
+            self.writes.append(action)
+            return {"id": f"new-{len(self.writes)}", "version": 1}
+
+    class FakeProject:
+        def __init__(self, models: list) -> None:
+            self.models = models
+
+    partial_view = {"key": "v1", "kind": "archimate", "name": "capability map",
+                    "objects": [{"element": e} for e in ("a", "b", "c")],
+                    "connections": ["r1"]}
+    partial_model = {
+        "authoring_key": "m1",
+        "_path": Path("models/m1.archimate.json"),
+        "views": [partial_view],
+        "relationships": [{"key": "r1", "source": "a", "target": "b"}],
+    }
+    element_ids = {"a": "el-a", "b": "el-b", "c": "el-c"}
+    relationship_ids = {"r1": "rel-r1"}
+    live_view = {"id": "view-1", "version": 1, "name": "capability map",
+                 "meta": {"authoring_key": "v1"}}
+    with tempfile.TemporaryDirectory() as temporary:
+        journal_path = Path(temporary) / "journal.jsonl"
+        rows = [
+            {"action": "model_views.create", "key": "m1-v1",
+             "write": {"id": "view-1", "version": 1}},
+            {"action": "view_objects.create", "key": "m1-v1-a",
+             "write": {"id": "obj-a", "version": 1}},
+            {"action": "view_objects.create", "key": "m1-v1-b",
+             "write": {"id": "obj-b", "version": 1}},
+        ]
+        journal_path.write_text("\n".join(json.dumps(row) for row in rows) + "\n",
+                                encoding="utf-8")
+        fake = FakeViews(journal_path, live_view)
+        # views.json already holds another model's entry: the resume must MERGE, not early-return.
+        fake.loaded = {"m0": {"v0": {"view_id": "view-0", "placement_sha": "0" * 64,
+                                     "objects": {}, "connections": {}}}}
+        views = resume_views(fake, FakeProject([partial_model]))
+        entry = (views.get("m1") or {}).get("v1") or {}
+        if not entry.get("partial") or set(entry.get("objects") or {}) != {"a", "b"}:
+            print(f"FAIL: resume_views did not recover the partial view: {views}", file=sys.stderr)
+            return 1
+        ids = sync_views(fake, partial_model, "model-1", element_ids, relationship_ids, views)
+        if ids.get("v1") != "view-1":
+            print(f"FAIL: the resumed view lost its live id: {ids}", file=sys.stderr)
+            return 1
+        if fake.writes != ["view_objects.create", "view_connections.create"]:
+            print(f"FAIL: the resume did not place exactly the missing object and connection: "
+                  f"{fake.writes}", file=sys.stderr)
+            return 1
+        completed = (fake.saved or {}).get("m1", {}).get("v1") or {}
+        if completed.get("placement_sha") != placement_sha(partial_view) or completed.get("partial"):
+            print(f"FAIL: the resume did not journal the completed placement: {completed}",
+                  file=sys.stderr)
+            return 1
+        before = list(fake.writes)
+        sync_views(fake, partial_model, "model-1", element_ids, relationship_ids, fake.saved)
+        if fake.writes != before:
+            print(f"FAIL: a second apply wrote on a completed view: {fake.writes}", file=sys.stderr)
+            return 1
+        # A placement from a different source still refuses: the record must be this source's.
+        foreign = FakeViews(journal_path, live_view)
+        foreign.loaded = {"m1": {"v1": {"view_id": "view-1", "partial": True,
+                                        "objects": {"z": {"object_id": "obj-z", "version": 1}},
+                                        "connections": {}}}}
+        try:
+            sync_views(foreign, partial_model, "model-1", element_ids, relationship_ids,
+                       foreign.loaded)
+        except Refusal:
+            pass
+        else:
+            print("FAIL: a partial record from another source was resumed", file=sys.stderr)
+            return 1
+        other = FakeViews(journal_path, live_view)
+        other.loaded = {"m1": {"v1": {"view_id": "view-1", "placement_sha": "1" * 64,
+                                      "objects": {}, "connections": {}}}}
+        try:
+            sync_views(other, partial_model, "model-1", element_ids, relationship_ids,
+                       other.loaded)
+        except Refusal:
+            pass
+        else:
+            print("FAIL: a completed record with a different placement was resumed",
+                  file=sys.stderr)
+            return 1
     print("self-test: ok")
     return 0
 

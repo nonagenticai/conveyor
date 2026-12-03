@@ -447,7 +447,7 @@ showing the real programme, never this fixture.
 |---|---|
 | **Definition** | mandate, programme brief, blueprint, business case, refined vision and the governance strategy/plan set; each artefact names its producer, reviewer, approver, version and gate. The mandate approval and the first-tranche authorisation are the two decisions rendered. |
 | **Benefits map & profiles** | the map lane output → capability → operational outcome → benefit/disbenefit → strategic objective, and the benefit profiles with baseline, target, current, measurement method, cost, conditions, dependencies and the BCM owner. |
-| **Tranches & reviews** | the tranche list with entry/exit criteria, baseline, review date and state; the end-of-tranche review with its evidence and the continue / pause / stop decision. |
+| **Tranches & reviews** | the tranche list with entry/exit criteria, baseline, review date and state; the end-of-tranche review with its evidence and the continue / pause / stop decision, where the last tranche closes terminally. |
 | **Benefits realization** | one row per benefit: baseline measured, readiness, transition date, post-transition measurement, legacy retirement, post-closure owner; the transition record and the baseline-versus-realized bar. |
 
 The mock demonstrates the distinctions the model depends on:

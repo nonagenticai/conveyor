@@ -2,7 +2,7 @@
 //
 //   /pkg/*          apps/web/target/site/pkg   (cargo-leptos output, copied back from m1)
 //   /style.css      apps/web/style.css
-//   /config.json    apps/web/public/config.json
+//   /public files   apps/web/public at the site root (config.json, boot.js)
 //   everything else apps/web/index.html        (SPA fallback)
 //   /api and /health -> http://127.0.0.1:8930
 //   POST /__dev/login sets `conveyor_dev=<login>` and redirects to /
@@ -77,8 +77,12 @@ function staticFile(req, res) {
       if (file.startsWith(PKG) && sendFile(res, file)) return;
     } else if (rawPath === "/style.css") {
       if (sendFile(res, join(HERE, "style.css"))) return;
-    } else if (rawPath === "/config.json") {
-      if (sendFile(res, join(HERE, "public/config.json"))) return;
+    } else {
+      // `assets-dir` files are served at the site root: cargo-leptos copies
+      // apps/web/public there, so /boot.js must resolve to the file, never the SPA entry.
+      const publicRoot = join(HERE, "public");
+      const file = join(publicRoot, safe);
+      if (file.startsWith(publicRoot) && sendFile(res, file)) return;
     }
     // SPA fallback: every client route resolves to the one index.html.
     if (sendFile(res, INDEX)) return;
