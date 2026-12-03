@@ -67,6 +67,11 @@ async function openGame(page: Page): Promise<void> {
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
   await page.mouse.click(canvas!.x + canvas!.width / 2, canvas!.y + canvas!.height - 40);
+  // The canvas gains DOM focus from that click; winit only forwards device (key) events while
+  // it sees the canvas focused, and that focus flag flips a task after the click. A key pressed
+  // in the same instant loses its modifiers to the gate (measured: Ctrl+Shift+P arrived without
+  // Ctrl), so let the focus settle before the first shortcut.
+  await page.waitForTimeout(300);
 }
 
 async function snapshot(page: Page): Promise<Ui> {

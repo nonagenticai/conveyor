@@ -13,6 +13,9 @@ pub mod hud;
 pub mod lab;
 pub mod palette;
 
+use bevy::input::ButtonState;
+use bevy::input::keyboard::KeyboardInput;
+
 use crate::model::building::Building;
 use crate::ui::render::Theme;
 use crate::ui::render::widgets::modal::{self, ModalStack};
@@ -22,6 +25,19 @@ use bevy::prelude::*;
 /// A room record requested from the palette: the level to be on, and the room id.
 #[derive(Resource, Default)]
 pub struct PendingRoom(pub Option<(u32, String)>);
+
+/// The modifiers held, tracked from the keyboard message stream in event order.
+///
+/// `ButtonInput::pressed` is rebuilt from the frame's messages, so a chord whose keydown and
+/// keyup both land in one frame (a scripted press, a very fast tap) is already released by the
+/// time a system reads it — the measured failure: `Ctrl+Shift+P` arrived as a lone `just_pressed`
+/// P with no held modifiers. Reading the stream keeps the order: Control down, Shift down, P.
+#[derive(Resource, Default)]
+pub struct ShellKeys {
+    control: bool,
+    shift: bool,
+    command: bool,
+}
 
 /// The shell plugin.
 pub struct ShellPlugin;
@@ -33,6 +49,7 @@ impl Plugin for ShellPlugin {
             .init_resource::<palette::PaletteEntries>()
             .init_resource::<directory::DirectoryState>()
             .init_resource::<lab::LabState>()
+            .init_resource::<ShellKeys>()
             .add_systems(Startup, palette::build_entries)
             .add_systems(Update, (hud::sync, shortcuts))
             .add_systems(
@@ -64,7 +81,8 @@ fn apply_pending_room(
 /// The shell's entry points: palette, directory and lab, from the keys or the HUD buttons.
 #[allow(clippy::too_many_arguments)]
 fn shortcuts(
-    keys: Res<ButtonInput<KeyCode>>,
+    mut input: MessageReader<KeyboardInput>,
+    mut held: ResMut<ShellKeys>,
     mut commands: Commands,
     theme: Res<Theme>,
     building: Res<BuildingData>,
@@ -75,20 +93,22 @@ fn shortcuts(
     mut directory_state: ResMut<directory::DirectoryState>,
     mut lab_state: ResMut<lab::LabState>,
 ) {
-    let command = keys.pressed(KeyCode::SuperLeft)
-        || keys.pressed(KeyCode::SuperRight)
-        || keys.pressed(KeyCode::ControlLeft)
-        || keys.pressed(KeyCode::ControlRight);
-    let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
-    // Ctrl/Cmd+Shift+P is the portable binding: Chrome reserves Ctrl/Cmd+K for its omnibox
-    // search and never delivers it to the page, so K is only an alias where it does arrive.
-    if (command && shift && keys.just_pressed(KeyCode::KeyP))
-        || (command && !shift && keys.just_pressed(KeyCode::KeyK))
-    {
-        if stack.is_open("palette") {
-            modal::close_modal(&mut commands, &mut stack, "palette");
-        } else {
-            palette::open(
+    for event in input.read() {
+        let pressed = event.state == ButtonState::Pressed;
+        match event.key_code {
+            KeyCode::ControlLeft | KeyCode::ControlRight => held.control = pressed,
+            KeyCode::ShiftLeft | KeyCode::ShiftRight => held.shift = pressed,
+            KeyCode::SuperLeft | KeyCode::SuperRight => held.command = pressed,
+            _ => {}
+        }
+        if !pressed || event.repeat {
+            continue;
+        }
+        let command = held.control || held.command;
+        // Ctrl/Cmd+Shift+P is the portable palette binding: Chrome reserves Ctrl/Cmd+K for its
+        // omnibox search and never delivers it to the page, so K is only an alias where it does.
+        if command && held.shift && event.key_code == KeyCode::KeyP {
+            toggle_palette(
                 &mut commands,
                 &theme.tokens,
                 &mut stack,
@@ -96,26 +116,35 @@ fn shortcuts(
                 &entries.0,
             );
         }
-    }
-    if keys.just_pressed(KeyCode::F3) {
-        if stack.is_open("directory") {
-            modal::close_modal(&mut commands, &mut stack, "directory");
-        } else {
-            directory::open(
+        if command && !held.shift && event.key_code == KeyCode::KeyK {
+            toggle_palette(
                 &mut commands,
                 &theme.tokens,
                 &mut stack,
-                &mut directory_state,
-                &building.0,
-                active.level,
+                &mut palette_state,
+                &entries.0,
             );
         }
-    }
-    if keys.just_pressed(KeyCode::F2) {
-        if stack.is_open("lab") {
-            modal::close_modal(&mut commands, &mut stack, "lab");
-        } else {
-            lab::open(&mut commands, &theme.tokens, &mut stack, &mut lab_state);
+        if event.key_code == KeyCode::F3 {
+            if stack.is_open("directory") {
+                modal::close_modal(&mut commands, &mut stack, "directory");
+            } else {
+                directory::open(
+                    &mut commands,
+                    &theme.tokens,
+                    &mut stack,
+                    &mut directory_state,
+                    &building.0,
+                    active.level,
+                );
+            }
+        }
+        if event.key_code == KeyCode::F2 {
+            if stack.is_open("lab") {
+                modal::close_modal(&mut commands, &mut stack, "lab");
+            } else {
+                lab::open(&mut commands, &theme.tokens, &mut stack, &mut lab_state);
+            }
         }
     }
 }

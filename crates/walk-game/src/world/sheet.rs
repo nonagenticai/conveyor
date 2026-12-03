@@ -78,7 +78,8 @@ fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room) {
         .spawn((
             Node {
                 right: Val::Px(16.0),
-                top: Val::Px(16.0),
+                // Below the game bar (the UI part's HUD): the sheet's title was covered by it.
+                top: Val::Px(96.0),
                 width: Val::Px(320.0),
                 ..panel_node()
             },
