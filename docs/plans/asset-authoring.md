@@ -58,9 +58,9 @@ the command that re-runs it.
 
 <!-- register:generated -->
 
-Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
+Generated from the record pack at 2026-12-03T13:17:47.706418+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
-**Approved diagrams: 119 typed in place (+2 project-less) — 67 backed in the pack, 67 satisfied (backed or authored+evidenced), 52 outstanding; 0 legacy null-type.** Projects: 52 (25 with work outstanding); 16 authored, 16 evidenced; 3 with a recorded determination (48 missing).
+**Approved diagrams: 128 typed in place (+2 project-less) — 128 backed in the pack, 128 satisfied (backed or authored+evidenced), 0 outstanding; 0 legacy null-type.** Projects: 52 (0 with work outstanding); 16 authored, 16 evidenced; 3 with a recorded determination (48 missing).
 
 | # | Project | Status | Project id | Approved diagram keys | Authored | Evidenced | Backed (pack) | Determination |
 |---|---|---|---|---|---|---|---|---|
@@ -91,31 +91,31 @@ Generated from the record pack at 2026-12-03T07:25:41.335414+00:00 by `scripts/m
 | 25 | S07 — Requirements, catalogues, revisions, quality scoring, search | closed | `01a1d039-0d2c-7322-b2f9-4dd041153894` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
 | 26 | S08 — Governance, modelling, render and export | closed | `01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
 | 27 | S09 — Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | `01a1d039-0d2d-71f1-a403-c9abe52c1888` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
-| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 1/5 | yes | 1/5 | uml: not required; bpmn: required (process_flow) |
-| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 38 | T11 — Metrics, metering and maturity | closed | `01a1d039-0d36-782b-8b18-ff07a64dedbe` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 39 | T12 — One organisation loop | closed | `01a1d039-0d36-7de8-891c-4d3dcf110cf5` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 40 | T13 — Tool platform | closed | `01a1d039-0d37-730f-8f8a-2f50e5a0933d` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 46 | T3 — PM job | closed | `01a1d039-0d33-7915-8833-75f4dc31cc07` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 47 | T4 — Kanban coach | closed | `01a1d039-0d33-7e7e-890e-b437b0c78db9` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 48 | T5 — Kata | closed | `01a1d039-0d34-73db-975e-5d178d729cef` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 49 | T6 — Development project | closed | `01a1d039-0d34-7973-8989-0b83246fc888` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 50 | T7 — Operations | closed | `01a1d039-0d34-7f89-a0be-f3de3c9f540e` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
-| 52 | T9 — TOGAF ADM capability | closed | `01a1d039-0d35-7bd1-945d-cea12c5dfd6d` | business_capability_map, solution_concept | 0/2 | — | 0/2 | missing |
+| 28 | S10 — Copilot / AG-UI — one action surface, proposals, conversations | closed | `01a1d039-0d2d-787e-853e-fef542ec8815` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 29 | S11 — Processes, steps and SOPs — executable documentation | closed | `01a1d039-0d2d-7ec6-aef0-4096ea66e7a4` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 30 | S12 — UI build-out | closed | `01a1d039-0d2e-7585-8cb4-ab197d2e6dab` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 31 | S13 — Process engine, judge, map and care-bus — the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | `01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 32 | S16 — Inference ledger and prompt audit | closed | `01a1d039-0d30-72a1-9bba-29fadf6170cf` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 33 | S20 — Eval hillclimb | closed | `01a1d039-0d31-7d0f-ab1f-16240952e223` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 34 | SPEC-V2 — SPEC V2 — the organisational operating model | closed | `01a1d039-0d39-7f3b-bd04-211f7dfe1e50` | benefits_diagram, business_capability_map, process_flow, project_context_diagram, solution_concept | 1/5 | yes | 5/5 | uml: not required; bpmn: required (process_flow) |
+| 35 | T0 — Model and contracts | closed | `01a1d039-0d32-7734-98da-fb7f1e2386c7` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 36 | T1 — Plan spine | closed | `01a1d039-0d32-7c81-8365-371217d16ef7` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 37 | T10 — SAFe cadence and MSP tranches | closed | `01a1d039-0d36-70c1-a5e8-f50956c5e3f9` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 38 | T11 — Metrics, metering and maturity | closed | `01a1d039-0d36-782b-8b18-ff07a64dedbe` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 39 | T12 — One organisation loop | closed | `01a1d039-0d36-7de8-891c-4d3dcf110cf5` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 40 | T13 — Tool platform | closed | `01a1d039-0d37-730f-8f8a-2f50e5a0933d` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 41 | T14 — Estate toolkits | closed | `01a1d039-0d37-7896-adfb-fa7bd2279dfd` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 42 | T15 — Tool authoring and BYO | closed | `01a1d039-0d37-7f20-9959-979c31daeb5e` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 43 | T16 — SOP, RDF/OWL and process-document ingestion | closed | `01a1d039-0d38-76fb-9394-b75934d16fcd` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 44 | T19 — Decision forums (meetings) | closed | `01a20c80-b9b8-7214-abc6-f2c4f75a1fc1` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 45 | T2 — Decision ladder | closed | `01a1d039-0d33-7282-b7b0-6dde32c38ab1` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 46 | T3 — PM job | closed | `01a1d039-0d33-7915-8833-75f4dc31cc07` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 47 | T4 — Kanban coach | closed | `01a1d039-0d33-7e7e-890e-b437b0c78db9` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 48 | T5 — Kata | closed | `01a1d039-0d34-73db-975e-5d178d729cef` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 49 | T6 — Development project | closed | `01a1d039-0d34-7973-8989-0b83246fc888` | business_capability_map, process_flow, solution_concept | 0/3 | — | 3/3 | missing |
+| 50 | T7 — Operations | closed | `01a1d039-0d34-7f89-a0be-f3de3c9f540e` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 51 | T8 — Organisational memory | closed | `01a1d039-0d35-76bb-a22e-be49e3e95d16` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
+| 52 | T9 — TOGAF ADM capability | closed | `01a1d039-0d35-7bd1-945d-cea12c5dfd6d` | business_capability_map, solution_concept | 0/2 | — | 2/2 | missing |
 
 ### Anomalies — named, never silently skipped
 
