@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S12 UI Build-out (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

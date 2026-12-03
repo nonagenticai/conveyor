@@ -1,0 +1,3 @@
+# View S12 — UI build-out solution concept
+
+Action `model_views.create` (archimate_view) in model 01a23b2d-1e8e-7b43-9bc9-818c1799eb41. Source docs/architecture/s12/models/a_psa.archimate.json.

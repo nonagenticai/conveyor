@@ -1,0 +1,3 @@
+# business_capability_map -derivation-> solution_concept
+
+Action `architecture.artifacts_link`.
