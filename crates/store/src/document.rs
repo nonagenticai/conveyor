@@ -432,12 +432,13 @@ pub async fn published_categories_tx(
     Ok(rows)
 }
 
-/// Every published, active text output, oldest first.
+/// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
-/// NULL AND status='active'`), and a body is required because an output page has something to
-/// render. `publishable` alone is not publication — a row composed through the bulk path can carry
-/// the bit without ever having been published.
+/// NULL AND status='active'`), and the row must carry content the pack can present — a text body,
+/// or object-stored bytes with the hash the byte route verifies. `publishable` alone is not
+/// publication — a row composed through the bulk path can carry the bit without ever having been
+/// published.
 /// There is deliberately no page: a tenant's published output set is small, and a publish must
 /// see all of it to build one complete index.
 pub async fn list_published_outputs_tx(
@@ -446,7 +447,8 @@ pub async fn list_published_outputs_tx(
 ) -> Result<Vec<DocumentRecord>, DocumentStoreError> {
     let sql = format!(
         "SELECT {DOCUMENT_COLUMNS} FROM document
-          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active' AND body IS NOT NULL
+          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'
+            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))
           ORDER BY created_at, id"
     );
     let rows: Vec<DocumentRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -923,8 +925,10 @@ pub async fn list_published_attachments_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
-/// One attachment that the public may serve: active, and its parent active and published.
-pub async fn get_published_attachment_tx(
+/// One document whose bytes the public may serve: active, object-backed and hashed, and either
+/// published itself (a published byte-backed output) or an attachment child of an active,
+/// published output. Both shapes resolve through the same route.
+pub async fn get_public_document_bytes_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
@@ -932,11 +936,13 @@ pub async fn get_published_attachment_tx(
     let row: Option<DocumentRow> = sqlx::query_as(
         "SELECT a.*
            FROM document a
-           JOIN document p
+           LEFT JOIN document p
              ON p.id = a.parent_document_id AND p.tenant_id = a.tenant_id
           WHERE a.tenant_id = $1 AND a.id = $2
-            AND a.kind = 'attachment' AND a.status = 'active'
-            AND p.status = 'active' AND p.published_at IS NOT NULL",
+            AND a.status = 'active'
+            AND a.object_key IS NOT NULL AND a.content_hash IS NOT NULL
+            AND (a.published_at IS NOT NULL
+                 OR (a.kind = 'attachment' AND p.status = 'active' AND p.published_at IS NOT NULL))",
     )
     .bind(tenant.as_uuid())
     .bind(id)

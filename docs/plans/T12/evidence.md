@@ -38,6 +38,24 @@ of P7 was not exercised (owner ruling 2026-11-24).
 probe is `curl -fsS https://<deployed-host>/health` at the tag above (recorded in the unit's
 evidence, not repeated here).
 
+## T20 re-run — the loop's benefits name their accountable seat
+
+T20's organisation chart is in place (positions, the two chains, RACI and the change-chain
+escalation), so the acceptance re-ran with it. `architecture_and_benefits_acceptance` now
+provisions the programme's RACI `A`, re-reads the loop's benefit through
+`benefits.accountable_seat` and asserts the named seat (`via: raci`); with no RACI `A` the
+programme change chain's lowest `approve` holder answers (`via: chain`); a benefit with no seat
+in its chain is refused `409 no_authority_in_chain`. `architecture_and_benefits_acceptance_one_human`
+narrows the tenant to one human member and proves the same seat resolves without the refusal.
+
+| Benefit | Accountable seat | Resolution |
+|---|---|---|
+| `B-LOOP` — the loop's operational improvement | the programme's accountable seat, held by `dev:alice` | `raci` — the programme's `A` |
+| `B-LOOP-SOLE` — the one-human tenant's benefit | the sole human's change-chain seat | `chain`, depth 0 — the seat itself holds `approve` |
+
+The live half remains **open** (owner ruling 2026-11-24): this re-run is the harness acceptance,
+claims no live benefit delta and does not close T12 or issue #88.
+
 ## Links
 
 - `docs/plans/inception/T12/00-project-brief.md`, `01-inception-analysis.md`,
