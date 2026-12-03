@@ -5064,6 +5064,14 @@
       "is_active": true
     },
     {
+      "kind": "gate",
+      "code": "bpmn_gateway",
+      "label": "BPMN gateway",
+      "meta": {},
+      "sort": 1,
+      "is_active": true
+    },
+    {
       "kind": "architecture_standard",
       "code": "archimate_3_2",
       "label": "ArchiMate 3.2",
