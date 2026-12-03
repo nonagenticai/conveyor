@@ -1,16 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { answerWaiverPrompt, FIXTURE_EVIDENCE_WAIVER, invoke, isDevAuth } from "./helpers";
+import { answerWaiverPrompt, FIXTURE_EVIDENCE_WAIVER, invoke } from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
-
-/** Swap the dev cookie. The file's storageState is alice (admin of dev-a). */
-async function as(page: Page, login: string) {
-  const host = new URL(baseURL).hostname;
-  await page.context().addCookies([
-    { name: "conveyor_dev", value: login, domain: host, path: "/" },
-  ]);
-}
 
 // T18-4 (#565) P3.1 — Operations. A destructive write without an approved gate must change
 // nothing: the console asks the tenant's policy, requests a gate naming the exact target, and
@@ -139,18 +131,36 @@ test("the operations screen has no horizontal page scroll at 1280 and 390", asyn
   }
 });
 
-// #848 — the P1.4 decision: Operations has no incident list by design (the screen "takes the
-// ids it operates on rather than inventing a list"), so the honest empty state is the Andon
-// tab's own Empty. `fr-test`'s tenants stay empty for the whole suite; nothing is inferred
-// from test order.
-test("an empty tenant sees the Andon tab's empty state, never a fixture", async ({ page }) => {
-  test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
-  await as(page, "fr-test");
+// #1258 P4.1 — the operations tab hydrates the cord's state from the engine: a tenant cord
+// with no row reads back the released default, and a local scope names itself and its state.
+// The walk's cord is U7; this spec covers the web client.
+test("the Andon tab reads the scoped cord's state and history", async ({ page, request }) => {
+  const programmes = await invoke<{ items: { id: string }[] }>(request, "programmes.list", {
+    limit: 1,
+  });
+  test.skip(programmes.items.length === 0, "the dev seed carries no programme");
+  const programme = programmes.items[0];
   await page.goto("/operations");
-  await expect(page.getByRole("heading", { name: "Operations", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Andon" }).click();
   const andon = page.getByTestId("operations-andon");
-  await expect(andon.locator(".empty")).toContainText("No cord state read in this session");
+  await expect(andon.getByTestId("andon-scope")).toContainText("tenant (whole tenant)");
+  try {
+    await andon.getByLabel("Andon scope").selectOption("programme");
+    await andon.getByLabel("Andon scope id").fill(programme.id);
+    await andon.getByLabel("Reason").fill("e2e scoped cord");
+    await andon.getByRole("button", { name: "Pull the cord" }).click();
+    await expect(andon.getByTestId("andon-scope")).toContainText(`programme ${programme.id}`);
+    await expect(andon.getByTestId("andon-state")).toContainText("engaged");
+    await expect(andon.getByTestId("andon-history")).toContainText("andon.engaged");
+    await andon.getByRole("button", { name: "Release the cord" }).click();
+    await expect(andon.getByTestId("andon-state")).toContainText("released");
+    await expect(andon.getByTestId("andon-history")).toContainText("andon.released");
+  } finally {
+    await invoke(request, "andon.release", {
+      scope_kind: "programme",
+      scope_id: programme.id,
+    }).catch(() => undefined);
+  }
 });
 
 // The cluster read is a broker-dispatched toolkit operation (#958): a direct call is refused

@@ -261,14 +261,24 @@ pub fn ArchitectureScreen() -> impl IntoView {
         let _ = refresh.get();
         let client = ctx.client();
         async move {
-            parse::<Page<ProjectRow>>(
-                client
-                    .invoke("portfolio.in_flight", json!({}), InvokeOptions::default())
-                    .await?
-                    .output,
-                "in-flight projects",
-            )
-            .map(|page| page.items)
+            // The ADM project selector needs every project, not one portfolio's in-flight set
+            // (D78's read is programmes + solo projects). The literal GET is the app's project
+            // read, the same one the Portfolio screen uses.
+            let mut projects = Vec::new();
+            let mut cursor: Option<String> = None;
+            for _ in 0..50 {
+                let path = match cursor.as_deref() {
+                    Some(cursor) => format!("/api/projects?limit=200&cursor={cursor}"),
+                    None => "/api/projects?limit=200".to_owned(),
+                };
+                let page = parse::<Page<ProjectRow>>(client.get(&path).await?, "projects")?;
+                projects.extend(page.items);
+                match page.next_cursor {
+                    Some(next) if !next.is_empty() => cursor = Some(next),
+                    _ => break,
+                }
+            }
+            Ok::<Vec<ProjectRow>, ApiError>(projects)
         }
     });
 

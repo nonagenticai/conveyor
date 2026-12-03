@@ -60,6 +60,7 @@ ACTIONS_JSON = ROOT / "docs/design/data/actions.json"
 SPEC_RS = ROOT / "crates/actions/src/spec.rs"
 EVIDENCE = ROOT / "docs/evidence"
 CENSUS = EVIDENCE / "walk-census.json"
+BUILDING = ROOT / "crates/walk-world/data/building.json"
 EXEMPTIONS = EVIDENCE / "walk-exemptions.json"
 COVERAGE = EVIDENCE / "walk-coverage.json"
 WALK = ROOT / "apps/walk"
@@ -984,6 +985,95 @@ def self_test() -> int:
     return 1 if failures else 0
 
 
+def check_building(census: dict[str, Any]) -> list[str]:
+    """The nine-floor building map's invariants (ECS §5, issue #1283 P2.1).
+
+    Nine levels; every census route has exactly one home room; stairs connect only
+    adjacent levels; the lift stops at all nine; one andon cord on every level below
+    the highest, and none on the highest (Strategic 2 has no Change Management side).
+    """
+    if not BUILDING.is_file():
+        return [f"{BUILDING.relative_to(ROOT)} is missing"]
+    try:
+        building = json.loads(BUILDING.read_text())
+    except json.JSONDecodeError as exc:
+        return [f"{BUILDING.relative_to(ROOT)}: {exc}"]
+
+    gaps: list[str] = []
+    floors = building.get("floors") or []
+    rooms = building.get("rooms") or []
+    links = building.get("links") or []
+    cords = building.get("cords") or []
+
+    # The floors: nine, unique, indices contiguous from zero.
+    if len(floors) != 9:
+        gaps.append(f"building: {len(floors)} floors, expected 9")
+    ids = [f.get("id") for f in floors]
+    if len(set(ids)) != len(ids):
+        gaps.append("building: duplicate floor id")
+    indices = sorted(f.get("index") for f in floors)
+    if indices != list(range(len(floors))):
+        gaps.append(f"building: floor indices {indices} are not contiguous from 0")
+    by_id = {f["id"]: f for f in floors if f.get("id")}
+
+    # The rooms: every census home room exists exactly once and is marked home.
+    room_ids = [r.get("id") for r in rooms]
+    if len(set(room_ids)) != len(room_ids):
+        gaps.append("building: duplicate room id")
+    home = {r["id"] for r in rooms if r.get("home")}
+    for room in rooms:
+        if room.get("floor") not in by_id:
+            gaps.append(f"building: room {room.get('id')} sits on unknown floor {room.get('floor')}")
+
+    census_rooms = {row["room"] for row in census.get("routes", [])}
+    for room in sorted(census_rooms - home):
+        gaps.append(f"building: census home room {room!r} is not a home room in the map")
+    for room in sorted(home - census_rooms):
+        gaps.append(f"building: home room {room!r} is claimed by no census route")
+
+    # The vertical links: a stair joins adjacent floors; the lift stops at all nine.
+    lifts = [l for l in links if l.get("kind") == "lift"]
+    if not lifts:
+        gaps.append("building: no lift")
+    for link in lifts:
+        served = set(link.get("floors") or [])
+        if served != set(by_id):
+            missing = sorted(set(by_id) - served)
+            gaps.append(f"building: lift {link.get('id')} does not stop at {missing}")
+    for link in links:
+        if link.get("kind") != "stair":
+            continue
+        served = link.get("floors") or []
+        if len(served) != 2:
+            gaps.append(f"building: stair {link.get('id')} joins {len(served)} floors, expected 2")
+            continue
+        unknown = [f for f in served if f not in by_id]
+        if unknown:
+            gaps.append(f"building: stair {link.get('id')} names unknown floors {unknown}")
+            continue
+        a, b = (by_id[f]["index"] for f in served)
+        if abs(a - b) != 1:
+            gaps.append(f"building: stair {link.get('id')} joins non-adjacent floors {served}")
+
+    # The andon cords: every floor below the highest has exactly one; the highest
+    # floor has none (ECS §3, plan F-UI1; Strategic 2 has no Change Management side,
+    # SPEC §4.1).
+    cord_floors = [c.get("floor") for c in cords]
+    if len(set(cord_floors)) != len(cord_floors):
+        gaps.append("building: two andon cords on one floor")
+    for floor in sorted({c for c in cord_floors if c not in by_id}):
+        gaps.append(f"building: andon cord on unknown floor {floor}")
+    if by_id:
+        top_index = max(f["index"] for f in by_id.values())
+        for fid in sorted(by_id, key=lambda f: by_id[f]["index"]):
+            count = cord_floors.count(fid)
+            if by_id[fid]["index"] < top_index and count == 0:
+                gaps.append(f"building: floor {fid} has no andon cord")
+            elif by_id[fid]["index"] == top_index and count:
+                gaps.append(f"building: top floor {fid} must not have an andon cord")
+    return gaps
+
+
 def main(argv: list[str] | None = None) -> int:
     global SCOPE_MAP
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1016,6 +1106,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if coverage["gaps"] else 0
 
     census = load_census()
+    if args.check:
+        # P2.1: the building map is part of the committed record, so --check proves it.
+        building_gaps = check_building(census)
+        for gap in building_gaps:
+            print(gap)
+        if building_gaps:
+            print(f"build-walk-coverage: {len(building_gaps)} building failure(s)")
+            return 1
     coverage = build_coverage(
         census,
         parse_registry(),

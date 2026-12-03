@@ -34,6 +34,18 @@ __pycache__/
 # The rework batch holds a transient flock on its journal; never commit it.
 docs/evidence/rework/batch/*.jsonl.lock
 
+# The design pack is a build output (#1215): the build materialises it from refs/heads/
+# design-pack-live and regenerates the source-derived half; branches carry source only. The two
+# tracked inputs below are the action-registry dump and the raw issue export — they stay.
+/docs/design/docs/
+/docs/design/data/*
+!/docs/design/data/actions.json
+!/docs/design/data/issues.json
+/docs/evidence/conformance-gap-register.json
+/docs/evidence/conformance-gap-register.md
+/docs/evidence/rework-register.json
+/docs/evidence/standards-findings.json
+
 # The Gemba Walk's wasm package and its browser test artefacts are built, never committed
 # (ADR 0022/0023: the image stage and CI own the build).
 apps/walk/pkg/

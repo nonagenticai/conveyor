@@ -167,6 +167,15 @@ async fn publish_start(
                 tracing::error!(%error, action, "publish.start: append event");
                 ActionError::internal()
             })?;
+        // #1212: the publish changes the record the public standards page serves. The version
+        // bump and its durable refresh share this action's transaction, so a rolled-back start
+        // leaves no refresh; a start that merely joins a live job has nothing new to announce.
+        store::record::bump_tx(&mut *tx, ctx.tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, action, "publish.start: record version");
+                ActionError::internal()
+            })?;
     }
     Ok(HandlerOutput::ok(PublishStartOut {
         job_id,

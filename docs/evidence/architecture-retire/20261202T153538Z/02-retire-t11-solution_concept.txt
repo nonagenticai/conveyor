@@ -1,0 +1,44 @@
+# act: architecture.artifacts_retire
+# project: T11  key: solution_concept
+# row: 01a2021b-96cd-7557-a691-69e74d718053  replacement: 01a2278b-7064-70f1-959b-44a172c14b96  version: 3
+# input:
+{"id":"01a2021b-96cd-7557-a691-69e74d718053","replaced_by_id":"01a2278b-7064-70f1-959b-44a172c14b96","reason":"retired by #1303: legacy null-type diagram superseded by its approved typed replacement","_version":3}
+--- stdout ---
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": null,
+  "artifact_version": 3,
+  "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a2021b-a246-768f-9d1c-e19eff2de793",
+  "id": "01a2021b-96cd-7557-a691-69e74d718053",
+  "meta": {
+    "artifact_key": "solution_concept",
+    "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+    "retirement": {
+      "at": "2026-12-02T15:36:23.378381+00:00",
+      "by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "reason": "retired by #1303: legacy null-type diagram superseded by its approved typed replacement"
+    },
+    "retrospective": true
+  },
+  "phase_code": "a",
+  "plateau": "psa",
+  "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "purpose": "The components and edges that carry a ledger row to a computed metric, a maturity verdict, a reconciliation verdict and the console.",
+  "reviewed_at": "2026-11-22T07:15:07.382103Z",
+  "reviewer_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "scope": "The source ledgers, the pure rules, the store read models, the eight actions, the two T11 tables and the snapshot projection.",
+  "stakeholders": [
+    "programme architect",
+    "delivery teams",
+    "console users"
+  ],
+  "status": "superseded",
+  "superseded_by_id": "01a2278b-7064-70f1-959b-44a172c14b96",
+  "supersedes_id": "01a1ff9c-599c-77c2-8894-3cde34900cd4",
+  "title": "Solution Concept Diagram — T11 Metrics, metering and maturity (Phase A)",
+  "version": 4
+}
+--- exit: 0 ---

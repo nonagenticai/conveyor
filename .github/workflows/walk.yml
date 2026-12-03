@@ -1,32 +1,17 @@
 # The Gemba Walk's browser verdict: the instrument, the wasm crate, and the Playwright suite
-# against the real server through the walk's dev origin. Path-filtered like web.yml, so a
-# docs-only or non-walk PR starts no browser job.
+# against the real server through the walk's dev origin.
+#
+# The required context is `walk-gate`: it passes immediately for a non-walk change and passes only
+# after the suite for a walk change. The paths filter alone could not be required (a required
+# context that never reports blocks merges), and without the gate a red walk suite merged unseen —
+# measured 2026-12-02, #1257/PR #1300. `classify` is the always-run decision; the `push` filter
+# stays path-scoped so a non-walk push to main starts nothing. The `merge_group` trigger is what
+# makes the gate report in the queue.
 name: walk
 
 on:
   pull_request:
-    paths:
-      - "apps/walk/**"
-      - "crates/walk-world/**"
-      # The census reads the route table and the action registry: a change to either without the
-      # walk job would let the parity claim drift unseen (measured 2026-11-29, #1024).
-      - "apps/web/src/app.rs"
-      - "crates/actions/**"
-      - "scripts/build-v2-coverage.py"
-      - "docs/evidence/walk-census.json"
-      - "crates/auth/**"
-      - "crates/api/src/web.rs"
-      - "crates/api/src/config.rs"
-      - "crates/api/src/lib.rs"
-      - "crates/api/tests/web_hosts.rs"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "Dockerfile"
-      - "scripts/build-walk-coverage.py"
-      - "scripts/ci/tests/walk_coverage.sh"
-      - "scripts/walk-local.sh"
-      - "docs/evidence/walk-*"
-      - ".github/workflows/walk.yml"
+  merge_group:
   push:
     branches: [main]
     paths:
@@ -43,15 +28,67 @@ on:
 
 concurrency:
   group: walk-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Never cancel a merge-group run: the queue may rebuild the same PR ref, and a cancelled
+  # required check is worse than a late one (the same rule web.yml records).
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.event_name != 'merge_group' }}
 
 permissions:
   contents: read
 
 jobs:
+  # The always-run decision the required `walk-gate` context reads: does this change touch the walk?
+  classify:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    # The same measured bound as web.yml: a fetch-depth: 0 clone of this repository is ~200 MB.
+    timeout-minutes: 10
+    outputs:
+      walk: ${{ steps.changed.outputs.walk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_HEAD: ${{ github.sha }}
+          MQ_BASE: ${{ github.event.merge_group.base_sha }}
+          MQ_HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          echo "walk=false" >> "$GITHUB_OUTPUT"
+          case "$EVENT_NAME" in
+            pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
+            push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
+            merge_group)  diff_range="${MQ_BASE}..${MQ_HEAD}" ;;
+            workflow_dispatch) echo "walk=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            *)            exit 0 ;;
+          esac
+          # An unusable range (a first push, a malformed SHA, an all-zero `before`) is NOT a
+          # licence to skip the suite: classify the change as walk so the gate still waits for it.
+          if [ -z "$diff_range" ] || [[ "$diff_range" == ".."* ]] || [[ "$diff_range" =~ 0{40} ]]; then
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! changed="$(git diff --name-only "$diff_range")"; then
+            echo "the diff could not be read; treating the change as walk so the suite is the gate"
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Every path this workflow's filters cover, plus the subtrees whose change feeds the
+          # walk (the census reads the route table and the action registry — measured #1024).
+          if printf '%s\n' "$changed" | grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)'; then
+            echo "walk=true" >> "$GITHUB_OUTPUT"
+          fi
+
   census:
     # The same public-repository gate as ci-public.yml: skipped, never red, while private.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    needs: classify
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -108,8 +145,8 @@ jobs:
             "$commit:refs/heads/walk-live"
 
   walk:
-    if: ${{ !github.event.repository.private }}
-    needs: census
+    if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
+    needs: [classify, census]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -162,7 +199,7 @@ jobs:
             --out-dir apps/walk/pkg --out-name walk_world \
             target/wasm32-unknown-unknown/release/walk_world.wasm
 
-      - name: start Postgres 18 and Redis
+      - name: start Postgres and Redis
         run: |
           set -euo pipefail
           docker run -d --rm --name walk-pg \
@@ -257,3 +294,31 @@ jobs:
         run: |
           echo "=== conveyor serve"
           tail -n 200 /tmp/walk-serve.log || true
+
+  walk-gate:
+    needs: [classify, census, walk]
+    if: ${{ always() && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the suite is the gate only when the change can touch the walk
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify.result }}
+          CLASSIFY_WALK: ${{ needs.classify.outputs.walk }}
+          WALK_RESULT: ${{ needs.walk.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CLASSIFY_RESULT" != "success" ]; then
+            echo "classify did not succeed ($CLASSIFY_RESULT); refusing to pass the gate"
+            exit 1
+          fi
+          if [ "$CLASSIFY_WALK" != "true" ]; then
+            echo "no walk change; the suite is not the gate for this commit"
+            exit 0
+          fi
+          if [ "$WALK_RESULT" = "success" ]; then
+            echo "the walk suite passed"
+            exit 0
+          fi
+          echo "the walk suite did not pass ($WALK_RESULT)"
+          exit 1

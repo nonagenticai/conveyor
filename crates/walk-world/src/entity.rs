@@ -42,6 +42,16 @@ pub struct SceneKey(pub u64);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct RouteId(pub u16);
 
+/// The index of one floor in the building graph; 0 is the lowest storey.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
+pub struct LevelId(pub u8);
+
+/// A tenant role's key. A role is a view preset, never a privilege (SPEC §3).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct RoleKey(pub String);
+
 /// The index of one room in the eight-wing world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct RoomKey(pub u8);

@@ -425,10 +425,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: install playwright (pinned) and chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
+      # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
+      # gate dependency. ubuntu-latest ships it; the install is the explicit fallback.
+      - name: pandoc (the pages are rendered from source)
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
       # ⛔ The commands live in scripts/ci/design-pack.sh, not here. That file is also what
       # scripts/ci/gate.sh and scripts/ci/gate-affected.sh run, so a check added there runs
       # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
@@ -436,6 +445,9 @@ jobs:
       - name: the pack's data and claims
         run: bash scripts/ci/design-pack.sh --data
       - name: the pack's surfaces
+        env:
+          # The data step built the pack in this workspace; a second build would only re-render.
+          DESIGN_PACK_PREBUILT: "1"
         run: bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
@@ -614,6 +626,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      # The scorecard is a build output (#1215): the head file is regenerated from source, while
+      # the base ref still supplies the committed copy from history (fetch-depth: 0 above).
+      - name: the pack's build output (the scorecard is generated now)
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          docs/design/scripts/publish-standards.sh
       - name: the required-evidence ratchet
         run: |
           set -euo pipefail
@@ -640,6 +659,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      # The registers read the snapshot data, a build output now (#1215); materialise it before
+      # the checks rather than reading a tree main no longer carries.
+      - name: the pack's build output (the registers read the snapshot)
+        run: bash scripts/ci/fetch-design-pack.sh
       - name: the data-architecture drift gate
         run: |
           set -euo pipefail
@@ -853,9 +876,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: set up buildx (a cache mount is a BuildKit feature)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The registry cache export is a PUSH to ghcr, and BuildKit uses the Docker credential
+      # store. Before 2026-12-02 the build ran before any login, so every main run died
+      # `403 Forbidden` writing a layer blob (run 46865376704) and no image was pushed. The
+      # job has `packages: write` on main; a fork PR must never log in, and it never exports
+      # the cache (CACHE_EXPORT is empty there).
+      - name: log in to ghcr.io for the cache export (main only)
+        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+
+      # The design pack is a build output (#1215): the Dockerfile copies docs/design/{data,docs}
+      # into the image, so materialise the published ref and regenerate the source-derived files
+      # before the build context is assembled. The tracked inputs are already in the checkout.
+      - name: the design pack from its build output
+        run: |
+          set -euo pipefail
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+          bash scripts/ci/build-design-pack.sh
 
       # ⛔ A CACHE MOUNT IS NOT A CACHE ACROSS RUNS. The Dockerfile's
       # `--mount=type=cache,target=/src/target` lives on the BUILDER, and a GitHub-hosted runner
@@ -892,7 +939,9 @@ jobs:
                 --tag "$IMG"
                 --load
                 --cache-from "type=registry,ref=$CACHE_REF")
-          if [ -n "${CACHE_EXPORT:-}" ]; then args+=(--cache-to "type=registry,ref=$CACHE_REF,mode=max"); fi
+          # `ignore-error=true`: the cache is an optimisation, never the deploy. A registry
+          # outage or a revoked cache credential must not stop the image push that follows.
+          if [ -n "${CACHE_EXPORT:-}" ]; then args+=(--cache-to "type=registry,ref=$CACHE_REF,mode=max,ignore-error=true"); fi
           docker buildx build "${args[@]}" .
 
       # The default smoke would start the server, which exits on the missing DATABASE_URL /

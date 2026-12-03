@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T17",
+  "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+  "order": 12,
+  "sources": [
+    "docs/plans/T17/evidence.md",
+    "docs/plans/T17/closure-review.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 5.7, § 10.4"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": []
+}

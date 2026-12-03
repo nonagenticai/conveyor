@@ -80,6 +80,7 @@ fn seat(title: &str) -> NewPosition {
         chain: "change".to_owned(),
         scope_kind: "programme".to_owned(),
         department_id: None,
+        portfolio_id: None,
         programme_id: None,
         project_id: None,
         work_package_id: None,

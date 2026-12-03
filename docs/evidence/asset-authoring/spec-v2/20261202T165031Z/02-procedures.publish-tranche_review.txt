@@ -1,0 +1,3 @@
+# Publish the tranche_review procedure
+
+Action `procedures.publish` with approval 01a237a8-7c11-7f55-9597-b74d9aabb9e2.

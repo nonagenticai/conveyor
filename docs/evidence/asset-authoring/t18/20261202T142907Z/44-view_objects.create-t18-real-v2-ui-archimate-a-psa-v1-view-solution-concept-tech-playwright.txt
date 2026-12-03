@@ -1,0 +1,3 @@
+# tech-playwright on T18 — Solution concept
+
+Action `view_objects.create`.

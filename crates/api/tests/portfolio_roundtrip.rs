@@ -341,6 +341,7 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`organisation:read|write`); T7 added one (`ops:write`); S21 step 3 added two
     // (`prompts:read|write`); T5 added two (`kata:read|write`); T8 added two
     // (`lessons:write|review` — propose is a write, review/promote is a person's act).
-    // #842 added two (`feedback:read|write`).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 76);
+    // #842 added two (`feedback:read|write`); #1258 P2 added one (`andon:read` — the scoped
+    // cord's state/history read; the pull and release stay `andon:write`).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 77);
 }

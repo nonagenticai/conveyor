@@ -1,0 +1,390 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "design-publish-archimate-a-psa-v1",
+  "title": "DESIGN-PUBLISH — Solution concept (A / PSA)",
+  "description": "The publication at a glance: the design pack, the acceptance instrument, the governance record and the public site, with the services, software and node beneath them. Source: docs/design/STUDIO-SPEC.md (System architecture, Files and boundaries, Two surfaces), docs/evidence/rework/DESIGN-PUBLISH.md and the record's solution-concept entries.",
+  "elements": [
+    {
+      "key": "ba-office",
+      "kind": "business_actor",
+      "name": "The programme office",
+      "documentation": "Consumes the closure record: reads the acceptance record and the closure gate of the project (the record's project-context entry)."
+    },
+    {
+      "key": "ba-reader",
+      "kind": "business_actor",
+      "name": "The public reader",
+      "documentation": "Reads the live pages; the live window carries 102 outputs and the project-brief URL returns 404 live until U7 republishes (the record's project-context entry)."
+    },
+    {
+      "key": "bs-publish",
+      "kind": "business_service",
+      "name": "Design publication",
+      "documentation": "One committed pack published as live pages (the record's capability entry)."
+    },
+    {
+      "key": "bs-accept",
+      "kind": "business_service",
+      "name": "Acceptance verification",
+      "documentation": "An evidence page and an acceptance record per project; scripts/verify-project.py runs 11 checks with 0 failures at d7293f96 (docs/evidence/rework/DESIGN-PUBLISH.md)."
+    },
+    {
+      "key": "bs-govern",
+      "kind": "business_service",
+      "name": "Closure governance",
+      "documentation": "A one-gate closure with a distinct approver; closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 (the record's capability entry)."
+    },
+    {
+      "key": "ac-pack",
+      "kind": "application_component",
+      "name": "The design pack",
+      "documentation": "Ten project documents are recorded: Project Brief, Evidence, Closure review and the seven A–D artefact documents dated 2026-11-22 (the record's solution-concept entry); studio.html, the destination scripts and the data pages (STUDIO-SPEC § Files and boundaries)."
+    },
+    {
+      "key": "ac-acceptance",
+      "kind": "application_component",
+      "name": "The acceptance instrument",
+      "documentation": "scripts/verify-project.py over a fresh snapshot; 11 checks and 0 failures at d7293f96, and the strict audit on the same snapshot carries no P0/P1 entry."
+    },
+    {
+      "key": "ac-record",
+      "kind": "application_component",
+      "name": "The governance record",
+      "documentation": "Charter, Statement of Architecture Work, delivery contract 01a1ff3c-7aad-7dda-820e-1c7d85fe70a8 approved by board decision 01a1ff3c-8f0f-7326-b8a7-2de4d2eb6597, the WBS baseline, the Phase-G review and the closure gate."
+    },
+    {
+      "key": "ac-publisher",
+      "kind": "application_component",
+      "name": "conveyor snapshot",
+      "documentation": "Overwrites docs/design/data with a design-snapshot/v1 payload and the raw programme, artefacts and evidence files (STUDIO-SPEC § Files and boundaries)."
+    },
+    {
+      "key": "do-snapshot",
+      "kind": "data_object",
+      "name": "The design snapshot",
+      "documentation": "The design-snapshot/v1 payload: programme.json, artefacts.json, evidence.json and their siblings; the data pages render it (STUDIO-SPEC § Files and boundaries)."
+    },
+    {
+      "key": "ts-site",
+      "kind": "technology_service",
+      "name": "The public design site",
+      "documentation": "conveyor.nonagentic.ai/design, served by the app image; nonagentic.ai/design 308-redirects here (STUDIO-SPEC § Two surfaces)."
+    },
+    {
+      "key": "ts-store",
+      "kind": "technology_service",
+      "name": "The record store",
+      "documentation": "The live rows the snapshot is taken from; Postgres 18 on the cluster (STUDIO-SPEC § Deployment)."
+    },
+    {
+      "key": "sw-conveyor",
+      "kind": "system_software",
+      "name": "The conveyor image",
+      "documentation": "The image's web stage copies the generated documents and the data directory beside the runtime files (STUDIO-SPEC § Two surfaces)."
+    },
+    {
+      "key": "sw-postgres",
+      "kind": "system_software",
+      "name": "Postgres 18",
+      "documentation": "The record store's database (STUDIO-SPEC § Deployment: ingress → conveyor :8930 pods → Postgres 18/MinIO)."
+    },
+    {
+      "key": "node-cluster",
+      "kind": "node",
+      "name": "The deployment cluster",
+      "documentation": "The cluster that runs the conveyor pods and Postgres; Flux and the registry serve it (STUDIO-SPEC § Deployment)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a-c1",
+      "kind": "composition",
+      "source": "node-cluster",
+      "target": "sw-conveyor"
+    },
+    {
+      "key": "a-c2",
+      "kind": "composition",
+      "source": "node-cluster",
+      "target": "sw-postgres"
+    },
+    {
+      "key": "a-r1",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "ts-site"
+    },
+    {
+      "key": "a-r2",
+      "kind": "realization",
+      "source": "sw-postgres",
+      "target": "ts-store"
+    },
+    {
+      "key": "a-s1",
+      "kind": "serving",
+      "source": "ts-site",
+      "target": "ac-pack"
+    },
+    {
+      "key": "a-s2",
+      "kind": "serving",
+      "source": "ts-store",
+      "target": "ac-record"
+    },
+    {
+      "key": "a-s3",
+      "kind": "serving",
+      "source": "ts-store",
+      "target": "do-snapshot"
+    },
+    {
+      "key": "a-s4",
+      "kind": "serving",
+      "source": "ac-pack",
+      "target": "bs-publish"
+    },
+    {
+      "key": "a-s5",
+      "kind": "serving",
+      "source": "ac-acceptance",
+      "target": "bs-accept"
+    },
+    {
+      "key": "a-s6",
+      "kind": "serving",
+      "source": "ac-record",
+      "target": "bs-govern"
+    },
+    {
+      "key": "a-s7",
+      "kind": "serving",
+      "source": "bs-publish",
+      "target": "ba-reader"
+    },
+    {
+      "key": "a-s8",
+      "kind": "serving",
+      "source": "bs-accept",
+      "target": "ba-office"
+    },
+    {
+      "key": "a-s9",
+      "kind": "serving",
+      "source": "bs-govern",
+      "target": "ba-office"
+    },
+    {
+      "key": "a-ac1",
+      "kind": "access",
+      "source": "ac-pack",
+      "target": "do-snapshot"
+    },
+    {
+      "key": "a-ac2",
+      "kind": "access",
+      "source": "ac-publisher",
+      "target": "do-snapshot"
+    },
+    {
+      "key": "a-ac3",
+      "kind": "access",
+      "source": "ac-acceptance",
+      "target": "do-snapshot"
+    },
+    {
+      "key": "a-f1",
+      "kind": "flow",
+      "source": "ac-publisher",
+      "target": "ac-pack"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "DESIGN-PUBLISH — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-office",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-reader",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "bs-publish",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "bs-accept",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "bs-govern",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "ac-pack",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "ac-acceptance",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-record",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ac-publisher",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "do-snapshot",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ts-site",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ts-store",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "sw-conveyor",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "sw-postgres",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "node-cluster",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        }
+      ],
+      "connections": [
+        "a-c1",
+        "a-c2",
+        "a-r1",
+        "a-r2",
+        "a-s1",
+        "a-s2",
+        "a-s3",
+        "a-s4",
+        "a-s5",
+        "a-s6",
+        "a-s7",
+        "a-s8",
+        "a-s9",
+        "a-ac1",
+        "a-ac2",
+        "a-ac3",
+        "a-f1"
+      ]
+    }
+  ]
+}
