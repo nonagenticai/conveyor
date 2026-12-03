@@ -8,6 +8,7 @@
 //! load/unload subject: after a change exactly one floor root exists.
 
 mod camera;
+mod character;
 mod input;
 mod scene;
 mod sheet;
@@ -130,13 +131,23 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
-            // The art and the scene are one ordered startup pair: the materials must exist
-            // before the first floor is furnished.
-            .add_systems(Startup, (scene::build_art, scene::setup).chain())
+            .init_resource::<character::CharacterWalk>()
+            .init_resource::<character::CharacterStatus>()
+            // The character's assets, the art and the scene are one ordered startup chain: the
+            // glb handles must exist before the avatar spawns, and the materials before the
+            // first floor is furnished.
+            .add_systems(
+                Startup,
+                (character::load, scene::build_art, scene::setup).chain(),
+            )
             .add_systems(
                 Update,
                 (
                     input::move_avatar,
+                    character::build_walk,
+                    character::track_status,
+                    character::attach_players,
+                    character::drive_avatar,
                     input::orbit,
                     input::floor_keys,
                     input::interact,

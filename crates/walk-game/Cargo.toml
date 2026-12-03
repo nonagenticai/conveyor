@@ -33,6 +33,10 @@ bevy_ecs = { version = "=0.20.1", default-features = false }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 bevy = { version = "=0.20.1", default-features = false, features = [
   "std",
+  # Bevy 0.20's scene spawner reflects components from the AppTypeRegistry; with
+  # default-features off, nothing registers the reflected types unless this feature is on
+  # (measured: "unregistered type bevy_transform::...::Transform" at scene spawn).
+  "reflect_auto_register",
   "web",
   "webgl2",
   "bevy_winit",
@@ -49,6 +53,22 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # so `tonemapping_luts` is still out of the build.
   "bevy_post_process",
   "bevy_asset",
+  # LOOK-2 (#1407): the rigged characters. `bevy_gltf` loads the model and its clips,
+  # `bevy_animation` plays them, `bevy_scene` is what a glTF produces. Measured cost is
+  # part of the unit's byte record.
+  "bevy_gltf",
+  # The loader's clip support: `bevy_animation` alone only gives the player, and the glb
+  # registered 31 assets with no Animation0 until this feature was on (measured 2026-12-03).
+  "gltf_animation",
+  "bevy_animation",
+  "bevy_scene",
+  # The glTF's world asset is spawned by the world-serialization plugin (`WorldAssetRoot`);
+  # without this feature the component exists but nothing spawns it (measured: players 0,
+  # targets 0).
+  "bevy_world_serialization",
+  # The character's glb embeds a JPEG texture: without the decoder the GLTF loader fails the
+  # whole file ("invalid image mime type: image/jpeg", measured 2026-12-03).
+  "jpeg",
   "bevy_image",
   "bevy_text",
   "bevy_ui",

@@ -13,6 +13,7 @@ use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::light::CascadeShadowConfigBuilder;
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
+use bevy::world_serialization::WorldAssetRoot;
 
 use crate::building::materials::Art;
 use crate::building::scene;
@@ -53,6 +54,7 @@ pub(crate) fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     art: Res<Art>,
+    character: Res<super::character::Character>,
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     boom: Res<Boom>,
@@ -90,22 +92,16 @@ pub(crate) fn setup(
     // shadow path away and the whole interior goes flat-dark. The shadow-side fill is the
     // ambient above plus the ceiling fixtures' pools.
 
-    // The player: the same figure builder the floor's people use, on its own root so it moves
-    // between floors. Its feet sit on the slab, so the camera focus is a head above them.
+    // The player: the rigged glTF character on its own root so it moves between floors; the
+    // walk clip and its player are attached once the asset has loaded (`character` module).
     let avatar_start = Vec3::new(-3.0, floor_base(active.level), 4.2);
-    let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
-    let sphere = meshes.add(Sphere::new(0.13));
-    let jacket = art.tints[1].clone();
-    let skin = art.skin[0].clone();
-    commands
-        .spawn((
-            Avatar,
-            Transform::from_translation(avatar_start),
-            Visibility::default(),
-        ))
-        .with_children(|figure| {
-            scene::build_person(figure, &cube, &sphere, &art, &jacket, &skin);
-        });
+    commands.spawn((
+        Avatar,
+        Transform::from_translation(avatar_start),
+        Visibility::default(),
+        // The glTF world spawns as a child of the avatar; it appears once the asset loads.
+        WorldAssetRoot(character.scene.clone()),
+    ));
 
     commands.spawn((
         Camera3d::default(),

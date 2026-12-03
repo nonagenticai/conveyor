@@ -13,6 +13,7 @@ use crate::bridge;
 
 use super::{
     ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection,
+    character::{Character, CharacterWalk},
     sheet::SheetRoot,
 };
 
@@ -27,6 +28,20 @@ struct Look {
     bloom: bool,
     tonemapping: &'static str,
     colliders: usize,
+    /// Whether the rigged character asset is loaded (LOOK-2).
+    character: bool,
+    /// Whether the avatar is walking this frame (the walk clip is playing).
+    walking: bool,
+    /// Whether the animation graph has been built (the clip asset loaded).
+    graph: bool,
+    /// Animation players in the scene (one per animated root: the avatar and each figure).
+    players: usize,
+    /// Animation targets in the scene (the skinned nodes the clips drive).
+    targets: usize,
+    /// Whether the whole glb asset loaded.
+    gltf: bool,
+    /// Whether the clip asset loaded.
+    clip: bool,
 }
 
 #[derive(Serialize)]
@@ -59,6 +74,9 @@ pub(super) fn publish(
     selection: Res<Selection>,
     boom: Res<Boom>,
     look: Res<LookStats>,
+    walk: Res<CharacterWalk>,
+    character: Option<Res<Character>>,
+    status: Res<super::character::CharacterStatus>,
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
@@ -109,6 +127,13 @@ pub(super) fn publish(
             bloom: look.bloom,
             tonemapping: look.tonemapping,
             colliders: look.colliders,
+            character: character.is_some(),
+            walking: walk.walking,
+            graph: status.graph,
+            players: status.players,
+            targets: status.targets,
+            gltf: status.gltf,
+            clip: status.clip,
         },
         frame: *frame,
     };
