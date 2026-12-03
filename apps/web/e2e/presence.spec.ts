@@ -63,7 +63,11 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
     await form
       .locator("textarea")
       .fill(`too long ${"x".repeat(2001)}`);
-    await form.getByRole("button", { name: "Nudge run" }).click();
+    // `force`: the presence stream re-renders the run screen while events arrive, so the button
+    // is rarely "stable" for Playwright's default actionability wait. Enabled is still asserted.
+    const submit = form.getByRole("button", { name: "Nudge run" });
+    await expect(submit).toBeEnabled();
+    await submit.click({ force: true });
     const notice = page.locator('div.callout.warn[role="status"]');
     await expect(notice).toContainText(
       "a nudge is at most 2000 characters; one message per call",
@@ -71,7 +75,7 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     // An accepted nudge leaves the run live and closes the form.
     await form.locator("textarea").fill("e2e steering message: keep the run on the delivery lane");
-    await form.getByRole("button", { name: "Nudge run" }).click();
+    await submit.click({ force: true });
     await expect(notice).toContainText(
       "Nudge accepted; it reaches the executor at its next step or tool boundary.",
     );
@@ -79,7 +83,7 @@ test("a live run is working, offers stop and nudge, and shows a refusal verbatim
 
     // Stop is `runs.cancel`: the run moves only when the server's state says so, and the
     // controls disappear with liveness.
-    await stop.click();
+    await stop.click({ force: true });
     await expect(presenceLine).toContainText("Presence: not live", { timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Nudge", exact: true })).toHaveCount(0);

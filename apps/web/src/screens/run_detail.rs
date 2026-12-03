@@ -179,12 +179,15 @@ pub fn RunDetail() -> impl IntoView {
                 Ok(frame)
                     if frame.event.starts_with("presence") || frame.event.starts_with("run.") =>
                 {
+                    // Only this run's pointer re-reads the screen. A pointer-less frame (another
+                    // tenant-wide transition) must not refetch: a refetch blanks the view and
+                    // would discard an open nudge form. The `resync` arm above covers drift.
                     let pointer = frame
                         .data
                         .as_ref()
                         .and_then(|value| value.get("run_id"))
                         .and_then(Value::as_str);
-                    if pointer.is_none() || pointer == Some(id.as_str()) {
+                    if pointer == Some(id.as_str()) {
                         target.refetch();
                     }
                 }
