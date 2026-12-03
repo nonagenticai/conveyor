@@ -200,13 +200,54 @@ pub async fn claim_batch_tx(
     let sql = format!(
         // The CTE renames `id` to `job_id`: an unqualified `RETURNING id` with `due` in the
         // FROM list is ambiguous, and PostgreSQL refuses the statement.
+        //
+        // **A local andon cord filters the claim (SPEC_V2 D78, issue #1258 P3).** A job whose
+        // payload names a run, card or project resolves to that row's project, its project's
+        // programme and (for a card) its work package; a job whose row matches an engaged local
+        // cord stays `pending` and is never leased. The tenant cord is not repeated here: the
+        // worker narrows the claim to `ANDON_ALLOWED_KINDS` through `$2` for it, and a job with
+        // no resolvable row (a sweep, a prune) belongs to the tenant, not to a local scope.
+        // The predicate reads `andon_state` in the claim's own transaction, never a cache,
+        // exactly like the action paths stop on the same rows.
         "WITH due AS (
-             SELECT id AS job_id FROM job
-              WHERE ((status = 'pending' AND run_after <= now())
-                  OR (status = 'running' AND lease_until < now()))
-                AND ($2::text[] IS NULL OR kind = ANY($2))
-              ORDER BY run_after, id
-              FOR UPDATE SKIP LOCKED
+             SELECT job.id AS job_id
+               FROM job
+               LEFT JOIN LATERAL (
+                    SELECT CASE WHEN pg_input_is_valid(job.payload->>'run_id', 'uuid')
+                                THEN (job.payload->>'run_id')::uuid END AS run_id,
+                           CASE WHEN pg_input_is_valid(job.payload->>'card_id', 'uuid')
+                                THEN (job.payload->>'card_id')::uuid END AS card_id,
+                           CASE WHEN pg_input_is_valid(job.payload->>'project_id', 'uuid')
+                                THEN (job.payload->>'project_id')::uuid END AS project_id
+               ) ref ON true
+               LEFT JOIN run r
+                      ON r.tenant_id = job.tenant_id AND r.id = ref.run_id
+               LEFT JOIN card c
+                      ON c.tenant_id = job.tenant_id AND c.id = ref.card_id
+               LEFT JOIN board b
+                      ON b.tenant_id = job.tenant_id AND b.id = c.board_id
+               LEFT JOIN project p
+                      ON p.tenant_id = job.tenant_id
+                     AND p.id = COALESCE(r.project_id, b.project_id, ref.project_id)
+              WHERE ((job.status = 'pending' AND job.run_after <= now())
+                  OR (job.status = 'running' AND job.lease_until < now()))
+                AND ($2::text[] IS NULL OR job.kind = ANY($2))
+                AND NOT EXISTS (
+                      SELECT 1
+                        FROM andon_state a
+                       WHERE a.tenant_id = job.tenant_id
+                         AND a.engaged
+                         AND a.scope_kind <> 'tenant'
+                         AND ((a.scope_kind = 'project'
+                               AND a.scope_id = COALESCE(r.project_id, b.project_id,
+                                                         ref.project_id))
+                           OR (a.scope_kind = 'programme'
+                               AND a.scope_id = p.programme_id)
+                           OR (a.scope_kind = 'work_package'
+                               AND a.scope_id = COALESCE(r.card_id, c.id)))
+                    )
+              ORDER BY job.run_after, job.id
+              FOR UPDATE OF job SKIP LOCKED
               LIMIT $3
          )
          UPDATE job j

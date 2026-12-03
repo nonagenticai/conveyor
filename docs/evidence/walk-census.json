@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-02",
-    "git_sha": "86adde91bf16ca7d55564f22e7a48fcd962c275b",
+    "date": "2026-12-03",
+    "git_sha": "da97927774ed2ae67cef12dffbb78afc33599e22",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 56,
-    "actions": 677,
-    "attrs": 649,
+    "actions": 679,
+    "attrs": 651,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "99651518a12063d2c4c169ce5c72a6654f412d062d57f4fedbf316465db93ea5",
-    "actions_sha256": "ef8d5cacd2c5734b677fb94c84733ce4415cebe76d2e585042ef71c5d35f05f5",
-    "actions_json_sha256": "77ad7664b19ae26824c3b9c10c2b44777ead0f990cbd55c0f850ef32ab8582b0",
-    "scope_map_entries": 76
+    "actions_sha256": "372e98d19021361a92dbe66c5c9e4511fe4790d46907c866792d38f882261e33",
+    "actions_json_sha256": "ac9204935140fb59d77608ca4b3a543a47d8f16194064430873e2c7ed8fc1c7c",
+    "scope_map_entries": 77
   },
   "routes": [
     {
@@ -679,6 +679,21 @@
       "status": "absent"
     },
     {
+      "name": "andon.history",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "andon:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "andon.release",
       "source": "attr",
       "kind": "internal",
@@ -689,6 +704,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "andon:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "andon.state",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "andon:read"
       ],
       "metadata_complete": true,
       "status": "absent"

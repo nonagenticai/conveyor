@@ -149,9 +149,11 @@ use serde_json::{Value, json};
 /// portfolio. 670 → 674.
 /// **#1259 (U2) adds 2 internal**: `presence.list` — the tenant's live-run presence read, and
 /// `runs.nudge` — the pause-inject-resume steering write. 674 → 676.
+/// **#1258 adds 2 internal**: `andon.state|andon.history` — the scoped cord's current
+/// state and its transitions. 676 → 678.
 /// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
-/// seat through the RACI `A` or the change chain's `approve` class. 676 → 677.
-const EXPECTED: [&str; 677] = [
+/// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
+const EXPECTED: [&str; 679] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -162,7 +164,9 @@ const EXPECTED: [&str; 677] = [
     "analyse.site",
     "analyse.video",
     "andon.engage",
+    "andon.history",
     "andon.release",
+    "andon.state",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -948,10 +952,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
     // #1259 (U2) adds two internal actions (`presence.list`, `runs.nudge`): 649 -> 651;
     // external stays 25.
-    // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 651 -> 652; external stays 25.
-    // Measured at the merged head: 677 actions, 652 internal + 25 external. The action dump
+    // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
+    // 651 -> 653 internal; external stays 25.
+    // T20 U7 (#1194) adds `benefits.accountable_seat` (internal): 653 -> 654; external stays 25.
+    // Measured at the merged head: 679 actions, 654 internal + 25 external. The action dump
     // was regenerated from this same registry.
-    assert_eq!((internal, external), (652, 25));
+    assert_eq!((internal, external), (654, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

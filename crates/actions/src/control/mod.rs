@@ -289,6 +289,9 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
 pub fn andon_error(error: store::AndonStoreError, action: &str) -> ActionError {
     match error {
         store::AndonStoreError::Parent(parent) => parent_error(parent, action),
+        // The model's `(kind, id)` invariant, checked by the store; the actions also check it
+        // before the write so a bad scope names the field (issue #1258 P2).
+        store::AndonStoreError::Scope(detail) => invalid("scope", "invalid_value", detail),
         store::AndonStoreError::Database(error) => store_error(error, action),
     }
 }

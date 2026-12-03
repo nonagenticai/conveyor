@@ -401,19 +401,17 @@ pub(crate) async fn process_runs_start(
         return Err(card_type_mismatch(&process));
     }
 
-    let andon = store::andon::get_tx(&mut *tx, ctx.tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, action = ACTION, "read andon state");
-            ActionError::internal()
-        })?;
-    if andon.is_some_and(|state| state.engaged) {
-        return Err(ActionError::new(
-            409,
-            "andon-engaged",
-            "the tenant's andon cord is pulled; no run may be started while it is engaged",
-        ));
-    }
+    // The cord stops this row by its scope: the run's project, the project's programme and the
+    // card's own work package. A tenant cord still stops every row.
+    crate::control::run_create::ensure_andon_tx(
+        &mut *tx,
+        ctx.tenant,
+        board.project_id,
+        Some(card.id),
+        ACTION,
+        "started",
+    )
+    .await?;
 
     let steps = store::process::list_steps_tx(&mut *tx, ctx.tenant, process.id)
         .await

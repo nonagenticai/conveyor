@@ -517,11 +517,16 @@ mod tests {
                 // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
                 // does not name one (0124_portfolio_default.sql).
                 (124, "portfolio default".to_owned()),
+                // #1258 (SPEC_V2 D78): the andon cord's scope — `scope_kind`/`scope_id` on
+                // `andon_state`, today's row backfilled to the tenant scope, and the one row
+                // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
+                // #1257's 0123/0124 at this rebase).
+                (125, "andon scope".to_owned()),
                 // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
                 // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
-                // with the tenant-isolation policy (0125_run_nudge.sql, renumbered at this
-                // integration merge above #1257's 0123/0124).
-                (125, "run nudge".to_owned()),
+                // with the tenant-isolation policy (0126_run_nudge.sql, renumbered above
+                // #1258's 0125 at this integration merge).
+                (126, "run nudge".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
