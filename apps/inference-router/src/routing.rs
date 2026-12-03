@@ -516,12 +516,17 @@ impl RouterService {
         }
     }
 
-    /// Whether a provider has a free execution slot right now. An unknown or unbounded provider
-    /// answers `true`: the caller's normal failure handling applies there.
+    /// Whether a provider is BUILT and has a free execution slot right now.
+    ///
+    /// An unknown name answers `false`, not `true`: selection reads this before preferring a
+    /// hinted hop, and a hop naming a provider this process never built (a disabled catalog
+    /// entry, a stale policy) must leave the route exactly as it is today — dispatch skips an
+    /// unknown hop, so "true" would turn a valid request into an empty chain.
     pub fn provider_has_capacity(&self, name: &str) -> bool {
-        self.providers
-            .get(name)
-            .is_none_or(|provider| provider.available_slots().is_none_or(|slots| slots > 0))
+        match self.providers.get(name) {
+            Some(provider) => provider.available_slots().is_none_or(|slots| slots > 0),
+            None => false,
+        }
     }
 
     /// The dispatch decision, with an optional catalog alias whose owner should lead the chain.
@@ -1980,5 +1985,14 @@ no_failover_aliases:
         assert_eq!(hint_first(chain.clone(), "a", true), chain.clone());
         assert_eq!(hint_first(chain.clone(), "c", false), chain.clone());
         assert_eq!(hint_first(Vec::new(), "c", true), vec!["c".to_owned()]);
+    }
+
+    #[test]
+    fn capacity_is_false_for_a_provider_this_process_never_built() {
+        let service = hint_service(1);
+        assert!(!service.provider_has_capacity("disabled-low"));
+        assert!(!service.provider_has_capacity("pgx-local-something"));
+        assert!(service.provider_has_capacity("pgx-local"));
+        assert!(service.provider_has_capacity("mini3-low"));
     }
 }
