@@ -1321,6 +1321,18 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       l2.includes("1 project · 0 completed · 0/0 work packages"),
       "an empty tranche level is an explicit zero, not a percentage",
     );
+    // #1322: the table view lists the tranche level too, with the same record measure — a
+    // table-only reader otherwise sees no tranche row at all.
+    const tableGroups = await page.locator("#main .gantt-table-group").allTextContents();
+    check(
+      tableGroups.some(
+        (text) =>
+          text.includes("Tranche 1 · closed") &&
+          text.includes("2/3 scenarios") &&
+          text.includes("2/4 specs"),
+      ),
+      "the table view lists the closed tranche with its record measure",
+    );
 
     // 10c. L3: the project kanban with a work package and a loose card.
     await nav(`projects/${P_T1}`);
