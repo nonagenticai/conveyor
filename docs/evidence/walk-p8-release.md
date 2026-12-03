@@ -48,6 +48,10 @@ anyone.
   `tranches.review_list` operations after #1359 regenerated the lock, so main's required
   `image` smoke failed and blocked every merge. The lock is regenerated with this tree's own
   binary: the diff is exactly those two operations and `--print-openapi --check-lock` exits 0.
+- **A published advisory.** RUSTSEC-2026-0628 (calamine 0.38.0: crafted `.xls/.xlsb/.ods` files
+  panic or allocate unboundedly; high) fails the required `checks` context on every branch. The
+  workspace pin moves to 0.39.0, the advisory's fix version; `conveyor-sheets` compiles with its
+  5 tests green and its dependents check clean.
 
 ## Signatures this receipt does not carry
 
