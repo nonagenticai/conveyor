@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T13 Tool platform (Phase A, retrospective)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

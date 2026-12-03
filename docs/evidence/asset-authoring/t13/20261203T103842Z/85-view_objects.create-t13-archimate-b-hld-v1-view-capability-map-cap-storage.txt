@@ -1,0 +1,3 @@
+# cap-storage on T13 — Tool platform capability map
+
+Action `view_objects.create`.
