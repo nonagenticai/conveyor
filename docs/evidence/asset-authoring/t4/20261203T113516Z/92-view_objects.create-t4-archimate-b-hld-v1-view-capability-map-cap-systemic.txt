@@ -1,0 +1,3 @@
+# cap-systemic on T4 — Kanban coach capability map
+
+Action `view_objects.create`.
