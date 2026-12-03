@@ -370,7 +370,8 @@ def check_notation(project: Project) -> list[str]:
 
     The block is optional so an existing manifest is never forced to fabricate a judgement;
     `--coverage --complete` requires it. When it is present the block must be complete, and a
-    binding whose type is neither an approved diagram row nor declared here is refused.
+    required determination must carry its cited reason; a binding whose type is neither an
+    approved diagram row nor declared here is refused.
     """
     problems: list[str] = []
     notation = project.manifest.get("notation")
@@ -396,6 +397,8 @@ def check_notation(project: Project) -> list[str]:
                 problems.append(f"manifest.json: notation.{lang}.sources must cite a source")
             if entry.get("required") is True and not keys:
                 problems.append(f"manifest.json: notation.{lang} is required but names no keys")
+            if entry.get("required") is True and not str(entry.get("reason") or "").strip():
+                problems.append(f"manifest.json: notation.{lang} is required but gives no reason")
             if entry.get("required") is False and not str(entry.get("reason") or "").strip():
                 problems.append(f"manifest.json: notation.{lang} is not required but gives no reason")
             wrong = [k for k in keys if NOTATION_BY_KEY.get(k) != lang]
@@ -2407,6 +2410,25 @@ def self_test() -> int:
         if not any("declares 'business_use_case' but no binding exists" in p for p in problems):
             print(f"FAIL: check_notation accepted a declared key with no binding: {problems}",
                   file=sys.stderr)
+            return 1
+        # B1.1: a required determination without its reason is refused, naming the blank reason.
+        # B1.2: a not-required determination with its cited reason passes. The binding keeps the
+        # B1.1 fixture on the reason rule alone (its key is declared and bound).
+        stub.bindings = [{"artifact_type_key": "business_use_case", "_path": Path("u.json")}]
+        stub.manifest["notation"]["uml"] = {"required": True, "keys": ["business_use_case"],
+                                            "sources": ["x"], "reason": "  "}
+        problems = check_notation(stub)
+        if not any("is required but gives no reason" in p for p in problems):
+            print(f"FAIL: check_notation accepted a required notation block with a blank reason: "
+                  f"{problems}", file=sys.stderr)
+            return 1
+        stub.bindings = []
+        stub.manifest["notation"]["uml"] = {"required": False, "keys": [], "sources": ["x"],
+                                            "reason": "no actor"}
+        problems = check_notation(stub)
+        if problems:
+            print(f"FAIL: check_notation refused a not-required determination with its reason: "
+                  f"{problems}", file=sys.stderr)
             return 1
         # The register check accepts its own generated document and refuses a tampered one.
         matrix = coverage_matrix(
