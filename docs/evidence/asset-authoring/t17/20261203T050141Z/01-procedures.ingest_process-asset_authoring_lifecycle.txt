@@ -1,0 +1,3 @@
+# T17 — Tenant asset authoring lifecycle
+
+Action `procedures.ingest_process` from processes/asset_authoring_lifecycle.bpmn (7ec03d977f38). The source lands as a governed sop_source asset.

@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T17",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t17-process_flow-asset-authoring-lifecycle-v1",
+  "process_key": "asset_authoring_lifecycle",
+  "source_key": "t17-asset-authoring-lifecycle-bpmn-v1",
+  "title": "T17 — Tenant asset authoring lifecycle",
+  "purpose": "The tenant authoring lifecycle: a short brief drafts a catalogue of departments and jobs plus linked procedures and policies, unpublished references are refused, a person reviews it, and the catalogue publishes with its decisions.",
+  "scope": "docs/plans/T17/evidence.md § Claim and docs/plans/T17/closure-review.md § Outcome vs acceptance.",
+  "stakeholders": [
+    "The tenant author",
+    "The asset reviewer",
+    "The publishing seats"
+  ],
+  "review_note": "Reviewed against docs/plans/T17/evidence.md and closure-review.md: the dependency refusal happens at the draft attempt, the review decision must be a person's, and no asset publishes itself.",
+  "xml": "processes/asset_authoring_lifecycle.bpmn",
+  "links": []
+}
