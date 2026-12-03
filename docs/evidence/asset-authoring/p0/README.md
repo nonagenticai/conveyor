@@ -74,7 +74,8 @@ with the sources examined, not a blank.
 ## Reproduce
 
 ```bash
-export CONVEYOR_SSH_KEY=~/.ssh/strato-vps CONVEYOR_HOST=admin@100.81.177.99
+# Operator transport — the estate key path and host are private and deliberately not reproduced.
+# export CONVEYOR_SSH_KEY=<estate key> CONVEYOR_HOST=<operator host>
 python3 -I scripts/model-artefacts.py --check --project P0
 python3 -I scripts/model-artefacts.py --verify --project P0
 python3 -I scripts/model-artefacts.py --apply --project P0   # second run: writes=0
