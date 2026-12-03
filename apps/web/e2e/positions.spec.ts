@@ -66,7 +66,7 @@ test("a seat shows its chain, its delegations and the resolution per class", asy
 
   await page.goto(`/organisation/positions/${child}`);
   await expect(page.getByRole("heading", { name: `Seat child ${tag}`, level: 2 })).toBeVisible();
-  await expect(page.getByText(root)).toBeVisible();
+  await expect(page.getByRole("link", { name: root })).toBeVisible();
   await expect(page.getByTestId("seat-delegations")).toContainText("approve");
   await expect(page.getByTestId("seat-delegations")).toContainText(other.user_id);
   await expect(page.getByTestId("seat-escalations")).toContainText("approve");

@@ -71,7 +71,8 @@ test("a duplicate programme is refused by the server", async ({ request }) => {
 async function ownerJob(
   request: Parameters<typeof invoke>[0],
 ): Promise<string> {
-  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  // `job_catalogue_key_format` is `^[a-z][a-z0-9_]{1,63}$`: a hyphen is a DB CHECK, not a 422.
+  const stamp = `${Date.now()}_${Math.floor(Math.random() * 1000)}`;
   const industry = await invoke<{ id: string }>(request, "industries.create", {
     key: `benefit_${stamp}`,
     name: `Benefit industry ${stamp}`,
