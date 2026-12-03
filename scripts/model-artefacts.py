@@ -8,7 +8,7 @@ binding. The live rows are the record; this tool is their only writer and a seco
 
 Modes:
   --inventory [--out PATH]          the register-backed projects, ordered, with notation plans
-  --coverage --report [--format md|json]  the matrix: approved, backed, authored, anomalies
+  --coverage --report [--format md|json|html]  the matrix: approved, backed, authored, anomalies
   --coverage --check                the committed register agrees with the record
   --coverage --complete             the finish line: every row satisfied, every determination
   --coverage --live                 the live rows through the operator path (read-only)
@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import hashlib
+import html
 import importlib.util
 import io
 import json
@@ -1876,11 +1877,103 @@ def compose_register(existing: str | None, block: str) -> str:
     return REGISTER_MARKER + "\n\n" + block
 
 
+def coverage_html(matrix: dict) -> str:
+    """The browsable analysis page: the register's matrix as one self-contained document."""
+    t = matrix["totals"]
+
+    def esc(value) -> str:
+        return html.escape(str(value if value is not None else ""), quote=True)
+
+    body_rows = []
+    for row in matrix["rows"]:
+        determination = row.get("determination") or {}
+        if determination:
+            det = "; ".join(
+                f"{lang}: {'required' if (determination.get(lang) or {}).get('required') else 'not required'}"
+                for lang in ("uml", "bpmn"))
+        else:
+            det = "missing"
+        body_rows.append(
+            "<tr>"
+            f"<td>{esc(row.get('project_key'))}</td>"
+            f"<td>{esc(row.get('name'))}</td>"
+            f"<td>{esc(row.get('status'))}</td>"
+            f"<td class='n'>{len(row.get('approved') or [])}</td>"
+            f"<td class='n'>{len(row.get('authored') or [])}</td>"
+            f"<td class='n'>{len(row.get('backed') or [])}</td>"
+            f"<td class='n'>{len(row.get('outstanding') or [])}</td>"
+            f"<td>{esc(det)}</td>"
+            "</tr>")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model record analysis</title>
+<style>
+:root {{ --bg: #fbfaf7; --fg: #1f2426; --muted: #5b666b; --line: #d9d5cc; --accent: #0b5d6b; }}
+@media (prefers-color-scheme: dark) {{
+  :root {{ --bg: #14181a; --fg: #e8e4dc; --muted: #a3adb1; --line: #333c40; --accent: #5fc7d6; }}
+}}
+body {{ margin: 0; background: var(--bg); color: var(--fg);
+  font: 16px/1.55 "Iowan Old Style", "Palatino Linotype", Georgia, serif; }}
+main {{ max-width: 68rem; margin: 0 auto; padding: 2rem 1rem 4rem; }}
+h1 {{ font-size: 1.7rem; line-height: 1.2; margin: 0 0 .3rem; }}
+p.lede {{ color: var(--muted); margin: 0 0 1.6rem; max-width: 52rem; }}
+.summary {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: .6rem; margin: 0 0 1.6rem; }}
+.stat {{ border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; }}
+.stat b {{ display: block; font-size: 1.5rem; color: var(--accent); }}
+.stat span {{ color: var(--muted); font-size: .82rem; }}
+table {{ width: 100%; border-collapse: collapse; font-size: .82rem;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; }}
+th, td {{ text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line);
+  vertical-align: top; }}
+th {{ position: sticky; top: 0; background: var(--bg); }}
+td.n {{ text-align: right; }}
+.note {{ color: var(--muted); font-size: .82rem; margin-top: 1.2rem; }}
+a {{ color: var(--accent); }}
+</style>
+</head>
+<body>
+<main>
+<h1>The programme's model record</h1>
+<p class="lede">Generated from the record pack at {esc(matrix.get('generated_at'))} by
+<code>scripts/model-artefacts.py --coverage --report --format html</code>. One row is one unit;
+the narrative analysis is <a href="../plans/asset-authoring-synthesis.md">the synthesis</a>.</p>
+<section class="summary">
+  <div class="stat"><b>{t['satisfied']}/{t['typed']}</b><span>approved diagram rows satisfied</span></div>
+  <div class="stat"><b>{t['outstanding']}</b><span>outstanding rows</span></div>
+  <div class="stat"><b>{t['determinations_recorded']}</b><span>projects with a determination</span></div>
+  <div class="stat"><b>{t['determinations_missing']}</b><span>missing determinations</span></div>
+  <div class="stat"><b>{t['backed']}</b><span>backed in the pack</span></div>
+  <div class="stat"><b>{t['projects']}</b><span>projects</span></div>
+</section>
+<table>
+<thead><tr><th>Project</th><th>Name</th><th>Status</th><th class="n">Approved</th>
+<th class="n">Authored</th><th class="n">Backed</th><th class="n">Outstanding</th>
+<th>UML / BPMN</th></tr></thead>
+<tbody>
+{''.join(body_rows)}
+</tbody>
+</table>
+<p class="note">The document-backed catalogue/matrix family is asserted separately:
+<code>python3 -I scripts/model-artefacts.py --coverage --non-diagram --check</code> (every
+approved row's type against the adopted standard, its document published; out-of-profile types
+are recorded in <code>docs/plans/asset-authoring-exceptions.json</code>).</p>
+</main>
+</body>
+</html>
+"""
+
+
 def coverage_report(fmt: str, out_path: Path | None) -> int:
     matrix = coverage_matrix(read_json(PACK / "architecture.json"),
                              read_json(PACK / "programme.json"))
     if fmt == "json":
         text = json.dumps(matrix, indent=2, sort_keys=True) + "\n"
+    elif fmt == "html":
+        text = coverage_html(matrix)
     else:
         text = register_block(matrix)
     if out_path:
@@ -2480,7 +2573,7 @@ def main() -> int:
                         help="with --coverage: read the live rows through the operator path")
     parser.add_argument("--non-diagram", action="store_true",
                         help="with --coverage: the approved document-backed catalog/matrix family")
-    parser.add_argument("--format", choices=("md", "json"), default="md")
+    parser.add_argument("--format", choices=("md", "json", "html"), default="md")
     parser.add_argument("--project")
     parser.add_argument("--key")
     parser.add_argument("--process", help="with --apply: apply only this process_key")
