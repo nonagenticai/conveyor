@@ -1866,7 +1866,7 @@ window.installV2 = function (api, enterprise) {
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td>${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;

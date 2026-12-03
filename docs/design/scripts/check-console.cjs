@@ -5639,6 +5639,8 @@ function readBody(req, done) {
       assert.equal(mspSent("tranches.review").length, 2, "the terminal close was sent");
       assert.equal(consoleState.msp.reviews.length, 3, "the terminal close crossed the wire");
       assert.equal(consoleState.msp.reviews.at(-1).decision, "close", "tranches.review carries decision close");
+      const closeTone = await page.$eval('td[data-decision="close"] .badge', (el) => el.className);
+      assert.ok(closeTone.includes("green"), "the recorded close is badged green");
       await page.click('[data-v2="msp-tranche"][data-id="tr-2"]');
       await page.waitForSelector('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
       await page.click('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
