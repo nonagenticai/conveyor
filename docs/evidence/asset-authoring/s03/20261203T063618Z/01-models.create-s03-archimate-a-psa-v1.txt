@@ -1,0 +1,3 @@
+# S03 — Domain and schema solution concept (A / PSA)
+
+Action `models.create` for project S03, archimate 3.2 at a/psa. Source docs/architecture/s03/models/a_psa.archimate.json (c1d66d3d84e8).

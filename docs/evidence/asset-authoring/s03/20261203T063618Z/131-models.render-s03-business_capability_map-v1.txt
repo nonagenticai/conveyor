@@ -1,0 +1,3 @@
+# Render S03 — Domain and schema capability map
+
+Action `models.render` of view 01a23aa6-6335-7a0f-94f8-a09e20880e67 at graph 1106bc70d2ec.

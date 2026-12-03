@@ -1,0 +1,3 @@
+# node-licences on S02 — Skeleton solution concept
+
+Action `view_objects.create`.
