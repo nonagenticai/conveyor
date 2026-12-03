@@ -66,7 +66,7 @@ directive, with the approval id in its evidence.
 
 Each risk is a measured finding with the check that now holds it.
 
-1. **The record drifts to prose when delivery outpaces authoring.** Measured: 76 approved diagram
+1. **The record drifts to prose when delivery outpaces authoring.** Measured: 74 approved diagram
    rows with no model and 48 missing determinations at the lane's start. The check is
    `--coverage --complete` (exit 0 required) and `--coverage --check` (the register matches the
    record); `docs/plans/asset-authoring.md` rows 1–52 are the live matrix.

@@ -39,4 +39,12 @@ issue's measured value), not 76 — the 76 was the count after P39 added S19/T17
 ## Discrepancy named (not repaired)
 
 1. The served standards snapshot lags this correction as it lagged the publication; the pack
-   refresh picks up v2. The live `documents.get` (this directory) is the proof now.
+   refresh picks up the latest version. The live `documents.get` is the proof now.
+
+**Addendum (2026-12-03T13:17Z, v3):** the second audit found one more instance of the same
+lane-start count in Risk 1 ("76 approved diagram rows … at the lane's start") — the start count
+is 74; 76 was the post-P39 count. The line is corrected and the document republished as v3
+(published 2026-12-03T13:17:47.706418Z, content hash
+`6a8d30ac852d84890a77f99685fc1f719e109a30c40952e12ede99f966302360`, equal to the repo copy's
+sha256). The v2 → v3 cycle restates the v1 → v2 one: unpublish, update, publish; the heading gate
+passed again.
