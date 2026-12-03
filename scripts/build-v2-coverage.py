@@ -142,6 +142,23 @@ def app_route_paths(text: str) -> set[str]:
     return set(ROUTE.findall(text))
 
 
+def app_route_rows(text: str) -> list[tuple[str, str]]:
+    """The `<Route path=path!(…) view=…/>` rows in declaration order."""
+    return ROUTE_VIEW.findall(text)
+
+
+def assert_unique_route_rows(rows: list[tuple[str, str]]) -> None:
+    """Refuse a path declared more than once, naming the path and both views."""
+    seen: dict[str, str] = {}
+    for path, view in rows:
+        if path in seen:
+            raise ValueError(
+                f"apps/web/src/app.rs: route {path!r} is declared twice "
+                f"(views {seen[path]!r} and {view!r})"
+            )
+        seen[path] = view
+
+
 def app_route_views(text: str) -> dict[str, str]:
     """The component each `<Route … view=…/>` renders, by route pattern.
 
@@ -190,19 +207,40 @@ def destination_rows(body: str) -> list[dict]:
 
 
 def destination_verdict(
-    row: dict, routes: set[str], specs: set[str], views: dict[str, str]
+    row: dict,
+    routes: set[str],
+    specs: set[str],
+    views: dict[str, str],
+    spec_texts: dict[str, str] | None = None,
 ) -> tuple[str, list[str]]:
-    """`exists` needs the real route and its spec; an ancestor or a gate is only `extend`."""
+    """`exists` needs the real route and a spec that proves it; a gate is only `extend`."""
     v2_found = [path for path in row["v2"] if path in routes]
     v1_found = [path for path in row["v1"] if path in routes]
     spec = row["spec"]
     spec_present = bool(spec) and spec in specs
+    spec_proven = spec_present
     evidence = [
         f"apps/web/src/app.rs: route {path!r} {'found' if path in routes else 'absent'}"
         for path in row["v2"]
     ]
     if spec:
         evidence.append(f"apps/web/e2e/{spec}: {'present' if spec_present else 'absent'}")
+    if spec_present and spec_texts is not None:
+        text = spec_texts.get(spec, "")
+        # The route literal needs a boundary so `/plan` does not match `/platform`.
+        matched = [
+            path
+            for path in row["v2"]
+            if re.search(re.escape(path) + r"""(?=["'/?]|$)""", text)
+        ]
+        spec_proven = bool(matched) and "test(" in text
+        if spec_proven:
+            evidence.append(f"apps/web/e2e/{spec}: route {matched[0]!r} referenced by a test")
+        else:
+            evidence.append(
+                f"apps/web/e2e/{spec}: no test references "
+                f"{', '.join(repr(path) for path in row['v2'])}"
+            )
     if row["v1"]:
         evidence.append(
             "apps/web/src/app.rs: V1 ancestor "
@@ -223,7 +261,7 @@ def destination_verdict(
                 f"(a gate; owner: {row['owner'] or 'unassigned'})"
             )
         return "extend", evidence
-    if v2_all and spec_present:
+    if v2_all and spec_proven:
         return "exists", evidence
     if v2_all or v1_found:
         return "extend", evidence
@@ -281,9 +319,15 @@ def build() -> dict:
     text = SPEC.read_text()
     migrations = migration_text()
     names = action_names()
-    routes = app_routes()
-    views = app_route_views(APP.read_text())
+    app_text = APP.read_text()
+    try:
+        assert_unique_route_rows(app_route_rows(app_text))
+    except ValueError as error:
+        sys.exit(f"build-v2-coverage: {error}")
+    routes = app_route_paths(app_text)
+    views = app_route_views(app_text)
     specs = e2e_specs()
+    spec_texts = {path.name: path.read_text() for path in sorted(E2E.glob("*.spec.ts"))}
     overrides = load_overrides()
 
     rows: list[dict] = []
@@ -320,7 +364,7 @@ def build() -> dict:
 
     ui_body = section(text, "### 10.5 UI additions", "### 10.6")
     for row in destination_rows(ui_body):
-        verdict, evidence = destination_verdict(row, routes, specs, views)
+        verdict, evidence = destination_verdict(row, routes, specs, views, spec_texts)
         add(f"destination:{row['destination']}", "§10.5", "destination", row["destination"], verdict, evidence)
 
     counts: dict[str, int] = {}
@@ -371,8 +415,60 @@ def render_markdown(document: dict) -> str:
     return "\n".join(lines)
 
 
+def route_guard_self_test() -> None:
+    """The duplicate-route and spec-provenance fixtures; no repository state is read."""
+    duplicate = [("/alpha", "A"), ("/alpha", "B")]
+    try:
+        assert_unique_route_rows(duplicate)
+    except ValueError as error:
+        message = str(error)
+        assert "'/alpha'" in message and "'A'" in message and "'B'" in message, message
+    else:
+        raise AssertionError("the duplicate-route check accepted a duplicate")
+    assert_unique_route_rows([("/alpha", "A"), ("/beta", "B")])
+
+    table = """
+| Destination | Route (app) | Screens | Owning slice | Spec |
+|---|---|---|---|---|
+| **Alpha** | `/alpha`, `/alpha/:id` | one | T0 | `alpha.spec.ts` |
+| **Plan** | `/plan` | one | T1 | `plan.spec.ts` |
+"""
+    rows = {row["destination"]: row for row in destination_rows(table)}
+    routes = {"/alpha", "/alpha/:id", "/plan"}
+    proven = destination_verdict(
+        rows["Alpha"],
+        routes,
+        {"alpha.spec.ts"},
+        {},
+        {"alpha.spec.ts": 'test("one", async ({ page }) => { await page.goto("/alpha"); })'},
+    )
+    assert proven[0] == "exists", proven
+    unproven = destination_verdict(
+        rows["Alpha"], routes, {"alpha.spec.ts"}, {}, {"alpha.spec.ts": 'test("one", () => {})'}
+    )
+    assert unproven[0] == "extend", unproven
+    assert any("no test references" in line for line in unproven[1]), unproven
+    route_only = destination_verdict(
+        rows["Alpha"],
+        routes,
+        {"alpha.spec.ts"},
+        {},
+        {"alpha.spec.ts": 'page.goto("/alpha")'},
+    )
+    assert route_only[0] == "extend", route_only
+    near = destination_verdict(
+        rows["Plan"],
+        routes,
+        {"plan.spec.ts"},
+        {},
+        {"plan.spec.ts": 'test("one", () => { page.goto("/platform"); })'},
+    )
+    assert near[0] == "extend", near
+
+
 def self_test() -> None:
     """The parser and verdict fixtures; no repository state is read."""
+    route_guard_self_test()
     table = """
 | Destination | Route (app) | Screens | Owning slice | Spec |
 |---|---|---|---|---|
