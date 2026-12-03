@@ -45,6 +45,10 @@ docs/evidence/rework/batch/*.jsonl.lock
 /docs/evidence/conformance-gap-register.md
 /docs/evidence/rework-register.json
 /docs/evidence/standards-findings.json
+# The walk coverage is a build output on the rolling walk-live ref, never a branch artefact
+# (#1195, #1200): a local --write leaves it here, ignored; the design-pack guard fails a tree
+# that tracks it.
+/docs/evidence/walk-coverage.json
 
 # The Gemba Walk's wasm package and its browser test artefacts are built, never committed
 # (ADR 0022/0023: the image stage and CI own the build).

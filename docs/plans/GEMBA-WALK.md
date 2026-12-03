@@ -366,9 +366,9 @@ a slice landing is a follow-on issue on the sibling that owns the destination, n
 the four wings stay file-disjoint.
 
 **Generated record.** `docs/evidence/walk-coverage.json` is emitted by the instrument, never
-hand-edited; each issue that changes coverage regenerates and commits it. It is the only shared
-generated artifact in the split, and a generated-file overlap alone does not merge two siblings'
-work; every hand-edited file stays disjoint.
+hand-edited, and is a build output on the rolling `walk-live` ref — a branch never commits it
+(#1195, #1200). The one-source gate fails a tree that tracks it. Because it is not a branch
+artifact, it cannot be a sibling conflict; every hand-edited file stays disjoint.
 
 **Shared seams.** `src/api/manifest.js`, `src/shell/sheet-host.js`, `src/world/port.js`,
 `src/forms/**` and `src/a11y/**` are parent-owned; siblings consume them and do not edit them. A
@@ -518,8 +518,8 @@ deployed `oidc` project additionally performs one real PKCE sign-in as `conveyor
 missing-asset 404, the per-host `/config.json`, the refusal of `/mcp` and `/design`, the operator
 origin unchanged, the `/walk` 308 with the query, and the hostile-`Host` redirect guard.
 
-**Parity** — `python3 scripts/build-walk-coverage.py --check` exits 0; the record is committed; an
-expired exemption fails.
+**Parity** — `python3 scripts/build-walk-coverage.py --check` exits 0; the record is published to
+`walk-live` and hydrated for the P6 run, never committed; an expired exemption fails.
 
 **Accessibility** — keyboard-only navigation of every wing; focus return; contrast from computed
 styles; 200% zoom and 390 px width with no horizontal scroll.

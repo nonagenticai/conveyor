@@ -520,7 +520,7 @@
       ],
       "modules": [
         "positions",
-        "org-chart",
+        "apps/web/src/screens/org_chart.rs",
         "raci"
       ],
       "evidence": [
