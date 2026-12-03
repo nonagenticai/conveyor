@@ -6386,5 +6386,185 @@
     "evidence": "copilot_destructive 11/11 at 643077759: the proposal opens at the tenant policy's three decisions (dual control alone is two), one decision leaves the gate pending and execute is Skipped, and an approval opened at two under the policy is refused 403 approval_below_policy at the invoke boundary."
    }
   }
+,
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for Logical Data Diagram — conveyor's canonical data architecture is partial; missing required sections: Entries, Links, Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Entries",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      },
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Links",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      },
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Benefits diagram is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Project context diagram is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Solution concept is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Business capability map is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  }
  ]
 }
