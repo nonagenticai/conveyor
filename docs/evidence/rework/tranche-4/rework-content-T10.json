@@ -852,7 +852,8 @@
         "status": "open",
         "response": "Take the tranche-4 exit review with typed baselines, benefit status and risk evidence, and record a continue, pause or stop decision before the next tranche is authorised.",
         "meta": {
-          "owner": "the SRO"
+          "owner": "the SRO",
+          "owner_basis": "meta.owner 'the SRO' -> the programme_manager job"
         },
         "links": {
           "cards": [],
@@ -863,7 +864,8 @@
             }
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1"
       },
       {
         "title": "No benefit can claim realization while no benefit transition has been measured",
@@ -876,7 +878,8 @@
         "status": "open",
         "response": "Name the benefit owner as a job key and record a measured baseline and post-transition value through a benefit_transition before any realized status is reported.",
         "meta": {
-          "owner": "the BCM"
+          "owner": "the BCM",
+          "owner_basis": "meta.owner 'the BCM' -> the programme_manager job"
         },
         "links": {
           "cards": [],
@@ -887,7 +890,8 @@
             }
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1"
       }
     ],
     "issue": [

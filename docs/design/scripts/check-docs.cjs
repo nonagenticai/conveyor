@@ -77,13 +77,20 @@ const skip = [
   "scripts/",
   "parity/",
 ];
-const sources = tracked.filter(
+const trackedSources = tracked.filter(
   (file) =>
     file.endsWith(".md") &&
     file !== "CLAUDE.md" &&
     (file === "README.md" || file.startsWith("docs/")) &&
     !skip.some((prefix) => file.startsWith(prefix)),
 );
+// #1451: the asset-authoring register is generated at pack-build time and never tracked; when the
+// build has produced it, it is an in-scope source and its page must be indexed, exactly as
+// build-docs.py includes it.
+const generatedSources = ["docs/plans/asset-authoring.md"].filter((file) =>
+  fs.existsSync(path.join(root, file)),
+);
+const sources = [...trackedSources, ...generatedSources].sort();
 
 let index;
 try {

@@ -750,7 +750,8 @@
         "impact": 3,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -759,7 +760,8 @@
             "docs/plans/slices/S00-usage-inventory.md §10"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "A used id that no later slice builds would break S14's 100 % gate",
@@ -770,7 +772,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -778,7 +781,8 @@
             "docs/plans/slices/S00-usage-inventory.md §1 and §5"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "A surface dropped by decision may still receive live traffic after sign-off",
@@ -789,7 +793,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -797,7 +802,8 @@
             "docs/plans/slices/S00-usage-inventory.md §9"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

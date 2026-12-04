@@ -699,8 +699,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "S13-R2",
@@ -720,8 +722,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the operations lead (conveyor-e2e)"
-    }
+     "owner": "the operations lead (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the operations lead (conveyor-e2e)' -> the sre job"
+    },
+    "owner_job_id": "01a1db6b-4f07-7bbb-bc27-823f9fc63ce7"
    },
    {
     "code": "S13-R3",
@@ -741,8 +745,10 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
-    }
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    }
   ],
   "issue": [

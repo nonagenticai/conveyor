@@ -2148,11 +2148,44 @@ def coverage_report(fmt: str, out_path: Path | None) -> int:
     return 0
 
 
+# The stamp is the generated header line only (#1446): anchored to a line start, so a content
+# row that quotes the phrase is compared as content, never normalised away.
+GENERATED_AT = re.compile(r"^Generated from the record pack at (.+?) by", re.MULTILINE)
+STAMP_PLACEHOLDER = "Generated from the record pack at <stamp> by"
+
+
+def stamp_normalised(text: str) -> str:
+    """Normalise the record's publish stamp. A pack republish changes this token and nothing
+    else, so the register check compares content with the stamp held fixed (#1446)."""
+    return GENERATED_AT.sub(STAMP_PLACEHOLDER, text)
+
+
+def register_stamp(text: str) -> str | None:
+    match = GENERATED_AT.search(text)
+    return match.group(1) if match else None
+
+
+def register_stamp_drift(actual: str, matrix: dict) -> tuple[str, str] | None:
+    """(register stamp, record stamp) when the register differs from the record only in the
+    publish stamp; None when it matches exactly or any content differs."""
+    expected = compose_register(actual, register_block(matrix))
+    if expected == actual or stamp_normalised(expected) != stamp_normalised(actual):
+        return None
+    found, record = register_stamp(actual), register_stamp(expected)
+    return (found, record) if found is not None and record is not None else None
+
+
 def register_problems(actual: str, matrix: dict) -> list[str]:
     expected = compose_register(actual, register_block(matrix))
     if expected == actual:
         return []
-    for number, (want, got) in enumerate(zip(expected.splitlines(), actual.splitlines()), start=1):
+    # A stamp-only difference is a pack republish, not a content disagreement; every other
+    # difference still returns the first differing line, with the stamp normalised on both sides.
+    want_text, got_text = stamp_normalised(expected), stamp_normalised(actual)
+    if want_text == got_text:
+        return []
+    for number, (want, got) in enumerate(zip(want_text.splitlines(), got_text.splitlines()),
+                                            start=1):
         if want != got:
             return [f"line {number}: expected {want!r}, found {got!r}"]
     return [f"the register has {len(actual.splitlines())} lines, the generated one "
@@ -2173,8 +2206,13 @@ def coverage_check(path: Path = REGISTER_DOC) -> int:
         print(f"FAIL: regenerate it with `python3 scripts/model-artefacts.py --coverage "
               f"--report --format md --out {path}`, never by hand", file=sys.stderr)
         return 1
-    print(f"coverage: the register matches the record ({matrix['totals']['typed']} typed, "
-          f"{matrix['totals']['backed']} backed)")
+    drift = register_stamp_drift(actual, matrix)
+    if drift:
+        print(f"coverage: the register content matches the record; its publish stamp {drift[0]} "
+              f"predates the record's {drift[1]} (the next report refreshes it)")
+    else:
+        print(f"coverage: the register matches the record ({matrix['totals']['typed']} typed, "
+              f"{matrix['totals']['backed']} backed)")
     return 0
 
 
@@ -2704,6 +2742,46 @@ def self_test() -> int:
         if not register_problems(tampered, matrix):
             print("FAIL: the register check accepted a tampered register", file=sys.stderr)
             return 1
+        # #1446: a pack republish changes only the generated-at stamp. The check tolerates a
+        # stamp-only difference (and reports both stamps), but a content change still fails.
+        current = register.read_text(encoding="utf-8")
+        republished = current.replace(
+            f"Generated from the record pack at {matrix['generated_at']} by",
+            "Generated from the record pack at 2026-12-05T00:00:00Z by")
+        if (republished == current or register_problems(republished, matrix)
+                or register_stamp_drift(republished, matrix) is None):
+            print("FAIL: self-test case 'stamp-only refresh passes': a stamp-only refresh was "
+                  "refused or not reported", file=sys.stderr)
+            return 1
+        print("self-test: case 'stamp-only refresh passes' ok")
+        content_change = current.replace("| 1 | P1 — P1 |", "| 1 | P1 — PX |")
+        if (content_change == current or not register_problems(content_change, matrix)
+                or register_stamp_drift(content_change, matrix) is not None):
+            print("FAIL: self-test case 'content change still fails': a content change was "
+                  "accepted or reported as stamp-only", file=sys.stderr)
+            return 1
+        print("self-test: case 'content change still fails' ok")
+        # #1446: only the generated header line is a stamp. Two packs whose content rows differ
+        # in a quoted stamp value are a content change; normalising every occurrence would
+        # collapse both values and accept them.
+        phrase = "Generated from the record pack at {} by"
+
+        def stamped_matrix(stamp: str) -> dict:
+            return coverage_matrix(
+                {"standard": standard, "generated_at": "now",
+                 "artifacts": [coverage_row("typed", "t-diagram", meta=model_meta)]},
+                {"projects": [{"id": "p1", "key": "P1", "name": phrase.format(stamp),
+                               "status": "active"}]},
+                repo_root=root)
+
+        stale = compose_register(None, register_block(stamped_matrix("OLD")))
+        fresh = stamped_matrix("NEW")
+        if (not register_problems(stale, fresh)
+                or register_stamp_drift(stale, fresh) is not None):
+            print("FAIL: self-test case 'mid-line stamp is content': a content row quoting the "
+                  "phrase was accepted or reported as stamp-only", file=sys.stderr)
+            return 1
+        print("self-test: case 'mid-line stamp is content' ok")
         if not compose_register("prose\n", register_block(matrix)).startswith(
                 "prose\n\n" + REGISTER_MARKER):
             print("FAIL: compose_register truncated a marker-less document", file=sys.stderr)
