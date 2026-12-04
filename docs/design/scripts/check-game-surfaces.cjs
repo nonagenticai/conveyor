@@ -2,7 +2,8 @@
 /**
  * check-game-surfaces.cjs — the browser proof for the nine-floor mock's interactive surfaces.
  *
- * The page is a local simulation: no network, no API, one inline script, an embedded wasm engine.
+ * The page is a local simulation: no network, no API, one external same-origin script, an embedded
+ * wasm engine. The script is served beside the page so the enforced CSP's `script-src 'self'` runs it.
  * This check serves it over HTTP (IndexedDB needs a real origin), drives the real UI, and asserts
  * the surfaces, the operating walls, the writes and the v3 -> v4 migration. It is the browser half
  * of `check-game.cjs`; both run in the design-pack gate.
@@ -21,6 +22,7 @@ const path = require("node:path");
 
 const pack = path.resolve(__dirname, "..");
 const gamePath = path.join(pack, "game.html");
+const scriptPath = path.join(pack, "game.js");
 const requestedId = (process.argv.find((a) => a.startsWith("--check=")) || "").slice(8);
 const tenant = "qa-surfaces-" + Date.now().toString(36);
 const errors = [];
@@ -53,6 +55,10 @@ function serve() {
     if (url.pathname === "/game.html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return res.end(fs.readFileSync(gamePath));
+    }
+    if (url.pathname === "/game.js") {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+      return res.end(fs.readFileSync(scriptPath));
     }
     if (url.pathname === "/blank.html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -259,7 +265,8 @@ async function state(page) {
   await passes("P4.1", "the page carries no legacy archive", async () => {
     const frame = await page.evaluate(() => document.querySelector("iframe"));
     assert.equal(frame, null, "an iframe is present");
-    const html = fs.readFileSync(gamePath, "utf8");
+    const html =
+      fs.readFileSync(gamePath, "utf8") + "\n" + fs.readFileSync(scriptPath, "utf8");
     for (const retired of ["legacyData", "launchArchive", "deskSource", 'id="archive"'])
       assert.ok(!html.includes(retired), `the page still carries ${retired}`);
   });
