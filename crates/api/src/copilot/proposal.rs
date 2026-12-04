@@ -246,17 +246,10 @@ pub async fn create_tx(
             Ok(None) => 1,
             Err(error) => return Err(ProposalError::Policy(error)),
         };
-    // SPEC_V2 §6.5: an ops-controlled action carries human dual control. The invoke boundary
-    // refuses the call unless the gate has a two-decision quorum, so the proposal opens it with
-    // that quorum — a single-decision gate could be approved and still authorise nothing.
-    let dual_control = if conveyor_actions::control::approvals::requires_dual_control(
-        request.spec.name.as_ref(),
-    ) {
-        2
-    } else {
-        1
-    };
-    new.required_decisions = new.required_decisions.max(dual_control).max(policy_floor);
+    // The policy row is the only floor (owner ruling 2026-12-04 removed the hard-coded
+    // two-human quorum). A proposal therefore opens at the policy's decision count, or one when
+    // the tenant holds no row for this action.
+    new.required_decisions = new.required_decisions.max(policy_floor);
     new.project_id = request.project_id;
     new.requested_by = Some(request.proposer_id);
     new.expires_at = request.expires_at;

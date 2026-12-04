@@ -147,9 +147,9 @@ async fn approve(running: &copilot::support::Running, approval_id: Uuid) {
     }
 }
 
-/// P1.1 — the proposal records the target its gate will compare against, at the §6.5 quorum.
+/// P1.1 — the proposal records the target its gate will compare against, at the policy floor.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_proposal_records_the_target_it_authorises() {
+async fn an_ops_proposal_opens_at_the_policy_floor() {
     let (_running, pg, tenant, approval_id, _turn, _model, incident) = propose_mitigation(3).await;
     assert_eq!(
         recorded_target(&pg, tenant, approval_id).await.as_deref(),
@@ -158,8 +158,8 @@ async fn a_proposal_records_the_target_it_authorises() {
     );
     assert_eq!(
         recorded_quorum(&pg, tenant, approval_id).await,
-        2,
-        "an ops-controlled proposal opens the §6.5 dual-control quorum"
+        1,
+        "with no policy row the proposal opens at one decision (owner ruling 2026-12-04)"
     );
 }
 
@@ -289,8 +289,8 @@ async fn an_approval_for_another_object_cannot_execute() {
 ///
 /// The proposal is the gate-opening door a copilot tool call uses; the invoke boundary is the
 /// door that authorises the destructive call. The policy row sets THREE decisions for
-/// `ops.mitigate`, while §6.5's dual-control floor is two — so a three-decision gate proves the
-/// policy was read, and an approval opened at two must authorise nothing.
+/// `ops.mitigate` — the only floor (owner ruling 2026-12-04) — so a three-decision gate proves
+/// the policy was read, and an approval opened at two must authorise nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
     let pg = copilot::support::Pg::fresh().await;
@@ -319,7 +319,7 @@ async fn a_policy_quorum_reaches_the_proposal_and_the_gate() {
     let approval_id =
         Uuid::parse_str(body["proposal_id"].as_str().expect("a proposal id")).expect("uuid");
 
-    // The proposal opens at the POLICY's three decisions: the dual-control floor alone is two.
+    // The proposal opens at the POLICY's three decisions, the only floor.
     assert_eq!(
         recorded_quorum(&pg, seeded.tenant, approval_id).await,
         3,
