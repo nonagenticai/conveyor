@@ -60,6 +60,20 @@ SKIP_PREFIXES = (
 )
 SKIP_FILES = {"CLAUDE.md"}
 
+# #1451: the asset-authoring register is generated at pack-build time from the record pack and is
+# never tracked. When the build has produced it, it is an in-scope source — its page and its index
+# entry must exist — and a tree without it (a fixture, or a check before the build) skips it.
+GENERATED_SOURCES = ("docs/plans/asset-authoring.md",)
+# Its authored source is the template the build seeds it from; the generated path is untracked, so
+# `RAW_URL + source` would 404. The page's "source" link names the file a person can open.
+GENERATED_SOURCE_OF = {
+    "docs/plans/asset-authoring.md": "scripts/templates/asset-authoring-register.md",
+}
+
+
+def source_url_for(source: str) -> str:
+    return RAW_URL + GENERATED_SOURCE_OF.get(source, source)
+
 HREF = re.compile(r'(?P<attr>href|src)="(?P<url>[^"]*)"')
 HEADING = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
 MATCH_SCHEME = re.compile(r"^(?:[a-z][a-z0-9+.\-]*:|//)", re.IGNORECASE)
@@ -204,7 +218,7 @@ def render(sources: list[str], published: dict[str, str], out: Path) -> list[str
         page = (
             template.replace("$title$", redact(title_of(source)))
             .replace("$root$", prefix)
-            .replace("$source_url$", RAW_URL + source)
+            .replace("$source_url$", source_url_for(source))
             .replace("$source$", source)
             .replace("$body$", fragment)
         )
@@ -226,7 +240,7 @@ def index(sources: list[str], published: dict[str, str]) -> dict:
                 "section": section(source),
                 "sha256": hashlib.sha256(source_bytes).hexdigest(),
                 "bytes": len(source_bytes),
-                "source_url": RAW_URL + source,
+                "source_url": source_url_for(source),
             }
         )
     return {"schema": SCHEMA, "documents": documents}
@@ -350,7 +364,10 @@ def main() -> int:
     parser.add_argument("--verify-render", action="store_true", help="render twice and compare bytes")
     args = parser.parse_args()
 
-    sources = in_scope(git_files())
+    sources = sorted(
+        set(in_scope(git_files()))
+        | {path for path in GENERATED_SOURCES if (ROOT / path).exists()}
+    )
     published = {source: output_rel(source) for source in sources}
 
     if args.check:
