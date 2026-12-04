@@ -120,6 +120,7 @@ async fn the_board_decision_records_the_action_input() {
     let board = active_board(&pg, seeded.tenant_id).await;
     let contract = draft_contract(&pg, seeded.tenant_id).await;
 
+    // @verify=board-decide-refuses-evidence-only — the evidence-only call answers 409 and writes nothing.
     // Evidence names a delegation the action input does not: refused, and nothing written.
     let refused = invoke(
         &pg.runtime,
@@ -154,6 +155,7 @@ async fn the_board_decision_records_the_action_input() {
     .expect("count approvals");
     assert_eq!(approvals, 0, "a refused decision writes no approval row");
 
+    // @verify=board-decide-records-the-input — the input-bound call writes the rule decision.
     // The delegation as the action input: the decision row records the rule and its authority.
     let decided = invoke(
         &pg.runtime,
