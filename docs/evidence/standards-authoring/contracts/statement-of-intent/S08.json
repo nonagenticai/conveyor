@@ -1,0 +1,14 @@
+{
+  "subject": "S08",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S08",
+  "body": {
+    "Intended use": "S08 lands RM's governance surface on S03's spine — portfolio registers and TOC trees as actions over existing tables — and its architecture surface on one flattened model shape for ArchiMate and UML. R1 closes by scoping: a curated profile validated against live RM data, fr's render map and n8n operations.",
+    "Ownership": "S08 is the owning programme project and a fresh session is its executor. Profiles are curated and versioned (`conveyor-archimate-3.2-v1`, `conveyor-uml-2.5.1-v1`), principles/ADRs stay S07's, and rendering determinism is a contract keyed on `(content_hash, view, format, RENDERER_VERSION)`.",
+    "Measures of effectiveness": "`docs/plans/slices/S08-governance-modelling.md` §7: the Part A round-trip creates principle→ADR→TOC→register→deliverable→capability→stakeholder with events and cross-tenant 0; a cyclic TOC move is 422; no S08-owned `principles.*`/`decisions.*` action exists; three models × SVG/PNG/PDF are checked-in bytes plus `manifest.json`, and two separate render processes `diff -r` empty; out-of-profile kind is 422; XMI export→import gives an equal canonical multiset and a byte-identical re-export; validation runs post-commit; retention prunes 51 revisions to 50, keeps the published one, and prunes a 91-day-old validation run. Targets: `portfolio_roundtrip`, `model_profile`, `model_render`, `s08_models`, `s08_portfolio`, `golden`, `xmi_roundtrip`, `prune`."
+  },
+  "sources": [
+    "docs/plans/slices/S08-governance-modelling.md"
+  ]
+}

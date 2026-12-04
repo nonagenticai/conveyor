@@ -1,0 +1,14 @@
+{
+  "subject": "T14",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T14",
+  "body": {
+    "Intended use": "T14 imports the estate toolkit wave over the live services: the coding fleet, strata, billing and licence reads, webscraper, media_discovery, scientific_processor, lean4_prover, video-compiler, the w2v orchestrator and ops read tools; `evidence_review`, `discovery` :8807 and the planned AHTAPol services enter as `draft`. Each published toolkit gives jobs a closed, effect-classed operation through the broker.",
+    "Ownership": "T14 is the owning V2 delivery project; each service has one toolkit owner, a planned tool cannot be called until its slice deploys it and a probe passes, and the broker is the one call path.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T14 gate: each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call and then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

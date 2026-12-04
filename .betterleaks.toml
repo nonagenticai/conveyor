@@ -268,3 +268,14 @@ description = "asset-authoring journal evidence filenames: publish-<authoring_ke
 paths = ['''^docs/evidence/asset-authoring/[a-z0-9-]+/journal\.jsonl$''']
 regexes = ['''publish-[a-z0-9_-]+''']
 
+
+# Repo-specific (conveyor#1173, measured 2026-12-04): the retired nine-floor legacy archive
+# embedded a gzip base64 blob in `docs/design/game.html`'s `legacyData` script tag. A 43-char
+# window of that blob clears the entropy floor and trips brave-search-api-key. It is compressed
+# page data, not a credential, and #1260 retired the archive from the tree — the finding survives
+# only in main's history, which the remote already carries. Path- and value-scoped so a real key
+# in the file, or in its history, stays visible.
+[[allowlists]]
+description = "legacyData gzip blob fragment in the retired nine-floor game page"
+paths = ['''^docs/design/game\.html$''']
+regexes = ['''eKcqP1VwvZk8vPveWN4''']

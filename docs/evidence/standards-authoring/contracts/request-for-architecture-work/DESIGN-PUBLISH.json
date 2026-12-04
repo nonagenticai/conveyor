@@ -1,0 +1,14 @@
+{
+  "subject": "DESIGN-PUBLISH",
+  "kind": "request_for_architecture",
+  "phase_code": "a",
+  "title": "Request for Architecture Work — DESIGN-PUBLISH",
+  "body": {
+    "Purpose": "The design pack is the public programme site at https://conveyor.nonagentic.ai/design/ and the reviewed design reference: it aligns the studio with SPEC_V2 and marks every screen V1-implemented, V2 live, `V2 · PROPOSED` or legacy study. Its signed-in console is the operator surface over the same pack and API, while the offline studio stays a no-build, no-account study. The request is for the further architecture work that keeps that publication architecture honest as V2 destinations land: a destination is listed live only when its screen reads real rows, and the prototype never implies that a preview is a working write path.",
+    "Scope": "The work covers the pack itself — `studio.html` with its scripts, stylesheets and local assets, the public snapshot under `data/` with its structural privacy contract, and the console's real card and project actions — and its publication path: `publish.design` builds the pack and opens a pull request that the console never merges. It deliberately adds no action, table or event, makes no external page request, and requires no server or account offline. The six headless Chrome passes verify the offline interaction study, not backend integration, security enforcement, scheduling calculations, semantic model legality or standards conformance.",
+    "Decision": "The decision requested is acceptance of the pack's publication architecture — the read-only public snapshot, the signed-in console over the same origin, and publication through `publish.design` as a pull request the console never merges — on the plan's verification gate: `check-studio.cjs` (233 checks), `check-learning.cjs` (139), `check-v2.cjs` (180), `check-workbench.cjs` (119) and `check-architecture.cjs` (146) green at 1440, 1024 and 390 px with no runtime errors, failed assets or external page requests; `check-data.cjs` verifying the manifest schema, every file's SHA-256 and byte length, the secret-metadata-only rule and the absence of emails and credential-shaped strings; `check-console.cjs` asserting zero signed-out API requests, the signed-in intake/move/comment/claim/release requests and rendered 401/412 paths; plus JavaScript syntax, local asset resolution and `git diff --check`."
+  },
+  "sources": [
+    "docs/design/STUDIO-SPEC.md"
+  ]
+}
