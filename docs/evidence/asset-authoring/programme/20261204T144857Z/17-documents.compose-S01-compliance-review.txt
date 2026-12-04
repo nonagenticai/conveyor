@@ -1,0 +1,56 @@
+# documents.compose — S01-compliance-review
+
+at: 2026-12-04T14:49:11.973185+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 S01\n## Relationship\n\n`compliant`. Review `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` (reviewed 2026-11-21T17:40:34.548051+00:00) records the Phase-G relationship of S01's delivery to its governing contract `01a1ff31-30fe-7003-8d62-59278699d128`.\n\n## Findings\n\n[{'code': 'S01-1', 'note': 'the ADR records the decision with the measured numbers; SSR did not beat CSR on TTI'}, {'code': 'S01-2', 'note': 'metrics 5\u20137 are partially or not measured and the record says so'}]\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publishable": true,
+ "title": "Compliance Review \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 S01\n## Relationship\n\n`compliant`. Review `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` (reviewed 2026-11-21T17:40:34.548051+00:00) records the Phase-G relationship of S01's delivery to its governing contract `01a1ff31-30fe-7003-8d62-59278699d128`.\n\n## Findings\n\n[{'code': 'S01-1', 'note': 'the ADR records the decision with the measured numbers; SSR did not beat CSR on TTI'}, {'code': 'S01-2', 'note': 'metrics 5\u20137 are partially or not measured and the record says so'}]\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "fa2c73376bd67bf783f26c0da8a509331aa56ecc9a2ac151c60c2f1dd795b0fb",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:11.957145Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-da19-7445-8cca-aa0e84e334c3",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "fa2c73376bd67bf783f26c0da8a509331aa56ecc9a2ac151c60c2f1dd795b0fb",
+  "size_bytes": 675,
+  "unit": "S01"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:11.957145Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 675,
+ "status": "active",
+ "title": "Compliance Review \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01",
+ "updated_at": "2026-12-04T14:49:11.957145Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

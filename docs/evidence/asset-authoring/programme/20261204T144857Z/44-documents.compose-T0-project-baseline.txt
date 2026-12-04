@@ -1,0 +1,56 @@
+# documents.compose — T0-project-baseline
+
+at: 2026-12-04T14:49:35.072591+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 T0\n## Scope\n\n`01a1ff47-5043-73f7-b18d-2fc03832c96a` taken 2026-11-21T18:03:45.609503Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff47-5043-73f7-b18d-2fc03832c96a` taken 2026-11-21T18:03:45.609503Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publishable": true,
+ "title": "Project Baseline \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 T0\n## Scope\n\n`01a1ff47-5043-73f7-b18d-2fc03832c96a` taken 2026-11-21T18:03:45.609503Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff47-5043-73f7-b18d-2fc03832c96a` taken 2026-11-21T18:03:45.609503Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for T0 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "31da1b86dcabbfb7ab9d0b249e5c4755765401741a03a23f712338daa6d301e1",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:35.045842Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-344a-715b-9d29-d93507d76993",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "31da1b86dcabbfb7ab9d0b249e5c4755765401741a03a23f712338daa6d301e1",
+  "size_bytes": 895,
+  "unit": "T0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:35.045842Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 895,
+ "status": "active",
+ "title": "Project Baseline \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0",
+ "updated_at": "2026-12-04T14:49:35.045842Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

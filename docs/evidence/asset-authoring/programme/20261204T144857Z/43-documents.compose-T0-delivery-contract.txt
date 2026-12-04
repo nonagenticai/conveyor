@@ -1,0 +1,56 @@
+# documents.compose — T0-delivery-contract
+
+at: 2026-12-04T14:49:34.234820+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T0\n## Commitments\n\nThe live delivery contract(s): `01a23d06-3046-70df-8be3-371709edc644` ('Delivery contract \u2014 T0 Model and contracts (retrospective, U5a)', approved 2026-12-03T17:49:14.197434+00:00). They commit T0 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` outcome None level 'compliant'.\n\n## Approval\n\n`01a23d06-3046-70df-8be3-371709edc644` approved at 2026-12-03T17:49:14.197434+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T0\n## Commitments\n\nThe live delivery contract(s): `01a23d06-3046-70df-8be3-371709edc644` ('Delivery contract \u2014 T0 Model and contracts (retrospective, U5a)', approved 2026-12-03T17:49:14.197434+00:00). They commit T0 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` outcome None level 'compliant'.\n\n## Approval\n\n`01a23d06-3046-70df-8be3-371709edc644` approved at 2026-12-03T17:49:14.197434+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "8a32e9f32f72d555faed1ba9b91316a7e48f7658b203c02abe299b0497bed0dd",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:34.218546Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-310d-7540-94eb-fdbcf297ca65",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "8a32e9f32f72d555faed1ba9b91316a7e48f7658b203c02abe299b0497bed0dd",
+  "size_bytes": 571,
+  "unit": "T0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:34.218546Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 571,
+ "status": "active",
+ "title": "Delivery Contract \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0",
+ "updated_at": "2026-12-04T14:49:34.218546Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

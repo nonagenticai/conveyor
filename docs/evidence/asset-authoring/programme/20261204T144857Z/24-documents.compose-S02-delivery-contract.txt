@@ -1,0 +1,56 @@
+# documents.compose — S02-delivery-contract
+
+at: 2026-12-04T14:49:18.098594+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S02\n## Commitments\n\nThe live delivery contract(s): `01a23cf6-c36c-7eb8-b9c1-81c8613ef477` ('Delivery Contract \u2014 S02 Skeleton (retrospective, 2026-11-21)', approved 2026-12-03T17:32:23.337872+00:00). They commit S02 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff87-19a4-783f-85c5-033d5f38cedf` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf6-c36c-7eb8-b9c1-81c8613ef477` approved at 2026-12-03T17:32:23.337872+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S02\n## Commitments\n\nThe live delivery contract(s): `01a23cf6-c36c-7eb8-b9c1-81c8613ef477` ('Delivery Contract \u2014 S02 Skeleton (retrospective, 2026-11-21)', approved 2026-12-03T17:32:23.337872+00:00). They commit S02 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff87-19a4-783f-85c5-033d5f38cedf` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf6-c36c-7eb8-b9c1-81c8613ef477` approved at 2026-12-03T17:32:23.337872+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "f7a105e015c432631aa6964e706e8ae2111b04415278809d759b816a524108f2",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:18.084389Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-f207-71f0-b295-b3966fac2d0f",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "f7a105e015c432631aa6964e706e8ae2111b04415278809d759b816a524108f2",
+  "size_bytes": 570,
+  "unit": "S02"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:18.084389Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 570,
+ "status": "active",
+ "title": "Delivery Contract \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02",
+ "updated_at": "2026-12-04T14:49:18.084389Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -1,0 +1,56 @@
+# documents.compose — T1-compliance-review
+
+at: 2026-12-04T14:49:38.779422+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 T1\n## Relationship\n\n`compliant`. Review `01a23ac1-7f27-7b96-8110-802099ef18a9` (reviewed 2026-12-03T07:14:48.935036+00:00) records the Phase-G relationship of T1's delivery to its governing contract `01a23ac1-6d59-7ac8-af94-89fbbc4d1910`.\n\n## Findings\n\nThis retrospective Phase-G review records the compliance level compliant for T1 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The close carried a mandatory_artefacts gap: at the 2026-11-21T18:51:39Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. The gate's clauses are proved by named tests: plan_spine.rs::a_baseline_does_not_move_when_rows_change, ::a_change_request_without_impact_is_refused, ::wsjf_recomputes_when_an_input_changes, ::the_portfolio_lists_only_the_in_flight_set, ::a_two_node_dependency_cycle_is_refused, ::a_deep_dependency_cycle_leaves_no_row, ::a_benefit_without_baseline_target_method_or_owner_is_refused, ::a_benefit_map_edge_names_its_five_levels and ::a_tranche_review_without_evidence_is_refused, with approval_dual.rs::the_requester_cannot_decide_their_own_gate and\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac1-7f27-7b96-8110-802099ef18a9`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publishable": true,
+ "title": "Compliance Review \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 T1\n## Relationship\n\n`compliant`. Review `01a23ac1-7f27-7b96-8110-802099ef18a9` (reviewed 2026-12-03T07:14:48.935036+00:00) records the Phase-G relationship of T1's delivery to its governing contract `01a23ac1-6d59-7ac8-af94-89fbbc4d1910`.\n\n## Findings\n\nThis retrospective Phase-G review records the compliance level compliant for T1 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The close carried a mandatory_artefacts gap: at the 2026-11-21T18:51:39Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. The gate's clauses are proved by named tests: plan_spine.rs::a_baseline_does_not_move_when_rows_change, ::a_change_request_without_impact_is_refused, ::wsjf_recomputes_when_an_input_changes, ::the_portfolio_lists_only_the_in_flight_set, ::a_two_node_dependency_cycle_is_refused, ::a_deep_dependency_cycle_leaves_no_row, ::a_benefit_without_baseline_target_method_or_owner_is_refused, ::a_benefit_map_edge_names_its_five_levels and ::a_tranche_review_without_evidence_is_refused, with approval_dual.rs::the_requester_cannot_decide_their_own_gate and\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac1-7f27-7b96-8110-802099ef18a9`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "7b031052a80ddcab8552525a3bdcd73a88531aae41878a0152af0134d891d8be",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:38.759866Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-42cb-7668-8a10-e96db2d135b4",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "7b031052a80ddcab8552525a3bdcd73a88531aae41878a0152af0134d891d8be",
+  "size_bytes": 1663,
+  "unit": "T1"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:38.759866Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1663,
+ "status": "active",
+ "title": "Compliance Review \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1",
+ "updated_at": "2026-12-04T14:49:38.759866Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

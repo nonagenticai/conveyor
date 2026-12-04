@@ -17,6 +17,10 @@ fn set_router(base: &str) {
 }
 
 async fn seed_audit(db: &common::TestDb) -> (TenantId, Uuid) {
+    seed_audit_with_scope(db, json!({"surfaces": ["copilot"], "process_ids": []})).await
+}
+
+async fn seed_audit_with_scope(db: &common::TestDb, scope: serde_json::Value) -> (TenantId, Uuid) {
     let tenant_id: Uuid = sqlx::query_scalar(
         "INSERT INTO tenant (slug, name) VALUES ('s16-run', 'S16') RETURNING id",
     )
@@ -28,7 +32,7 @@ async fn seed_audit(db: &common::TestDb) -> (TenantId, Uuid) {
          VALUES ($1, $2, 'audit-model', 'prompt_audit@1', 'queued') RETURNING id",
     )
     .bind(tenant_id)
-    .bind(json!({"surfaces": ["copilot"], "process_ids": []}))
+    .bind(scope)
     .fetch_one(&db.super_pool)
     .await
     .expect("seed audit");
@@ -296,5 +300,40 @@ async fn the_inventory_carries_the_tenants_copilot_recipe() {
     assert!(
         sent.contains(marker),
         "the inventory must carry the tenant's compiled recipe text: {sent}"
+    );
+}
+
+/// measure-truth.3 — the action-description surface is audited or named out of scope.
+#[tokio::test]
+async fn the_action_description_surface_is_audited_or_named_out_of_scope() {
+    let db = common::TestDb::fresh().await;
+    let (tenant, audit_id) =
+        seed_audit_with_scope(&db, json!({"surfaces": ["actions"], "process_ids": []})).await;
+
+    // No model call: the declared surface carries no authored text (S16 CCR-7), so the
+    // inventory is empty and the audit must say WHY, not finish as a clean surface.
+    prompt_audit_run::run(
+        &db.runtime,
+        tenant,
+        "conveyor-test",
+        &json!({"audit_id": audit_id}),
+    )
+    .await
+    .expect("the audit finishes");
+
+    let (scope, status, findings): (serde_json::Value, String, i32) =
+        sqlx::query_as("SELECT scope, status, finding_count FROM prompt_audit WHERE id = $1")
+            .bind(audit_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the audit");
+    assert_eq!(status, "succeeded");
+    assert_eq!(findings, 0);
+    let reason = scope["not_applicable"]["actions"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        reason.contains("S16 CCR-7") && reason.contains("no text to audit"),
+        "the typed not-applicable reason is recorded: {scope}"
     );
 }

@@ -1,0 +1,56 @@
+# documents.compose — T2-project-wbs
+
+at: 2026-12-04T14:49:55.411428+00:00
+
+## input
+
+```json
+{
+ "body": "# Project WBS \u2014 T2\n## Work packages\n\n`01a2005c-5973-782b-b582-e8934bde20b8` 'The decision ladder \u2014 four rungs, the laya contract and the draft gate' (kind deliverable, status accepted, WSJF 3.0)\n\n## Acceptance\n\n`01a2005c-5973-782b-b582-e8934bde20b8`: acceptance/programme/T2.toml, docs/evidence/rework/T2.json, docs/evidence/rework/T2/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "category": "project-wbs",
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publishable": true,
+ "title": "Project WBS \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project WBS \u2014 T2\n## Work packages\n\n`01a2005c-5973-782b-b582-e8934bde20b8` 'The decision ladder \u2014 four rungs, the laya contract and the draft gate' (kind deliverable, status accepted, WSJF 3.0)\n\n## Acceptance\n\n`01a2005c-5973-782b-b582-e8934bde20b8`: acceptance/programme/T2.toml, docs/evidence/rework/T2.json, docs/evidence/rework/T2/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "card_id": null,
+ "category": "project-wbs",
+ "content_hash": "b9e372ba6b2e43a20d2c444221b5398166c8f8e3554e8b32098cfa90625c0f76",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:55.393046Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-83c4-76fe-b17d-c8b30e2a0d56",
+ "kind": "document",
+ "meta": {
+  "category": "project-wbs",
+  "content_type": "text/markdown",
+  "sha256": "b9e372ba6b2e43a20d2c444221b5398166c8f8e3554e8b32098cfa90625c0f76",
+  "size_bytes": 396,
+  "unit": "T2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:55.393046Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 396,
+ "status": "active",
+ "title": "Project WBS \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2",
+ "updated_at": "2026-12-04T14:49:55.393046Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

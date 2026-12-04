@@ -55,6 +55,9 @@ DATA=(
   # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
   # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
   "bash scripts/ci/tests/msp_definition_set.sh"
+  # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
+  # GEMBA-WALK archives, witnessed from the committed receipts.
+  "bash scripts/ci/tests/rework_record_packages.sh"
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
@@ -72,6 +75,8 @@ DATA=(
   "python3 -I scripts/check-v2-gap-ledger.py"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
+  "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
   "bash scripts/ci/tests/design_pack_guard.sh"
   "bash scripts/ci/tests/record_ref.sh"
@@ -110,6 +115,8 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
+  "bash scripts/ci/tests/live_contract_reviews.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

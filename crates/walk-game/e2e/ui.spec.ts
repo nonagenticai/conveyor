@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P4.1/P4.2 (issue #1283, plan §7.1 `bevy/ui`): the widget families render and accept input,
 // and the shell reaches every floor and room by keyboard without walking the avatar.
@@ -174,7 +175,7 @@ async function waitNode(page: Page, key: string): Promise<void> {
   await page.waitForFunction((key) => {
     const game = window.__walkGame;
     return game !== undefined && game.ui !== undefined && key in game.ui().nodes;
-  }, key, { timeout: 20_000 });
+  }, key, { timeout: t(20_000) });
 }
 
 async function nodeRect(page: Page, key: string): Promise<Rect> {
@@ -213,7 +214,7 @@ async function tap(page: Page, key: string): Promise<void> {
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
 test("P4.1 every widget family renders and accepts input", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(t(180_000));
   await openGame(page);
 
   // The palette: Ctrl/Cmd+Shift+P opens it, typing filters, Enter activates, Esc closes.
@@ -340,7 +341,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
 });
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(t(300_000));
   await openGame(page);
   const start = await state(page);
 

@@ -1,0 +1,14 @@
+{
+  "subject": "P0",
+  "kind": "request_for_architecture",
+  "phase_code": "a",
+  "title": "Request for Architecture Work — P0",
+  "body": {
+    "Purpose": "P0 designs the programme that delivers the full conveyor under MSP's Defining a Programme and Realizing the Benefits: the mandate, programme brief, blueprint, business case, benefit profiles and benefits map, projects dossier, programme plan and tranches, governance, stakeholder profiles, benefits strategy and realization plan, reuse map, project briefs and the architecture capability baseline. P0 is a project of the programme it defines, and no T1–T19 delivery project starts until the definition set is accepted. The request is for the architecture work that establishes this definition set, because the gate is the programme's, not a document's.",
+    "Scope": "The work covers the 21-category definition set published as documents on P0, the mandatory project-brief template and the two inception units (analysis and architecture) every delivery project carries, the benefit profile's six field groups and the benefits map, and the tranche plan with entry and exit criteria, baselines and review dates. It adopts and updates the existing programme seed and does not invent a parallel project list, and it does not deliver any T1–T19 project. A tranche review continues, pauses or stops on evidence and never rewrites the baseline; a re-baseline goes through change control.",
+    "Decision": "The sponsoring group is asked to accept the definition set and authorise the first tranche: the authorisation is the P0 `tranche-review` output — the last of the class's 21 categories — as the sponsoring group's recorded decision with its evidence, and the programme's closure gate (#302) refuses P0's close while that output is unpublished. §8 is the acceptance: the programme plan lists 50 projects with tranches and dependencies, every benefit has a profile with baseline, target, method and owner and at least one benefits-map path to a strategic objective, every tranche has entry/exit criteria and a review date, every delivery brief carries reuse sources, the two inception units, its ADM phase and plateau and the live `architecture_contract`, and `check-coverage` passes with an idempotent seed regen."
+  },
+  "sources": [
+    "docs/plans/P0-programme-definition.md"
+  ]
+}

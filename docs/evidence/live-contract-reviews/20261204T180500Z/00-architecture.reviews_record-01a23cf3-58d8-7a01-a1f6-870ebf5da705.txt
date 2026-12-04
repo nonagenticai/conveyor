@@ -1,0 +1,69 @@
+# architecture.reviews_record — 01a23cf3-58d8-7a01-a1f6-870ebf5da705
+
+at: 2026-12-04T17:16:15.352572+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf3-58d8-7a01-a1f6-870ebf5da705",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
+  "acceptance_record": "docs/evidence/rework/DESIGN-PUBLISH.json \u2014 generated 2026-11-25T10:37:50Z at 37f99108",
+  "closure_gate": "01a1ff3f-cc40-7000-bce5-85f41c4c0b13",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "delivery_contract": "01a1ff3c-7aad-7dda-820e-1c7d85fe70a8",
+  "live_review": "01a1ff3f-2d51-7091-bacb-e7a5cb7b016c",
+  "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf3-58d8-7a01-a1f6-870ebf5da705; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22792-3fbd-7f23-878d-77f87b8386c8",
+   "source_review_id": "01a22793-6885-771d-9be3-22fe3ccddd55",
+   "source_reviewed_at": "2026-11-29T13:51:41.685805+00:00"
+  },
+  "rework_note": "docs/evidence/rework/DESIGN-PUBLISH.md",
+  "scope_baseline": "01a1ff3e-51c4-75b1-9db1-a2f729dd10b8",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract review 01a1ff3f-2d51-7091-bacb-e7a5cb7b016c is compliant and cites the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and no active waiver exists. The closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 was decided by an approver distinct from its requester, and the scope baseline is approved. Against that, the 2026-11-25 acceptance record at 37f99108 is red: 12 mandatory artefact packages are open, four of them unresolved P0/P1 (benefits-diagram, candidate-solutions, phase-h, project-context-diagram), and the project is closed on a red manifest. The finding of this review is that the governance record is sound while the artefact set is incomplete; this content pack authors the missing E\u2013H bodies and the delivery records, and it does not claim the red is cleared until the batch re-runs.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf3-58d8-7a01-a1f6-870ebf5da705",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
+  "acceptance_record": "docs/evidence/rework/DESIGN-PUBLISH.json \u2014 generated 2026-11-25T10:37:50Z at 37f99108",
+  "closure_gate": "01a1ff3f-cc40-7000-bce5-85f41c4c0b13",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "delivery_contract": "01a1ff3c-7aad-7dda-820e-1c7d85fe70a8",
+  "live_review": "01a1ff3f-2d51-7091-bacb-e7a5cb7b016c",
+  "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf3-58d8-7a01-a1f6-870ebf5da705; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22792-3fbd-7f23-878d-77f87b8386c8",
+   "source_review_id": "01a22793-6885-771d-9be3-22fe3ccddd55",
+   "source_reviewed_at": "2026-11-29T13:51:41.685805+00:00"
+  },
+  "rework_note": "docs/evidence/rework/DESIGN-PUBLISH.md",
+  "scope_baseline": "01a1ff3e-51c4-75b1-9db1-a2f729dd10b8",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract review 01a1ff3f-2d51-7091-bacb-e7a5cb7b016c is compliant and cites the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and no active waiver exists. The closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 was decided by an approver distinct from its requester, and the scope baseline is approved. Against that, the 2026-11-25 acceptance record at 37f99108 is red: 12 mandatory artefact packages are open, four of them unresolved P0/P1 (benefits-diagram, candidate-solutions, phase-h, project-context-diagram), and the project is closed on a red manifest. The finding of this review is that the governance record is sound while the artefact set is incomplete; this content pack authors the missing E\u2013H bodies and the delivery records, and it does not claim the red is cleared until the batch re-runs.",
+ "id": "01a2420d-3ea0-7076-aed9-677acf35efaf",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "reviewed_at": "2026-12-04T17:14:53.654481Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

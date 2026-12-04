@@ -1,0 +1,14 @@
+{
+  "subject": "T4",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T4",
+  "body": {
+    "Intended use": "T4 builds the kanban coach: the interruption taxonomy, the closed remedy set, per-signature uniqueness and the depth cap. It protects flow without doing the work it unblocks.",
+    "Ownership": "T4 is the owning V2 delivery project; the coach is an ordinary job using the same card/run/approval primitives, one interruption becomes exactly one coach card, and the closed sets and per-signature uniqueness are the guard against the measured duplicate-card failure.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T4 gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card is opened about a coach card; a systemic class opens a kata."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

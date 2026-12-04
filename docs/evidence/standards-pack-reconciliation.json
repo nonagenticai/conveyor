@@ -1,0 +1,130 @@
+{
+  "absent_pages": [],
+  "audited_at": "2026-12-04T11:43:47Z",
+  "audited_sha": "cdd7d09c48e3055ca91db2e3b4e6d363f0ec24ed",
+  "method": "Each documents source the record counts (count > 0) is re-resolved against the shipped pack: every named cited page must exist under --outputs-dir. An evidenced section must then carry the section heading with a non-empty body (tags, comments and whitespace stripped) on at least one cited page. A source that does not record require_heading is audited as requiring the heading, because without the flag the record cannot distinguish a whole-document citation.",
+  "missing_headings": [
+    {
+      "artefact": "std-togaf-phase-e-design-publish-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Benefits diagram",
+      "section": "Benefits diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-design-publish-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Candidate solutions",
+      "section": "Candidate solutions"
+    },
+    {
+      "artefact": "std-togaf-phase-e-design-publish-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Gap analysis",
+      "section": "Gap analysis"
+    },
+    {
+      "artefact": "std-togaf-phase-e-design-publish-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Project context diagram",
+      "section": "Project context diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-gemba-walk-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Benefits diagram",
+      "section": "Benefits diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-gemba-walk-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Candidate solutions",
+      "section": "Candidate solutions"
+    },
+    {
+      "artefact": "std-togaf-phase-e-gemba-walk-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Gap analysis",
+      "section": "Gap analysis"
+    },
+    {
+      "artefact": "std-togaf-phase-e-gemba-walk-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Project context diagram",
+      "section": "Project context diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-p0-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Benefits diagram",
+      "section": "Benefits diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-p0-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Candidate solutions",
+      "section": "Candidate solutions"
+    },
+    {
+      "artefact": "std-togaf-phase-e-p0-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Gap analysis",
+      "section": "Gap analysis"
+    },
+    {
+      "artefact": "std-togaf-phase-e-p0-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Project context diagram",
+      "section": "Project context diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-platform-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Benefits diagram",
+      "section": "Benefits diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-platform-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Candidate solutions",
+      "section": "Candidate solutions"
+    },
+    {
+      "artefact": "std-togaf-phase-e-platform-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Gap analysis",
+      "section": "Gap analysis"
+    },
+    {
+      "artefact": "std-togaf-phase-e-platform-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Project context diagram",
+      "section": "Project context diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-spec-v2-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Benefits diagram",
+      "section": "Benefits diagram"
+    },
+    {
+      "artefact": "std-togaf-phase-e-spec-v2-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Candidate solutions",
+      "section": "Candidate solutions"
+    },
+    {
+      "artefact": "std-togaf-phase-e-spec-v2-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Gap analysis",
+      "section": "Gap analysis"
+    },
+    {
+      "artefact": "std-togaf-phase-e-spec-v2-e",
+      "disposition": "not evidenced: the cited page carries no body under the heading",
+      "heading": "Project context diagram",
+      "section": "Project context diagram"
+    }
+  ],
+  "pack_sha": "cdd7d09c48e3055ca91db2e3b4e6d363f0ec24ed",
+  "schema": "conveyor-standards-pack/v1"
+}

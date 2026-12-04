@@ -1,0 +1,14 @@
+{
+  "subject": "S06b",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S06b",
+  "body": {
+    "Intended use": "S06b makes the conveyor's own `/mcp` surface consumable by the `agent` app: the tool key, machine authentication, principal attribution and an `approvals.request` action, with no `nonagenticai_mcp_server` in the path. One real agent task must create a project, read its progress, answer an approval and close it.",
+    "Ownership": "S06b is the owning programme project and supersedes `S06a`; the agent is a licence principal resolved to `app_user(kind='agent')`, and the conveyor's `/mcp` is the one agent interface. The tool set is the scoped `AGENT_TOOLS` allowlist, and the machine floor still refuses eval sign-off, held-out reads and administrative actions.",
+    "Measures of effectiveness": "`docs/plans/slices/S06b-agent-direct-interface.md` §7: every MCP tool carries `_meta.operation` equal to its action name; a licence for tenant A cannot act for tenant B (403/unknown-sender, zero mutations); a JWT-shaped token that fails verification is never retried as a licence; a decision records `decided_by_kind='agent'` and `via`; `approvals.request` opens a standalone approval with NULL `run_id`; the end-to-end task evidence `docs/evidence/S06b-agent-task.md` contains the run id, project id and one decision and shows no `X-MCP-Binding` header or `mcp.mcp.svc` host. Targets: `mcp_meta`, `approval_dual`, `mcp_agent`, `--check-lock`."
+  },
+  "sources": [
+    "docs/plans/slices/S06b-agent-direct-interface.md"
+  ]
+}
