@@ -682,14 +682,14 @@ def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | N
     """Every heading on the published page, mapped to the text of the body under it.
 
     A heading is evidence only when it covers content: the record may cite a page whose section
-    is empty (#1479). The body is the page text between the heading and the next heading of ANY
-    level: a heading immediately followed by a child heading has no body of its own and is not a
-    citable heading; its child headings are independent. An `h1` is the embedded document's own
-    title — the publisher wraps a rendered document under a section heading — and a heading like
-    any other: it closes the body of the heading before it rather than inheriting one. Tags,
-    comments and whitespace are stripped, so a heading followed only by empty elements or a
-    blank paragraph carries no body. `None` means the page is absent: the document cannot be
-    cited at all.
+    is empty (#1479). The body runs to the next `h2`–`h6` that starts a new section (same or
+    higher level). An `h1` is the embedded document's own title — the publisher wraps a rendered
+    document under a section heading — so it never closes the section it sits under. Headings
+    nested inside the range are structure, so their text is removed rather than counted: a
+    heading followed only by an empty child heading carries no body, while a paragraph under a
+    child heading is still content under the parent. Tags, comments and whitespace are stripped,
+    so a heading followed only by empty elements or a blank paragraph carries no body. `None`
+    means the page is absent: the document cannot be cited at all.
     """
     page = outputs_dir / f"output-{document_id}.html"
     if not page.is_file():
@@ -705,8 +705,18 @@ def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | N
     matches = list(HEADING.finditer(text))
     bodies: dict[str, str] = {}
     for index, match in enumerate(matches):
-        stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-        body = " ".join(html.unescape(TAG.sub(" ", text[match.end():stop])).split()).strip()
+        level = int(match.group(1))
+        stop = len(text)
+        for following in matches[index + 1:]:
+            # `1 <` keeps the embedded document's h1 from closing a section heading; a deeper
+            # heading is a subsection, whose content belongs to the parent's body.
+            if 1 < int(following.group(1)) <= level:
+                stop = following.start()
+                break
+        # A nested heading is structure, not the parent's body: its markup AND its text are
+        # removed before the chunk is measured (#1479 audit probe).
+        chunk = HEADING.sub(" ", text[match.end():stop])
+        body = " ".join(html.unescape(TAG.sub(" ", chunk)).split()).strip()
         if not body:
             continue
         key = normalise(TAG.sub("", match.group(2)))
@@ -3779,18 +3789,27 @@ def self_test_document_evidence() -> None:
         assert section["status"] == "partial", section
         assert "Outcome" in " ".join(section["missing"]), section["missing"]
 
-        # A heading whose only content is a child heading has no body. The rendered document's
-        # own `h1` title is a heading like any other: it must not be read as the `h2` body, and
-        # the child heading stays citable on its own.
-        page.write_text(
-            "<main><h2>Outcome</h2><h1>Embedded title</h1><p>Body.</p></main>",
-            encoding="utf-8",
-        )
+        # A heading whose only content is a heading has no body: the embedded document's `h1`
+        # title must never be read as the `h2` body (#1479 audit probe).
+        page.write_text("<main><h2>Outcome</h2><h1>Embedded title</h1></main>", encoding="utf-8")
         section = resolve()
         assert section["status"] == "partial", section
         assert "Outcome" in " ".join(section["missing"]), section["missing"]
         headings = document_headings(outputs, "doc-1")
         assert "outcome" not in headings, headings
+        assert "embedded title" not in headings, headings
+
+        # The publisher nests a rendered document under its section heading: the paragraphs below
+        # the embedded title ARE the section's content, so the section is evidenced and the title
+        # stays citable on its own.
+        page.write_text(
+            "<main><h2>Outcome</h2><h1>Embedded title</h1><p>Body.</p></main>",
+            encoding="utf-8",
+        )
+        section = resolve()
+        assert section["status"] == "evidenced", section
+        headings = document_headings(outputs, "doc-1")
+        assert headings.get("outcome") == "Body.", headings
         assert headings.get("embedded title") == "Body.", headings
 
         # A whole-document source needs the page and one non-empty body section, not the heading.

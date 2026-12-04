@@ -283,16 +283,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert section["status"] == "partial", section
     assert "Outcome" in " ".join(section["missing"]), section["missing"]
 
-    # ST.3b (#1479 audit): a heading whose only content is a child heading has no body; the
-    # child's text is never the parent's evidence, and the child heading stays citable alone.
+    # ST.3b (#1479 audit): a nested heading's TEXT is never the parent's body, so a heading
+    # followed only by an empty child heading carries no body and is not evidence. Content under
+    # the child heading is still content under the parent, and the child stays citable alone.
+    page.write_text("<main><h2>Outcome</h2><h3>Details</h3></main>", encoding="utf-8")
+    section = resolve()
+    assert section["status"] == "partial", section
+    assert "Outcome" in " ".join(section["missing"]), section["missing"]
+    assert not gen.body_covers(gen.document_headings(outputs, "doc-1"), "Outcome")
     page.write_text(
         "<main><h2>Outcome</h2><h3>Details</h3><p>Detail facts.</p></main>",
         encoding="utf-8",
     )
     section = resolve()
-    assert section["status"] == "partial", section
-    assert "Outcome" in " ".join(section["missing"]), section["missing"]
-    assert not gen.body_covers(gen.document_headings(outputs, "doc-1"), "Outcome")
+    assert section["status"] == "evidenced", section
+    assert gen.body_covers(gen.document_headings(outputs, "doc-1"), "Details")
     page.write_text("<main><h3>Details</h3><p>Detail facts.</p></main>", encoding="utf-8")
     details_template = {"document_category": "project-brief", "sources": {"Details": [source]}}
     section = gen.resolve_section(

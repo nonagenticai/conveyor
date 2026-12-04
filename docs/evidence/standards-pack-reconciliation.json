@@ -5,42 +5,6 @@
   "method": "Each documents source the record counts (count > 0) is re-resolved against the shipped pack: every named cited page must exist under --outputs-dir. An evidenced section must then carry the section heading with a non-empty body (tags, comments and whitespace stripped) on at least one cited page. A source that does not record require_heading is audited as requiring the heading, because without the flag the record cannot distinguish a whole-document citation.",
   "missing_headings": [
     {
-      "artefact": "std-togaf-architecture-artifact-gemba-walk",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Document",
-      "section": "Document"
-    },
-    {
-      "artefact": "std-togaf-architecture-design-gemba-walk",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Aggregates, tables and actions",
-      "section": "Aggregates, tables and actions"
-    },
-    {
-      "artefact": "std-togaf-architecture-design-t1",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Aggregates, tables and actions",
-      "section": "Aggregates, tables and actions"
-    },
-    {
-      "artefact": "std-togaf-architecture-design-t12",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Architecture artefacts",
-      "section": "Architecture artefacts"
-    },
-    {
-      "artefact": "std-togaf-architecture-design-t15",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Architecture artefacts",
-      "section": "Architecture artefacts"
-    },
-    {
-      "artefact": "std-togaf-architecture-design-t19",
-      "disposition": "not evidenced: the cited page carries no body under the heading",
-      "heading": "Aggregates, tables and actions",
-      "section": "Aggregates, tables and actions"
-    },
-    {
       "artefact": "std-togaf-phase-e-design-publish-e",
       "disposition": "not evidenced: the cited page carries no body under the heading",
       "heading": "Benefits diagram",
