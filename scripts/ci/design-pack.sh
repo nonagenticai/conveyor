@@ -42,7 +42,19 @@ DATA=(
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
-  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the register checker's findings are ratcheted against their measured high-water
+  # mark (no growth), and the audit converts them into rework packages. The register checker
+  # runs before the audit because the audit reads its report.
+  "python3 -I scripts/check-registers.py --self-test"
+  "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the four rules, the register, the rework packages and the ratchet in one test the
+  # PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/conformance_instrument.sh"
+  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
+  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  "bash scripts/ci/tests/msp_definition_set.sh"
   # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
   # GEMBA-WALK archives, witnessed from the committed receipts.
   "bash scripts/ci/tests/rework_record_packages.sh"
