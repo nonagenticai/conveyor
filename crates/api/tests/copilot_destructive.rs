@@ -130,21 +130,22 @@ async fn recorded_quorum(
     quorum
 }
 
-/// Approve a proposal at its full quorum with the two distinct reviewers.
+/// Approve a proposal at the policy floor: with no policy row the gate opens at one decision
+/// (owner ruling 2026-12-04), so the one distinct reviewer resolves it. A second decision on the
+/// now-approved gate is refused `409 not_pending` — that is the gate's real policy, and it is not
+/// the subject of the test below.
 async fn approve(running: &copilot::support::Running, approval_id: Uuid) {
-    for bearer in [copilot::support::REVIEWER, copilot::support::REVIEWER_TWO] {
-        let (status, decided) = running
-            .invoke(
-                "approvals.decide",
-                bearer,
-                json!({"approval_id": approval_id, "decision": "approve"}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "approvals.decide: {decided}");
-    }
+    let (status, decided) = running
+        .invoke(
+            "approvals.decide",
+            copilot::support::REVIEWER,
+            json!({"approval_id": approval_id, "decision": "approve"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "approvals.decide: {decided}");
 }
 
 /// P1.1 — the proposal records the target its gate will compare against, at the policy floor.
