@@ -102,8 +102,10 @@ pub struct Tokens {
     pub ink: Rgba,
     /// Secondary ink (hints, captions).
     pub muted: Rgba,
-    /// The accent used for eyebrows and the selected state.
+    /// The accent used for eyebrows and the selected state (Vice City pink).
     pub accent: Rgba,
+    /// The secondary accent (Vice City neon cyan): the location plate and live marks.
+    pub accent_secondary: Rgba,
     /// Refusal and destructive ink.
     pub danger: Rgba,
     /// Success ink.
@@ -154,16 +156,19 @@ impl Tokens {
     /// The standard direction: the game's cinematic dark direction (#1379).
     pub fn standard() -> Self {
         Self {
-            ink: Rgba::from_hex("#f4f1ea").expect("ink"),
-            muted: Rgba::from_hex("#aab1bb").expect("muted"),
-            accent: Rgba::from_hex("#ff7aa2").expect("accent"),
+            ink: Rgba::from_hex("#f6f1e7").expect("ink"),
+            muted: Rgba::from_hex("#b9c7cd").expect("muted"),
+            // Hot pink, lightened until it clears the 7:1 accent-on-panel floor the native
+            // contrast test enforces (#ff2e88 reads deeper but measured 5.6:1).
+            accent: Rgba::from_hex("#ff69b4").expect("accent"),
+            accent_secondary: Rgba::from_hex("#2ed9ff").expect("secondary"),
             danger: Rgba::from_hex("#ff8f7a").expect("danger"),
             success: Rgba::from_hex("#86e6b4").expect("success"),
-            panel: Rgba::with_alpha(0.043, 0.055, 0.071, 0.90),
-            panel_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.10),
-            field: Rgba::with_alpha(0.063, 0.078, 0.102, 0.96),
+            panel: Rgba::with_alpha(0.035, 0.045, 0.060, 0.88),
+            panel_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.12),
+            field: Rgba::with_alpha(0.060, 0.075, 0.100, 0.96),
             field_border: Rgba::with_alpha(1.0, 1.0, 1.0, 0.22),
-            button: Rgba::with_alpha(0.102, 0.122, 0.153, 0.96),
+            button: Rgba::with_alpha(0.100, 0.120, 0.150, 0.96),
             // A deep rose that keeps the parchment label at 5.8:1.
             button_primary: Rgba::from_hex("#b3204d").expect("primary"),
             button_danger: Rgba::from_hex("#8c2f22").expect("danger surface"),
@@ -172,11 +177,11 @@ impl Tokens {
             parchment: Rgba::from_hex("#f7f4ef").expect("bar ink"),
             focus: Rgba::from_hex("#ffd166").expect("focus"),
             backdrop: Rgba::with_alpha(0.008, 0.010, 0.014, 0.72),
-            radius: 10.0,
+            radius: 12.0,
             space: [4.0, 8.0, 12.0, 16.0, 24.0, 32.0],
             font_eyebrow: 11.0,
-            font_title: 21.0,
-            font_subtitle: 14.0,
+            font_title: 22.0,
+            font_subtitle: 15.0,
             font_body: 14.0,
             font_hint: 12.0,
             font_button: 14.0,
@@ -189,6 +194,7 @@ impl Tokens {
             ink: Rgba::from_hex("#ffffff").expect("ink"),
             muted: Rgba::from_hex("#e8e8e8").expect("muted"),
             accent: Rgba::from_hex("#ffd166").expect("accent"),
+            accent_secondary: Rgba::from_hex("#7fe9ff").expect("secondary"),
             danger: Rgba::from_hex("#ff9a8a").expect("danger"),
             success: Rgba::from_hex("#7dffb0").expect("success"),
             panel: Rgba::with_alpha(0.0, 0.0, 0.0, 0.97),

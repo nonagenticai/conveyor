@@ -365,6 +365,64 @@ def approved_diagram_keys(project_id: str) -> set[str] | None:
     return keys
 
 
+UUID_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+# A phrase made only of these does not name a process ("the live process_flow row <id>").
+CITATION_STOPWORDS = {"a", "an", "the", "this", "that", "its", "live", "cited", "recorded",
+                      "same", "process"}
+PROCESS_CITATION = re.compile(
+    # The lookbehind keeps a possessive ("SPEC-V2's delivery-unit lifecycle") from starting the
+    # name at the `s` after the apostrophe.
+    r"(?:(?<![\w'])([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z][A-Za-z0-9-]*){0,2}) )?"
+    r"process_flow (?:row )?(" + UUID_PATTERN + ")"
+)
+
+
+def citation_problems(project: Project) -> list[str]:
+    """A manifest's `process_flow` citation must resolve to the process it names.
+
+    conveyor#1461 P3. Offline and pack-only like `approved_diagram_keys`: the pack is the
+    published record, so the cited id is resolved there and its `meta.process_key` compared
+    with the process the prose names. A fresh tree with no pack skips the check (the live
+    `--verify` still reads the live row).
+    """
+    notation = project.manifest.get("notation")
+    if not isinstance(notation, dict):
+        return []
+    try:
+        arch = read_json(PACK / "architecture.json")
+    except Refusal:
+        return []
+    artifacts = {row.get("id"): row for row in arch.get("artifacts") or []}
+    problems: list[str] = []
+    for lang in DETERMINATION_LANGS:
+        entry = notation.get(lang)
+        if not isinstance(entry, dict):
+            continue
+        texts = [str(entry.get("reason") or "")]
+        texts += [source for source in entry.get("sources") or [] if isinstance(source, str)]
+        for text in texts:
+            for match in PROCESS_CITATION.finditer(text):
+                name, cited = match.group(1), match.group(2)
+                row = artifacts.get(cited)
+                if row is None:
+                    problems.append(f"manifest.json: the cited process_flow {cited} does not "
+                                    "resolve in the record")
+                    continue
+                if not name:
+                    continue
+                # "the live process_flow row <id>" names no process; determiners and the
+                # citation's own adjectives are not a process name.
+                words = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_").split("_")
+                if all(word in CITATION_STOPWORDS for word in words):
+                    continue
+                actual = (row.get("meta") or {}).get("process_key")
+                expected = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+                if actual and expected != actual:
+                    problems.append(f"manifest.json: the citation names {name!r} but {cited} is "
+                                    f"the {actual!r} process")
+    return problems
+
+
 def check_notation(project: Project) -> list[str]:
     """A manifest's UML/BPMN determination, and the rule that a new type is declared.
 
@@ -420,6 +478,7 @@ def check_notation(project: Project) -> list[str]:
             if key not in approved and key not in declared_all:
                 problems.append(f"{key}: the binding is neither an approved diagram row nor "
                                 "declared in the manifest's notation")
+    problems += citation_problems(project)
     return problems
 
 
@@ -1638,6 +1697,13 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         problems.append(f"another approved row of the same type still exists ({others[0]['id']}); "
                         "the prose row was not retired")
     meta = row.get("meta") or {}
+    # conveyor#1461 P1: verify proves the artefact was applied from the source on disk. The
+    # source hash is the one `apply` stores; a source edited after its last apply fails here.
+    expected_source = (binding.get("_sha256") if not binding.get("model")
+                       else source_sha(project.model_for(binding), binding))
+    if meta.get("authoring_source_sha256") != expected_source:
+        problems.append("meta.authoring_source_sha256 does not match the authored source "
+                        "hash (the source changed after its last apply)")
     if not str(meta.get("viewpoint") or "").strip():
         problems.append("meta.viewpoint is empty")
     if not str(meta.get("building_block") or "").strip():
@@ -1660,6 +1726,32 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         steps = process.get("steps") or []
         if len(entries) != len(steps):
             problems.append(f"entries {len(entries)} != steps {len(steps)}")
+        else:
+            # conveyor#1461 P2: the entries must be the live steps, in order and by name —
+            # not merely the same count.
+            ordered_entries = sorted(entries, key=lambda entry: entry.get("position") or 0)
+            ordered_steps = sorted(steps, key=lambda step: step.get("position") or 0)
+            for entry, step in zip(ordered_entries, ordered_steps):
+                position = step.get("position")
+                name = (entry.get("value") or {}).get("name")
+                expected_name = step.get("action_text") or f"step {position}"
+                if entry.get("position") != position:
+                    problems.append(f"entry position {entry.get('position')} != step position "
+                                    f"{position}")
+                if name != expected_name:
+                    problems.append(f"entry {entry.get('position')} name {name!r} != step name "
+                                    f"{expected_name!r}")
+        # ...and the published document must be the step table these live steps render.
+        document = live.read("documents.get", {"id": row.get("document_id")})
+        if not document:
+            problems.append("document_id does not resolve")
+        else:
+            if not document.get("published_at"):
+                problems.append("the process document is not published")
+            expected_body = render_step_table(binding, steps)
+            expected_hash = hashlib.sha256(expected_body.encode()).hexdigest()
+            if document.get("content_hash") != expected_hash:
+                problems.append("document content_hash != the rendered step table at the live steps")
         return problems
     document = live.read("documents.get", {"id": row.get("document_id")})
     if not document:
@@ -2426,6 +2518,137 @@ def self_test() -> int:
             print("FAIL: find_artefact did not prefer the live head over a superseded row",
                   file=sys.stderr)
             return 1
+
+        # conveyor#1461 — the verifier proves the authored source (RV.1), the published
+        # steps (RV.2) and the manifest's process_flow citation (RV.3). The live reads are
+        # stubbed; each fixture isolates the refusal.
+        class StubLive:
+            def __init__(self, *, entries, links, document, model, rendered,
+                         procedure=None, process=None):
+                self.responses = {
+                    "architecture.artifacts_entries": {"items": entries},
+                    "architecture.artifacts_links": {"items": links},
+                    "documents.get": document,
+                    "models.get": model,
+                    "procedures.get": procedure or {},
+                    "processes.get": process or {},
+                }
+                self.rendered = rendered
+
+            def read(self, action, payload):
+                return self.responses[action]
+
+            def export(self, action, payload, **kwargs):
+                return self.rendered
+
+        class StubProject:
+            def __init__(self, model):
+                self._model = model
+
+            def model_for(self, binding):
+                return self._model
+
+            def binding_by_type(self, type_key):
+                return None
+
+        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json")}
+        fixture_binding = {"artifact_type_key": "solution_concept",
+                           "authoring_key": "bad-solution_concept", "model": "models/bad.json",
+                           "view": "v", "title": "Bad", "building_block": "ArchiMate 3.2",
+                           "viewpoint": "Solution Concept", "_sha256": "binding-sha"}
+        fixture_row = {
+            "id": "a1", "artifact_type_id": "t-solution", "status": "approved",
+            "document_id": "d1",
+            "meta": {"authoring_key": "bad-solution_concept",
+                     # The authored source on disk is `source_sha(fixture_model, fixture_binding)`;
+                     # a stale row stores anything else.
+                     "authoring_source_sha256": "not-the-source",
+                     "viewpoint": "Solution Concept", "building_block": "ArchiMate 3.2",
+                     "model_id": "m", "view_id": "v", "graph_hash": "g",
+                     "render_sha256": "r"}}
+        fixture_live = StubLive(
+            entries=[{"axis_a": "e", "axis_b": "business_actor",
+                      "value": {"name": "A"}, "position": 0}],
+            links=[{"from_artifact_id": "a1", "to_artifact_id": "a2", "kind": "derivation"}],
+            document={"id": "d1", "content_hash": "r", "content_type": "image/svg+xml",
+                      "published_at": "2026-12-04T00:00:00Z"},
+            model={"id": "m", "published_revision_id": "rev",
+                   "latest_validation_run": {"content_hash": "g"}},
+            rendered={"graph_hash": "g", "content_sha256": "r",
+                      "media_type": "image/svg+xml"})
+        stale = verify_binding(fixture_live, fixture_binding, StubProject(fixture_model),
+                               [fixture_row],
+                               {"solution_concept": {"id": "t-solution"}})
+        if not any("authoring_source_sha256" in problem for problem in stale):
+            print(f"FAIL: RV.1 a stale source was not refused: {stale}", file=sys.stderr)
+            return 1
+        print("  self-test: RV.1 a stale source fails verify")
+
+        process_binding = {"artifact_type_key": "process_flow", "authoring_key": "p-bad",
+                           "process_key": "delivery_unit_lifecycle", "title": "P",
+                           "xml": "processes/p.bpmn", "_sha256": "process-sha"}
+        process_row = {
+            "id": "p1", "artifact_type_id": "t-bpmn", "status": "approved",
+            "document_id": "d2",
+            "meta": {"authoring_key": "p-bad", "authoring_source_sha256": "process-sha",
+                     "viewpoint": "process flow", "building_block": "BPMN 2.0",
+                     "renderer": "none", "process_id": "proc-1", "procedure_id": "proc-2"}}
+        fixture_steps = [{"position": 1, "action_text": "Inspect"},
+                         {"position": 2, "action_text": "Release"}]
+        # The entries carry swapped positions: the reordered artifact is what RV.2 refuses.
+        fixture_entries = [
+            {"axis_a": "step:2", "axis_b": "computed",
+             "value": {"name": "Inspect", "action_text": "Inspect"}, "position": 2},
+            {"axis_a": "step:1", "axis_b": "computed",
+             "value": {"name": "Release", "action_text": "Release"}, "position": 1},
+        ]
+        fixture_body = render_step_table(process_binding, fixture_steps)
+        process_live = StubLive(
+            entries=fixture_entries,
+            links=[{"from_artifact_id": "p1", "to_artifact_id": "p2", "kind": "derivation"}],
+            document={"id": "d2",
+                      "content_hash": hashlib.sha256(fixture_body.encode()).hexdigest(),
+                      "published_at": "2026-12-04T00:00:00Z"},
+            model={}, rendered={},
+            procedure={"id": "proc-2", "status": "published"},
+            process={"id": "proc-1", "steps": fixture_steps})
+        reordered = verify_binding(process_live, process_binding, StubProject(fixture_model),
+                                   [process_row],
+                                   {"process_flow": {"id": "t-bpmn"}})
+        if not any("name" in problem or "position" in problem for problem in reordered):
+            print(f"FAIL: RV.2 a reordered step was not refused: {reordered}", file=sys.stderr)
+            return 1
+        print("  self-test: RV.2 a reordered step fails verify")
+
+        # RV.3 — a manifest cites "delivery-unit lifecycle" but the id resolves to the
+        # tranche_review process, so the check must refuse and quote the citation.
+        class CitationProject:
+            def __init__(self, manifest):
+                self.manifest = manifest
+
+        citation_id = "11111111-2222-3333-4444-555555555555"
+        pack = root / "pack"
+        pack.mkdir()
+        (pack / "architecture.json").write_text(json.dumps({
+            "artifacts": [{"id": citation_id, "key": "process_flow",
+                           "meta": {"process_key": "tranche_review"}}]}))
+        citation_project = CitationProject({"notation": {"bpmn": {
+            "required": True, "keys": ["process_flow"], "reason": "",
+            "sources": [f"the delivery-unit lifecycle process_flow {citation_id}"]}}})
+        global PACK
+        original_pack = PACK
+        try:
+            PACK = pack
+            mis_cited = citation_problems(citation_project)
+        finally:
+            PACK = original_pack
+        if not any(citation_id in problem and "tranche_review" in problem
+                   for problem in mis_cited):
+            print(f"FAIL: RV.3 a mis-cited process artefact was not refused: {mis_cited}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: RV.3 a mis-cited process artefact is caught")
+
         # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
         standard = [
             {"id": "t-diagram", "key": "solution_concept", "artifact_kind": "diagram"},

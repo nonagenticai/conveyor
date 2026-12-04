@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 
 use conveyor_domain::template::TemplateCtx;
-use conveyor_workflow::engine::{RecordedStatus, RecordedStep};
+use conveyor_workflow::engine::{REFUSED_PREFIX, RecordedStatus, RecordedStep};
 use conveyor_workflow::scheduler::{
     GateState, HostResult, HostStatus, NodeRequest, Plan, Positions,
 };
@@ -178,6 +178,35 @@ fn resume_refuses_a_trace_that_is_not_the_planned_prefix() {
     assert!(
         matches!(error, EngineError::TraceDiverged { .. }),
         "{error:?}"
+    );
+}
+
+#[test]
+fn a_refused_row_replays_as_a_refusal_and_schedules_no_retry() {
+    let definition = definition(json!({
+        "schema": 1,
+        "nodes": [{
+            "id": "a",
+            "kind": "action",
+            "action": "cards.claim",
+            "on_error": "retry",
+            "max_attempts": 3
+        }],
+        "edges": []
+    }));
+    let mut refused = row(1, "a", 1, RecordedStatus::Failed, json!({}));
+    refused.error = Some(format!(
+        "{REFUSED_PREFIX}workflow.nesting: the procedure nesting limit (3) is reached"
+    ));
+    let mut resumed = Engine::resume(&definition, &[refused]).expect("replays");
+    let mut host = FakeHost::new();
+    match drive_once(&definition, &mut resumed, &[], &mut host) {
+        Drive::Finished(RunStatus::Failed) => {}
+        _ => panic!("a refusal must finish the run, not schedule a retry"),
+    }
+    assert!(
+        host.calls.is_empty(),
+        "no attempt is scheduled against the refusal"
     );
 }
 

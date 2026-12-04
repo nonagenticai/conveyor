@@ -36,7 +36,7 @@ printf 'pub fn f() {}\n' > "$FIX/crates/foo/src.rs"
 printf 'crates/foo/src.rs\n' > "$STATE/files.txt"
 printf '{"comments":[]}\n' > "$STATE/issue.json"
 cat > "$STATE/log.txt" <<EOF
-checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z         FAIL [   0.5s] (7/100) conveyor-foo::bar the_test
+checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z         FAIL [   0.5s] (  7/100) conveyor-foo::bar the_test
 checks-shard (2)\tcargo nextest\t2026-12-04T05:00:00Z     thread 'the_test' (1) panicked at crates/foo/src.rs:1:1:
 EOF
 

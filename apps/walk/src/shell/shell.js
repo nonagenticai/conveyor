@@ -234,11 +234,16 @@ export class Shell {
       clear(this.screen);
       this.screen.append(view.element);
       document.title = `${view.title} · Gemba Walk`;
+      // #1539. A sheet open while the destination is still loading is modal: this render must
+      // not move focus into the screen, or focusFirst pulls it out of the dialog the user is in
+      // (the palette opened before the entrance finished rendering lost its query box this way).
+      const sheetOpen = this.sheetHost.children.length > 0;
       const userMoved =
-        before instanceof HTMLElement &&
-        before !== document.body &&
-        document.contains(before) &&
-        !this.screen.contains(before);
+        sheetOpen ||
+        (before instanceof HTMLElement &&
+          before !== document.body &&
+          document.contains(before) &&
+          !this.screen.contains(before));
       if (!userMoved) focusFirst(view.element);
       announce(view.title);
     } catch (error) {

@@ -11,7 +11,9 @@
 use bevy::camera::{Exposure, Hdr};
 use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::light::CascadeShadowConfigBuilder;
+use bevy::pbr::{DistanceFog, FogFalloff};
 use bevy::post_process::bloom::Bloom;
+use bevy::post_process::effect_stack::{ChromaticAberration, LensDistortion, Vignette};
 use bevy::prelude::*;
 use bevy::world_serialization::WorldAssetRoot;
 
@@ -79,8 +81,10 @@ pub(crate) fn setup(
     // A little flat ambient on top: the environment map is a sky seen through glass, and the
     // interior's own bounce off warm floors and walls is not in it.
     commands.insert_resource(GlobalAmbientLight {
-        color: Color::srgb(0.74, 0.79, 0.88),
-        brightness: 420.0,
+        // The LOOK-3 fill: the environment cube carries the room's bounce; this is the cool
+        // sky-side fill that keeps the shadowed walls from going black.
+        color: Color::srgb(0.46, 0.62, 0.72),
+        brightness: 90.0,
         ..default()
     });
     // The sun: low from the south-west, so it rakes deep through the curtain wall and throws
@@ -88,8 +92,10 @@ pub(crate) fn setup(
     // cap); a steeper angle only lights the strip of floor beside the glass.
     commands.spawn((
         DirectionalLight {
-            illuminance: 30_000.0,
-            color: Color::srgb(1.0, 0.94, 0.84),
+            // Golden hour: warm and low; the strength is set against the real IBL so the
+            // terrazzo reads as stone, not as white paper (measured in the browser).
+            illuminance: 32_000.0,
+            color: Color::srgb(1.0, 0.83, 0.63),
             shadow_maps_enabled: true,
             ..default()
         },
@@ -131,8 +137,38 @@ pub(crate) fn setup(
         // tonemapping LUTs stay out of the wasm build.
         Hdr,
         Bloom {
-            intensity: 0.14,
-            low_frequency_boost: 0.6,
+            intensity: 0.18,
+            low_frequency_boost: 0.7,
+            ..default()
+        },
+        // The exterior haze: the room is inside the fresh-air distance, the city plate is
+        // softened into the sunset rather than hidden by it.
+        DistanceFog {
+            color: Color::srgb(0.91, 0.62, 0.47),
+            directional_light_color: Color::srgb(1.0, 0.75, 0.50),
+            directional_light_exponent: 8.0,
+            falloff: FogFalloff::Linear {
+                start: 40.0,
+                end: 400.0,
+            },
+        },
+        // A cinematic frame: a soft vignette and two lens effects subtle enough to read as
+        // glass, not as damage. All three are fragment-only passes (no compute), which is the
+        // only kind WebGL2 can run.
+        Vignette {
+            intensity: 0.30,
+            radius: 0.72,
+            smoothness: 0.55,
+            ..default()
+        },
+        ChromaticAberration {
+            intensity: 0.008,
+            max_samples: 4,
+            ..default()
+        },
+        LensDistortion {
+            intensity: 0.05,
+            scale: 1.01,
             ..default()
         },
         Tonemapping::AcesFitted,
