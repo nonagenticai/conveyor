@@ -124,3 +124,18 @@ if [ "$(git --git-dir="$bare" cat-file -p "$rebuilt:marker.txt")" != "writer-b" 
   exit 1
 fi
 echo "design_pack_ref: a lease on the moved base lands and its content survives"
+
+# 3b. The primitive is not enough: both call sites must actually use it (#1446). The workflow
+#     and publish-data.sh write the same rolling ref, so a revert of either to a bare
+#     `git push --force` would leave the transport test above green while the race returned.
+for writer in .github/workflows/design-pack-publish.yml docs/design/scripts/publish-data.sh; do
+  if ! grep -q -- '--force-with-lease' "$root/$writer"; then
+    echo "FAIL: $writer pushes without --force-with-lease (#1446)" >&2
+    exit 1
+  fi
+  if grep -Eq -- '--force([^-]|$)' "$root/$writer"; then
+    echo "FAIL: $writer carries a bare --force push (#1446)" >&2
+    exit 1
+  fi
+done
+echo "design_pack_ref: both writers push with --force-with-lease, never a bare --force"

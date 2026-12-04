@@ -2056,7 +2056,9 @@ def coverage_report(fmt: str, out_path: Path | None) -> int:
     return 0
 
 
-GENERATED_AT = re.compile(r"Generated from the record pack at (.+?) by")
+# The stamp is the generated header line only (#1446): anchored to a line start, so a content
+# row that quotes the phrase is compared as content, never normalised away.
+GENERATED_AT = re.compile(r"^Generated from the record pack at (.+?) by", re.MULTILINE)
 STAMP_PLACEHOLDER = "Generated from the record pack at <stamp> by"
 
 
@@ -2566,6 +2568,27 @@ def self_test() -> int:
                   "accepted or reported as stamp-only", file=sys.stderr)
             return 1
         print("self-test: case 'content change still fails' ok")
+        # #1446: only the generated header line is a stamp. Two packs whose content rows differ
+        # in a quoted stamp value are a content change; normalising every occurrence would
+        # collapse both values and accept them.
+        phrase = "Generated from the record pack at {} by"
+
+        def stamped_matrix(stamp: str) -> dict:
+            return coverage_matrix(
+                {"standard": standard, "generated_at": "now",
+                 "artifacts": [coverage_row("typed", "t-diagram", meta=model_meta)]},
+                {"projects": [{"id": "p1", "key": "P1", "name": phrase.format(stamp),
+                               "status": "active"}]},
+                repo_root=root)
+
+        stale = compose_register(None, register_block(stamped_matrix("OLD")))
+        fresh = stamped_matrix("NEW")
+        if (not register_problems(stale, fresh)
+                or register_stamp_drift(stale, fresh) is not None):
+            print("FAIL: self-test case 'mid-line stamp is content': a content row quoting the "
+                  "phrase was accepted or reported as stamp-only", file=sys.stderr)
+            return 1
+        print("self-test: case 'mid-line stamp is content' ok")
         if not compose_register("prose\n", register_block(matrix)).startswith(
                 "prose\n\n" + REGISTER_MARKER):
             print("FAIL: compose_register truncated a marker-less document", file=sys.stderr)
