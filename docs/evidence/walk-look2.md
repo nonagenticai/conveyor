@@ -166,11 +166,12 @@ environment filter remain out for the previously recorded reasons.
 | **wire transfer (wasm + glue)** | **12 661 565 B** |
 | CR-WALK-004 proposed ceiling | 12 582 912 B |
 | over the proposed ceiling | 78 653 B |
-| **proposed new ceiling (measured + 64 KiB)** | **12 727 101 B** — change-control item, owner approval |
+| **new ceiling (measured + 64 KiB)** | **12 727 101 B** — **approved by the owner 2026-12-04** (CR-WALK-005) |
 | committed look assets | 1 049 423 B in 21 files, outside the wasm row; loaded progressively |
 
 The wasm delta is the `jpeg` decoder plus the look loader/code; the alternative (no runtime
-decoder) forfeits the real-texture requirement. The assets are fetched after boot, so the 60 s
+decoder) forfeits the real-texture requirement. The owner approved the increase on 2026-12-04;
+the decision and its arithmetic are CR-WALK-005. The assets are fetched after boot, so the 60 s
 Slow-4G readiness row is not blocked.
 
 ### The frames
