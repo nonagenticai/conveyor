@@ -28,6 +28,22 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::Page;
 
+/// Advance the served-record version in the caller's transaction (#1355).
+///
+/// An architecture artefact is part of the public standards record the snapshot worker derives
+/// (its Metadata, Entries, Links and Document sections), so a create, edit, link, approve,
+/// supersede or retire changes the record. The version and its durable refresh commit with the
+/// row itself, exactly as a register write or a document publish does.
+async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
+    store::record::bump_tx(&mut *conn, ctx.tenant)
+        .await
+        .map(|_version| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
+}
+
 fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
     match error {
         ArchitectureStoreError::Database(error) => store_error(error, action),
@@ -395,6 +411,7 @@ async fn architecture_artifacts_create(
     let record = store::architecture::create_artifact_tx(&mut *tx, ctx.tenant, &new, &entries)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(artifact_out(&record)))
 }
 
@@ -490,6 +507,7 @@ async fn architecture_artifacts_update(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -525,6 +543,7 @@ async fn architecture_artifacts_approve(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -560,6 +579,7 @@ async fn architecture_artifacts_supersede(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(artifact_out(&record)))
 }
 
@@ -613,6 +633,7 @@ async fn architecture_artifacts_retire(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -677,6 +698,7 @@ async fn architecture_artifacts_link(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(link_out(&record)))
 }
 

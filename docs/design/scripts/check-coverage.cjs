@@ -206,7 +206,9 @@ function validate(document, context) {
   );
   for (const project of seed.projects) {
     for (const dependency of project.meta.depends_on || []) {
-      assert(seedKeys.has(dependency), `${project.key} depends on unknown ${dependency}`);
+      const key =
+        typeof dependency === "string" ? dependency : dependency && dependency.to;
+      assert(seedKeys.has(key), `${project.key} depends on unknown ${key}`);
     }
   }
   assert.deepEqual(document.cycles, [], "the dependency graph has a cycle");

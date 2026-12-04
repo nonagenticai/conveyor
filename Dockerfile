@@ -154,7 +154,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # assembled — it is never committed, so a local docker build must produce it first, exactly
     # like the design pack above.
     && mkdir -p /out/site/game \
-    && cp -a web/index.html web/platform.js web/pkg /out/site/game/
+    && cp -a web/index.html web/platform.js web/boot.js web/game.css web/pkg /out/site/game/
 
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when
 # it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the

@@ -260,13 +260,14 @@ async fn serve_host(
                     file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
                     bytes,
                     method,
+                    &config.issuer,
                 ));
             }
             // A missing game asset is a 404, never the SPA entry.
             return None;
         }
         let bytes = tokio::fs::read(root.join("game/index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
 
     let relative = sanitize(path)?;
@@ -277,6 +278,7 @@ async fn serve_host(
                 file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
                 bytes,
                 method,
+                &config.issuer,
             ));
         }
         // A missing asset is a 404, never the SPA entry: a silently served HTML file where the
@@ -302,16 +304,16 @@ async fn serve_host(
             return Some((StatusCode::PERMANENT_REDIRECT, headers).into_response());
         }
         let bytes = tokio::fs::read(directory.join("index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
     // The no-host dev/CI shape: the walk remains a scoped sub-site under /walk/. On a
     // deployment with a game host configured the 308 above has already answered.
     if path.starts_with("/walk/") {
         let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
     let bytes = tokio::fs::read(root.join("index.html")).await.ok()?;
-    Some(file_response("html", bytes, method))
+    Some(file_response("html", bytes, method, &config.issuer))
 }
 
 /// The site root: `CONVEYOR_WEB_ROOT` when set, else `/srv/site` when the image carries one.
@@ -367,13 +369,41 @@ fn content_type(extension: &str) -> &'static str {
     }
 }
 
-fn file_response(extension: &str, bytes: Vec<u8>, method: &Method) -> Response {
+/// The browser exchanges the OIDC code with Keycloak directly (`apps/web/src/auth.rs`, and the
+/// walk client's `pkce.js`), so `connect-src` has to include the issuer's origin: `'self'`
+/// alone would refuse the token POST and every real sign-in. The issuer is configuration,
+/// never the request Host; a malformed or empty one contributes nothing.
+fn issuer_origin(issuer: &str) -> Option<String> {
+    let (scheme, rest) = issuer.trim().split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    (!scheme.is_empty() && !authority.is_empty()).then(|| format!("{scheme}://{authority}"))
+}
+
+/// The enforcing Content-Security-Policy for a served document. `'wasm-unsafe-eval'` is the
+/// wasm-bindgen compile permission; inline styles stay allowed because the UI sets style
+/// attributes; `blob:` covers the game's workers and object URLs.
+fn content_security_policy(issuer: &str) -> String {
+    let connect_src = match issuer_origin(issuer) {
+        Some(origin) => format!("'self' {origin}"),
+        None => "'self'".to_owned(),
+    };
+    format!(
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src {connect_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri https://csp.nonagentic.ai/csp-report; report-to csp"
+    )
+}
+
+fn file_response(extension: &str, bytes: Vec<u8>, method: &Method, issuer: &str) -> Response {
     let length = bytes.len();
     let mut headers = HeaderMap::new();
     headers.insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static(content_type(extension)),
     );
+    if extension == "html"
+        && let Ok(policy) = HeaderValue::from_str(&content_security_policy(issuer))
+    {
+        headers.insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
     headers.insert(
         header::CONTENT_LENGTH,
         HeaderValue::from_str(&length.to_string())
@@ -498,6 +528,49 @@ mod tests {
         assert!(
             serve(&config(), None, &Method::GET, &Uri::from_static("/"))
                 .await
+                .is_none()
+        );
+
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
+    async fn documents_carry_the_enforcing_policy_and_assets_do_not() {
+        let root =
+            std::env::temp_dir().join(format!("conveyor-web-unit-csp-{}", std::process::id()));
+        tokio::fs::create_dir_all(root.join("pkg"))
+            .await
+            .expect("the temp site");
+        tokio::fs::write(root.join("index.html"), "<!doctype html><title>c</title>")
+            .await
+            .expect("index");
+        tokio::fs::write(root.join("pkg/conveyor-web.js"), "console.log(1)")
+            .await
+            .expect("asset");
+
+        let document = serve(&config(), Some(&root), &Method::GET, &Uri::from_static("/"))
+            .await
+            .expect("the entry document");
+        assert_eq!(
+            document
+                .headers()
+                .get(header::CONTENT_SECURITY_POLICY)
+                .expect("the document's policy"),
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://auth.example; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri https://csp.nonagentic.ai/csp-report; report-to csp"
+        );
+
+        let asset = serve(
+            &config(),
+            Some(&root),
+            &Method::GET,
+            &Uri::from_static("/pkg/conveyor-web.js"),
+        )
+        .await
+        .expect("the asset");
+        assert!(
+            asset
+                .headers()
+                .get(header::CONTENT_SECURITY_POLICY)
                 .is_none()
         );
 

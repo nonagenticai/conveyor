@@ -1,0 +1,177 @@
+# P2 — S21: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 13; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-88a2-784e-b671-bdd21b79e175",
+      "name": "Board",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S21-message-construction.md",
+    "id": "01a1d039-0d32-71f6-bad4-81493c102060",
+    "key": "S21",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S13"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        },
+        {
+          "kind": "needs",
+          "to": "S16"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T13"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        15,
+        581,
+        590,
+        599,
+        612,
+        624,
+        649,
+        656,
+        697,
+        734
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S21-message-construction.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+      "reopened_at": "2026-11-30T06:49:51.791359+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 9,
+      "viability": "rework"
+    },
+    "name": "Message construction (the compiled prompt)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 14
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-88a2-784e-b671-bdd21b79e175",
+      "name": "Board",
+      "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S21-message-construction.md",
+    "id": "01a1d039-0d32-71f6-bad4-81493c102060",
+    "key": "S21",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S09"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S13"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        },
+        {
+          "kind": "needs",
+          "to": "S16"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T13"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        15,
+        581,
+        590,
+        599,
+        612,
+        624,
+        649,
+        656,
+        697,
+        734
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S21-message-construction.md",
+      "plan_status": "built",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+      "reopened_at": "2026-11-30T06:49:51.791359+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 9,
+      "viability": "rework"
+    },
+    "name": "Message construction (the compiled prompt)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 14
+  }
+}

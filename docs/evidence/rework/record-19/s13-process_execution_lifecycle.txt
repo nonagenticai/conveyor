@@ -1,0 +1,13 @@
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23b39-a941-7dfb-b174-6eacbce7257c",
+      "id": "01a23d24-b442-7de6-93d4-4da5b8c8fe61",
+      "kind": "realization",
+      "to_artifact_id": "01a23b36-ca46-726c-9d21-b6a440e9aa44",
+      "version": 1
+    }
+  ]
+}

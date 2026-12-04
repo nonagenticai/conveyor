@@ -100,7 +100,10 @@
           2
         ],
         "depends_on": [
-          "S00"
+          {
+            "to": "S00",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -143,7 +146,10 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02"
+          {
+            "to": "S02",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -189,8 +195,14 @@
           812
         ],
         "depends_on": [
-          "S02",
-          "S03"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -233,8 +245,14 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -280,9 +298,18 @@
           604
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S05"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -325,9 +352,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "superseded",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -352,9 +388,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -397,10 +442,22 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S04",
-          "S05",
-          "S06",
-          "S06b"
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -443,12 +500,30 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02",
-          "S04",
-          "S05",
-          "S06",
-          "S06b",
-          "S06c"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          },
+          {
+            "to": "S06c",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -491,8 +566,14 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -535,9 +616,18 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S03",
-          "S04",
-          "S07"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -590,8 +680,14 @@
           579
         ],
         "depends_on": [
-          "S03",
-          "S04"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -634,10 +730,22 @@
         "track": "v1",
         "issues": [],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S06"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -682,10 +790,22 @@
           5
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S06",
-          "S07"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09 (steps 1–12); amended 2026-11-09 (process/step/SOP split — migration 0033)",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -744,18 +864,54 @@
           471
         ],
         "depends_on": [
-          "S01",
-          "S02",
-          "S04",
-          "S05",
-          "S06",
-          "S07",
-          "S08",
-          "S09",
-          "S10",
-          "S11",
-          "S17",
-          "S18"
+          {
+            "to": "S01",
+            "kind": "needs"
+          },
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S05",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S07",
+            "kind": "needs"
+          },
+          {
+            "to": "S08",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          },
+          {
+            "to": "S18",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -805,10 +961,22 @@
           626
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S11",
-          "S15"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built (2026-11-10; session 2 closed W4/W5/D29, the catalogue E2E and the BYO token path; session 3 closed the step contract, gate/call seed content, the run lifecycle, the judge record, map authoring, the bus replay proof and the install path; the DAG plan is superseded; the engine is retained — owner ruling 2026-11-09)",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -854,10 +1022,22 @@
           29
         ],
         "depends_on": [
-          "S00",
-          "S06b",
-          "S12",
-          "S13"
+          {
+            "to": "S00",
+            "kind": "needs"
+          },
+          {
+            "to": "S06b",
+            "kind": "needs"
+          },
+          {
+            "to": "S12",
+            "kind": "needs"
+          },
+          {
+            "to": "S13",
+            "kind": "needs"
+          }
         ],
         "plan_status": "executed (2026-11-18; gitops-production",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -902,10 +1082,22 @@
           9
         ],
         "depends_on": [
-          "S03",
-          "S04",
-          "S06",
-          "S11"
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -950,11 +1142,26 @@
           10
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S10",
-          "S11"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1000,10 +1207,22 @@
           635
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S09"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built 2026-11-09",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1049,9 +1268,18 @@
           30
         ],
         "depends_on": [
-          "S13",
-          "S15",
-          "S17"
+          {
+            "to": "S13",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1097,14 +1325,38 @@
           31
         ],
         "depends_on": [
-          "S02",
-          "S03",
-          "S04",
-          "S06",
-          "S09",
-          "S10",
-          "S11",
-          "S16"
+          {
+            "to": "S02",
+            "kind": "needs"
+          },
+          {
+            "to": "S03",
+            "kind": "needs"
+          },
+          {
+            "to": "S04",
+            "kind": "needs"
+          },
+          {
+            "to": "S06",
+            "kind": "needs"
+          },
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S10",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1149,7 +1401,10 @@
           14
         ],
         "depends_on": [
-          "S19"
+          {
+            "to": "S19",
+            "kind": "needs"
+          }
         ],
         "plan_status": "planned",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1203,13 +1458,34 @@
           734
         ],
         "depends_on": [
-          "S09",
-          "S11",
-          "S13",
-          "S15",
-          "S16",
-          "T2",
-          "T13"
+          {
+            "to": "S09",
+            "kind": "needs"
+          },
+          {
+            "to": "S11",
+            "kind": "needs"
+          },
+          {
+            "to": "S13",
+            "kind": "needs"
+          },
+          {
+            "to": "S15",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1301,8 +1577,14 @@
           762
         ],
         "depends_on": [
-          "T0",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1348,8 +1630,14 @@
           73
         ],
         "depends_on": [
-          "T1",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1396,8 +1684,14 @@
           797
         ],
         "depends_on": [
-          "T2",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1443,8 +1737,14 @@
           75
         ],
         "depends_on": [
-          "T3",
-          "P0"
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1491,13 +1791,34 @@
           653
         ],
         "depends_on": [
-          "T2",
-          "S16",
-          "S17",
-          "S18",
-          "S19",
-          "S20",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "S16",
+            "kind": "needs"
+          },
+          {
+            "to": "S17",
+            "kind": "needs"
+          },
+          {
+            "to": "S18",
+            "kind": "needs"
+          },
+          {
+            "to": "S19",
+            "kind": "needs"
+          },
+          {
+            "to": "S20",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1543,9 +1864,18 @@
           80
         ],
         "depends_on": [
-          "T5",
-          "T13",
-          "P0"
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1594,10 +1924,22 @@
           172
         ],
         "depends_on": [
-          "T2",
-          "T4",
-          "T13",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T4",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1643,8 +1985,14 @@
           79
         ],
         "depends_on": [
-          "T5",
-          "P0"
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1691,9 +2039,18 @@
           503
         ],
         "depends_on": [
-          "T1",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1746,9 +2103,18 @@
           502
         ],
         "depends_on": [
-          "T1",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1795,7 +2161,10 @@
           458
         ],
         "depends_on": [
-          "P0"
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1841,24 +2210,78 @@
           88
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T3",
-          "T4",
-          "T5",
-          "T6",
-          "T7",
-          "T8",
-          "T9",
-          "T10",
-          "T11",
-          "T13",
-          "T14",
-          "T15",
-          "T16",
-          "T17",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "T4",
+            "kind": "needs"
+          },
+          {
+            "to": "T5",
+            "kind": "needs"
+          },
+          {
+            "to": "T6",
+            "kind": "needs"
+          },
+          {
+            "to": "T7",
+            "kind": "needs"
+          },
+          {
+            "to": "T8",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "T11",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "T14",
+            "kind": "needs"
+          },
+          {
+            "to": "T15",
+            "kind": "needs"
+          },
+          {
+            "to": "T16",
+            "kind": "needs"
+          },
+          {
+            "to": "T17",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1908,8 +2331,14 @@
           778
         ],
         "depends_on": [
-          "T2",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -1960,8 +2389,14 @@
           776
         ],
         "depends_on": [
-          "T13",
-          "P0"
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2007,9 +2442,18 @@
           86
         ],
         "depends_on": [
-          "T13",
-          "T6",
-          "P0"
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "T6",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2056,9 +2500,18 @@
           448
         ],
         "depends_on": [
-          "T2",
-          "T13",
-          "P0"
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T13",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2106,9 +2559,18 @@
           655
         ],
         "depends_on": [
-          "T16",
-          "T3",
-          "P0"
+          {
+            "to": "T16",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2160,11 +2622,26 @@
           848
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T3",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2212,10 +2689,22 @@
           650
         ],
         "depends_on": [
-          "T1",
-          "T2",
-          "T3",
-          "P0"
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T3",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "draft",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2264,11 +2753,26 @@
           722
         ],
         "depends_on": [
-          "T19",
-          "T17",
-          "T9",
-          "T10",
-          "P0"
+          {
+            "to": "T19",
+            "kind": "needs"
+          },
+          {
+            "to": "T17",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "built",
         "status_source": "github issue state > measured coverage > plan frontmatter",
@@ -2315,13 +2819,34 @@
           1070
         ],
         "depends_on": [
-          "T0",
-          "T1",
-          "T2",
-          "T9",
-          "T10",
-          "T19",
-          "P0"
+          {
+            "to": "T0",
+            "kind": "needs"
+          },
+          {
+            "to": "T1",
+            "kind": "needs"
+          },
+          {
+            "to": "T2",
+            "kind": "needs"
+          },
+          {
+            "to": "T9",
+            "kind": "needs"
+          },
+          {
+            "to": "T10",
+            "kind": "needs"
+          },
+          {
+            "to": "T19",
+            "kind": "needs"
+          },
+          {
+            "to": "P0",
+            "kind": "needs"
+          }
         ],
         "plan_status": "active",
         "status_source": "github issue state > measured coverage > plan frontmatter",

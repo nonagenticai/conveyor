@@ -1,0 +1,16 @@
+# T12 — process_flow —realization-> solution_concept (organisation_loop)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23b79-adda-7aaf-9a81-192dbd069f4e",
+      "id": "01a23d25-0955-7e4c-a034-71257b83e333",
+      "kind": "realization",
+      "to_artifact_id": "01a23b77-0229-731e-aa63-b1b1db3e0176",
+      "version": 1
+    }
+  ]
+}
