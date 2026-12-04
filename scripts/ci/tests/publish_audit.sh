@@ -72,6 +72,12 @@ PY
 cp "$repo/scripts/audit-programme-conformance.py" "$tmp/scripts/audit-programme-conformance.py"
 cp "$repo/scripts/generate-standards.py" "$tmp/scripts/generate-standards.py"
 cp "$repo/scripts/redact-public-register.py" "$tmp/scripts/redact-public-register.py"
+# publish-data.sh runs the register checker and its high-water ratchet before the audit; the
+# fixture must carry both scripts and the committed baseline they read.
+cp "$repo/scripts/check-registers.py" "$tmp/scripts/check-registers.py"
+cp "$repo/scripts/check-evidence-ratchet.py" "$tmp/scripts/check-evidence-ratchet.py"
+cp "$repo/docs/evidence/register-ratchet-baseline.json" \
+  "$tmp/docs/evidence/register-ratchet-baseline.json"
 # The register redactor and the docs renderer both import the shared redaction rules.
 cp "$repo/scripts/private_refs.py" "$tmp/scripts/private_refs.py"
 cp "$repo/governance/conformance.json" "$tmp/governance/conformance.json"
@@ -99,6 +105,9 @@ cat > "$tmp/fixture/msp.json" <<'JSON'
 {"tranches": [{"id": "tr1", "number": 1, "state": "planned"}], "tranche_reviews": [],
  "benefit_profiles": [], "benefit_links": [], "benefit_transitions": [],
  "programme_baselines": []}
+JSON
+cat > "$tmp/fixture/artefacts.json" <<'JSON'
+{"governed_assets": [], "documents": []}
 JSON
 cat > "$tmp/fixture/architecture.json" <<'JSON'
 {"profiles": [], "standard": [], "artifacts": [], "links": [], "contracts": [],
