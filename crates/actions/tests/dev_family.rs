@@ -411,7 +411,7 @@ async fn dev_verify_requests_the_review_gate() {
     pipeline(&pg, alice.tenant, implementer, &id, "p21").await;
 
     let review = gate(&pg, alice.tenant, implementer, "dev.verify", &id).await;
-    assert_eq!(review["gate"], json!("review"));
+    assert_eq!(review["gate"], json!("development_projects.review"));
     assert_eq!(review["status"], json!("pending"));
     assert!(
         review["target"]
@@ -445,7 +445,7 @@ async fn dev_merge_requests_the_merge_gate() {
     review_approved(&pg, alice.tenant, implementer, reviewer, &id).await;
 
     let pending = gate(&pg, alice.tenant, implementer, "dev.merge", &id).await;
-    assert_eq!(pending["gate"], json!("merge"));
+    assert_eq!(pending["gate"], json!("development_projects.merge_gate"));
     assert_eq!(pending["status"], json!("pending"));
     let approval_id = pending["approval_id"]
         .as_str()
@@ -501,7 +501,7 @@ async fn dev_release_requests_the_deploy_gate() {
     .await;
 
     let deploy = gate(&pg, alice.tenant, implementer, "dev.release", &id).await;
-    assert_eq!(deploy["gate"], json!("deploy"));
+    assert_eq!(deploy["gate"], json!("development_projects.deploy_gate"));
     assert!(
         deploy["target"]
             .as_str()
