@@ -1,0 +1,14 @@
+{
+  "subject": "GEMBA-WALK",
+  "kind": "request_for_architecture",
+  "phase_code": "a",
+  "title": "Request for Architecture Work — GEMBA-WALK",
+  "body": {
+    "Purpose": "The owner directed a second, game-style client of the conveyor at https://game.nonagentic.ai/ with all features and all functionality — every read and every write through the existing registry — so the owner can decide whether it becomes the primary UI; ADR 0021 is accepted for the client and ADR 0024 for its own host and its public client `conveyor-game`. `apps/web` remains normative until a measured parity gate and the owner's primacy decision. The request is for the architecture work that builds and measures the walk to that gate without adding a second backend.",
+    "Scope": "The work covers a static client at the game host root served from the same image and service as the API; route parity with every `apps/web` path; the seven wings and destination rooms; the full read and write contract through the existing action registry; schema-driven action sheets; the `WorldView` port with the `bevy_ecs` simulation and the canvas-2D renderer; the frozen-census parity instrument and per-destination Playwright specs; accessibility and performance budgets; the host dispatch, its `/walk` 308 and its refusal of `/mcp` and `/design`; and the public Keycloak client with the live sign-in proof. It deliberately excludes any new table, action, event, port or backend read model; a second decision store; a replacement for `/design/`; native mobile; chat, audio or video; customer care (D48); SSR; a public unauthenticated mode in v1; pixel parity with the mock; and deleting `apps/web` before the gate.",
+    "Decision": "The owner signs the P6 primacy decision — whether the walk becomes the primary UI — only when the parity gate is green: `python3 scripts/build-walk-coverage.py --check --require-verified --gate=P6` exits 0 with no absent census row, every registered route verified by that run's report, every action schema-rendered, an empty drift and no expired exemption, and the accessibility and performance budgets are met. The gate is compared to the frozen census of 56 routes and 640 actions, not a live manifest; the quality-manager certifies the gate run and the evidence pack, and the release-manager proves the deployed identity and the live matrix. Until then `apps/web` is normative; if the owner says no, the walk stays an alternative client and a later review re-asks the question against a fresh gate run."
+  },
+  "sources": [
+    "docs/plans/GEMBA-WALK.md"
+  ]
+}

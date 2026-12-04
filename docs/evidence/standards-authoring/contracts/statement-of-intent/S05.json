@@ -1,0 +1,14 @@
+{
+  "subject": "S05",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S05",
+  "body": {
+    "Intended use": "S05 ships `project → board → list → card` plus its satellites on one action registry, one comment store, one membership model and one outbox, turning the 280-flow board↔project lookup into a foreign key. It provides the board, card cockpit and webhook surfaces S12 declares.",
+    "Ownership": "S05 is the owning programme project and a fresh session is its executor. Every write is an action (S5-D2), the emitter owns each event name, and the project-type matrix in `catalogue_entry(kind='project_type').meta.matrix` is the only move authority.",
+    "Measures of effectiveness": "`docs/plans/slices/S05-board.md` §7: replaying `tests/fixtures/board/v1-1000.json` (1,000 cards / 10 lists) through the real actions and re-exporting produces zero diffs; two clients moving one card with the same `If-Match` yield one 200 and one 412 carrying the current representation; `GET /api/boards/{id}/cards?limit=200` holds p95 ≤120 ms at 20 rps and 1,000 cards page in ≤500 ms; the webhook body is exactly `{event,data,prevData,user}` with register event names; SSE delivers live and replays; no `card_membership` or `attachment` table exists. Targets: `position`, `race_move`, `webhook_shape`, `sse_board`."
+  },
+  "sources": [
+    "docs/plans/slices/S05-board.md"
+  ]
+}

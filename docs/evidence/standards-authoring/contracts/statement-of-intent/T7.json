@@ -1,0 +1,14 @@
+{
+  "subject": "T7",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T7",
+  "body": {
+    "Intended use": "T7 builds the operations job family: incidents, runbooks, k8s read actions, the full gated write set and postmortem. Detection is an alert, webhook or schedule, and the loop closes with a postmortem that is a governed asset.",
+    "Ownership": "T7 is the owning V2 delivery project; operations acts read-first with a namespace-scoped service account, never cluster-admin, and a destructive write needs a dry-run, the tenant's configured approvals (default human dual control) and an audit event. The andon cord stops new runs and only a person releases it.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T7 gate: an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "subject": "S19",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S19",
+  "body": {
+    "Intended use": "S19 turns the `build-eval` and `eval-audit` methods into an ordinary product surface: a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report from rows. It gives \"did this prompt, model or procedure change help?\" a number with a confidence interval, a per-case transcript and a health audit.",
+    "Ownership": "S19 is the owning programme project (issues #23, #46). Building is not signing: `evals:approve` is held by owner/admin only and deliberately not by the machine-only `kata_executor`; the answer key is structurally unreachable; cost is derived from `inference_call`, never stored.",
+    "Measures of effectiveness": "`docs/plans/slices/S19-eval-builder.md` §7: ten tables are RLS-forced and migration 0026 is in `_sqlx_migrations`; the `eval_id` partial sign-off index refuses a second pending sign-off; no run occurs without both sign-offs and an edit voids one; `subject_input_carries_no_expected_bytes`; an agent reads the instrument but never the held-out half; a failed attempt cannot occupy the `(case, rep)` slot; no eval table has a cost column; the controls give oracle ≈100% and null ≈0%; variant grammar, grade-object shape and label length are DB invariants; no answer-key or sign-off action is machine-reachable; `--check-lock` and the full gate pass."
+  },
+  "sources": [
+    "docs/plans/slices/S19-eval-builder.md"
+  ]
+}
