@@ -2,12 +2,12 @@
 # conveyor#1470 — the decision register, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=P1.1 @verify=P1.2  the parser's status forms (self-test fixtures)
-#   @verify=P2.1 @verify=P2.2  declared edges only, prose creates none (self-test fixtures)
-#   @verify=P3.1               the offline check is clean at the measured register
-#   @verify=P3.2               a second claim for one decision still refuses (self-test fixture)
-#   @verify=P4.1               the published snapshot is the live store: every seed row is present
-#   @verify=P5.1               the checker reports no missing row and no content mismatch
+#   @verify=DR.1 @verify=DR.2  the parser's status forms (self-test fixtures)
+#   @verify=DR.3 @verify=DR.4  declared edges only, prose creates none (self-test fixtures)
+#   @verify=DR.5               the offline check is clean at the measured register
+#   @verify=DR.6               a second claim for one decision still refuses (self-test fixture)
+#   @verify=DR.7               the published snapshot is the live store: every seed row is present
+#   @verify=DR.8               the checker reports no missing row and no content mismatch
 #
 # Usage: bash scripts/ci/tests/seed_adr_register.sh [pack-dir]
 set -euo pipefail
