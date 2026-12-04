@@ -118,7 +118,7 @@ async fn work_package(
 /// decoration: a run-only evidence citation resolves against `run.scenario_keys`, so a run
 /// inserted with none can evidence nothing and its card never counts as done.
 ///
-/// The run **pins the card's current spec version**, as `run_create` does (DG.1): a work
+/// The run **pins the card's current spec version**, as `run_create` does: a work
 /// package runs its authored spec, and its evidence counts only while that pin is current.
 /// The spec must therefore exist before the run; an unpinned run (NULL) can never match.
 async fn run_row(
@@ -342,7 +342,7 @@ async fn the_progress_rolls_up_from_root_work_packages() {
 
     // #1112 P2.2: completing the third package moves every ancestor's count in one build — the
     // project, tranche, programme and portfolio all read 3/3 and all say completed. Completion
-    // is a succeeded attempt (DG.3): the queued run finishes before its evidence is cited.
+    // is a succeeded attempt: the queued run finishes before its evidence is cited.
     sqlx::query(
         "UPDATE run SET status = 'succeeded', finished_at = now()
           WHERE tenant_id = $1 AND id = $2",
