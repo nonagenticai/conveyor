@@ -62,6 +62,23 @@ const ALLOWED: [(&str, &str, &str, usize, &str); 3] = [
     ),
 ];
 
+/// The response fields built directly from the approval row's gate: (file, expected sites,
+/// reason). `DevelopmentGateOut.gate` and `ApprovalOut.gate` carry the recorded gate, which by
+/// the approval contract is the action's name; the `dev.*` mapping is #1553 and the approvals
+/// screen renders the action (#285).
+const GATE_RESPONSE_ALLOWED: [(&str, usize, &str); 2] = [
+    (
+        "development.rs",
+        1,
+        "DevelopmentGateOut.gate is the recorded approval gate; the development_projects.* responses keep the row's gate and the dev.* response is mapped to review/merge/deploy by #1553",
+    ),
+    (
+        "control/approvals.rs",
+        1,
+        "ApprovalOut.gate is the gate name, which by the approval contract is the action's name; the approvals screen renders it as the action (#285)",
+    ),
+];
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Hit {
     file: String,
@@ -215,8 +232,41 @@ fn value_end(block: &str, start: usize) -> usize {
     bytes.len()
 }
 
+/// Blank every line comment outside a string, preserving byte offsets. A `//` inside a string is
+/// content, not a comment.
+fn mask_comments(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut masked = bytes.to_vec();
+    let mut index = 0;
+    let mut in_string = false;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            }
+        } else if byte == b'"' {
+            in_string = true;
+        } else if byte == b'/' && index + 1 < bytes.len() && bytes[index + 1] == b'/' {
+            while index < bytes.len() && bytes[index] != b'\n' {
+                masked[index] = b' ';
+                index += 1;
+            }
+            continue;
+        }
+        index += 1;
+    }
+    String::from_utf8(masked).expect("the comment mask keeps valid UTF-8")
+}
+
 /// The top-level fields of a `json!` object: (key, value expression, key offset in the block).
 fn entries(block: &str) -> Vec<(String, String, usize)> {
+    let block = mask_comments(block);
     let bytes = block.as_bytes();
     let Some(open) = block.find('{') else {
         return Vec::new();
@@ -238,7 +288,7 @@ fn entries(block: &str) -> Vec<(String, String, usize)> {
                 index += 1;
             }
             b'"' => {
-                let Some((content, after)) = string_at(block, index) else {
+                let Some((content, after)) = string_at(&block, index) else {
                     index += 1;
                     continue;
                 };
@@ -249,7 +299,7 @@ fn entries(block: &str) -> Vec<(String, String, usize)> {
                     }
                     if bytes.get(colon) == Some(&b':') {
                         let start = colon + 1;
-                        let end = value_end(block, start);
+                        let end = value_end(&block, start);
                         out.push((
                             content.to_owned(),
                             block[start..end].trim().to_owned(),
@@ -314,8 +364,9 @@ fn const_name(path: &str) -> &str {
     path.rsplit("::").next().unwrap_or(path)
 }
 
-/// Per file, its `&str` constants; and crate-wide, the `*_GATE` names whose every declared value
-/// is an internal key. `None` marks an ambiguous name (`PUBLISH_GATE` names two gate prefixes).
+/// Per file, its `&str` constants; and crate-wide, the `*_GATE` names with at least one internal
+/// value. `None` marks a name whose declarations differ (`PUBLISH_GATE` names two gate prefixes),
+/// so a cross-file reference is treated as a policy name and stays fail-closed.
 fn const_index(sources: &[(String, String)]) -> (HashMap<String, FileConsts>, PolicyNames) {
     let mut by_file = HashMap::new();
     let mut values: HashMap<String, Vec<String>> = HashMap::new();
@@ -328,7 +379,7 @@ fn const_index(sources: &[(String, String)]) -> (HashMap<String, FileConsts>, Po
     }
     let mut policy = HashMap::new();
     for (name, declared) in values {
-        if !name.ends_with("_GATE") || !declared.iter().all(|value| internal(value)) {
+        if !name.ends_with("_GATE") || !declared.iter().any(|value| internal(value)) {
             continue;
         }
         let first = declared.first().cloned();
@@ -434,6 +485,20 @@ fn scan_fixture(text: &str) -> Vec<Hit> {
     scan_text("fixture.rs", text, &by_file["fixture.rs"], &policy)
 }
 
+/// The response fields built from the approval row's gate: (line, expression). A new one is a
+/// response carrying the internal key and must be classified.
+fn approval_gate_sites(text: &str) -> Vec<(usize, String)> {
+    let re = Regex::new(r"gate:\s*((?:record\.approval|approval)\.gate\.clone\(\))")
+        .expect("the approval-gate field pattern");
+    re.captures_iter(text)
+        .map(|capture| {
+            let start = capture.get(0).expect("the field match").start();
+            let line = text[..start].bytes().filter(|byte| *byte == b'\n').count() + 1;
+            (line, capture[1].to_owned())
+        })
+        .collect()
+}
+
 /// The allowlist as a verdict: an unlisted hit, a site-count mismatch, or an empty reason.
 fn allowlist_problems(hits: &[Hit], allowed: &[(&str, &str, &str, usize, &str)]) -> Vec<String> {
     let mut problems = Vec::new();
@@ -506,6 +571,7 @@ fn a_planted_gate_echo_is_caught_and_the_allowlist_excuses_it() {
         ],
         "the literal, the &CONST and the call-wrapped constant are all caught: {hits:?}"
     );
+    assert_eq!(hits[0].line, 5, "the hit names the field's own line");
     assert!(
         !allowlist_problems(&hits, &[]).is_empty(),
         "an unallowlisted echo must fail the check"
@@ -577,6 +643,20 @@ fn an_ambiguous_policy_name_still_resolves() {
     assert_eq!(hit.value, "<ambiguous internal gate>");
 }
 
+// @verify=response-vocab.2
+#[test]
+fn a_same_file_non_policy_constant_shadows_the_crate_name() {
+    let file_consts = HashMap::from([("MERGE_GATE".to_owned(), "custom.review".to_owned())]);
+    let policy = HashMap::from([(
+        "MERGE_GATE".to_owned(),
+        Some("development_projects.merge_gate".to_owned()),
+    )]);
+    assert!(
+        hit_in_field("x.rs", "action", "MERGE_GATE", 1, &file_consts, &policy).is_none(),
+        "a local definition wins over the crate-wide policy name"
+    );
+}
+
 // @verify=response-vocab.3
 #[test]
 fn the_measured_policy_echoes_are_allowlisted_with_a_reason() {
@@ -608,5 +688,63 @@ fn the_measured_policy_echoes_are_allowlisted_with_a_reason() {
             ),
         ],
         "the measured class changed; re-measure and update the allowlist with a reason"
+    );
+}
+
+// @verify=response-vocab.3
+#[test]
+fn the_response_gate_fields_are_classified() {
+    let root = source_root();
+    let mut problems = Vec::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for path in rust_files(&root) {
+        let file = path
+            .strip_prefix(&root)
+            .expect("a path under the crate's src")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let sites = approval_gate_sites(&text);
+        if !sites.is_empty() {
+            seen.insert(file.clone(), sites.len());
+        }
+        match GATE_RESPONSE_ALLOWED
+            .iter()
+            .find(|(allowed, _, _)| *allowed == file)
+        {
+            Some((_, expected, reason)) => {
+                if sites.len() != *expected {
+                    problems.push(format!(
+                        "{file}: expected {expected} approval-gate response field(s), found {}",
+                        sites.len()
+                    ));
+                }
+                if reason.trim().is_empty() {
+                    problems.push(format!(
+                        "{file}: the approval-gate allowlist entry has no reason"
+                    ));
+                }
+            }
+            None => {
+                for (line, expression) in sites {
+                    problems.push(format!(
+                        "{file}:{line} response field `gate: {expression}` is built from the \
+                         approval row and is not classified"
+                    ));
+                }
+            }
+        }
+    }
+    for (file, expected, _) in GATE_RESPONSE_ALLOWED {
+        if seen.get(file).copied().unwrap_or(0) != expected {
+            problems.push(format!(
+                "{file}: the approval-gate allowlist entry no longer matches a live site"
+            ));
+        }
+    }
+    assert!(
+        problems.is_empty(),
+        "the response gate fields must be classified:\n{}",
+        problems.join("\n")
     );
 }
