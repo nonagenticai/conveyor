@@ -87,6 +87,127 @@ def load_adopted(path: pathlib.Path | None = None) -> dict[int, dict]:
         adopted[number] = {"issue": issue, "merged": merged, "map_sha256": map_sha256}
     return adopted
 
+
+# The model's rule vocabulary, mirrored by `local_rules` below. A waiver names a subset of these;
+# an unknown name is a malformed record, never a silently ignored one.
+RULE_NAMES = (
+    "oneBranch",
+    "onePull",
+    "pullUsable",
+    "ciBudget",
+    "mergeComplete",
+    "closesKeyword",
+    "verifyParts",
+    "storyShape",
+)
+
+
+def parse_waivers(data: dict, label: str = "adopted.json") -> dict[str, dict]:
+    """The waiver map: unit key → {rules, date, reason}. Malformed input fails closed.
+
+    A waiver records that a refused unit is excluded from the certified population for a named
+    reason; it never alters the observed facts. An absent map means no waivers.
+    """
+    waived = (data or {}).get("waived") or {}
+    if not isinstance(waived, dict):
+        raise SystemExit(f"{label}: `waived` must be an object")
+    parsed: dict[str, dict] = {}
+    for key, entry in waived.items():
+        if not isinstance(key, str) or "#" not in key:
+            raise SystemExit(f"{label}: waiver key {key!r} is not a unit key")
+        if not isinstance(entry, dict):
+            raise SystemExit(f"{label}: waiver {key} is not an object")
+        rules = entry.get("rules")
+        if not isinstance(rules, list) or not rules:
+            raise SystemExit(f"{label}: waiver {key} names no rule")
+        for rule in rules:
+            if rule not in RULE_NAMES:
+                raise SystemExit(f"{label}: waiver {key} names an unknown rule {rule!r}")
+        if len(set(rules)) != len(rules):
+            raise SystemExit(f"{label}: waiver {key} repeats a rule")
+        when = entry.get("date")
+        try:
+            datetime.strptime(when, "%Y-%m-%d")
+        except (TypeError, ValueError):
+            raise SystemExit(f"{label}: waiver {key} has no ISO date") from None
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise SystemExit(f"{label}: waiver {key} has no reason")
+        parsed[key] = {
+            "rules": sorted(set(rules)),
+            "date": when,
+            "reason": reason.strip(),
+        }
+    return parsed
+
+
+def load_waivers(path: pathlib.Path | None = None) -> dict[str, dict]:
+    """The committed waiver map (`waived` in the adopted map). Absent file means none."""
+    path = path if path is not None else ADOPTED_PATH
+    if not path.exists():
+        return {}
+    return parse_waivers(json.loads(path.read_text()))
+
+
+def apply_waivers(corpus: dict, waivers: dict[str, dict]) -> dict:
+    """Classify refused units as waived. The observed facts stay; the population changes.
+
+    Every unit carries `waived_rules` (empty unless waived) and `unwaived_failed_rules`. A waived
+    unit is excluded from the certified ledger's facts; an unwaived failure stays in the facts and
+    keeps its chunk unproven. A waiver naming a rule the unit does not fail, or a unit the ledger
+    does not contain, is malformed and fails closed.
+    """
+    units = corpus["units"]
+    known = {unit["key"] for unit in units}
+    unknown = sorted(set(waivers) - known)
+    if unknown:
+        raise SystemExit(
+            "adopted.json: waiver names a unit the ledger does not contain: "
+            + ", ".join(unknown)
+        )
+    rows: list[dict] = []
+    for unit in units:
+        rules = unit.get("rules") or local_rules(unit["facts"])
+        failed = unit.get("failed_rules")
+        if failed is None:
+            failed = sorted(name for name, ok in rules.items() if not ok)
+        waiver = waivers.get(unit["key"])
+        unit["rules"] = rules
+        unit["failed_rules"] = list(failed)
+        if waiver is None:
+            unit["waived_rules"] = []
+            unit["unwaived_failed_rules"] = list(failed)
+            continue
+        stale = sorted(set(waiver["rules"]) - set(failed))
+        if stale:
+            raise SystemExit(
+                f"adopted.json: waiver for {unit['key']} names rule(s) the unit does not fail: "
+                + ", ".join(stale)
+            )
+        unit["waived_rules"] = list(waiver["rules"])
+        unit["unwaived_failed_rules"] = sorted(set(failed) - set(waiver["rules"]))
+        rows.append({"key": unit["key"], **waiver})
+    rows.sort(key=lambda row: row["key"])
+    corpus["waivers"] = rows
+    corpus["waiver_sha256"] = sha256_text(
+        canonical(
+            {
+                "waived": {
+                    row["key"]: {
+                        "rules": row["rules"],
+                        "date": row["date"],
+                        "reason": row["reason"],
+                    }
+                    for row in rows
+                }
+            }
+        )
+    )
+    corpus["counts"]["waived"] = len(rows)
+    corpus["ledger"] = [unit["key"] for unit in units if not unit["waived_rules"]]
+    corpus["counts"]["ledger_population"] = len(corpus["ledger"])
+    return corpus
+
 RULES = {
     "issue": "issue.state/v1",
     "branches": "branch.claim_names/v1",
@@ -713,6 +834,7 @@ def facts_document(snapshot_meta: dict, units: list[dict]) -> dict:
         "spec_sha256": snapshot_meta["spec_sha256"],
         "provenance": {
             "collector_sha256": snapshot_meta["collector_sha256"],
+            "waiver_sha256": snapshot_meta.get("waiver_sha256"),
             "units": {
                 unit["key"]: unit["provenance"] for unit in units
             },
@@ -994,13 +1116,24 @@ def delivery_document(snapshot: dict, corpus: dict) -> dict:
 
 
 def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
+
+def render(
+    snapshot_path: pathlib.Path,
+    out: pathlib.Path,
+    waivers: dict[str, dict] | None = None,
+) -> dict:
     snapshot = json.loads(snapshot_path.read_text())
     # The provenance names the instrument that produced the facts, not the one that fetched the
     # snapshot: the rule implementations are what a reviewer re-runs here.
     snapshot["collector_sha256"] = collector_sha256()
     corpus = build_units(snapshot)
+    corpus = apply_waivers(corpus, load_waivers() if waivers is None else waivers)
+    # A waived unit is excluded from the certified ledger's facts — that is the population the
+    # waiver changes. Its observed facts remain in units.json; an unwaived failure stays in the
+    # facts and keeps its chunk unproven.
+    ledger_units = [unit for unit in corpus["units"] if not unit["waived_rules"]]
     documents = []
-    for index, chunk in enumerate(chunks(corpus["units"], CHUNK_SIZE)):
+    for index, chunk in enumerate(chunks(ledger_units, CHUNK_SIZE)):
         the_chunk = facts_document(corpus, chunk)
         size = len(canonical(the_chunk))
         per_unit = [local_rules(unit["facts"]) for unit in chunk]
@@ -1014,26 +1147,19 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
                 "rules": {
                     name: all(result[name] for result in per_unit)
                     for name in per_unit[0]
-                },
+                }
+                if per_unit
+                else {},
             }
         )
 
     totals = {
-        name: sum(
-            1
-            for unit in corpus["units"]
-            if not local_rules(unit["facts"])[name]
-        )
-        for name in (
-            "oneBranch",
-            "onePull",
-            "pullUsable",
-            "ciBudget",
-            "mergeComplete",
-            "closesKeyword",
-            "verifyParts",
-            "storyShape",
-        )
+        name: sum(1 for unit in corpus["units"] if name in unit["failed_rules"])
+        for name in RULE_NAMES
+    }
+    unwaived = {
+        name: sum(1 for unit in corpus["units"] if name in unit["unwaived_failed_rules"])
+        for name in RULE_NAMES
     }
     issues = {issue["number"]: issue for issue in snapshot["issues"]}
     cross = {"board_pass_model_fail": 0, "model_pass_board_fail": 0, "agree": 0}
@@ -1055,16 +1181,7 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
         for doc in documents
     ]
     corpus["rule_failures"] = totals
-    corpus["units"] = [
-        {
-            **unit,
-            "rules": local_rules(unit["facts"]),
-            "failed_rules": sorted(
-                name for name, passed in local_rules(unit["facts"]).items() if not passed
-            ),
-        }
-        for unit in corpus["units"]
-    ]
+    corpus["rule_failures_unwaived"] = unwaived
     findings = findings_document(corpus)
 
     out.mkdir(parents=True, exist_ok=True)
@@ -1088,7 +1205,9 @@ def render(snapshot_path: pathlib.Path, out: pathlib.Path) -> dict:
         f"{corpus['counts']['in_flight']} in flight (open), "
         f"{corpus['counts']['closed_unlinked']} closed without a linked PR, "
         f"{corpus['counts']['orphans']} orphan, "
-        f"{corpus['counts']['excluded_automation']} automation excluded; "
+        f"{corpus['counts']['excluded_automation']} automation excluded, "
+        f"{corpus['counts']['waived']} waived (ledger population "
+        f"{corpus['counts']['ledger_population']}); "
         f"{len(documents)} chunk(s); {len(findings['findings'])} finding(s)"
     )
     for document in documents:
@@ -1283,7 +1402,9 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
         f"Completed units **{counts['completed']}**; in flight **{counts['in_flight']}** open "
         f"(no merged PR — the delivery has not happened); closed without a keyword-linked PR "
         f"{counts.get('closed_unlinked', 0)}; orphan PRs {counts['orphans']}; "
-        f"automation excluded {counts['excluded_automation']}."
+        f"automation excluded {counts['excluded_automation']}; "
+        f"waived **{counts.get('waived', 0)}** (ledger population "
+        f"**{counts.get('ledger_population', counts['completed'])}**)."
     )
     lines.append("")
     if findings:
@@ -1312,10 +1433,14 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
             if keys:
                 lines.append(f"- `{name}`: {', '.join(f'`{key}`' for key in keys)}")
         lines.append("")
-    lines.append("| Rule | Failing units |")
-    lines.append("|---|---|")
+    lines.append("| Rule | Failing units | Waived | Failing (unwaived) |")
+    lines.append("|---|---|---|---|")
     for name, count in corpus["rule_failures"].items():
-        lines.append(f"| `{name}` | {count} |")
+        waived_here = max(0, count - corpus.get("rule_failures_unwaived", {}).get(name, count))
+        lines.append(
+            f"| `{name}` | {count} | {waived_here} | "
+            f"{corpus.get('rule_failures_unwaived', {}).get(name, count)} |"
+        )
     lines.append("")
     if certificates:
         lines.append("| Chunk | Units | Verdict | Certificate |")
@@ -1330,22 +1455,42 @@ def report(run_dir: pathlib.Path) -> pathlib.Path:
             f"({certificates['programme']['verdict']})."
         )
         lines.append("")
-    failing = [unit for unit in corpus["units"] if unit["failed_rules"]]
+    failing = [
+        unit
+        for unit in corpus["units"]
+        if unit.get("unwaived_failed_rules", unit.get("failed_rules"))
+    ]
     if certificates:
-        lines.append(f"**{len(failing)} completed unit(s) fail the model.**")
+        lines.append(f"**{len(failing)} completed unit(s) fail the model unwaived.**")
     else:
         lines.append(
-            f"**{len(failing)} completed unit(s) fail the collector's rule mirror; the "
+            f"**{len(failing)} completed unit(s) fail the collector's rule mirror unwaived; the "
             "kernel certificate is pending the deployed engine.**"
         )
     lines.append("")
-    lines.append("| Unit | Failed rules |")
+    lines.append("| Unit | Failed rules (unwaived) |")
     lines.append("|---|---|")
     for unit in failing[:400]:
-        lines.append(f"| `{unit['key']}` | {', '.join(unit['failed_rules'])} |")
+        rules = unit.get("unwaived_failed_rules", unit.get("failed_rules"))
+        lines.append(f"| `{unit['key']}` | {', '.join(rules)} |")
     if len(failing) > 400:
         lines.append(f"| … | {len(failing) - 400} more in `units.json` |")
     lines.append("")
+    waivers = corpus.get("waivers") or []
+    if waivers:
+        lines.append(
+            "**Waived units** — recorded, dated and excluded from the certified ledger's "
+            "population; their observed facts stay in `units.json`."
+        )
+        lines.append("")
+        lines.append("| Unit | Rules | Date | Reason |")
+        lines.append("|---|---|---|---|")
+        for row in waivers:
+            lines.append(
+                f"| `{row['key']}` | {', '.join(row['rules'])} | {row['date']} | "
+                f"{row['reason']} |"
+            )
+        lines.append("")
     cross = corpus.get("verify_cross_check") or {}
     lines.append(
         "Rules the snapshot cannot reconstruct are named, not dropped: claim timing/comments "
@@ -1729,6 +1874,119 @@ def self_test() -> int:
     assert missing_units["x/y#99"]["facts"]["issue"] is None
     missing_classes = [(f["key"], f["class"]) for f in classify_findings(missing_corpus)]
     assert ("x/y#99", "issue-unreadable") in missing_classes, missing_classes
+
+    # Waivers (#1521, proof-waiver.1): a recorded, dated waiver names the rule(s) a unit fails;
+    # the unit is excluded from the certified ledger's population and the report prints it. The
+    # observed facts are untouched — `failed_rules` still names what the snapshot measured.
+    def _raises_exit(fn, needle: str) -> None:
+        try:
+            fn()
+        except SystemExit as error:
+            assert needle in str(error), str(error)
+        else:
+            raise AssertionError(f"expected SystemExit naming {needle!r}")
+
+    import tempfile
+
+    waivers = parse_waivers(
+        {
+            "waived": {
+                "x/y#3": {
+                    "rules": ["ciBudget", "verifyParts", "storyShape"],
+                    "date": "2026-12-04",
+                    "reason": "body predates the delivery standard",
+                },
+                "x/y#7": {
+                    "rules": ["ciBudget", "oneBranch", "onePull"],
+                    "date": "2026-12-04",
+                    "reason": "a multi-lane unit cannot be collapsed retroactively",
+                },
+            }
+        }
+    )
+    waived_corpus = apply_waivers(corpus, waivers)
+    waived_units = {unit["key"]: unit for unit in waived_corpus["units"]}
+    three = waived_units["x/y#3"]
+    assert three["failed_rules"] == ["ciBudget", "storyShape", "verifyParts"], three["failed_rules"]
+    assert three["waived_rules"] == ["ciBudget", "storyShape", "verifyParts"], three["waived_rules"]
+    assert three["unwaived_failed_rules"] == [], three["unwaived_failed_rules"]
+    seven = waived_units["x/y#7"]
+    assert seven["waived_rules"] == ["ciBudget", "oneBranch", "onePull"], seven["waived_rules"]
+    assert seven["unwaived_failed_rules"] == [], seven["unwaived_failed_rules"]
+    one = waived_units["x/y#1"]
+    assert one["waived_rules"] == [], one["waived_rules"]
+    assert one["unwaived_failed_rules"] == ["mergeComplete"], one["unwaived_failed_rules"]
+    assert waived_corpus["counts"]["waived"] == 2, waived_corpus["counts"]
+    assert waived_corpus["counts"]["ledger_population"] == 4, waived_corpus["counts"]
+    assert "x/y#3" not in waived_corpus["ledger"] and "x/y#1" in waived_corpus["ledger"]
+    assert [row["key"] for row in waived_corpus["waivers"]] == ["x/y#3", "x/y#7"]
+
+    waived_corpus["rule_failures"] = {
+        name: sum(1 for unit in waived_corpus["units"] if name in unit["failed_rules"])
+        for name in RULE_NAMES
+    }
+    waived_corpus["rule_failures_unwaived"] = {
+        name: sum(1 for unit in waived_corpus["units"] if name in unit["unwaived_failed_rules"])
+        for name in RULE_NAMES
+    }
+    waiver_run = pathlib.Path(tempfile.mkdtemp(prefix="collect-units-waiver-"))
+    (waiver_run / "units.json").write_text(
+        json.dumps(waived_corpus, indent=2, sort_keys=True) + "\n"
+    )
+    (waiver_run / "findings.json").write_text(
+        json.dumps(findings_document(waived_corpus), indent=2, sort_keys=True) + "\n"
+    )
+    report(waiver_run)
+    report_text = (waiver_run / "report.md").read_text()
+    assert "| `x/y#3` | ciBudget, storyShape, verifyParts | 2026-12-04 |" in report_text, report_text
+    assert "| `x/y#7` | ciBudget, oneBranch, onePull | 2026-12-04 |" in report_text, report_text
+    assert (
+        "**4 completed unit(s) fail the collector's rule mirror unwaived;" in report_text
+    ), report_text
+    assert "| `x/y#1` | mergeComplete |" in report_text, report_text
+
+    # A malformed or unknown-rule waiver fails closed, naming the entry (#1521, proof-waiver.2).
+    _raises_exit(lambda: parse_waivers({"waived": {"x/y#3": {"date": "2026-12-04",
+                                                              "reason": "r"}}}), "names no rule")
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["nope"], "date": "2026-12-04", "reason": "r"}}}
+        ),
+        "unknown rule",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["verifyParts"], "reason": "r"}}}
+        ),
+        "no ISO date",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"x/y#3": {"rules": ["verifyParts"], "date": "2026-12-04"}}}
+        ),
+        "no reason",
+    )
+    _raises_exit(
+        lambda: parse_waivers(
+            {"waived": {"nokey": {"rules": ["verifyParts"], "date": "2026-12-04",
+                                  "reason": "r"}}}
+        ),
+        "not a unit key",
+    )
+    _raises_exit(
+        lambda: apply_waivers(
+            corpus,
+            {"x/y#999": {"rules": ["verifyParts"], "date": "2026-12-04", "reason": "r"}},
+        ),
+        "does not contain",
+    )
+    _raises_exit(
+        lambda: apply_waivers(
+            corpus,
+            {"x/y#1": {"rules": ["verifyParts"], "date": "2026-12-04", "reason": "r"}},
+        ),
+        "does not fail",
+    )
 
     # A prose line that starts with an issue reference is not a heading: it must not truncate
     # the Parts section before the later parts (the #753/#781 false failures).
