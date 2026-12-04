@@ -180,6 +180,8 @@ export async function render(ctx) {
     ["ops.mitigate", "Mitigate"],
     ["ops.postmortem", "Postmortem"],
     ["ops.resolve", "Resolve"],
+    ["ops.triage", "Triage an interruption"],
+    ["ops.flag_flip", "Flip a flag"],
     ["ops.host_restart_unit", "Restart a unit"],
   ]) {
     if (ctx.hasAction(name)) actions.append(button(name, label));

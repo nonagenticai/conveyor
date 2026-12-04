@@ -106,3 +106,86 @@ below.
 |---|---|
 | `walk-look2-walk.jpg` | the avatar mid-stride among figures standing at their stations — the walk cycle working |
 | `walk-look2-room.jpg` | the stone floor with the sun's shadows across it, the curtain wall, the boards |
+
+## LOOK-3 — the real assets (same unit, second slice, 2026-12-04)
+
+The owner's follow-up: the reference read wants assets that exist on the internet, adapted for
+the game — not more generated patterns. This slice keeps every LOOK-2 part and scenario and
+replaces the placeholders as each download lands. The unit is still one branch and one PR.
+
+### Sources and adaptation
+
+Every source is CC0 or OFL and pinned by sha256 in `web/assets/look/manifest.json`; the licence
+table with the conversion note per file is `web/assets/look/LICENSES.md`.
+
+| Asset | Source | Adaptation |
+|---|---|---|
+| environment / reflections | ambientCG `IndoorEnvironmentHDRI003` 1K (EXR) | decoded to float, rotated so the brightest window sits at `SUN_EULER`, exposure-normalised, warmed, GGX-prefiltered into the 64 px specular cube + mips and the 16 px cosine diffuse cube; packed as `sky/sky.walkcube` (274 444 B) |
+| floor | ambientCG `Terrazzo001` 1K | 512 px albedo (sRGB), OpenGL normal, roughness packed into G with metallic 0 in B |
+| walls / ceiling / columns | Poly Haven `grey_plaster` 1K | same packing |
+| timber | Poly Haven `wooden_floor_02` 1K | same packing, tint-neutral |
+| city backdrop | Poly Haven `venice_sunset` 1K HDR | Radiance RGBE decoded, 120°×60° window, ACES tonemap, Vice City pink/purple/orange grade, deterministic skyline + landmark silhouettes, stored bottom-up for `Plane3d` (1024×512) |
+| palms | Kenney Nature Kit `tree_palmDetailedTall.glb` | 7 instances outside the glazing, re-dressed as dark non-metallic silhouettes so their crowns sit in the window band |
+| HUD / body / wordmark | Google Fonts `Barlow-Regular`, `BarlowCondensed-SemiBold`, `DMSerifDisplay-Regular` (OFL) | Latin subsets via fontTools, loaded as `Font` assets |
+
+### What the runtime does
+
+- `SkyCubeLoader` parses the `.walkcube` container and adopts it over the camera's analytic
+  `EnvironmentMapLight`; a missing or malformed file leaves the LOOK-2 sky in place.
+- The nine surface maps load with explicit sRGB/linear settings; the adopted CPU mip chains are
+  built because the JPEG loader emits one level and WebGL2 samples an incomplete texture as
+  black. The generated maps remain the fallback.
+- `apply_look_font` re-fonts every default `TextFont` (Barlow), marks HUD labels condensed and the
+  wordmark display; an unparsed font leaves FiraMono.
+- `dress_floors` stamps the palms, the neon rail/uprights and the identity-uv wordmark plane onto
+  each new `FloorRoot`; the four-way uv grid measured the plane's identity as the upright,
+  unmirrored orientation.
+- The camera gains `DistanceFog` (warm, 40–400 m), `Vignette`, `ChromaticAberration` and
+  `LensDistortion`; the glass reflectance dropped to 0.28 because 0.75 mirrored the bright
+  interior over the sunset.
+
+### Engine limit measured again
+
+`Disabling depth of field on this platform because depth textures aren't supported correctly`
+(`bevy_post_process-0.20.1/src/dof/mod.rs:670`). DOF is out; SSAO, atmosphere and the GPU
+environment filter remain out for the previously recorded reasons.
+
+### Look surface (browser, O1, final head)
+
+`skySource: "hdri"`, `backdrop: "hdri"`, `assetTextures: 9`, `fonts: 3`, `palms: 7`,
+`palmModel: true`, `palmsDressed: 21`, `palmPosition: [-24, 2.8, 22]`, `neon: true`,
+`fog/vignette/chromaticAberration/lensDistortion: true`, `environment: true`, `bloom: true`,
+`exposure: 9.7`, `tonemapping: "aces_fitted"`, no console errors.
+
+### Budget
+
+| Item | Value |
+|---|---|
+| wasm gzip (level 9) | 12 646 158 B |
+| glue gzip (level 9) | 15 407 B |
+| **wire transfer (wasm + glue)** | **12 661 565 B** |
+| CR-WALK-004 proposed ceiling | 12 582 912 B |
+| over the proposed ceiling | 78 653 B |
+| **new ceiling (measured + 64 KiB)** | **12 727 101 B** — **approved by the owner 2026-12-04** (CR-WALK-005) |
+| committed look assets | 1 049 423 B in 21 files, outside the wasm row; loaded progressively |
+
+The wasm delta is the `jpeg` decoder plus the look loader/code; the alternative (no runtime
+decoder) forfeits the real-texture requirement. The owner approved the increase on 2026-12-04;
+the decision and its arithmetic are CR-WALK-005. The assets are fetched after boot, so the 60 s
+Slow-4G readiness row is not blocked.
+
+### The frames
+
+| Frame | What it shows |
+|---|---|
+| `walk-look3-boot.jpg` | the furnished O1: terrazzo, plaster, timber, the neon rail and the upright wordmark, the HUD's condensed/display faces |
+| `walk-look3-glass.jpg` | the same floor through the curtain wall: the graded sunset skyline and the palm silhouettes |
+
+### Gates
+
+- The walk-game native tests (95 lib tests + 5 `tests/look_assets.rs`: manifest
+  source/licence/hash, sky container, 512 px JPEGs, sfnt/glb) are green through the build guard.
+- `npx playwright test` (crates/walk-game/e2e): **36 passed, 0 failed** against a current
+  `sha-cb2b152` server stack (the suite now includes main's board spec).
+- `python3 scripts/walk-game/look-assets.py verify` is now a `bevy.yml` step, so the committed
+  bake is hashed offline in CI.

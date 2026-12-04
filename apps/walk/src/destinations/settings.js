@@ -128,6 +128,11 @@ export async function render(ctx) {
     if (ctx.hasAction("tenants.update_settings")) {
       actions.append(button("tenants.update_settings", "Update settings", { settings }, tenant?.version));
     }
+    // #1457 P2: the admin panels §4.2 names are named affordances on the admin tab.
+    if (ctx.hasAction("audit.list")) actions.append(button("audit.list", "Audit log"));
+    if (ctx.hasAction("licences.get")) actions.append(button("licences.get", "Licence"));
+    if (ctx.hasAction("billing.summary")) actions.append(button("billing.summary", "Billing summary"));
+    if (ctx.hasAction("billing.rollup")) actions.append(button("billing.rollup", "Billing rollup"));
     await loadRuntime();
   }
 
@@ -285,6 +290,10 @@ export async function render(ctx) {
         ),
       );
     }
+    // #1457 P2: the invite lifecycle is a named affordance on the members tab.
+    if (ctx.hasAction("invites.create")) actions.append(button("invites.create", "Invite a member"));
+    if (ctx.hasAction("invites.list")) actions.append(button("invites.list", "Invitations"));
+    if (ctx.hasAction("invites.revoke")) actions.append(button("invites.revoke", "Revoke an invitation"));
   }
 
   async function loadRoles() {
@@ -318,6 +327,9 @@ export async function render(ctx) {
     }
     if (ctx.hasAction("roles.policy_set")) {
       actions.append(button("roles.policy_set", "Set the policy"));
+    }
+    if (ctx.hasAction("roles.policy_reset")) {
+      actions.append(button("roles.policy_reset", "Reset the policy"));
     }
   }
 
