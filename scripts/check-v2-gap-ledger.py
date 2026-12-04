@@ -416,8 +416,13 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
-    if not isinstance(rows, list) or not rows:
-        return problems + ["rows is missing or empty"]
+    if not isinstance(rows, list):
+        return problems + ["rows is missing"]
+    # #1448: a zero-row ledger is the success state — the record reached no gap. It is refused
+    # only when the source still names gaps the derivation should have carried; the key-set
+    # comparison below then names the missing rows.
+    if not rows and any(exp[kind] for kind in ("absent", "stale", "open")):
+        return problems + ["rows is empty but the source carries gaps"]
 
     keys = [str(row.get("key") or "") for row in rows]
     duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
@@ -568,11 +573,18 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    mutations = [
-        ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-        ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-        ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-    ]
+    # #1448: with no rows (the record has no gap) the row-level controls have nothing to
+    # mutate; they are named and skipped, never crashed — the same contract the kind-level
+    # skips below already carry.
+    if not ledger["rows"]:
+        print("  self-test skipped: the ledger has no rows (no row-level control to run)")
+        mutations = []
+    else:
+        mutations = [
+            ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+            ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+            ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+        ]
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:
@@ -652,7 +664,12 @@ def main() -> int:
     dangling = (ledger.get("counts") or {}).get("declared_package_keys_absent_from_register") or []
     print(f"  declared package keys absent from the register: {len(dangling)}")
     if args.self_test:
-        print("  self-test: PASS (every negative control refused)")
+        # #1448: with no rows there is no control to refuse; say so rather than claim a pass
+        # that proved nothing. The named skips above are the record.
+        if rows:
+            print("  self-test: PASS (every negative control refused)")
+        else:
+            print("  self-test: PASS (0 negative controls — the ledger is empty; see the skips above)")
     return 0
 
 
