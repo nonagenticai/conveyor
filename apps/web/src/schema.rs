@@ -4,6 +4,10 @@
 //! This module carries no DOM and no client: it compiles on the host target too, so the
 //! field-kind mapping and the payload builder are unit-tested without a browser
 //! (`cargo test -p conveyor-web --lib`). The components that render it live in `sheet.rs`.
+//!
+//! On the host the components are absent, so the items below are reachable only from the tests;
+//! `dead_code` is therefore off there by design, and stays on where `sheet.rs` consumes them.
+#![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 use std::collections::{HashMap, HashSet};
 
