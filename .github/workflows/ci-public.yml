@@ -170,11 +170,11 @@ jobs:
           fi
 
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
-  # inside the Rust suite's shard 1 runs here without `cargo nextest`; the full suite runs on
-  # the pull request, in the merge queue and on a push to main — the same gate set on every path
-  # that can land a change. The PR's own run is the first proof; the queue repeats it before the
-  # merge. `scripts/ci/gate-affected.sh` remains the local pre-PR loop
-  # (docs/plans/03-DELIVERY.md § CI budget).
+  # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
+  # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
+  # queue. The docs-only/generated-only classify fast path is unchanged. The PR's own run is the
+  # first proof; the queue repeats it before the merge. `scripts/ci/gate-affected.sh` remains the
+  # local pre-PR loop (docs/plans/03-DELIVERY.md § CI budget).
   checks-fast:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
@@ -526,7 +526,7 @@ jobs:
     # THE AUTHORITATIVE SUITE (#1152, extended to the PR by #1489). It runs when a change is
     # about to land or has landed: `pull_request` (the PR's required verdict), `merge_group`
     # (the queue's pre-merge verdict), `push` to main (the deploy gate) and a manual dispatch.
-    # The PR and the queue run the same four shards, so a green PR cannot first fail in the
+    # The PR and the queue run the same four shards, so a green code PR cannot first fail in the
     # queue. The suite is skipped on a docs-only or generated-only pull request and on a
     # generated-only queue entry; it still runs on a push to main, because the Dockerfile bakes
     # the design data and the seed into the image that is built there.

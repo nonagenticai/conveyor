@@ -59,6 +59,24 @@ for line in lines[starts[0] + 1 :]:
 if condition is None:
     fail("the checks-shard job has no `if:`")
 
+# No `if:` inside the job may re-introduce a pull_request exemption: a step that skips the
+# suite on a PR would make the job's selection a lie. The job ends at the next two-space key.
+job_end = next(
+    (
+        index
+        for index in range(starts[0] + 1, len(lines))
+        if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[index])
+    ),
+    len(lines),
+)
+exemptions = [
+    f"line {starts[0] + 1 + offset}: {line.strip()}"
+    for offset, line in enumerate(lines[starts[0] : job_end])
+    if line.strip().startswith("if:") and "pull_request" in line
+]
+if exemptions:
+    fail("a checks-shard `if:` still exempts pull_request: " + "; ".join(exemptions))
+
 # The aggregate step, by its exact name, dedented by the block's own indentation.
 names = [
     i
@@ -191,6 +209,14 @@ CASES = [
     ),
     ("a push still selects checks-shard", False, "false", "true", "push", True),
     ("a merge_group still selects checks-shard", False, "false", "false", "merge_group", True),
+    (
+        "a workflow_dispatch still selects checks-shard",
+        False,
+        "false",
+        "false",
+        "workflow_dispatch",
+        True,
+    ),
     ("a private repository selects nothing", True, "false", "false", "pull_request", False),
 ]
 problems = 0
@@ -254,12 +280,16 @@ run_case 0 "a docs-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped
 run_case 0 "a generated-only PR still passes on the classify short-circuit" "" \
   "${BASE[@]}" GENERATED_ONLY=true FAST_RESULT=skipped
+run_case 1 "a docs-only PR still fails a red ratchet" "evidence-ratchet" \
+  "${BASE[@]}" DOCS_ONLY=true FAST_RESULT=skipped RATCHET_RESULT=failure
 run_case 0 "a merge_group with every shard successful is green" "" \
   "${BASE[@]}" EVENT_NAME=merge_group SHARD_RESULT=success PR_CONTRACT_RESULT=skipped
 run_case 1 "a merge_group whose shards were skipped is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=merge_group PR_CONTRACT_RESULT=skipped
 run_case 1 "a push whose shards were skipped is red" "checks-shard" \
   "${BASE[@]}" EVENT_NAME=push PR_CONTRACT_RESULT=skipped
+run_case 1 "a generated-only push whose shards were skipped is red" "checks-shard" \
+  "${BASE[@]}" EVENT_NAME=push GENERATED_ONLY=true PR_CONTRACT_RESULT=skipped
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
 
