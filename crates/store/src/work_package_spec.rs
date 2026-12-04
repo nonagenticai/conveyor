@@ -162,8 +162,9 @@ pub async fn upsert_tx(
     WorkPackageSpecRecord::try_from(row)
 }
 
-/// Whether an evidence object's named run or step belongs to `card_id` **and carries the
-/// scenario key it is cited for**.
+/// Whether an evidence object's named run or step belongs to `card_id`, **carries the scenario
+/// key it is cited for**, is a completed attempt, and is pinned to the card's current spec
+/// version.
 ///
 /// This is the ownership half of the work-package Definition of Done: `domain::dod` only asks
 /// that an object *names* a scenario key and carries a `run_id`/`step_id`, so without this check
@@ -172,6 +173,15 @@ pub async fn upsert_tx(
 /// `scenario_keys` must contain the scenario, whether or not the object also names its run. A
 /// run-only citation resolves against the run's plan (`run.scenario_keys`). Neither pair, or a
 /// key the row does not carry, answers `false`.
+///
+/// Two further §5.8 rules use the existing columns, never a new table:
+///
+/// * **a completed attempt.** A `run_step` row is the attempt, so both the step and its run must
+///   have `status = 'succeeded'`; a queued, running or failed attempt proves nothing.
+/// * **the pinned spec.** A run records `work_package_spec_version` at creation. Evidence counts
+///   only while that pin equals the card's current `work_package_spec.version`; a later spec edit
+///   bumps the version in place, so the old run's evidence is stale rather than silently judged
+///   against the edited DoD.
 pub async fn evidence_on_card_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -192,6 +202,11 @@ pub async fn evidence_on_card_tx(
                           JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
                          WHERE s.tenant_id = $1 AND s.id = $2 AND r.card_id = $3
                            AND $4 = ANY(s.scenario_keys)
+                           AND s.status = 'succeeded' AND r.status = 'succeeded'
+                           AND r.work_package_spec_version = (
+                               SELECT version FROM work_package_spec
+                                WHERE tenant_id = $1 AND card_id = $3
+                           )
                     )",
         )
         .bind(tenant.as_uuid())
@@ -209,6 +224,11 @@ pub async fn evidence_on_card_tx(
                     SELECT 1 FROM run
                      WHERE tenant_id = $1 AND id = $2 AND card_id = $3
                        AND $4 = ANY(scenario_keys)
+                       AND status = 'succeeded'
+                       AND work_package_spec_version = (
+                           SELECT version FROM work_package_spec
+                            WHERE tenant_id = $1 AND card_id = $3
+                       )
                 )",
     )
     .bind(tenant.as_uuid())
@@ -253,10 +273,11 @@ pub async fn is_work_package_card_tx(
 /// This is the one DoD projection (SPEC_V2 §5.8; conveyor#1112): `cards.spec_get`,
 /// `cards.spec_put`, the `done` move and the delivery progress all read it, so what an author
 /// sees is exactly what the gate judges. An evidence object verifies a scenario only when it
-/// names the scenario key as a string (`scenario`/`scenario_id`) **and** carries a `run_id` or
-/// `step_id` that is a string UUID belonging to `card_id` in this tenant
-/// ([`evidence_on_card_tx`]); the domain's `dod` accepts any id and assumes the caller checked
-/// ownership, so this is that caller. Rows are one per scenario, in scenario order.
+/// names the scenario — by its key in `scenario`/`scenario_id`, or by the `@verify` id the
+/// scenario is tagged with — **and** carries a `run_id` or `step_id` that is a string UUID
+/// belonging to `card_id` in this tenant ([`evidence_on_card_tx`]); the domain's `dod` accepts
+/// any id and assumes the caller checked ownership, so this is that caller. Rows are one per
+/// scenario, in scenario order.
 pub async fn verified_dod_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -268,7 +289,12 @@ pub async fn verified_dod_tx(
     for scenario in scenarios {
         let mut matched = Vec::new();
         for item in evidence {
-            if evidence_scenario(item) != Some(scenario.key.as_str()) {
+            let Some(cited) = evidence_scenario(item) else {
+                continue;
+            };
+            // The `@verify` id is a citation alias, never the stored key: run and step plans
+            // record the scenario-name slug, so the ownership check below still asks for it.
+            if cited != scenario.key && cited != scenario.verify {
                 continue;
             }
             let (run_id, step_id) = evidence_verification(item);
