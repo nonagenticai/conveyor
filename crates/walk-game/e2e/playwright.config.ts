@@ -10,7 +10,8 @@ import { t } from "./timeouts";
 // interaction specs still timing out at 20x budgets (measured 2026-12-04, runs 47343118647 and
 // 47356343823). The per-push profile is the render/boot smoke — the look and building specs,
 // which passed every CI run — and the full suite runs on demand (`E2E_PROFILE=full`, the
-// workflow's dispatch). A spec failing in either profile fails the job (GE.2).
+// workflow's dispatch). A spec failing in either profile fails the job — the harness's second
+// case pins the exit propagation.
 const SMOKE = (process.env.E2E_PROFILE ?? "full") === "smoke";
 export default defineConfig({
   testDir: ".",
