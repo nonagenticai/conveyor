@@ -12,12 +12,28 @@ import { t } from "./timeouts";
 // which passed every CI run — and the full suite runs on demand (`E2E_PROFILE=full`, the
 // workflow's dispatch). A spec failing in either profile fails the job — the harness's second
 // case pins the exit propagation.
+//
+// #1581 splits the full profile into projects. The interaction specs assert ECS/UI state, not
+// pixels, so they boot the app's test-only low render profile (no MSAA, no fragment passes, no
+// shadows, unlit materials); the look and building specs assert what the renderer draws and
+// stay full quality. The project's header is the only switch: `e2e/server.mjs` turns it into
+// the page global, and a request without it boots full. `E2E_QUALITY=full` turns the low
+// profile off for one run (triage), never on for the render project.
 const SMOKE = (process.env.E2E_PROFILE ?? "full") === "smoke";
+const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant)\.spec\.ts/;
+const RENDER = /(look|building|profile)\.spec\.ts/;
+const QUALITY = process.env.E2E_QUALITY ?? "low";
+const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } } : {};
 export default defineConfig({
   testDir: ".",
-  testMatch: SMOKE
-    ? /(look|building)\.spec\.ts/
-    : /(world|building|ui|platform|destinations|verify|look|board|tenant)\.spec\.ts/,
+  // One project per quality profile, so a dispatch runs both in one suite and the report keeps
+  // each spec's duration under its own project.
+  projects: SMOKE
+    ? [{ name: "render", testMatch: RENDER }]
+    : [
+        { name: "interaction", testMatch: INTERACTION, use: LOW },
+        { name: "render", testMatch: RENDER },
+      ],
   // A measurement and triage knob (the workflow's `e2e_grep` dispatch input): run a subset by
   // title from either profile. Without it the smoke profile is its measured-green set — the
   // LOOK read specs, "the look is inspectable" and the two building specs. LOOK.1.2 (keyboard

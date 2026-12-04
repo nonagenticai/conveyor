@@ -1,23 +1,31 @@
 #!/usr/bin/env bash
 # #1482's acceptance: the game e2e suite runs in a workflow and its report is recorded.
 #
-#   bash scripts/ci/tests/walk_game_e2e.sh        # both cases
+#   bash scripts/ci/tests/walk_game_e2e.sh        # every case
 #   bash scripts/ci/tests/walk_game_e2e.sh GE.1   # the suite is executed and its report uploaded
 #   bash scripts/ci/tests/walk_game_e2e.sh GE.2   # a failing spec fails the job by name
+#   bash scripts/ci/tests/walk_game_e2e.sh E2E.1  # the software-render measurement is wired
+#   bash scripts/ci/tests/walk_game_e2e.sh E2E.2  # the test-only profile is wired
+#   bash scripts/ci/tests/walk_game_e2e.sh E2E.3  # the dispatch composes the measured profiles
 #
 # Offline: the workflow file and the suite's config are the subject — no browser, no server, no
 # network. GE.1's live half (the suite actually executing) and GE.2's live half (a failing spec
 # turning the job red and naming the spec) are proved by the bevy workflow run recorded on the
-# issue; this harness is the contract that run must keep passing.
+# issue; this harness is the contract that run must keep passing. E2E.1–E2E.3's live halves are
+# the measurement and acceptance dispatch run ids recorded on #1581.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 WF=.github/workflows/bevy.yml
 CFG=crates/walk-game/e2e/playwright.config.ts
+PERF=crates/walk-game/e2e/perf.mjs
+SERVER=crates/walk-game/e2e/server.mjs
+LOOK=crates/walk-game/e2e/look.spec.ts
+BOOT=web/boot.js
 
 case "${1:-all}" in
-  all|GE.1|GE.2) ;;
-  *) echo "usage: $0 [GE.1|GE.2]" >&2; exit 2 ;;
+  all|GE.1|GE.2|E2E.1|E2E.2|E2E.3) ;;
+  *) echo "usage: $0 [GE.1|GE.2|E2E.1|E2E.2|E2E.3]" >&2; exit 2 ;;
 esac
 CASE="${1:-all}"
 
@@ -78,8 +86,8 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.1" ]; then
   # suite. The runner has no GPU, and the interaction specs need 2.5-4 h plus three timeouts.
   has "a push runs the smoke profile and a dispatch the full suite" "$job" \
     "github.event_name == 'workflow_dispatch' && 'full' || 'smoke'"
-  if grep -qF -- '(look|building)\.spec\.ts' "$CFG"; then
-    ok "the smoke profile is the look and building specs"
+  if grep -qF -- '(look|building|profile)\.spec\.ts' "$CFG"; then
+    ok "the smoke profile is the render specs (look, building, profile)"
   else
     bad "the config has no smoke profile testMatch"
   fi
@@ -113,17 +121,72 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.2" ]; then
   else
     bad "the suite step's last command is not 'npm run e2e' (got: $last)"
   fi
-  # The suite is the whole directory: no exclusion may shrink it below the eight specs.
+  # The suite is the whole directory: no exclusion may shrink it below the nine specs.
   has_not "the config does not exclude specs (testIgnore)" "$(cat "$CFG")" 'testIgnore'
   missing=""
-  for spec in board building destinations look platform ui verify world; do
+  for spec in board building destinations look platform ui verify world tenant; do
     grep -qF -- "$spec" "$CFG" || missing="$missing $spec"
   done
   if [ -z "$missing" ]; then
-    ok "the config's testMatch covers all eight specs"
+    ok "the config's projects cover all nine specs"
   else
-    bad "the config's testMatch is missing:$missing"
+    bad "the config's projects are missing:$missing"
   fi
+fi
+
+if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.1" ]; then
+  # #1581 P1: the measurement is a dispatch step that runs the harness against this runner.
+  has "the workflow declares the e2e_measure input" "$(cat "$WF")" "e2e_measure"
+  measure="$(printf '%s\n' "$job" | step_block "the software-render measurement")"
+  if [ -z "$measure" ]; then
+    bad "the e2e job has a step named 'the software-render measurement'"
+  else
+    ok "the e2e job has the measurement step"
+  fi
+  has "the measurement runs only on a dispatch request" "$measure" "inputs.e2e_measure"
+  has "the measurement serves the page itself" "$measure" "node server.mjs"
+  has "the measurement runs the harness" "$measure" "node perf.mjs"
+  if [ -f "$PERF" ]; then
+    ok "the measurement harness exists (crates/walk-game/e2e/perf.mjs)"
+  else
+    bad "crates/walk-game/e2e/perf.mjs is missing"
+  fi
+  has "the harness measures the profile arms" "$(cat "$PERF")" 'x-walk-profile'
+  has "the harness reads app frames, not only rAF" "$(cat "$PERF")" 'state().frame'
+  has "the harness records the CDP protocol cost" "$(cat "$PERF")" 'page.evaluate'
+  has "the report upload covers the measurement artefact" "$job" "path: crates/walk-game/e2e/test-results/"
+fi
+
+if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.2" ]; then
+  # #1581 P2: the profile is per project, injected by the page server, never proxied upstream.
+  has "the config defines an interaction project" "$(cat "$CFG")" 'name: "interaction"'
+  has "the interaction project sends the profile header" "$(cat "$CFG")" 'x-walk-profile'
+  has "the config defines a render project" "$(cat "$CFG")" 'name: "render"'
+  has "the page server reads the profile header" "$(cat "$SERVER")" 'x-walk-profile'
+  has "the page server injects the profile global" "$(cat "$SERVER")" '__walkGameProfile'
+  has "the page server drops the header before proxying" "$(cat "$SERVER")" 'delete headers["x-walk-profile"]'
+  has "the bridge passes the profile to the app" "$(cat "$BOOT")" 'run(window.__walkGameProfile'
+  has "the app echoes the booted profile" "$(cat "$BOOT")" 'profile: () => JSON.parse(profile_json())'
+  has_not "the look spec never asks for the low profile" "$(cat "$LOOK")" 'x-walk-profile'
+  if grep -qF -- 'const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant)\.spec\.ts/' "$CFG"; then
+    ok "the interaction project excludes the look specs"
+  else
+    bad "the interaction project's testMatch changed; re-verify it excludes the look specs"
+  fi
+fi
+
+if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.3" ]; then
+  # #1581 P3: a dispatch runs both projects under the measured profile and records the report.
+  has "a push keeps the smoke profile and a dispatch the full suite" "$job" \
+    "github.event_name == 'workflow_dispatch' && 'full' || 'smoke'"
+  has "the dispatch job is bounded for the full suite" "$job" "240"
+  if grep -qF -- 'projects: SMOKE' "$CFG"; then
+    ok "the full profile composes the interaction and render projects"
+  else
+    bad "the config does not compose projects under the full profile"
+  fi
+  has_not "the suite step masks no failure (|| true / || :)" \
+    "$(printf '%s\n' "$job" | step_block "the game e2e suite")" '\|\|[[:space:]]*(true|:)'
 fi
 
 exit "$fail"

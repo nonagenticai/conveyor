@@ -12,6 +12,10 @@ on:
         description: "Game e2e: run only tests matching this regex (measurement/triage; empty runs the suite)"
         type: string
         default: ""
+      e2e_measure:
+        description: "Game e2e: measure the software-render arms (frame cost, protocol latency) before the suite"
+        type: boolean
+        default: false
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -285,6 +289,28 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      - name: the software-render measurement
+        # #1581's P1: the frame cost and the CDP latency of the full and low arms on this runner,
+        # written to test-results/perf.json beside the suite report. Dispatch-only, so a push keeps
+        # the smoke budget. The server it starts is killed at the step's end; the suite's own
+        # webServer must find the port free.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_measure }}
+        env:
+          WALK_API: http://127.0.0.1:8930
+          PLAYWRIGHT_CHANNEL: chromium
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          node server.mjs > /tmp/game-e2e-measure-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8977/index.html >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8977/index.html >/dev/null
+          node perf.mjs
+
       - name: the game e2e suite
         # No --reporter override: the config writes the list log and the JSON report the upload
         # below records. A failing spec exits non-zero here: the job is red and the reporter names
@@ -306,6 +332,7 @@ jobs:
         with:
           name: walk-game-e2e-report
           path: crates/walk-game/e2e/test-results/
+          # The suite writes report.json; a measurement dispatch also writes perf.json here.
           # A job that failed before the suite ran has no report; the red job already names why.
           if-no-files-found: warn
           retention-days: 14
