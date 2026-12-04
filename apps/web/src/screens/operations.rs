@@ -5,9 +5,9 @@
 //! A destructive write goes through the console's one gate path (`approvals::run_destructive`),
 //! so an unapproved flip opens a gate and changes nothing — it never bypasses the engine.
 //!
-//! Measured gap, named rather than faked: there is no incident-list, runbook-list or on-call
-//! read in the registry (T7 exposes the incident writes and the cluster reads only), so those
-//! panels say so and the incident forms take the ids they operate on.
+//! The incident desk reads the tenant's queue (`incidents.list`, #1388) and the published
+//! runbooks (`runbooks.list`) beside the five writes; the writes still take the ids they operate
+//! on, because an incident is acted on from its sheet, not from the queue row.
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -15,7 +15,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
-use crate::components::{Empty, Planned, StatusPill};
+use crate::components::{Empty, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 
@@ -239,20 +239,14 @@ pub fn Operations() -> impl IntoView {
     let host_status = RwSignal::new(Option::<Value>::None);
     let host_logs = RwSignal::new(Option::<String>::None);
     let andon = RwSignal::new(Option::<Value>::None);
+    let incident_queue =
+        RwSignal::new(Option::<Result<(Vec<Value>, Option<String>), String>>::None);
+    let runbooks = RwSignal::new(Option::<Result<Vec<Value>, String>>::None);
     let form = Form::new();
 
     view! {
         <section class="screen" aria-labelledby="operations-title">
             {move || {
-                if !ctx.has_action("ops.incident") {
-                    return view! {
-                        <Planned
-                            title="Operations is planned".to_owned()
-                            detail="ops.incident is not in this role's manifest; the screen appears when it lands.".to_owned()
-                        />
-                    }
-                    .into_any();
-                }
                 view! {
                     <header class="screen-head">
                         <div>
@@ -279,7 +273,7 @@ pub fn Operations() -> impl IntoView {
                         }).collect_view()}
                     </div>
                     {move || match tab.get() {
-                        Tab::Incidents => incidents_panel(form, ctx, notice),
+                        Tab::Incidents => incidents_panel(form, ctx, notice, incident_queue, runbooks),
                         Tab::Cluster => cluster_panel(form, ctx, notice, cluster, host_status, host_logs),
                         Tab::Flags => flags_panel(form, ctx, notice),
                         Tab::Andon => andon_panel(form, ctx, notice, andon),
@@ -291,7 +285,86 @@ pub fn Operations() -> impl IntoView {
     }
 }
 
-fn incidents_panel(form: Form, ctx: AppCtx, notice: RwSignal<Option<String>>) -> AnyView {
+fn incidents_panel(
+    form: Form,
+    ctx: AppCtx,
+    notice: RwSignal<Option<String>>,
+    incident_queue: RwSignal<Option<Result<(Vec<Value>, Option<String>), String>>>,
+    runbooks: RwSignal<Option<Result<Vec<Value>, String>>>,
+) -> AnyView {
+    // The tenant incident queue (#1388): `incidents.list` newest first, the state and severity
+    // filters inside the action's own closed sets. The effect re-reads when a filter changes.
+    let state_filter = RwSignal::new(String::new());
+    let severity_filter = RwSignal::new(String::new());
+    if ctx.has_action("incidents.list") {
+        Effect::new(move |_| {
+            let mut input = json!({"limit": 50});
+            let state = state_filter.get();
+            if !state.is_empty() {
+                input["state"] = json!(state);
+            }
+            let severity = severity_filter.get();
+            if !severity.is_empty() {
+                input["severity"] = json!(severity);
+            }
+            incident_queue.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke("incidents.list", input, InvokeOptions::default())
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        let next = invocation
+                            .output
+                            .get("next_cursor")
+                            .and_then(Value::as_str)
+                            .map(str::to_owned);
+                        incident_queue.set(Some(Ok((items, next))));
+                    }
+                    Err(error) => incident_queue.set(Some(Err(format!(
+                        "incidents.list refused: {}",
+                        error_text(&error)
+                    )))),
+                }
+            });
+        });
+    }
+    // The published runbook set: the procedures a triage may select (SPEC_V2 §9.2).
+    if ctx.has_action("runbooks.list") {
+        Effect::new(move |_| {
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "runbooks.list",
+                        json!({"limit": 50}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        runbooks.set(Some(Ok(items)));
+                    }
+                    Err(error) => runbooks.set(Some(Err(format!(
+                        "runbooks.list refused: {}",
+                        error_text(&error)
+                    )))),
+                }
+            });
+        });
+    }
+
     let open = move |_event: web_sys::MouseEvent| {
         let board = form.board_id.get().trim().to_owned();
         let list = form.list_id.get().trim().to_owned();
@@ -402,6 +475,95 @@ fn incidents_panel(form: Form, ctx: AppCtx, notice: RwSignal<Option<String>>) ->
 
     view! {
         <div class="grid-2" style="margin-top:12px">
+            <section class="panel" data-testid="operations-incident-queue">
+                <div class="ph"><span>"Tenant incident queue"</span><span class="muted">"incidents.list · newest first"</span></div>
+                {if !ctx.has_action("incidents.list") {
+                    Some(view! {
+                        <p class="muted" data-testid="incident-queue-gate">
+                            "incidents.list is not in this role's manifest; the queue appears when a role holding ops:read is assumed."
+                        </p>
+                    })
+                } else { None }}
+                <div class="filterbar">
+                    <label class="field"><span>"State"</span>
+                        <select aria-label="Incident state" prop:value=move || state_filter.get()
+                            on:change=move |event| state_filter.set(select_value(&event))>
+                            <option value="">"every state"</option>
+                            <option value="open">"open"</option>
+                            <option value="triaged">"triaged"</option>
+                            <option value="mitigated">"mitigated"</option>
+                            <option value="resolved">"resolved"</option>
+                        </select></label>
+                    <label class="field"><span>"Severity"</span>
+                        <select aria-label="Incident severity filter" prop:value=move || severity_filter.get()
+                            on:change=move |event| severity_filter.set(select_value(&event))>
+                            <option value="">"every severity"</option>
+                            <option value="sev1">"sev1"</option>
+                            <option value="sev2">"sev2"</option>
+                            <option value="sev3">"sev3"</option>
+                            <option value="sev4">"sev4"</option>
+                        </select></label>
+                </div>
+                {move || match incident_queue.get() {
+                    None => view! { <p class="loading" role="status">"Loading the incident queue…"</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <p class="notice" role="alert" data-testid="incident-queue-error">{error}</p>
+                    }.into_any(),
+                    Some(Ok((items, _next))) if items.is_empty() => view! {
+                        <Empty message="No incident matches this filter: the tenant's boards carry none.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok((items, _next))) => view! {
+                        <table class="table" data-testid="incident-queue-table">
+                            <thead><tr><th>"Service"</th><th>"Severity"</th><th>"State"</th><th>"Detected"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td>{text(&row, "service")}</td>
+                                        <td>{text(&row, "severity")}</td>
+                                        <td><StatusPill status=text(&row, "state")/></td>
+                                        <td>{text(&row, "detected_at")}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
+            </section>
+            <section class="panel" data-testid="operations-runbooks">
+                <div class="ph"><span>"Published runbooks"</span><span class="muted">"runbooks.list · published only"</span></div>
+                {if !ctx.has_action("runbooks.list") {
+                    Some(view! {
+                        <p class="muted" data-testid="runbooks-gate">
+                            "runbooks.list is not in this role's manifest; the runbook set appears when a role holding processes:read is assumed."
+                        </p>
+                    })
+                } else { None }}
+                {move || match runbooks.get() {
+                    None => view! { <p class="loading" role="status">"Loading the runbooks…"</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <p class="notice" role="alert" data-testid="runbooks-error">{error}</p>
+                    }.into_any(),
+                    Some(Ok(items)) if items.is_empty() => view! {
+                        <Empty message="No published runbook: mark a published procedure a runbook with runbooks.mark.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(items)) => view! {
+                        <table class="table" data-testid="runbook-table">
+                            <thead><tr><th>"Title"</th><th>"Key"</th><th>"Version"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td>{text(&row, "title")}</td>
+                                        <td>{text(&row, "key")}</td>
+                                        <td>{int(&row, "version").to_string()}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
+            </section>
+        </div>
+        <div class="grid-2" style="margin-top:12px">
             <section class="panel" data-testid="operations-incidents">
                 <div class="ph"><span>"Incident"</span><span class="muted">"one card, its triage, mitigation and postmortem"</span></div>
                 <label class="field"><span>"Incident id"</span>
@@ -434,11 +596,18 @@ fn incidents_panel(form: Form, ctx: AppCtx, notice: RwSignal<Option<String>>) ->
                 <label class="field"><span>"Title"</span>
                     <input class="inp" prop:value=move || form.title.get()
                         on:input=move |event| form.title.set(input_value(&event))/></label>
-                <div class="filterbar">
-                    <button class="btn primary" on:click=open>"Open the incident"</button>
-                </div>
+                {(ctx.has_action("ops.incident")).then(|| view! {
+                    <div class="filterbar">
+                        <button class="btn primary" on:click=open>"Open the incident"</button>
+                    </div>
+                })}
+                {(!ctx.has_action("ops.incident")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "ops.incident is not in this role's manifest, so the incident cannot be opened from here."
+                    </p>
+                })}
                 <p class="muted">
-                    "T7 exposes the incident writes; there is no incident-list, runbook-list or on-call read in the registry, so this panel takes the ids it operates on rather than inventing a list."
+                    "These are T7's five writes: they take the ids they operate on. The tenant queue and the published runbook set are the two panels above; on-call has no read in the model yet."
                 </p>
             </section>
             <section class="panel">

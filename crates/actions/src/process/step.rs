@@ -2201,7 +2201,20 @@ async fn ensure_gate_open(
     )
     .await
     {
-        Ok(_) => Ok(true),
+        Ok(_) => {
+            // conveyor#1453 P1: opening the gate moved the run to `waiting_approval`. Append the
+            // tenant-wide presence pointer in this same transaction, as every other run
+            // transition does, so the stream announces the parked run at the instant it parks.
+            crate::control::presence::publish_from_event_tx(
+                conn,
+                tenant,
+                context.id,
+                "run.waiting_approval",
+            )
+            .await
+            .map_err(|error| StepFailure::retryable(format!("presence: {error}")))?;
+            Ok(true)
+        }
         Err(store::ApprovalStoreError::Conflict) => Ok(true),
         Err(store::ApprovalStoreError::Run(
             RunStoreError::Illegal(_) | RunStoreError::NotFound,

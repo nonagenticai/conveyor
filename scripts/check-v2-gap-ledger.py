@@ -417,7 +417,10 @@ def check(ledger: dict, source: dict) -> list[str]:
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
     if not isinstance(rows, list):
-        return problems + ["rows is missing or empty"]
+        # An empty list is the zero-open state (no absent mandatory artefact, no stale
+        # baseline entry, no unresolved v1 finding); only a missing or non-list `rows` is
+        # a defect. The summary prints the three zero counts.
+        return problems + ["rows is missing or not a list"]
 
     keys = [str(row.get("key") or "") for row in rows]
     duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
@@ -569,19 +572,14 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card_resolution"] = "published_package"
 
     mutations = []
-    if ledger["rows"]:
-        mutations.extend(
-            [
-                ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-                ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-                ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-            ]
-        )
+    if not ledger["rows"]:
+        print("  self-test skipped: no rows (the ledger is empty)")
     else:
-        # An empty ledger is the goal state (no absent mandatory artefact, no stale baseline
-        # entry, no open v1 finding); the generic controls have no subject and are named, not
-        # crashed — the same rule the kind-specific controls below already follow.
-        print("  self-test skipped: generic controls (the ledger has no row)")
+        mutations.extend([
+            ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+            ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+            ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+        ])
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:
@@ -605,13 +603,7 @@ def self_test(ledger: dict, source: dict) -> list[str]:
             failures.append(f"negative control not refused: {name}")
         else:
             print(f"  self-test refused: {name}")
-    if mutations:
-        print(f"  self-test: {len(mutations)} negative controls")
-    else:
-        print(
-            "  self-test: 0 negative controls — the ledger is empty (the goal state), so no "
-            "live row can be mutated; a synthetic fixture is a follow-up"
-        )
+    print(f"  self-test: {len(mutations)} negative controls")
     return failures
 
 

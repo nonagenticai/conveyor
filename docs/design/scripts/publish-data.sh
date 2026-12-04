@@ -31,6 +31,20 @@ fi
 # The snapshot's evidence index is relative to the repo root, so run from there.
 cd "$root"
 
+# The rolling ref has two writers (this publish and the main-push workflow). Read its value
+# BEFORE the pack is built: the push at the end leases on it, so a pack published while this
+# one was being built is never silently clobbered — a refused lease says "re-run".
+#
+# A root with no `origin` (the publish_audit test's temp repo, or an offline checkout) cannot
+# push anywhere; the read is then no lease at all. The printed push leases on an absent ref,
+# which is fail-closed (an existing ref is refused), and the audit/report path is not blocked.
+lease_base=""
+if lease_lines=$(git ls-remote origin refs/heads/design-pack-live 2>/dev/null); then
+  lease_base=$(printf '%s\n' "$lease_lines" | cut -f1)
+else
+  echo "publish-data: warning: cannot read refs/heads/design-pack-live; the printed push leases on an absent ref" >&2
+fi
+
 # The pack is assembled in a temp directory and copied in only after the conformance audit.
 # A failed audit therefore leaves the published data and output pages untouched.
 tmp="$(mktemp -d)"
@@ -44,10 +58,21 @@ mkdir -p "$tmp/data" "$tmp/docs" "$tmp/conformance"
 #    Refresh the registry only.
 "$root/scripts/fetch-issues.sh" "$tmp/data/issues.json"
 
-# 2. The rows come from the live database, not from a fixture.
+# 2. The rows come from the live database, not from a fixture. The snapshot's git_sha names the
+#    commit the record is published from and must be on main (#1494 P2): a publish staged from a
+#    branch worktree must not stamp the record with that branch's claim commit.
+head="$(git -C "$root" rev-parse HEAD)"
+if git -C "$root" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+  if ! git -C "$root" merge-base --is-ancestor "$head" refs/remotes/origin/main; then
+    echo "publish-data: HEAD $head is not on origin/main; publish from main so the record cites main" >&2
+    exit 1
+  fi
+else
+  echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
+fi
 snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" --issues "$tmp/data/issues.json")
 snapshot_args+=(--outputs-dir "$tmp/docs")
-snapshot_args+=(--git-sha "$(git -C "$root" rev-parse HEAD)")
+snapshot_args+=(--git-sha "$head")
 if [ -n "${SNAPSHOT_DATABASE_URL:-}" ]; then
   snapshot_args+=(--database-url "$SNAPSHOT_DATABASE_URL")
 fi
@@ -219,6 +244,14 @@ target.write_text(
     encoding="utf-8",
 )
 PY
+# The asset-authoring register (#1451) is a build output of the pack installed above, never a
+# branch artefact: seed the tracked template's prose, then generate the table. Generated before
+# build-docs so the page is rendered from — and the index hashed against — the installed record,
+# exactly as the Markdown pages above are.
+mkdir -p "$root/docs/plans"
+cp "$root/scripts/templates/asset-authoring-register.md" "$root/docs/plans/asset-authoring.md"
+python3 -I "$root/scripts/model-artefacts.py" --coverage --report --format md \
+  --out "$root/docs/plans/asset-authoring.md" >/dev/null
 python3 "$pack/scripts/build-docs.py"
 rsync -a --delete "$tmp/docs/standards/" "$pack/docs/standards/"
 # The platform output pages are the snapshot's projection of the record: a page this record no
@@ -250,6 +283,9 @@ echo "publish-data: now run (cd $homepage && make verify), review the diff, and 
 # The pack is a build output (#1215): the repository keeps source only, and the app/CI read the
 # rolling ref. Until this publish is on the ref, a fresh checkout's build carries the previous
 # database snapshot.
+# The lease base was read before the build (see the top), so a pack published while this one was
+# being built refuses this push instead of being clobbered; re-run the publish on a refusal.
 echo "publish-data: push the build output to the rolling ref:"
 echo "  commit=\$(bash scripts/ci/build-design-pack-ref.sh \"design-pack-live: from \$(git rev-parse HEAD)\")"
-echo "  git push --force origin \"\$commit:refs/heads/design-pack-live\""
+echo "  git push --force-with-lease=refs/heads/design-pack-live:${lease_base} origin \"\$commit:refs/heads/design-pack-live\""
+echo "publish-data: if the lease is refused, another writer moved the ref — re-run this publish"

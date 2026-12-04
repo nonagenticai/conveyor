@@ -690,6 +690,7 @@ async fn create_derived_drafts(
     converter: &str,
     domain: &str,
     init: &Value,
+    notes: &[String],
     steps: &[DraftStep],
 ) -> Result<(Uuid, Uuid), ActionError> {
     // The judge states what "done" means for every converted step; an empty acceptance list would
@@ -711,7 +712,13 @@ async fn create_derived_drafts(
         key: process_key.to_owned(),
         title: title.to_owned(),
         description: format!("Converted from source {source_asset_id} by {converter}."),
-        definition_of_ready: json!({}),
+        // What the converter could not carry travels with the draft, so the reviewer reads the
+        // caveat without a second record: an empty list leaves the DoR exactly as before.
+        definition_of_ready: if notes.is_empty() {
+            json!({})
+        } else {
+            json!({ "converter_notes": notes })
+        },
         definition_of_done: json!({}),
         acceptance_criteria: json!(criteria),
         inspection: json!({"kind": "checker", "rule": "non_empty"}),
@@ -1292,6 +1299,7 @@ pub async fn run_ingest_job(
         PROSE_CONVERTER,
         &draft.domain,
         &init,
+        &[],
         &steps,
     )
     .await?;
@@ -1578,6 +1586,8 @@ async fn procedures_ingest_process(
         "sha256": sha256_hex(&bytes),
         "converter_version": BPMN_CONVERTER,
         "knowledge_pack_ref": knowledge_pack_ref,
+        // The source of record states what the conversion could not carry.
+        "converter_notes": &draft.notes,
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
@@ -1600,6 +1610,7 @@ async fn procedures_ingest_process(
         BPMN_CONVERTER,
         "",
         &json!([]),
+        &draft.notes,
         &steps,
     )
     .await?;

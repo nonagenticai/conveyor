@@ -9,6 +9,8 @@
 //! ingress in production and behind `dev-server.mjs` locally.
 
 use serde::Deserialize;
+
+use crate::schema::ActionSpec;
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -39,6 +41,11 @@ pub struct Problem {
     pub request_id: Option<String>,
     #[serde(default)]
     pub errors: Vec<FieldError>,
+    /// On a `412`, the version or tag the object now carries (the action engine's `current`).
+    /// The precondition problem is the only one that carries it, and a screen that refetches
+    /// shows both the sent and the current version rather than guessing.
+    #[serde(default)]
+    pub current: Option<Value>,
 }
 
 #[allow(dead_code)]
@@ -59,8 +66,12 @@ pub enum ApiError {
     Forbidden(String),
     NotFound(String),
     Conflict(String),
-    /// 412: the object moved. The screen refetches rather than guessing a new version.
-    Precondition(String),
+    /// 412: the object moved. The screen refetches rather than guessing a new version; the
+    /// `current` is the version or tag the server holds now, when the problem named one.
+    Precondition {
+        detail: String,
+        current: Option<Value>,
+    },
     Invalid {
         detail: String,
         errors: Vec<FieldError>,
@@ -80,7 +91,7 @@ impl std::fmt::Display for ApiError {
             Self::Forbidden(detail) => write!(f, "not permitted: {detail}"),
             Self::NotFound(detail) => write!(f, "not found: {detail}"),
             Self::Conflict(detail) => write!(f, "conflict: {detail}"),
-            Self::Precondition(detail) => write!(f, "the object changed: {detail}"),
+            Self::Precondition { detail, .. } => write!(f, "the object changed: {detail}"),
             Self::Invalid { detail, errors } => {
                 write!(f, "{detail}")?;
                 for error in errors {
@@ -208,6 +219,20 @@ impl Client {
             .map_err(|error| ApiError::Network(format!("manifest: {error}")))
     }
 
+    /// `actions.describe` — one action's full contract. Describe is itself an action, so it
+    /// travels the invocation route and carries the same role filter as the manifest.
+    pub async fn describe(&self, name: &str) -> Result<ActionSpec, ApiError> {
+        let invocation = self
+            .invoke(
+                "actions.describe",
+                serde_json::json!({ "name": name }),
+                InvokeOptions::default(),
+            )
+            .await?;
+        serde_json::from_value(invocation.output)
+            .map_err(|error| ApiError::Network(format!("describe: {error}")))
+    }
+
     /// `POST /api/actions/{name}/invocations`.
     pub async fn invoke(
         &self,
@@ -329,7 +354,10 @@ pub fn problem(status: u16, text: &str) -> ApiError {
             };
             ApiError::Conflict(detail)
         }
-        412 => ApiError::Precondition(detail),
+        412 => ApiError::Precondition {
+            detail,
+            current: problem.current,
+        },
         422 => ApiError::Invalid {
             detail,
             errors: problem.errors,

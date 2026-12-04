@@ -12,6 +12,11 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[dev-dependencies]
+# The look-asset test hashes the committed bake against its manifest; `sha2` is already a
+# workspace dependency (the action registry uses it), so this adds no resolution.
+sha2 = { workspace = true }
+
 [dependencies]
 # The building data and the status snapshot: serde derives and JSON are the model's own
 # dependency, not the renderer's — the native tests parse `data/building.json` with them.
@@ -31,8 +36,17 @@ bevy_ecs = { version = "=0.20.1", default-features = false }
 # and default_font features are the spike's one work sheet; they render through
 # `bevy_ui_render`, which the probe's set did not yet include.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# The `Asset`/`TypePath` derives on the look's custom sky asset expand to `bevy_asset::…` and
+# `bevy_reflect::…` paths resolved against THIS manifest; without these entries the custom
+# asset loader cannot compile (the same macro-resolution rule as the `bevy_ecs` entry above).
+bevy_asset = { version = "=0.20.1", default-features = false }
+bevy_reflect = { version = "=0.20.1", default-features = false }
 bevy = { version = "=0.20.1", default-features = false, features = [
   "std",
+  # Bevy 0.20's scene spawner reflects components from the AppTypeRegistry; with
+  # default-features off, nothing registers the reflected types unless this feature is on
+  # (measured: "unregistered type bevy_transform::...::Transform" at scene spawn).
+  "reflect_auto_register",
   "web",
   "webgl2",
   "bevy_winit",
@@ -49,6 +63,23 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # so `tonemapping_luts` is still out of the build.
   "bevy_post_process",
   "bevy_asset",
+  # LOOK-2 (#1407): the rigged characters. `bevy_gltf` loads the model and its clips,
+  # `bevy_animation` plays them, `bevy_scene` is what a glTF produces. Measured cost is
+  # part of the unit's byte record.
+  "bevy_gltf",
+  # The loader's clip support: `bevy_animation` alone only gives the player, and the glb
+  # registered 31 assets with no Animation0 until this feature was on (measured 2026-12-03).
+  "gltf_animation",
+  "bevy_animation",
+  "bevy_scene",
+  # The glTF's world asset is spawned by the world-serialization plugin (`WorldAssetRoot`);
+  # without this feature the component exists but nothing spawns it (measured: players 0,
+  # targets 0).
+  "bevy_world_serialization",
+  # LOOK-3 (#1407): the real surface maps are served as JPEG from `web/assets/look`; the decoder
+  # is the cost of trading generated 256 px patterns for CC0 photographic PBR. The character's
+  # glb still ships no texture (its stripe map stays stripped).
+  "jpeg",
   "bevy_image",
   "bevy_text",
   "bevy_ui",

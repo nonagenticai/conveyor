@@ -1286,7 +1286,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1294,7 +1295,8 @@
             "docs/evidence/rework/P0.json — the 2026-11-25 acceptance record"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "Benefit realisation is unproven until a transition is exercised end to end",
@@ -1305,7 +1307,8 @@
         "impact": 3,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1313,7 +1316,8 @@
             "01a20c80-c0c3-7788-9cc2-bb18a102a2f7"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

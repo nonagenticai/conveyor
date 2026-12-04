@@ -13,6 +13,7 @@ use crate::bridge;
 
 use super::{
     ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection,
+    character::{Character, CharacterWalk},
     sheet::SheetRoot,
 };
 
@@ -25,8 +26,58 @@ struct Look {
     lights: usize,
     shadow_lights: usize,
     bloom: bool,
+    /// Whether the camera carries the sky's environment light (image-based lighting).
+    environment: bool,
+    /// Materials carrying a normal map.
+    normal_mapped: usize,
+    /// The camera's exposure in EV100.
+    exposure: Option<f32>,
     tonemapping: &'static str,
     colliders: usize,
+    /// Whether the rigged character asset is loaded (LOOK-2).
+    character: bool,
+    /// Whether the avatar is walking this frame (the walk clip is playing).
+    walking: bool,
+    /// Whether the animation graph has been built (the clip asset loaded).
+    graph: bool,
+    /// Animation players in the scene (one per animated root: the avatar and each figure).
+    players: usize,
+    /// Animation targets in the scene (the skinned nodes the clips drive).
+    targets: usize,
+    /// Targets wired to a player that exists — the link `animate_targets` needs.
+    wired: usize,
+    /// How far the longest-running animation player has advanced, in seconds.
+    elapsed: f32,
+    /// Whether the whole glb asset loaded.
+    gltf: bool,
+    /// Whether the clip asset loaded.
+    clip: bool,
+    /// "hdri" once the real environment cube is adopted, else "generated".
+    sky_source: &'static str,
+    /// "hdri" once the real sunset plate is adopted, else "generated".
+    backdrop: &'static str,
+    /// Real surface maps in use (three per adopted set).
+    asset_textures: usize,
+    /// How many of the three look fonts are in use.
+    fonts: usize,
+    /// Palm scenes outside the glazing on the active floor.
+    palms: usize,
+    /// Whether the palm glTF parsed.
+    palm_model: bool,
+    /// Palm meshes re-dressed under the roots.
+    palms_dressed: usize,
+    /// The first palm root's world position.
+    palm_position: [f32; 3],
+    /// Whether the neon dressing is on the active floor.
+    neon: bool,
+    /// The warm exterior fog.
+    fog: bool,
+    /// The vignette.
+    vignette: bool,
+    /// The chromatic aberration.
+    chromatic_aberration: bool,
+    /// The lens distortion.
+    lens_distortion: bool,
 }
 
 #[derive(Serialize)]
@@ -59,6 +110,9 @@ pub(super) fn publish(
     selection: Res<Selection>,
     boom: Res<Boom>,
     look: Res<LookStats>,
+    walk: Res<CharacterWalk>,
+    character: Option<Res<Character>>,
+    status: Res<super::character::CharacterStatus>,
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
@@ -107,8 +161,33 @@ pub(super) fn publish(
             lights: look.lights,
             shadow_lights: look.shadow_lights,
             bloom: look.bloom,
+            environment: look.environment,
+            normal_mapped: look.normal_mapped,
+            exposure: look.exposure,
             tonemapping: look.tonemapping,
             colliders: look.colliders,
+            character: character.is_some(),
+            walking: walk.walking,
+            graph: status.graph,
+            players: status.players,
+            targets: status.targets,
+            wired: status.wired,
+            elapsed: status.elapsed,
+            gltf: status.gltf,
+            clip: status.clip,
+            sky_source: look.sky_source,
+            backdrop: look.backdrop,
+            asset_textures: look.asset_textures,
+            fonts: look.fonts,
+            palms: look.palms,
+            palm_model: look.palm_model,
+            palms_dressed: look.palms_dressed,
+            palm_position: look.palm_position,
+            neon: look.neon,
+            fog: look.fog,
+            vignette: look.vignette,
+            chromatic_aberration: look.chromatic_aberration,
+            lens_distortion: look.lens_distortion,
         },
         frame: *frame,
     };
