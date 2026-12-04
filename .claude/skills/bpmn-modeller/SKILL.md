@@ -74,6 +74,13 @@ and each activity or gateway is appended once as reached. When the graph cannot 
 — no start event, or an element the walk never reaches — the same elements are taken in document
 order instead. Either way the result is deterministic and each step appears once.
 
+What the conversion cannot carry it **records**, never drops silently: a non-start event's
+semantics, a `sequenceFlow`'s `name` or `<conditionExpression>`, and the document-order fallback
+each become a note naming the element. The notes are returned on the source of record
+(`governed_asset(kind='sop_source').meta.converter_notes`) and on the draft procedure's
+`definition_of_ready.converter_notes`; read them before you review the source, and state them in
+the artefact's metadata. `callActivity` is an activity like any other — a `computed` step.
+
 The converter keeps what the diagram says: each activity's `action_text` is the element's `name`
 (the `id` only when the diagram names nothing), and each gateway becomes a `gate` step with
 `gate_kind="bpmn_gateway"` and actor `system`. Branch conditions are not modelled — a converted

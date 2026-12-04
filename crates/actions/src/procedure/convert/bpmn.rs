@@ -12,6 +12,11 @@
 //! full — no start event, or an element the walk never reaches — the document order of the same
 //! elements is used instead. Either way the result is deterministic and each step appears once.
 //!
+//! What the reader cannot step it **records**: a non-start event, a flow's name or condition, and
+//! the document-order fallback each become a [`BpmnDraft::notes`] entry naming the element. The
+//! steps are never silently reordered or invented; a caller can always state what the conversion
+//! dropped.
+//!
 //! Prefixes are ignored: `bpmn:task`, `bpmn2:task` and bare `task` all match, because only the
 //! local name (after the last `:`) is compared.
 
@@ -20,7 +25,7 @@ use std::fmt;
 
 use quick_xml::Reader;
 use quick_xml::XmlVersion;
-use quick_xml::events::{BytesStart, Event};
+use quick_xml::events::{BytesRef, BytesStart, BytesText, Event};
 
 /// The largest document accepted, in bytes: an SOP diagram is tens of kilobytes, and a cap keeps
 /// a hostile upload from making this reader the expensive part of an ingest.
@@ -39,6 +44,10 @@ pub struct BpmnDraft {
     /// The activities and gateways, in flow order when the graph can be walked, else in document
     /// order — each exactly once.
     pub steps: Vec<BpmnStep>,
+    /// What the conversion could not carry, each entry naming the element or flow: a non-start
+    /// event's semantics, a flow's name or condition, and a document-order fallback. Empty when
+    /// the diagram is fully stepped in flow order.
+    pub notes: Vec<String>,
 }
 
 /// One draft step taken from a BPMN flow element.
@@ -69,7 +78,8 @@ impl std::error::Error for BpmnError {}
 
 /// Parse a BPMN 2.0 XML document into a draft process.
 ///
-/// `kind` on each step is `"computed"` for an activity and `"gate"` for a gateway. Refused with
+/// `kind` on each step is `"computed"` for an activity and `"gate"` for a gateway. Anything the
+/// conversion cannot carry is recorded in [`BpmnDraft::notes`] rather than dropped. Refused with
 /// [`BpmnError`]: input over [`MAX_DOCUMENT_BYTES`], input that is not well-formed XML, and XML
 /// that carries no `<process>` element (a bare `<definitions/>` included).
 pub fn parse(xml: &[u8]) -> Result<BpmnDraft, BpmnError> {
@@ -88,10 +98,14 @@ pub fn parse(xml: &[u8]) -> Result<BpmnDraft, BpmnError> {
             detail: format!("not well-formed XML: {error}"),
         })?;
         match event {
-            Event::Start(element) | Event::Empty(element) => state.visit(&element)?,
+            Event::Start(element) => state.visit(&element, true)?,
+            Event::Empty(element) => state.visit(&element, false)?,
+            Event::End(element) => state.close(element.name().as_ref()),
+            // Only a flow condition's text and its entity references are read; every other text
+            // node is ignored, and quick-xml never resolves an external entity on its own.
+            Event::Text(text) => state.text(&text)?,
+            Event::GeneralRef(reference) => state.reference(&reference)?,
             Event::Eof => break,
-            // Text, comments, declarations and DOCTYPEs carry nothing this reader needs, and
-            // quick-xml never resolves an external entity on its own.
             _ => {}
         }
     }
@@ -113,6 +127,14 @@ struct State {
     flows: HashMap<String, Vec<String>>,
     /// `startEvent` ids, in document order.
     start_events: Vec<String>,
+    /// The `sequenceFlow` whose children are being read; a condition belongs to it.
+    open_flow: Option<String>,
+    /// The flow whose `<conditionExpression>` text is being collected, once seen.
+    condition_flow: Option<String>,
+    /// The condition text collected so far.
+    condition_text: String,
+    /// What the conversion could not carry, in document order; the fallback is appended last.
+    notes: Vec<String>,
 }
 
 /// One collected activity or gateway.
@@ -128,7 +150,10 @@ struct Element {
 
 impl State {
     /// Take whatever this element contributes; an unknown element contributes nothing.
-    fn visit(&mut self, element: &BytesStart<'_>) -> Result<(), BpmnError> {
+    ///
+    /// `is_start` tells a `<sequenceFlow>` with children (which may carry a condition) from an
+    /// empty one; every other element contributes the same either way.
+    fn visit(&mut self, element: &BytesStart<'_>, is_start: bool) -> Result<(), BpmnError> {
         let tag = element.name();
         let local = local_name(tag.as_ref());
         let attributes = attributes_of(element)?;
@@ -150,6 +175,16 @@ impl State {
                 }
             }
             "sequenceFlow" => {
+                let id = pick(attribute(&attributes, "id")).map(str::to_owned);
+                if let Some(name) = pick(attribute(&attributes, "name")) {
+                    let label = id.as_deref().unwrap_or("(unnamed)");
+                    self.notes.push(format!(
+                        "sequence flow `{label}` is named `{name}`; flow names are not modelled"
+                    ));
+                }
+                if is_start {
+                    self.open_flow = id;
+                }
                 if let (Some(source), Some(target)) = (
                     pick(attribute(&attributes, "sourceRef")),
                     pick(attribute(&attributes, "targetRef")),
@@ -158,6 +193,16 @@ impl State {
                         .entry(source.to_owned())
                         .or_default()
                         .push(target.to_owned());
+                }
+            }
+            "conditionExpression" => {
+                if is_start {
+                    self.condition_flow = Some(self.open_flow.clone().unwrap_or_default());
+                    self.condition_text.clear();
+                } else {
+                    // An empty condition expression still names a dropped condition.
+                    let flow = self.open_flow.clone().unwrap_or_default();
+                    self.record_condition(&flow, "");
                 }
             }
             other => {
@@ -172,15 +217,92 @@ impl State {
                             .or_insert(self.elements.len());
                     }
                     self.elements.push(Element { id, name, kind });
+                } else if other.ends_with("Event") {
+                    // Events other than a start event are not steps and are not modelled; the
+                    // walk traverses them, so a silent drop would misrepresent the flow.
+                    let label = element_label(
+                        pick(attribute(&attributes, "id")),
+                        pick(attribute(&attributes, "name")),
+                    );
+                    self.notes.push(format!(
+                        "the <{other}> {label} is not modelled; it is a traversal anchor only"
+                    ));
                 }
             }
         }
         Ok(())
     }
 
+    /// Close the element's state; a condition's collected text becomes its flow's note.
+    fn close(&mut self, name: &str) {
+        match local_name(name) {
+            "conditionExpression" => {
+                if let Some(flow) = self.condition_flow.take() {
+                    let text = self.condition_text.trim().to_owned();
+                    self.record_condition(&flow, &text);
+                }
+            }
+            "sequenceFlow" => self.open_flow = None,
+            _ => {}
+        }
+    }
+
+    /// Append a condition's text while its element is open.
+    fn text(&mut self, text: &BytesText<'_>) -> Result<(), BpmnError> {
+        if self.condition_flow.is_some() {
+            let value = quick_xml::escape::unescape(text).map_err(|error| BpmnError {
+                detail: format!("a sequence flow's condition is not valid: {error}"),
+            })?;
+            self.condition_text.push_str(&value);
+        }
+        Ok(())
+    }
+
+    /// Append a condition's entity reference: a character reference decodes to its character,
+    /// a predefined entity to its text, and an unknown one is kept as written.
+    fn reference(&mut self, reference: &BytesRef<'_>) -> Result<(), BpmnError> {
+        if self.condition_flow.is_none() {
+            return Ok(());
+        }
+        if let Some(character) = reference.resolve_char_ref().map_err(|error| BpmnError {
+            detail: format!("a sequence flow's condition is not valid: {error}"),
+        })? {
+            self.condition_text.push(character);
+            return Ok(());
+        }
+        let name: &str = reference;
+        match quick_xml::escape::resolve_predefined_entity(name) {
+            Some(value) => self.condition_text.push_str(value),
+            None => {
+                self.condition_text.push('&');
+                self.condition_text.push_str(name);
+                self.condition_text.push(';');
+            }
+        }
+        Ok(())
+    }
+
+    /// Record a condition the conversion does not model, naming its flow.
+    fn record_condition(&mut self, flow: &str, condition: &str) {
+        let flow = if flow.is_empty() {
+            "(unnamed)".to_owned()
+        } else {
+            format!("`{flow}`")
+        };
+        if condition.is_empty() {
+            self.notes.push(format!(
+                "sequence flow {flow} carries a condition expression; conditions are not modelled"
+            ));
+        } else {
+            self.notes.push(format!(
+                "sequence flow {flow} carries the condition `{condition}`; conditions are not modelled"
+            ));
+        }
+    }
+
     /// The draft, or the refusal when the document never declared a process.
-    fn finish(&self) -> Result<BpmnDraft, BpmnError> {
-        let Some(process_name) = &self.process_name else {
+    fn finish(mut self) -> Result<BpmnDraft, BpmnError> {
+        let Some(process_name) = self.process_name.clone() else {
             let detail = if self.definitions_seen {
                 "the document is not a BPMN process: it declares no <process> element".to_owned()
             } else {
@@ -189,16 +311,46 @@ impl State {
             };
             return Err(BpmnError { detail });
         };
-        let order = self
-            .flow_order()
-            .unwrap_or_else(|| (0..self.elements.len()).collect());
+        let order = match self.flow_order() {
+            Some(order) => order,
+            None => {
+                self.record_fallback();
+                (0..self.elements.len()).collect()
+            }
+        };
         Ok(BpmnDraft {
-            process_name: process_name.clone(),
+            process_name,
             steps: order
                 .into_iter()
                 .map(|index| self.elements[index].step())
                 .collect(),
+            notes: self.notes,
         })
+    }
+
+    /// Record why the flow walk could not order every step.
+    fn record_fallback(&mut self) {
+        let total = self.elements.len();
+        let Some(start) = self.start_events.first().cloned() else {
+            self.notes.push(
+                "the document declares no <startEvent>; the steps keep document order".to_owned(),
+            );
+            return;
+        };
+        let reached = self.walk(&start);
+        let unreached: Vec<String> = self
+            .elements
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !reached.contains(index))
+            .map(|(_, element)| element.label())
+            .collect();
+        self.notes.push(format!(
+            "the flow walk from start `{start}` reached {} of {total} flow elements; the steps keep \
+             document order; unreached: {}",
+            reached.len(),
+            unreached.join(", "),
+        ));
     }
 
     /// The flow order, when one start event reaches every activity and gateway; otherwise
@@ -245,6 +397,11 @@ impl State {
 }
 
 impl Element {
+    /// The element as a note names it: its id, its readable name, or both.
+    fn label(&self) -> String {
+        element_label(self.id.as_deref(), self.name.as_deref())
+    }
+
     /// The draft step this element becomes.
     fn step(&self) -> BpmnStep {
         BpmnStep {
@@ -291,11 +448,21 @@ fn pick(value: Option<&str>) -> Option<&str> {
     value.filter(|value| !value.is_empty())
 }
 
+/// The element id and name as a note names them: `` `id` (Name) ``, whichever is present.
+fn element_label(id: Option<&str>, name: Option<&str>) -> String {
+    match (id, name) {
+        (Some(id), Some(name)) => format!("`{id}` ({name})"),
+        (Some(id), None) => format!("`{id}`"),
+        (None, Some(name)) => format!("`{name}`"),
+        (None, None) => "(unnamed)".to_owned(),
+    }
+}
+
 /// The step kind an element's local name maps to, if it is an activity or a gateway.
 fn step_kind(local: &str) -> Option<&'static str> {
     match local {
         "task" | "userTask" | "serviceTask" | "scriptTask" | "manualTask" | "businessRuleTask"
-        | "sendTask" | "receiveTask" | "subProcess" => Some(ACTIVITY),
+        | "sendTask" | "receiveTask" | "callActivity" | "subProcess" => Some(ACTIVITY),
         "exclusiveGateway" | "parallelGateway" | "inclusiveGateway" | "eventBasedGateway"
         | "complexGateway" => Some(GATEWAY),
         _ => None,
@@ -367,6 +534,14 @@ mod tests {
         let names: Vec<&str> = draft.steps.iter().map(|step| step.name.as_str()).collect();
         assert_eq!(names, vec!["First", "Then", "Last"]);
         assert_eq!(draft.steps[1].kind, "gate");
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("no <startEvent>") && note.contains("document order")),
+            "the fallback is recorded: {:?}",
+            draft.notes,
+        );
     }
 
     #[test]
@@ -377,11 +552,77 @@ mod tests {
     <exclusiveGateway id="gate_1"/>
   </process>
 </definitions>"#;
+
         let draft = parse(UNNAMED.as_bytes()).expect("the fixture is valid BPMN");
         assert_eq!(draft.steps[0].name, "task_a");
         assert_eq!(draft.steps[0].action_text, "task_a");
         assert_eq!(draft.steps[1].name, "gate_1");
         assert_eq!(draft.steps[1].kind, "gate");
+    }
+
+    /// An activity the reader lists as accepted (the skill's subset) is a step, not a silent
+    /// drop: a call activity is `computed` like any other activity.
+    const CALL_ACTIVITY: &str = r#"<definitions>
+  <process id="process_call">
+    <task id="task_a" name="Prepare"/>
+    <callActivity id="call_billing" name="Call billing"/>
+  </process>
+</definitions>"#;
+
+    #[test]
+    fn a_call_activity_is_a_step() {
+        let draft = parse(CALL_ACTIVITY.as_bytes()).expect("the fixture is valid BPMN");
+        let names: Vec<&str> = draft.steps.iter().map(|step| step.name.as_str()).collect();
+        assert_eq!(names, vec!["Prepare", "Call billing"]);
+        assert_eq!(draft.steps[1].kind, "computed");
+        assert_eq!(draft.steps[1].action_text, "call_billing");
+    }
+
+    /// A flow's name and condition are not modelled; both are recorded against the flow.
+    const NAMED_AND_CONDITIONAL: &str = r#"<definitions>
+  <process id="process_cond">
+    <startEvent id="start"/>
+    <exclusiveGateway id="gate_1" name="Stock?"/>
+    <task id="yes" name="Reserve"/>
+    <task id="no" name="Back-order"/>
+    <sequenceFlow id="flow_1" sourceRef="start" targetRef="gate_1"/>
+    <sequenceFlow id="flow_2" name="in stock" sourceRef="gate_1" targetRef="yes">
+      <conditionExpression>stock &gt; 0</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="flow_3" sourceRef="gate_1" targetRef="no">
+      <conditionExpression>stock = 0</conditionExpression>
+    </sequenceFlow>
+  </process>
+</definitions>"#;
+
+    #[test]
+    fn a_named_or_conditional_flow_is_recorded() {
+        let draft = parse(NAMED_AND_CONDITIONAL.as_bytes()).expect("the fixture is valid BPMN");
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("`flow_2`") && note.contains("`in stock`")),
+            "the flow's name is recorded: {:?}",
+            draft.notes,
+        );
+        assert!(
+            draft.notes.iter().any(|note| note.contains("`flow_2`")
+                && note.contains("stock > 0")
+                && note.contains("conditions are not modelled")),
+            "the escaped condition is unescaped into its note: {:?}",
+            draft.notes,
+        );
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("`flow_3`") && note.contains("stock = 0")),
+            "an unnamed flow's condition is still recorded: {:?}",
+            draft.notes,
+        );
+        // The steps are unchanged: the gateway still parks the run, the branches are steps.
+        assert_eq!(draft.steps.len(), 3);
     }
 
     #[test]
@@ -440,6 +681,15 @@ mod tests {
         let draft = parse(ORPHANED.as_bytes()).expect("the fixture is valid BPMN");
         let names: Vec<&str> = draft.steps.iter().map(|step| step.name.as_str()).collect();
         assert_eq!(names, vec!["Orphan", "Reachable"]);
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("`orphan` (Orphan)")
+                    && note.contains("the steps keep document order")),
+            "the unreached element is named: {:?}",
+            draft.notes,
+        );
     }
 
     /// start → intermediate catch event → service task → end. The anchor and the unknown
@@ -464,6 +714,16 @@ mod tests {
         assert_eq!(draft.steps[0].name, "Call billing");
         assert_eq!(draft.steps[0].kind, "computed");
         assert_eq!(draft.steps[0].action_text, "call");
+        // The named timer event is not a step, and it no longer vanishes silently.
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("<intermediateCatchEvent>")
+                    && note.contains("`wait` (Timer)")),
+            "the dropped event is recorded: {:?}",
+            draft.notes,
+        );
     }
 
     #[test]
