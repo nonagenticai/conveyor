@@ -70,6 +70,11 @@ jobs:
       - name: the walk-game native half
         run: cargo test -p walk-game --locked
 
+      # The committed LOOK-3 bake is a build input like any other: its hashes, sizes and the
+      # sky container are checked here, offline, so a drifted asset cannot reach the image.
+      - name: the look bake matches its manifest
+        run: python3 scripts/walk-game/look-assets.py verify
+
   wasm:
     # The compile/lint answer for the game crate on its real target, then the release artifact the
     # browser loads. The wasm-bindgen CLI is the pinned tarball (the web.yml pattern): a crate
