@@ -1,4 +1,6 @@
-//! #1495 P3.1 — the driver cannot finish a run while a case is genuinely ungraded.
+//! #1495 RUNCNT.3.1 — the driver cannot finish a run while a case is genuinely ungraded.
+//!
+//! @verify=RUNCNT.3.1
 //!
 //! The measured defect (run `01a23348-2362-7934-98c8-2f6effe96480`): the finish predicate asked
 //! only whether `pending_cases_tx` and `running_cases_tx` were empty, and a `no_attempt` case —

@@ -1,4 +1,7 @@
-//! #1495 P1.1/P2.1 — a finished run classifies every case it could not grade.
+//! #1495 RUNCNT.1.1/RUNCNT.2.1 — a finished run classifies every case it could not grade.
+//!
+//! @verify=RUNCNT.1.1 (the withheld case is classified, not pending)
+//! @verify=RUNCNT.2.1 (the denominator and the rate name every class)
 //!
 //! The measured defect (run `01a23348-2362-7934-98c8-2f6effe96480`, 2026-12-01): 21
 //! `apply_failed` and 18 `no_attempt` cases published as `10 / 11`, because `n_graded` counted
