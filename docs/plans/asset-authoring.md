@@ -58,7 +58,7 @@ the command that re-runs it.
 
 <!-- register:generated -->
 
-Generated from the record pack at 2026-12-03T13:17:47.706418+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
+Generated from the record pack at 2026-12-04T06:10:47.825293+00:00 by `scripts/model-artefacts.py --coverage --report`. One row is one unit: the project's approved diagram keys become model-backed artefacts (ArchiMate, plus UML/BPMN where the design names a use-case or process subject). Order: the pilot (T19F), the game project (GEMBA-WALK), the active projects, then the closed ones in programme order.
 
 **Approved diagrams: 128 typed in place (+2 project-less) — 128 backed in the pack, 128 satisfied (backed or authored+evidenced), 0 outstanding; 0 legacy null-type.** Projects: 52 (0 with work outstanding); 51 authored, 51 evidenced; 51 with a recorded determination (0 missing).
 
