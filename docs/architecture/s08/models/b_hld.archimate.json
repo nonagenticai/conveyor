@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S08",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s08-archimate-b-hld-v1",
+  "title": "S08 — Governance, modelling, render and export capability map (B / HLD)",
+  "description": "The six capabilities the slice establishes: portfolio governance, TOC planning, model authoring, validation and analysis, render and exchange, and retention. Source: docs/plans/slices/S08-governance-modelling.md § 1, § 5; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-s08", "kind": "capability", "name": "Governance, modelling, render and export", "documentation": "The portfolio registers and TOC actions, the one model shape with two frozen profiles, the render and XMI byte paths, validation and the retention producers (plan § 1, § 5)."},
+    {"key": "cap-governance", "kind": "capability", "name": "Portfolio governance", "documentation": "33 actions: programmes, stakeholders, capabilities, deliverables and registers over S03's tables (the record's capability entry; plan § 5.1, § 5.2)."},
+    {"key": "cap-toc", "kind": "capability", "name": "TOC planning", "documentation": "10 actions: tocs.* and toc_nodes.* over S07's outline tables, a cyclic move refused (the record's capability entry; plan § 5.2)."},
+    {"key": "cap-authoring", "kind": "capability", "name": "Model authoring", "documentation": "32 actions: models, elements, relationships, views, objects and connections on one language-discriminated shape (the record's capability entry; plan § 5.3, § 5.9)."},
+    {"key": "cap-validation", "kind": "capability", "name": "Validation and analysis", "documentation": "5 actions: models.validate plus traceability, gaps, impact and completeness over trace_link and the model graph (the record's capability entry; plan § 5.8, § 5.9)."},
+    {"key": "cap-exchange", "kind": "capability", "name": "Render and exchange", "documentation": "3 actions plus 2 routes: models.render, export_xmi, import_xmi and the two byte routes; SVG first, then PNG and PDF from that parse (the record's capability entry; plan § 5.6, § 5.7, § 5.9)."},
+    {"key": "cap-retention", "kind": "capability", "name": "Retention", "documentation": "2 job kinds: model.prune and validation.prune, the producers for the two S08 retention rules (the record's capability entry; plan § 5.12)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-s08", "target": "cap-governance"},
+    {"key": "c-02", "kind": "composition", "source": "cap-s08", "target": "cap-toc"},
+    {"key": "c-03", "kind": "composition", "source": "cap-s08", "target": "cap-authoring"},
+    {"key": "c-04", "kind": "composition", "source": "cap-s08", "target": "cap-validation"},
+    {"key": "c-05", "kind": "composition", "source": "cap-s08", "target": "cap-exchange"},
+    {"key": "c-06", "kind": "composition", "source": "cap-s08", "target": "cap-retention"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S08 — Governance, modelling, render and export capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-s08", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-governance", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-toc", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-authoring", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-validation", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-exchange", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-retention", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06"]
+    }
+  ]
+}

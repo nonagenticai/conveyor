@@ -1,0 +1,3 @@
+# T0 — Model and contracts solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b56-2056-771c-918f-39c0dfa22ef8, graph 08883b98a206.

@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — S14 Cutover (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

@@ -1,0 +1,12 @@
+{
+  "name": "conveyor-walk-game-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "typescript": "5.7.3"
+  }
+}

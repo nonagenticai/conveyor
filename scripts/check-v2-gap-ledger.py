@@ -4,15 +4,22 @@
 The ledger unifies: absent artefacts from the generated artefact record, stale
 `conformance-baseline.json` entries with no live gap, and the open v1 code findings.
 
-    python3 scripts/check-v2-gap-ledger.py --build   # one-command refresh
-    python3 scripts/check-v2-gap-ledger.py           # verify the committed ledger
+The ledger is DERIVED AT CHECK TIME and is never committed (#1364). Every run materialises
+the sources, builds the ledger in memory and verifies it, so no branch can carry a ledger
+whose pins or rows describe a different tree. `--build` writes the same bytes to `--ledger`;
+that path is .gitignore'd, and `scripts/ci/check-v2-gap-ledger-untracked.sh` refuses a tree
+that tracks it.
+
+    python3 scripts/check-v2-gap-ledger.py           # the gate: build in memory, verify
+    python3 scripts/check-v2-gap-ledger.py --build   # also write the ledger (a local aid)
     python3 scripts/check-v2-gap-ledger.py --self-test
 
 The check proves: row counts and key sets equal the sources, every row has an owner
 (possibly `unassigned`) and a fix card, no key is duplicated, and every open v1 finding id
 appears exactly once as a `ledger:` row.
 
-Defaults are the lane's retained inputs; pass the flags for another run.
+Input defaults are the materialised pack in this repository; a live-record ledger needs an
+explicit `--snapshot`. The ledger's CONTENT is the truth; its source pins are provenance.
 Exit 0 = all proofs hold; exit 1 = at least one proof failed.
 """
 
@@ -35,10 +42,10 @@ DEFAULT_FINDINGS = ROOT / "docs/evidence/v1-conformance-findings.json"
 DEFAULT_BASELINE = ROOT / "docs/evidence/conformance-baseline.json"
 DEFAULT_RULES = ROOT / "governance/conformance.json"
 DEFAULT_PROGRAMME = ROOT / "seed/programme.json"
-DEFAULT_SNAPSHOT = Path("/tmp/snap-526-0738/data")
-DEFAULT_OUTPUTS = Path("/tmp/snap-526-0738/docs")
-DEFAULT_REGISTER = Path("/tmp/conf-0738/rework.json")
-DEFAULT_GAPS = Path("/tmp/conf-0738/conformance-gap-register.json")
+DEFAULT_SNAPSHOT = ROOT / "docs/design/data"
+DEFAULT_OUTPUTS = ROOT / "docs/design/docs"
+DEFAULT_REGISTER = ROOT / "docs/design/data/rework.json"
+DEFAULT_GAPS = ROOT / "docs/evidence/conformance-gap-register.json"
 KINDS = ("artefact", "baseline", "ledger")
 STATUS = {"artefact": "absent", "baseline": "stale", "ledger": "open"}
 DEPLOY = re.compile(
@@ -91,10 +98,23 @@ def tree_digest(directory: Path) -> str:
 
 
 def lane_pin() -> str:
-    return subprocess.run(
-        ["git", "-C", str(ROOT), "rev-parse", "--short=8", "HEAD"],
-        check=True, capture_output=True, text=True,
-    ).stdout.strip()
+    """The pack's own build sha: the ledger is a view of the pack, not of this checkout's HEAD.
+
+    A HEAD pin made every rebuild differ by one line, so two builds of the same pack were never
+    byte-identical after a commit; the pack's git_sha changes exactly when the ledger's truth does.
+    """
+    try:
+        sha = str(read(ROOT / "docs/design/data/manifest.json").get("git_sha") or "")
+    except (OSError, KeyError, ValueError):
+        sha = ""
+    return sha[:8] if sha else "unknown"
+
+
+def rel(path: Path) -> str:
+    """A repo-relative path when under ROOT: the record must not name a checkout or worktree."""
+    text = str(path)
+    root = str(ROOT) + "/"
+    return text[len(root):] if text.startswith(root) else text
 
 
 def regenerate(args, out: Path) -> dict:
@@ -110,6 +130,17 @@ def regenerate(args, out: Path) -> dict:
         "--findings-out", str(out / "findings.json"),
     ]
     subprocess.run(command, check=True, capture_output=True, text=True)
+    # What the record names: the same invocation, portable. The output dir is a fresh temp dir
+    # each run and the checkout path must not leak, so both are normalised — two builds of the
+    # same pack are then byte-identical wherever they run (P2.1: a second build changes nothing).
+    recorded = [
+        "python3", rel(ROOT / "scripts/generate-standards.py"),
+        "--snapshot", rel(args.snapshot),
+        "--outputs-dir", rel(args.outputs),
+        "--register", rel(args.register),
+        "--data-out", "$TMP",
+        "--findings-out", "$TMP/findings.json",
+    ]
     return {
         "standards": read(out / "standards.json"),
         "findings": read(out / "findings.json")["findings"],
@@ -132,24 +163,24 @@ def regenerate(args, out: Path) -> dict:
         # The exact inputs this run read, so `check` can refuse a ledger built from others.
         # Without this, any snapshot with the same key set "verifies" any ledger.
         "inputs": [
-            {"path": str(args.snapshot), "sha256": tree_digest(args.snapshot),
+            {"path": rel(args.snapshot), "sha256": tree_digest(args.snapshot),
              "role": "post-close snapshot; absent set"},
-            {"path": str(args.outputs), "sha256": tree_digest(args.outputs),
+            {"path": rel(args.outputs), "sha256": tree_digest(args.outputs),
              "role": "published pages the record resolves document headings from"},
-            {"path": str(args.register), "sha256": digest(args.register),
+            {"path": rel(args.register), "sha256": digest(args.register),
              "role": "rework register; fix cards and owners"},
-            {"path": str(args.gaps), "sha256": digest(args.gaps),
+            {"path": rel(args.gaps), "sha256": digest(args.gaps),
              "role": "live gaps; baseline liveness"},
-            {"path": str(args.baseline), "sha256": digest(args.baseline),
+            {"path": rel(args.baseline), "sha256": digest(args.baseline),
              "role": "baseline entries; stale set"},
-            {"path": str(args.findings), "sha256": digest(args.findings),
+            {"path": rel(args.findings), "sha256": digest(args.findings),
              "role": "v1 findings; open ledger"},
-            {"path": str(DEFAULT_RULES), "sha256": digest(DEFAULT_RULES),
+            {"path": rel(DEFAULT_RULES), "sha256": digest(DEFAULT_RULES),
              "role": "rule standard and spec refs for baseline rows"},
-            {"path": str(DEFAULT_PROGRAMME), "sha256": digest(DEFAULT_PROGRAMME),
+            {"path": rel(DEFAULT_PROGRAMME), "sha256": digest(DEFAULT_PROGRAMME),
              "role": "project ADM phase and archived set"},
         ],
-        "command": " ".join(command),
+        "command": " ".join(recorded),
     }
 
 
@@ -384,18 +415,6 @@ def check(ledger: dict, source: dict) -> list[str]:
         problems.append(f"schema is {ledger.get('schema')!r}, expected v2-gap-ledger/v1")
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
-    recorded = {
-        str(entry.get("path")): str(entry.get("sha256") or "")
-        for entry in (ledger.get("generated_from") or {}).get("sources") or []
-        if isinstance(entry, dict)
-    }
-    for entry in source.get("inputs") or []:
-        path, live = str(entry["path"]), str(entry["sha256"])
-        if path in recorded and recorded[path] != live:
-            problems.append(
-                f"input changed since the ledger was built: {path} "
-                f"({recorded[path][:12]} -> {live[:12]}); rebuild it"
-            )
     rows = ledger.get("rows")
     if not isinstance(rows, list) or not rows:
         return problems + ["rows is missing or empty"]
@@ -519,26 +538,33 @@ def check(ledger: dict, source: dict) -> list[str]:
 
 
 def self_test(ledger: dict, source: dict) -> list[str]:
-    """Prove the checker refuses each defect the card names."""
+    """Prove the checker refuses each defect the card names.
+
+    A built ledger can legitimately carry no row of one kind (for example, a source set with
+    no open finding). The controls for that kind are then named and skipped, never crashed.
+    """
     failures: list[str] = []
 
-    def artefact_row(doc: dict) -> dict:
-        return next(row for row in doc["rows"] if row["kind"] == "artefact")
+    def row_of(doc: dict, kind: str) -> dict | None:
+        return next((row for row in doc["rows"] if row["kind"] == kind), None)
+
+    def index_of(doc: dict, kind: str) -> int:
+        return next(i for i, row in enumerate(doc["rows"]) if row["kind"] == kind)
 
     def demote(doc: dict) -> None:
-        row = artefact_row(doc)
+        row = row_of(doc, "artefact")
         row["severity"] = "P2" if row["severity"] != "P2" else "P1"
 
     def unassigned(doc: dict) -> None:
-        artefact_row(doc)["severity"] = "unassigned"
+        row_of(doc, "artefact")["severity"] = "unassigned"
 
     def dangling(doc: dict) -> None:
-        row = artefact_row(doc)
+        row = row_of(doc, "artefact")
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "declared_package"
 
     def fabricated(doc: dict) -> None:
-        row = artefact_row(doc)
+        row = row_of(doc, "artefact")
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
@@ -546,15 +572,23 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
         ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
         ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-        ("missing open finding", lambda doc: doc["rows"].pop(
-            next(i for i, row in enumerate(doc["rows"]) if row["kind"] == "ledger"))),
-        ("missing artefact row", lambda doc: doc["rows"].pop(
-            next(i for i, row in enumerate(doc["rows"]) if row["kind"] == "artefact"))),
-        ("severity demoted below its finding", demote),
-        ("severity unassigned", unassigned),
-        ("fix card dangling without a disposition", dangling),
-        ("package resolution that is not in the register", fabricated),
     ]
+    if row_of(ledger, "ledger") is None:
+        print("  self-test skipped: missing open finding (the ledger has no ledger row)")
+    else:
+        mutations.append(
+            ("missing open finding", lambda doc: doc["rows"].pop(index_of(doc, "ledger")))
+        )
+    if row_of(ledger, "artefact") is None:
+        print("  self-test skipped: missing artefact row (the ledger has no artefact row)")
+    else:
+        mutations.extend([
+            ("missing artefact row", lambda doc: doc["rows"].pop(index_of(doc, "artefact"))),
+            ("severity demoted below its finding", demote),
+            ("severity unassigned", unassigned),
+            ("fix card dangling without a disposition", dangling),
+            ("package resolution that is not in the register", fabricated),
+        ])
     for name, mutate in mutations:
         broken = copy.deepcopy(ledger)
         mutate(broken)
@@ -570,7 +604,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", action="store_true", help="regenerate the ledger")
     parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
+    parser.add_argument(
+        "--ledger", type=Path, default=DEFAULT_LEDGER,
+        help="the path --build writes; the check never reads it back",
+    )
     parser.add_argument("--snapshot", type=Path, default=DEFAULT_SNAPSHOT)
     parser.add_argument("--outputs", type=Path, default=DEFAULT_OUTPUTS)
     parser.add_argument("--register", type=Path, default=DEFAULT_REGISTER)
@@ -581,15 +618,13 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="v2-gap-ledger-") as temporary:
         source = regenerate(args, Path(temporary))
+        ledger = build(source, args, lane_pin())
         if args.build:
-            ledger = build(source, args, lane_pin())
             args.ledger.parent.mkdir(parents=True, exist_ok=True)
             args.ledger.write_text(
                 json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
             )
             print(f"v2-gap-ledger: wrote {args.ledger} at lane pin {ledger['lane_pin']}")
-        else:
-            ledger = read(args.ledger)
         problems = check(ledger, source)
         if args.self_test:
             problems += self_test(ledger, source)

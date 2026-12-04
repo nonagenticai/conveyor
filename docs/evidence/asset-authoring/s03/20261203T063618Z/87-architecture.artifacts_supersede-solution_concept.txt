@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — S03 Domain and schema (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

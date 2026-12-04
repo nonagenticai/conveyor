@@ -1,0 +1,3 @@
+# ac-asset on S03 — Domain and schema solution concept
+
+Action `view_objects.create`.

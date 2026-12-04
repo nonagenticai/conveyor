@@ -1,0 +1,3 @@
+# The invocation path
+
+Action `model_elements.create` (application_component) in model 01a23aac-4755-722e-a7cb-c8659567a8e1. Source docs/architecture/s04/models/a_psa.archimate.json.

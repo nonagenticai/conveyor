@@ -83,8 +83,8 @@ enum LivePath {
     ProgrammeCsv,
     /// `/design/data/issues.json` — the live issue registry (U1, #998), from the shared cache.
     Issues,
-    /// `/design/data/standards.json` — the live standards record (#1022), from the publisher's
-    /// rolling ref.
+    /// `/design/data/standards.json` — the live standards record (#1022/#1212), from the
+    /// `record_snapshot` table.
     StandardsJson,
     /// `/design/data/standards.js` — the same record as the page's `window.CONVEYOR_STANDARDS`.
     StandardsJs,
@@ -167,14 +167,13 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         );
     }
 
-    // #1022: the standards record is the publisher's rolling ref behind the shared 30 s cache;
-    // the committed pack beside the image is its stale fallback. It needs neither the tenant
-    // lookup nor a database read.
+    // #1212: the standards record is the snapshot table's newest row behind the shared cache;
+    // the record-live ref and the committed pack beside the image are its bootstrap fallback.
     if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
         let js = matches!(live, LivePath::StandardsJs);
         return match crate::record::record(state, js).await {
-            Some((body, stale, age)) => {
-                let etag = format!("\"{}\"", sha256_hex(body.as_bytes()));
+            Some(served) => {
+                let etag = format!("\"{}\"", sha256_hex(served.body.as_bytes()));
                 if let Some(response) = not_modified(headers, &etag) {
                     return response;
                 }
@@ -183,12 +182,33 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
                 } else {
                     "application/json; charset=utf-8"
                 };
-                let mut response = hit(body.as_bytes(), content_type, &etag, head, stale);
-                if let Ok(value) = HeaderValue::from_str(&age.to_string()) {
-                    response.headers_mut().insert(
+                let mut response = hit(
+                    served.body.as_bytes(),
+                    content_type,
+                    &etag,
+                    head,
+                    served.stale,
+                );
+                // The display age is not the verdict; the version provenance is (#1212). A
+                // fallback carries no version, so it reports none rather than inventing one.
+                let record_headers = response.headers_mut();
+                if let Ok(value) = HeaderValue::from_str(&served.age.to_string()) {
+                    record_headers.insert(
                         axum::http::HeaderName::from_static("x-record-age-seconds"),
                         value,
                     );
+                }
+                if let Some(version) = served.version {
+                    if let Ok(value) = HeaderValue::from_str(&version.to_string()) {
+                        record_headers.insert(
+                            axum::http::HeaderName::from_static("x-record-version"),
+                            value,
+                        );
+                    }
+                    if let Ok(value) = HeaderValue::from_str(&served.lag.to_string()) {
+                        record_headers
+                            .insert(axum::http::HeaderName::from_static("x-record-lag"), value);
+                    }
                 }
                 response
             }
@@ -357,13 +377,14 @@ fn not_modified_with(headers: &HeaderMap, etag: &str, cache: &'static str) -> Op
     Some(response)
 }
 
-/// Serve one published attachment's bytes.
+/// Serve one public document's bytes.
 ///
-/// The row is read in the public tenant and must be an active attachment whose parent is active
-/// and published (`published_at IS NOT NULL`). The bytes are re-hashed and compared with the
-/// row's hash — a mismatch is corruption, never a file. Only PNG and JPEG are `inline`; PDF, SVG,
-/// JSON, CSV and text are
-/// downloads, with `nosniff` and a sandbox CSP on every response.
+/// The row is read in the public tenant and must be active, object-backed and hashed, and either
+/// published itself (a byte-backed output) or an active attachment whose parent is published. The
+/// bytes are re-hashed and compared with the row's hash — a mismatch is corruption, never a file.
+/// The route serves images only: SVG, PNG and JPEG are `inline`, and any other recorded type is
+/// refused with 415 so the public route never becomes a file server for arbitrary bytes. Every
+/// response carries `nosniff` and a sandbox CSP — an inline SVG renders but cannot run script.
 async fn answer_attachment(
     state: &AppState,
     slug: &str,
@@ -392,7 +413,7 @@ async fn answer_attachment(
             );
         }
     };
-    let record = match store::document::get_published_attachment_tx(&mut tx, tenant, id).await {
+    let record = match store::document::get_public_document_bytes_tx(&mut tx, tenant, id).await {
         Ok(record) => record,
         Err(error) => {
             tracing::error!(%error, "the attachment row could not be read");
@@ -407,6 +428,21 @@ async fn answer_attachment(
     let Some(record) = record else {
         return miss(StatusCode::NOT_FOUND, "no such attachment");
     };
+    // #1235: the route serves images only, and the type is the recorded one. A non-image row is
+    // refused before its bytes are fetched, so the public route is never a file server for
+    // arbitrary tenant bytes. SVG is inline so the page can display it as a figure; the sandbox
+    // CSP on every response means an inline SVG renders but cannot run script.
+    let content_type = record
+        .meta
+        .get("content_type")
+        .and_then(Value::as_str)
+        .unwrap_or("application/octet-stream");
+    if !matches!(content_type, "image/svg+xml" | "image/png" | "image/jpeg") {
+        return problem(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "the attachment is not a served image type",
+        );
+    }
     let (Some(key), Some(expected_hash)) =
         (record.object_key.as_deref(), record.content_hash.as_deref())
     else {
@@ -440,16 +476,7 @@ async fn answer_attachment(
     if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
         return response;
     }
-    let content_type = record
-        .meta
-        .get("content_type")
-        .and_then(Value::as_str)
-        .unwrap_or("application/octet-stream");
-    let disposition = if matches!(content_type, "image/png" | "image/jpeg") {
-        format!("inline; filename=\"{}\"", safe_filename(&record.title))
-    } else {
-        format!("attachment; filename=\"{}\"", safe_filename(&record.title))
-    };
+    let disposition = format!("inline; filename=\"{}\"", safe_filename(&record.title));
     let mut response = StatusCode::OK.into_response();
     let response_headers = response.headers_mut();
     response_headers.insert(

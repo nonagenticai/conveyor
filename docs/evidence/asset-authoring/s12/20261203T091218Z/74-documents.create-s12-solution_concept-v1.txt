@@ -1,0 +1,3 @@
+# S12 — UI build-out solution concept — the render
+
+Action `documents.create` (image/svg+xml, 10468 bytes) of the published graph 21f934bcb5eb.

@@ -100,6 +100,10 @@ window.installV2 = function (api, enterprise) {
   })();
   const studyOn = () => consoleOn() || designStudy;
   const list = (value) => (Array.isArray(value) ? value : []);
+  // A declared dependency is a bare key (the historical seed) or a typed edge
+  // ({"to": <KEY>, "kind": …}); the readers render the key either way.
+  const depKey = (dep) =>
+    typeof dep === "string" ? dep : (dep && (dep.to || dep.project)) || "";
   const short = (value, n = 12) => String(value == null ? "" : value).slice(0, n);
   const count = {
     industries: 0,
@@ -900,6 +904,21 @@ window.installV2 = function (api, enterprise) {
         ? "no work packages"
         : `${portfolio.done}/${portfolio.total} work packages`
       : null;
+    // #1231: the delivery standard's measure at the level the page shows. The proportion is
+    // derived by `work.progress`; a level with no scenario states nothing rather than 0/0.
+    const levelProgress = view
+      ? progress && progress.programme
+        ? progress.programme[view.programme.id] || null
+        : null
+      : portfolio;
+    const measureText =
+      levelProgress && levelProgress.scenarios && levelProgress.scenarios.total > 0
+        ? `${levelProgress.scenarios.evidenced}/${levelProgress.scenarios.total} scenarios${
+            levelProgress.specs && levelProgress.specs.total > 0
+              ? ` · ${levelProgress.specs.authored}/${levelProgress.specs.total} specs`
+              : ""
+          }`
+        : null;
     const rows = view
       ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
       : [...l1.programmes, ...l1.standalone];
@@ -932,12 +951,14 @@ window.installV2 = function (api, enterprise) {
     // in-flight portfolio; their bars live inside the programme at L2).
     const summary = `<div class="delivery-summary">${
       view
-        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>`
+        ? `<span><b>${totals.count}</b> ${totals.count === 1 ? "project" : "projects"}</span><span><b>${totals.inFlight}</b> in flight</span><span><b>${totals.completed}</b> completed</span>${measureText ? `<span>${E(measureText)}</span>` : ""}`
         : `<span><b>${totals.count}</b> ${totals.count === 1 ? "row" : "rows"}</span><span><b>${
             projects.length
           }</b> ${projects.length === 1 ? "project" : "projects"}</span><span><b>${projectFlight}</b> in flight</span><span><b>${
             projects.length - projectFlight
-          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}`
+          }</b> completed</span>${portfolioTotal ? `<span>${E(portfolioTotal)}</span>` : ""}${
+            measureText ? `<span>${E(measureText)}</span>` : ""
+          }`
     }<span>${E(spend)}</span></div>`;
     // L1's scorecard sits above the Gantt: the audit's standards record plus the delivery count.
     // A programme view carries the same record in its rails instead.
@@ -1028,7 +1049,8 @@ window.installV2 = function (api, enterprise) {
         ),
       );
     }
-    const done = rows.filter((row) => row.state === "completed").length;
+    const visible = rows.filter((row) => !row.group);
+    const done = visible.filter((row) => row.state === "completed").length;
     return panel(
       `${project.key} · Work package Gantt`,
       `${D.gantt(rows, {
@@ -1037,7 +1059,7 @@ window.installV2 = function (api, enterprise) {
       })}${note(
         "One bar per root work package: the first observed card or run event to the done time, or the snapshot clock while in flight. The count is the app's derived <span class=\"mono\">work.progress</span> — a done lane without its Definition of Done evidence is named <span class=\"mono\">done_unproven</span> and is not counted; a done parent with an unfinished child is named <span class=\"mono\">inconsistent</span>.",
       )}`,
-      B(`${done}/${rows.length} done`, rows.length && done === rows.length ? "green" : ""),
+      B(`${done}/${visible.length} done`, visible.length && done === visible.length ? "green" : ""),
     );
   }
 
@@ -1414,7 +1436,7 @@ window.installV2 = function (api, enterprise) {
       ["exit_criteria", "Exit criteria", "area"], ["baseline_ref", "Baseline ref"], ["review_at", "Review at (date)"],
     ],
     review: [
-      ["decision", "Decision", ["continue", "pause", "stop"]],
+      ["decision", "Decision", ["continue", "pause", "stop", "close"]],
       ["baselines", "Evidence · baselines", "area"], ["benefit_status", "Evidence · benefit status", "area"],
       ["risk_register", "Evidence · risk register", "area"],
     ],
@@ -1443,7 +1465,16 @@ window.installV2 = function (api, enterprise) {
     dependency: [["to_project", "To project", null, "project"], ["kind", "Kind", ["blocks", "needs", "supersedes", "informs"]]],
   };
   const mspDialog = (kind, title, row = {}, source = mspSource()) => {
-    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${(MSP_DEFS[kind] || []).map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
+    // The terminal close belongs to the last tranche only: the action refuses it on a tranche
+    // with a later one (`tranche_close_not_terminal`), so the dialog never offers it there.
+    const defs = (MSP_DEFS[kind] || []).map((def) => {
+      if (kind !== "review" || def[0] !== "decision") return def;
+      const tranches = list(source.tranches);
+      const chosen = tranches.find((t) => t.id === row.id);
+      const terminal = Boolean(chosen) && !tranches.some((t) => Number(t.number) > Number(chosen.number));
+      return [def[0], def[1], (def[2] || []).filter((option) => option !== "close" || terminal)];
+    });
+    const body = `<div class="dialog-body console-dialog-body"><div class="form-grid">${defs.map(([key, label, mode, type]) => mspField(key, label, mode, type, row[key], source)).join("")}</div><p class="muted">Every field is sent to the action; an If-Match version guards an edit.</p></div>`;
     const footer = `${button("Save", "msp-save", `data-kind="${E(kind)}" data-id="${E(row.id || "")}" data-version="${E(row.version == null ? "" : row.version)}"`, "primary", "check")}${btn("Close", "close-dialog")}`;
     openDialog(title, body, footer, true);
   };
@@ -1839,7 +1870,7 @@ window.installV2 = function (api, enterprise) {
       table(
         ["Tranche", "Decision", "Evidence", "At"],
         reviews.length
-          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td>${B(r.decision || "—", r.decision === "continue" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
+          ? reviews.map((r) => `<tr><td>${E(String(r.tranche_number == null ? short(r.tranche_id, 8) : r.tranche_number))}</td><td data-decision="${E(r.decision || "")}">${B(r.decision || "—", r.decision === "continue" || r.decision === "close" ? "green" : r.decision === "stop" ? "bad" : "amber")}</td><td><small>${E(JSON.stringify(r.evidence || {}))}</small></td><td><small>${E(r.created_at || r.reviewed_at || "—")}</small></td></tr>`)
           : [`<tr><td colspan="4">No review is recorded. A review with no evidence is refused by the action.</td></tr>`],
       ),
     )}`;
@@ -4461,7 +4492,7 @@ window.installV2 = function (api, enterprise) {
         ["Current position", "V1 is live; T0's organisation spine is merged; 50 projects are in the programme. The programme's definition set is at tranche 0."],
         ["Drivers", "One-off tooling cost, duplicated project machinery and unmeasured outcomes across the estate."],
         ["Deliverables and boundaries", "The organisation spine, the plan spine, the decision ladder, the tool estate and benefits realization. Out of scope: customer-facing applications."],
-        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence."],
+        ["Delivery and assurance", "Iterative delivery inside tranches; each tranche review decides continue, pause or stop on evidence, and the last tranche closes terminally."],
         ["Success and constraints", "Benefits realized against their profiles; no project starts before the first tranche is authorised; public/opt-in licensing frame."],
       ],
       artefacts: [
@@ -4673,7 +4704,7 @@ window.installV2 = function (api, enterprise) {
        name, importance, influence, interest, support_level, support_trend, engagement_target,
        concerns, sensitivities, disbenefits); organisation and role are study-only columns. */
     stakeholders: [
-      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
+      { id: "SH-01", name: "N. de Vries", organisation: "sponsoring group", role: "programme sponsor · chair", importance: "High", influence: "High · funds the tranche and decides continue, pause or stop, and closes the last tranche terminally", interest: "High · outcome and cost", support_level: "supportive", support_trend: "stable", engagement_target: "manage closely · every tranche review and mandate gate", concerns: "benefit profiles claim outcomes no baseline has measured yet", sensitivities: "public commitments", disbenefits: "sponsor attention is finite; a competing programme is paused" },
       { id: "SH-02", name: "G. Dekker", organisation: "asset owners", role: "SRO · asset owner, operations", importance: "High", influence: "High · accepts waivers, operational risk and cost", interest: "High · run cost and reliability", support_level: "supportive", support_trend: "improving", engagement_target: "manage closely · every design gate and waiver", concerns: "a waiver without a reassessment date becomes permanent", sensitivities: "outage window", disbenefits: "extra maintenance load on the operations job" },
       { id: "SH-03", name: "R. Slot", organisation: "delivery", role: "programme manager", importance: "Medium", influence: "Medium · owns the WBS, the cadence and the gate route", interest: "High · schedule and dependencies", support_level: "neutral", support_trend: "stable", engagement_target: "keep informed · weekly plan review", concerns: "a re-baseline after every forecast variance", sensitivities: "schedule slip", disbenefits: "rework when a baseline moves" },
     ],
@@ -5482,7 +5513,9 @@ window.installV2 = function (api, enterprise) {
       (d) => `<tr><td class="mono">${E(mspProjectName(d.from_project))}</td><td>→</td><td class="mono">${E(mspProjectName(d.to_project))}</td><td>${B(d.kind || "—")}</td><td>${E(d.status || "—")}</td><td>${button("Delete", "msp-delete", `data-kind="dependency" data-id="${E(d.id)}"`, "small", "close")}</td></tr>`,
     );
     if (!typed.length) rows.forEach((project) =>
-      list((project.meta || {}).depends_on).forEach((key) => {
+      list((project.meta || {}).depends_on).forEach((raw) => {
+        const key = depKey(raw);
+        if (!key) return;
         const dep = rows.find((row) => row.key === key) || null;
         deps.push(
           `<tr><td class="mono">${E(project.key)}</td><td>→</td><td class="mono">${E(key)}</td><td>${E(
@@ -5612,7 +5645,9 @@ window.installV2 = function (api, enterprise) {
       return `<tr><td><strong>${E(p.name)}</strong><small>${E(p.key)}${p.repo_url ? ` · ${E(p.repo_url)}` : ""}</small></td><td>${E(meta.tranche ?? "—")}</td><td>${B(p.status || "—", p.status === "active" ? "green" : p.status === "closed" ? "" : "amber")}</td><td>${cell}</td><td>${E(meta.measured_status || p.phase_code || "—")}</td><td><small>${E(projectIssues(p).length)} linked</small></td></tr>`;
     });
     const dependencies = rows.flatMap((p) =>
-      list((p.meta || {}).depends_on).map((dep) => ({ from: p.key, to: dep })),
+      list((p.meta || {}).depends_on)
+        .map((dep) => ({ from: p.key, to: depKey(dep) }))
+        .filter((edge) => edge.to),
     );
     const depRows = dependencies
       .slice(0, 60)
@@ -5763,7 +5798,7 @@ window.installV2 = function (api, enterprise) {
           reviewEvidence.map((r) => `<tr><td>${E(r[0])}</td><td>${E(r[1])}</td></tr>`),
         )}${gate === "tranche-continue" ? note("<strong>Decision recorded · continue</strong> · tranche 0 closes and B1 becomes the management baseline for tranche 1. The next tranche is authorised on this evidence.", "ok") : gate === "tranche-hold" ? note("<strong>Decision recorded · pause</strong> · tranche 1 does not start; the definition set returns to the board with the named gaps.", "bad") : note("A review with no evidence is refused. A re-baseline goes through change control; the review never rewrites the baseline.")}`,
         `${button("Continue to tranche 1", "tranche-continue", "", "small", "shield")}${button("Hold the tranche", "tranche-hold", "", "small", "replay")}`,
-      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`;
+      )}</div></div>${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`;
 
     const realization =
       `${panel("Transition and measurement", `${table(
@@ -6120,6 +6155,27 @@ window.installV2 = function (api, enterprise) {
       diagram && art && art.artifact_kind === "diagram" && entryState && entryState.loaded
         ? diagram.inspector(art, entryState.items, standard)
         : "";
+    // #1235: a model-backed artefact carries its rendered diagram as a published attachment.
+    // The studio shows that render in a figure, naming its notation and viewpoint, and states
+    // plainly when the record carries none — never a blank panel that reads as missing data.
+    const renderMeta = (art && art.meta) || {};
+    const renderDocument = (art && (art.document_id || renderMeta.document_id)) || "";
+    const renderNotation = renderMeta.notation || renderMeta.metamodel || "diagram";
+    const renderCaption = `${art ? art.title : ""} — ${renderNotation}${
+      renderMeta.viewpoint ? ` · ${renderMeta.viewpoint}` : ""
+    }`;
+    const renderBlock =
+      art && renderMeta.render_sha256 && renderDocument
+        ? `<figure class="v2-render"><div class="v2-render-frame"><img src="docs/attachment-${E(
+            renderDocument,
+          )}" alt="${E(renderCaption)}" loading="lazy"></div><figcaption><span class="mono">${E(
+            renderNotation,
+          )}</span>${renderMeta.viewpoint ? ` · ${E(renderMeta.viewpoint)}` : ""}${
+            renderMeta.building_block ? ` · ${E(renderMeta.building_block)}` : ""
+          } · <a href="docs/output-${E(renderDocument)}.html" target="_blank" rel="noopener">public ↗</a></figcaption></figure>`
+        : art
+          ? note("No diagram render is recorded for this artefact.")
+          : "";
     const entryBlock = !art
       ? note("No artefact is recorded in this repository yet.")
       : !entryState || entryState.error
@@ -6240,7 +6296,7 @@ window.installV2 = function (api, enterprise) {
               ["Scope", E(admText(art.scope))],
               ["Document", E(short(art.document_id, 8) || "—")],
               ["Contract", E(short(art.contract_id, 8) || "—")],
-            ])}${diagramBlock}${entryBlock}`,
+            ])}${renderBlock}${diagramBlock}${entryBlock}`,
       )}${art ? panel("Links · derivation, realization, reuse, dependency", linksBlock) : ""}</div></div>`;
 
     const boardTab = `<div class="v2-split"><div>${panel(
@@ -6751,7 +6807,7 @@ window.installV2 = function (api, enterprise) {
       ["Kind", "Period", "State", ""],
       rows.length ? rows.map((c) => `<tr><td>${B(c.kind || "—")}</td><td><strong>${E(c.period || "—")}</strong></td><td>${E(c.state || "—")}</td><td>${source.readOnly ? "" : `${button("Edit", "msp-cadence-edit", `data-id="${E(c.id)}"`, "small", "edit")}${button("Delete", "msp-delete", `data-kind="cadence" data-id="${E(c.id)}" data-version="${E(c.version)}"`, "small", "close")}`}</td></tr>`)
         : [`<tr><td colspan="4">No cadence is recorded.</td></tr>`]
-    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
+    )}${note("A tranche is not a PI: the PI cadence is the delivery rhythm inside it; the review is the sponsoring group's decision to continue, pause or stop on evidence, and the last tranche closes terminally.")}`, source.readOnly ? "" : button("New cadence", "msp-cadence-new", "", "small", "plus"))}`;
   }
 
   /* Change control (T10) on the plan spine: the programme register's `change` rows when a
@@ -8739,8 +8795,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       mandatory: pick(4),
     };
     // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
-    // `due_state` and every row is due; `mandatory` is the required/optional split.
-    const isDue = (artefact) => (artefact.due_state ? artefact.due_state === "due" : true);
+    // `due_state` and every row is due; `mandatory` is the required/optional split. `dueState`
+    // is the one spelling of the field, so the summary and the Due filter cannot disagree.
+    const dueState = (artefact) => artefact.due_state || "due";
+    const isDue = (artefact) => dueState(artefact) === "due";
+    const isScheduled = (artefact) => dueState(artefact) === "scheduled";
     const isRequired = (artefact) => artefact.mandatory !== false;
     const stat = (rows) => ({
       total: rows.length,
@@ -8752,7 +8811,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const due = artefacts.filter(isDue);
     const required = stat(due.filter(isRequired));
     const optional = stat(due.filter((artefact) => !isRequired(artefact)));
-    const scheduled = artefacts.filter((artefact) => artefact.due_state === "scheduled").length;
+    const scheduled = artefacts.filter(isScheduled).length;
     const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
     const href = (overrides = {}) => {
       const merged = { ...filters, ...overrides };
@@ -8761,17 +8820,22 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       );
       return `#standards/${parts.join("/")}`;
     };
+    // One predicate serves the table and the chip labels: a chip counts exactly the rows its
+    // destination would list with the current other filters still applied.
+    const matches = (artefact, active) => {
+      if (active.standard && artefact.standard !== active.standard) return false;
+      if (active.status && artefact.status !== active.status) return false;
+      if (active.due && dueState(artefact) !== active.due) return false;
+      if (active.mandatory === "required" && !isRequired(artefact)) return false;
+      if (active.mandatory === "optional" && isRequired(artefact)) return false;
+      return true;
+    };
+    const countFor = (overrides = {}) =>
+      artefacts.filter((artefact) => matches(artefact, { ...filters, ...overrides })).length;
     const chip = (label, overrides, active) =>
-      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}">${label}</a>`;
+      `<a class="rail-chip${active ? " std-chip" : ""}" href="${href(overrides)}"><b>${label}</b> ${countFor(overrides)}</a>`;
     const rows = artefacts
-      .filter((artefact) => {
-        if (filters.standard && artefact.standard !== filters.standard) return false;
-        if (filters.status && artefact.status !== filters.status) return false;
-        if (filters.due && (artefact.due_state || "due") !== filters.due) return false;
-        if (filters.mandatory === "required" && !isRequired(artefact)) return false;
-        if (filters.mandatory === "optional" && isRequired(artefact)) return false;
-        return true;
-      })
+      .filter((artefact) => matches(artefact, filters))
       .sort((left, right) => {
         const rank = { absent: 0, partial: 1, evidenced: 2 };
         return (
@@ -8832,7 +8896,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
         ),
       ],
       [
-        "Class",
+        filters.due ? "Class" : "Class · all due states",
         chip("All", { mandatory: "" }, !filters.mandatory),
         ...["required", "optional"].map((cls) =>
           chip(cls, { mandatory: cls }, filters.mandatory === cls),
@@ -8853,11 +8917,11 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       record,
     )}</span><div class="rail-chips"><span class="rail-chip std-chip"><b>All</b> ${all.total} · ${
       all.evidenced
-    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due</b> ${
+    } evidenced · ${all.partial} partial · ${all.absent} absent</span><span class="rail-chip std-chip"><b>Required · due only</b> ${
       required.evidenced
     }/${required.total} evidenced · ${required.partial} partial · ${
       required.absent
-    } absent</span><span class="rail-chip"><b>Optional · due</b> ${
+    } absent</span><span class="rail-chip"><b>Optional · due only</b> ${
       optional.evidenced
     }/${optional.total} evidenced · ${optional.absent} absent</span><span class="rail-chip"><b>Scheduled</b> ${scheduled} not due</span></div></div>
       ${filterGroups}

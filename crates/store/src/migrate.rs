@@ -507,6 +507,33 @@ mod tests {
                 // the tenant-isolation policy (0121_organisation_raci.sql, renumbered at this
                 // integration merge above #1099's 0120).
                 (121, "organisation raci".to_owned()),
+                // T20 U4 (#1169): the collaboration layer.
+                (122, "collaboration".to_owned()),
+                // #1257 (U8, SPEC_V2 D78): the first-class portfolio — the row, the
+                // `portfolio_id` memberships on programme and project with their backfill, and
+                // the portfolio position scope (0123_portfolio_hierarchy.sql, renumbered above
+                // #1169's 0122 at this merge).
+                (123, "portfolio hierarchy".to_owned()),
+                // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
+                // does not name one (0124_portfolio_default.sql).
+                (124, "portfolio default".to_owned()),
+                // #1258 (SPEC_V2 D78): the andon cord's scope — `scope_kind`/`scope_id` on
+                // `andon_state`, today's row backfilled to the tenant scope, and the one row
+                // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
+                // #1257's 0123/0124 at this rebase).
+                (125, "andon scope".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox (renumbered
+                // above #1258's 0125 at this merge).
+                (126, "record snapshot".to_owned()),
+                // #1313: the last tranche's terminal close — the review vocabulary gains
+                // `close`, applied by the store only to the last tranche (0127_tranche_close.sql).
+                (127, "tranche close".to_owned()),
+                // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
+                // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
+                // with the tenant-isolation policy (0128_run_nudge.sql, renumbered above
+                // #1313's 0127 at this integration merge).
+                (128, "run nudge".to_owned()),
+                (129, "card hot index archive exclusion".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

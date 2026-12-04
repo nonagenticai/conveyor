@@ -370,6 +370,21 @@ mod tests {
     }
 
     #[test]
+    fn an_unnamed_element_falls_back_to_its_id() {
+        const UNNAMED: &str = r#"<definitions>
+  <process id="process_3">
+    <task id="task_a"/>
+    <exclusiveGateway id="gate_1"/>
+  </process>
+</definitions>"#;
+        let draft = parse(UNNAMED.as_bytes()).expect("the fixture is valid BPMN");
+        assert_eq!(draft.steps[0].name, "task_a");
+        assert_eq!(draft.steps[0].action_text, "task_a");
+        assert_eq!(draft.steps[1].name, "gate_1");
+        assert_eq!(draft.steps[1].kind, "gate");
+    }
+
+    #[test]
     fn malformed_xml_is_refused() {
         assert!(parse(b"<not-xml").is_err());
         assert!(parse(&[0xff, 0xfe, 0x00]).is_err());

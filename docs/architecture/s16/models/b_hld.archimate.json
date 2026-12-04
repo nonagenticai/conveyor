@@ -1,0 +1,38 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S16",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s16-archimate-b-hld-v1",
+  "title": "S16 — Inference ledger and prompt audit capability map (B / HLD)",
+  "description": "The three capabilities the slice establishes — inference capture, prompt audit and cost attribution — under the slice's one capability: every call becomes a row, every owned prompt surface becomes findings, and the rows answer cost and cache questions. Source: docs/plans/slices/S16-inference-audit.md § 1, § 5, § 9; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-s16", "kind": "capability", "name": "The inference ledger and prompt audit", "documentation": "The slice's one capability: a durable per-call ledger and an audit that turns the three owned prompt surfaces into decidable findings (plan § 1; the record's capability row)."},
+    {"key": "cap-inference", "kind": "capability", "name": "Inference capture", "documentation": "A call becomes a row: one writer at the engine seam, usage field-for-field, and the cache rule enforced in the database (plan § 5; the record's 'Inference capture' entry — R1, R2, R3)."},
+    {"key": "cap-audit", "kind": "capability", "name": "Prompt audit", "documentation": "A prompt becomes findings: the deterministic scan, the one bounded model call, and findings a person decides; no prompt action holds processes:write (plan § 5, § 9; the record's 'Prompt audit' entry — R4, R5)."},
+    {"key": "cap-cost", "kind": "capability", "name": "Cost attribution", "documentation": "Rows become an answer: inference_calls.list and inference_usage.report grouped by day, model, caller_kind, cache_status or prompt_sha, with the served surface locked (plan § 5; the record's 'Cost attribution' entry — R2, R6)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-s16", "target": "cap-inference"},
+    {"key": "c-02", "kind": "composition", "source": "cap-s16", "target": "cap-audit"},
+    {"key": "c-03", "kind": "composition", "source": "cap-s16", "target": "cap-cost"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S16 — Inference ledger and prompt audit capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-s16", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-inference", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-audit", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-cost", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3}
+      ],
+      "connections": ["c-01", "c-02", "c-03"]
+    }
+  ]
+}

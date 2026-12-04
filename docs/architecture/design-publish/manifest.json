@@ -1,0 +1,53 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "DESIGN-PUBLISH",
+  "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+  "order": 14,
+  "sources": [
+    "docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
+    "docs/evidence/rework/DESIGN-PUBLISH.md",
+    "docs/plans/asset-authoring.md row 14",
+    "docs/SPEC_V2.md § 8.1",
+    "the record's four typed rows and their entries"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design pack's design names two surfaces, their files and boundaries, not an actor-goal use-case set.",
+      "sources": [
+        "docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
+        "the record's four approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The three flows the evidence names are already recorded or automated elsewhere: the tenant's release loop is the delivery-unit lifecycle (SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e), the improvement loop is the kata job (S18's design, 'no second state machine'), and the broker call path is application behaviour in the approved solution concept.",
+      "sources": [
+        "docs/evidence/rework/DESIGN-PUBLISH.md § The workflow and its acceptance criterion — failed run → inspect → approve a release → monitor",
+        "docs/evidence/rework/DESIGN-PUBLISH.md § The improvement loop is one loop and § The broker is the one call path",
+        "docs/plans/slices/S18-kata-improvement.md § 9 — the loop has no second state machine",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
+}

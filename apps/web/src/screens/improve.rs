@@ -9,9 +9,9 @@
 //! open form names the tenant the kata coaches as a pinned reference. The panel says both; the
 //! operator switches the active tenant in the top bar.
 //!
-//! Measured gaps, named: there is no `kata.list`, no interruption-list read and no lessons-list
-//! read in the registry, so each panel takes the id its action operates on and says so. No row
-//! is fabricated to fill a table.
+//! Measured gaps, named: the coach queue (`coach.list`), the lessons (`lessons.list|get`) and
+//! the kata's live topic are this unit's; before #1308 each panel took the id its action
+//! operated on and said so. No row is fabricated to fill a table.
 
 use leptos::prelude::*;
 use serde_json::{Value, json};
@@ -33,6 +33,9 @@ const TABS: [(Tab, &str); 3] = [
     (Tab::Coach, "Coach"),
     (Tab::Lessons, "Lessons"),
 ];
+
+/// The instrument kinds `kata.open` accepts (conveyor#1187); `eval` is the server default.
+const INSTRUMENT_KINDS: [&str; 3] = ["eval", "benchmark", "contract"];
 
 /// The six target surfaces `kata.open` accepts.
 const SURFACES: [&str; 6] = [
@@ -62,8 +65,15 @@ struct Form {
     surface: RwSignal<String>,
     target_ref: RwSignal<String>,
     target_tenant: RwSignal<String>,
+    instrument_kind: RwSignal<String>,
     instrument: RwSignal<String>,
     threshold: RwSignal<String>,
+    suite_id: RwSignal<String>,
+    instrument_version: RwSignal<String>,
+    split_sha256: RwSignal<String>,
+    prediction: RwSignal<String>,
+    contract_tool_id: RwSignal<String>,
+    threshold_text: RwSignal<String>,
     interruption_id: RwSignal<String>,
     triage_class: RwSignal<String>,
     confidence: RwSignal<String>,
@@ -88,8 +98,15 @@ impl Form {
             surface: RwSignal::new("procedure".to_owned()),
             target_ref: RwSignal::new(String::new()),
             target_tenant: RwSignal::new(String::new()),
+            instrument_kind: RwSignal::new("eval".to_owned()),
             instrument: RwSignal::new(String::new()),
             threshold: RwSignal::new(String::new()),
+            suite_id: RwSignal::new(String::new()),
+            instrument_version: RwSignal::new(String::new()),
+            split_sha256: RwSignal::new(String::new()),
+            prediction: RwSignal::new("{}".to_owned()),
+            contract_tool_id: RwSignal::new(String::new()),
+            threshold_text: RwSignal::new(String::new()),
             interruption_id: RwSignal::new(String::new()),
             triage_class: RwSignal::new("transient".to_owned()),
             confidence: RwSignal::new("0.8".to_owned()),
@@ -128,6 +145,25 @@ fn select_value(event: &web_sys::Event) -> String {
         .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
         .map(|select| select.value())
         .unwrap_or_default()
+}
+
+/// Set an optional string field; an empty value is omitted so the server names what is missing.
+fn insert_optional(payload: &mut Value, key: &str, raw: String) {
+    let raw = raw.trim().to_owned();
+    if !raw.is_empty() {
+        payload[key] = Value::String(raw);
+    }
+}
+
+/// Parse the numeric threshold; empty is "not given", and a non-number is refused locally.
+fn numeric_threshold(raw: &str) -> Result<Option<f64>, String> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    raw.parse::<f64>()
+        .map(Some)
+        .map_err(|_| "The threshold is not a number".to_owned())
 }
 
 fn text(row: &Value, key: &str) -> String {
@@ -235,6 +271,71 @@ fn kata_panel(
     notice: RwSignal<Option<String>>,
     kata: RwSignal<Option<Value>>,
 ) -> AnyView {
+    // #1308 (U10): the kata's own topic keeps the panel live. A frame refetches the row it
+    // names; the effect re-subscribes only when the looked-up kata changes, and cleanup aborts.
+    //
+    // `subscribed_id` is read UNTRACKED: it is bookkeeping, not a dependency. A tracked read
+    // made this effect its own trigger — the empty branch's `set("")` notifies unconditionally
+    // (reactive_graph 0.3 `Set::set` has no equality check), so the effect re-ran forever and
+    // starved the main thread, freezing every /improve test (#1311's web-gate red).
+    let subscription = RwSignal::new(Option::<crate::sse::Subscription>::None);
+    let subscribed_id = RwSignal::new(String::new());
+    Effect::new(move |_| {
+        let current = kata
+            .get()
+            .as_ref()
+            .and_then(|row| row.get("id"))
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let previous = subscribed_id.get_untracked();
+        if current.as_deref() == Some(previous.as_str()) {
+            return;
+        }
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+        let Some(id) = current else {
+            if !previous.is_empty() {
+                subscribed_id.set(String::new());
+            }
+            return;
+        };
+        subscribed_id.set(id.clone());
+        let target = kata;
+        let sse_ctx = ctx;
+        match crate::sse::subscribe(ctx.client(), format!("kata:{id}"), None, move |frame| {
+            let Ok(frame) = frame else { return };
+            if frame.event != "resync" && !frame.event.starts_with("kata.") {
+                return;
+            }
+            let ctx = sse_ctx;
+            let topic_id = id.clone();
+            leptos::task::spawn_local(async move {
+                if let Ok(invocation) = ctx
+                    .invoke(
+                        "kata.get",
+                        json!({ "id": topic_id }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    target.set(Some(invocation.output));
+                }
+            });
+        }) {
+            Ok(sub) => subscription.set(Some(sub)),
+            Err(error) => sse_ctx.report(&error),
+        }
+    });
+    on_cleanup(move || {
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+    });
     let open = move |_event: web_sys::MouseEvent| {
         let binding = form.job_binding_id.get().trim().to_owned();
         let signature = form.signature.get().trim().to_owned();
@@ -264,17 +365,60 @@ fn kata_panel(
             // pinned reference, never a write scope.
             "target_tenant_id": target_tenant,
         });
-        let instrument = form.instrument.get().trim().to_owned();
-        if !instrument.is_empty() {
-            payload["instrument_version_id"] = Value::String(instrument);
-        }
-        let threshold = form.threshold.get().trim().to_owned();
-        if !threshold.is_empty() {
-            match threshold.parse::<f64>() {
-                Ok(value) => payload["threshold"] = json!(value),
-                Err(_) => {
-                    notice.set(Some("The threshold is not a number".to_owned()));
-                    return;
+        match form.instrument_kind.get().as_str() {
+            "benchmark" => {
+                payload["instrument_kind"] = json!("benchmark");
+                insert_optional(&mut payload, "instrument_id", form.suite_id.get());
+                insert_optional(
+                    &mut payload,
+                    "instrument_version",
+                    form.instrument_version.get(),
+                );
+                // S18 §9.4: a benchmark kata measures the held-out test split only.
+                payload["split"] = json!("test");
+                insert_optional(
+                    &mut payload,
+                    "split_sha256",
+                    form.split_sha256.get().to_ascii_lowercase(),
+                );
+                let prediction = form.prediction.get().trim().to_owned();
+                if !prediction.is_empty() {
+                    match serde_json::from_str::<Value>(&prediction) {
+                        Ok(value) if value.is_object() => payload["prediction"] = value,
+                        Ok(_) => {
+                            notice.set(Some("The prediction must be a JSON object".to_owned()));
+                            return;
+                        }
+                        Err(error) => {
+                            notice.set(Some(format!("The prediction is not valid JSON: {error}")));
+                            return;
+                        }
+                    }
+                }
+                match numeric_threshold(&form.threshold.get()) {
+                    Ok(Some(value)) => payload["threshold"] = json!(value),
+                    Ok(None) => {}
+                    Err(message) => {
+                        notice.set(Some(message));
+                        return;
+                    }
+                }
+            }
+            "contract" => {
+                payload["instrument_kind"] = json!("contract");
+                insert_optional(&mut payload, "instrument_id", form.contract_tool_id.get());
+                insert_optional(&mut payload, "threshold_text", form.threshold_text.get());
+            }
+            _ => {
+                // eval — the pre-#1187 payload, byte for byte: the server defaults the kind.
+                insert_optional(&mut payload, "instrument_version_id", form.instrument.get());
+                match numeric_threshold(&form.threshold.get()) {
+                    Ok(Some(value)) => payload["threshold"] = json!(value),
+                    Ok(None) => {}
+                    Err(message) => {
+                        notice.set(Some(message));
+                        return;
+                    }
                 }
             }
         }
@@ -338,15 +482,61 @@ fn kata_panel(
                 <label class="field"><span>"Target tenant id — the tenant this kata coaches"</span>
                     <input class="inp" aria-label="Target tenant id" prop:value=move || form.target_tenant.get()
                         on:input=move |event| form.target_tenant.set(input_value(&event))/></label>
-                <div class="grid-2">
-                    <label class="field"><span>"Instrument version id (required to open)"</span>
-                        <input class="inp" aria-label="Instrument version id" prop:value=move || form.instrument.get()
-                            on:input=move |event| form.instrument.set(input_value(&event))/></label>
-                    <label class="field"><span>"Success threshold (required to open)"</span>
-                        <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
-                            on:input=move |event| form.threshold.set(input_value(&event))/></label>
-                </div>
+                <label class="field"><span>"Instrument kind"</span>
+                    <select aria-label="Instrument kind" prop:value=move || form.instrument_kind.get()
+                        on:change=move |event| form.instrument_kind.set(select_value(&event))>
+                        {INSTRUMENT_KINDS.iter().map(|kind| view! {
+                            <option value=*kind>{*kind}</option>
+                        }).collect_view()}
+                    </select></label>
+                {move || match form.instrument_kind.get().as_str() {
+                    "benchmark" => view! {
+                        <div class="grid-2">
+                            <label class="field"><span>"Benchmark suite id"</span>
+                                <input class="inp" aria-label="Benchmark suite id" prop:value=move || form.suite_id.get()
+                                    on:input=move |event| form.suite_id.set(input_value(&event))/></label>
+                            <label class="field"><span>"Dataset revision"</span>
+                                <input class="inp" aria-label="Dataset revision" prop:value=move || form.instrument_version.get()
+                                    on:input=move |event| form.instrument_version.set(input_value(&event))/></label>
+                        </div>
+                        <div class="grid-2">
+                            <label class="field"><span>"Split sha256 (the test split)"</span>
+                                <input class="inp" aria-label="Split sha256" prop:value=move || form.split_sha256.get()
+                                    on:input=move |event| form.split_sha256.set(input_value(&event))/></label>
+                            <label class="field"><span>"Success threshold"</span>
+                                <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
+                                    on:input=move |event| form.threshold.set(input_value(&event))/></label>
+                        </div>
+                        <label class="field"><span>"Prediction (a JSON object)"</span>
+                            <textarea class="inp" aria-label="Prediction" prop:value=move || form.prediction.get()
+                                on:input=move |event| form.prediction.set(area_value(&event))></textarea></label>
+                        <p class="muted">
+                            "Split: test — pinned; a benchmark kata measures the held-out split only."
+                        </p>
+                    }.into_any(),
+                    "contract" => view! {
+                        <label class="field"><span>"Contract tool id"</span>
+                            <input class="inp" aria-label="Contract tool id" prop:value=move || form.contract_tool_id.get()
+                                on:input=move |event| form.contract_tool_id.set(input_value(&event))/></label>
+                        <label class="field"><span>"Threshold text"</span>
+                            <input class="inp" aria-label="Threshold text" prop:value=move || form.threshold_text.get()
+                                on:input=move |event| form.threshold_text.set(input_value(&event))/></label>
+                    }.into_any(),
+                    _ => view! {
+                        <div class="grid-2">
+                            <label class="field"><span>"Instrument version id (required to open)"</span>
+                                <input class="inp" aria-label="Instrument version id" prop:value=move || form.instrument.get()
+                                    on:input=move |event| form.instrument.set(input_value(&event))/></label>
+                            <label class="field"><span>"Success threshold (required to open)"</span>
+                                <input class="inp" aria-label="Threshold" prop:value=move || form.threshold.get()
+                                    on:input=move |event| form.threshold.set(input_value(&event))/></label>
+                        </div>
+                    }.into_any(),
+                }}
                 <button class="btn primary" on:click=open>"Open the kata"</button>
+                <p class="muted">
+                    "The instrument kind selects the fields: an eval version and its threshold, a benchmark suite pin on the test split, or a contract tool and its threshold text."
+                </p>
                 <p class="muted">
                     "Switch the active tenant to kata first: the kata row and every Get are written there, and the caller must hold that tenant's membership. The target tenant is the tenant it coaches — a pinned reference the kata never writes in."
                 </p>
@@ -362,7 +552,7 @@ fn kata_panel(
                 <button class="btn small" on:click=lookup>"Read the kata"</button>
                 {move || match kata.get() {
                     None => view! {
-                        <Empty message="No kata read in this session. There is no kata.list read in the registry, so the screen takes the id the open response or the board names.".to_owned()/>
+                        <Empty message="No kata read in this session. kata.list exists but is not wired into this panel, so the screen takes the id the open response or the board names.".to_owned()/>
                     }.into_any(),
                     Some(view) => view! {
                         <div data-testid="kata-view">
@@ -400,6 +590,34 @@ fn coach_panel(
     notice: RwSignal<Option<String>>,
     interruption: RwSignal<Option<Value>>,
 ) -> AnyView {
+    let can_queue = ctx.has_action("coach.list");
+    let queue = RwSignal::new(Vec::<Value>::new());
+    let queue_error = RwSignal::new(Option::<String>::None);
+    if can_queue {
+        Effect::new(move |_| {
+            queue.set(Vec::new());
+            queue_error.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke("coach.list", json!({"limit": 50}), InvokeOptions::default())
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        queue.set(items);
+                    }
+                    Err(error) => {
+                        queue_error.set(Some(format!("coach.list refused: {}", error_text(&error))))
+                    }
+                }
+            });
+        });
+    }
     let triage = move |_event: web_sys::MouseEvent| {
         let id = form.interruption_id.get().trim().to_owned();
         if id.is_empty() {
@@ -504,9 +722,37 @@ fn coach_panel(
                     <input class="inp" aria-label="Escalation reason" prop:value=move || form.escalate_reason.get()
                         on:input=move |event| form.escalate_reason.set(input_value(&event))/></label>
                 <button class="btn small" on:click=escalate>"Escalate"</button>
-                <p class="muted">
-                    "There is no interruption-list read: the interruption is the coach card `coach.interrupt` opened on the failed card's board, and its id is what the card carries."
-                </p>
+                {if !can_queue {
+                    Some(view! {
+                        <p class="muted">
+                            "coach.list is not in this role's manifest; the interruption is the coach card `coach.interrupt` opened on the failed card's board, and its id is what the card carries."
+                        </p>
+                    })
+                } else { None }}
+            </section>
+            <section class="panel" data-testid="coach-queue">
+                <div class="ph"><span>"Coach queue"</span><span class="muted">"coach.list · newest first"</span></div>
+                {move || match (queue_error.get(), queue.get()) {
+                    (Some(error), _) => view! { <p class="notice" role="alert">{error}</p> }.into_any(),
+                    (None, items) if items.is_empty() => view! {
+                        <Empty message="The coach queue is empty: no flow interruption is recorded.".to_owned()/>
+                    }.into_any(),
+                    (None, items) => view! {
+                        <table class="table" data-testid="coach-queue-table">
+                            <thead><tr><th>"State"</th><th>"Signature"</th><th>"Triaged"</th><th>"Remedy"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td><StatusPill status=text(&row, "state")/></td>
+                                        <td>{text(&row, "signature")}</td>
+                                        <td>{text(&row, "triage_class")}</td>
+                                        <td>{row.get("remedy").map(|remedy| text(remedy, "remedy_class")).unwrap_or_else(|| "—".to_owned())}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
             </section>
             <section class="panel">
                 <div class="ph"><span>"Last response"</span></div>
@@ -533,6 +779,39 @@ fn lessons_panel(
     notice: RwSignal<Option<String>>,
     lesson: RwSignal<Option<Value>>,
 ) -> AnyView {
+    let can_list = ctx.has_action("lessons.list");
+    let lessons = RwSignal::new(Vec::<Value>::new());
+    let lessons_error = RwSignal::new(Option::<String>::None);
+    if can_list {
+        Effect::new(move |_| {
+            lessons.set(Vec::new());
+            lessons_error.set(None);
+            leptos::task::spawn_local(async move {
+                match ctx
+                    .invoke(
+                        "lessons.list",
+                        json!({"limit": 50}),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    Ok(invocation) => {
+                        let items = invocation
+                            .output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        lessons.set(items);
+                    }
+                    Err(error) => lessons_error.set(Some(format!(
+                        "lessons.list refused: {}",
+                        error_text(&error)
+                    ))),
+                }
+            });
+        });
+    }
     let propose = move |_event: web_sys::MouseEvent| {
         let statement = form.statement.get().trim().to_owned();
         if statement.is_empty() {
@@ -631,9 +910,37 @@ fn lessons_panel(
                     <button class="btn small" on:click=review>"Record the review"</button>
                     <button class="btn small" on:click=promote>"Promote"</button>
                 </div>
-                <p class="muted">
-                    "There is no lessons-list read in the registry; the response of the write is the row this panel renders."
-                </p>
+                {if !can_list {
+                    Some(view! {
+                        <p class="muted">
+                            "lessons.list is not in this role's manifest; the response of the write is the row this panel renders."
+                        </p>
+                    })
+                } else { None }}
+            </section>
+            <section class="panel" data-testid="lessons-queue">
+                <div class="ph"><span>"Lessons"</span><span class="muted">"lessons.list · newest first"</span></div>
+                {move || match (lessons_error.get(), lessons.get()) {
+                    (Some(error), _) => view! { <p class="notice" role="alert">{error}</p> }.into_any(),
+                    (None, items) if items.is_empty() => view! {
+                        <Empty message="No lesson is proposed or promoted yet.".to_owned()/>
+                    }.into_any(),
+                    (None, items) => view! {
+                        <table class="table" data-testid="lessons-table">
+                            <thead><tr><th>"Statement"</th><th>"State"</th><th class="n">"Independent"</th><th class="n">"Version"</th></tr></thead>
+                            <tbody>
+                                {items.into_iter().map(|row| view! {
+                                    <tr>
+                                        <td>{text(&row, "statement")}</td>
+                                        <td><StatusPill status=text(&row, "state")/></td>
+                                        <td class="n">{row.get("independent_count").and_then(Value::as_i64).unwrap_or(0).to_string()}</td>
+                                        <td class="n">{row.get("version").and_then(Value::as_i64).unwrap_or(0).to_string()}</td>
+                                    </tr>
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
             </section>
             <section class="panel">
                 <div class="ph"><span>"Last response"</span></div>

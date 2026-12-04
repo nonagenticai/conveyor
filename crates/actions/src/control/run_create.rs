@@ -21,29 +21,55 @@ use super::runs::{emit_run_event, read_record, run_out};
 use super::views::RunOut;
 use super::{run_error, store_error};
 
-/// Refuse while the tenant's andon cord is engaged.
+/// Refuse while the tenant's cord is pulled, or a cord is engaged for this row's scope.
+///
+/// The row's scopes are its work package (when it has a card), its project and the project's
+/// programme ([`store::andon::row_scopes_tx`]). The engaged rows are read on every decision,
+/// never a cache: a tenant cord stops every row, a local cord stops only a row whose scope it
+/// names (SPEC_V2 D78, issue #1258 P3).
 ///
 /// Public inside the crate so a composing action (`cards.assign`) can take the refusal before
-/// its own first write; the run creation below takes it again in the same transaction.
+/// its own first write, and so the two other start seams (`workflow_runs.start`,
+/// `process_runs.start`) take the one refusal; the run creation below takes it again in the
+/// same transaction.
 pub(crate) async fn ensure_andon_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+    card_id: Option<Uuid>,
     action: &str,
+    refusing: &str,
 ) -> Result<(), ActionError> {
-    let andon = store::andon::get_tx(&mut *conn, tenant)
+    let scopes = store::andon::row_scopes_tx(&mut *conn, tenant, project_id, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action, "resolve the row's andon scopes");
+            ActionError::internal()
+        })?;
+    let engaged = store::andon::engaged_scopes_tx(&mut *conn, tenant)
         .await
         .map_err(|error| {
             tracing::error!(%error, action, "read andon state");
             ActionError::internal()
         })?;
-    if andon.is_some_and(|state| state.engaged) {
-        return Err(ActionError::new(
-            409,
-            "andon-engaged",
-            "the tenant's andon cord is pulled; no run may be created while it is engaged",
-        ));
-    }
-    Ok(())
+    let Some(stop) = engaged
+        .iter()
+        .find(|stop| scopes.iter().any(|scope| stop.covers(scope)))
+    else {
+        return Ok(());
+    };
+    // The tenant cord keeps its existing wording; a local cord names the scope that stops the
+    // row, because "the tenant's cord" would be a lie about what was pulled.
+    let detail = if stop.kind() == "tenant" {
+        format!("the tenant's andon cord is pulled; no run may be {refusing} while it is engaged")
+    } else {
+        format!(
+            "the {} andon cord is pulled for this row; no run may be {refusing} while it is \
+             engaged",
+            stop.kind()
+        )
+    };
+    Err(ActionError::new(409, "andon-engaged", detail))
 }
 
 /// Refuse a root run on a work package whose §5.8 definition of ready is unmet.
@@ -152,7 +178,15 @@ pub(crate) async fn create_bound_run_tx(
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
 
-    ensure_andon_tx(&mut *tx, ctx.tenant, action).await?;
+    ensure_andon_tx(
+        &mut *tx,
+        ctx.tenant,
+        board.project_id,
+        Some(card.id),
+        action,
+        "created",
+    )
+    .await?;
 
     // S15's run wiring: a plain run executes under the capability its card's type binds — the
     // same resolution `process_runs.start` uses. A card type that binds nothing is the

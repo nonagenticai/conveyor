@@ -9,14 +9,14 @@
     "apps/web/e2e/*.spec.ts"
   ],
   "verdicts": {
-    "exists": "the real route and its Playwright spec exist",
-    "extend": "a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner",
-    "new": "neither the route nor an ancestor exists"
+    "exists": "tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist",
+    "extend": "tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner",
+    "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 69,
-    "extend": 2,
-    "new": 5
+    "exists": 66,
+    "extend": 9,
+    "new": 1
   },
   "rows": [
     {
@@ -26,7 +26,8 @@
       "concept": "industry",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE industry"
+        "migrations: CREATE TABLE industry",
+        "migrations: ALTER TABLE industry (the V2 shape)"
       ]
     },
     {
@@ -34,11 +35,11 @@
       "spec_ref": "§10.3",
       "kind": "table",
       "concept": "department",
-      "verdict": "extend",
+      "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE department"
-      ],
-      "note": "V1 has department (0001_platform). V2 adds industry_id, ordinal and is_primary instead of forking the concept (T0, SPEC §4.1)."
+        "migrations: CREATE TABLE department",
+        "migrations: ALTER TABLE department (the V2 shape)"
+      ]
     },
     {
       "id": "table:job_catalogue",
@@ -47,7 +48,8 @@
       "concept": "job_catalogue",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE job_catalogue"
+        "migrations: CREATE TABLE job_catalogue",
+        "migrations: ALTER TABLE job_catalogue (the V2 shape)"
       ]
     },
     {
@@ -57,7 +59,8 @@
       "concept": "job_release",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE job_release"
+        "migrations: CREATE TABLE job_release",
+        "migrations: ALTER TABLE job_release (the V2 shape)"
       ]
     },
     {
@@ -67,7 +70,8 @@
       "concept": "job_binding",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE job_binding"
+        "migrations: CREATE TABLE job_binding",
+        "migrations: ALTER TABLE job_binding (the V2 shape)"
       ]
     },
     {
@@ -77,7 +81,8 @@
       "concept": "approval_policy",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE approval_policy"
+        "migrations: CREATE TABLE approval_policy",
+        "migrations: ALTER TABLE approval_policy (the V2 shape)"
       ]
     },
     {
@@ -87,7 +92,8 @@
       "concept": "wbs_node",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE wbs_node"
+        "migrations: CREATE TABLE wbs_node",
+        "migrations: ALTER TABLE wbs_node (the V2 shape)"
       ]
     },
     {
@@ -97,7 +103,8 @@
       "concept": "project_baseline",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE project_baseline"
+        "migrations: CREATE TABLE project_baseline",
+        "migrations: ALTER TABLE project_baseline (the V2 shape)"
       ]
     },
     {
@@ -107,7 +114,8 @@
       "concept": "programme_cadence",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE programme_cadence"
+        "migrations: CREATE TABLE programme_cadence",
+        "migrations: ALTER TABLE programme_cadence (the V2 shape)"
       ]
     },
     {
@@ -117,7 +125,8 @@
       "concept": "programme_tranche",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE programme_tranche"
+        "migrations: CREATE TABLE programme_tranche",
+        "migrations: ALTER TABLE programme_tranche (the V2 shape)"
       ]
     },
     {
@@ -127,7 +136,8 @@
       "concept": "programme_baseline",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE programme_baseline"
+        "migrations: CREATE TABLE programme_baseline",
+        "migrations: ALTER TABLE programme_baseline (the V2 shape)"
       ]
     },
     {
@@ -137,7 +147,8 @@
       "concept": "project_register_item",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE project_register_item"
+        "migrations: CREATE TABLE project_register_item",
+        "migrations: ALTER TABLE project_register_item (the V2 shape)"
       ]
     },
     {
@@ -147,7 +158,8 @@
       "concept": "benefit_profile",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE benefit_profile"
+        "migrations: CREATE TABLE benefit_profile",
+        "migrations: ALTER TABLE benefit_profile (the V2 shape)"
       ]
     },
     {
@@ -157,7 +169,8 @@
       "concept": "benefit_link",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE benefit_link"
+        "migrations: CREATE TABLE benefit_link",
+        "migrations: ALTER TABLE benefit_link (the V2 shape)"
       ]
     },
     {
@@ -167,7 +180,8 @@
       "concept": "benefit_transition",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE benefit_transition"
+        "migrations: CREATE TABLE benefit_transition",
+        "migrations: ALTER TABLE benefit_transition (the V2 shape)"
       ]
     },
     {
@@ -177,7 +191,8 @@
       "concept": "stakeholder_profile",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE stakeholder_profile"
+        "migrations: CREATE TABLE stakeholder_profile",
+        "migrations: ALTER TABLE stakeholder_profile (the V2 shape)"
       ]
     },
     {
@@ -187,7 +202,8 @@
       "concept": "architecture_artifact",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_artifact"
+        "migrations: CREATE TABLE architecture_artifact",
+        "migrations: ALTER TABLE architecture_artifact (the V2 shape)"
       ]
     },
     {
@@ -197,7 +213,8 @@
       "concept": "architecture_artifact_entry",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_artifact_entry"
+        "migrations: CREATE TABLE architecture_artifact_entry",
+        "migrations: ALTER TABLE architecture_artifact_entry (the V2 shape)"
       ]
     },
     {
@@ -207,7 +224,8 @@
       "concept": "architecture_artifact_link",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_artifact_link"
+        "migrations: CREATE TABLE architecture_artifact_link",
+        "migrations: ALTER TABLE architecture_artifact_link (the V2 shape)"
       ]
     },
     {
@@ -217,7 +235,8 @@
       "concept": "artifact_type",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE artifact_type"
+        "migrations: CREATE TABLE artifact_type",
+        "migrations: ALTER TABLE artifact_type (the V2 shape)"
       ]
     },
     {
@@ -227,7 +246,8 @@
       "concept": "adm_profile",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE adm_profile"
+        "migrations: CREATE TABLE adm_profile",
+        "migrations: ALTER TABLE adm_profile (the V2 shape)"
       ]
     },
     {
@@ -237,7 +257,8 @@
       "concept": "architecture_contract",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_contract"
+        "migrations: CREATE TABLE architecture_contract",
+        "migrations: ALTER TABLE architecture_contract (the V2 shape)"
       ]
     },
     {
@@ -247,7 +268,8 @@
       "concept": "architecture_compliance_review",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_compliance_review"
+        "migrations: CREATE TABLE architecture_compliance_review",
+        "migrations: ALTER TABLE architecture_compliance_review (the V2 shape)"
       ]
     },
     {
@@ -257,7 +279,8 @@
       "concept": "architecture_waiver",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_waiver"
+        "migrations: CREATE TABLE architecture_waiver",
+        "migrations: ALTER TABLE architecture_waiver (the V2 shape)"
       ]
     },
     {
@@ -267,7 +290,8 @@
       "concept": "governance_body",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE governance_body"
+        "migrations: CREATE TABLE governance_body",
+        "migrations: ALTER TABLE governance_body (the V2 shape)"
       ]
     },
     {
@@ -277,7 +301,8 @@
       "concept": "meeting_type",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE meeting_type"
+        "migrations: CREATE TABLE meeting_type",
+        "migrations: ALTER TABLE meeting_type (the V2 shape)"
       ]
     },
     {
@@ -287,7 +312,8 @@
       "concept": "meeting",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE meeting"
+        "migrations: CREATE TABLE meeting",
+        "migrations: ALTER TABLE meeting (the V2 shape)"
       ]
     },
     {
@@ -297,7 +323,8 @@
       "concept": "meeting_agenda_item",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE meeting_agenda_item"
+        "migrations: CREATE TABLE meeting_agenda_item",
+        "migrations: ALTER TABLE meeting_agenda_item (the V2 shape)"
       ]
     },
     {
@@ -307,7 +334,8 @@
       "concept": "meeting_attendance",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE meeting_attendance"
+        "migrations: CREATE TABLE meeting_attendance",
+        "migrations: ALTER TABLE meeting_attendance (the V2 shape)"
       ]
     },
     {
@@ -317,7 +345,8 @@
       "concept": "meeting_position",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE meeting_position"
+        "migrations: CREATE TABLE meeting_position",
+        "migrations: ALTER TABLE meeting_position (the V2 shape)"
       ]
     },
     {
@@ -327,7 +356,8 @@
       "concept": "architecture_maturity",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_maturity"
+        "migrations: CREATE TABLE architecture_maturity",
+        "migrations: ALTER TABLE architecture_maturity (the V2 shape)"
       ]
     },
     {
@@ -337,7 +367,8 @@
       "concept": "architecture_skill_assessment",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE architecture_skill_assessment"
+        "migrations: CREATE TABLE architecture_skill_assessment",
+        "migrations: ALTER TABLE architecture_skill_assessment (the V2 shape)"
       ]
     },
     {
@@ -347,7 +378,8 @@
       "concept": "decision",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE decision"
+        "migrations: CREATE TABLE decision",
+        "migrations: ALTER TABLE decision (the V2 shape)"
       ]
     },
     {
@@ -357,7 +389,8 @@
       "concept": "decision_option",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE decision_option"
+        "migrations: CREATE TABLE decision_option",
+        "migrations: ALTER TABLE decision_option (the V2 shape)"
       ]
     },
     {
@@ -367,7 +400,8 @@
       "concept": "decision_policy",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE decision_policy"
+        "migrations: CREATE TABLE decision_policy",
+        "migrations: ALTER TABLE decision_policy (the V2 shape)"
       ]
     },
     {
@@ -377,7 +411,8 @@
       "concept": "lesson",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE lesson"
+        "migrations: CREATE TABLE lesson",
+        "migrations: ALTER TABLE lesson (the V2 shape)"
       ]
     },
     {
@@ -387,7 +422,8 @@
       "concept": "project_dependency",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE project_dependency"
+        "migrations: CREATE TABLE project_dependency",
+        "migrations: ALTER TABLE project_dependency (the V2 shape)"
       ]
     },
     {
@@ -397,7 +433,8 @@
       "concept": "decision_policy_refinement",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE decision_policy_refinement"
+        "migrations: CREATE TABLE decision_policy_refinement",
+        "migrations: ALTER TABLE decision_policy_refinement (the V2 shape)"
       ]
     },
     {
@@ -407,7 +444,8 @@
       "concept": "laya_inference_config",
       "verdict": "exists",
       "evidence": [
-        "migrations: CREATE TABLE laya_inference_config"
+        "migrations: CREATE TABLE laya_inference_config",
+        "migrations: ALTER TABLE laya_inference_config (the V2 shape)"
       ]
     },
     {
@@ -417,15 +455,16 @@
       "concept": "programme/plan",
       "verdict": "extend",
       "evidence": [
-        "actions: baselines.* found (baselines.get, baselines.list, baselines.take)",
-        "actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)",
-        "actions: governed_assets.* found (governed_assets.approve, governed_assets.compose, governed_assets.get…)",
-        "actions: programme_config.* absent",
         "actions: programmes.* found (programmes.baseline, programmes.baseline_approve, programmes.baselines_list…)",
-        "actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)",
-        "actions: registers.* found (registers.create, registers.delete, registers.get…)",
+        "actions: programme_config.* absent",
         "actions: tranches.* found (tranches.authorise, tranches.create, tranches.delete…)",
-        "actions: wbs.* found (wbs.create, wbs.delete, wbs.get…)"
+        "actions: project_dependencies.* found (project_dependencies.create, project_dependencies.delete, project_dependencies.list)",
+        "actions: cadences.* found (cadences.approve_plan, cadences.create, cadences.credit_demo…)",
+        "actions: wbs.* found (wbs.create, wbs.delete, wbs.get…)",
+        "actions: baselines.* found (baselines.get, baselines.list, baselines.take)",
+        "actions: registers.* found (registers.create, registers.delete, registers.get…)",
+        "actions: governed_assets.* found (governed_assets.compose, governed_assets.submit, governed_assets.approve)",
+        "actions: tranches.* found (tranches.review)"
       ]
     },
     {
@@ -435,8 +474,9 @@
       "concept": "board",
       "verdict": "exists",
       "evidence": [
+        "actions: cards.* found (cards.add_label, cards.archive, cards.assign…)",
         "actions: boards.* found (boards.get, boards.set_member)",
-        "actions: cards.* found (cards.add_label, cards.archive, cards.assign…)"
+        "actions: cards.* found (cards.spec_get, cards.spec_put)"
       ]
     },
     {
@@ -444,9 +484,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "benefits",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: benefits.* found (benefits.create, benefits.delete, benefits.get…)"
+        "actions: benefits.* found (benefits.list, benefits.get, benefits.create…)",
+        "actions: benefits.* missing (benefits.baseline, benefits.close, benefits.transition)"
       ]
     },
     {
@@ -456,7 +497,7 @@
       "concept": "architecture",
       "verdict": "exists",
       "evidence": [
-        "actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…)"
+        "actions: architecture.* found (architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries…)"
       ]
     },
     {
@@ -464,13 +505,13 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "organisation",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: departments.* found (departments.create, departments.list)",
         "actions: industries.* found (industries.create, industries.get, industries.list)",
-        "actions: job_bindings.* found (job_bindings.create, job_bindings.get, job_bindings.list…)",
-        "actions: job_releases.* found (job_releases.list, job_releases.publish, job_releases.retire)",
-        "actions: jobs.* found (jobs.list, jobs.retry)"
+        "actions: departments.* found (departments.create, departments.list)",
+        "actions: job_bindings.* found (job_bindings.create, job_bindings.retire, job_bindings.list)",
+        "actions: job_releases.* found (job_releases.publish, job_releases.retire)",
+        "actions: jobs.* missing (jobs.create, jobs.release, jobs.retire, jobs.update)"
       ]
     },
     {
@@ -480,7 +521,7 @@
       "concept": "positions",
       "verdict": "exists",
       "evidence": [
-        "actions: positions.* found (positions.chain, positions.chart, positions.close…)"
+        "actions: positions.* found (positions.create, positions.update, positions.close…)"
       ]
     },
     {
@@ -490,7 +531,7 @@
       "concept": "authority",
       "verdict": "exists",
       "evidence": [
-        "actions: authority.* found (authority.grant, authority.list, authority.resolve…)"
+        "actions: authority.* found (authority.grant, authority.revoke, authority.list…)"
       ]
     },
     {
@@ -500,7 +541,7 @@
       "concept": "raci",
       "verdict": "exists",
       "evidence": [
-        "actions: raci.* found (raci.assign, raci.list, raci.matrix…)"
+        "actions: raci.* found (raci.assign, raci.revoke, raci.list…)"
       ]
     },
     {
@@ -508,9 +549,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "collaboration",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: collaboration.* absent"
+        "actions: collaboration.* found (collaboration.request, collaboration.answer, collaboration.list)"
       ]
     },
     {
@@ -520,7 +561,7 @@
       "concept": "messages",
       "verdict": "exists",
       "evidence": [
-        "actions: messages.* found (messages.send)"
+        "actions: messages.* found (messages.open_thread, messages.post, messages.list…)"
       ]
     },
     {
@@ -528,9 +569,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "queues",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: queues.* absent"
+        "actions: queues.* found (queues.position)"
       ]
     },
     {
@@ -538,10 +579,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "procedures",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: capabilities.* found (capabilities.bind_knowledge, capabilities.get, capabilities.list)",
-        "actions: procedures.* found (procedures.convert_source, procedures.create, procedures.get…)"
+        "actions: capabilities.* missing (capabilities.design, capabilities.publish)",
+        "actions: procedures.* found (procedures.create, procedures.update, procedures.publish…)"
       ]
     },
     {
@@ -551,7 +592,7 @@
       "concept": "authoring",
       "verdict": "exists",
       "evidence": [
-        "actions: authoring.* found (authoring.assets, authoring.draft, authoring.intake…)"
+        "actions: authoring.* found (authoring.intake, authoring.draft, authoring.review…)"
       ]
     },
     {
@@ -559,10 +600,11 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "approvals",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: approval_policies.* found (approval_policies.get, approval_policies.list, approval_policies.set)",
-        "actions: approvals.* found (approvals.decide, approvals.list, approvals.request)"
+        "actions: approval_policies.* found (approval_policies.list, approval_policies.get, approval_policies.set)",
+        "actions: approvals.* found (approvals.request, approvals.decide)",
+        "actions: approvals.* missing (approvals.escalate)"
       ]
     },
     {
@@ -572,8 +614,8 @@
       "concept": "meetings",
       "verdict": "exists",
       "evidence": [
-        "actions: architecture.* found (architecture.artifacts_approve, architecture.artifacts_create, architecture.artifacts_entries…)",
-        "actions: meetings.* found (meetings.agenda_add, meetings.close, meetings.close_item…)"
+        "actions: architecture.* found (architecture.board_open, architecture.board_get, architecture.board_decide)",
+        "actions: meetings.* found (meetings.schedule, meetings.open, meetings.invite…)"
       ]
     },
     {
@@ -581,26 +623,26 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "decision",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: approvals.* found (approvals.decide, approvals.list, approvals.request)",
         "actions: decision_options.* found (decision_options.create, decision_options.get, decision_options.publish…)",
         "actions: decision_policies.* found (decision_policies.create, decision_policies.list, decision_policies.update)",
-        "actions: decisions.* found (decisions.create, decisions.get, decisions.list…)",
-        "actions: ladder.* found (ladder.apply_draft, ladder.evaluate, ladder.list…)",
         "actions: laya_configs.* found (laya_configs.create, laya_configs.list)",
-        "actions: refinements.* found (refinements.list, refinements.publish)"
-      ],
-      "note": "V1's decisions.* actions write governance ADRs (governed_asset kind=adr). The V2 decision ladder (decision/decision_option/decision_policy/refinement) is absent (T2)."
+        "actions: decisions.* found (decisions.create, decisions.get, decisions.list…)",
+        "actions: approvals.* found (approvals.decide)",
+        "actions: ladder.* found (ladder.record, ladder.evaluate, ladder.list…)",
+        "actions: refinements.* found (refinements.publish, refinements.list)"
+      ]
     },
     {
       "id": "actions:PM",
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "PM",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: pm.* found (pm.charter, pm.close, pm.get…)"
+        "actions: pm.* found (pm.charter, pm.plan, pm.close)",
+        "actions: pm.* missing (pm.baseline)"
       ]
     },
     {
@@ -610,7 +652,7 @@
       "concept": "coach",
       "verdict": "exists",
       "evidence": [
-        "actions: coach.* found (coach.escalate, coach.interrupt, coach.remedy…)"
+        "actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…)"
       ]
     },
     {
@@ -618,11 +660,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "kata",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: kata.* found (kata.adopt, kata.analyse, kata.close…)"
-      ],
-      "note": "V1 ships the kata instruments (eval/benchmark/kata-arm tables, S17-S20) but no kata.* action family; the V2 kata workflow is T5."
+        "actions: kata.* found (kata.open, kata.observe, kata.analyse…)"
+      ]
     },
     {
       "id": "actions:development",
@@ -631,7 +672,7 @@
       "concept": "development",
       "verdict": "new",
       "evidence": [
-        "actions: dev.* absent"
+        "actions: dev.* missing (dev.implement, dev.merge, dev.open, dev.release, dev.rollback, dev.verify)"
       ]
     },
     {
@@ -639,9 +680,12 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "operations",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: ops.* found (ops.ci_status, ops.deployments, ops.events…)"
+        "actions: ops.k8s_* absent",
+        "actions: ops.git_* absent",
+        "actions: ops.host_* found (ops.host_logs, ops.host_restart_unit, ops.host_status)",
+        "actions: ops.* found (ops.incident, ops.triage, ops.mitigate…)"
       ]
     },
     {
@@ -651,7 +695,7 @@
       "concept": "analysis",
       "verdict": "exists",
       "evidence": [
-        "actions: analyse.* found (analyse.app, analyse.brand, analyse.content…)"
+        "actions: analyse.* found (analyse.site, analyse.app, analyse.video…)"
       ]
     },
     {
@@ -659,9 +703,10 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "production",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: produce.* found (produce.script)"
+        "actions: produce.* found (produce.script)",
+        "actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still)"
       ]
     },
     {
@@ -669,13 +714,14 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "tools",
-      "verdict": "exists",
+      "verdict": "extend",
       "evidence": [
-        "actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.promote, tool_authoring.publish…)",
-        "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.list, tool_bindings.retire…)",
+        "actions: tool_authoring.* found (tool_authoring.draft, tool_authoring.validate, tool_authoring.test…)",
+        "actions: tool_bindings.* found (tool_bindings.create, tool_bindings.update, tool_bindings.retire)",
         "actions: tool_calls.* found (tool_calls.list)",
-        "actions: toolkits.* found (toolkits.discover_mcp, toolkits.import_openapi, toolkits.list…)",
-        "actions: tools.* found (tools.contract_check, tools.get, tools.list…)"
+        "actions: toolkits.* found (toolkits.import_openapi, toolkits.publish, toolkits.list)",
+        "actions: tools.* found (tools.list, tools.get, tools.probe…)",
+        "actions: tools.* missing (tools.call, tools.publish)"
       ]
     },
     {
@@ -685,7 +731,7 @@
       "concept": "memory",
       "verdict": "exists",
       "evidence": [
-        "actions: lessons.* found (lessons.promote, lessons.propose, lessons.review)"
+        "actions: lessons.* found (lessons.propose, lessons.review, lessons.promote)"
       ]
     },
     {
@@ -695,7 +741,7 @@
       "concept": "metrics",
       "verdict": "exists",
       "evidence": [
-        "actions: metrics.* found (metrics.flow, metrics.job, metrics.maturity…)"
+        "actions: metrics.* found (metrics.flow, metrics.job, metrics.usage…)"
       ]
     },
     {
@@ -707,6 +753,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/organisation' found",
         "apps/web/e2e/organisation.spec.ts: present",
+        "apps/web/e2e/organisation.spec.ts: route '/organisation' referenced by a test",
         "docs/design/v2.js: page 'organisation' — design reference, not implementation"
       ],
       "note": "The mock page is a design study; the app's /organisation route renders the T0/T2 organisation reads, and the write verbs remain T0/T2's."
@@ -720,6 +767,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/procedures' found",
         "apps/web/e2e/procedures.spec.ts: present",
+        "apps/web/e2e/procedures.spec.ts: route '/procedures' referenced by a test",
         "apps/web/src/app.rs: V1 ancestor '/build/processes', '/build/process-map' found",
         "docs/design/v2.js: page 'procedures' — design reference, not implementation"
       ],
@@ -734,6 +782,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/authoring' found",
         "apps/web/e2e/authoring.spec.ts: present",
+        "apps/web/e2e/authoring.spec.ts: route '/authoring' referenced by a test",
         "docs/design/v2.js: page 'authoring' — design reference, not implementation"
       ],
       "note": "The /authoring route renders and operates the T17 family: the intake queue (the catalogue grouped by `intake_id`, because the intake is write-only and its brief read is #655), the draft catalogue, the review behind an approved `authoring.review` gate, and the release. Section 5.7's dependency order is refused when the draft is attempted, not at publish."
@@ -748,6 +797,7 @@
         "apps/web/src/app.rs: route '/portfolio' found",
         "apps/web/src/app.rs: route '/portfolio/:programme_id' found",
         "apps/web/e2e/portfolio.spec.ts: present",
+        "apps/web/e2e/portfolio.spec.ts: route '/portfolio' referenced by a test",
         "docs/design/v2.js: page 'portfolio' — design reference, not implementation"
       ],
       "note": "The V1 boards are the nearest surface; the computed portfolio, shared config, WSJF and cadence are T1/T10."
@@ -761,7 +811,8 @@
       "evidence": [
         "apps/web/src/app.rs: route '/meetings' found",
         "apps/web/src/app.rs: route '/meetings/:id' found",
-        "apps/web/e2e/meetings.spec.ts: present"
+        "apps/web/e2e/meetings.spec.ts: present",
+        "apps/web/e2e/meetings.spec.ts: route '/meetings' referenced by a test"
       ]
     },
     {
@@ -773,9 +824,10 @@
       "evidence": [
         "apps/web/src/app.rs: route '/programme' found",
         "apps/web/e2e/programme.spec.ts: present",
+        "apps/web/e2e/programme.spec.ts: route '/programme' referenced by a test",
         "docs/design/v2.js: page 'programme' — design reference, not implementation"
       ],
-      "note": "No route; the MSP definition reads are T10."
+      "note": "The /programme route renders the tenant's programmes (name, status, project count, owner, version) from programmes.list, with its empty, error and refusal states asserted by programme.spec.ts. The benefit profiles, the benefits map and the tranche reviews are not rendered here yet; they are #853."
     },
     {
       "id": "destination:Architecture",
@@ -786,6 +838,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/design/adm' found",
         "apps/web/e2e/adm.spec.ts: present",
+        "apps/web/e2e/adm.spec.ts: route '/design/adm' referenced by a test",
         "docs/design/v2.js: page 'adm' — design reference, not implementation"
       ],
       "note": "V1 /architecture is the system map; the ADM capability at /design/adm and its actions are T9."
@@ -799,6 +852,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/plan' found",
         "apps/web/e2e/plan.spec.ts: present",
+        "apps/web/e2e/plan.spec.ts: route '/plan' referenced by a test",
         "apps/web/src/app.rs: V1 ancestor '/boards' found",
         "docs/design/v2.js: page 'plan' — design reference, not implementation"
       ],
@@ -813,6 +867,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/improve' found",
         "apps/web/e2e/improve.spec.ts: present",
+        "apps/web/e2e/improve.spec.ts: route '/improve' referenced by a test",
         "apps/web/src/app.rs: V1 ancestor '/evals/improvement' found",
         "docs/design/v2.js: page 'improve' — design reference, not implementation"
       ],
@@ -827,9 +882,10 @@
       "evidence": [
         "apps/web/src/app.rs: route '/operations' found",
         "apps/web/e2e/operations.spec.ts: present",
+        "apps/web/e2e/operations.spec.ts: route '/operations' referenced by a test",
         "docs/design/v2.js: page 'operations' — design reference, not implementation"
       ],
-      "note": "No route and no operations actions; the incident/runbook/postmortem path is T7."
+      "note": "The /operations route renders the incident register and operates the ops.* family: open, triage, mitigate, resolve and postmortem, beside the flag changes, the andon cord, the cluster reads and the host unit status."
     },
     {
       "id": "destination:Tools",
@@ -840,6 +896,7 @@
       "evidence": [
         "apps/web/src/app.rs: route '/tools' found",
         "apps/web/e2e/tools.spec.ts: present",
+        "apps/web/e2e/tools.spec.ts: route '/tools' referenced by a test",
         "docs/design/v2.js: page 'toolkits' — design reference, not implementation"
       ],
       "note": "V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15."

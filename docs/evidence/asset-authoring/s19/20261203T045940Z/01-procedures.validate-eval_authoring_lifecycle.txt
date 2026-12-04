@@ -1,0 +1,3 @@
+# Validate the eval_authoring_lifecycle draft
+
+Action `procedures.validate`.

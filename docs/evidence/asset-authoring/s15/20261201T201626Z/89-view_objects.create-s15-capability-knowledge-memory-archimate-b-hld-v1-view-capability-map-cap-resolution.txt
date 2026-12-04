@@ -1,0 +1,3 @@
+# cap-resolution on S15 — Business capability map
+
+Action `view_objects.create`.

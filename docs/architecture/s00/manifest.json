@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S00",
+  "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+  "order": 16,
+  "sources": [
+    "docs/plans/slices/S00-usage-inventory.md § 1 — the objective",
+    "docs/plans/slices/S00-usage-inventory.md § 4 — the evidence sources and classes",
+    "docs/plans/slices/S00-usage-inventory.md § 5 — deliverables and sign-off",
+    "docs/plans/slices/S00-usage-inventory.md § 6 — the build order (steps 0–14)",
+    "docs/plans/slices/S00-usage-inventory.md § 7 — the executable gate G1–G7",
+    "docs/plans/slices/S00-usage-inventory.md § 9 — the classification rules",
+    "the record's two approved diagram rows and their entries (7 + 12)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a measurement and a signed contract, not an actor-goal use-case set: the six stakeholders appear as authorisers, signatories, executors and consumers, and the record's approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S00-usage-inventory.md § 1 — the objective",
+        "docs/plans/slices/S00-usage-inventory.md § 5 — deliverables and sign-off",
+        "the record's stakeholder_map row (six roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The 15 steps 0–14 are the project's own read-only execution runbook and the G1–G7 gate is a verification checklist, not a business process the product or the organisation runs; no approved process_flow exists for the inventory and none is owed.",
+      "sources": [
+        "docs/plans/slices/S00-usage-inventory.md § 6 — the build order (steps 0–14)",
+        "docs/plans/slices/S00-usage-inventory.md § 7 — the executable gate G1–G7"
+      ]
+    }
+  }
+}

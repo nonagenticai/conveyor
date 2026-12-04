@@ -163,6 +163,40 @@ const LIVE_ADM = (() => {
       meta: {},
       version: 1,
     },
+    // #1235: a model-backed diagram artefact — its SVG render is a published attachment that
+    // the studio embeds in a figure naming the notation and viewpoint.
+    {
+      id: "art-live-4",
+      project_id: "p-s02",
+      artifact_type_id: "at-live-3",
+      phase_code: "E",
+      plateau: "hld",
+      artifact_kind: "diagram",
+      title: "Live capability map",
+      status: "approved",
+      artifact_version: 1,
+      author_id: "u-1",
+      reviewer_id: "u-1",
+      reviewed_at: stamp,
+      change_initiative: "",
+      purpose: "the delivered capabilities",
+      stakeholders: [],
+      scope: "tenant",
+      document_id: "d-live-render",
+      contract_id: null,
+      supersedes_id: null,
+      superseded_by_id: null,
+      meta: {
+        model_id: "m-live-1",
+        view_id: "view-live-1",
+        graph_hash: "a".repeat(32),
+        render_sha256: "b".repeat(32),
+        notation: "archimate",
+        viewpoint: "Business capability map",
+        building_block: "capability",
+      },
+      version: 1,
+    },
   ];
   return {
     profile: {
@@ -714,11 +748,11 @@ const STANDARDS = {
   schema: "design-standards/v1",
   generated_at: "2026-11-18T00:00:00Z",
   git_sha: "0".repeat(40),
-  summary: { artefacts: 3, mandatory: 3, evidenced: 1, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
+  summary: { artefacts: 4, mandatory: 4, evidenced: 2, partial: 1, absent: 1, findings: 2, standard_version: 4, scope_through_tranche: 8 },
   by_standard: {
     MSP: { artefacts: 1, evidenced: 0, partial: 1, absent: 0 },
     TOGAF: { artefacts: 1, evidenced: 0, partial: 0, absent: 1 },
-    Delivery: { artefacts: 1, evidenced: 1, partial: 0, absent: 0 },
+    Delivery: { artefacts: 2, evidenced: 2, partial: 0, absent: 0 },
   },
   artefacts: [
     {
@@ -777,6 +811,34 @@ const STANDARDS = {
       },
       document: { path: "docs/standards/std-delivery-evidence-card.html", sha256: "0".repeat(64) },
     },
+    {
+      id: "std-delivery-work-package-spec-ci",
+      standard: "Delivery",
+      level: "work_package",
+      subject_kind: "work_package",
+      category: "work-package-spec",
+      status: "evidenced",
+      mandatory: true,
+      package_key: "",
+      package_published: true,
+      subject: {
+        id: "01a227b1-fcf6-719d-a0ad-26c75cf12b86",
+        key: "ci-and-runners-available",
+        title: "CI and runners available",
+        programme_id: "11111111-1111-7111-8111-111111111111",
+        project_key: "PLATFORM",
+      },
+      sections: [
+        { heading: "User story", status: "evidenced" },
+        { heading: "Acceptance criteria", status: "evidenced" },
+        { heading: "Definition of ready", status: "evidenced" },
+        { heading: "Definition of done", status: "evidenced" },
+      ],
+      document: {
+        path: "docs/standards/std-delivery-work-package-spec-ci.html",
+        sha256: "0".repeat(64),
+      },
+    },
   ],
 };
 
@@ -822,7 +884,7 @@ const SNAPSHOT = {
           track: "v1",
           plan: "docs/plans/slices/S03-domain-schema.md",
           issues: [],
-          depends_on: ["S02"],
+          depends_on: [{ to: "S02", kind: "needs" }],
         },
       },
       {
@@ -1159,6 +1221,7 @@ const SNAPSHOT = {
         state: "in_progress",
         execution: { queued: 0, running: 0, succeeded: 3, failed: 0, cancelled: 0 },
         scenarios: { evidenced: 2, total: 3 },
+        specs: { authored: 2, total: 4 },
         unproven: 0,
         inconsistent: 0,
       },
@@ -1169,6 +1232,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 2, total: 3 },
+          specs: { authored: 2, total: 4 },
           unproven: 1,
           inconsistent: 0,
         },
@@ -1181,6 +1245,7 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 1, total: 2 },
+          specs: { authored: 1, total: 2 },
           unproven: 0,
           inconsistent: 0,
         },
@@ -1192,6 +1257,19 @@ const SNAPSHOT = {
           state: "in_progress",
           execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
           scenarios: { evidenced: 0, total: 2 },
+          specs: { authored: 0, total: 1 },
+          unproven: 0,
+          inconsistent: 0,
+        },
+        // #1191: a work package the app knows (the progress map is its own predicate) but whose
+        // spec is not authored — its page must state the DoR refusal, not an empty panel.
+        "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa": {
+          done: 0,
+          total: 1,
+          state: "in_progress",
+          execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+          scenarios: { evidenced: 0, total: 0 },
+          specs: { authored: 0, total: 1 },
           unproven: 0,
           inconsistent: 0,
         },
@@ -1244,6 +1322,38 @@ const SNAPSHOT = {
         created_at: "2026-11-13T00:00:00Z",
         list_changed_at: "2026-11-14T00:00:00Z",
         archived_at: null,
+        // #1191: the card's own §5.8 spec, published by the snapshot exactly as
+        // `cards.spec_get` returns it — the story, the parsed scenarios with their @verify ids,
+        // the INVEST Definition of Ready and the derived DoD.
+        spec: {
+          story: {
+            persona: "a programme owner",
+            action: "read the work package's spec",
+            benefit: "the public record shows the delivery standard at the work-package level",
+          },
+          feature:
+            "Feature: the published spec\n\n  @verify=SPEC.1\n  Scenario: the spec is published\n    Given a card with a spec\n    When its work-package page renders\n    Then the four artefacts are shown\n",
+          dor: {
+            independent: { met: true, evidence: "no dependency; the files are this unit's alone" },
+            negotiable: { met: true, evidence: "the panel layout settles at delivery" },
+            valuable: { met: true, evidence: "the named gap is the missing card spec" },
+            estimable: { met: true, evidence: "the baseline and every file are named" },
+            small: { met: true, evidence: "one card, one projection" },
+            testable: { met: true, evidence: "@verify=SPEC.1" },
+          },
+          scenarios: [
+            {
+              key: "the-spec-is-published",
+              name: "the spec is published",
+              given: ["a card with a spec"],
+              when: ["its work-package page renders"],
+              then: ["the four artefacts are shown"],
+              verify: "SPEC.1",
+            },
+          ],
+          dod: [{ scenario: "the-spec-is-published", verified: false, evidence: [] }],
+          version: 1,
+        },
       },
       {
         id: "77777777-7777-7777-8777-777777777771",
@@ -1312,6 +1422,19 @@ const SNAPSHOT = {
         rework_key: "wbs_absent:tranche-9",
         rule: "wbs_absent",
         severity: "P1",
+      },
+      // #1191: a work package with no authored spec (the app's progress map lists it, so it IS
+      // a work package) — its page states the DoR refusal.
+      {
+        id: "aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa",
+        board_id: "44444444-4444-7444-8444-444444444444",
+        list_id: "55555555-5555-7555-8555-555555555551",
+        card_type_id: "ct-delivery",
+        name: "Work package Beta",
+        parent_card_id: null,
+        created_at: "2026-11-18T00:00:00Z",
+        list_changed_at: "2026-11-18T00:00:00Z",
+        archived_at: null,
       },
       // #528: an archived root card — a closed project's completed work stays visible.
       {
@@ -1939,7 +2062,13 @@ const SNAPSHOT = {
             evidence: { path: "docs/design/data/architecture.json" },
           },
         ],
-        dod: [{ item: "the tranche-4 delivery contract is published", met: false }],
+        dod: [
+          {
+            item: "the tranche-4 delivery contract is published",
+            met: false,
+            evidence: "open — no receipt",
+          },
+        ],
         acceptance_command:
           "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report",
         // #1098: the four §5.8 delivery artefacts the audit's projection publishes.
@@ -1968,7 +2097,11 @@ const SNAPSHOT = {
           { criterion: "Testable", evidence: "each scenario carries @verify", met: true },
         ],
         definition_of_done: [
-          { scenario: "contract_missing:tranche-4.1", evidence: "", met: false },
+          {
+            scenario: "contract_missing:tranche-4.1",
+            evidence: "open — no receipt",
+            met: false,
+          },
         ],
       },
       {
@@ -2772,7 +2905,10 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           const input = body.input || {};
           const tranche = state.msp.tranches.find((x) => x.id === input.id);
           assert.ok(tranche, "tranches.review names a real tranche");
-          assert.ok(["continue", "pause", "stop"].includes(input.decision), "tranches.review records a decision");
+          assert.ok(
+            ["continue", "pause", "stop", "close"].includes(input.decision),
+            "tranches.review records a decision, including the terminal close",
+          );
           const evidence = input.evidence || {};
           for (const key of ["baselines", "benefit_status", "risk_register"]) {
             assert.ok(evidence[key], `tranches.review carries the ${key} evidence`);
@@ -3760,6 +3896,11 @@ function readBody(req, done) {
       assert.match(portfolioText, /Programme queue/, "the public queue renders");
       assert.doesNotMatch(
         portfolioText,
+        /\[object Object\]/,
+        "a typed dependency edge renders its project key, not an object",
+      );
+      assert.doesNotMatch(
+        portfolioText,
         /Identity & access|Citizen services/,
         "no fixture project on the live portfolio",
       );
@@ -3796,6 +3937,9 @@ function readBody(req, done) {
       // its unproven work packages — the L1 summary authors none of it.
       assert.match(timeline, /2\/4 work packages/, "L1 carries the portfolio's derived total");
       assert.match(timeline, /1 done_unproven/, "a programme row names its unproven work packages");
+      // #1231: the delivery standard's own measure, derived by the snapshot and rendered at L1.
+      assert.match(timeline, /2\/3 scenarios/, "L1 carries the portfolio's scenario measure");
+      assert.match(timeline, /2\/4 specs/, "L1 carries the portfolio's spec measure");
       assert.ok(
         (await page.locator("#main .gantt .gantt-row").count()) >= 3,
         "L1 has a row per programme and standalone initiative",
@@ -3824,7 +3968,7 @@ function readBody(req, done) {
       const standardsSummary = await page.locator("#main .std-rail").first().innerText();
       assert.match(
         standardsSummary,
-        /Required 1\/3 evidenced/,
+        /Required 2\/4 evidenced/,
         "L1 leads with the required coverage",
       );
       assert.match(
@@ -3837,6 +3981,38 @@ function readBody(req, done) {
         /TOGAF 0\/1 required evidenced/,
         "L1 counts the TOGAF artefacts",
       );
+      // #1278: the #standards link opens the standards page, including the work-package-spec row.
+      // The router map is what made the link dead: the v2 page exists but CONSOLE_PAGES did not
+      // carry the key, so the hash fell through and left the previous page on screen.
+      await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#standards`);
+      await page.waitForSelector("#main .std-link", { timeout: 8000 });
+      const standardsPageText = await page.locator("#main").innerText();
+      assert.match(
+        standardsPageText,
+        /work-package-spec/,
+        "the standards page lists the work-package category",
+      );
+      assert.match(
+        standardsPageText,
+        /work_package/,
+        "the standards page names the work-package level",
+      );
+      assert.match(
+        standardsPageText,
+        /CI and runners available/,
+        "the work package's subject is named",
+      );
+      // An unknown hash stays put rather than naming a method.
+      await page.goto(`http://127.0.0.1:${snapshotServer.port}/studio.html#no-such-page`);
+      await page.waitForTimeout(200);
+      const afterUnknown = await page.locator("#main").innerText();
+      assert.match(afterUnknown, /work-package-spec/, "an unknown hash stays on the current page");
+      // The standards page refreshes `window.CONVEYOR_STANDARDS` from the served live record; the
+      // rest of this walk asserts the fixture's rows, so restore the fixture after the route test.
+      await page.waitForTimeout(400);
+      await page.evaluate((standards) => {
+        window.CONVEYOR_STANDARDS = standards;
+      }, STANDARDS);
       assert.match(standardsSummary, /1 partial/, "L1 names the partial artefact");
       assert.match(standardsSummary, /1 absent/, "L1 names the absent artefact");
       // #997: the record states its standard, scope and generation tree; a record generated
@@ -3901,6 +4077,11 @@ function readBody(req, done) {
         /\d+\/\d+ work packages/,
         "a tranche group without a snapshot entry sums its members",
       );
+      // #1231: the tranche group carries the members' scenario and spec measure.
+      assert.match(trancheGroup, /\d+\/\d+ scenarios/, "the tranche group names its scenario measure");
+      assert.match(trancheGroup, /\d+\/\d+ specs/, "the tranche group names its spec measure");
+      assert.match(programmeTimeline, /2\/3 scenarios/, "L2 carries the programme's scenario measure");
+      assert.match(programmeTimeline, /2\/4 specs/, "L2 carries the programme's spec measure");
       assert.match(programmeTimeline, /MSP tranches/i, "the tranche rail renders");
       assert.match(programmeTimeline, /BEN-P0/, "the measured benefit renders");
       assert.match(programmeTimeline, /BEN-P1/, "the unmeasured benefit renders");
@@ -3956,6 +4137,8 @@ function readBody(req, done) {
         /\d+\/\d+ work packages/,
         "the project Gantt rows carry the derived counts",
       );
+      assert.match(projectGanttText, /1\/2 scenarios/, "the project row carries its scenario measure");
+      assert.match(projectGanttText, /1\/2 specs/, "the project row carries its spec measure");
       assert.match(boardText, /Work package Alpha/, "the work-package tile renders");
       assert.match(boardText, /WORK PACKAGE · 3/, "the tile carries its child count");
       assert.match(boardText, /Loose card/, "a card with no children renders as a card");
@@ -4024,6 +4207,47 @@ function readBody(req, done) {
       assert.match(packageText, /the-second-part/, "the plan's second scenario key renders");
       assert.match(packageText, /attempts \(keys\)/i, "the run table names the attempts");
       assert.match(packageText, /Child three/, "an archived child renders");
+      // #1191: the card's own §5.8 spec renders as the four artefacts — the story, the parsed
+      // scenario with its @verify id and steps, the six INVEST rows and the per-scenario DoD.
+      assert.equal(
+        await page.locator("#main .exec.spec").count(),
+        1,
+        "the work-package page carries its spec panel",
+      );
+      const specText = await page.locator("#main .exec.spec").first().innerText();
+      // `.exec-title` is uppercased by CSS, so the rendered text is case-insensitive here.
+      assert.match(
+        specText,
+        /work package spec · spec_v2 §5\.8/i,
+        "the panel names the standard",
+      );
+      assert.match(
+        specText,
+        /As a programme owner, I want read the work package's spec, so that the public record shows the delivery standard/,
+        "the user story renders with all three clauses",
+      );
+      assert.match(specText, /@verify=SPEC\.1/, "the scenario carries its @verify id");
+      assert.match(specText, /the-spec-is-published/, "the scenario's stable key renders");
+      assert.match(specText, /Definition of Ready · INVEST/i, "the INVEST table renders");
+      for (const criterion of [
+        "Independent",
+        "Negotiable",
+        "Valuable",
+        "Estimable",
+        "Small",
+        "Testable",
+      ]) {
+        assert.ok(
+          specText.toLowerCase().includes(criterion.toLowerCase()),
+          `the INVEST row for ${criterion} renders`,
+        );
+      }
+      assert.match(specText, /Definition of Done · per scenario/i, "the per-scenario DoD renders");
+      assert.match(
+        specText,
+        /no approved card_done evidence/,
+        "an unverified scenario's DoD row is honest",
+      );
       // #528: L4's generated standards rail — the card's evidence artefact and its status.
       const cardStandards = await page.locator("#main .std-rail").first().innerText();
       assert.match(cardStandards, /evidence · Evidence card/, "L4 carries the card's evidence artefact");
@@ -4101,6 +4325,12 @@ function readBody(req, done) {
         /Definition of Done · per scenario/i,
         "the per-scenario DoD table is shown",
       );
+      // #1231: a package with no receipt names that state in its DoD, never an empty cell.
+      assert.match(
+        reworkPackageText,
+        /open — no receipt/,
+        "the unapplied package's DoD evidence is stated",
+      );
       // #1106: the package's artefact resolves through the standard — a diagram key shows its
       // type card; a non-diagram key says honestly that no diagram artefact is produced.
       assert.match(reworkPackageText, /Benefits Diagram/, "a diagram package names its type card");
@@ -4139,6 +4369,31 @@ function readBody(req, done) {
         wrongSubjectText,
         /Publish the tranche-4 WBS/,
         "another subject's package title is never shown",
+      );
+      // #1191: the card is not in the app's work-package progress map, so the DoR refusal is
+      // never stated on a card the standard does not govern.
+      assert.equal(
+        await page.locator("#main .exec.spec").count(),
+        0,
+        "a card outside the work-package set states no DoR refusal",
+      );
+      // #1191: a work package with no authored spec states the refusal — no empty panel, and
+      // the typed 422 the app would return.
+      await page.goto(
+        `http://127.0.0.1:${snapshotServer.port}/studio.html#projects/22222222-2222-7222-8222-222222222222/wp/aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa`,
+      );
+      await page.waitForSelector(".page");
+      await page.waitForTimeout(300);
+      const noSpecPanel = await page.locator("#main .exec.spec").first().innerText();
+      assert.match(
+        noSpecPanel,
+        /No work_package_spec is authored for this card/,
+        "a work package without a spec says so",
+      );
+      assert.match(
+        noSpecPanel,
+        /422 work_package_dor_unmet/,
+        "the refusal the app would return is named",
       );
       // A phone gets the same view, scrolled inside its own box: the page itself never overflows.
       await page.setViewportSize({ width: 390, height: 844 });
@@ -5366,6 +5621,34 @@ function readBody(req, done) {
       await mspDone();
       assert.equal(mspSent("tranches.review").length, 1, "tranches.review was sent");
       assert.equal(consoleState.msp.reviews.length, 2, "the review crossed the wire");
+      // The terminal close belongs to the last tranche only: tr-1 has a successor and must not
+      // offer it; tr-3 is the last tranche and must offer it beside stop.
+      await page.click('[data-v2="msp-review"][data-id="tr-1"]');
+      await page.waitForSelector("#msp-decision");
+      const firstOptions = await page.$$eval("#msp-decision option", (rows) => rows.map((row) => row.value));
+      assert.ok(!firstOptions.includes("close"), "a non-terminal tranche's review offers no terminal close");
+      await page.click('#dialog [data-action="close-dialog"]');
+      await page.click('[data-v2="msp-tranche"][data-id="tr-3"]');
+      await page.waitForSelector('[data-v2="msp-review"][data-id="tr-3"]');
+      await page.click('[data-v2="msp-review"][data-id="tr-3"]');
+      await page.waitForSelector("#msp-decision");
+      const lastOptions = await page.$$eval("#msp-decision option", (rows) => rows.map((row) => row.value));
+      assert.ok(lastOptions.includes("close"), "the last tranche's review offers the terminal close");
+      assert.ok(lastOptions.includes("stop"), "the last tranche can still be stopped");
+      await page.selectOption("#msp-decision", "close");
+      await page.fill("#msp-baselines", "the scope baseline is frozen");
+      await page.fill("#msp-benefit_status", "BEN-01 is tracking");
+      await page.fill("#msp-risk_register", "no high risk is open");
+      await page.click('[data-v2="msp-save"][data-kind="review"][data-id="tr-3"]');
+      await mspDone();
+      assert.equal(mspSent("tranches.review").length, 2, "the terminal close was sent");
+      assert.equal(consoleState.msp.reviews.length, 3, "the terminal close crossed the wire");
+      assert.equal(consoleState.msp.reviews.at(-1).decision, "close", "tranches.review carries decision close");
+      // `mspRefresh` clears the table and reloads it asynchronously; wait for the recorded close
+      // row rather than racing the reload (a cold CI runner lost that race on PR #1397).
+      await page.waitForSelector('td[data-decision="close"] .badge', { timeout: 15000 });
+      const closeTone = await page.$eval('td[data-decision="close"] .badge', (el) => el.className);
+      assert.ok(closeTone.includes("green"), "the recorded close is badged green");
       await page.click('[data-v2="msp-tranche"][data-id="tr-2"]');
       await page.waitForSelector('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
       await page.click('[data-v2="msp-delete"][data-kind="tranche"][data-id="tr-2"]');
@@ -5768,6 +6051,25 @@ function readBody(req, done) {
         1,
         "the live diagram is drawn from its entries",
       );
+      // #1235: an artefact with no published render says so; a model-backed artefact shows its
+      // render as a figure that names the notation and viewpoint it was drawn from.
+      assert.match(
+        await page.locator("#main").innerText(),
+        /no diagram render/i,
+        "an artefact with no render states that plainly",
+      );
+      await page.click('[data-v2="adm-artifact"][data-id="art-live-4"]');
+      await page.waitForSelector("#main figure.v2-render img");
+      assert.equal(
+        await page
+          .locator('#main figure.v2-render img[src="docs/attachment-d-live-render"]')
+          .count(),
+        1,
+        "the figure embeds the artefact's render attachment",
+      );
+      const renderCaption = await page.locator("#main figure.v2-render").innerText();
+      assert.match(renderCaption, /archimate/, "the figure names its notation");
+      assert.match(renderCaption, /Business capability map/, "the figure names its viewpoint");
       assert.match(
         await page.locator("#main").innerText(),
         /derivation/,

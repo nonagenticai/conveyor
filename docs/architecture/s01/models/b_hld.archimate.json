@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S01",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s01-archimate-b-hld-v1",
+  "title": "S01 — UI stack spike capability map (B / HLD)",
+  "description": "The six capabilities the spike built and judged in both stacks: Board, Chat, Auth, First paint, Honest evidence and Static deployment. Source: docs/plans/slices/S01-ui-spike.md § 5; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-ui", "kind": "capability", "name": "UI stack evaluation", "documentation": "The capability that builds one shared tree twice and records one measured stack decision (plan § 1, § 5; the record's capability row)."},
+    {"key": "cap-board", "kind": "capability", "name": "Board", "documentation": "500 cards in 10 lists, pointer and keyboard drag, live SSE moves; ADR 0001 metrics 3 and 4, CSR drag p95 16.7 ms with 80.0% of frames at or below 16.7 ms (the record's capability entry)."},
+    {"key": "cap-chat", "kind": "capability", "name": "Chat", "documentation": "Streaming tokens, a tool-call card and 50-message history; ADR 0001 metric 5 and the chat fixture contract (the record's capability entry)."},
+    {"key": "cap-auth", "kind": "capability", "name": "Auth", "documentation": "Auth-code + PKCE on CSR and HttpOnly session + CSRF on SSR; metric 8: 3/3 login to board to logout cycles per stack with the deep link gated (the record's capability entry)."},
+    {"key": "cap-firstpaint", "kind": "capability", "name": "First paint", "documentation": "500 cards in the DOM before hydration; metric 3: SSR 1,444 ms against CSR 4,726 ms for the same 500 cards — a real win that does not survive to interactivity (the record's capability entry)."},
+    {"key": "cap-honest", "kind": "capability", "name": "Honest evidence", "documentation": "The ADR states what it cannot support: metrics 5–7 carry their own n and are marked not recoverable (the record's capability entry; plan § 5)."},
+    {"key": "cap-static", "kind": "capability", "name": "Static deployment", "documentation": "The UI ships as static assets behind the API origin; enabled by the CSR decision and not built in the spike (the record's capability entry; ADR 0001 Consequences)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-ui", "target": "cap-board"},
+    {"key": "c-02", "kind": "composition", "source": "cap-ui", "target": "cap-chat"},
+    {"key": "c-03", "kind": "composition", "source": "cap-ui", "target": "cap-auth"},
+    {"key": "c-04", "kind": "composition", "source": "cap-ui", "target": "cap-firstpaint"},
+    {"key": "c-05", "kind": "composition", "source": "cap-ui", "target": "cap-honest"},
+    {"key": "c-06", "kind": "composition", "source": "cap-ui", "target": "cap-static"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S01 — UI stack spike capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-ui", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-board", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-chat", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-auth", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-firstpaint", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-honest", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-static", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 6}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06"]
+    }
+  ]
+}

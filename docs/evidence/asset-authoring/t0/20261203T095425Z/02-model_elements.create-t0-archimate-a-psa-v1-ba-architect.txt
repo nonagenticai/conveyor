@@ -1,0 +1,3 @@
+# The programme architect
+
+Action `model_elements.create` (business_actor) in model 01a23b53-ac15-7ebd-91ca-44245b4a9823. Source docs/architecture/t0/models/a_psa.archimate.json.

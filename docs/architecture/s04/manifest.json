@@ -1,0 +1,42 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S04",
+  "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "order": 20,
+  "sources": [
+    "docs/plans/slices/S04-action-registry.md § 1 — the objective",
+    "docs/plans/slices/S04-action-registry.md § 5 — the deliverables (the declaration, registry, invocation, MCP, lock, ingest)",
+    "docs/plans/slices/S04-action-registry.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (8 + 8)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a registry, its projections and one invocation transaction, not an actor-goal use-case set: the eight stakeholders are consumers, sources, the operator, external services, tenants, the gateway and the slices that extend it. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S04-action-registry.md § 1 — the objective",
+        "docs/plans/slices/S04-action-registry.md § 5 — the deliverables",
+        "the record's stakeholder_map row (eight roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process: the invocation path is one transaction (tenancy, idempotency, deadline, mutation + invocation + audit) and the boot assertion is a startup check; the build order is the project's execution runbook. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S04-action-registry.md § 5 — the invocation path and the boot assertion",
+        "docs/plans/slices/S04-action-registry.md § 6 — the build order"
+      ]
+    }
+  }
+}

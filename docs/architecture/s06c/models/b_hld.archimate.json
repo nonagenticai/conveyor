@@ -1,0 +1,35 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06c",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s06c-archimate-b-hld-v1",
+  "title": "S06c — MCP tasks capability map (B / HLD)",
+  "description": "The two capabilities the task surface establishes: durable execution (start a project and stop listening) and the deferred answer (resolve a blocked project through the same protocol), both on the existing run and approval tables. Source: docs/plans/slices/S06c-mcp-tasks.md § 1, § 7, § 9; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-mcp-tasks", "kind": "capability", "name": "MCP tasks for long-running projects", "documentation": "A long-running project is a durable task that can stop and ask a human; the task is the run and the input is the approval, so no second store and no second response channel is created (plan § 1, § 9.1–9.2; the record's capability row)."},
+    {"key": "cap-durable", "kind": "capability", "name": "Durable execution", "documentation": "Start a project and stop listening: resultType task with the task id = run id, then poll tasks/get to a terminal state; a server restart mid-wait still answers and a one-hour wait leases no job row (the record's capability entry 1; plan § 7 b, j, k; § 5)."},
+    {"key": "cap-deferred", "kind": "capability", "name": "Deferred answer", "documentation": "Resolve a blocked project through the same protocol: pending approvals appear as inputRequests keyed by the approval id, tasks/update writes approvals.decide idempotently, and a reject with a blank reason leaves the input open (the record's capability entry 2; plan § 7 c, d, f, g)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-mcp-tasks", "target": "cap-durable"},
+    {"key": "c-02", "kind": "composition", "source": "cap-mcp-tasks", "target": "cap-deferred"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S06c — MCP tasks capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-mcp-tasks", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-durable", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-deferred", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 2}
+      ],
+      "connections": ["c-01", "c-02"]
+    }
+  ]
+}

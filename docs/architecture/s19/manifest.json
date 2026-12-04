@@ -1,0 +1,49 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S19",
+  "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "order": 10,
+  "sources": [
+    "docs/plans/slices/S19-eval-builder.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 3 D25, § 5.2, § 5.7, § 6, § 8 S19"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/eval_authoring_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The eval builder's design names a person's authoring lifecycle, not an actor-goal use-case set; the software structure and behaviour are recorded in the approved solution concept.",
+      "sources": [
+        "docs/plans/slices/S19-eval-builder.md § 1 — the authoring objective",
+        "docs/plans/slices/S19-eval-builder.md § 5 — the deliverables (evals, cases, split, sign-offs, runs, report)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names an ordered, role-executed lifecycle with two human sign-offs that gate every run, and no approved process_flow recorded it.",
+      "sources": [
+        "docs/plans/slices/S19-eval-builder.md § 1 — `a person defines one flow, builds an input set, signs off the inputs, chooses metrics and a grader, signs off the grading, runs a pilot and then a baseline, and reads a report`",
+        "docs/plans/slices/S19-eval-builder.md § 7 — `no run without both sign-offs; the refusal names the missing gate; an edit voids the sign-off`",
+        "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts"
+      ]
+    }
+  }
+}

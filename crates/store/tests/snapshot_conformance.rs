@@ -37,7 +37,8 @@ async fn project(pool: &PgPool, tenant: Uuid, programme: Option<Uuid>, key: &str
     .expect("insert the project")
 }
 
-/// A contract, a compliance review and its waiver for one project.
+/// A contract, a compliance review and its waivers — one live, one already lapsed — for one
+/// project. The projection publishes both (a lapsed waiver is visible as expired, not hidden).
 async fn architecture_tree(
     pool: &PgPool,
     tenant: Uuid,
@@ -82,6 +83,17 @@ async fn architecture_tree(
     .execute(pool)
     .await
     .expect("insert the waiver");
+    sqlx::query(
+        "INSERT INTO architecture_waiver
+             (tenant_id, review_id, owner_user_id, reason, reassessment_at)
+         VALUES ($1, $2, $3, 'pilot acceptance', now() - interval '1 day')",
+    )
+    .bind(tenant)
+    .bind(review)
+    .bind(reviewer)
+    .execute(pool)
+    .await
+    .expect("insert the lapsed waiver");
     (contract, review)
 }
 
@@ -199,8 +211,12 @@ async fn the_snapshot_carries_the_tranche_link_reviews_and_waivers() {
         "only the programme-bound project's review is public"
     );
     let waivers = data.architecture["waivers"].as_array().expect("waivers");
-    assert_eq!(waivers.len(), 1);
-    // The bound review and its waiver survive the programme boundary; the unbound pair does not.
+    assert_eq!(
+        waivers.len(),
+        2,
+        "the live and the lapsed waiver are both published"
+    );
+    // The bound review and its waivers survive the programme boundary; the unbound pair does not.
     assert!(
         reviews
             .iter()
@@ -211,6 +227,22 @@ async fn the_snapshot_carries_the_tranche_link_reviews_and_waivers() {
     assert_eq!(reviews[0]["reviewed_by_name"], "Reviewer");
     assert!(waivers[0]["reassessment_at"].is_string());
     assert_eq!(waivers[0]["owner_name"], "Reviewer");
+    // A waiver names the project its review governs, and a lapsed one reads expired.
+    assert!(
+        waivers
+            .iter()
+            .all(|row| row["project_id"] == f.bound_project.to_string()),
+        "{waivers:?}"
+    );
+    let statuses: Vec<&str> = waivers
+        .iter()
+        .filter_map(|row| row["status"].as_str())
+        .collect();
+    assert!(statuses.contains(&"active"), "{statuses:?}");
+    assert!(
+        statuses.contains(&"expired"),
+        "a lapsed waiver is visible as expired, not hidden: {statuses:?}"
+    );
 
     // The keys the pack already published are still there.
     for key in [
@@ -441,6 +473,37 @@ async fn the_snapshot_projects_published_documents_with_their_publish_state() {
     .fetch_one(&mut *tx)
     .await
     .expect("insert the draft document");
+    // #1352: a byte-backed render is served from object storage, so its row has no body — only
+    // `object_key` and `content_hash`. Publication, not the body, is the projection's filter; a
+    // snapshot that required a body read every model-backed artefact's Document absent.
+    let byte_backed: Uuid = sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, category, unit, publishable, status,
+              published_at, object_key, content_hash)
+         VALUES ($1, $2, 'A published render', 'architecture-artifact-instance', 'T-snapshot',
+                 true, 'active', now(), 'exports/render.svg', repeat('a', 64))
+         RETURNING id",
+    )
+    .bind(f.tenant_id)
+    .bind(f.bound_project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the published body-less render");
+    // The unpublished twin differs only in `published_at` (it is publishable too), so the
+    // exclusion pins the publication filter rather than the publishable bit.
+    let byte_draft: Uuid = sqlx::query_scalar(
+        "INSERT INTO document
+             (tenant_id, project_id, title, category, unit, publishable, status,
+              object_key, content_hash)
+         VALUES ($1, $2, 'An unpublished render', 'architecture-artifact-instance',
+                 'T-snapshot', true, 'active', 'exports/draft.svg', repeat('b', 64))
+         RETURNING id",
+    )
+    .bind(f.tenant_id)
+    .bind(f.bound_project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the unpublished body-less render");
     tx.commit().await.expect("commit the documents");
 
     let data = snapshot(&db, f.tenant).await;
@@ -462,5 +525,20 @@ async fn the_snapshot_projects_published_documents_with_their_publish_state() {
     assert!(
         documents.iter().all(|row| row["id"] != draft.to_string()),
         "a draft is never projected"
+    );
+    let render = documents
+        .iter()
+        .find(|row| row["id"] == byte_backed.to_string())
+        .expect("a body-less published render is projected");
+    assert!(render["published_at"].is_string(), "{render}");
+    assert!(
+        render.get("body").is_none(),
+        "the projection carries no body: {render}"
+    );
+    assert!(
+        documents
+            .iter()
+            .all(|row| row["id"] != byte_draft.to_string()),
+        "an unpublished render is never projected"
     );
 }

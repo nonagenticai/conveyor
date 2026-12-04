@@ -1,0 +1,3 @@
+# Validate the close_gate draft
+
+Action `procedures.validate`.

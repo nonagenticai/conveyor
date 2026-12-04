@@ -1,0 +1,3 @@
+# S06c — MCP tasks solution concept — the render
+
+Action `documents.create` (image/svg+xml, 8163 bytes) of the published graph 6c5f82744043.

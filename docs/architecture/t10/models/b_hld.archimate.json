@@ -1,0 +1,59 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T10",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t10-archimate-b-hld-v1",
+  "title": "T10 — SAFe cadence and MSP tranches capability map (B / HLD)",
+  "description": "The ten capabilities the cadence and tranche design establishes: computed WSJF, WIP-bounded materialisation, approved-plan-only materialisation, an idempotent PI tick, backlog refinement, the demo evidence gate, retro lessons, tranche review evidence, benefit realisation and MSP programme governance. Source: docs/SPEC_V2.md § 8.2–§ 8.3; the record's business_capability_map entries (01a223f7-1d46-75f4-b2e8-4d3a6d1bc317).",
+  "elements": [
+    {"key": "cap-programme", "kind": "capability", "name": "The programme cadence and tranche governance", "documentation": "The one capability every tranche consumes: a WSJF-ordered backlog that materialises within WIP, a measured demo and retro cycle, and a tranche review and benefit transition that refuse unevidenced claims (the record's ten capability entries)."},
+    {"key": "cap-wsjf", "kind": "capability", "name": "Computed WSJF", "documentation": "The score is arithmetic over four typed inputs. Evidence: programme_cadence.rs::wsjf_is_computed_not_stored (line 179); no score column on wbs_node. Maturity: live."},
+    {"key": "cap-wip", "kind": "capability", "name": "WIP-bounded materialisation", "documentation": "The PI drafts only what the active lane can hold. Evidence: programme_cadence.rs::materialisation_respects_wip_slots (line 215). Maturity: live."},
+    {"key": "cap-approved", "kind": "capability", "name": "Approved-plan-only materialisation", "documentation": "A pending or rejected plan drafts nothing. Evidence: pi_plan_approval.rs lines 249, 274, 297, 338 and 363. Maturity: live."},
+    {"key": "cap-tick", "kind": "capability", "name": "Idempotent PI tick", "documentation": "A second tick creates no duplicate. Evidence: apps/server/tests/cadence_jobs.rs::pi_tick_is_idempotent (line 153). Maturity: live."},
+    {"key": "cap-refine", "kind": "capability", "name": "Backlog refinement", "documentation": "Unscored and aged rows are flagged and rescored rows clear. Evidence: refinement.rs lines 114 and 152. Maturity: live."},
+    {"key": "cap-demo", "kind": "capability", "name": "Demo evidence gate", "documentation": "A deliverable without typed evidence cannot demo. Evidence: demo_gate.rs::a_credit_needs_typed_evidence (line 94); demo_credit.rs lines 154 and 168. Maturity: live."},
+    {"key": "cap-retro", "kind": "capability", "name": "Retro lessons", "documentation": "A retro cannot close with an untaught finding. Evidence: retro.rs::retro_cannot_close_without_lessons (line 190) and ::every_finding_becomes_a_lesson (line 156). Maturity: live."},
+    {"key": "cap-review", "kind": "capability", "name": "Tranche review evidence", "documentation": "A review carries baselines, benefit status and risk evidence. Evidence: tranche_review.rs::a_review_without_evidence_is_refused (line 208) refuses missing keys; free-text placeholders pass (v1-p83-1) and the baseline is not gated (v1-p83-4). Maturity: partial."},
+    {"key": "cap-benefit", "kind": "capability", "name": "Benefit realisation", "documentation": "A realized benefit has a measured baseline. Evidence: benefit_transition.rs lines 161 and 194 prove the baseline gate; no typed baseline/post value pair (v1-p83-2) and free-text ownership (v1-p83-3). Maturity: partial."},
+    {"key": "cap-governance", "kind": "capability", "name": "MSP programme governance", "documentation": "Tranche authorisation, programme-wide planning and closure are earned. Evidence: v1-p83-1 (seeded authorisation), v1-p83-5 (closure bypass), v1-p83-6 (PMP closure scope), v1-p82-5 (single-project backlog) and v1-p82-6 (evidence-free lessons). Maturity: partial."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-programme", "target": "cap-wsjf"},
+    {"key": "c-02", "kind": "composition", "source": "cap-programme", "target": "cap-wip"},
+    {"key": "c-03", "kind": "composition", "source": "cap-programme", "target": "cap-approved"},
+    {"key": "c-04", "kind": "composition", "source": "cap-programme", "target": "cap-tick"},
+    {"key": "c-05", "kind": "composition", "source": "cap-programme", "target": "cap-refine"},
+    {"key": "c-06", "kind": "composition", "source": "cap-programme", "target": "cap-demo"},
+    {"key": "c-07", "kind": "composition", "source": "cap-programme", "target": "cap-retro"},
+    {"key": "c-08", "kind": "composition", "source": "cap-programme", "target": "cap-review"},
+    {"key": "c-09", "kind": "composition", "source": "cap-programme", "target": "cap-benefit"},
+    {"key": "c-10", "kind": "composition", "source": "cap-programme", "target": "cap-governance"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T10 — SAFe cadence and MSP tranches capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-programme", "bounds": {"x": 400, "y": 40, "w": 280, "h": 90}, "position": 0},
+        {"element": "cap-wsjf", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-wip", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-approved", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-tick", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-refine", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-demo", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-retro", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-review", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-benefit", "bounds": {"x": 40, "y": 480, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-governance", "bounds": {"x": 300, "y": 480, "w": 220, "h": 80}, "position": 10}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10"]
+    }
+  ]
+}

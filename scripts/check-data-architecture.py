@@ -77,12 +77,12 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^app_licence$|^commercial_price$", "licensing"),
     (r"^tool|^toolkit$|^prompt|^laya_inference_config$|^inference_call$|^runner_|"
      r"^tenant_inference_endpoint$|^capability|^work_package_memory$", "inference"),
-    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^process|"
+    (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_nudge$|^process|"
      r"^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
-    (r"^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
-     r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$", "delivery"),
+    (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
+     r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_", "delivery"),
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
-     r"^raci_", "organisation"),
+     r"^raci_|^collaboration_|^message_thread$", "organisation"),
     (r"^andon_|^coach_|^feedback$|^metric_", "operations"),
     (r"^document$|^authoring_|^knowledge_retrieval$|^procedure$", "knowledge"),
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"

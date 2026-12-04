@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  S13 - the process execution lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/slices/S13-n8n-engine.md section 5.4 (the step executor:
+  load the run and step, write run_step, execute by kind, judge the output, append the outcome and
+  enqueue the next step), section 5.5 (accept; reject - rerun the same step with the reason at most
+  2 rejects, then BLOCKED to the coach; an outage waits and is never a reject) and section 5.3 (a
+  gate parks and resumes; a call starts a child and polls). Element ids double as the step action
+  text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="s13-process-execution-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/s13">
+  <process id="process_execution_lifecycle" name="Process execution lifecycle" isExecutable="false">
+    <startEvent id="step_attempt_requested" name="A step attempt is requested (run_step.requested or the process.step job)"/>
+    <serviceTask id="load_the_run_step_and_sop" name="Load the run, the step and its SOP; write run_step"/>
+    <exclusiveGateway id="dispatch_by_step_kind" name="Which step kind?"/>
+    <serviceTask id="run_the_agent_task" name="Run the agent task as agent.run with the bound process agent"/>
+    <serviceTask id="run_the_computed_action" name="Run the registered computed action through the tool agent"/>
+    <userTask id="open_the_gate_and_park" name="Open the approval for the gate step and park the run"/>
+    <serviceTask id="start_the_child_and_poll" name="Start the child run and poll it"/>
+    <exclusiveGateway id="outcome_ready" name="Output or gate outcome ready?"/>
+    <serviceTask id="judge_the_output" name="Judge the output against the SOP inspection (laya, eval or checker)"/>
+    <exclusiveGateway id="verdict" name="Verdict?"/>
+    <exclusiveGateway id="rejects_below_max" name="Rejects below the SOP max_rejects?"/>
+    <serviceTask id="rerun_the_same_step_with_the_reason" name="Re-run the same step kind with the judge's reason added"/>
+    <serviceTask id="move_the_card_blocked_and_start_the_coach" name="Move the card BLOCKED and start the coach root run"/>
+    <serviceTask id="park_the_step_and_reenqueue_it" name="Park the step on the outage and re-enqueue it; count no reject"/>
+    <endEvent id="step_accepted" name="Accepted - the outcome is appended and the next position is enqueued"/>
+    <endEvent id="card_blocked" name="Blocked - the coach takes over"/>
+    <endEvent id="waiting_on_outage" name="Waiting - no fail-open and no reject counted"/>
+
+    <sequenceFlow id="flow_01" sourceRef="step_attempt_requested" targetRef="load_the_run_step_and_sop"/>
+    <sequenceFlow id="flow_02" sourceRef="load_the_run_step_and_sop" targetRef="dispatch_by_step_kind"/>
+    <sequenceFlow id="flow_03" sourceRef="dispatch_by_step_kind" targetRef="run_the_agent_task" name="agent"/>
+    <sequenceFlow id="flow_04" sourceRef="dispatch_by_step_kind" targetRef="run_the_computed_action" name="computed"/>
+    <sequenceFlow id="flow_05" sourceRef="dispatch_by_step_kind" targetRef="open_the_gate_and_park" name="gate"/>
+    <sequenceFlow id="flow_06" sourceRef="dispatch_by_step_kind" targetRef="start_the_child_and_poll" name="call"/>
+    <sequenceFlow id="flow_07" sourceRef="run_the_agent_task" targetRef="outcome_ready"/>
+    <sequenceFlow id="flow_08" sourceRef="run_the_computed_action" targetRef="outcome_ready"/>
+    <sequenceFlow id="flow_09" sourceRef="open_the_gate_and_park" targetRef="outcome_ready"/>
+    <sequenceFlow id="flow_10" sourceRef="start_the_child_and_poll" targetRef="outcome_ready"/>
+    <sequenceFlow id="flow_11" sourceRef="outcome_ready" targetRef="judge_the_output"/>
+    <sequenceFlow id="flow_12" sourceRef="judge_the_output" targetRef="verdict"/>
+    <sequenceFlow id="flow_13" sourceRef="verdict" targetRef="step_accepted" name="accepted"/>
+    <sequenceFlow id="flow_14" sourceRef="verdict" targetRef="rejects_below_max" name="rejected"/>
+    <sequenceFlow id="flow_15" sourceRef="rejects_below_max" targetRef="rerun_the_same_step_with_the_reason" name="below max_rejects"/>
+    <sequenceFlow id="flow_16" sourceRef="rerun_the_same_step_with_the_reason" targetRef="dispatch_by_step_kind" name="same step kind"/>
+    <sequenceFlow id="flow_17" sourceRef="rejects_below_max" targetRef="move_the_card_blocked_and_start_the_coach" name="max_rejects exhausted"/>
+    <sequenceFlow id="flow_18" sourceRef="verdict" targetRef="park_the_step_and_reenqueue_it" name="outage"/>
+    <sequenceFlow id="flow_19" sourceRef="move_the_card_blocked_and_start_the_coach" targetRef="card_blocked"/>
+    <sequenceFlow id="flow_20" sourceRef="park_the_step_and_reenqueue_it" targetRef="waiting_on_outage"/>
+  </process>
+</definitions>

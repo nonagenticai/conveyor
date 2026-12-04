@@ -1,0 +1,153 @@
+# The Bevy game's compile loop (plan §7.1): the native tests, the wasm check/clippy and a release
+# wasm build with a pinned wasm-bindgen. Dispatchable and path-filtered on the game branches, so
+# the 20–40 minute game build runs only for game work — this is the inner loop, it writes no
+# required status and `ci-public.yml` stays the verdict. The final PR's full CI is the one
+# pre-merge run (plan §8).
+name: bevy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['issue/**', 'bevy/**']
+    paths:
+      - "crates/walk-game/**"
+      - "crates/walk-world/**"
+      - "web/**"
+      - "scripts/ci/strip-wasm.py"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/bevy.yml"
+
+concurrency:
+  group: bevy-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  native:
+    # The simulation and the game's native half: the walk-world §14 tests, and walk-game's model
+    # compiled natively (the app modules are wasm-gated, so nothing render-shaped is linked here).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - name: the game catalog matches the census
+        # P6.1's acceptance command. It ran only locally before 2026-12-03, so main's census move
+        # (56 -> 59 with #1323) left the game catalog stale behind a green CI. This job is
+        # path-filtered on crates/walk-game/**, so a catalog change is checked here; walk.yml
+        # runs the same command on a census change.
+        run: python3 scripts/build-walk-coverage.py --check --game
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # One writer set: the game's own branches. The builds run on the PART branches
+          # (bevy/world today), so a save gated on the game branch alone never fires and every
+          # push stays cold. main never saves: the game does not reach main before the final PR.
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: the walk-world headless tests
+        run: cargo test -p walk-world --locked
+
+      - name: the walk-game native half
+        run: cargo test -p walk-game --locked
+
+  wasm:
+    # The compile/lint answer for the game crate on its real target, then the release artifact the
+    # browser loads. The wasm-bindgen CLI is the pinned tarball (the web.yml pattern): a crate
+    # index fetch of wasm-bindgen-cli is a transient-618 failure mode the tarball avoids.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-wasm
+          shared-key: walk-game
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # Same one writer set as the native job (the game's branches).
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: type-check the game for wasm
+        run: |
+          set -euo pipefail
+          cargo check -p walk-game --locked --target wasm32-unknown-unknown
+
+      - name: clippy the game for wasm
+        run: |
+          set -euo pipefail
+          cargo clippy -p walk-game --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - name: release wasm build
+        run: |
+          set -euo pipefail
+          cargo build --release -p walk-game --locked --target wasm32-unknown-unknown
+          mkdir -p web/pkg
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          # Pinned by version and sha256 (the web.yml pattern). The CLI version must equal the
+          # wasm-bindgen crate in Cargo.lock; a mismatch is a runtime schema error.
+          curl --retry 5 --retry-all-errors -fsSL \
+            -o "$RUNNER_TEMP/wasm-bindgen.tgz" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz"
+          echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  $RUNNER_TEMP/wasm-bindgen.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/wasm-bindgen.tgz" -C "$RUNNER_TEMP"
+          install -m 0755 "$RUNNER_TEMP/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen" "$tools/wasm-bindgen"
+          "$tools/wasm-bindgen" --version
+          "$tools/wasm-bindgen" --target web --no-typescript \
+            --out-dir web/pkg --out-name walk_game \
+            target/wasm32-unknown-unknown/release/walk_game.wasm
+
+      - name: strip the name section
+        # LLVM's name section is debug metadata the browser never reads, and on the 2026-12-02
+        # build it was 48.55 MB of the 97.7 MB artifact (14.52 MB gzip -> 10.72 MB gzip
+        # measured). The bytes gate is a transfer budget, so it is stripped before the record.
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/strip-wasm.py web/pkg/walk_game_bg.wasm
+
+      - name: record the artifact bytes
+        run: |
+          set -euo pipefail
+          ls -l web/pkg
+          wasm=web/pkg/walk_game_bg.wasm
+          echo "raw=$(wc -c < "$wasm") bytes"
+          echo "gzip=$(gzip -9 -c "$wasm" | wc -c) bytes"
+          echo "js=$(wc -c < web/pkg/walk_game.js) bytes"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-game-wasm
+          path: web/pkg/
+          if-no-files-found: error
+          retention-days: 14

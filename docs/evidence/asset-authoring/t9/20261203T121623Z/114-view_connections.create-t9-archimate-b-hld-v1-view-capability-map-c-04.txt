@@ -1,0 +1,3 @@
+# c-04 on T9 — TOGAF ADM capability map
+
+Action `view_connections.create`.

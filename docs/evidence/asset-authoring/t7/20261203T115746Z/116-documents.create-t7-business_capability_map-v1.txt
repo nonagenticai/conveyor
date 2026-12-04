@@ -1,0 +1,3 @@
+# T7 — Operations capability map — the render
+
+Action `documents.create` (image/svg+xml, 4073 bytes) of the published graph 45b57a5a8178.

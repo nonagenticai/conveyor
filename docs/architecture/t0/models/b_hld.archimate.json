@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T0",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t0-archimate-b-hld-v1",
+  "title": "T0 — Model and contracts capability map (B / HLD)",
+  "description": "The seven capabilities T0 establishes: organisation catalogue, release compilation, binding and pinning, executor selection, the action contract registry, ownership enforcement and tenant configuration. Source: SPEC_V2 §12's T0 row and §10.1; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-t0", "kind": "capability", "name": "The organisation record and contracts", "documentation": "The spine and contracts T0 establishes: catalogue, release, binding, executor, served contract, ownership and tenant configuration (the record's capability row)."},
+    {"key": "cap-catalogue", "kind": "capability", "name": "Organisation catalogue", "documentation": "industry, department and job_catalogue rows are authored in the conveyor (the record's capability entry; carrier crates/actions/src/organisation.rs)."},
+    {"key": "cap-release", "kind": "capability", "name": "Release compilation", "documentation": "A release carries a content hash and a frozen snapshot; a change is a new release (the record's capability entry; carrier crates/domain/src/executor.rs and job_release)."},
+    {"key": "cap-binding", "kind": "capability", "name": "Binding and pinning", "documentation": "A tenant-scoped binding pins release_hash and release_snapshot and refuses a stale pin 409 job_binding_stale (the record's capability entry; carrier job_binding)."},
+    {"key": "cap-executor", "kind": "capability", "name": "Executor selection", "documentation": "One Executor trait; procedure and internal_agent live; a third kind registers without editing the run path (the record's capability entry; carrier crates/domain/src/executor.rs)."},
+    {"key": "cap-contract", "kind": "capability", "name": "Action contract registry", "documentation": "One ActionSpec per action; the served document is pinned operation by operation (the record's capability entry; carrier served-spec.lock.json, 650 operations)."},
+    {"key": "cap-ownership", "kind": "capability", "name": "Ownership enforcement", "documentation": "Each concern has one system of record and the join is by pinned reference (the record's capability entry; carrier SPEC_V2 §10.1 and §3 P1)."},
+    {"key": "cap-tenant", "kind": "capability", "name": "Tenant configuration", "documentation": "A policy or threshold is a tenant-scoped row with a platform default; code implements mechanisms (the record's capability entry; carrier SPEC_V2 §3 P11 and the §10.3 policy tables)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-t0", "target": "cap-catalogue"},
+    {"key": "c-02", "kind": "composition", "source": "cap-t0", "target": "cap-release"},
+    {"key": "c-03", "kind": "composition", "source": "cap-t0", "target": "cap-binding"},
+    {"key": "c-04", "kind": "composition", "source": "cap-t0", "target": "cap-executor"},
+    {"key": "c-05", "kind": "composition", "source": "cap-t0", "target": "cap-contract"},
+    {"key": "c-06", "kind": "composition", "source": "cap-t0", "target": "cap-ownership"},
+    {"key": "c-07", "kind": "composition", "source": "cap-t0", "target": "cap-tenant"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T0 — Model and contracts capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-t0", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-catalogue", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-release", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-binding", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-executor", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-contract", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-ownership", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-tenant", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# Render T0 — Model and contracts solution concept
+
+Action `models.render` of view 01a23b54-d3cb-79d5-a64d-c6011f835d9f at graph 08883b98a206.

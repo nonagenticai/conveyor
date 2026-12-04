@@ -1,0 +1,3 @@
+# node-postgres on S11 — Processes, steps and SOPs solution concept
+
+Action `view_objects.create`.

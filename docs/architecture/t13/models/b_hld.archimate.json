@@ -1,0 +1,53 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T13",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t13-archimate-b-hld-v1",
+  "title": "T13 — Tool platform capability map (B / HLD)",
+  "description": "The eight capabilities the tool platform establishes — tool and toolkit lifecycle, binding-scoped access, broker dispatch, effect-class gating, input contract enforcement, call ledger and metering, tenant-separated object storage, and probe and retirement — each with the record's evidence and maturity. Source: the record's business_capability_map row 01a22224-9929-75c1-aad6-3fc48456d1d7; SPEC_V2 §11.",
+  "elements": [
+    {"key": "cap-tool-platform", "kind": "capability", "name": "The tool platform", "documentation": "The tool spine: a job reaches a backend only through one governed path, and every call is bounded, validated, recorded and observable (SPEC_V2:2012; the record's business_capability_map row)."},
+    {"key": "cap-lifecycle", "kind": "capability", "name": "Tool and toolkit lifecycle", "documentation": "Every callable operation is an immutable versioned bundle: governed_asset kind='tool_draft' carries validation, security review, tools.publish and binding, and the toolkit row pins key@version; delivered for the coding toolkit and one kag-era toolkit (the record's capability entry)."},
+    {"key": "cap-binding", "kind": "capability", "name": "Binding-scoped access", "documentation": "A job or run reaches only what its binding pins: toolkit versions, effect ceiling and credential alias; a missing credential is 409 tool_not_ready and a ceiling cannot be raised at call time (the record's capability entry)."},
+    {"key": "cap-broker", "kind": "capability", "name": "Broker dispatch", "documentation": "One governed path to a job backend: a_bound_job_calls_coding_through_the_broker reaches /api/jobs at the registered coding destination with exactly one hit (the record's capability entry)."},
+    {"key": "cap-effects", "kind": "capability", "name": "Effect-class gating", "documentation": "Read, write, destructive and spend are gated differently: a_destructive_call_without_approvals_is_refused returns 403 approval_required with zero hits; the approved destructive execution path remains an open finding (the record's capability entry)."},
+    {"key": "cap-schema", "kind": "capability", "name": "Input contract enforcement", "documentation": "A closed schema decides before egress: a_closed_schema_refuses_before_the_call returns 422 tool_input_invalid for an undeclared property, a pattern violation and a numeric bound, with zero hits (the record's capability entry)."},
+    {"key": "cap-ledger", "kind": "capability", "name": "Call ledger and metering", "documentation": "Each call is one row and one event: one_call_is_one_ledger_row asserts the tool key, toolkit version, status, http status, a 64-hex input hash, latency and one tool.called event (the record's capability entry)."},
+    {"key": "cap-storage", "kind": "capability", "name": "Tenant-separated object storage", "documentation": "A job's bytes stay under its tenant prefix: a_job_round_trips_a_tenant_prefixed_object checks the prefix, sha256 equality, read-back, wrong-hash refusal, head and traversal refusal; delivered against the in-memory store with live MinIO wiring open (the record's capability entry)."},
+    {"key": "cap-probe", "kind": "capability", "name": "Probe and retirement", "documentation": "An unhealthy tool unbinds new runs and a zero-call tool is retired: SPEC_V2 §11.9 names the tools.probe failure, the 409 tool_not_ready unbind and the zero-call retirement; specified, exercised by estate toolkits in T14 (the record's capability entry)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-tool-platform", "target": "cap-lifecycle"},
+    {"key": "c-02", "kind": "composition", "source": "cap-tool-platform", "target": "cap-binding"},
+    {"key": "c-03", "kind": "composition", "source": "cap-tool-platform", "target": "cap-broker"},
+    {"key": "c-04", "kind": "composition", "source": "cap-tool-platform", "target": "cap-effects"},
+    {"key": "c-05", "kind": "composition", "source": "cap-tool-platform", "target": "cap-schema"},
+    {"key": "c-06", "kind": "composition", "source": "cap-tool-platform", "target": "cap-ledger"},
+    {"key": "c-07", "kind": "composition", "source": "cap-tool-platform", "target": "cap-storage"},
+    {"key": "c-08", "kind": "composition", "source": "cap-tool-platform", "target": "cap-probe"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T13 — Tool platform capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-tool-platform", "bounds": {"x": 560, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-lifecycle", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-binding", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-broker", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-effects", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-schema", "bounds": {"x": 1080, "y": 200, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-ledger", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-storage", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-probe", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 8}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08"]
+    }
+  ]
+}

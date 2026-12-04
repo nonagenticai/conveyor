@@ -1,0 +1,3 @@
+# bs-message-construction on S21 — Solution concept
+
+Action `view_objects.create`.

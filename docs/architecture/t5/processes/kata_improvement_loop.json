@@ -1,0 +1,20 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T5",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t5-process_flow-kata-improvement-loop-v1",
+  "process_key": "kata_improvement_loop",
+  "source_key": "t5-kata-improvement-loop-bpmn-v1",
+  "title": "T5 — Kata improvement loop",
+  "purpose": "The kata loop: the coach observes a replayable flow and states the problem with data, opens a kata with an instrument version and a pre-registered prediction, proposes one candidate, measures it on the held-out split, and a distinct person adopts or reverts; a revert restores the base, each propagated target carries its own approval, and the outcome, measurement and decision close as one audited record.",
+  "scope": "the record's seven solution-concept entries Observe, Open, Candidate, Measure, Adopt or revert, Propagate, Close; docs/plans/T5/evidence.md § Claim; docs/plans/T5/closure-review.md § Outcome vs acceptance.",
+  "stakeholders": [
+    "The kata owner (coach seat)",
+    "The adoption approver",
+    "The instrument owner (S16–S20)",
+    "The development project (T6)"
+  ],
+  "review_note": "Reviewed against the record's solution entries and docs/plans/T5/closure-review.md: an open without an instrument or a pre-registered prediction is refused, a measured regression reverts to the recorded base, a flat or incomparable result adopts nothing, and the adoption decision must be a distinct person's.",
+  "xml": "processes/kata_improvement_loop.bpmn",
+  "links": []
+}

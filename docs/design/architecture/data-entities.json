@@ -870,6 +870,29 @@
       ]
     },
     {
+      "table": "collaboration_request",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "comment",
       "context": "work",
       "created_in": "0004_board.sql",
@@ -2106,6 +2129,33 @@
         {
           "to": "app_user",
           "kind": "foreign_key"
+        },
+        {
+          "to": "message_thread",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "message_thread",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -2300,6 +2350,21 @@
       ]
     },
     {
+      "table": "portfolio",
+      "context": "delivery",
+      "created_in": "0123_portfolio_hierarchy.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "first-class portfolio (D78): holds programmes and solo projects; membership is stored on programme and project",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "position",
       "context": "organisation",
       "created_in": "0119_organisation_position.sql",
@@ -2326,6 +2391,10 @@
         },
         {
           "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
           "kind": "foreign_key"
         },
         {
@@ -2529,6 +2598,10 @@
         {
           "to": "app_user",
           "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -2658,6 +2731,10 @@
       "relationships": [
         {
           "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
           "kind": "foreign_key"
         },
         {
@@ -2914,6 +2991,55 @@
       ]
     },
     {
+      "table": "record_refresh",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_snapshot",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_state",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "record_snapshot",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "repository",
       "context": "delivery",
       "created_in": "0013_documents.sql",
@@ -2990,6 +3116,29 @@
         },
         {
           "to": "workflow",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run_nudge",
+      "context": "work",
+      "created_in": "0128_run_nudge.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

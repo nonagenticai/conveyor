@@ -1,0 +1,3 @@
+# cap-events on S02 — Skeleton capability map
+
+Action `view_objects.create`.

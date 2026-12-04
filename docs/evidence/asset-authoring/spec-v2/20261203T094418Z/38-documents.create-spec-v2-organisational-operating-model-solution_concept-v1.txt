@@ -1,0 +1,3 @@
+# SPEC-V2 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 4930 bytes) of the published graph 08443d80318c.

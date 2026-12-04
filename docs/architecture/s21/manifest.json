@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S21",
+  "project_id": "01a1d039-0d32-71f6-bad4-81493c102060",
+  "order": 11,
+  "sources": [
+    "docs/plans/slices/S21-message-construction.md",
+    "docs/plans/asset-authoring.md",
+    "docs/SPEC_V2.md § 3 D27, § 4.4, § 4.5, § 7.7, § 8 S21"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The message-construction design names a compile pipeline and an audit hook, not an actor-goal use-case set.",
+      "sources": [
+        "docs/plans/slices/S21-message-construction.md § 4 — the compile pipeline",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The compile pipeline (select → fetch → render → budget → hash → audit) is an automated application pipeline; the handover decision it mentions is the delivery-unit approval gate already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e.",
+      "sources": [
+        "docs/plans/slices/S21-message-construction.md § 4 — the compile pipeline",
+        "docs/plans/slices/S21-message-construction.md § 16 — the handover, decision and resume",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+      ]
+    }
+  }
+}

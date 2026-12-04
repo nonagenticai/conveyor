@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06d",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s06d-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S06d — Interaction connector standard solution concept",
+  "purpose": "The connector standard at a glance: one registry entry per kind, one inbound route and one shared command grammar, one multicast dispatcher with a first-response close, and a tenant-admin grant matrix, over Postgres 18 and the Telegram Bot API.",
+  "scope": "S06d — Interaction connector standard: web, Telegram, MCP first (docs/plans/slices/S06d-connector-standard.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the Architecture Board",
+    "the programme architect",
+    "the tenant admin",
+    "the connector builder",
+    "the approval responder"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

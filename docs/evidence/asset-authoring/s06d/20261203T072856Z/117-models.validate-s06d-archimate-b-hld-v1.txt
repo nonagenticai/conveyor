@@ -1,0 +1,3 @@
+# Validate S06d — Interaction connector standard capability map (B / HLD)
+
+Action `models.validate` for model 01a23ad5-7de6-787d-b527-bd11372c9327.

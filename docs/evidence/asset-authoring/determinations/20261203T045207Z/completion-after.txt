@@ -1,0 +1,116 @@
+FAIL: S19: no recorded UML/BPMN determination
+FAIL: T17: no recorded UML/BPMN determination
+FAIL: P0: no recorded UML/BPMN determination
+FAIL: P0: benefits_diagram is neither backed nor authored+evidenced
+FAIL: P0: business_capability_map is neither backed nor authored+evidenced
+FAIL: P0: project_context_diagram is neither backed nor authored+evidenced
+FAIL: P0: solution_concept is neither backed nor authored+evidenced
+FAIL: S00: no recorded UML/BPMN determination
+FAIL: S00: business_capability_map is neither backed nor authored+evidenced
+FAIL: S00: solution_concept is neither backed nor authored+evidenced
+FAIL: S01: no recorded UML/BPMN determination
+FAIL: S01: business_capability_map is neither backed nor authored+evidenced
+FAIL: S01: solution_concept is neither backed nor authored+evidenced
+FAIL: S02: no recorded UML/BPMN determination
+FAIL: S02: business_capability_map is neither backed nor authored+evidenced
+FAIL: S02: solution_concept is neither backed nor authored+evidenced
+FAIL: S03: no recorded UML/BPMN determination
+FAIL: S03: business_capability_map is neither backed nor authored+evidenced
+FAIL: S03: solution_concept is neither backed nor authored+evidenced
+FAIL: S04: no recorded UML/BPMN determination
+FAIL: S04: business_capability_map is neither backed nor authored+evidenced
+FAIL: S04: solution_concept is neither backed nor authored+evidenced
+FAIL: S06b: no recorded UML/BPMN determination
+FAIL: S06b: business_capability_map is neither backed nor authored+evidenced
+FAIL: S06b: solution_concept is neither backed nor authored+evidenced
+FAIL: S06c: no recorded UML/BPMN determination
+FAIL: S06c: business_capability_map is neither backed nor authored+evidenced
+FAIL: S06c: solution_concept is neither backed nor authored+evidenced
+FAIL: S06d: no recorded UML/BPMN determination
+FAIL: S06d: business_capability_map is neither backed nor authored+evidenced
+FAIL: S06d: solution_concept is neither backed nor authored+evidenced
+FAIL: S07: no recorded UML/BPMN determination
+FAIL: S07: business_capability_map is neither backed nor authored+evidenced
+FAIL: S07: solution_concept is neither backed nor authored+evidenced
+FAIL: S08: no recorded UML/BPMN determination
+FAIL: S08: business_capability_map is neither backed nor authored+evidenced
+FAIL: S08: solution_concept is neither backed nor authored+evidenced
+FAIL: S09: no recorded UML/BPMN determination
+FAIL: S09: business_capability_map is neither backed nor authored+evidenced
+FAIL: S09: solution_concept is neither backed nor authored+evidenced
+FAIL: S10: no recorded UML/BPMN determination
+FAIL: S10: business_capability_map is neither backed nor authored+evidenced
+FAIL: S10: solution_concept is neither backed nor authored+evidenced
+FAIL: S11: no recorded UML/BPMN determination
+FAIL: S11: business_capability_map is neither backed nor authored+evidenced
+FAIL: S11: solution_concept is neither backed nor authored+evidenced
+FAIL: S12: no recorded UML/BPMN determination
+FAIL: S12: business_capability_map is neither backed nor authored+evidenced
+FAIL: S12: solution_concept is neither backed nor authored+evidenced
+FAIL: S13: no recorded UML/BPMN determination
+FAIL: S13: business_capability_map is neither backed nor authored+evidenced
+FAIL: S13: solution_concept is neither backed nor authored+evidenced
+FAIL: S16: no recorded UML/BPMN determination
+FAIL: S16: business_capability_map is neither backed nor authored+evidenced
+FAIL: S16: solution_concept is neither backed nor authored+evidenced
+FAIL: S20: no recorded UML/BPMN determination
+FAIL: S20: business_capability_map is neither backed nor authored+evidenced
+FAIL: S20: solution_concept is neither backed nor authored+evidenced
+FAIL: SPEC-V2: benefits_diagram is neither backed nor authored+evidenced
+FAIL: SPEC-V2: business_capability_map is neither backed nor authored+evidenced
+FAIL: SPEC-V2: project_context_diagram is neither backed nor authored+evidenced
+FAIL: SPEC-V2: solution_concept is neither backed nor authored+evidenced
+FAIL: T0: no recorded UML/BPMN determination
+FAIL: T0: business_capability_map is neither backed nor authored+evidenced
+FAIL: T0: solution_concept is neither backed nor authored+evidenced
+FAIL: T1: no recorded UML/BPMN determination
+FAIL: T1: business_capability_map is neither backed nor authored+evidenced
+FAIL: T1: solution_concept is neither backed nor authored+evidenced
+FAIL: T10: no recorded UML/BPMN determination
+FAIL: T10: business_capability_map is neither backed nor authored+evidenced
+FAIL: T10: solution_concept is neither backed nor authored+evidenced
+FAIL: T11: no recorded UML/BPMN determination
+FAIL: T11: business_capability_map is neither backed nor authored+evidenced
+FAIL: T11: solution_concept is neither backed nor authored+evidenced
+FAIL: T12: no recorded UML/BPMN determination
+FAIL: T12: business_capability_map is neither backed nor authored+evidenced
+FAIL: T12: solution_concept is neither backed nor authored+evidenced
+FAIL: T13: no recorded UML/BPMN determination
+FAIL: T13: business_capability_map is neither backed nor authored+evidenced
+FAIL: T13: solution_concept is neither backed nor authored+evidenced
+FAIL: T14: no recorded UML/BPMN determination
+FAIL: T14: business_capability_map is neither backed nor authored+evidenced
+FAIL: T14: solution_concept is neither backed nor authored+evidenced
+FAIL: T15: no recorded UML/BPMN determination
+FAIL: T15: business_capability_map is neither backed nor authored+evidenced
+FAIL: T15: solution_concept is neither backed nor authored+evidenced
+FAIL: T16: no recorded UML/BPMN determination
+FAIL: T16: business_capability_map is neither backed nor authored+evidenced
+FAIL: T16: solution_concept is neither backed nor authored+evidenced
+FAIL: T19: no recorded UML/BPMN determination
+FAIL: T19: business_capability_map is neither backed nor authored+evidenced
+FAIL: T19: solution_concept is neither backed nor authored+evidenced
+FAIL: T2: no recorded UML/BPMN determination
+FAIL: T2: business_capability_map is neither backed nor authored+evidenced
+FAIL: T2: solution_concept is neither backed nor authored+evidenced
+FAIL: T3: no recorded UML/BPMN determination
+FAIL: T3: business_capability_map is neither backed nor authored+evidenced
+FAIL: T3: solution_concept is neither backed nor authored+evidenced
+FAIL: T4: no recorded UML/BPMN determination
+FAIL: T4: business_capability_map is neither backed nor authored+evidenced
+FAIL: T4: solution_concept is neither backed nor authored+evidenced
+FAIL: T5: no recorded UML/BPMN determination
+FAIL: T5: business_capability_map is neither backed nor authored+evidenced
+FAIL: T5: solution_concept is neither backed nor authored+evidenced
+FAIL: T6: no recorded UML/BPMN determination
+FAIL: T6: business_capability_map is neither backed nor authored+evidenced
+FAIL: T6: solution_concept is neither backed nor authored+evidenced
+FAIL: T7: no recorded UML/BPMN determination
+FAIL: T7: business_capability_map is neither backed nor authored+evidenced
+FAIL: T7: solution_concept is neither backed nor authored+evidenced
+FAIL: T8: no recorded UML/BPMN determination
+FAIL: T8: business_capability_map is neither backed nor authored+evidenced
+FAIL: T8: solution_concept is neither backed nor authored+evidenced
+FAIL: T9: no recorded UML/BPMN determination
+FAIL: T9: business_capability_map is neither backed nor authored+evidenced
+FAIL: T9: solution_concept is neither backed nor authored+evidenced

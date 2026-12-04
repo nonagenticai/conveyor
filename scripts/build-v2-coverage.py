@@ -15,6 +15,10 @@ specs in `apps/web/e2e/`, never the design pack's page registry. A mock page is 
 design reference only (SPEC_V2 D65). The curated answers live in
 `scripts/v2-coverage-overrides.json` and are always shown with their note.
 
+An action family is measured by the actions its §10.4 cell names, never by any action that
+happens to share its prefix: `actions:production` is not `exists` on `produce.script` alone
+when the cell names nine `produce.*` actions (#1416).
+
     python3 scripts/build-v2-coverage.py            # write both files
     python3 scripts/build-v2-coverage.py --check    # fail if either is stale
     python3 scripts/build-v2-coverage.py --self-test  # the parser/verdict fixtures
@@ -43,6 +47,25 @@ ROUTE = re.compile(r'path!\(\s*"([^"]+)"\s*\)')
 ROUTE_VIEW = re.compile(
     r'<Route\s+path=path!\(\s*"([^"]+)"\s*\)\s+view=([A-Za-z_][A-Za-z0-9_]*)\s*/>'
 )
+
+# The record's contract: what each verdict means for each of the three row kinds (#1416).
+VERDICT_DEFINITIONS = {
+    "exists": (
+        "tables: the migration CREATE TABLE (and any V2 ALTER) is present; "
+        "actions: every action the spec names exists; "
+        "destinations: the real route and its Playwright spec exist"
+    ),
+    "extend": (
+        "tables: only an ALTER is present, so the V2 columns are missing; "
+        "actions: some of the actions the spec names exist; "
+        "destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner"
+    ),
+    "new": (
+        "tables: no migration creates or alters the table; "
+        "actions: none of the actions the spec names exists; "
+        "destinations: neither the route nor an ancestor exists"
+    ),
+}
 
 
 def section(text: str, start: str, end: str) -> str:
@@ -81,42 +104,123 @@ def table_verdict(name: str, migrations: str) -> tuple[str, list[str]]:
     created = re.search(rf"CREATE TABLE\s+{re.escape(name)}\b", migrations)
     altered = re.search(rf"ALTER TABLE\s+{re.escape(name)}\b", migrations)
     if created:
-        return "exists", [f"migrations: CREATE TABLE {name}"]
+        evidence = [f"migrations: CREATE TABLE {name}"]
+        if altered:
+            evidence.append(f"migrations: ALTER TABLE {name} (the V2 shape)")
+        return "exists", evidence
     if altered:
         return "extend", [f"migrations: ALTER TABLE {name} (the table exists, the V2 columns do not)"]
     return "new", [f"migrations: no CREATE/ALTER TABLE {name}"]
 
 
-def action_prefixes(cell: str) -> set[str]:
-    """The action families a spec cell names.
+def action_requirements(cell: str, names: set[str]) -> list[tuple[str, str]]:
+    """The requirements a §10.4 cell names, as `(kind, value)` pairs (#1416).
 
-    `jobs.create\\|update\\|retire` means `jobs.create`, `jobs.update`, `jobs.retire`: the
-    variants after the first inherit the first one's family. Only the family is needed here.
+    A backticked token is a family wildcard (`programmes.*`), a prefix wildcard
+    (`ops.k8s_*`), or an action (`jobs.create`). `jobs.create\\|update\\|retire` names three
+    actions: a bare variant is `family.<variant>` when that action exists, else the first
+    verb's noun is carried when that spelling exists (`architecture.board_open\\|get` →
+    `architecture.board_get`), else it is reported in the family's direct form. A wildcard
+    demands one action of its family/prefix; an action demands itself.
     """
-    prefixes = set()
+    requirements: list[tuple[str, str]] = []
     for token in BACKTICK.findall(cell):
-        variants = [part.strip().strip("*") for part in re.split(r"\\?\|", token)]
-        for variant in variants:
-            if "." not in variant:
+        token = token.strip()
+        if token.endswith(".*"):
+            family = token[:-2]
+            if re.fullmatch(r"[a-z][\w]*", family):
+                requirements.append(("family", family))
+            continue
+        if token.endswith("*"):
+            prefix = token[:-1]
+            if re.fullmatch(r"[a-z][\w.]*", prefix):
+                requirements.append(("prefix", prefix))
+            continue
+        parts = [part.strip() for part in re.split(r"\\?\|", token)]
+        first = parts[0]
+        if "." not in first:
+            continue
+        family, _, verb = first.partition(".")
+        if not re.fullmatch(r"[a-z][\w]*", family) or not re.fullmatch(r"[a-z][\w]*", verb):
+            continue
+        requirements.append(("action", first))
+        noun = verb[: verb.rfind("_") + 1] if "_" in verb else ""
+        bare_direct: list[str] = []
+        bare_compound: list[str] = []
+        pending: list[tuple[str, str | None]] = []
+        for bare in parts[1:]:
+            if not re.fullmatch(r"[a-z][\w]*", bare):
                 continue
-            prefix = variant.split(".", 1)[0]
-            if re.fullmatch(r"[a-z][\w]*", prefix):
-                prefixes.add(prefix)
-    return prefixes
+            direct = f"{family}.{bare}"
+            compound = f"{family}.{noun}{bare}" if noun else None
+            if direct in names:
+                bare_direct.append(direct)
+                requirements.append(("action", direct))
+            elif compound and compound in names:
+                bare_compound.append(compound)
+                requirements.append(("action", compound))
+            else:
+                pending.append((direct, compound))
+        for direct, compound in pending:
+            if compound and bare_compound and not bare_direct:
+                requirements.append(("action", compound))
+            else:
+                requirements.append(("action", direct))
+    seen: set[tuple[str, str]] = set()
+    unique: list[tuple[str, str]] = []
+    for requirement in requirements:
+        if requirement not in seen:
+            seen.add(requirement)
+            unique.append(requirement)
+    return unique
 
 
 def action_verdict(cell: str, names: list[str]) -> tuple[str, list[str]]:
-    prefixes = action_prefixes(cell)
-    present = {prefix: [n for n in names if n.startswith(prefix + ".")] for prefix in prefixes}
-    found = {prefix: rows for prefix, rows in present.items() if rows}
-    evidence = [
-        f"actions: {prefix}.* {'found' if rows else 'absent'}"
-        + (f" ({', '.join(rows[:3])}{'…' if len(rows) > 3 else ''})" if rows else "")
-        for prefix, rows in sorted(present.items())
-    ]
-    if prefixes and len(found) == len(prefixes):
+    """`exists` needs every action the cell names, `extend` some, `new` none (#1416)."""
+    registry = set(names)
+    requirements = action_requirements(cell, registry)
+    if not requirements:
+        return "new", ["actions: the cell names no action"]
+
+    def satisfied(kind: str, value: str) -> bool:
+        if kind == "action":
+            return value in registry
+        if kind == "family":
+            return any(name.startswith(value + ".") for name in registry)
+        return any(name.startswith(value) for name in registry)
+
+    met = [requirement for requirement in requirements if satisfied(*requirement)]
+    evidence: list[str] = []
+    for kind, value in requirements:
+        if kind == "family":
+            found = [name for name in names if name.startswith(value + ".")]
+            evidence.append(
+                f"actions: {value}.* {'found' if found else 'absent'}"
+                + (f" ({', '.join(found[:3])}{'…' if len(found) > 3 else ''})" if found else "")
+            )
+        elif kind == "prefix":
+            found = [name for name in names if name.startswith(value)]
+            evidence.append(
+                f"actions: {value}* {'found' if found else 'absent'}"
+                + (f" ({', '.join(found[:3])}{'…' if len(found) > 3 else ''})" if found else "")
+            )
+    by_family: dict[str, list[str]] = {}
+    for kind, value in requirements:
+        if kind == "action":
+            by_family.setdefault(value.split(".", 1)[0], []).append(value)
+    for family, required in sorted(by_family.items()):
+        present = [name for name in required if name in registry]
+        missing = [name for name in required if name not in registry]
+        if present:
+            evidence.append(
+                f"actions: {family}.* found "
+                f"({', '.join(present[:3])}{'…' if len(present) > 3 else ''})"
+            )
+        if missing:
+            evidence.append(f"actions: {family}.* missing ({', '.join(sorted(missing))})")
+    if len(met) == len(requirements):
         return "exists", evidence
-    if found:
+    if met:
         return "extend", evidence
     return "new", evidence
 
@@ -140,6 +244,23 @@ DESTINATION_PAGES = {
 def app_route_paths(text: str) -> set[str]:
     """The route patterns declared in `apps/web/src/app.rs`."""
     return set(ROUTE.findall(text))
+
+
+def app_route_rows(text: str) -> list[tuple[str, str]]:
+    """The `<Route path=path!(…) view=…/>` rows in declaration order."""
+    return ROUTE_VIEW.findall(text)
+
+
+def assert_unique_route_rows(rows: list[tuple[str, str]]) -> None:
+    """Refuse a path declared more than once, naming the path and both views."""
+    seen: dict[str, str] = {}
+    for path, view in rows:
+        if path in seen:
+            raise ValueError(
+                f"apps/web/src/app.rs: route {path!r} is declared twice "
+                f"(views {seen[path]!r} and {view!r})"
+            )
+        seen[path] = view
 
 
 def app_route_views(text: str) -> dict[str, str]:
@@ -190,19 +311,40 @@ def destination_rows(body: str) -> list[dict]:
 
 
 def destination_verdict(
-    row: dict, routes: set[str], specs: set[str], views: dict[str, str]
+    row: dict,
+    routes: set[str],
+    specs: set[str],
+    views: dict[str, str],
+    spec_texts: dict[str, str] | None = None,
 ) -> tuple[str, list[str]]:
-    """`exists` needs the real route and its spec; an ancestor or a gate is only `extend`."""
+    """`exists` needs the real route and a spec that proves it; a gate is only `extend`."""
     v2_found = [path for path in row["v2"] if path in routes]
     v1_found = [path for path in row["v1"] if path in routes]
     spec = row["spec"]
     spec_present = bool(spec) and spec in specs
+    spec_proven = spec_present
     evidence = [
         f"apps/web/src/app.rs: route {path!r} {'found' if path in routes else 'absent'}"
         for path in row["v2"]
     ]
     if spec:
         evidence.append(f"apps/web/e2e/{spec}: {'present' if spec_present else 'absent'}")
+    if spec_present and spec_texts is not None:
+        text = spec_texts.get(spec, "")
+        # The route literal needs a boundary so `/plan` does not match `/platform`.
+        matched = [
+            path
+            for path in row["v2"]
+            if re.search(re.escape(path) + r"""(?=["'/?]|$)""", text)
+        ]
+        spec_proven = bool(matched) and "test(" in text
+        if spec_proven:
+            evidence.append(f"apps/web/e2e/{spec}: route {matched[0]!r} referenced by a test")
+        else:
+            evidence.append(
+                f"apps/web/e2e/{spec}: no test references "
+                f"{', '.join(repr(path) for path in row['v2'])}"
+            )
     if row["v1"]:
         evidence.append(
             "apps/web/src/app.rs: V1 ancestor "
@@ -223,7 +365,7 @@ def destination_verdict(
                 f"(a gate; owner: {row['owner'] or 'unassigned'})"
             )
         return "extend", evidence
-    if v2_all and spec_present:
+    if v2_all and spec_proven:
         return "exists", evidence
     if v2_all or v1_found:
         return "extend", evidence
@@ -237,13 +379,59 @@ def load_overrides() -> dict[str, dict]:
     return document.get("overrides", {})
 
 
+class Contradiction(Exception):
+    """A curated verdict or note that denies the evidence recorded beside it."""
+
+
+# The phrases in which a curated note denies the thing the evidence found. Deliberately narrow:
+# a note may honestly say a *sub-feature* is absent, so only the route/destination itself counts
+# ("the benefit profiles are not rendered here" is a fact about a panel, not about the route).
+ABSENCE = re.compile(
+    r"(?i)\b(no route|route is absent|not rendered in the app|is not wired in the app)\b"
+)
+
+
+def apply_override(
+    row_id: str, mechanical: str, evidence: list[str], override: dict
+) -> tuple[str, str, list[str]]:
+    """The curated verdict, note and evidence — refusing a curation that denies its own evidence.
+
+    Measured 2026-12-02 on main@22004695b: `actions:kata` and `actions:decision` carried verdict
+    `new` beside evidence naming the families found, and `destination:Operations`/`Programme`
+    carried notes saying "No route" beside `route '…' found`. The record was published that way
+    while `--check` (and so the required design-pack gate) was green, because `--check` compares
+    the file with its generator, never a row with its evidence.
+    """
+    verdict = override.get("verdict", mechanical)
+    note = override.get("note", "")
+    merged = evidence + override.get("evidence", [])
+    if verdict == "new" and mechanical == "exists":
+        found = next((line for line in evidence if " found" in line), evidence[0] if evidence else "")
+        raise Contradiction(
+            f"{row_id}: the override says new, but the evidence records it present: {found}"
+        )
+    if note and ABSENCE.search(note) and any(
+        "route " in line and line.endswith(" found") for line in evidence
+    ):
+        raise Contradiction(
+            f"{row_id}: the note denies the route, but the evidence records it found: {note!r}"
+        )
+    return verdict, note, merged
+
+
 def build() -> dict:
     text = SPEC.read_text()
     migrations = migration_text()
     names = action_names()
-    routes = app_routes()
-    views = app_route_views(APP.read_text())
+    app_text = APP.read_text()
+    try:
+        assert_unique_route_rows(app_route_rows(app_text))
+    except ValueError as error:
+        sys.exit(f"build-v2-coverage: {error}")
+    routes = app_route_paths(app_text)
+    views = app_route_views(app_text)
     specs = e2e_specs()
+    spec_texts = {path.name: path.read_text() for path in sorted(E2E.glob("*.spec.ts"))}
     overrides = load_overrides()
 
     rows: list[dict] = []
@@ -251,10 +439,7 @@ def build() -> dict:
     def add(row_id: str, spec_ref: str, kind: str, concept: str, verdict: str, evidence: list[str], note: str = "") -> None:
         override = overrides.get(row_id)
         if override:
-            if "verdict" in override:
-                verdict = override["verdict"]
-            note = override.get("note", "")
-            evidence = evidence + override.get("evidence", [])
+            verdict, note, evidence = apply_override(row_id, verdict, evidence, override)
         rows.append(
             {
                 "id": row_id,
@@ -283,7 +468,7 @@ def build() -> dict:
 
     ui_body = section(text, "### 10.5 UI additions", "### 10.6")
     for row in destination_rows(ui_body):
-        verdict, evidence = destination_verdict(row, routes, specs, views)
+        verdict, evidence = destination_verdict(row, routes, specs, views, spec_texts)
         add(f"destination:{row['destination']}", "§10.5", "destination", row["destination"], verdict, evidence)
 
     counts: dict[str, int] = {}
@@ -300,11 +485,7 @@ def build() -> dict:
             "apps/web/src/app.rs",
             "apps/web/e2e/*.spec.ts",
         ],
-        "verdicts": {
-            "exists": "the real route and its Playwright spec exist",
-            "extend": "a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner",
-            "new": "neither the route nor an ancestor exists",
-        },
+        "verdicts": VERDICT_DEFINITIONS,
         "counts": dict(sorted(counts.items())),
         "rows": rows,
     }
@@ -334,8 +515,60 @@ def render_markdown(document: dict) -> str:
     return "\n".join(lines)
 
 
+def route_guard_self_test() -> None:
+    """The duplicate-route and spec-provenance fixtures; no repository state is read."""
+    duplicate = [("/alpha", "A"), ("/alpha", "B")]
+    try:
+        assert_unique_route_rows(duplicate)
+    except ValueError as error:
+        message = str(error)
+        assert "'/alpha'" in message and "'A'" in message and "'B'" in message, message
+    else:
+        raise AssertionError("the duplicate-route check accepted a duplicate")
+    assert_unique_route_rows([("/alpha", "A"), ("/beta", "B")])
+
+    table = """
+| Destination | Route (app) | Screens | Owning slice | Spec |
+|---|---|---|---|---|
+| **Alpha** | `/alpha`, `/alpha/:id` | one | T0 | `alpha.spec.ts` |
+| **Plan** | `/plan` | one | T1 | `plan.spec.ts` |
+"""
+    rows = {row["destination"]: row for row in destination_rows(table)}
+    routes = {"/alpha", "/alpha/:id", "/plan"}
+    proven = destination_verdict(
+        rows["Alpha"],
+        routes,
+        {"alpha.spec.ts"},
+        {},
+        {"alpha.spec.ts": 'test("one", async ({ page }) => { await page.goto("/alpha"); })'},
+    )
+    assert proven[0] == "exists", proven
+    unproven = destination_verdict(
+        rows["Alpha"], routes, {"alpha.spec.ts"}, {}, {"alpha.spec.ts": 'test("one", () => {})'}
+    )
+    assert unproven[0] == "extend", unproven
+    assert any("no test references" in line for line in unproven[1]), unproven
+    route_only = destination_verdict(
+        rows["Alpha"],
+        routes,
+        {"alpha.spec.ts"},
+        {},
+        {"alpha.spec.ts": 'page.goto("/alpha")'},
+    )
+    assert route_only[0] == "extend", route_only
+    near = destination_verdict(
+        rows["Plan"],
+        routes,
+        {"plan.spec.ts"},
+        {},
+        {"plan.spec.ts": 'test("one", () => { page.goto("/platform"); })'},
+    )
+    assert near[0] == "extend", near
+
+
 def self_test() -> None:
     """The parser and verdict fixtures; no repository state is read."""
+    route_guard_self_test()
     table = """
 | Destination | Route (app) | Screens | Owning slice | Spec |
 |---|---|---|---|---|
@@ -366,6 +599,107 @@ def self_test() -> None:
     verdict, evidence = destination_verdict(rows["Gamma"], {"/gamma"}, {"gamma.spec.ts"}, gate_views)
     assert verdict == "extend", (verdict, evidence)
     assert any("a gate; owner: T2" in line for line in evidence), evidence
+
+    # The contradiction guard (2026-12-02): a curation may not deny the evidence beside it.
+    present = ["apps/web/src/app.rs: route '/alpha' found"]
+    refused = (
+        {"verdict": "new", "note": "the family is planned"},
+        {"note": "No route; the destination is elsewhere."},
+    )
+    for override in refused:
+        try:
+            apply_override("destination:Alpha", "exists", present, override)
+        except Contradiction:
+            continue
+        raise AssertionError(f"the guard accepted a contradiction: {override}")
+    # Honest curations pass: an accurate destination note, `exists` → `extend` (the department
+    # table) and `extend` → `new`.
+    accurate = "The /alpha route renders the destination's table."
+    verdict, note, _ = apply_override("destination:Alpha", "exists", present, {"note": accurate})
+    assert (verdict, note) == ("exists", accurate), (verdict, note)
+    verdict, note, _ = apply_override(
+        "table:department",
+        "exists",
+        ["migrations: CREATE TABLE department"],
+        {"verdict": "extend", "note": "the V2 columns only"},
+    )
+    assert (verdict, note) == ("extend", "the V2 columns only"), (verdict, note)
+    verdict, _, _ = apply_override(
+        "actions:alpha",
+        "extend",
+        ["actions: alpha_one.* found (alpha_one.run)"],
+        {"verdict": "new", "note": "the named family is absent"},
+    )
+    assert verdict == "new", verdict
+
+    # The verb-true action verdict (#1416): a family passes on the actions its cell names.
+    # P1.1 — every named action exists.
+    out = action_verdict("`alpha.one\\|two`", ["alpha.one", "alpha.two"])
+    assert out[0] == "exists", out
+    assert not any("missing" in line for line in out[1]), out
+    # P1.2 — a partial family is extend and names each missing action.
+    produce = (
+        "`produce.brief`, `produce.script`, `produce.asset`, `produce.speech`, "
+        "`produce.render`, `produce.still`, `produce.deck`, `produce.qc`, "
+        "`produce.publish_youtube`"
+    )
+    out = action_verdict(produce, ["produce.script"])
+    assert out[0] == "extend", out
+    missing_line = next(line for line in out[1] if "missing" in line)
+    for name in (
+        "produce.brief",
+        "produce.asset",
+        "produce.speech",
+        "produce.render",
+        "produce.still",
+        "produce.deck",
+        "produce.qc",
+        "produce.publish_youtube",
+    ):
+        assert name in missing_line, (name, missing_line)
+    # P1.3 — none of the named actions is new, naming all six.
+    out = action_verdict(
+        "`dev.open\\|implement\\|verify\\|merge\\|release\\|rollback`", ["other.thing"]
+    )
+    assert out[0] == "new", out
+    missing_line = next(line for line in out[1] if "missing" in line)
+    for name in (
+        "dev.open",
+        "dev.implement",
+        "dev.verify",
+        "dev.merge",
+        "dev.release",
+        "dev.rollback",
+    ):
+        assert name in missing_line, (name, missing_line)
+    # P1.4 — wildcards stay family-level.
+    out = action_verdict("`programmes.*`, `ops.k8s_*`", ["programmes.list", "ops.k8s_read"])
+    assert out[0] == "exists", out
+    # P1.5 — compound shorthand resolves to the spec's names.
+    cell = (
+        "`architecture.board_open\\|get\\|decide`, "
+        "`messages.open_thread\\|post\\|list\\|resolve`"
+    )
+    registry = [
+        "architecture.board_open",
+        "architecture.board_get",
+        "architecture.board_decide",
+        "messages.open_thread",
+        "messages.post",
+        "messages.list",
+        "messages.resolve",
+    ]
+    actions = {
+        value for kind, value in action_requirements(cell, set(registry)) if kind == "action"
+    }
+    assert "architecture.board_get" in actions and "architecture.board_decide" in actions, actions
+    assert {"messages.post", "messages.list", "messages.resolve"} <= actions, actions
+    out = action_verdict(cell, registry)
+    assert out[0] == "exists", out
+    # P2.1 — the record's contract defines all three kinds for each verdict.
+    for definition in VERDICT_DEFINITIONS.values():
+        for kind in ("tables", "actions", "destinations"):
+            assert kind in definition, (kind, definition)
     print("build-v2-coverage: self-test OK")
 
 
@@ -377,7 +711,10 @@ def main() -> None:
     if args.self_test:
         self_test()
         return
-    document = build()
+    try:
+        document = build()
+    except Contradiction as error:
+        sys.exit(f"build-v2-coverage: {error}")
     rendered = json.dumps(document, indent=2, ensure_ascii=False) + "\n"
     markdown = render_markdown(document)
     if args.check:

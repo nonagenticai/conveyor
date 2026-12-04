@@ -1,0 +1,3 @@
+# ba-a11y on S12 — UI build-out solution concept
+
+Action `view_objects.create`.

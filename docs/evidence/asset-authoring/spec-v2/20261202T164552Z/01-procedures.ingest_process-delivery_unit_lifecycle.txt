@@ -1,0 +1,3 @@
+# SPEC-V2 — Delivery-unit lifecycle
+
+Action `procedures.ingest_process` from processes/delivery_unit_lifecycle.bpmn (fb9cf52c3a6e). The source lands as a governed sop_source asset.

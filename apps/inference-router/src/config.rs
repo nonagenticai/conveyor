@@ -83,6 +83,15 @@ pub struct Config {
     pub policy_cache_ttl_seconds: f64,
     /// `INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS` — no LISTEN/NOTIFY: pgbouncer pools.
     pub policy_epoch_poll_seconds: f64,
+    /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default), `shadow` or `enforce`. Shadow computes
+    /// the deterministic tier hint and records it on every call; enforce also routes on it.
+    pub route_hint_mode: RouteHintMode,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS` — the estimated prompt size at or below
+    /// which a tool-free request is hinted `tier-small`.
+    pub route_hint_small_max_tokens: u32,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS` — the catalog alias whose owner the hinted
+    /// small tier prefers (default `tier-low`, the low tier the catalog already declares).
+    pub route_hint_small_alias: String,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES` — Host suffixes that mean the request
@@ -153,6 +162,33 @@ impl PolicyMode {
     }
 }
 
+/// `INFERENCE_ROUTER_ROUTE_HINT`. `off` records nothing; `shadow` computes the deterministic
+/// tier hint and records it beside the real choice; `enforce` also routes on it — the hinted
+/// small tier's alias leads the chain for an eligible router-picked request, and a policy tenant
+/// resolves its declared `tier-small` first. An unknown value is a boot error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteHintMode {
+    Off,
+    Shadow,
+    Enforce,
+}
+
+impl RouteHintMode {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "shadow" => Some(Self::Shadow),
+            "enforce" => Some(Self::Enforce),
+            _ => None,
+        }
+    }
+
+    /// Whether selection may act on the hint. Off and shadow never do.
+    pub fn enforces(self) -> bool {
+        matches!(self, Self::Enforce)
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
     #[error("BIND_ADDR is not a socket address: {0}")]
@@ -179,6 +215,10 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow: {0}")]
+    InvalidRouteHintMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS is not a token count: {0}")]
+    InvalidRouteHintSmallMaxTokens(String),
     #[error(
         "INFERENCE_ROUTER_BUDGET_GATE_TIMEOUT_SECONDS is not a positive number of seconds: {0}"
     )]
@@ -381,6 +421,23 @@ impl Config {
                 policy_epoch_poll_seconds.to_string(),
             ));
         }
+        // The route hint is a recording, not a routing rule: absent means off, and a mode this
+        // build cannot honour (`enforce`) is a boot error rather than a silent downgrade.
+        let route_hint_mode = match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT")) {
+            Some(raw) => {
+                RouteHintMode::parse(&raw).ok_or(ConfigError::InvalidRouteHintMode(raw))?
+            }
+            None => RouteHintMode::Off,
+        };
+        let route_hint_small_max_tokens: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidRouteHintSmallMaxTokens(raw.clone()))?,
+                None => 1500,
+            };
+        let route_hint_small_alias = non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS"))
+            .unwrap_or_else(|| "tier-low".to_owned());
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let public_host_suffixes =
@@ -444,6 +501,9 @@ impl Config {
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
+            route_hint_mode,
+            route_hint_small_max_tokens,
+            route_hint_small_alias,
             private_api_secret,
             public_host_suffixes,
             keycloak_jwks_url,
@@ -812,8 +872,43 @@ mod tests {
         assert_eq!(config.policy_mode, PolicyMode::Off);
         assert_eq!(config.policy_cache_ttl_seconds, 15.0);
         assert_eq!(config.policy_epoch_poll_seconds, 5.0);
+        // The route hint is opt-in: absent is off, and the threshold/alias are the documented
+        // defaults.
+        assert_eq!(config.route_hint_mode, RouteHintMode::Off);
+        assert_eq!(config.route_hint_small_max_tokens, 1500);
+        assert_eq!(config.route_hint_small_alias, "tier-low");
         assert_eq!(config.private_api_secret, None);
         assert!(config.commercial_platform_tenant_ids.is_empty());
+    }
+
+    #[test]
+    fn the_route_hint_modes_parse_and_off_stays_off() {
+        let shadow = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "shadow")]).expect("shadow parses");
+        assert_eq!(shadow.route_hint_mode, RouteHintMode::Shadow);
+        assert!(!shadow.route_hint_mode.enforces());
+        assert_eq!(shadow.route_hint_small_max_tokens, 1500);
+        let enforce = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "enforce")]).expect("enforce parses");
+        assert_eq!(enforce.route_hint_mode, RouteHintMode::Enforce);
+        assert!(enforce.route_hint_mode.enforces());
+        assert_eq!(
+            parse(&[
+                ("INFERENCE_ROUTER_ROUTE_HINT", "enforce"),
+                ("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "2500"),
+            ])
+            .expect("threshold parses")
+            .route_hint_small_max_tokens,
+            2500
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "sometimes")]),
+            Err(ConfigError::InvalidRouteHintMode("sometimes".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "many")]),
+            Err(ConfigError::InvalidRouteHintSmallMaxTokens(
+                "many".to_owned()
+            ))
+        );
     }
 
     #[test]

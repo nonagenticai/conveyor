@@ -134,6 +134,10 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #1191 (SPEC_V2 §5.8, D69): each work package's spec travels with its card — the story,
+    // its parsed Gherkin scenarios, the INVEST DoR and the derived DoD — so the public pack
+    // carries exactly what `cards.spec_get` returns instead of a second projection.
+    attach_work_package_specs(&mut *conn, tenant, &mut cards).await?;
     let card_types = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.code), '[]'::jsonb) FROM (
@@ -707,9 +711,18 @@ pub async fn snapshot_tx(
     let mut architecture_waivers = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.reassessment_at DESC, t.review_id, t.id), '[]'::jsonb) FROM (
-             SELECT w.id, w.review_id, w.owner_user_id, u.display_name AS owner_name,
-                    w.reassessment_at, w.status, w.version, w.created_at, w.updated_at
+             SELECT w.id, w.review_id, r.project_id, w.owner_user_id, u.display_name AS owner_name,
+                    w.reason, w.cost_impact, w.risk_impact, w.reassessment_at,
+                    CASE
+                      WHEN w.status = 'closed' THEN 'closed'
+                      WHEN w.reassessment_at <= now() THEN 'expired'
+                      WHEN w.reassessment_at <= now() + interval '30 days' THEN 'expiring'
+                      ELSE 'active'
+                    END AS status,
+                    w.version, w.created_at, w.updated_at
                FROM architecture_waiver w
+               JOIN architecture_compliance_review r
+                 ON r.tenant_id = w.tenant_id AND r.id = w.review_id
                LEFT JOIN app_user u ON u.id = w.owner_user_id
               WHERE w.tenant_id = $1
          ) t",
@@ -1859,6 +1872,115 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
                 .is_some_and(|id| ids.contains(id))
         });
     }
+}
+
+/// Attach each card's work-package spec to the public `work.cards` payload (#1191).
+///
+/// The shape mirrors `cards.spec_get`: the story clauses, the authored `feature`, the INVEST
+/// `dor`, the parsed scenarios (each with its stable key and its `@verify` id) and one derived
+/// DoD row per scenario. The parsed form and the DoD are the one projection the application
+/// uses — `conveyor_domain::work_package_spec::validate` and this crate's `verified_dod_tx`
+/// over the approved `card_done` evidence — never a second parser. A stored spec the domain
+/// validator refuses is omitted, not republished raw: the write path already refuses it, so an
+/// invalid row is a defect to fix rather than a payload to guess at.
+async fn attach_work_package_specs(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cards: &mut Value,
+) -> Result<(), sqlx::Error> {
+    let Some(card_rows) = cards.as_array_mut() else {
+        return Ok(());
+    };
+    let specs = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.card_id), '[]'::jsonb) FROM (
+             SELECT card_id, story_persona, story_action, story_benefit, feature, dor, version
+               FROM work_package_spec WHERE tenant_id = $1
+         ) t",
+        tenant.as_uuid(),
+    )
+    .await?;
+    let Some(specs) = specs.as_array() else {
+        return Ok(());
+    };
+    if specs.is_empty() {
+        return Ok(());
+    }
+    let mut by_card: HashMap<uuid::Uuid, Value> = HashMap::new();
+    for spec in specs {
+        let Some(card_id) = spec
+            .get("card_id")
+            .and_then(Value::as_str)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        else {
+            continue;
+        };
+        let input = conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: text(spec, "story_persona"),
+            story_action: text(spec, "story_action"),
+            story_benefit: text(spec, "story_benefit"),
+            feature: text(spec, "feature"),
+            dor: spec.get("dor").cloned().unwrap_or(Value::Null),
+        };
+        let scenarios = match conveyor_domain::work_package_spec::validate(&input) {
+            Ok(scenarios) => scenarios,
+            Err(error) => {
+                tracing::warn!(
+                    card = %card_id,
+                    %error,
+                    "the public snapshot omits a stored work-package spec the validator refuses"
+                );
+                continue;
+            }
+        };
+        let meta =
+            crate::approval::approved_card_gate_meta_tx(&mut *conn, tenant, card_id, "card_done")
+                .await?;
+        let evidence: Vec<Value> = meta
+            .as_ref()
+            .and_then(|meta| meta.get("evidence"))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let dod = crate::work_package_spec::verified_dod_tx(
+            &mut *conn, tenant, card_id, &scenarios, &evidence,
+        )
+        .await?;
+        let published = json!({
+            "story": {
+                "persona": input.story_persona,
+                "action": input.story_action,
+                "benefit": input.story_benefit,
+            },
+            "feature": input.feature,
+            "dor": input.dor,
+            "scenarios": scenarios,
+            "dod": dod,
+            "version": spec.get("version").cloned().unwrap_or(Value::Null),
+        });
+        by_card.insert(card_id, published);
+    }
+    for card in card_rows {
+        let Some(card_id) = card
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|id| uuid::Uuid::parse_str(id).ok())
+        else {
+            continue;
+        };
+        if let Some(spec) = by_card.remove(&card_id) {
+            card["spec"] = spec;
+        }
+    }
+    Ok(())
+}
+
+/// One stored text column, as a string; a missing or null column is empty, never a guess.
+fn text(row: &Value, key: &str) -> String {
+    row.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
 }
 
 /// One `jsonb_agg` query: a single jsonb value, bound to the tenant.

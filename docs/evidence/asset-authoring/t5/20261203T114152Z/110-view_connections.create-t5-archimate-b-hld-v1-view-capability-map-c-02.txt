@@ -1,0 +1,3 @@
+# c-02 on T5 — Kata capability map
+
+Action `view_connections.create`.

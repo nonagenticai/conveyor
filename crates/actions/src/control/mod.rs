@@ -31,6 +31,8 @@ pub mod channels;
 pub mod messages;
 // #282: the tenant's decision about how one destructive action is gated.
 pub mod policies;
+// conveyor#1259 P2 (D78): the tenant's live-run presence read and its stream pointer.
+pub mod presence;
 pub mod run_create;
 pub mod runs;
 pub mod views;
@@ -287,6 +289,9 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
 pub fn andon_error(error: store::AndonStoreError, action: &str) -> ActionError {
     match error {
         store::AndonStoreError::Parent(parent) => parent_error(parent, action),
+        // The model's `(kind, id)` invariant, checked by the store; the actions also check it
+        // before the write so a bad scope names the field (issue #1258 P2).
+        store::AndonStoreError::Scope(detail) => invalid("scope", "invalid_value", detail),
         store::AndonStoreError::Database(error) => store_error(error, action),
     }
 }

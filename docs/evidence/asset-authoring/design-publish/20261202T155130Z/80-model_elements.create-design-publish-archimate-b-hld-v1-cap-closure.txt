@@ -1,0 +1,3 @@
+# Closure governance
+
+Action `model_elements.create` (capability) in model 01a23779-73bc-7c6b-84c8-d53f4f1fd6e0. Source docs/architecture/design-publish/models/b_hld.archimate.json.

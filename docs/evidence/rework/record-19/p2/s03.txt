@@ -1,0 +1,113 @@
+# P2 — S03: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 12; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-4f8f-7a7d-b721-0da577ac997f",
+      "name": "Board",
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S03-domain-schema.md",
+    "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "key": "S03",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "S03 closes after the tranche-2 rework: its acceptance, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S03-domain-schema.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+      "reopened_at": "2026-11-21T23:11:45.439962+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 2,
+      "viability": "rework"
+    },
+    "name": "Domain and schema \u2014 aggregates, state machines, baseline domain migration",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-4f8f-7a7d-b721-0da577ac997f",
+      "name": "Board",
+      "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S03-domain-schema.md",
+    "id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+    "key": "S03",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "S03 closes after the tranche-2 rework: its acceptance, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S03-domain-schema.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+      "reopened_at": "2026-11-21T23:11:45.439962+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 2,
+      "viability": "rework"
+    },
+    "name": "Domain and schema \u2014 aggregates, state machines, baseline domain migration",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}

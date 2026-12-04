@@ -69,6 +69,21 @@ async fn emit_spine_event(
     Ok(())
 }
 
+/// Advance the served record version in the caller's transaction (#1212).
+///
+/// A register row is part of the public standards record the snapshot worker derives (the MSP
+/// registers and the gap analysis read them), so a create/edit/delete is a record-changing
+/// mutation. The version and its durable refresh commit with the row itself.
+async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
+    store::record::bump_tx(&mut *conn, ctx.tenant)
+        .await
+        .map(|_version| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
+}
+
 /// A plan store failure as the status the caller can act on.
 pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
     match error {
@@ -194,6 +209,11 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             409,
             "next_tranche_not_planned",
             format!("the next tranche is {state}; only a planned tranche can be authorised"),
+        ),
+        PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal) => ActionError::new(
+            409,
+            "tranche_close_not_terminal",
+            "the tranche has a later tranche; only the last tranche can close terminally",
         ),
         PlanStoreError::Illegal(PlanError::BenefitBaselineMissing) => invalid(
             "baseline",
@@ -876,12 +896,15 @@ pub struct InFlightPageOut {
     pub next_cursor: Option<String>,
 }
 
-/// `portfolio.in_flight` — the shared page envelope, no filters.
+/// `portfolio.in_flight` — the shared page envelope and the portfolio to read.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct InFlightIn {
     /// The shared pagination envelope.
     #[serde(flatten)]
     pub page: PageIn,
+    /// The portfolio whose members are read; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
 }
 
 /// A tranche as `tranches.*` returns it.
@@ -950,7 +973,7 @@ pub struct TrancheCreateIn {
 pub struct TrancheReviewIn {
     /// The tranche.
     pub id: Uuid,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence: baselines, benefit status and the risk register.
     pub evidence: Value,
@@ -995,7 +1018,7 @@ pub struct TrancheReviewOut {
     pub id: String,
     /// The reviewed tranche.
     pub tranche_id: String,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
@@ -1109,6 +1132,27 @@ fn benefit_out(record: &BenefitRecord) -> BenefitOut {
         change_ref: record.change_ref.map(|id| id.to_string()),
         version: record.version,
     }
+}
+
+/// A benefit's accountable seat as `benefits.accountable_seat` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AccountableSeatOut {
+    /// The resolved seat.
+    pub position_id: String,
+    /// The seat's holder.
+    pub holder_user_id: String,
+    /// The seat's scope kind.
+    pub scope_kind: String,
+    /// The scope row; absent for a tenant seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<String>,
+    /// The seat's title.
+    pub title: String,
+    /// `raci | chain`.
+    pub via: String,
+    /// The escalation depth (`chain` only): 0 is the governing subject's own seat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<i32>,
 }
 
 /// `benefits.create`.
@@ -2188,6 +2232,7 @@ async fn registers_create(
         "created",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2340,6 +2385,7 @@ async fn registers_update(
         "updated",
     )
     .await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(register_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -2462,6 +2508,7 @@ async fn registers_delete(
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "project_register_item", input.id, "deleted").await?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::no_content(()))
 }
 
@@ -2582,9 +2629,9 @@ async fn project_dependencies_list(
 async fn portfolio_in_flight(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    _input: InFlightIn,
+    input: InFlightIn,
 ) -> Result<InFlightPageOut, ActionError> {
-    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant)
+    let in_flight = store::spine::in_flight_tx(&mut *tx, ctx.tenant, input.portfolio_id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(InFlightPageOut {
@@ -3068,6 +3115,73 @@ async fn benefits_get(
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("such benefit profile"))?;
     Ok(HandlerOutput::ok(benefit_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// Map the accountable-seat read's refusals to their wire codes.
+fn accountable_seat_error(error: store::spine::AccountableSeatError, action: &str) -> ActionError {
+    match error {
+        store::spine::AccountableSeatError::Plan(error) => spine_error(error, action),
+        store::spine::AccountableSeatError::Position(error) => {
+            crate::positions::position_error(error, action)
+        }
+        store::spine::AccountableSeatError::Raci(error) => crate::raci::raci_error(error, action),
+        store::spine::AccountableSeatError::Vacant => {
+            ActionError::new(409, "position_vacant", "the resolved seat has no holder")
+        }
+        store::spine::AccountableSeatError::NoAuthorityInChain {
+            decision_class,
+            root,
+        } => {
+            let detail = match root {
+                Some(root) => format!(
+                    "decision class {decision_class} has no holder in the chain whose root is \
+                     {root}"
+                ),
+                None => format!(
+                    "decision class {decision_class} has no holder: the benefit's governing \
+                     subject has no change-chain seat"
+                ),
+            };
+            ActionError::new(409, "no_authority_in_chain", detail)
+        }
+        store::spine::AccountableSeatError::Ambiguous => ActionError::new(
+            422,
+            "position_ambiguous",
+            "several change-chain roots resolve to different seats",
+        ),
+    }
+}
+
+/// Resolve one benefit to its accountable seat: the RACI `A` over the governing subject, else the
+/// change chain's lowest seat holding the `approve` class (SPEC_V2 §4.7; T20 U7).
+#[crate::action(
+    name = "benefits.accountable_seat",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_accountable_seat(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<AccountableSeatOut, ActionError> {
+    let seat = store::spine::benefit_accountable_seat_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| accountable_seat_error(error, ctx.action))?;
+    Ok(AccountableSeatOut {
+        position_id: seat.position_id.to_string(),
+        holder_user_id: seat.holder_user_id.to_string(),
+        scope_kind: seat.scope_kind,
+        scope_id: seat.scope_id.map(|id| id.to_string()),
+        title: seat.title,
+        via: seat.via.to_owned(),
+        depth: seat.depth,
+    })
 }
 
 /// Record one measurement of a benefit: the baseline, an interim reading or the post-transition

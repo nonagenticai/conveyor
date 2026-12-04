@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S03 Domain and schema (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

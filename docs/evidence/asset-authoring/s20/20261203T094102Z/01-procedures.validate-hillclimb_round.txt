@@ -1,0 +1,3 @@
+# Validate the hillclimb_round draft
+
+Action `procedures.validate`.

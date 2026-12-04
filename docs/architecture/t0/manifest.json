@@ -1,0 +1,48 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T0",
+  "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+  "order": 35,
+  "sources": [
+    "docs/SPEC_V2.md §12 — the T0 slice row: Model and contracts (approve V2; the ownership matrix; industry/department/job_catalogue/job_release/job_binding; the decision-ladder types; the internal Executor contract)",
+    "docs/SPEC_V2.md §4.4 — the executor seam (D61): procedure and internal_agent implement one internal Executor contract, built in T0",
+    "docs/SPEC_V2.md §10.1 — the ownership matrix: each fact has one system of record and the join is by pinned reference",
+    "docs/plans/00-INDEX.md — the queue status note (#34 is T0; T0–T19 are the SPEC_V2 §12 slices; T0 merged 2026-11-17)",
+    "docs/plans/01-CONTRACT.md — the T0 start hook: no job_binding starts queued → running with no step",
+    "docs/plans/03-DELIVERY.md — the tranche-rollup note names T0 only as a rollup issue, adding no design subject",
+    "the record's approved solution_concept row 01a22787-c252-7681-966c-18908d60abc9 and its seven entries",
+    "the record's approved business_capability_map row 01a22787-e938-78b0-8aa6-f653d50a5200 and its seven entries",
+    "the record's stakeholder_map row 01a22787-520e-76e7-b960-37b2fac96fcf and its six stakeholders"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names rows, contracts and a seam, not an actor-goal use-case set: the record's stakeholder map carries six stakeholders with engagement, influence and interest only (no goals or use cases), and the record's approved diagram keys are the two ArchiMate diagrams. No business_use_case or application_use_case row exists.",
+      "sources": [
+        "docs/SPEC_V2.md §12 — the T0 slice row defines contracts, schema and the Executor seam, with no use-case subject",
+        "the record's stakeholder_map row 01a22787-520e-76e7-b960-37b2fac96fcf — six stakeholders, engagement/influence/interest only",
+        "the record's approved diagram keys: business_capability_map and solution_concept, both ArchiMate"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: the organisation spine is an entity chain (industry → ordered departments → job_catalogue → job_release → job_binding) governed by an immutable-release rule, the decision ladders are typed rows evaluated by T2, and the action contracts are declarations pinned operation by operation. No approved process_flow row exists and none is owed.",
+      "sources": [
+        "docs/SPEC_V2.md §12 — the T0 slice row names the spine's rows and contracts, not a process",
+        "the record's solution_concept row 01a22787-c252-7681-966c-18908d60abc9 — seven entries describing pins, joins and declarations",
+        "docs/plans/03-DELIVERY.md — T0 is named only as a tranche rollup issue"
+      ]
+    }
+  }
+}

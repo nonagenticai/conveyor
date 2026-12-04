@@ -1,0 +1,3 @@
+# T3 — PM job solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23baa-aaaa-757f-b456-025cb88d2eb7, graph eb2cc3488d19.

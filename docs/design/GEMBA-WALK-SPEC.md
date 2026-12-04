@@ -1,63 +1,95 @@
 # The Gemba Walk — client and architecture specification
 
-Status: Proposed · Date: 2026-11-26 · Owner direction: 2026-11-26 · ADR: 0021
+Status: Proposed · Date: 2026-11-26 · Amended: 2026-12-01 · Owner direction: 2026-11-26; amended
+2026-12-01 (two permanent clients; the nine-floor building) · ADR: 0021, superseded in part by 0025
+and 0026
 Normative siblings: SPEC_V2 §10.5, §10.5.11, §15.1 D64/D66/D67 · Plan: `docs/plans/GEMBA-WALK.md`
 
-This document specifies a second client of the conveyor — a game-style, spatial interface — as a
-candidate primary UI. It is written so a future session can build it without reading the local
-single-file mock, and so a reviewer can tell a real state from a designed one. It is a specification,
-not an implementation claim: every destination starts `absent` and is credited only by a route, a
-spec and the parity instrument.
+This document specifies the conveyor's second client — a game-style, spatial interface — which the
+owner fixed on 2026-12-01 as a permanent UI beside the Leptos app, for a different audience and with
+the same core feature set (ADR 0025). It is written so a future session can build it without reading
+the local single-file mock, and so a reviewer can tell a real state from a designed one. It is a
+specification, not an implementation claim: every destination starts `absent` and is credited only
+by a route, a spec and the parity instrument.
 
 ## 1. Status and relationship to `apps/web`
 
-- The walk is a **separate client** served at `/walk/` from the same image and origin. It adds no
-  port, no table, no action and no event.
-- `apps/web` remains the **normative operator UI** until the parity gate in §13 and the owner's
-  primacy decision. A V2 destination is still measured, for D65, from `apps/web`'s route table and
-  its Playwright spec; the walk is measured by its own instrument.
-- "Primary" means the walk owns the default entry point and the operator redirects; it does **not**
-  mean a second backend, a second decision store or a second set of read models.
+- **Two permanent clients, one contract.** `apps/web` is the Leptos operator UI; the walk is the
+  game UI. They serve different audiences with the same core feature set, the same server contract
+  and the same read models (ADR 0025, owner direction 2026-12-01). There is no primacy decision and
+  no retirement: neither client replaces the other.
+- The walk is a **separate client** served at `https://game.nonagentic.ai/`, at the root, from the
+  same image and service (ADR 0024). `/walk/` survives only as the no-host development/CI shape. It
+  adds no port, no table, no action and no event.
+- A V2 destination is measured, for D65, from `apps/web`'s route table and its Playwright spec; the
+  walk is measured by its own instrument (§11). The completeness gate (§13) proves the walk reaches
+  every destination and action — it does not make the walk primary.
 - The design pack at `/design/` keeps its role as the public programme site and reviewed reference.
   The walk is not a pack page and never ships inside `/design/`.
 
 ## 2. Experience model
 
-**The world is navigation; the sheets are the work.** The canvas renders rooms, figures and state;
-every record, table, form, confirmation and decision is a DOM sheet with ordinary HTML semantics.
-No capability exists only in the world, and no text entry, table or long-form content is rendered
-inside the canvas or a game engine.
+**The game UI is Bevy-only; the Leptos app is the normal web UI.** The Bevy application renders the
+building, the figures and the state, and it also renders the work: the record sheets, lists,
+tables, schema forms, confirmations, refusals, the HUD, the palette and the floor directory (ADR
+0027). The Leptos operator app (`apps/web`) is the normal web UI and the accessible product path.
+There is no DOM game client or fallback; the JS walk client is the porting source and is retired at
+parity. No capability exists only in the world.
 
-- **Entrance** — `/walk/` is the arrival surface: the map, the current seat, the queues that need a
-  decision, and a fast path into every wing. It is usable with no pointer and no walk.
-- **Wings** — the seven navigation groups of SPEC_V2 §10.5.1 (Portfolio & plan; Organisation;
-  Procedures & authoring; Govern & design; Knowledge & memory; Measure & improve; Operations) become
-  wings. A wing is a corridor of rooms; a room is a destination; a desk inside a room is a tab or a
-  sub-screen; a sheet is a record or a task.
-- **The first six rooms** are the mock's validated set, rebuilt on real data: Architecture,
-  Portfolio, Delivery (the board), Project desk, Coach and Kata. They are evidence that the
-  interaction works, not the limit of the map. Every other destination gets a room before P6.
+- **The building** — the world is a nine-level building; the strategic → operational levels of the
+  conveyor map top-down (§4.1). Strategic 2 holds the C-level and the strategy artefacts (Business
+  Model Canvas, Operating Model, Go-To-Market); Strategic 1 the senior operations leadership and
+  enterprise architecture; Tactical 2 the senior staff management and the central change machinery
+  (the PMOs and the Kata Office); Tactical 1 the staff groups, programme management and Kata
+  Management; Operations 2 the IT operations groups and the Kanban project organisations;
+  Operations 1 the working groups and the work packages; Basements −1/−2/−3 the conveyor
+  application, cluster and hardware intelligence. Every level below the top is split into an
+  **Operations side** and a **Change Management side**; the Kata tower runs from the Tactical 2 Kata
+  Office down to the basements, where Kata projects act.
+- **Entrance** — `/` on the game host is the arrival surface and the lobby on Operations 1: the
+  floor directory, the assumed role, the queues that need a decision, and a fast path to every
+  floor. It is usable with no pointer and no walk. (The no-host development shape serves the same
+  tree at `/walk/`.)
+- **Wings become floors and rooms.** The seven navigation groups of SPEC_V2 §10.5.1 keep their
+  routes; each destination has one home room on a floor (§4.1). A room is a destination; a desk
+  inside a room is a tab or a sub-screen; a sheet is a record or a task. The nine-floor mock at
+  `docs/design/game.html` is the visual reference, never the client.
+- **Vertical circulation** — stairs connect adjacent levels and are walked; lifts stop at all nine
+  levels and are ridden (a tick-based transit, never a wall-clock teleport). The Kata tower has its
+  own lift. First/third person is the only camera; there is no building or floor overview mode. The
+  accessible map is the DOM floor directory (§8), never a camera.
+- **Andon** — a red cord hangs on the Change Management side of every floor. Any agent or player can
+  pull it (`andon.engage`); the cord stops the change machinery tenant-wide (`runs.create` refuses,
+  and the worker claims nothing except the exemptions). A Kanban Coach inspects the interruption and
+  a Kata addresses a systemic cause; only a person may release it (`andon.release`, §5).
+- **Players and roles** — the walk is multi-player: several principals of the tenant work the same
+  building and the same server truth. A player assumes any role configured in the tenant; the role
+  changes the avatar, the default floor and the HUD emphasis, never a permission (§3).
 - **HUD** — the principal, the active tenant, connection/stream state, the approval and meeting
-  queues, the command palette, the map, the camera control and help. The HUD is always reachable by
-  keyboard; it is the shortest path to any deep link.
+  queues, the command palette, the floor directory, the camera control and help. The HUD is always
+  reachable by keyboard; it is the shortest path to any deep link.
 - **Movement** — pointer-drag or arrow keys to look, `WASD`/arrows to move, first/third person
-  toggle with a labelled button and `V`, wheel zoom, and a boom that shortens near walls rather than
-  clipping. The camera is a preference, never a requirement.
-- **Fast travel** — the map and the palette move focus to any room or record. A user can complete an
-  entire task through links, the palette and sheets without ever moving the avatar.
+  toggle with a labelled button and `V`, wheel zoom, stairs walked and lifts ridden, and a boom that
+  shortens near walls rather than clipping. The camera is a preference, never a requirement.
+- **Fast travel** — the floor directory and the palette move focus to any floor, room or record. A
+  user can complete an entire task through links, the palette and sheets without ever moving the
+  avatar.
 
-## 3. Seats and authority
+## 3. Roles and authority
 
 - The principal and memberships come from `GET /api/me`; the active tenant is sent as
   `X-Active-Tenant` on every call.
-- **Seats are view presets, not privileges.** Delivery (product owner), Programme (project office),
-  Owner (tenant owner) and Reviewer (observer) select a default landing, queue and room emphasis.
-  Changing a seat never changes a permission: the server's manifest, scopes and refusal are the only
+- **A player assumes a role; a role is a view preset, not a privilege.** The catalogue is the
+  tenant's own configuration of departments and roles (`departments.list`, `positions.*`,
+  `roles.policy_get` where the manifest exposes them). The fixed core roles are the strategic
+  (C-level), staff (Finance, HR, Marketing, IT Operations, Sales, Procurement, R&D Management,
+  Product Management, Legal), change-management (portfolio, programme, project), Kanban Coach and
+  Kata roles; every other role is researched, defined and hired through the staff roles (HR) with
+  the owning slice's actions. Assuming a role selects the avatar's title, default floor and
+  emphasis. It never changes a permission: the server's manifest, scopes and refusal are the only
   authority. A control whose action is absent from the manifest is not rendered.
 - The mock's Customer seat is **not** carried over. Customer care is out of conveyor's scope (D48);
-  the external stakeholder reads the public pack at `/design/`, not a seat in the walk. The Product
-  owner and Owner presets map to real job keys and memberships; the Programme preset is the project
-  office lens.
+  the external stakeholder reads the public pack at `/design/`, not a role in the walk.
 - The walk never infers a position, signs for a user, or pre-selects an approval. It presents the
   server's gate and the signed-in principal's own choice, exactly as §10.5.4 requires.
 
@@ -69,9 +101,34 @@ inside the canvas or a game engine.
 equality. `conveyor.nonagentic.ai/walk/*` returns a 308 to the game host with the `/walk` prefix
 stripped; the `/walk/` sub-site remains only as the no-host dev/CI shape (ADR 0024).
 
+### 4.1 The building map
+
+Nine levels, top-down. Every census route has exactly one **home room**; a record sheet may open
+from another floor (a run detail opened from a work package), but the room below is where it lives.
+A room whose slice is not built renders the not-yet-live gate naming the missing slice.
+
+| Level | Operations side | Change Management side |
+|---|---|---|
+| Strategic 2 | C-level; Business Model Canvas, Operating Model and Go-To-Market rooms — no route yet (the strategy slices are pending; honest gate) | — |
+| Strategic 1 | Enterprise architecture and knowledge: `/architecture`, `/design/adm`, `/design/requirements`, `/design/requirements/:id`, `/design/models`, `/design/models/:model_id`, `/copilot`, `/knowledge`, `/knowledge/sources`, `/knowledge/memory` | — |
+| Tactical 2 | Senior staff management: `/organisation`, `/jobs`, `/project-types`, `/agents`, `/tools` | Central change management office and PMOs: `/portfolio`, `/portfolio/:programme_id`; Kata Office: `/improve`, `/evals`, `/evals/:eval_id`, `/evals/:eval_id/:tab`, `/evals/improvement`, `/evals/benchmarks`, `/evals/benchmarks/run/:run_id` |
+| Tactical 1 (Staff) | Staff groups: `/settings/members`, `/settings/roles` | Programme management and PGMO: `/programme`, `/plan`, `/validation`, `/execution`, `/decisions`, `/runs`, `/meetings`, `/meetings/:id`; procedures and authoring: `/procedures`, `/build/processes`, `/build/processes/:process_id`, `/build/process-map`, `/build/process-map/:map_id`, `/authoring`; Kata Management: `/measure`, `/measure/usage`, `/measure/prompt-audit`, `/metering` |
+| Operations 2 | IT operations groups (security, incidents, requests, monitoring and standards, domain and solution architecture): `/operations` | Kanban project organisations: `/boards`, `/board/:board_id` |
+| Operations 1 | Lobby and service: `/`, `/search`, `/approvals`, `/feedback` | Work packages: `/card/:card_id`, `/runs/:run_id` |
+| Basement −1 | Conveyor application intelligence: `/platform`, `/settings/admin`, `/settings/inference` | Kata projects may act |
+| Basement −2 | Cluster intelligence — no read exists (honest gate) | Kata projects may act |
+| Basement −3 | Hardware and OS intelligence — no read exists (honest gate) | Kata projects may act |
+
+The nine levels are Strategic 2, Strategic 1, Tactical 2, Tactical 1, Operations 2, Operations 1,
+Basement −1, Basement −2 and Basement −3. The Kata tower is a vertical shaft with its own lift from
+the Tactical 2 Kata Office through Kata Management to the three basements; a Kata project's sheet is
+opened from its tower room, and its work may act on any level.
+
+### 4.2 The wings and their route families
+
 | Wing | Rooms (destination routes on the game host) | Read path (families) | Write path (families) | Spec |
 |---|---|---|---|---|
-| Portfolio & plan | `/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`, `/validation`, `/execution`, `/decisions`, `/runs`, `/runs/:run_id`, `/meetings`, `/meetings/:id`, `/` (Today) | portfolio read models, `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.*`, `registers.*`, `meetings.*`, `approvals.*`, `runs.*`, `metrics.programme` | `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.take`, `registers.*`, `meetings.*`, `approvals.decide`, `runs.cancel` | `portfolio`, `programme`, `plan`, `validation`, `execution`, `meetings`, `run-queue`, `run-detail` |
+| Portfolio & plan | `/portfolio`, `/portfolio/:programme_id`, `/programme`, `/plan`, `/validation`, `/execution`, `/decisions`, `/runs`, `/runs/:run_id`, `/meetings`, `/meetings/:id` | portfolio read models, `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.*`, `registers.*`, `meetings.*`, `approvals.*`, `runs.*`, `metrics.programme` | `programmes.*`, `benefits.*`, `tranches.*`, `wbs.*`, `baselines.take`, `registers.*`, `meetings.*`, `approvals.decide`, `runs.cancel` | `portfolio`, `programme`, `plan`, `validation`, `execution`, `meetings`, `run-queue`, `run-detail` |
 | Organisation | `/organisation`, `/organisation/chart`, `/organisation/raci`, `/organisation/positions/:id`, `/jobs`, `/agents`, `/tools`, `/project-types` | `industries.list`, `departments.list`, `jobs.*`, `job_releases.*`, `job_bindings.*`, `approval_policies.*`, `decision_policies.*`, `refinements.*`, `laya_configs.*`, `ladder.list`, `positions.*`, `authority.*`, `raci.*`, `tools.*`, `toolkits.*`, `tool_bindings.*`, `tool_calls.*` | the create/update/release/retire verbs those families expose; `tools.probe\|call\|publish\|retire`, `toolkits.*`, `tool_bindings.*`, `tool_authoring.*` | `organisation`, `org-chart`, `raci`, `jobs`, `agents`, `tools`, `project-types` |
 | Procedures & authoring | `/procedures`, `/build/processes`, `/build/processes/:process_id`, `/build/process-map`, `/build/process-map/:map_id`, `/authoring` | `procedures.*`, `capabilities.*`, `processes.*`, `approvals.list`, `authoring.assets` | `procedures.*`, `procedures.ingest_*`, `authoring.*` | `procedures`, `processes`, `process-map`, `authoring` |
 | Govern & design | `/design/adm`, `/architecture`, `/design/requirements`, `/design/requirements/:id`, `/design/models`, `/design/models/:model_id`, `/copilot` | `architecture.*`, `repository_search`, `contracts_list`, `profile_get`, requirements/models reads | `artifacts_*`, `contracts_*`, `phases_advance`, `reviews_*`, `board_*` | `adm`, `trace-architecture`, `requirements`, `editor`, `copilot` |
@@ -80,9 +137,23 @@ stripped; the `/walk/` sub-site remains only as the no-host dev/CI shape (ADR 00
 | Operations | `/operations` | incidents, runbooks, on-call reads | `ops.*` (gated) | `operations` |
 | Utilities | `/search`, `/platform`, `/settings/members`, `/settings/roles`, `/settings/inference`, `/settings/admin`, `/approvals` | the corresponding reads | the corresponding writes | `search`, `platform`, `members`, `roles`, `inference`, `admin`, `shell` |
 
+`/` is the entrance and lobby on Operations 1 (§4.1); its first sheet is Today, so the wing table
+does not list it as a second home. The wing table is the route-family list — the home room of every
+route is the §4.1 placement.
+
 The table is the map, not a substitute for §10.5's contracts: the read/write families, states and
 refusals are §10.5.2's and the owning slice's. A destination whose slice is not built renders the
 same **not yet live** gate as `apps/web`, naming the missing action or slice, and keeps its route.
+
+**Measured state (2026-12-02).** The inventory at
+`docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md` (#1246) reconciles these families
+against the 658-action registry. Basement −2 has the `ops.pods`, `deployments`, `events`, `logs`,
+`flux_status` and `ci_status` reads and the four gated writes; Basement −3 has the host reads
+(`ops.host_status`, `host_logs`, `host_restart_unit`) and lacks CPU, memory, disk and OS metrics;
+the Operations wing's incident, runbook and on-call reads are absent (incidents are cards, runbooks
+are published procedures); the Measure & improve coach queue and lesson reads are absent; and
+`/organisation/chart` and `/organisation/raci` are walk routes with no `apps/web` route. The
+contract intent is unchanged; the measured state and the proposed units are the inventory's.
 
 **Routing rules**
 
@@ -121,6 +192,16 @@ The walk is a contract-faithful client of the existing server; it invents nothin
 - **Dual control.** A gated decision names its approval; the walk never decides on the principal's
   behalf and never auto-acquires an approval. The approval and meeting queues are read views; the
   act is the principal's.
+- **Andon.** `andon.engage {reason}` (any actor, scopes `andon:write`, effect `write`, confirm
+  `none`) stops the change machinery tenant-wide: `runs.create` returns `409 andon-engaged` and the
+  worker claims nothing except the recorded exemptions. `andon.release` is a person's act; a
+  machine caller gets `403 person_required`. The cord's state is server truth (`andon.engaged` and
+  `andon.released` on the tenant topic); the world renders the mirrored state and never fabricates
+  or optimistically flips it. A second pull in the same state is a `409` shown verbatim.
+- **Presence.** The building is shared: every principal of the tenant works the same server truth.
+  Rendering other players' avatars needs a presence stream the server does not expose today; until
+  it does, the walk renders its own avatar and the mirrored agents, and the absence is an explicit
+  gate, never a fabricated crowd.
 - **Live updates.** SSE topics (board, card, run, approval) via `fetch` + `ReadableStream` because
   `EventSource` cannot carry the bearer. A screen without a topic polls and says so. The stream is
   cancelled on navigation.
@@ -144,10 +225,14 @@ apps/walk/
     procedures-governance.js    S2's rows
     measure-operations-utilities.js  S3's rows
     v1.js                       S4's retained V1 rows
-  src/shell/                  HUD, palette, map, notifications, sheet host, toasts
-  src/world/port.js           the WorldView interface and scene types (JSDoc)
-  src/world/canvas2d/         baseline renderer: projection, depth sort, collision, figures
-  src/world/bevy/             optional candidate: wasm loader + input/overlay bridge
+  src/shell/                  HUD, palette, floor directory, notifications, sheet host, toasts
+  src/world/port.js           the WorldView interface and 3D scene types (JSDoc)
+  src/world/canvas2d/         the retained baseline: painter's projection, depth sort, figures
+  src/world/adapter3d/        the 3D renderer target: WebGL2 scene graph, camera, picking, lifts
+  src/world/building/         the nine-floor building graph and the per-floor scene derivation
+  src/world/ecs/              the bevy_ecs wasm loader and the FrameView bridge
+  src/world/bevy/             the Bevy game's wasm loader during the porting-source transition (P8;
+                              the game is `crates/walk-game`, not a DOM client)
   src/destinations/           one module per destination; read views + curated flows
   src/state/                  session store, per-screen stores, per-viewer prefs
   src/a11y/                   focus management, skip link, shortcuts, announcements
@@ -160,6 +245,12 @@ Each route file exports an array of `{walk, app, room, spec, load}` rows, where 
 `import()` of the destination module; `registry.js` concatenates the rows in a fixed order. The
 parent creates all five files as empty arrays, so a delivery sibling adds rows to its own file and
 never edits a shared one.
+
+P8 adds the Bevy-only game client: `crates/walk-game`, a Rust/Bevy workspace member (the world, the
+UI framework and the 49 destinations) compiled to wasm and loaded by the game host. `apps/walk` is the porting source and the comparison; it is retired at parity. The
+Leptos app (`apps/web`) is the normal web UI and is unchanged. The game and the porting source share
+the server contract and the parity matrix until retirement, and a change to a contract updates
+both.
 
 Dependency rule: `destinations` may import `api`, `forms`, `shell` and `router`; `shell` may import
 `api`, `router`, `world/port`; `world/*` imports only `world/port` and pure helpers. No destination
@@ -189,46 +280,66 @@ The exact parameter objects are the implementation's; the names and the responsi
 The world is replaceable. The contract (JSDoc-typed; the exact names are the implementation's):
 
 - `mount(container, options): Promise<void>`
-- `setScene(scene)` — rooms, doors, figures, state badges; derived from read models by the shell.
-- `setCamera({mode, focus, zoom})` — first/third, room focus, zoom.
+- `setScene(scene)` — the building's floors, rooms, doors, stairs, lift shafts, figures and state
+  badges as 3D nodes, derived from read models by the shell.
+- `setCamera({mode, focus, zoom})` — first/third, floor and room focus, zoom.
 - `setHighlight({roomId, recordId})` — selection from a sheet or the palette.
-- `on(event, handler)` — `enter-room`, `select`, `hover`, `escape`; returns an unsubscribe.
+- `on(event, handler)` — `enter-room`, `enter-floor`, `select`, `hover`, `escape`; returns an
+  unsubscribe.
 - `resize()`, `dispose()`.
 
 The port's producer is the world simulation: `crates/walk-world` (ADR 0022) emits a `FrameView`
-draw list and the adapter draws it. The adapter never mutates the world — it returns input, and
-`setScene` carries the draw list the simulation derived from the records.
+3D scene list and the adapter draws it. The real game UI's primary producer is the Rust/Bevy wasm
+(ADR 0027); the JS adapters remain the fallback and comparison. The adapter never mutates the
+world — it returns input, and `setScene` carries the scene the simulation derived from the records.
 
 Constraints for every implementation: no text input, no tables, no long-form content; all scene text
 is a short label duplicated in the DOM; the canvas is labelled and never traps focus; a pure-DOM
 map/list view exposes the same rooms and records; no network access; no authority.
 
-### 6.3 Renderer candidates
+### 6.3 Renderer
 
 The **simulation is decided**: `bevy_ecs 0.20.1` in `crates/walk-world` (ADR 0022), compiled to
-`wasm32-unknown-unknown` and loaded behind the port. The **renderer is decided**: canvas-2D
-(ADR 0023, accepted 2026-11-27). Both adapters consume the same `FrameView`; the port keeps the
-choice reversible.
+`wasm32-unknown-unknown` and loaded behind the port. The first draft's problem is the renderer, not
+the simulation.
 
-- **Selected — canvas 2D pseudo-3D.** The mock's approach: a hand-written projection, painter's
-  depth sort, flat-shaded faces, local textures and procedural figures. No WebGL requirement and a
-  small payload. It ships first and is the W2 renderer.
-- **Candidate — WebGL2.** The same `FrameView` drawn through a thin WebGL2 layer. Measured
-  head-to-head with the baseline in the P0 spike: it tied at the 60 fps cap with a larger heap and a
-  GPU requirement, so it remains a measured candidate behind the port, not a dependency. ADR 0023
-  records the numbers and the budgets.
+The **renderer must be 3D.** The 2026-12-01 direction fixes a nine-floor, first/third-person
+building; ADR 0023's canvas-2D selection was measured on a six-room flat scene and is superseded in
+part by ADR 0026. A painter's projection has no depth buffer, and floors, lift shafts and occlusion
+across nine levels are exactly where it fails.
 
-No `bevy_render`, `bevy_winit` or `bevy_asset` dependency is admitted: the engine is a simulation
-crate, not a rendering stack.
+- **Baseline — canvas 2D pseudo-3D** (the delivered draft). Retained as the fallback and the
+  comparison vector; never deleted.
+- **Target — the full Bevy UI** (ADR 0027). The real game UI is a Bevy application
+  (`bevy_render`/`bevy_winit`/`bevy_asset` plus the UI framework) compiled to wasm; it hosts the
+  deterministic `bevy_ecs` simulation and renders the nine-floor world **and** the work surfaces:
+  record sheets, lists, tables, schema forms, confirmations, refusals, the HUD, the palette and the
+  floor directory. There is no DOM game client or fallback: the Leptos app (`apps/web`) is the
+  accessible product path, and the JS walk client is the porting source and the comparison, retired
+  at parity. The full UI is 75–121 person-weeks (ADR 0027).
+- **Fallback and comparison — WebGL2 adapter.** The same scene through a depth-tested WebGL2 layer
+  behind the port; it remains the funded path if the Bevy wasm misses the budgets.
+- **Porting source — the JS walk client.** The 49-destination HTML client is the porting source and
+  the comparison until the Bevy game reaches parity; it is then retired, not kept as a DOM fallback
+  inside the game.
+
+ADR 0026 (amended by 0027) records the nine-floor spike and the selection process; ADR 0027 records
+the owner direction, the scope and the effort (75–121 person-weeks). Until F-UI0 passes the budgets,
+the canvas adapter remains the shipped renderer and the Bevy world is the target, not a claim.
+
+The engine rule is narrowed, not removed: `bevy_render`, `bevy_winit`, `bevy_asset` and the UI
+framework are admitted only in `crates/walk-game`, the sibling crate ADR 0027 defines; the native
+simulation crate stays a simulation and has none of them.
 
 ### 6.4 State
 
 - **Server state** — fetched per screen, held in memory, refetched after a write; never written to
   storage.
-- **Session** — token in memory; PKCE verifier in `sessionStorage`; tenant and membership in memory.
-- **Per-viewer preferences** — last room, camera mode, seat preset, reduced-motion override and
-  help-dismissed, under a `conveyor.walk.*` key in `localStorage`. Preferences are conveniences and
-  the app renders correctly when storage is empty or throws.
+- **Session** — token in memory; PKCE verifier in `sessionStorage`; tenant, membership and the
+  assumed role in memory.
+- **Per-viewer preferences** — last floor and room, camera mode, assumed role, reduced-motion
+  override and help-dismissed, under a `conveyor.walk.*` key in `localStorage`. Preferences are
+  conveniences and the app renders correctly when storage is empty or throws.
 - **No programme store.** The mock's `conveyor.gemba.v1` object (walls, cards, issues, decisions,
   reports) is not carried over. A client-side copy of programme state is a fixture by another name.
 
@@ -236,6 +347,9 @@ crate, not a rendering stack.
 
 - A sheet is one of: record, list/table, form, confirmation, refusal, history. It has a title, a
   close control, focus capture and return, and a URL that can be reloaded.
+- In the Bevy-only game UI the sheets, lists, tables and forms are Bevy-rendered; the schema, effect,
+  confirmation, refusal and focus rules apply. The Leptos app is the normal web UI; there is no DOM
+  game fallback. An unsupported schema falls back to a labelled JSON editor in the Bevy UI.
 - The schema form renderer maps JSON Schema to labelled fields (string, number, boolean, enum, array,
   object, date-time), shows required fields and descriptions, validates before sending where the
   schema allows, and always lets the server be the authority. An unsupported construct falls back to
@@ -264,10 +378,10 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
 - **Shape** — radii 12–22 px, layered warm shadows with inset highlights, glossy pill buttons,
   parchment sheets with ribbon headers, stitched document borders, round wooden controls, amber
   focus rings.
-- **Components** — game bar, play tabs, tools bar, identity card with moodlets, committee card, map,
-  wall dock, sheet, seat list, agenda, case file, report document, minute, empty/loading/error/
-  refusal panels, wall desk panels, cards, metric tiles, grid table, world overlays (location,
-  keybar, pad).
+- **Components** — game bar, play tabs, tools bar, identity card with moodlets, committee card,
+  floor directory, wall dock, sheet, role list, agenda, case file, report document, minute,
+  empty/loading/error/refusal panels, wall desk panels, cards, metric tiles, grid table, world
+  overlays (location, keybar, pad), the andon cord.
 - **Motion** — short easing, no parallax or spin when `prefers-reduced-motion: reduce`; the plumbob
   and camera animations are decorative only.
 - **Density** — the game chrome yields to the sheet: at a narrow width or 200% zoom, the sheet is
@@ -275,10 +389,13 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
 
 ## 8. Accessibility and responsive behaviour
 
-- Every destination, record, form and decision is reachable by keyboard alone; the skip link
-  precedes the HUD; the palette is a keyboard path to any route and action.
-- The canvas is `role="img"` with an accessible name and is not focus-trapped; a DOM map/list exposes
-  the same rooms and records. No information exists only in pixels.
+- **The Leptos app is the accessible product path.** Every destination, record, form and decision is
+  reachable by keyboard, screen reader and 200% zoom in `apps/web`; the game UI is Bevy-only and is
+  not a screen-reader path. The game's canvas limitation is recorded (ADR 0027); its own keyboard
+  path, visible focus and keyboard-reachable floor directory are required.
+- The Bevy canvas is not screen-reader accessible; the game's floor directory and controls are
+  keyboard-reachable, and no capability requires riding a lift or walking stairs to complete a task
+  through the game's palette and sheets. The accessible equivalent is the Leptos app.
 - Sheets manage focus (capture, escape, return), have labelled headings and form fields, and announce
   refusals with a live region. Tables have captions and header scopes.
 - Contrast meets WCAG 2.2 AA for ink-on-paper and cream-on-wood; focus is always visible.
@@ -292,14 +409,18 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
 
 - First load of the shell + entrance: ≤ 250 KB gzip of JS/HTML/CSS, excluding an optional wasm
   engine; a destination module lazy-loads on first visit.
-- World: 60 fps target on an M-series laptop at the reference scene; no frame over 50 ms after the
-  first two; degrade labels/effects rather than drop input.
+- World: 60 fps target on an M-series laptop at the nine-floor reference scene; no frame over
+  50 ms after the first two; degrade labels/effects rather than drop input. The renderer's own
+  budget (adapter bytes, draw calls, GPU requirement) is set by ADR 0026's spike; the simulation
+  wasm budget is unchanged.
 - Sheets: virtualise any table above 200 rows; one read per screen plus its stream, not per row.
 - Memory: a 5-minute soak with a stream and repeated navigation stays within 1.5× the first-load
   heap; a leaked interval or subscription is a defect.
-- If Bevy is selected, the release wasm and its cold interactive time are measured under the same
-  protocol as the baseline; the engine is a lazy asset, never part of the sign-in path's critical
-  budget.
+- Whichever renderer ADR 0026 selects, its release bytes and cold interactive time are measured
+  under the same protocol as the baseline; a wasm engine is a lazy asset, never part of the
+  sign-in path's critical budget. For the Bevy-only game (ADR 0027), F-UI0 records the wasm bytes
+  (world + UI), cold load, frame p50/p95, UI frame and heap; a miss keeps the JS client (the porting
+  source) rather than shipping an unbudgeted wasm. There is no DOM fallback to carry the budget.
 
 **Security**
 
@@ -372,19 +493,25 @@ The walk carries the mock's validated warm palette, embedded as tokens (no exter
   `/walk` 308 with the query preserved, and a hostile `Host` cannot change the redirect target.
 - **Parity instrument** — `scripts/build-walk-coverage.py` compares the frozen census, the composed
   route registry (`src/router/registry.js` fed by `src/router/routes/*.js`) and the walk specs; it
-  emits `docs/evidence/walk-coverage.json` and exits non-zero on a missing destination, an expired
-  exemption or a reachability gap. Exemptions live in `docs/evidence/walk-exemptions.json`. The
-  census schema and gate are in `docs/plans/GEMBA-WALK.md` §6.
+  emits the coverage as a build output (on main the walk workflow publishes it to the rolling
+  `walk-live` ref; branches never commit it) and exits non-zero on a missing destination, an
+  expired exemption or a reachability gap. Exemptions live in
+  `docs/evidence/walk-exemptions.json`. The census schema and gate are in `docs/plans/GEMBA-WALK.md`
+  §6.
+- **Building map** — a check that every census route has exactly one home room in the §4.1 map, on
+  one of the nine levels.
 - **Accessibility** — a keyboard-only navigation spec; focus/name assertions; a manual screen-reader
   pass per wing; contrast checked from computed styles.
 - **Performance** — the budgets in §9, measured in CI where stable and recorded in the plan's
   evidence otherwise; the engine protocol in §12 is separate and feeds ADR 0022.
 
-## 12. The engine decision protocol (P0)
+## 12. The renderer decision protocol (P0 re-run, ADR 0026)
 
-The P0 spike runs the same reference scene (six rooms, 12 figures, labels, one moving figure) on the
-same machine class, cold cache, five runs, median reported with min–max, under 4× CPU throttling and
-Slow 4G for load metrics. It records:
+The nine-floor spike runs the same reference scene in three implementations — the canvas-2D
+baseline, the WebGL2 adapter and the Bevy-render wasm — on the same machine class, cold cache, five
+runs, median reported with min–max, under 4× CPU throttling and Slow 4G for load metrics. The
+reference scene is the nine-floor building: nine levels, the stairs and lifts (including one lift
+transit), every room, the figures and their labels, and one moving figure. It records:
 
 | Metric | Why it matters |
 |---|---|
@@ -396,13 +523,17 @@ Slow 4G for load metrics. It records:
 | CI build time and reproducibility | the no-local-Rust rule makes CI the only build |
 | DOM-overlay input/focus and screen-reader path | the engine must not own the work surface |
 
-ADR 0023 records the measured budgets and selects canvas-2D; WebGL2 tied on the reference scene
-but carries a larger heap and a GPU requirement, so it remains a candidate behind the port. The
-baseline is never deleted.
+ADR 0026 (amended by 0027) records the measured budgets and selects the renderer. The owner
+direction of 2026-12-02 makes the **Bevy-only game UI** the target (ADR 0027): the world and the
+work surfaces in the engine; the Leptos app is the normal web UI; the JS client is the porting
+source and retires at parity; the WebGL2 adapter and canvas baseline remain the renderer fallbacks.
+F-UI0 must pass the budgets before P8 starts; if it misses, the JS client stays and the Bevy build
+stops. The effort assessment (75–121 person-weeks, 90–145 with contingency; the 10–14 day agent
+schedule under the part map) is the input to that decision, not a substitute for the measurement.
 
-## 13. Parity gate (before any primacy claim)
+## 13. Completeness gate (two clients, no primacy)
 
-The walk reaches parity only when all of these are true and recorded:
+The walk is complete for its audience when all of these are true and recorded:
 
 1. Every §10.5 destination and every retained V1 route in `apps/web/src/app.rs` has a walk route and
    a Playwright spec asserting empty, error, happy and one refusal or write.
@@ -411,8 +542,12 @@ The walk reaches parity only when all of these are true and recorded:
    correct headers and a refusal path.
 3. The parity instrument reports no missing row and no expired exemption.
 4. The accessibility and performance budgets are met and recorded.
-5. The owner signs the result. Only then may the walk become the default entry point; `apps/web` is
-   frozen, then retired under the P6 runbook, and the decision is reversible until the deletion.
+5. The building map (§4.1) assigns every census route to a home room on one of the nine levels.
+6. The owner signs the result as the game UI's acceptance.
+
+The Bevy game must reach every destination; the JS client is the parity reference until it is
+retired at parity; the Leptos app remains the normal web UI and the accessible product. `apps/web`
+remains the operator UI; neither client is frozen or retired by this gate (ADR 0025).
 
 ## 14. Do-Not list
 
@@ -424,8 +559,13 @@ The walk reaches parity only when all of these are true and recorded:
   state.
 - Do not omit `Authorization`, `X-Active-Tenant`, `If-Match` or `Idempotency-Key`, or send a
   destructive action without its approval id.
-- Do not render text entry, tables or long-form content in the canvas or the game UI.
-- Do not make walking mandatory for a capability.
+- Do not add a DOM game client or a DOM fallback inside the game: the game is Bevy-only and the
+  Leptos app is the normal web UI. Do not claim the game UI is screen-reader accessible; the
+  accessible path is the Leptos app.
+- Do not make walking mandatory for a capability; no building- or floor-overview camera substitutes
+  for the DOM floor directory.
+- Do not invent strategy (BMC/OM/GTM), cluster or hardware reads; their rooms render the honest
+  not-yet-live gate until the owning slice names the action.
 - Do not embed the design pack or copy its 4.7 MB payload; link to `/design/`.
 - Do not add a table, an action, an event, a decision store or a SPEC_V2 §12 T-row for the walk.
 - Do not infer, pre-select or auto-approve a position; the server's refusal is the UI's answer.
@@ -434,11 +574,12 @@ The walk reaches parity only when all of these are true and recorded:
 
 ## 15. Non-goals and revisit triggers
 
-**Non-goals** — a second backend; a second decision store; native mobile apps; chat, audio or video;
-customer care (D48); replacing `/design/`; SSR; a public unauthenticated mode in v1; pixel parity with
-the mock.
+**Non-goals** — a second backend; a second decision store; native mobile apps; free-form chat, audio
+or video (agent interaction is the agent's record sheet and its manifest actions); customer care
+(D48); replacing `/design/`; SSR; a public unauthenticated mode in v1; pixel parity with the mock;
+primacy of either client.
 
-**Revisit triggers** — the parity gate cannot be met without new backend surface; Bevy on the web
-misses the budgets and the canvas baseline cannot close the gap; two-client maintenance exceeds the
-value; the owner declines primacy at P6 (the walk stays an alternative client); the operator app's
-own architecture changes enough that the shared contract or the census must be re-baselined.
+**Revisit triggers** — the building needs new backend surface (presence, strategy, cluster or
+hardware reads); the renderer spike misses the budgets with every candidate; two-client maintenance
+exceeds the value; the operator app's architecture changes enough that the shared contract or the
+census must be re-baselined.

@@ -1,0 +1,3 @@
+# Render S01 — UI stack spike capability map
+
+Action `models.render` of view 01a23a68-7cd3-7f85-b328-732377230cb8 at graph 7d83be1bf9e4.

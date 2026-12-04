@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T0 Model and contracts (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

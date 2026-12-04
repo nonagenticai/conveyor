@@ -32,12 +32,18 @@ use super::render;
 /// Drift record: re-pinned for D68 (the Gemba Walk host and its own keycloak client,
 /// CR-WALK-001 / ADR 0024), again at the #526 merge, where the lane's SPEC V2 edits and
 /// D68's met in `docs/SPEC_V2.md`, again for D69 (§5.8, the delivery-item standard), again
-/// for T20 (§4.7 and D70–D76, owner 2026-11-30), and again for the 2026-11-30 owner direction
-/// on §5.8 (the run/attempt binding and the public artefact record). The Lean model
-/// (`DeliveryModel.lean`) is unchanged, so this is a spec re-pin, not a model edit:
-/// certificates stored under the previous digest remain valid against the model they were
-/// proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "ea85cd59d4cb5551d30fe6b6d192710d677dd7e6829b638a7d9a4da58c24718f";
+/// for T20 (§4.7 and D70–D76, owner 2026-11-30), again for the 2026-11-30 owner direction
+/// on §5.8 (the run/attempt binding and the public artefact record), again for D77 (the
+/// sole-holder waiver, owner 2026-12-01), again for the walk-coverage build output (#1196),
+/// again for D78 (the owner's 2026-12-02 core mechanics), and again for #1233 (§5.8, the pull
+/// request carries the four delivery artefacts, owner 2026-12-02), and again at the #1244
+/// merge (the work-package spec artefact and `run.work_package_spec_version`), and again at
+/// the #1237 merge, where this lane's §5.8 public-record edit met main's walk-coverage, D78
+/// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer). The Lean
+/// model (`DeliveryModel.lean`) is unchanged,
+/// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
+/// remain valid against the model they were proven on and are never re-rendered.
+pub const SPEC_V2_SHA256: &str = "fab4e4a8da2c7db419893417611b56696171c5a372d4682d4c9794f372bc43de";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///

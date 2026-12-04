@@ -1,0 +1,64 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T2",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t2-archimate-b-hld-v1",
+  "title": "T2 — Decision ladder capability map (B / HLD)",
+  "description": "The eleven capabilities the decision ladder establishes: one decision audit shape, version-pinned decisions, tenant refinement without a build, a gated policy change, L1 laya evaluation, the L3 human gate, the draft gate, the generation split, authored options and questions, budget enforcement, and tenant isolation with an audit event. Source: docs/SPEC_V2.md § 12 T2 and § 15.1 D30; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-ladder", "kind": "capability", "name": "The decision ladder", "documentation": "Rule → laya → generation → human, delivered as one tenant-scoped ladder whose decisions share one audit shape (docs/SPEC_V2.md § 15.1 D30; the record's capability entries)."},
+    {"key": "cap-audit-shape", "kind": "capability", "name": "One decision audit shape", "documentation": "L0, L1 and L3 are recorded through one row and one projected view. Evidence: migration 0046 columns and CHECKs; maturity live (the record's capability entry)."},
+    {"key": "cap-pinned", "kind": "capability", "name": "Version-pinned decisions", "documentation": "A decision is reproducible after the policy or refinement moves. Evidence: policy, refinement and laya-config pins; maturity live (the record's capability entry)."},
+    {"key": "cap-refinement", "kind": "capability", "name": "Tenant refinement without a build", "documentation": "A threshold override changes behaviour at once. Evidence: refinements.publish and the one-refinement index; maturity live (the record's capability entry)."},
+    {"key": "cap-gated-policy", "kind": "capability", "name": "Gated policy change", "documentation": "A refinement is approved before it takes effect. Evidence: v1-t2-3 finds refinements.publish is confirm = none with no approval; maturity not built (the record's capability entry)."},
+    {"key": "cap-laya", "kind": "capability", "name": "L1 laya evaluation", "documentation": "The ladder asks laya and records its answer. Evidence: the row, threshold comparison and config pins are live, but no client calls the inference endpoint; maturity partial (the record's capability entry; v1-t2-2)."},
+    {"key": "cap-human", "kind": "capability", "name": "L3 human gate", "documentation": "A person decides, on an approved approval. Evidence: a service principal cannot record a human decision and an unapproved human gate is refused; gate identity is missing (v1-t2-6); maturity partial (the record's capability entry)."},
+    {"key": "cap-draft", "kind": "capability", "name": "Draft gate", "documentation": "A generated draft reaches a card only through a human draft.apply decision. Evidence: ladder.apply_draft and the documents.update refusal are live; documents.compose attaches without a gate (v1-t2-1); maturity partial (the record's capability entry)."},
+    {"key": "cap-generation", "kind": "capability", "name": "Generation split", "documentation": "L2 is an inference_call plus a draft, never a rung. Evidence: the rung CHECK admits only rule|laya|human and a compile-fail doctest forbids a transition; maturity partial (the record's capability entry)."},
+    {"key": "cap-options", "kind": "capability", "name": "Authored options and questions", "documentation": "Options and questions are tenant-versioned rows. Evidence: v1-t2-4 finds inline options and a free question string; maturity not built (the record's capability entry)."},
+    {"key": "cap-budget", "kind": "capability", "name": "Budget enforcement", "documentation": "An over-budget run is refused before the next call. Evidence: v1-t2-5 finds no inference budget; the only refusal is a tool budget error; maturity not built (the record's capability entry)."},
+    {"key": "cap-isolation", "kind": "capability", "name": "Tenant isolation and audit event", "documentation": "Every ladder row is tenant-scoped and every mutation emits an event. Evidence: tenant tables with FORCE RLS, tenant-leading indexes and decision.changed on every mutation; maturity live (the record's capability entry)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-ladder", "target": "cap-audit-shape"},
+    {"key": "c-02", "kind": "composition", "source": "cap-ladder", "target": "cap-pinned"},
+    {"key": "c-03", "kind": "composition", "source": "cap-ladder", "target": "cap-refinement"},
+    {"key": "c-04", "kind": "composition", "source": "cap-ladder", "target": "cap-gated-policy"},
+    {"key": "c-05", "kind": "composition", "source": "cap-ladder", "target": "cap-laya"},
+    {"key": "c-06", "kind": "composition", "source": "cap-ladder", "target": "cap-human"},
+    {"key": "c-07", "kind": "composition", "source": "cap-ladder", "target": "cap-draft"},
+    {"key": "c-08", "kind": "composition", "source": "cap-ladder", "target": "cap-generation"},
+    {"key": "c-09", "kind": "composition", "source": "cap-ladder", "target": "cap-options"},
+    {"key": "c-10", "kind": "composition", "source": "cap-ladder", "target": "cap-budget"},
+    {"key": "c-11", "kind": "composition", "source": "cap-ladder", "target": "cap-isolation"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T2 — Decision ladder capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-ladder", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-audit-shape", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-pinned", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-refinement", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-gated-policy", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-laya", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-human", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-draft", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-generation", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-options", "bounds": {"x": 40, "y": 480, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-budget", "bounds": {"x": 300, "y": 480, "w": 220, "h": 80}, "position": 10},
+        {"element": "cap-isolation", "bounds": {"x": 560, "y": 480, "w": 220, "h": 80}, "position": 11}
+      ],
+      "connections": [
+        "c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11"
+      ]
+    }
+  ]
+}

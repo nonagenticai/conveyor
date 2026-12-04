@@ -1,0 +1,3 @@
+# ba-owner-admin on S19 — Solution concept
+
+Action `view_objects.create`.

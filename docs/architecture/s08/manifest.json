@@ -1,0 +1,51 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S08",
+  "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+  "order": 26,
+  "sources": [
+    "docs/plans/slices/S08-governance-modelling.md § 1 — the objective",
+    "docs/plans/slices/S08-governance-modelling.md § 3 — the scope",
+    "docs/plans/slices/S08-governance-modelling.md § 5.3 — the seven model tables",
+    "docs/plans/slices/S08-governance-modelling.md § 5.4 — the ArchiMate profile",
+    "docs/plans/slices/S08-governance-modelling.md § 5.6 — rendering",
+    "docs/plans/slices/S08-governance-modelling.md § 5.7 — XMI",
+    "docs/plans/slices/S08-governance-modelling.md § 5.9 — the Part B actions and byte routes",
+    "docs/plans/slices/S08-governance-modelling.md § 5.12 — the retention producers",
+    "docs/plans/slices/S08-governance-modelling.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (7 + 6)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: its subject is typed actions, a post-commit validation job and two byte routes over one model shape, and the record's approved keys are two ArchiMate views. The UML 2.5.1 subset in § 5.5 is the modelling language the product accepts, not a use-case set for S08's own design. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S08-governance-modelling.md § 1 — the objective",
+        "docs/plans/slices/S08-governance-modelling.md § 3 — the scope",
+        "docs/plans/slices/S08-governance-modelling.md § 5.5 — the UML subset as a product feature",
+        "the record's two approved diagram rows (solution_concept, business_capability_map) and its stakeholder_map row (no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: TOC planning is a tree over S07's outline tables with a cyclic move refused, validation and retention are job kinds, and the build order is the project's execution runbook. No approved process_flow row exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S08-governance-modelling.md § 5.2 — the TOC tree and its cycle refusal",
+        "docs/plans/slices/S08-governance-modelling.md § 5.8 — validation as a post-commit job",
+        "docs/plans/slices/S08-governance-modelling.md § 5.12 — the retention producers",
+        "docs/plans/slices/S08-governance-modelling.md § 6 — the build order"
+      ]
+    }
+  }
+}

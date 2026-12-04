@@ -1,0 +1,3 @@
+# DESIGN-PUBLISH — Benefits — the render
+
+Action `documents.create` (image/svg+xml, 5271 bytes) of the published graph 670065c6d0fa.

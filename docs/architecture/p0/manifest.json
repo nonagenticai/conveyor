@@ -1,0 +1,54 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "order": 15,
+  "sources": [
+    "docs/plans/P0-programme-definition.md § 3 — the definition set",
+    "docs/plans/P0-programme-definition.md § 6 — benefit profiles and the benefits map",
+    "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
+    "docs/plans/asset-authoring.md row 15",
+    "docs/SPEC_V2.md § 8.1 — a diagram artefact names its building block and viewpoint",
+    "the record's four typed rows and their entries (5 + 6 + 5 + 6)"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "P0 is a programme-definition project: its design names documents, decisions and a governance structure, not a software structure or an actor-goal use case for a system to implement. The four approved diagram keys are ArchiMate subjects; the UML sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/P0-programme-definition.md § 3 — the definition set (documents and decisions)",
+        "docs/plans/P0-programme-definition.md § 5 — the inception standard (analysis and architecture documents)",
+        "the record's four approved diagram rows (no business_use_case or application_use_case among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The one multi-step process the design names — the end-of-tranche review with its continue, pause or stop decision on evidence (P0 § 7) — is already modelled as SPEC-V2's process_flow artefact 01a237aa-c726-7601-b4dd-f9aeb1faad0e (delivery unit #1312). It is cited and linked, not duplicated on P0.",
+      "sources": [
+        "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
+        "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts",
+        "the live process_flow row 01a237aa-c726-7601-b4dd-f9aeb1faad0e on SPEC-V2 (#1315)"
+      ]
+    }
+  }
+}

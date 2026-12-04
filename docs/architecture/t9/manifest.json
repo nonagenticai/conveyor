@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T9",
+  "project_id": "01a1d039-0d35-7bd1-945d-cea12c5dfd6d",
+  "order": 52,
+  "sources": [
+    "docs/plans/T9-architecture-capability.md § 1 — the objective",
+    "docs/plans/T9-architecture-capability.md § 3 — the scope (the eleven §10.3 tables, the architecture.* action family, the console surface)",
+    "docs/plans/T9-architecture-capability.md § 4.1 — the artefact standard",
+    "docs/plans/T9-architecture-capability.md § 4.2 — the capability (Preliminary phase)",
+    "docs/plans/T9-architecture-capability.md § 4.3 — the phases and the contracts",
+    "docs/plans/T9-architecture-capability.md § 4.4 — delivery compliance and change management",
+    "the record's two approved diagram rows and their entries: solution_concept (13 entries, phase a / psa) and business_capability_map (10 entries, phase b / hld)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: it names a typed architecture capability (artefact repository, tailored profile, phase gates, contracts, compliance and waivers), and the record's approved diagram keys are ArchiMate views. The record's stakeholder map names roles, and no business_use_case or application_use_case row exists for T9.",
+      "sources": [
+        "docs/plans/T9-architecture-capability.md § 1 — the objective",
+        "docs/plans/T9-architecture-capability.md § 4 — the model (artefacts, profile, phases, contracts, compliance)",
+        "the record's stakeholder_map row (nine stakeholders, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The ADM phases are recorded as typed rows and gates, not as an execution flow: the design materialises Preliminary and A–H as wbs_node(kind='phase') rows and the advance refuses on a missing mandatory artefact or a non-live contract, reusing process_step.kind='gate'. The programme's published SPEC-V2 delivery-unit lifecycle process_flow covers the delivery process and is cited, never duplicated.",
+      "sources": [
+        "docs/plans/T9-architecture-capability.md § 4.3 — `An architecture project materialises Preliminary and A–H as wbs_node(kind='phase') rows`; architecture.phases.advance refuses on a missing mandatory artefact or a non-live contract",
+        "docs/plans/T9-architecture-capability.md § 2 — `Reused, not rebuilt: ... process_step.kind='gate' (parks a step until an approval exists)`",
+        "the record's business_capability_map entry 2 — `Phase-gated ADM lifecycle` is a capability entry, not a process model",
+        "docs/architecture/spec-v2/processes/delivery_unit_lifecycle.json — the published delivery-unit lifecycle process_flow; this design adds no second copy"
+      ]
+    }
+  }
+}

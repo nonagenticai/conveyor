@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S11",
+  "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+  "order": 29,
+  "sources": [
+    "docs/plans/slices/S11-procedures.md § 1 — the objective",
+    "docs/plans/slices/S11-procedures.md § 5.2 — the actions",
+    "docs/plans/slices/S11-procedures.md § 5.3 — the model and publish",
+    "docs/plans/slices/S11-procedures.md § 5.4 — the input template",
+    "docs/plans/slices/S11-procedures.md § 5.5 — execution",
+    "docs/plans/slices/S11-procedures.md § 5.6 — what is a procedure (the catalogue amendment)",
+    "the record's two approved diagram rows and their entries (9 + 5)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no actor-goal use-case set: the author, approver and executor appear only through an action surface and a runtime, and the record's approved keys are the two ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S11-procedures.md § 5.2 — the action table (processes.*, procedures.*, process_runs.start) is an API surface, not an actor-goal use-case set",
+        "the record's solution_concept row — nine entries naming an action registry, a store, a resolver, a worker and a gate; no business_use_case or application_use_case"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: its ordered steps are the product's general process catalogue, authored as tenant data, and the procedure seed is deferred with zero processes seeded. The runtime chain in § 5.5 is application behaviour realized by components, recorded in the solution concept; the § 7 author→publish→start→approve sequence is the gate rehearsal. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S11-procedures.md § 1 — `A published procedure drives one card: ordered steps … run as a run plus one immutable run_step per attempt` — a generic executor, not one named business process",
+        "docs/plans/slices/S11-procedures.md § 5.6 — `The 280 flows are the default catalogue` and `The procedure seed is DEFERRED … the S11 slice closes with zero seeded procedures` — the processes are the product's catalogue data",
+        "docs/plans/slices/S11-procedures.md § 7 — the author→publish→start→approve shell sequence is the gate rehearsal, as S02's build order was"
+      ]
+    }
+  }
+}

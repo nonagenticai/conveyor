@@ -732,6 +732,19 @@ mod tests {
     }
 
     #[test]
+    fn a_converted_bpmn_gateway_is_a_legal_gate() {
+        // The converter names every BPMN gateway `bpmn_gateway`; once the tenant's catalogue
+        // carries that code the step is legal, and it is still a gate with a blank action.
+        let mut facts = facts(&manifest());
+        facts.gates.push("bpmn_gateway".to_owned());
+        let steps = parse_steps(json!([
+            {"kind": "gate", "gate_kind": "bpmn_gateway", "actor": "system"},
+            {"action": "cards.claim"},
+        ]));
+        validate_publish(&steps, &facts).expect("the converter's gate is legal");
+    }
+
+    #[test]
     fn retry_needs_an_idempotent_action() {
         let steps =
             parse_steps(json!([{"action": "cards.move", "on_result": "retry", "max_attempts": 3}]));

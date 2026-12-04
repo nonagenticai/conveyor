@@ -1,0 +1,42 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06b",
+  "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+  "order": 22,
+  "sources": [
+    "docs/plans/slices/S06b-agent-direct-interface.md § 1 — the objective",
+    "docs/plans/slices/S06b-agent-direct-interface.md § 5 — the deliverables",
+    "docs/plans/slices/S06b-agent-direct-interface.md § 6 — the build order",
+    "the record's two approved diagram rows and their entries (5 + 8)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names an interface, its identity and its scoped tools, not an actor-goal use-case set: the six stakeholders are the sponsoring group, SRO, the agent platform team, the tenant admin, the Board and S14, and the record's approved keys are ArchiMate diagrams. The sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/slices/S06b-agent-direct-interface.md § 1 — the objective",
+        "docs/plans/slices/S06b-agent-direct-interface.md § 5 — the deliverables",
+        "the record's stakeholder_map row (six roles, no business_use_case or application_use_case)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names a tool-call path (tool → registry → store) and a gate-escalation action, not a role-executed business process; the build order is the project's execution runbook. No approved process_flow exists and none is owed.",
+      "sources": [
+        "docs/plans/slices/S06b-agent-direct-interface.md § 5 — the tool path and gate escalation",
+        "docs/plans/slices/S06b-agent-direct-interface.md § 6 — the build order"
+      ]
+    }
+  }
+}

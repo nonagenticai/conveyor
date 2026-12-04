@@ -1,0 +1,3 @@
+# Publish the render 01a23687-abdf-7506-b679-8f08ed5c975e
+
+Action `documents.publish` at If-Match 1. The render is the artefact's public image.

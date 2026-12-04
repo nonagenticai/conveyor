@@ -515,11 +515,12 @@
         "messages.resolve",
         "queues.position",
         "queues.working_set",
-        "queues.team"
+        "queues.team",
+        "benefits.accountable_seat"
       ],
       "modules": [
         "positions",
-        "org-chart",
+        "apps/web/src/screens/org_chart.rs",
         "raci"
       ],
       "evidence": [

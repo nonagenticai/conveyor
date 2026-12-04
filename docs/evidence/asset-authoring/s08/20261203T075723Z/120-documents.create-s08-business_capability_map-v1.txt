@@ -1,0 +1,3 @@
+# S08 — Governance, modelling, render and export capability map — the render
+
+Action `documents.create` (image/svg+xml, 4189 bytes) of the published graph bc4afcceacf5.

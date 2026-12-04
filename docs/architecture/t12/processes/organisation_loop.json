@@ -1,0 +1,22 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T12",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t12-process_flow-organisation-loop-v1",
+  "process_key": "organisation_loop",
+  "source_key": "t12-organisation-loop-bpmn-v1",
+  "title": "T12 — The one organisation loop",
+  "purpose": "The loop as one role-executed process: a tenant request is turned into a chartered project and WBS, a card is bound and run within budget, an interruption becomes a coach card and a kata, the kata proposes a development project that deploys and live-verifies, a failed deploy opens an incident card and promotes a lesson, and every transition is recorded in audit_event.",
+  "scope": "docs/plans/T12/evidence.md § Claim and § Evidence; docs/SPEC_V2.md § 12 — the T12 row; the record's solution_concept entries 1–6.",
+  "stakeholders": [
+    "The tenant sponsor",
+    "the PM job",
+    "the delivery jobs",
+    "the coach and kata jobs",
+    "the operations job",
+    "the SRO"
+  ],
+  "review_note": "Reviewed against docs/plans/T12/evidence.md § Claim and § Evidence: the loop runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, every transition audited and the loop within budget; the charter, budget, run and deploy decisions carry their exception paths.",
+  "xml": "processes/organisation_loop.bpmn",
+  "links": []
+}

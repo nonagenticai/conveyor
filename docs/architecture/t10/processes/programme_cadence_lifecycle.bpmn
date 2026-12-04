@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T10 — the programme cadence and tranche-review lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/SPEC_V2.md § 8.2 (PI planning materialises the next
+  cadence's draft cards from the backlog, ordered by WSJF, subject to WIP limits; a person
+  approves the plan; the system demo requires each completed deliverable to exhibit its
+  evidence; inspect & adapt produces lessons) and § 8.3 (the tranche review is an approval
+  with the sponsoring group as approver and the baselines, the benefit status and the risk
+  register as its evidence; benefits realization is a procedure after delivery). The record's
+  solution_concept row names the same five flows. Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t10-programme-cadence-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t10">
+  <process id="programme_cadence_lifecycle" name="Programme cadence and tranche-review lifecycle" isExecutable="false">
+    <startEvent id="pi_boundary_reached" name="A PI boundary is reached on the programme cadence"/>
+    <userTask id="refine_and_score_the_backlog" name="Refine and score the backlog: the four WSJF inputs on each deliverable"/>
+    <userTask id="draft_cards_within_wip" name="Draft cards in computed-score order within the WIP slots"/>
+    <userTask id="request_the_pi_plan_approval" name="Request the PI-plan approval"/>
+    <exclusiveGateway id="plan_approved" name="Plan approved?"/>
+    <userTask id="revise_the_plan_without_materialising" name="Revise the plan; nothing materialises"/>
+    <userTask id="materialise_one_card_per_deliverable" name="Materialise one card per drafted deliverable"/>
+    <userTask id="run_the_system_demo" name="Run the system demo: each completed deliverable exhibits typed evidence"/>
+    <exclusiveGateway id="typed_evidence_exhibited" name="Typed evidence exhibited?"/>
+    <userTask id="withhold_the_demo_credit" name="Withhold the demo credit and return the deliverable"/>
+    <userTask id="run_inspect_and_adapt" name="Run inspect and adapt; every finding becomes a lesson before close"/>
+    <userTask id="prepare_the_end_of_tranche_review" name="Prepare the end-of-tranche review with baselines, benefit status and risk evidence"/>
+    <exclusiveGateway id="review_evidence_complete" name="Baselines, benefit status and risk evidence present?"/>
+    <userTask id="refuse_the_review" name="Refuse the review and collect the missing evidence"/>
+    <userTask id="decide_continue_pause_or_stop" name="The sponsoring group decides continue, pause or stop"/>
+    <userTask id="measure_baseline_transition_and_post" name="Measure the baseline, enact the transition and measure the post-transition"/>
+    <endEvent id="tranche_reviewed_and_benefit_measured" name="The tranche is reviewed and the benefit is measured"/>
+
+    <sequenceFlow id="flow_01" sourceRef="pi_boundary_reached" targetRef="refine_and_score_the_backlog"/>
+    <sequenceFlow id="flow_02" sourceRef="refine_and_score_the_backlog" targetRef="draft_cards_within_wip"/>
+    <sequenceFlow id="flow_03" sourceRef="draft_cards_within_wip" targetRef="request_the_pi_plan_approval"/>
+    <sequenceFlow id="flow_04" sourceRef="request_the_pi_plan_approval" targetRef="plan_approved"/>
+    <sequenceFlow id="flow_05" sourceRef="plan_approved" targetRef="revise_the_plan_without_materialising" name="rejected"/>
+    <sequenceFlow id="flow_06" sourceRef="revise_the_plan_without_materialising" targetRef="request_the_pi_plan_approval"/>
+    <sequenceFlow id="flow_07" sourceRef="plan_approved" targetRef="materialise_one_card_per_deliverable" name="approved (a person)"/>
+    <sequenceFlow id="flow_08" sourceRef="materialise_one_card_per_deliverable" targetRef="run_the_system_demo"/>
+    <sequenceFlow id="flow_09" sourceRef="run_the_system_demo" targetRef="typed_evidence_exhibited"/>
+    <sequenceFlow id="flow_10" sourceRef="typed_evidence_exhibited" targetRef="withhold_the_demo_credit" name="no typed evidence"/>
+    <sequenceFlow id="flow_11" sourceRef="withhold_the_demo_credit" targetRef="run_the_system_demo"/>
+    <sequenceFlow id="flow_12" sourceRef="typed_evidence_exhibited" targetRef="run_inspect_and_adapt" name="typed evidence credited"/>
+    <sequenceFlow id="flow_13" sourceRef="run_inspect_and_adapt" targetRef="prepare_the_end_of_tranche_review"/>
+    <sequenceFlow id="flow_14" sourceRef="prepare_the_end_of_tranche_review" targetRef="review_evidence_complete"/>
+    <sequenceFlow id="flow_15" sourceRef="review_evidence_complete" targetRef="refuse_the_review" name="evidence missing"/>
+    <sequenceFlow id="flow_16" sourceRef="refuse_the_review" targetRef="prepare_the_end_of_tranche_review"/>
+    <sequenceFlow id="flow_17" sourceRef="review_evidence_complete" targetRef="decide_continue_pause_or_stop" name="evidence present"/>
+    <sequenceFlow id="flow_18" sourceRef="decide_continue_pause_or_stop" targetRef="measure_baseline_transition_and_post"/>
+    <sequenceFlow id="flow_19" sourceRef="measure_baseline_transition_and_post" targetRef="tranche_reviewed_and_benefit_measured"/>
+  </process>
+</definitions>

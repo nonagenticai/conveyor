@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T6 — the development project lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/SPEC_V2.md § 6.4 (Triggers, Scope, Procedure, Gates, Never)
+  and § 9.1 (steps 1–9), with the refusals recorded in docs/plans/T6/closure-review.md.
+  Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t6-development-project-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t6">
+  <process id="development_project_lifecycle" name="Development project lifecycle" isExecutable="false">
+    <startEvent id="trigger_identified" name="A development-project trigger is identified (a user request, a kata candidate, a security or eval finding, a dependency upgrade)"/>
+    <userTask id="charter_the_project" name="Charter the project: the repo, the lane, the scope and the acceptance evidence"/>
+    <exclusiveGateway id="structural_change" name="Structural change?"/>
+    <userTask id="write_the_design_note" name="Write the design note: the architecture contract, the migration plan and the rollback"/>
+    <userTask id="create_the_lane_branch" name="Create the lane branch: one branch and at most one PR for the unit's life"/>
+    <userTask id="implement_through_coding_jobs" name="Implement through coding jobs; the executor cannot merge"/>
+    <userTask id="verify_locally_then_pipeline" name="Verify: CI-equivalent locally, then the pipeline; betterleaks; the eval or benchmark where the surface is measured"/>
+    <exclusiveGateway id="ci_green" name="CI green?"/>
+    <userTask id="record_the_red_run" name="Record the red run and stop: red CI is a refusal, never retry-until-green"/>
+    <userTask id="independent_review" name="Independent review; the reviewer cannot be the implementer"/>
+    <exclusiveGateway id="review_passed" name="Review passed?"/>
+    <userTask id="revise_the_change" name="Revise the change"/>
+    <userTask id="decide_the_merge_gate" name="Decide the merge gate: a human or an earned auto-merge policy, never the implementer"/>
+    <exclusiveGateway id="merge_approved" name="Merge approved?"/>
+    <userTask id="merge_through_the_queue" name="Merge through the merge queue"/>
+    <exclusiveGateway id="rollback_plan_tested" name="Rollback plan tested?"/>
+    <userTask id="prepare_and_test_the_rollback" name="Prepare and test the rollback plan"/>
+    <userTask id="deploy_by_digest" name="Deploy: rollout by image digest"/>
+    <userTask id="verify_live" name="Verify live: /health and the project's acceptance check"/>
+    <exclusiveGateway id="live_verification_passed" name="Live verification passed?"/>
+    <userTask id="roll_back_and_record" name="Roll back to the previous digest and record both digests and the schema generation"/>
+    <userTask id="close_the_project" name="Close: the closure record links the PR, the pipeline, the deploy evidence and the acceptance"/>
+    <endEvent id="project_closed" name="The development project is closed"/>
+    <endEvent id="merge_refused" name="The merge is refused"/>
+
+    <sequenceFlow id="flow_01" sourceRef="trigger_identified" targetRef="charter_the_project"/>
+    <sequenceFlow id="flow_02" sourceRef="charter_the_project" targetRef="structural_change"/>
+    <sequenceFlow id="flow_03" sourceRef="structural_change" targetRef="write_the_design_note" name="structural change"/>
+    <sequenceFlow id="flow_04" sourceRef="structural_change" targetRef="create_the_lane_branch" name="no design note"/>
+    <sequenceFlow id="flow_05" sourceRef="write_the_design_note" targetRef="create_the_lane_branch"/>
+    <sequenceFlow id="flow_06" sourceRef="create_the_lane_branch" targetRef="implement_through_coding_jobs"/>
+    <sequenceFlow id="flow_07" sourceRef="implement_through_coding_jobs" targetRef="verify_locally_then_pipeline"/>
+    <sequenceFlow id="flow_08" sourceRef="verify_locally_then_pipeline" targetRef="ci_green"/>
+    <sequenceFlow id="flow_09" sourceRef="ci_green" targetRef="record_the_red_run" name="red"/>
+    <sequenceFlow id="flow_10" sourceRef="record_the_red_run" targetRef="implement_through_coding_jobs"/>
+    <sequenceFlow id="flow_11" sourceRef="ci_green" targetRef="independent_review" name="green"/>
+    <sequenceFlow id="flow_12" sourceRef="independent_review" targetRef="review_passed"/>
+    <sequenceFlow id="flow_13" sourceRef="review_passed" targetRef="revise_the_change" name="changes requested"/>
+    <sequenceFlow id="flow_14" sourceRef="revise_the_change" targetRef="verify_locally_then_pipeline"/>
+    <sequenceFlow id="flow_15" sourceRef="review_passed" targetRef="decide_the_merge_gate" name="passed"/>
+    <sequenceFlow id="flow_16" sourceRef="decide_the_merge_gate" targetRef="merge_approved"/>
+    <sequenceFlow id="flow_17" sourceRef="merge_approved" targetRef="merge_refused" name="refused"/>
+    <sequenceFlow id="flow_18" sourceRef="merge_approved" targetRef="merge_through_the_queue" name="approved"/>
+    <sequenceFlow id="flow_19" sourceRef="merge_through_the_queue" targetRef="rollback_plan_tested"/>
+    <sequenceFlow id="flow_20" sourceRef="rollback_plan_tested" targetRef="prepare_and_test_the_rollback" name="no"/>
+    <sequenceFlow id="flow_21" sourceRef="prepare_and_test_the_rollback" targetRef="deploy_by_digest"/>
+    <sequenceFlow id="flow_22" sourceRef="rollback_plan_tested" targetRef="deploy_by_digest" name="yes"/>
+    <sequenceFlow id="flow_23" sourceRef="deploy_by_digest" targetRef="verify_live"/>
+    <sequenceFlow id="flow_24" sourceRef="verify_live" targetRef="live_verification_passed"/>
+    <sequenceFlow id="flow_25" sourceRef="live_verification_passed" targetRef="roll_back_and_record" name="no"/>
+    <sequenceFlow id="flow_26" sourceRef="live_verification_passed" targetRef="close_the_project" name="yes"/>
+    <sequenceFlow id="flow_27" sourceRef="roll_back_and_record" targetRef="close_the_project"/>
+    <sequenceFlow id="flow_28" sourceRef="close_the_project" targetRef="project_closed"/>
+  </process>
+</definitions>

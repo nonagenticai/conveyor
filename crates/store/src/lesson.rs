@@ -32,6 +32,9 @@ use uuid::Uuid;
 /// reference this build cannot resolve is refused rather than stored unverified.
 pub const EVIDENCE_KINDS: [&str; 2] = ["card", "run"];
 
+/// The lesson states a list filter may name (the 0056 CHECK, verbatim).
+pub const LESSON_STATES: [&str; 4] = ["proposed", "reviewed", "promoted", "rejected"];
+
 /// The tenant column every row here carries.
 const COLUMNS: &str = "id, tenant_id, programme_id, cadence_id, finding_key, statement, \
                        evidence, independent_count, state, source, meta, proposer_id, \
@@ -343,6 +346,34 @@ pub async fn get_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(LessonStoreError::NotFound(id))
+}
+
+/// One page of lessons, newest first, optionally filtered by state.
+pub async fn list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    state: Option<&str>,
+    cursor: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<LessonRow>, LessonStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS}
+           FROM lesson
+          WHERE tenant_id = $1
+            AND ($2::text IS NULL OR state = $2)
+            AND ($3::timestamptz IS NULL OR (created_at, id) < ($3, $4))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $5"
+    );
+    let rows = sqlx::query_as::<_, LessonRow>(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(state)
+        .bind(cursor.map(|c| c.0))
+        .bind(cursor.map(|c| c.1))
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
 }
 
 /// The lesson carrying this statement hash, when one exists.

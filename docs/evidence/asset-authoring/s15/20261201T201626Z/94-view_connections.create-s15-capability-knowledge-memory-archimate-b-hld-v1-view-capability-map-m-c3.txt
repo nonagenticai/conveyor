@@ -1,0 +1,3 @@
+# m-c3 on S15 — Business capability map
+
+Action `view_connections.create`.

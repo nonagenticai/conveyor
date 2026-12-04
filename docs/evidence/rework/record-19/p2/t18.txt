@@ -1,0 +1,149 @@
+# P2 — T18: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 3; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a20c80-b7cc-7d05-bc66-6ed9d667e927",
+      "name": "Board",
+      "project_id": "01a20c80-b734-748a-b299-879ea19be681",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T18 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a20c80-b734-748a-b299-879ea19be681",
+    "key": "T18",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T0"
+        },
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design"
+      ],
+      "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports `exists` only from a real route + spec; no production screen renders a fixture",
+      "issues": [
+        559,
+        562,
+        563,
+        564,
+        565,
+        566
+      ],
+      "measured_status": "proposed",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4
+    },
+    "name": "The real V2 UI",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 4
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a20c80-b7cc-7d05-bc66-6ed9d667e927",
+      "name": "Board",
+      "project_id": "01a20c80-b734-748a-b299-879ea19be681",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T18 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a20c80-b734-748a-b299-879ea19be681",
+    "key": "T18",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T0"
+        },
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design"
+      ],
+      "gate": "a signed-in tenant drives portfolio \u2192 programme \u2192 project \u2192 work package, organisation \u2192 release \u2192 binding, procedures intake \u2192 publish, tools call \u2192 ledger, improve \u2192 kata \u2192 adoption, operations incident \u2192 postmortem, and the ADM phase rail from the app; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record reports `exists` only from a real route + spec; no production screen renders a fixture",
+      "issues": [
+        559,
+        562,
+        563,
+        564,
+        565,
+        566
+      ],
+      "measured_status": "proposed",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4
+    },
+    "name": "The real V2 UI",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 4
+  }
+}

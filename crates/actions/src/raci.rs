@@ -81,6 +81,9 @@ pub struct MatrixRowOut {
 /// The matrix read.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct RaciMatrixOut {
+    /// True when the tenant has exactly one active human member: the sole-holder mode, in which
+    /// two different seats may share a holder as a subject's `A` and `R` (T20 U7, #1194).
+    pub sole_holder: bool,
     /// The position columns.
     pub positions: Vec<MatrixPositionOut>,
     /// The subject rows.
@@ -156,7 +159,10 @@ fn raci_view(row: &store::raci::RaciRow) -> RaciOut {
 }
 
 /// Map every store refusal to its code.
-fn raci_error(error: RaciStoreError, action: &str) -> ActionError {
+///
+/// Shared with `collaboration.request`, whose consultation writes the addressee's `C` letter
+/// through the same store and must report the same refusals.
+pub(crate) fn raci_error(error: RaciStoreError, action: &str) -> ActionError {
     match error {
         RaciStoreError::Database(error) => store_error(error, action),
         RaciStoreError::NotFound(what) => ActionError::resource_not_found(&format!("such {what}")),
@@ -310,6 +316,7 @@ async fn raci_matrix(
     .await
     .map_err(|error| raci_error(error, "raci.matrix"))?;
     Ok(RaciMatrixOut {
+        sole_holder: matrix.sole_holder,
         positions: matrix
             .positions
             .iter()

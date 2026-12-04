@@ -1,0 +1,3 @@
+# Verify render S07 — Requirements and search solution concept
+
+Action `models.render` as the verification probe.

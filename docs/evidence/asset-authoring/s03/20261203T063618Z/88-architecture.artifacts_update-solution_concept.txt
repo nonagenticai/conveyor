@@ -1,0 +1,3 @@
+# S03 — Domain and schema solution concept — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23aa4-9be7-7166-9d18-d5f92f2115c7, graph 3a3a2bf239dd.

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T16 — the procedure ingestion lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/SPEC_V2.md § 5.6 (Procedure authoring and SOP
+  ingestion) and the record's requirements_catalog and driver_goal_objective rows:
+  a tenant supplies an SOP, OWL/Turtle file or process document; the three intake
+  actions validate it and draft the typed artefacts; a person decides publication
+  (the drafting job cannot publish and a batch never publishes itself); a re-ingest
+  opens the next draft version while the published row keeps its source and pack;
+  an unreviewed source never binds. Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t16-procedure-ingestion-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t16">
+  <process id="procedure_ingestion_lifecycle" name="Procedure ingestion lifecycle" isExecutable="false">
+    <startEvent id="source_received" name="A tenant supplies an SOP, OWL/Turtle file or process document"/>
+    <userTask id="ingest_the_source" name="Ingest the source through ingest_sop, ingest_rdf or ingest_process"/>
+    <userTask id="validate_the_source" name="Validate the source"/>
+    <exclusiveGateway id="source_valid" name="Is the source valid?"/>
+    <userTask id="return_the_source_with_its_findings" name="Return the source with its findings"/>
+    <userTask id="draft_the_typed_artefacts" name="Draft the PDDL procedure with its capability and job drafts; bind an OWL/Turtle knowledge pack by reference"/>
+    <userTask id="submit_the_draft_for_review" name="Submit the draft for review"/>
+    <exclusiveGateway id="review_decision_is_human" name="Is the review decision a person's?"/>
+    <userTask id="return_the_non_human_decision" name="Return the non-human decision: the publication gate needs a person"/>
+    <exclusiveGateway id="procedure_approved" name="Procedure approved?"/>
+    <userTask id="return_the_draft_with_its_findings" name="Return the draft with its findings"/>
+    <userTask id="publish_the_procedure" name="Publish the procedure with its version"/>
+    <exclusiveGateway id="another_source_version" name="Is another source version supplied?"/>
+    <userTask id="open_the_next_draft_version" name="Open the next draft version; the published row keeps its source and pack"/>
+    <endEvent id="procedure_published" name="The procedure is published with its version"/>
+    <endEvent id="ingestion_rejected" name="The source is rejected at validation"/>
+    <endEvent id="ingestion_blocked" name="Ingestion is blocked at its publication gate"/>
+
+    <sequenceFlow id="flow_01" sourceRef="source_received" targetRef="ingest_the_source"/>
+    <sequenceFlow id="flow_02" sourceRef="ingest_the_source" targetRef="validate_the_source"/>
+    <sequenceFlow id="flow_03" sourceRef="validate_the_source" targetRef="source_valid"/>
+    <sequenceFlow id="flow_04" sourceRef="source_valid" targetRef="return_the_source_with_its_findings" name="no"/>
+    <sequenceFlow id="flow_05" sourceRef="return_the_source_with_its_findings" targetRef="ingestion_rejected"/>
+    <sequenceFlow id="flow_06" sourceRef="source_valid" targetRef="draft_the_typed_artefacts" name="yes"/>
+    <sequenceFlow id="flow_07" sourceRef="draft_the_typed_artefacts" targetRef="submit_the_draft_for_review"/>
+    <sequenceFlow id="flow_08" sourceRef="submit_the_draft_for_review" targetRef="review_decision_is_human"/>
+    <sequenceFlow id="flow_09" sourceRef="review_decision_is_human" targetRef="return_the_non_human_decision" name="no"/>
+    <sequenceFlow id="flow_10" sourceRef="return_the_non_human_decision" targetRef="ingestion_blocked"/>
+    <sequenceFlow id="flow_11" sourceRef="review_decision_is_human" targetRef="procedure_approved" name="yes"/>
+    <sequenceFlow id="flow_12" sourceRef="procedure_approved" targetRef="return_the_draft_with_its_findings" name="no"/>
+    <sequenceFlow id="flow_13" sourceRef="return_the_draft_with_its_findings" targetRef="draft_the_typed_artefacts"/>
+    <sequenceFlow id="flow_14" sourceRef="procedure_approved" targetRef="publish_the_procedure" name="yes"/>
+    <sequenceFlow id="flow_15" sourceRef="publish_the_procedure" targetRef="another_source_version"/>
+    <sequenceFlow id="flow_16" sourceRef="another_source_version" targetRef="open_the_next_draft_version" name="yes"/>
+    <sequenceFlow id="flow_17" sourceRef="open_the_next_draft_version" targetRef="ingest_the_source"/>
+    <sequenceFlow id="flow_18" sourceRef="another_source_version" targetRef="procedure_published" name="no"/>
+  </process>
+</definitions>

@@ -1,0 +1,3 @@
+# T19 — Decision forums capability map — the render
+
+Action `documents.create` (image/svg+xml, 7065 bytes) of the published graph 8de560c5ac0d.

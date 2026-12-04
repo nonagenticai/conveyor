@@ -16,6 +16,8 @@ pub mod export;
 pub mod memory_consolidate;
 pub mod prompt_audit_run;
 pub mod publish;
+// #1212: the record worker's generator — the live pipeline behind `store::record::run_forever`.
+pub mod record_worker;
 // The pack builders live in `conveyor-pack` so the API can serve the same bytes the CLI writes.
 pub use conveyor_pack::{export as programme_export, outputs as publish_outputs, snapshot};
 pub mod runner_dispatch;

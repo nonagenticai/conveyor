@@ -241,6 +241,7 @@ jobs:
           PLAYWRIGHT_CHANNEL=chromium \
             BASE_URL=http://127.0.0.1:8930 \
             DEV_AUTH_TOKEN=dev:alice \
+            E2E_PRESENCE_CLAIM=1 \
             npx playwright test --reporter=list
 
       - name: server, worker and stub logs on failure

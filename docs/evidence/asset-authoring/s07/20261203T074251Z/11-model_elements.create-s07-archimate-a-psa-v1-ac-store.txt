@@ -1,0 +1,3 @@
+# crates/store — the transaction boundary
+
+Action `model_elements.create` (application_component) in model 01a23adb-4afc-790c-bb19-678dd1e0ed35. Source docs/architecture/s07/models/a_psa.archimate.json.

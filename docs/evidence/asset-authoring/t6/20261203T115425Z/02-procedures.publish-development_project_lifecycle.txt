@@ -1,0 +1,3 @@
+# Publish the development_project_lifecycle procedure
+
+Action `procedures.publish` with approval 01a23bc1-4c8a-7339-a757-4a7a38fa353c.

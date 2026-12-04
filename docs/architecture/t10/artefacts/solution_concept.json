@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T10",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t10-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T10 — SAFe cadence and MSP tranches solution concept",
+  "purpose": "The cadence and tranche cycle at a glance: programme_cadence drafts WIP-bounded cards from a WSJF-ordered backlog only after a person approves the plan; the demo credits typed evidence; inspect & adapt turns every finding into a lesson; the end-of-tranche review continues, pauses or stops; the benefit transition measures its baseline.",
+  "scope": "T10 — SAFe cadence and MSP tranches (docs/SPEC_V2.md § 8.2–§ 8.3; the record's solution_concept row 01a223f6-ff2e-779a-b52d-765da62a40aa).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the programme manager",
+    "the coach",
+    "the BCM",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

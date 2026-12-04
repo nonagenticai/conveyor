@@ -1,0 +1,3 @@
+# T6 — Development project capability map — the render
+
+Action `documents.create` (image/svg+xml, 1241 bytes) of the published graph 30d96de1e7b4.

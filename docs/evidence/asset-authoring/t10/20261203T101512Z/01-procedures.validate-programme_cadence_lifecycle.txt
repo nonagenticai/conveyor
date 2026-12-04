@@ -1,0 +1,3 @@
+# Validate the programme_cadence_lifecycle draft
+
+Action `procedures.validate`.

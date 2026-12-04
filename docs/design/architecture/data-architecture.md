@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-180 tables in 13 bounded contexts; 28 core entities.
+187 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -282,6 +282,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
+| `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
 | `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
@@ -297,6 +298,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
+| `record_refresh` | delivery | force | mutable | `0126_record_snapshot.sql` |
+| `record_snapshot` | delivery | force | append-only (created, never updated) | `0126_record_snapshot.sql` |
+| `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
@@ -353,6 +357,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `feedback` | operations | force | mutable (updated in place) | `0080_feedback.sql` |
 | `metric_reconciliation` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
 | `metric_threshold` | operations | force | append-only (created, never updated) | `0059_metrics.sql` |
+| `collaboration_request` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
 | `department` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
 | `industry` | organisation | force | mutable (updated in place) | `0040_organisation.sql` |
 | `job` | organisation | force | mutable (updated in place) | `0001_platform.sql` |
@@ -366,6 +371,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `meeting_attendance` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
 | `meeting_position` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
 | `meeting_type` | organisation | force | mutable (updated in place) | `0065_meetings.sql` |
+| `message_thread` | organisation | force | mutable (updated in place) | `0122_collaboration.sql` |
 | `organisation_layer` | organisation | force | mutable (updated in place) | `0074_organisation_layers.sql` |
 | `organisation_layer_setting` | organisation | force | mutable (updated in place) | `0109_release_layers.sql` |
 | `position` | organisation | force | mutable (updated in place) | `0119_organisation_position.sql` |
@@ -423,6 +429,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `process_map` | work | force | mutable (updated in place) | `0035_process_tree.sql` |
 | `process_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `run` | work | force | mutable (updated in place) | `0002_domain.sql` |
+| `run_nudge` | work | force | append-only (created, never updated) | `0128_run_nudge.sql` |
 | `run_step` | work | force | mutable (updated in place) | `0015_s11_procedure.sql` |
 | `task` | work | force | mutable (updated in place) | `0004_board.sql` |
 | `task_list` | work | force | mutable (updated in place) | `0004_board.sql` |

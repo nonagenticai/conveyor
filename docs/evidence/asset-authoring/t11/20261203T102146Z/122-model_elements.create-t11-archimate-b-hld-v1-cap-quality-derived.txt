@@ -1,0 +1,3 @@
+# Quality metrics — approval- and run-derived
+
+Action `model_elements.create` (capability) in model 01a23b70-3a05-7d7e-ad94-53e7208e6831. Source docs/architecture/t11/models/b_hld.archimate.json.

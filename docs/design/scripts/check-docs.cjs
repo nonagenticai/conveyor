@@ -58,7 +58,13 @@ const sha256 = (file) =>
   crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 
 // Every in-scope Markdown source, discovered exactly as build-docs.py does.
-const tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" })
+// maxBuffer: the tree carries ~9.6k tracked files (measured 2026-12-03, #1327); Node's 1 MiB
+// default made `git ls-files` die with ENOBUFS as the evidence set grew.
+const tracked = execFileSync("git", ["ls-files"], {
+  cwd: root,
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+})
   .split("\n")
   .filter(Boolean);
 const skip = [

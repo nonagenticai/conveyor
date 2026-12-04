@@ -1,0 +1,3 @@
+# Publish the procedure_ingestion_lifecycle procedure
+
+Action `procedures.publish` with approval 01a23b94-f0ee-7a76-b56b-5ea552c2c945.

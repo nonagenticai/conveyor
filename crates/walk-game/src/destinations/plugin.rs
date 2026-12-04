@@ -1,0 +1,150 @@
+//! The destinations plugin (P6, F-UI5): the route↔screen binding, the submits and the keys.
+//!
+//! The URL is the single source of which destination is open: [`route_sync`] compares the
+//! platform route's `dest` with the open screen — a deep link opens it, Back closes it, and an
+//! unknown path is dropped from the fragment rather than rendered as a lie. Opening from the
+//! palette asks for the destination's own floor (SPEC §4.1), so the walk moves there.
+//!
+//! The submit systems consume a validated form from the frozen `Forms` registry and hand it to
+//! the state module (the platform bridge sends it); the widget's own toast is off for these
+//! forms (`FormSpec::notify = false`), because only the server's answer is an outcome.
+
+use bevy::input::ButtonInput;
+use bevy::prelude::*;
+
+use crate::destinations::screen;
+use crate::destinations::screens;
+use crate::destinations::state;
+use crate::platform::route::Route;
+use crate::platform::runtime;
+use crate::shell::palette::PaletteEntries;
+use crate::ui::palette::{PaletteEntry, PaletteKind};
+use crate::ui::render::KeyboardCapture;
+use crate::ui::render::widgets::form::Forms;
+use crate::ui::render::widgets::modal::ModalStack;
+use crate::world::{PendingFloor, Selection};
+
+/// A destination requested from the palette, applied by [`route_sync`].
+#[derive(Resource, Default)]
+pub struct PendingDestination(pub Option<String>);
+
+/// The destinations plugin.
+pub struct DestinationsPlugin;
+
+impl Plugin for DestinationsPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<PendingDestination>()
+            .add_systems(
+                Startup,
+                install_entries.after(crate::shell::palette::build_entries),
+            )
+            .add_systems(
+                Update,
+                (route_sync, screen::sync, submit, stream_frames, escape).chain(),
+            );
+    }
+}
+
+/// Adds every parameterless census route to the palette (a detail route needs a record id,
+/// so it is reached from its screen or a deep link, never as a nameless palette row).
+fn install_entries(mut entries: ResMut<PaletteEntries>) {
+    for screen in screens::load() {
+        if screen.path.contains(':') {
+            continue;
+        }
+        entries.0.push(PaletteEntry::new(
+            format!("dest:{}", screen.path),
+            PaletteKind::Command,
+            format!("Go - {}", screen.title),
+            format!("{} · floor {}", screen.path, screen.level.unwrap_or(0)),
+        ));
+    }
+}
+
+/// Keeps the open screen equal to the route, and the world on the destination's floor.
+fn route_sync(
+    mut pending: ResMut<PendingDestination>,
+    mut floor: ResMut<PendingFloor>,
+    mut selection: ResMut<Selection>,
+) {
+    if let Some(path) = pending.0.take()
+        && state::open(&path)
+    {
+        let level = state::open_level().unwrap_or(0);
+        runtime::mark_pending(Route {
+            level: Some(level),
+            room: None,
+            dest: Some(path),
+        });
+        floor.0 = Some(level);
+        selection.room = None;
+    }
+    let route = runtime::route_now();
+    match (route.dest.clone(), state::open_path()) {
+        (Some(dest), Some(open)) if dest == open => {}
+        (Some(dest), _) => {
+            if state::open(&dest) {
+                if let Some(level) = state::open_level() {
+                    floor.0 = Some(level);
+                }
+                selection.room = None;
+            } else {
+                // Not a census destination: drop it from the fragment, never render a blank.
+                runtime::write_route(Route {
+                    level: route.level,
+                    room: route.room,
+                    dest: None,
+                });
+            }
+        }
+        (None, Some(_)) => state::close(),
+        (None, None) => {}
+    }
+    // The manifest arriving (sign-in) is what turns the denied reads live: reload them.
+    if state::is_open() && runtime::manifest_len() != state::manifest_len() {
+        state::refetch();
+    }
+}
+
+/// Consumes a validated write form and sends it through the platform bridge.
+fn submit(mut forms: ResMut<Forms>) {
+    let Some(spec) = state::open_spec() else {
+        return;
+    };
+    let key = screen::write_key(&spec.path);
+    if let Some(object) = forms.take_submitted(key) {
+        state::submit_write(object);
+    }
+    if spec.console
+        && let Some(object) = forms.take_submitted(screen::console_key())
+    {
+        state::console_submit(object);
+    }
+    // The board's action sheet: a card's or a lane's schema form.
+    if state::board_action_state().is_some()
+        && let Some(object) = forms.take_submitted(screen::board_form_key())
+    {
+        state::board_submit(object);
+    }
+}
+
+/// A live frame on the board's topic refetches the board (the issue's live-update scenario).
+fn stream_frames() {
+    state::stream_tick();
+}
+
+/// Esc closes the destination (unless a modal or a text field has the keyboard).
+fn escape(keys: Res<ButtonInput<KeyCode>>, capture: Res<KeyboardCapture>, stack: Res<ModalStack>) {
+    if !keys.just_pressed(KeyCode::Escape) || !state::is_open() || capture.0 {
+        return;
+    }
+    if stack.top().is_some() {
+        return;
+    }
+    let route = runtime::route_now();
+    runtime::write_route(Route {
+        level: route.level,
+        room: route.room,
+        dest: None,
+    });
+}

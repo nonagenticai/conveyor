@@ -1,0 +1,3 @@
+# S13 — Process engine solution concept — the render
+
+Action `documents.create` (image/svg+xml, 13868 bytes) of the published graph 647baf57049f.

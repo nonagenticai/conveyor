@@ -2,15 +2,15 @@
   "version": 1,
   "standard": "governance/conformance.json",
   "entries": [],
-  "accepted_at": "2026-11-29T07:57:39.523776+00:00",
+  "accepted_at": "2026-12-02T16:57:15.926465+00:00",
   "accepted_by": "conveyor-e2e",
   "approver": "conveyor-approver",
-  "acceptance_ref": "01a2264e-e4ee-7ee7-982c-0119bd5155dc",
+  "acceptance_ref": "01a237af-af57-7aac-8dd5-fe53536869e4",
   "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
   "snapshot": {
-    "git_sha": "ebd4c3c89f385728e58cb29b3ffdbf9e32bad549",
-    "generated_at": "2026-11-28T21:46:42.497739+00:00",
-    "manifest_sha256": "95b3237220bece8926d6149691daa670e33aad6d2e1da5db6d38f5bd3a0a3f1e",
-    "outputs": 671
+    "git_sha": "b81b904acfa0c0f5600748153c7c9940d8d67321",
+    "generated_at": "2026-12-02T16:52:06.552183+00:00",
+    "manifest_sha256": "3f72bc46dadbdb68e01ddb450e71051618f01213e141a4cb29f650278a7e5314",
+    "outputs": 1445
   }
 }

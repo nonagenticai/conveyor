@@ -1,0 +1,3 @@
+# S20 — Eval hillclimb solution concept — the render
+
+Action `documents.create` (image/svg+xml, 9380 bytes) of the published graph 111788cc6d18.

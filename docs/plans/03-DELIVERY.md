@@ -45,6 +45,28 @@ line.
   independent deliverables that cannot merge together (different acceptance, different
   deployment gate), and then **at most 5**, with the reason in each issue. Never split "step 1 /
   step 2" of the same change.
+- ⭐ **A delivery work package is the unit of delivery (owner direction, 2026-12-01).** A bounded
+  group of 2–10 related former units is **one work package issue, one lane and one PR**, merged
+  only when the package is complete. The absorbed units are checklist items and commits on the
+  lane; they never get their own branch or PR. The PR body carries `Closes #<parent>` and one
+  `Closes #<unit>` line per absorbed unit, so every one closes on the merge. A live governance act
+  that cannot share a PR is the one exception; a defect found mid-flight is another commit on the
+  lane. This is the owner's project/work-package branch model; it is **not** a WBS `wp:<uuid>`
+  work package, which stays a plan node.
+- ⭐ **The queue does not regenerate (owner direction, 2026-12-01).** A new audit finding, kata or
+  plan remainder joins an open work package or a register row; it never opens a new unit. A
+  standalone unit is opened only when no package fits, and the reason is written in the issue. The
+  measured failure this prevents: 237 units created against 244 closed in the seven days to
+  2026-12-01 — the queue at equilibrium, not draining.
+- ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
+  direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
+  GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a
+  native sub-issue of exactly one rollup, never of #784 directly; a register row
+  (`docs/plans/asset-authoring.md`) links to the asset-authoring rollup, one unit per project. A
+  new rollup is created only when a tranche or a register has no home. `issue-create` resolves the
+  rollup by its labels and links with the typed `-F sub_issue_id`; `issue-sweep` reports a unit
+  without a rollup parent and a rollup over 90 sub-issues. Measured 2026-12-02: the "100 cap" that
+  had blocked the link was a `gh api -f` string-versus-integer 422, not a cap.
 - Prefer file-disjoint issues: `block-duplicate-pr.py` denies a PR that overlaps ≥2 files with a
   recent PR. Overlapping issues are sequenced with `status:blocked`, never run in parallel.
 

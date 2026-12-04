@@ -1,7 +1,0 @@
-{
-  "audited_at": "2026-12-04",
-  "audited_sha": "16479695605204502bb5dd1cec115413b0c0f9cb",
-  "findings": [],
-  "method": "generate-standards.py resolves every declared source and every section of every applicable standards artefact against the published snapshot, its documents and the artefact standard; an unresolvable source or an unresolved mandatory section becomes a finding.",
-  "schema": "conveyor-v1-findings/v1"
-}

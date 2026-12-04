@@ -1,0 +1,3 @@
+# The estate service owners
+
+Action `model_elements.create` (business_actor) in model 01a23b81-db32-7655-8f8a-d542cba4e9c1. Source docs/architecture/t14/models/a_psa.archimate.json.

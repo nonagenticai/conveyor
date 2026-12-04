@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S07 Requirements and search (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

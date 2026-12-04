@@ -1,0 +1,3 @@
+# Render S15 — Solution concept
+
+Action `models.render` of view 01a23343-06a1-799d-8e7a-d07311542b0d at graph 77b77a72b5e0.

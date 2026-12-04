@@ -36,6 +36,7 @@ use crate::screens::memory::MemoryScreen;
 use crate::screens::metering::Metering;
 use crate::screens::models::{ModelDetail, ModelsScreen};
 use crate::screens::operations::Operations;
+use crate::screens::org_chart::{OrgChartScreen, PositionSeatScreen, RaciScreen};
 use crate::screens::organisation::OrganisationScreen;
 use crate::screens::plan::PlanScreen;
 use crate::screens::platform::Platform;
@@ -197,6 +198,9 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/portfolio/:programme_id") view=PortfolioScreen/>
                             <Route path=path!("/programme") view=ProgrammeScreen/>
                             <Route path=path!("/organisation") view=OrganisationScreen/>
+                            <Route path=path!("/organisation/chart") view=OrgChartScreen/>
+                            <Route path=path!("/organisation/raci") view=RaciScreen/>
+                            <Route path=path!("/organisation/positions/:id") view=PositionSeatScreen/>
                             <Route path=path!("/jobs") view=JobsScreen/>
                             <Route path=path!("/agents") view=AgentsScreen/>
                             <Route path=path!("/decisions") view=DecisionInboxScreen/>
@@ -206,8 +210,6 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/meetings") view=MeetingsScreen/>
                             <Route path=path!("/meetings/:id") view=MeetingRoomScreen/>
                             <Route path=path!("/validation") view=ValidationScreen/>
-                            <Route path=path!("/improve") view=Improve/>
-                            <Route path=path!("/operations") view=Operations/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
@@ -355,6 +357,12 @@ fn Sidebar() -> impl IntoView {
             <ul class="rail-list">
                 {move || ctx.has_action("jobs.list").then(|| view! {
                     <li><A href="/organisation"><span class="nav-item">"Organisation"</span></A></li>
+                })}
+                {move || ctx.has_action("positions.chart").then(|| view! {
+                    <li><A href="/organisation/chart"><span class="nav-item">"Org chart"</span></A></li>
+                })}
+                {move || ctx.has_action("raci.matrix").then(|| view! {
+                    <li><A href="/organisation/raci"><span class="nav-item">"RACI"</span></A></li>
                 })}
                 {move || ctx.has_action("tools.list").then(|| view! {
                     <li><A href="/tools"><span class="nav-item">"Tools"</span></A></li>

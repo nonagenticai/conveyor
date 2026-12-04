@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T1",
+  "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+  "order": 36,
+  "sources": [
+    "docs/SPEC_V2.md §8 — the 'Programme plan and tranches' row names programme_tranche + the T1 plan spine",
+    "docs/SPEC_V2.md §12 — the T1 row: wbs_node, project_baseline, project_register_item, project_dependency, shared_config and cadence; programme_tranche, benefit_profile, benefit_link and the programme-definition kinds; project types; DoD — and its acceptance",
+    "docs/SPEC_V2.md §12 — the dependency line T0 → T1 → T2 → T3 and T9/T10 after T1/T3",
+    "docs/SPEC_V2.md §10 — the destination table's Portfolio and Plan rows (T1, T10)",
+    "docs/plans/00-INDEX.md — 'Queue status 2026-11-17': T1 merged (e3d7c4e) and closed live with its inception pair",
+    "docs/plans/00-INDEX.md § Programme conveyor-buildout — P0 is the project and gate T1–T19 depend on",
+    "docs/plans/03-DELIVERY.md and docs/plans/01-CONTRACT.md — searched for 'T1' / 'Plan spine'; no project-specific section",
+    "the record's current typed solution_concept row 01a22789-d9a2-7baf-909b-a93cdfdca6c8 (22 entries) and its entries",
+    "the record's current typed business_capability_map row 01a22789-f7d2-754f-814a-f88dfa4a46e6 (12 entries) and its entries",
+    "the record's stakeholder_map row 01a22789-225a-7b2f-bc4b-c376308b2533 (seven seats) and its entries",
+    "docs/plans/asset-authoring.md — the register's row 36 (order 36; approved keys business_capability_map, solution_concept)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names stored plan aggregates and their typed refusals — a baseline that does not move, a change that carries its impact, a refused self-approval, a refused dependency cycle — not an actor-goal use-case set: the record's solution_concept entries are components and edges, the stakeholder_map row carries engagement levels rather than goals, and no business_use_case or application_use_case row is approved for T1. The sources examined are named beside this reason.",
+      "sources": [
+        "the record's solution_concept row 01a22789-d9a2-7baf-909b-a93cdfdca6c8 (15 components + 7 edges, no use case)",
+        "the record's stakeholder_map row 01a22789-225a-7b2f-bc4b-c376308b2533 (engagement, influence and interest; no goals)",
+        "docs/SPEC_V2.md §12 — the T1 row's acceptance is baseline/change/self-approval/WSJF/cycle/benefit scenarios, not an actor-goal set"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names no business process of its own: change control, tranche review and dual control are enforced as stored rows, gates and typed refusals over the plan spine (422 change_impact_missing, 422 tranche_evidence_missing), not a procedural flow; the cadence and review procedure is T10's, and no process_flow row is approved for T1.",
+      "sources": [
+        "the record's solution_concept row 01a22789-d9a2-7baf-909b-a93cdfdca6c8 (components and edges, no process subject)",
+        "the record's business_capability_map row 01a22789-f7d2-754f-814a-f88dfa4a46e6 (capabilities, not processes)",
+        "docs/SPEC_V2.md §12 — the T1 row names stored rows and refusals; no process_flow key is approved for T1"
+      ]
+    }
+  }
+}
