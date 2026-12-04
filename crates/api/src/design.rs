@@ -184,9 +184,7 @@ async fn record_page(
     head: bool,
     headers: &HeaderMap,
 ) -> Option<Response> {
-    let Some(slug) = state.config.public_tenant.as_deref() else {
-        return None;
-    };
+    let slug = state.config.public_tenant.as_deref()?;
     let tenant = match store::tenants::id_by_slug(&state.pool, slug).await {
         Ok(Some(tenant)) => tenant,
         Ok(None) => return None,
@@ -210,9 +208,7 @@ async fn record_page(
             ));
         }
     };
-    let Some(page) = page else {
-        return None;
-    };
+    let page = page?;
     let etag = format!("\"{}\"", page.sha256);
     if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
         return Some(response);
