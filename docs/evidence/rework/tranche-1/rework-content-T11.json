@@ -971,7 +971,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -981,7 +982,8 @@
           ],
           "decisions": []
         },
-        "code": "R-T11-01"
+        "code": "R-T11-01",
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "A stale billing total could match the derived cost by accident",
@@ -992,7 +994,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1002,7 +1005,8 @@
           ],
           "decisions": []
         },
-        "code": "R-T11-02"
+        "code": "R-T11-02",
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "A tenant with few approvals can reach C1 on a very small sample",
@@ -1013,7 +1017,8 @@
         "impact": 3,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1023,7 +1028,8 @@
           ],
           "decisions": []
         },
-        "code": "R-T11-03"
+        "code": "R-T11-03",
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

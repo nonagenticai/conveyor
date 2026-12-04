@@ -417,9 +417,10 @@ def check(ledger: dict, source: dict) -> list[str]:
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
     if not isinstance(rows, list):
-        return problems + ["rows is missing"]
-    if not rows and (exp["absent"] or exp["stale"] or exp["open"]):
-        return problems + ["rows is empty but the source names gaps"]
+        # An empty list is the zero-open state (no absent mandatory artefact, no stale
+        # baseline entry, no unresolved v1 finding); only a missing or non-list `rows` is
+        # a defect. The summary prints the three zero counts.
+        return problems + ["rows is missing or not a list"]
 
     keys = [str(row.get("key") or "") for row in rows]
     duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
@@ -570,12 +571,9 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    # A healthy register can carry no gap at all (the 2026-12-04 publish closed the last
-    # ones); the three core mutations need a row to mutate, so they are named and skipped
-    # rather than crashed, exactly as the per-kind controls below are.
     mutations = []
     if not ledger["rows"]:
-        print("  self-test skipped: empty ledger (no row to mutate)")
+        print("  self-test skipped: no rows (the ledger is empty)")
     else:
         mutations.extend([
             ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),

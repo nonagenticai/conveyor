@@ -13,6 +13,7 @@ use crate::bridge;
 
 use super::{
     ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection,
+    character::{Character, CharacterWalk},
     sheet::SheetRoot,
 };
 
@@ -25,8 +26,32 @@ struct Look {
     lights: usize,
     shadow_lights: usize,
     bloom: bool,
+    /// Whether the camera carries the sky's environment light (image-based lighting).
+    environment: bool,
+    /// Materials carrying a normal map.
+    normal_mapped: usize,
+    /// The camera's exposure in EV100.
+    exposure: Option<f32>,
     tonemapping: &'static str,
     colliders: usize,
+    /// Whether the rigged character asset is loaded (LOOK-2).
+    character: bool,
+    /// Whether the avatar is walking this frame (the walk clip is playing).
+    walking: bool,
+    /// Whether the animation graph has been built (the clip asset loaded).
+    graph: bool,
+    /// Animation players in the scene (one per animated root: the avatar and each figure).
+    players: usize,
+    /// Animation targets in the scene (the skinned nodes the clips drive).
+    targets: usize,
+    /// Targets wired to a player that exists — the link `animate_targets` needs.
+    wired: usize,
+    /// How far the longest-running animation player has advanced, in seconds.
+    elapsed: f32,
+    /// Whether the whole glb asset loaded.
+    gltf: bool,
+    /// Whether the clip asset loaded.
+    clip: bool,
 }
 
 #[derive(Serialize)]
@@ -59,6 +84,9 @@ pub(super) fn publish(
     selection: Res<Selection>,
     boom: Res<Boom>,
     look: Res<LookStats>,
+    walk: Res<CharacterWalk>,
+    character: Option<Res<Character>>,
+    status: Res<super::character::CharacterStatus>,
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
@@ -107,8 +135,20 @@ pub(super) fn publish(
             lights: look.lights,
             shadow_lights: look.shadow_lights,
             bloom: look.bloom,
+            environment: look.environment,
+            normal_mapped: look.normal_mapped,
+            exposure: look.exposure,
             tonemapping: look.tonemapping,
             colliders: look.colliders,
+            character: character.is_some(),
+            walking: walk.walking,
+            graph: status.graph,
+            players: status.players,
+            targets: status.targets,
+            wired: status.wired,
+            elapsed: status.elapsed,
+            gltf: status.gltf,
+            clip: status.clip,
         },
         frame: *frame,
     };

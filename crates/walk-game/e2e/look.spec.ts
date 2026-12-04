@@ -19,8 +19,20 @@ type Look = {
   lights: number;
   shadowLights: number;
   bloom: boolean;
+  environment: boolean;
+  normalMapped: number;
+  exposure: number | null;
   tonemapping: string;
   colliders: number;
+  character: boolean;
+  walking: boolean;
+  graph: boolean;
+  players: number;
+  targets: number;
+  wired: number;
+  elapsed: number;
+  gltf: boolean;
+  clip: boolean;
 };
 type GameState = {
   floor: number;
@@ -121,6 +133,98 @@ async function focusCanvas(page: Page): Promise<void> {
   await page.mouse.click(canvas!.x + 100, canvas!.y + canvas!.height - 60);
   await page.keyboard.press("Escape");
 }
+
+/// LOOK-2 (#1407): the parts this unit adds, each asserted on the published surface.
+///
+/// `@verify=LOOK.1.1` / `1.2` — the character animates, and stops when it stops.
+/// `@verify=LOOK.2.1` — the sky's environment light, the shadowed sun, bloom and the curve.
+/// `@verify=LOOK.3.1` — every lit surface reports an albedo and a normal map.
+/// `@verify=LOOK.4.1` — the camera sits at eye level, 3–4 m behind the avatar.
+
+test("@verify=LOOK.1.1 every animated target is driven by a player with a graph", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await waitForFrame(page);
+
+  const state = await snapshot(page);
+  expect(state.look.gltf).toBe(true);
+  expect(state.look.clip).toBe(true);
+  expect(state.look.graph).toBe(true);
+  // The defect this unit fixed: the glTF's players had no AnimationGraphHandle, so every target
+  // was silently skipped and the whole floor stood in the bind pose. Wired === targets is the
+  // invariant; `players` proves there is one per animated root.
+  expect(state.look.players).toBeGreaterThan(1);
+  expect(state.look.targets).toBeGreaterThan(0);
+  expect(state.look.wired).toBe(state.look.targets);
+
+  // And the players actually tick.
+  const before = state.look.elapsed;
+  await page.waitForTimeout(500);
+  expect((await snapshot(page)).look.elapsed).toBeGreaterThan(before);
+});
+
+test("@verify=LOOK.1.2 walking engages the avatar and stopping ends it", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+  await focusCanvas(page);
+
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(600);
+  const walking = await snapshot(page);
+  expect(walking.look.walking).toBe(true);
+
+  await page.keyboard.up("KeyW");
+  await page.waitForTimeout(400);
+  const stopped = await snapshot(page);
+  expect(stopped.look.walking).toBe(false);
+  // The avatar is genuinely still, not merely flagged as such.
+  await page.waitForTimeout(400);
+  const later = await snapshot(page);
+  expect(Math.hypot(later.avatar[0] - stopped.avatar[0], later.avatar[1] - stopped.avatar[1]))
+    .toBeLessThan(0.02);
+});
+
+test("@verify=LOOK.2.1 the sky, the sun and the filmic curve are all up", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+
+  const look = (await snapshot(page)).look;
+  expect(look.environment).toBe(true);
+  expect(look.shadowLights).toBeGreaterThanOrEqual(1);
+  expect(look.bloom).toBe(true);
+  expect(look.tonemapping).toBe("aces_fitted");
+  // The exposure is pinned by name, not left implicit: `Exposure::default()` is EV100 9.7, and
+  // an "obvious" 0.0 is 830× brighter and washes the frame out.
+  expect(look.exposure).toBeCloseTo(9.7, 1);
+});
+
+test("@verify=LOOK.3.1 the lit surfaces carry a normal map", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+
+  const look = (await snapshot(page)).look;
+  // Albedo, metal-roughness and normal maps are separate generated images.
+  expect(look.images).toBeGreaterThanOrEqual(12);
+  // Floors, walls, columns, timber, metal, fabric, the carpets and the clothing.
+  expect(look.normalMapped).toBeGreaterThanOrEqual(15);
+  expect(look.textured).toBeGreaterThanOrEqual(15);
+});
+
+test("@verify=LOOK.4.1 the camera is at eye level, a short step behind", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+
+  const state = await snapshot(page);
+  const height = state.camera[1] - state.floorBase;
+  const behind = Math.hypot(state.camera[0] - state.avatar[0], state.camera[2] - state.avatar[1]);
+  // Eye level: a person's, not a floor overview's.
+  expect(height).toBeGreaterThan(1.4);
+  expect(height).toBeLessThan(1.9);
+  // The reference framing's 3–4 m boom, measured on the ground plane.
+  expect(behind).toBeGreaterThan(3.0);
+  expect(behind).toBeLessThan(4.0);
+});
 
 test("the look is inspectable: textures, lights, bloom and the filmic curve", async ({ page }) => {
   const errors: string[] = [];
