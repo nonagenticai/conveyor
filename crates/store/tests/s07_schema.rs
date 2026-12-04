@@ -296,7 +296,7 @@ const RESERVED_GAPS: [i64; 3] = [6, 84, 87];
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file
 /// (which leaves a gapless directory and an equal applied set) cannot pass silently.
-const KNOWN_MAX: i64 = 129;
+const KNOWN_MAX: i64 = 130;
 
 /// The versions the `migrations/` directory ships, from `NNNN_description.sql` filenames.
 ///
