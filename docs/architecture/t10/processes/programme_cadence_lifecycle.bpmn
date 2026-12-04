@@ -28,7 +28,7 @@
     <userTask id="prepare_the_end_of_tranche_review" name="Prepare the end-of-tranche review with baselines, benefit status and risk evidence"/>
     <exclusiveGateway id="review_evidence_complete" name="Baselines, benefit status and risk evidence present?"/>
     <userTask id="refuse_the_review" name="Refuse the review and collect the missing evidence"/>
-    <userTask id="decide_continue_pause_or_stop" name="The sponsoring group decides continue, pause, stop or close"/>
+    <userTask id="decide_continue_pause_or_stop" name="The sponsoring group decides continue, pause, stop or close (close only on the last tranche)"/>
     <userTask id="measure_baseline_transition_and_post" name="Measure the baseline, enact the transition and measure the post-transition"/>
     <endEvent id="tranche_reviewed_and_benefit_measured" name="The tranche is reviewed and the benefit is measured"/>
 
