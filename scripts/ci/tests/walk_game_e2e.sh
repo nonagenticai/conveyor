@@ -74,6 +74,15 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.1" ]; then
   has "the suite runs (npm run e2e)" "$job" "npm run e2e"
   has "the suite targets the chromium channel" "$job" "PLAYWRIGHT_CHANNEL=chromium"
   has "the suite proxies to the started server" "$job" "WALK_API=http://127.0.0.1:8930"
+  # The measured profile split (#1482): a push is the render/boot smoke; a dispatch is the full
+  # suite. The runner has no GPU, and the interaction specs need 2.5-4 h plus three timeouts.
+  has "a push runs the smoke profile and a dispatch the full suite" "$job" \
+    "github.event_name == 'workflow_dispatch' && 'full' || 'smoke'"
+  if grep -qF -- '(look|building)\.spec\.ts' "$CFG"; then
+    ok "the smoke profile is the look and building specs"
+  else
+    bad "the config has no smoke profile testMatch"
+  fi
   has "the report is uploaded" "$job" "name: walk-game-e2e-report"
   has "the report is collected even when the suite fails" "$job" "if: always()"
   # The config is what writes the uploaded report; a CLI --reporter would replace it.
