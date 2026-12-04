@@ -40,6 +40,9 @@ pub struct FormSpec {
     /// submit — the destinations part — sets false and reports the server's outcome itself;
     /// toasting "submitted" before the server answered would claim more than the frame knows.
     pub notify: bool,
+    /// The fields seeded with a held value (the board's row supplies the id and the row's own
+    /// properties, so a sheet edits a record instead of asking the player to retype it).
+    pub initial: std::collections::BTreeMap<String, String>,
 }
 
 /// One field's live controls.
@@ -250,7 +253,7 @@ pub fn spawn_form(
                         key: control_key.clone(),
                         label: field.label.clone(),
                         hint: field.hint.clone(),
-                        initial: String::new(),
+                        initial: spec.initial.get(&field.name).cloned().unwrap_or_default(),
                         multiline,
                     },
                 );

@@ -1,0 +1,17 @@
+{
+  "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+  "kind": "post",
+  "target_value": 52,
+  "actual_value": 59,
+  "unit": "destinations with a passing spec",
+  "method": "scripts/build-walk-coverage.py --gate=P6 --report at run 47209893212 (54f68ade): routes 59, absent 0, verified 59",
+  "measured_at": "2026-12-03T21:59:39Z",
+  "evidence": {
+    "run": "https://github.com/nonagenticai/conveyor/actions/runs/47209893212",
+    "commit": "54f68ade537e5cd3fc63015c4e54ef6b94cfc706",
+    "routes_total": 59,
+    "routes_absent": 0,
+    "routes_verified": 59,
+    "target": 52
+  }
+}

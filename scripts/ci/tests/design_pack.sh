@@ -51,6 +51,11 @@ chk "the data list names the gap-ledger guard self-test (#1364)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger-untracked.sh --self-test')" "1"
 chk "the data list names the gap-ledger guard (#1364)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-v2-gap-ledger-untracked.sh')" "1"
+# #1451: the asset-authoring register is a build output; the guard fails a tree that tracks it.
+chk "the data list names the register guard self-test (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-record-asset-authoring-untracked.sh --self-test')" "1"
+chk "the data list names the register guard (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-record-asset-authoring-untracked.sh')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
