@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -391,8 +392,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--issues", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=None)
     parser.add_argument("--stamp", default=None, help="receipt directory name (default: now)")
-    parser.add_argument("--host", default="admin@100.81.177.99")
-    parser.add_argument("--ssh-key", default="~/.ssh/strato-vps")
+    # The live transport's host and key are private; they are never tracked. The session
+    # names them through the environment.
+    parser.add_argument("--host", default=os.environ.get("CONVEYOR_LIVE_SSH_HOST"))
+    parser.add_argument("--ssh-key", default=os.environ.get("CONVEYOR_LIVE_SSH_KEY"))
     parser.add_argument("--namespace", default="conveyor")
     parser.add_argument("--deployment", default="conveyor")
     parser.add_argument("--tenant", default="nonagentic")
