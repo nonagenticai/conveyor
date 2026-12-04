@@ -57,9 +57,9 @@ test("the roles tab renders the channel policy", async ({ page }) => {
   await page.route("**/api/actions/roles.policy_get/invocations", (route: any) => json(route, POLICY));
   await page.goto("/settings/roles");
   await expect(page.getByTestId("settings-roles")).toContainText("cards.list");
-  await expect(page.getByRole("button", { name: "Set the policy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set the policy", exact: true })).toBeVisible();
   // #1457 P2: the role-policy reset is a named affordance.
-  await expect(page.getByRole("button", { name: "Reset the policy" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset the policy", exact: true })).toBeVisible();
 });
 
 // #1051: a missing grant is named, not a 403 problem panel.
