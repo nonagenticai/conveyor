@@ -112,7 +112,13 @@ async fn approval_policies_get(
 ) -> Result<ApprovalPolicyOut, ActionError> {
     // A project gate is a policy name even though the registry does not carry it.
     if !is_gate_policy(&input.action) {
-        known_action(&input.action)?;
+        let spec = known_action(&input.action)?;
+        // An action that declares no approval target is not gated at the invoke boundary, so
+        // no tenant policy applies to it. Answering the strict default here reported every read
+        // action as `required`, which is not a decision any tenant can make or waive.
+        if spec.approval_target.is_none() {
+            return Ok(ApprovalPolicyOut::not_applicable(&input.action));
+        }
     }
     let policy = store::approval_policy::get(&mut *tx, ctx.tenant, &input.action)
         .await

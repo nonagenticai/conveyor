@@ -965,7 +965,7 @@ fn resolve_request_target(
             format!("no action named {action:?}"),
         )
     })?;
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         return Err(invalid(
             "action",
             "invalid_value",
@@ -979,7 +979,8 @@ fn resolve_request_target(
             "naming an action requires the input it will be invoked with",
         ));
     };
-    let computed = compute(input).map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    let computed = (approval_target.compute)(input)
+        .map_err(|detail| invalid("input", "invalid_value", &detail))?;
     if let Some(literal) = &literal
         && literal != &computed
     {
@@ -1020,11 +1021,11 @@ pub async fn enforce_destructive_gate(
     if spec.effect != crate::spec::Effect::Destructive {
         return Ok(());
     }
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         // Ungated by design until #283 declares its target; the burn-down test is the ledger.
         return Ok(());
     };
-    let target = compute(input).map_err(|detail| {
+    let target = (approval_target.compute)(input).map_err(|detail| {
         ActionError::invalid_input(vec![crate::spec::FieldError {
             field: "input".to_owned(),
             code: "invalid_value".to_owned(),

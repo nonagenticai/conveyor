@@ -1,5 +1,6 @@
 {
   "actions": [
+    "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",

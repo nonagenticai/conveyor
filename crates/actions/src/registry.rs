@@ -176,6 +176,8 @@ pub fn manifest_entry(spec: &ActionSpec) -> Value {
         "scopes": spec.scope_names(),
         "idempotent": spec.idempotent,
         "timeout_ms": spec.timeout_ms,
+        "effect": spec.effect.as_str(),
+        "confirm": spec.confirm.as_str(),
     })
 }
 

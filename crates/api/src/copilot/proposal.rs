@@ -127,13 +127,13 @@ pub fn meta_document(
     // never authorise anything would ask a person to answer a question with no effect.
     let target = match request.spec.approval_target {
         None => None,
-        Some(compute) => {
-            Some(
-                compute(&request.input).map_err(|detail| ProposalError::NoTarget {
+        Some(approval_target) => {
+            Some((approval_target.compute)(&request.input).map_err(|detail| {
+                ProposalError::NoTarget {
                     action: request.spec.static_name(),
                     detail,
-                })?,
-            )
+                }
+            })?)
         }
     };
     Ok(json!({

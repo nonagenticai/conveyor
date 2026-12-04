@@ -1002,6 +1002,24 @@ pub struct ApprovalPolicyOut {
     pub required_decisions: u16,
 }
 
+impl ApprovalPolicyOut {
+    /// The answer for an action that declares no approval target: no policy applies.
+    ///
+    /// `not_applicable` is a presentation value, not a stored [`ApprovalRequirement`]: the store
+    /// keeps its two spellings, and only a read of an ungated action produces this one.
+    pub fn not_applicable(action: &str) -> Self {
+        Self {
+            action: action.to_owned(),
+            approval: "not_applicable".to_owned(),
+            self_approval: "forbidden".to_owned(),
+            approver_kind: "human".to_owned(),
+            conditions: Value::Object(serde_json::Map::new()),
+            expires_at: None,
+            required_decisions: 1,
+        }
+    }
+}
+
 /// `approval_policies.get` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

@@ -157,7 +157,8 @@ use serde_json::{Value, json};
 /// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
 /// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
 /// 683 actions, 658 internal + 25 external.
-const EXPECTED: [&str; 686] = [
+const EXPECTED: [&str; 687] = [
+    "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -967,9 +968,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
     // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
-    // `runbooks.mark` and `runbooks.list`: 661 internal + 25 external = 686. The action dump
-    // was regenerated from this same registry.
-    assert_eq!((internal, external), (661, 25));
+    // `runbooks.mark` and `runbooks.list` — and T13 (#1452) adds the internal
+    // `actions.available` read: 662 internal + 25 external = 687. The action dump was
+    // regenerated from this same registry.
+    assert_eq!((internal, external), (662, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
