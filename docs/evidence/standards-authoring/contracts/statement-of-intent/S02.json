@@ -1,0 +1,14 @@
+{
+  "subject": "S02",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S02",
+  "body": {
+    "Intended use": "S02 builds the ten-member workspace and the single binary (`serve | migrate | worker | admin`) over Postgres 18: eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner, a replaying SSE stream, and the compose stack with the same port inside and outside.",
+    "Ownership": "S02 is the owning programme project (issues #12) and a fresh session is its executor. The database roles are `conveyor_migrate` (owner, superuser-created) and `conveyor_runtime` (NOSUPERUSER NOBYPASSRLS); `migrate` asserts `rolsuper = false AND rolbypassrls = false` and aborts otherwise.",
+    "Measures of effectiveness": "`docs/plans/slices/S02-skeleton.md` §7: two tenants are isolated including RLS (runtime role sees 0 of the other tenant; a forged `tenant_id` fails `WITH CHECK`; the owner also sees 0, proving `FORCE`; the superuser sees both); login works (`Bearer dev:alice` → 200 `/api/me`, production exits non-zero); a job survives `kill -9` and is reclaimed on lease expiry with the stale token writing nothing; SSE replays e2, e3 once each in `seq` order; `UPDATE audit_event` is permission-denied; no licence row or unknown status is 403. The gate runs fmt, clippy `-D warnings`, the workspace tests, `--print-openapi`, `migrate`, and `docker compose up -d --build` then `/health/ready`."
+  },
+  "sources": [
+    "docs/plans/slices/S02-skeleton.md"
+  ]
+}

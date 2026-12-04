@@ -232,6 +232,9 @@ jobs:
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
+      - name: delivery-link reconciliation fixtures
+        run: bash scripts/ci/tests/reconcile_delivery_links.sh
+
       - name: BDD population backfill fixtures
         run: bash scripts/ci/tests/bdd_backfill.sh
 

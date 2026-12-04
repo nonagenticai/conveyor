@@ -14,9 +14,8 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 66,
-    "extend": 9,
-    "new": 1
+    "exists": 67,
+    "extend": 9
   },
   "rows": [
     {
@@ -670,9 +669,9 @@
       "spec_ref": "§10.4",
       "kind": "actions",
       "concept": "development",
-      "verdict": "new",
+      "verdict": "exists",
       "evidence": [
-        "actions: dev.* missing (dev.implement, dev.merge, dev.open, dev.release, dev.rollback, dev.verify)"
+        "actions: dev.* found (dev.open, dev.implement, dev.verify…)"
       ]
     },
     {
