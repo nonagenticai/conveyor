@@ -384,10 +384,13 @@ jobs:
       # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
       # so a missed mirror fails here — in the required lint context — instead of consuming a
       # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
-      # `registry.len()` literal. The self-test replays both reds as fixtures.
+      # `registry.len()` literal. The self-test replays both reds as fixtures; the generator test
+      # proves `--write` reproduces the committed mirrors and that one registration reaches all
+      # four (#1473). `--write` itself never runs in CI: it mutates tracked files.
       - name: registry invariants (a new action must touch its mirrors)
         run: |
           python3 scripts/check-registry-invariants.py --self-test
+          bash scripts/ci/tests/registry_gen.sh
           python3 scripts/check-registry-invariants.py
 
       - name: actionlint (pinned release tarball, checksum verified)
