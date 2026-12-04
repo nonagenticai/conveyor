@@ -416,8 +416,10 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
-    if not isinstance(rows, list) or not rows:
-        return problems + ["rows is missing or empty"]
+    if not isinstance(rows, list):
+        return problems + ["rows is missing"]
+    if not rows and (exp["absent"] or exp["stale"] or exp["open"]):
+        return problems + ["rows is empty but the source names gaps"]
 
     keys = [str(row.get("key") or "") for row in rows]
     duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
