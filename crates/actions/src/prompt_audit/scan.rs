@@ -20,6 +20,10 @@ pub struct SurfaceItem {
     pub location: String,
     /// The text itself.
     pub text: String,
+    /// The resolved recipe identity (`key@version sha256:<compiled sha>`) when the item came
+    /// from a catalogue recipe. The audit's report and the model's inventory both carry it, so
+    /// a finding names the text that was actually compiled, not a surface label alone.
+    pub identity: Option<String>,
 }
 
 /// The inventory of one process version: its title, description and every string leaf of every
@@ -31,6 +35,7 @@ pub fn process_items(process: &ProcessRecord, steps: &[ProcessStepRecord]) -> Ve
             items.push(SurfaceItem {
                 location: format!("process:{}", process.id),
                 text: format!("{part}: {text}"),
+                identity: None,
             });
         }
     };
@@ -44,6 +49,7 @@ pub fn process_items(process: &ProcessRecord, steps: &[ProcessStepRecord]) -> Ve
                 items.push(SurfaceItem {
                     location: format!("process_step:{}", step.id),
                     text: leaf,
+                    identity: None,
                 });
             }
         }
@@ -51,14 +57,15 @@ pub fn process_items(process: &ProcessRecord, steps: &[ProcessStepRecord]) -> Ve
     items
 }
 
-/// The copilot system prompt as one surface item.
-pub fn copilot_items(system_prompt: &str) -> Vec<SurfaceItem> {
+/// The copilot system prompt as one surface item, carrying the resolved recipe identity.
+pub fn copilot_items(system_prompt: &str, identity: &str) -> Vec<SurfaceItem> {
     if system_prompt.trim().is_empty() {
         return Vec::new();
     }
     vec![SurfaceItem {
         location: "copilot:SYSTEM_PROMPT".to_owned(),
         text: system_prompt.to_owned(),
+        identity: Some(identity.to_owned()),
     }]
 }
 
@@ -290,6 +297,7 @@ mod tests {
         SurfaceItem {
             location: "process_step:abc".to_owned(),
             text: text.to_owned(),
+            identity: None,
         }
     }
 
@@ -333,6 +341,7 @@ mod tests {
             SurfaceItem {
                 location: "process:xyz".to_owned(),
                 text: "title: Triage".to_owned(),
+                identity: None,
             },
         ];
         let first = scan(&items);
