@@ -730,7 +730,7 @@ fn ProcessBody(
                         }
                         Err(error) => notice.set(Some(error.to_string())),
                     },
-                    Err(ApiError::Precondition(detail)) => {
+                    Err(ApiError::Precondition { detail, .. }) => {
                         notice.set(Some(format!(
                             "The procedure moved before this save: {detail} — reloaded."
                         )));
