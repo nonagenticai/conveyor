@@ -1,0 +1,23 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "binding",
+      "reason": "no test in the delivering tree carries a symbol for these scenarios",
+      "tags": [
+        "u783.p1",
+        "u783.p2",
+        "u783.p3",
+        "u783.p4"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 783
+}
