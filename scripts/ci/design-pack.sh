@@ -116,6 +116,8 @@ DATA=(
   # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
   # an older head never labels and clears a stale queue-red, and a current head still labels.
   "bash scripts/ci/tests/queue_alarm_test.sh"
+  # #1470: the decision register's seed, its live rows and its published register are checked here.
+  "bash scripts/ci/tests/seed_adr_register.sh"
 )
 
 SURFACES=(
