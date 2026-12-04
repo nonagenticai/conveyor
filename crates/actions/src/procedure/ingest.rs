@@ -745,13 +745,40 @@ async fn create_derived_drafts(
 
     // A key that already exists gets the NEXT version (the version family's rule); its steps are
     // replaced by this conversion, never merged with the previous draft's.
+    //
+    // A corrected source re-ingested against a key whose latest version is still a converted
+    // draft supersedes that draft in place. A draft is mutable until it is published, and the
+    // previous conversion's draft can be neither published (its computed steps name no
+    // registered action until the tenant binds them) nor retired (retire accepts a published
+    // version), so refusing here would make a correction impossible. A hand-authored draft
+    // (no source) keeps the refusal: it is a person's work, never an ingest's to overwrite.
     let inputs = step_inputs(steps, procedure.id);
+    let description = format!("Converted from source {source_asset_id} by {converter}.");
     let process = match store::process::get_process_by_key_tx(&mut *tx, tenant, process_key, None)
         .await
         .map_err(|error| {
             tracing::error!(%error, "read the derived key's latest version");
             ActionError::internal()
         })? {
+        Some(latest) if latest.status == "draft" && latest.source_asset_id.is_some() => {
+            store::process::update_draft_tx(
+                &mut *tx,
+                tenant,
+                latest.id,
+                &store::process::DraftPatch {
+                    expected: None,
+                    title: Some(title),
+                    description: Some(description.as_str()),
+                    card_type_id: None,
+                    steps: Some(&inputs),
+                },
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "supersede the derived process draft");
+                ActionError::internal()
+            })?
+        }
         Some(latest) => {
             let forked = store::process::fork_version_tx(
                 &mut *tx,
@@ -788,7 +815,7 @@ async fn create_derived_drafts(
                 &NewProcess {
                     key: process_key.to_owned(),
                     title: title.to_owned(),
-                    description: format!("Converted from source {source_asset_id} by {converter}."),
+                    description: description.clone(),
                     card_type_id: None,
                     list_kind: None,
                     project_type_id: None,
