@@ -50,6 +50,9 @@ Read-back map (write -> read), used when --read-action is not given:
   architecture.artifacts_create   -> architecture.artifacts_get
   architecture.artifacts_approve  -> architecture.artifacts_get
   architecture.reviews_record     -> architecture.reviews_get
+  benefits.measure                -> benefits.measurement_list  (needs benefit_id)
+  benefits.update                 -> benefits.get               (needs id)
+  benefits.transition_upsert      -> benefits.transition_list   (needs programme_id)
 
 When the deployed engine cannot yet serve a review read action, pass `--snapshot DIR`
 (built with `conveyor snapshot --out DIR` AFTER the write, against the live database) and
@@ -94,6 +97,8 @@ READBACK_MAP = {
     "registers.create": "registers.get",
     "registers.update": "registers.get",
     "benefits.measure": "benefits.measurement_list",
+    "benefits.update": "benefits.get",
+    "benefits.transition_upsert": "benefits.transition_list",
     "pm.plan": "pm.get",
     "pm.close": "pm.get",
     "projects.close_request": "projects.get",
@@ -132,6 +137,8 @@ READBACK_ID_FROM_OUTPUT = {
 READBACK_REQUIRED_INPUT = {
     "tranches.list": ("programme_id",),
     "benefits.measurement_list": ("benefit_id",),
+    "benefits.get": ("id",),
+    "benefits.transition_list": ("programme_id",),
 }
 
 # A write whose row is read back from the product's own snapshot of the live database,
