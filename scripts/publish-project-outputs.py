@@ -236,6 +236,18 @@ def _section(heading: str, body: str) -> str:
     return f"## {heading}\n\n{body.strip()}\n"
 
 
+def _join_facts(value: Any) -> str:
+    """A meta list as text: rows are dicts in the live record (depends_on, expected_outputs)."""
+    rows = value or []
+    rendered: list[str] = []
+    for row in rows:
+        if isinstance(row, dict):
+            rendered.append(str(row.get("key") or row.get("id") or json.dumps(row, sort_keys=True)))
+        else:
+            rendered.append(str(row))
+    return "; ".join(rendered)
+
+
 def _absence(what: str, project_key: str) -> str:
     return (f"No {what} row exists for {project_key} in the live record. Explicit absence: the "
             f"record carries no such artefact for this project.")
@@ -458,11 +470,11 @@ def build_body(category: str, project: dict[str, Any], facts: dict[str, Any]) ->
             _section("Inception units", "Recorded by the project's architecture inception: " + (
                 "; ".join(f"`{row.get('id')}` {row.get('title')!r}" for row in live_contracts[:3])
                 or _absence("inception contract", key))),
-            _section("Dependencies", "; ".join(meta.get("depends_on") or []) or
+            _section("Dependencies", _join_facts(meta.get("depends_on")) or
                      _absence("recorded dependency", key)),
             _section("Acceptance", "The project's gate is its closure record; the class's closure "
                                   "outputs are published alongside this brief."),
-            _section("Capabilities", "; ".join(meta.get("expected_outputs") or []) or
+            _section("Capabilities", _join_facts(meta.get("expected_outputs")) or
                      _absence("declared capability", key)),
             _section("Plan", f"Tranche {meta.get('tranche') or 'unrecorded'}; plan "
                              f"{meta.get('plan') or 'unrecorded'}; status {project.get('status')}."),
@@ -511,10 +523,12 @@ def build_plan(client: Any, pack: dict[str, Any]) -> list[dict[str, Any]]:
             facts_by_project[project_id] = live_facts(client, project, pack)
         facts = facts_by_project[project_id]
         live_project = facts["live"] or project
+        # Only a PUBLISHED row satisfies the class: a `publishable` row with no `published_at`
+        # is a draft/shell (measured on S06a: an empty publishable project-brief that the pack's
+        # output index never carried), and the audit reads the index, not the flag.
         existing = [
             row for row in facts["documents"]
-            if row.get("category") == gap["category"]
-            and (row.get("published_at") or row.get("publishable"))
+            if row.get("category") == gap["category"] and row.get("published_at")
         ]
         if existing:
             steps.append({"action": "unchanged", "project": live_project,
@@ -641,6 +655,9 @@ def self_test() -> int:
                        description="The two project.")
     client.add_output(id="d1", project_id="p1", category="project-brief", published_at="2026-12-01T00:00:00Z",
                       title="Project Brief — T1", body="x")
+    # A publishable-but-unpublished shell does not satisfy the class (the S06a case).
+    client.add_output(id="d2", project_id="p2", category="project-brief", published_at=None,
+                      publishable=True, title="S06a — empty shell", body="")
     steps = build_plan(client, pack)
     assert [step["action"] for step in steps] == ["compose", "compose", "compose", "compose"], steps
     for step in steps:
