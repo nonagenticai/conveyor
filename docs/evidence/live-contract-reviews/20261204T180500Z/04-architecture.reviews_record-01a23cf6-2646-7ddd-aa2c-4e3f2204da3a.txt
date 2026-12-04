@@ -1,0 +1,75 @@
+# architecture.reviews_record — 01a23cf6-2646-7ddd-aa2c-4e3f2204da3a
+
+at: 2026-12-04T17:15:45.114512+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "manifest": "acceptance/programme/S01.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf6-2646-7ddd-aa2c-4e3f2204da3a; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a1ff31-30fe-7003-8d62-59278699d128",
+   "source_review_id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef",
+   "source_reviewed_at": "2026-11-21T17:40:34.548051+00:00"
+  },
+  "result": "green",
+  "sha": "d7293f96082dbf2f99f53bb8fd765834dddf6858"
+ },
+ "findings": [
+  {
+   "code": "S01-1",
+   "note": "the ADR records the decision with the measured numbers; SSR did not beat CSR on TTI"
+  },
+  {
+   "code": "S01-2",
+   "note": "metrics 5\u20137 are partially or not measured and the record says so"
+  }
+ ],
+ "level": "compliant",
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+ "evidence": {
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "manifest": "acceptance/programme/S01.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf6-2646-7ddd-aa2c-4e3f2204da3a; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a1ff31-30fe-7003-8d62-59278699d128",
+   "source_review_id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef",
+   "source_reviewed_at": "2026-11-21T17:40:34.548051+00:00"
+  },
+  "result": "green",
+  "sha": "d7293f96082dbf2f99f53bb8fd765834dddf6858"
+ },
+ "findings": [
+  {
+   "code": "S01-1",
+   "note": "the ADR records the decision with the measured numbers; SSR did not beat CSR on TTI"
+  },
+  {
+   "code": "S01-2",
+   "note": "metrics 5\u20137 are partially or not measured and the record says so"
+  }
+ ],
+ "id": "01a2420e-0619-7a8f-9083-bb2819f7022b",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "reviewed_at": "2026-12-04T17:15:44.869893Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

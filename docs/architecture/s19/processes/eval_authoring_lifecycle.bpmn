@@ -44,9 +44,12 @@
     <sequenceFlow id="flow_13" sourceRef="grading_signed_off" targetRef="run_the_pilot" name="signed off"/>
     <sequenceFlow id="flow_14" sourceRef="run_the_pilot" targetRef="pilot_rows_complete"/>
     <sequenceFlow id="flow_15" sourceRef="pilot_rows_complete" targetRef="record_the_pilot_failure" name="incomplete"/>
-    <sequenceFlow id="flow_16" sourceRef="record_the_pilot_failure" targetRef="run_the_pilot"/>
+    <sequenceFlow id="flow_16" sourceRef="record_the_pilot_failure" targetRef="roll_back_the_eval_design"/>
     <sequenceFlow id="flow_17" sourceRef="pilot_rows_complete" targetRef="run_the_baseline" name="complete"/>
     <sequenceFlow id="flow_18" sourceRef="run_the_baseline" targetRef="read_the_report"/>
     <sequenceFlow id="flow_19" sourceRef="read_the_report" targetRef="eval_ready"/>
+    <exclusiveGateway id="roll_back_the_eval_design" name="Roll back the eval design?"/>
+    <sequenceFlow id="flow_20" sourceRef="roll_back_the_eval_design" targetRef="define_the_eval_flow"/>
+    <sequenceFlow id="flow_21" sourceRef="roll_back_the_eval_design" targetRef="run_the_pilot"/>
   </process>
 </definitions>

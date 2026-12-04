@@ -561,6 +561,7 @@ pub async fn approve_contract(f: &Fixture, id: &str) -> Value {
             json!({
                 "body_id": body_id,
                 "decision": "approved",
+                "delegation_ref": f.delegation,
                 "evidence": {"delegation_ref": f.delegation},
                 "subject_kind": "contract",
                 "subject_id": id,

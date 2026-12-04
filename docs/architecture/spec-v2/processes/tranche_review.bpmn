@@ -27,7 +27,7 @@
     <userTask id="raise_the_change_request" name="Raise the change request through change control"/>
     <endEvent id="review_closed" name="Review closed"/>
 
-    <sequenceFlow id="flow_01" sourceRef="tranche_boundary_reached" targetRef="read_the_live_tranche_state"/>
+    <sequenceFlow id="flow_01" sourceRef="tranche_boundary_reached" targetRef="deliveries_authorised"/>
     <sequenceFlow id="flow_02" sourceRef="read_the_live_tranche_state" targetRef="assemble_the_four_evidence_classes"/>
     <sequenceFlow id="flow_03" sourceRef="assemble_the_four_evidence_classes" targetRef="reconcile_declared_authorised_delivered"/>
     <sequenceFlow id="flow_04" sourceRef="reconcile_declared_authorised_delivered" targetRef="every_declared_output_delivered"/>
@@ -47,5 +47,9 @@
     <sequenceFlow id="flow_18" sourceRef="baseline_change_needed" targetRef="raise_the_change_request"/>
     <sequenceFlow id="flow_19" sourceRef="baseline_change_needed" targetRef="review_closed"/>
     <sequenceFlow id="flow_20" sourceRef="raise_the_change_request" targetRef="review_closed"/>
+    <exclusiveGateway id="deliveries_authorised" name="Every delivery authorised?"/>
+    <userTask id="roll_back_the_unauthorised_delivery" name="Roll back the unauthorised delivery and record it"/>
+    <sequenceFlow id="flow_21" sourceRef="deliveries_authorised" targetRef="every_declared_output_delivered"/>
+    <sequenceFlow id="flow_22" sourceRef="deliveries_authorised" targetRef="roll_back_the_unauthorised_delivery"/>
   </process>
 </definitions>
