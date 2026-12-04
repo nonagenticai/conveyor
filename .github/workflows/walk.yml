@@ -132,26 +132,11 @@ jobs:
           path: docs/evidence/
       - name: the record must prove every registered route
         # The walk job wrote this record from the suite's report. Refuse the report-less shape
-        # (verified 0) the publisher used to force-push. summary.routes_registered counts routes
-        # whose spec did NOT pass (status `registered`), not the routes registered in the router;
-        # the registered count is total minus absent, which the P6-green record must all verify.
+        # (verified 0) the publisher used to force-push. The guard's denominator and the
+        # `routes_registered` trap are documented in the script.
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          summary = json.loads(Path("docs/evidence/walk-coverage.json").read_text())["summary"]
-          registered = summary["routes_total"] - summary["routes_absent"]
-          verified = summary["routes_verified"]
-          if verified <= 0 or verified != registered:
-              sys.exit(
-                  f"walk coverage: {verified} verified of {registered} registered routes; "
-                  "refusing to publish"
-              )
-          print(f"walk coverage: {verified}/{registered} routes verified")
-          PY
+          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json
       - name: one atomic ref update, never a pull request
         env:
           GIT_AUTHOR_NAME: walk coverage publisher
