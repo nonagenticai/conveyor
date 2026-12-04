@@ -220,6 +220,9 @@ jobs:
       - name: PR contract fixtures
         run: bash scripts/ci/tests/pr_contract.sh
 
+      - name: BDD-gap census fixtures
+        run: bash scripts/ci/tests/classify_bdd_gaps.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
