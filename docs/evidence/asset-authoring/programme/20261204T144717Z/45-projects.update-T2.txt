@@ -1,0 +1,223 @@
+# projects.update — T2
+
+at: 2026-12-04T14:47:53.849783+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:15:23.634156+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac1-e3ff-73d2-9cac-04a95a0d60dc",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)"
+    },
+    {
+     "approved_at": "2026-12-04T05:46:03.325118+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f96-86f6-77cc-a589-8dc6afc9525d",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T2"
+    },
+    {
+     "approved_at": "2026-12-03T07:22:16.987022+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac8-20de-7bcd-b542-097a0bc12072",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T2 Decision ladder (re-review at the fixed P0)"
+    },
+    {
+     "id": "01a23ac8-3257-707e-bea1-82c6817a95bf",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:22:07.966099+00:00"
+    },
+    {
+     "id": "01a22212-348f-7e7f-b8b0-8c04b537cec0",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T12:12:28.147849+00:00"
+    },
+    {
+     "id": "01a2009b-0768-72c1-bba1-2a8a3a8dae59",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-22T00:14:48.42267+00:00"
+    },
+    {
+     "id": "01a2005d-20eb-72af-a5de-4606c0b16008",
+     "kind": "compliance_review",
+     "level": "non_conformant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T23:07:12.690622+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a2005c-8c03-716a-b6c1-a6389e3a337c",
+     "kind": "document",
+     "title": "Closure review \u2014 T2 (retrospective, 2026-11-21)"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T2 (Decision ladder) is closed. The recorded close reason: T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22. The delivery was contracted in `01a23ac1-e3ff-73d2-9cac-04a95a0d60dc`, `01a23f96-86f6-77cc-a589-8dc6afc9525d`, `01a23ac8-20de-7bcd-b542-097a0bc12072`; Phase-G review(s): `01a23ac8-3257-707e-bea1-82c6817a95bf` (compliant), `01a22212-348f-7e7f-b8b0-8c04b537cec0` (compliant), `01a2009b-0768-72c1-bba1-2a8a3a8dae59` (compliant), `01a2005d-20eb-72af-a5de-4606c0b16008` (non_conformant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-902f-7b1b-8d0a-59341a7e37f3",
+   "name": "Board",
+   "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T2 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+  "key": "T2",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:15:23.634156+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac1-e3ff-73d2-9cac-04a95a0d60dc",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T2 Decision ladder (retrospective, U5a)"
+     },
+     {
+      "approved_at": "2026-12-04T05:46:03.325118+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f96-86f6-77cc-a589-8dc6afc9525d",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T2"
+     },
+     {
+      "approved_at": "2026-12-03T07:22:16.987022+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac8-20de-7bcd-b542-097a0bc12072",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T2 Decision ladder (re-review at the fixed P0)"
+     },
+     {
+      "id": "01a23ac8-3257-707e-bea1-82c6817a95bf",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:22:07.966099+00:00"
+     },
+     {
+      "id": "01a22212-348f-7e7f-b8b0-8c04b537cec0",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T12:12:28.147849+00:00"
+     },
+     {
+      "id": "01a2009b-0768-72c1-bba1-2a8a3a8dae59",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-22T00:14:48.42267+00:00"
+     },
+     {
+      "id": "01a2005d-20eb-72af-a5de-4606c0b16008",
+      "kind": "compliance_review",
+      "level": "non_conformant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T23:07:12.690622+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a2005c-8c03-716a-b6c1-a6389e3a337c",
+      "kind": "document",
+      "title": "Closure review \u2014 T2 (retrospective, 2026-11-21)"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T2 (Decision ladder) is closed. The recorded close reason: T2 closes after the tranche-2 rework: the decision ladder's record, closure review and declared outputs are proven at the closing head; resumed under the owner's published delegation of 2026-11-22. The delivery was contracted in `01a23ac1-e3ff-73d2-9cac-04a95a0d60dc`, `01a23f96-86f6-77cc-a589-8dc6afc9525d`, `01a23ac8-20de-7bcd-b542-097a0bc12072`; Phase-G review(s): `01a23ac8-3257-707e-bea1-82c6817a95bf` (compliant), `01a22212-348f-7e7f-b8b0-8c04b537cec0` (compliant), `01a2009b-0768-72c1-bba1-2a8a3a8dae59` (compliant), `01a2005d-20eb-72af-a5de-4606c0b16008` (non_conformant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T1"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
+   "issues": [
+    73
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 2 (#526)",
+   "reopened_at": "2026-11-21T23:03:50.639092+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 2,
+   "viability": "rework"
+  },
+  "name": "Decision ladder",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

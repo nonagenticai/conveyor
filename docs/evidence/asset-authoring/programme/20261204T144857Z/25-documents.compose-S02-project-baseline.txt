@@ -1,0 +1,56 @@
+# documents.compose — S02-project-baseline
+
+at: 2026-12-04T14:49:19.203554+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 S02\n## Scope\n\n`01a1ff85-faae-7c2e-b897-fe957985ca78` taken 2026-11-21T19:12:12.473380Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff85-faae-7c2e-b897-fe957985ca78` taken 2026-11-21T19:12:12.473380Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publishable": true,
+ "title": "Project Baseline \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 S02\n## Scope\n\n`01a1ff85-faae-7c2e-b897-fe957985ca78` taken 2026-11-21T19:12:12.473380Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff85-faae-7c2e-b897-fe957985ca78` taken 2026-11-21T19:12:12.473380Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S02 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "cb3a51449fd06ee75f78b10cbc7ab839f9e25ac337d99ebb23357cdd229d2314",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:19.187505Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-f656-7433-affc-139a22b3b9d7",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "cb3a51449fd06ee75f78b10cbc7ab839f9e25ac337d99ebb23357cdd229d2314",
+  "size_bytes": 900,
+  "unit": "S02"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:19.187505Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 900,
+ "status": "active",
+ "title": "Project Baseline \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02",
+ "updated_at": "2026-12-04T14:49:19.187505Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

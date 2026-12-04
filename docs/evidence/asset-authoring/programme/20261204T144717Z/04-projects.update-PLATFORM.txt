@@ -1,0 +1,221 @@
+# projects.update — PLATFORM
+
+at: 2026-12-04T14:47:20.161036+00:00
+if-match: 18
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "evidence": [
+    {
+     "approved_at": "2026-12-04T05:52:24.585952+00:00",
+     "contract_kind": "request_for_architecture",
+     "id": "01a23f9c-582b-7f49-8654-07c1f9c09a01",
+     "kind": "contract",
+     "status": "live",
+     "title": "Request for Architecture Work \u2014 PLATFORM"
+    },
+    {
+     "approved_at": "2026-12-03T17:30:27.899191+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf5-0256-7548-88cf-6c03bdbea11c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work - PLATFORM (programme capability, retrospective, 2026-11-22)"
+    },
+    {
+     "approved_at": "2026-12-04T05:41:31.575652+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f92-5f6f-789a-96d0-8404d3f7a57c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 PLATFORM"
+    },
+    {
+     "approved_at": "2026-12-03T17:30:08.65775+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 PLATFORM standing capability (retrospective, 2026-11-26)"
+    },
+    {
+     "id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T14:24:22.936181+00:00"
+    },
+    {
+     "id": "01a20204-542b-77bb-846a-183671a18675",
+     "kind": "compliance_review",
+     "level": "non_conformant",
+     "outcome": null,
+     "reviewed_at": "2026-11-22T06:49:26.788806+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e686-8125-76f5-95c4-6e0dd3b7b899",
+     "kind": "document",
+     "title": "Evidence \u2014 PLATFORM CI, runners and platform"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "PLATFORM (CI, runners and platform) is active. The delivery decision is the live contract(s) `01a23f9c-582b-7f49-8654-07c1f9c09a01`, `01a23cf5-0256-7548-88cf-6c03bdbea11c`, `01a23f92-5f6f-789a-96d0-8404d3f7a57c`, `01a23cf4-b40f-7e24-a4da-a3cb34106abe`; the Phase-G review(s) record `01a227b1-55a7-7d58-b965-daf37d8d1a7d` (compliant), `01a20204-542b-77bb-846a-183671a18675` (non_conformant). No closure decision has been taken.",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-bbfa-7e5f-a4d2-4b44ca69886c",
+   "name": "Board",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Programme-level unit (plan: docs/plans/development-process-speed.md)",
+  "id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+  "key": "PLATFORM",
+  "meta": {
+   "adm_phase": "Preliminary",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "evidence": [
+     {
+      "approved_at": "2026-12-04T05:52:24.585952+00:00",
+      "contract_kind": "request_for_architecture",
+      "id": "01a23f9c-582b-7f49-8654-07c1f9c09a01",
+      "kind": "contract",
+      "status": "live",
+      "title": "Request for Architecture Work \u2014 PLATFORM"
+     },
+     {
+      "approved_at": "2026-12-03T17:30:27.899191+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf5-0256-7548-88cf-6c03bdbea11c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work - PLATFORM (programme capability, retrospective, 2026-11-22)"
+     },
+     {
+      "approved_at": "2026-12-04T05:41:31.575652+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f92-5f6f-789a-96d0-8404d3f7a57c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 PLATFORM"
+     },
+     {
+      "approved_at": "2026-12-03T17:30:08.65775+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 PLATFORM standing capability (retrospective, 2026-11-26)"
+     },
+     {
+      "id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T14:24:22.936181+00:00"
+     },
+     {
+      "id": "01a20204-542b-77bb-846a-183671a18675",
+      "kind": "compliance_review",
+      "level": "non_conformant",
+      "outcome": null,
+      "reviewed_at": "2026-11-22T06:49:26.788806+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e686-8125-76f5-95c4-6e0dd3b7b899",
+      "kind": "document",
+      "title": "Evidence \u2014 PLATFORM CI, runners and platform"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "PLATFORM (CI, runners and platform) is active. The delivery decision is the live contract(s) `01a23f9c-582b-7f49-8654-07c1f9c09a01`, `01a23cf5-0256-7548-88cf-6c03bdbea11c`, `01a23f92-5f6f-789a-96d0-8404d3f7a57c`, `01a23cf4-b40f-7e24-a4da-a3cb34106abe`; the Phase-G review(s) record `01a227b1-55a7-7d58-b965-daf37d8d1a7d` (compliant), `01a20204-542b-77bb-846a-183671a18675` (non_conformant). No closure decision has been taken.",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    16,
+    17,
+    22,
+    43,
+    44,
+    45,
+    46,
+    55,
+    57,
+    71,
+    93,
+    95,
+    102,
+    193,
+    223,
+    225,
+    395,
+    435,
+    476,
+    526,
+    569,
+    660,
+    669,
+    733,
+    755,
+    780,
+    781,
+    782,
+    783,
+    784,
+    803
+   ],
+   "measured_status": "standing",
+   "plan": "docs/plans/development-process-speed.md",
+   "plan_status": "active",
+   "plateau": "definition",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "programme",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "CI, runners and platform",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "active",
+  "version": 19
+ }
+}
+```

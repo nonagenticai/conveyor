@@ -1,0 +1,206 @@
+# projects.update — T7
+
+at: 2026-12-04T14:47:57.736780+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 5 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:17:07.717228+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac3-799a-75d9-908d-20a02759e99d",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:46:29.693835+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f96-edfa-76e4-81e1-ac86663cb848",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T7"
+    },
+    {
+     "approved_at": "2026-12-03T07:17:25.825826+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T7 Operations (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a23ac3-c07a-7a0f-9d22-7b7656e475da",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:17:16.738492+00:00"
+    },
+    {
+     "id": "01a22853-7744-75ec-b7cf-8650663d66b6",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:21:27.923198+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a21a18-c32c-702d-95bb-637e5f62b1a0",
+     "kind": "document",
+     "title": "T7 \u2014 Acceptance evidence"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T7 (Operations) is closed. The recorded close reason: the retrospective rework of tranche 5 (#526) The delivery was contracted in `01a23ac3-799a-75d9-908d-20a02759e99d`, `01a23f96-edfa-76e4-81e1-ac86663cb848`, `01a23ac3-af34-78d0-8231-aa4c1307f33c`; Phase-G review(s): `01a23ac3-c07a-7a0f-9d22-7b7656e475da` (compliant), `01a22853-7744-75ec-b7cf-8650663d66b6` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-9cc7-76aa-9e23-898fab034b6f",
+   "name": "Board",
+   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T7 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
+  "key": "T7",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 5 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 5 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:17:07.717228+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac3-799a-75d9-908d-20a02759e99d",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T7 Operations (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:46:29.693835+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f96-edfa-76e4-81e1-ac86663cb848",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T7"
+     },
+     {
+      "approved_at": "2026-12-03T07:17:25.825826+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac3-af34-78d0-8231-aa4c1307f33c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T7 Operations (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a23ac3-c07a-7a0f-9d22-7b7656e475da",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:17:16.738492+00:00"
+     },
+     {
+      "id": "01a22853-7744-75ec-b7cf-8650663d66b6",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:21:27.923198+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a21a18-c32c-702d-95bb-637e5f62b1a0",
+      "kind": "document",
+      "title": "T7 \u2014 Acceptance evidence"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T7 (Operations) is closed. The recorded close reason: the retrospective rework of tranche 5 (#526) The delivery was contracted in `01a23ac3-799a-75d9-908d-20a02759e99d`, `01a23f96-edfa-76e4-81e1-ac86663cb848`, `01a23ac3-af34-78d0-8231-aa4c1307f33c`; Phase-G review(s): `01a23ac3-c07a-7a0f-9d22-7b7656e475da` (compliant), `01a22853-7744-75ec-b7cf-8650663d66b6` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T2"
+    },
+    {
+     "kind": "needs",
+     "to": "T4"
+    },
+    {
+     "kind": "needs",
+     "to": "T13"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "an injected pod failure is triaged, mitigated by an approved write, resolved and postmortemed; a destructive action without the tenant's configured approvals is refused; restart, scale, rollback and flag-flip are callable",
+   "issues": [
+    78,
+    170,
+    171,
+    172
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "reopened_at": "2026-11-29T17:16:23.90175+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 5,
+   "viability": "rework"
+  },
+  "name": "Operations",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

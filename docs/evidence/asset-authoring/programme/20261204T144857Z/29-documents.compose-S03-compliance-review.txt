@@ -1,0 +1,56 @@
+# documents.compose — S03-compliance-review
+
+at: 2026-12-04T14:49:22.605571+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 S03\n## Relationship\n\n`compliant`. Review `01a20066-3107-7b16-8835-6b6cd2aa8c84` (reviewed 2026-11-21T23:17:06.610436+00:00) records the Phase-G relationship of S03's delivery to its governing contract `01a20063-3a7d-7e67-a437-2e0884f6c46a`.\n\n## Findings\n\nThis retrospective Phase-G review records the compliance level compliant for S03 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 (the published decision 'Standing delegation extension \u2014 the U5 programme rework (2026-11-21)'). The close carried a mandatory_artefacts gap: at the 2026-11-21T19:24:46Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. Two findings are admitted by this batch. v1-s03-1 (P1): property (b) claims claim-exclusivity, but claim_card_tx lets the same assignee re-claim an unexpired lease through its third arm (OR assignee_id = $3), and the 32-racer test in crates/store/tests/claim_race.rs shares one user (let who = seed.user) and one version (Version::INITIAL), so the one-winner assertion is decided by the version predicate and the test would pass with the lease arm dele\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a20066-3107-7b16-8835-6b6cd2aa8c84`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publishable": true,
+ "title": "Compliance Review \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 S03\n## Relationship\n\n`compliant`. Review `01a20066-3107-7b16-8835-6b6cd2aa8c84` (reviewed 2026-11-21T23:17:06.610436+00:00) records the Phase-G relationship of S03's delivery to its governing contract `01a20063-3a7d-7e67-a437-2e0884f6c46a`.\n\n## Findings\n\nThis retrospective Phase-G review records the compliance level compliant for S03 under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14 (the published decision 'Standing delegation extension \u2014 the U5 programme rework (2026-11-21)'). The close carried a mandatory_artefacts gap: at the 2026-11-21T19:24:46Z rework snapshot the seven Phase A\u2013D artefacts, the Statement of Architecture Work and the delivery contract were absent, and the architecture compliance-review list was empty. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (Phase A), business_capability_map (Phase B), data_entity_catalog (Phase C) and technology_standards (Phase D), and records this review. Two findings are admitted by this batch. v1-s03-1 (P1): property (b) claims claim-exclusivity, but claim_card_tx lets the same assignee re-claim an unexpired lease through its third arm (OR assignee_id = $3), and the 32-racer test in crates/store/tests/claim_race.rs shares one user (let who = seed.user) and one version (Version::INITIAL), so the one-winner assertion is decided by the version predicate and the test would pass with the lease arm dele\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a20066-3107-7b16-8835-6b6cd2aa8c84`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "1df079e6382da553800784acefb72087535bee1ee6ec08e29d7b9bd039b80d3e",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:22.586369Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-039d-76d7-9604-e917c0ccf4c0",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "1df079e6382da553800784acefb72087535bee1ee6ec08e29d7b9bd039b80d3e",
+  "size_bytes": 1668,
+  "unit": "S03"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:22.586369Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1668,
+ "status": "active",
+ "title": "Compliance Review \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03",
+ "updated_at": "2026-12-04T14:49:22.586369Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
