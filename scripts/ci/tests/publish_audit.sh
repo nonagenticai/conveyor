@@ -334,4 +334,27 @@ python3 "$tmp/scripts/audit-programme-conformance.py" --snapshot "$tmp/docs/desi
   exit 1
 }
 
+# P2 (#1494): the snapshot's git_sha must be a commit on origin/main. A publish staged from a
+# branch worktree is refused before the snapshot is taken; one from main proceeds.
+git -C "$tmp" update-ref refs/remotes/origin/main "$(git -C "$tmp" rev-parse HEAD)"
+git -C "$tmp" -c user.name=test -c user.email=test@dev.invalid -c core.hooksPath=/dev/null \
+  commit --allow-empty -q -m "a branch claim"
+if CONFORMANCE_STRICT=0 "$tmp/docs/design/scripts/publish-data.sh" > "$tmp/provenance.log" 2>&1; then
+  echo "FAIL: a publish from a commit not on origin/main succeeded" >&2
+  cat "$tmp/provenance.log" >&2
+  exit 1
+fi
+grep -q 'is not on origin/main' "$tmp/provenance.log" || {
+  echo "FAIL: the provenance refusal did not name origin/main" >&2
+  cat "$tmp/provenance.log" >&2
+  exit 1
+}
+git -C "$tmp" update-ref refs/remotes/origin/main "$(git -C "$tmp" rev-parse HEAD)"
+CONFORMANCE_STRICT=0 "$tmp/docs/design/scripts/publish-data.sh" > "$tmp/provenance-ok.log" 2>&1 || {
+  echo "FAIL: a publish from a commit on origin/main was refused" >&2
+  cat "$tmp/provenance-ok.log" >&2
+  exit 1
+}
+echo "publish_audit: the provenance guard refuses a branch commit and accepts main"
+
 echo "publish_audit: OK"
