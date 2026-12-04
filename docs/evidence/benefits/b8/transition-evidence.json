@@ -1,0 +1,23 @@
+{
+  "benefit_id": "01a21af9-cfcd-73ab-8eff-39cab33f7525",
+  "evidence": {
+    "basis": "the transition is the G0 Gemba Walk deliverable (2026-11-29); the legacy UI-coupled practice retired when the walk suite became the merge gate (#1307, 2026-12-02)",
+    "instrument": "scripts/build-walk-coverage.py --gate=P6 --report",
+    "run": "https://github.com/nonagenticai/conveyor/actions/runs/47209893212",
+    "commit": "54f68ade537e5cd3fc63015c4e54ef6b94cfc706",
+    "baseline": {
+      "value": 0,
+      "unit": "destinations with a passing spec",
+      "measured_at": "2026-11-27"
+    },
+    "baseline_value": 0,
+    "target": 52,
+    "post": {
+      "value": 59,
+      "verified": 59,
+      "routes_total": 59,
+      "routes_absent": 0
+    },
+    "post_value": 59
+  }
+}

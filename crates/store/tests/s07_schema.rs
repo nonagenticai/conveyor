@@ -253,11 +253,14 @@ async fn tenant_b_rows_are_invisible_to_tenant_a_in_the_five_s07_tables() {
     tx.rollback().await.expect("roll back the read scope");
 }
 
-/// (e) The ledger records every shipped migration and never a 0006 (S06a ships none).
+/// (e) The ledger records every shipped migration and never a reserved number (S06a ships no 0006).
 ///
-/// S07 added 7; S08 Part A added 8; S08 Part B adds 9 and its B2 retention slice adds 10.
-/// Keep this list in step with the migration directory — its job is to make a wrong or
-/// missing migration file visible, not to freeze history.
+/// Structural, not a frozen list (#1426): the applied set must be ordered, duplicate-free and
+/// exactly the `migrations/` directory's set, and the directory must carry every version it once
+/// shipped (the `KNOWN_MAX` ratchet) with no gap outside the reserved numbers. The one ledger a
+/// new migration must edit is `crates/store/src/migrate.rs`, kept in step with the files by
+/// `scripts/check-migration-ledger.py`; this test is not a second copy, so a stale tree cannot red
+/// the queue on a frozen vector here.
 #[tokio::test]
 async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
     let db = support::TestDb::fresh().await;
@@ -268,6 +271,12 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
             .await
             .expect("read _sqlx_migrations");
     println!("_sqlx_migrations: {versions:?}");
+    let files = migration_file_versions();
+    let problems = ledger_problems(&versions, &files, KNOWN_MAX);
+    assert!(
+        problems.is_empty(),
+        "migration ledger: {problems:#?}\napplied: {versions:?}\nfiles:   {files:?}"
+    );
     assert!(
         versions.contains(&7),
         "0007_requirements.sql must be recorded"
@@ -276,17 +285,188 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
         !versions.contains(&6),
         "version 6 is reserved for S06a, which ships no migration; found {versions:?}"
     );
-    assert_eq!(
-        versions,
-        vec![
-            1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
-            26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47,
-            48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
-            70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 85, 86, 88, 89, 90, 91, 92, 93,
-            94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,
-            112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128,
-            129,
-        ],
-        "the applied set must be 1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39 — only 6 is a deliberate gap (S06a ships no migration); 19 is S13's workflow table, run.workflow_id and the four run_step trace columns; 20 is S15's five capability/memory tables plus the card_type/process capability columns; 21 is S11's two forward-reference run columns; 22 is S11's kata_executor role, 23 is S06c's two indexes, 24 is S16's inference ledger and prompt audit, 25 is S17's four benchmark tables, 26 is S19's eleven eval tables plus S20's climb and the approval.eval_id sign-off column, 27 is S15's run FKs (0021 runs after 0020, so 0020 cannot declare them), 28 is the tenant role policy, invites, platform admins and the retirement of the owner role, 29 is the climb's report column, 30 is the prompt catalogue (SPEC D27), 31 is S21's per-section/per-prompt budget columns and the role source kind, 32 is S21's declared step outputs for the plan projection, 33 is the train's d23 eval caller, 34 is the train's s18 kata arm, 35 is S13's process tree (procedure→process, the SOP procedure table, process_map, the run tree, step kinds/actors, capability kinds/agent roles, run_step.judge and the bus cursor), 36 is S19's one-shot per-output grade the SOP eval inspection uses, 37 is the run tree's workflow step (a workflow parent's procedure node, 38 is S06d's connector standard (open kinds, channel_action_grant, interaction_dispatch, the service decider kind), 39 is #70's document-output columns (body, card_id, publishable) and their indexes, 40 is T0's organisation spine (industry, the department placement, job_catalogue, job_release, job_binding, the card/run pins and the decision-ladder tables), 41 is #144's runner substrate (runner_run — one row per dispatched attempt — and runner_artefact, the manifest a polled result is checked against); 42 is #156's document workflow (provenance, the publish request, promoted category/unit and the attachment kind); 43 is #160's tenant inference endpoint (the per-tenant destination the executor resolves before the platform env); 44 is T1's plan spine (the plan rows and their actions); 45 is #46's commercial price catalogue (the commercial-equivalent price per model — a platform fact: no tenant column and no RLS); 46 is T2's decision-ladder columns (rung, answer, option-set version, the policy/refinement/laya-config pins, the actor and the approval link); 47 is #265's media price (the non-token unit and its per-unit rate, and the call's own usage_unit/usage_units); 48 is #172's host registry (the bare-metal hosts conveyor may reach through their own fixed-verb agent — also a platform fact, no tenant column and no RLS); 49 is T3's PM job (the baseline's change reference, so a change request and the baseline it advanced cite each other); 50 is #282's approval policy (the tenant's decision whether one destructive action needs an approval, and whether its requester may decide its own gate — a tenant table with RLS, and a missing row is the strict default); 51 is #305's durable tranche-review record (the decision and evidence a review was taken on; 52 is #303's governed retirement path for benefit profiles and tranches (the terminal status and the reason on both rows, and the approved change a profile cites); 53 is #295's per-card append-only claim/fact ledger (ADR 0008); 54 is T9's TOGAF ADM capability (the eleven architecture tables: the typed artefact repository, the profile, the Board, the four contract kinds, compliance and waivers, maturity and skills); 55 is the tool platform; 56 is T10's cadence and tranche rows (the lesson, the demo credit and the tranche authorisation record); 55 is T13\'s tool platform (toolkit, tool, tool_binding and the append-only tool_call ledger); 57 is T4\'s coach records (the interruption with its per-signature open index, and the append-only remedy); 58 is #413\'s §10.3 gaps (procedure.action_text, process_step.action_text — the step table the spec still calls procedure_step — and card.wbs_node_id); 59 is T11's metric threshold configuration and the billing reconciliation record; 60 is T16\'s procedure-ingestion columns (the derived SOP/process source and knowledge-pack provenance, the executable PDDL domain/init/preconditions/effects and the run-step fact state, and the publication approval — no PKO tables, owner decision 2026-11-19); 61 is #508's contract requester (who requested it, so the approver must differ); 62 is S21 step 3's recipe lifecycle, section selector and memory source kind; 63 is #579's async invocation record (the submit/poll surface that lets a caller behind Cloudflare's ~100 s cap wait without holding one response open; 64 is T17's tenant asset authoring (the intake brief, the reviewed draft catalogue and the human review gate); 65 is T19's decision forum (the five meeting tables and the approval_decision participant extension); 66 is T5's kata record, its six Gets and the held-out measurement (the split is CHECKed to test); 67 is T5 P2–P4's open-time measurability gate, the pinned pre-kata procedure version, and the append-only revert and adoption evidence; 68 is T6's development project (the charter, the immutable step evidence, the closure record, the one pending development gate and the approval-policy auto-merge terms); 69 is T8's lesson lifecycle (the independent-evidence CHECK, the proposer/reviewer record and the governed-asset lesson_source source draft); 70 is T15's tool authoring and BYO (the tool_draft governed-asset kind, tool_source, the binding-scoped tool subset, tool_call.binding_id, tool_promotion and the publication quorum); 71 is #656's authored option set and the policy's fire_when (kept verbatim for production's checksum); 80 is #842's tenant feedback row, its triage columns and the tenant-isolation policy; 81 is #859's unit proof policy; 109 renumbers the lane's release layers above main's 80 (0109_release_layers.sql, the SQL unchanged from 0080); 110 renumbers the lane's tool verification above main's 81 (0110_tool_verify.sql), 81 the tool version's verification path, 82 the closed cadence state, 83 the change-impact keys, 85 the programme's shared config, 86 the L1 decision's verified laya provenance (invocation id and request/response hashes), 88 the programme risk register's project-or-programme scope, review date and response, 89 the benefit measurement readings behind a benefit's evaluation, 90 the tool-call resume token, 91 the coach interruption trigger, 92 the typed benefit measurement, 93 the approval-policy approver kind, and 94 the kata union (main's 66/67 plus the lane's kata_candidate and kata_propagation tables, and the lane's pre-registration columns); 95–102 are the lane's U5/T0–T4 migrations (job authority, run kind, work package card, register links, step decisions, laya timeout, status report, ADM E–H); 103 is the option-set union on main's 71 (origin/lifecycle, one 1-based entry store, per-entry refinements and the decision's set pins; the lane-only 87 was retired), 104 is the knowledge-retrieval ledger behind the flow's pack-hit rate (v1-w1c-6), and 105 is the gate-refusal ledger behind the never-refused flag (v1-w4b-5); 72 is #557's per-tool verification declaration and 73 is T19F's forum bindings; 79 is #836 unit-ledger proof subject (0079_lean_proof_unit_ledger.sql); 111 is #962's run-pinned instrument digest (0111_eval_run_instrument_digest.sql, v1-p93-1); 112 is #935's work-package spec (0112_work_package_spec.sql, SPEC_V2 §5.8 D69); 113 is conveyor#975's kata tenant — the improvement loop's own tenant row — and the `target_tenant_id` a kata pins to name the tenant it coaches without writing in it (renumbered above #962's 0111 and, at the merge, #935's 0112; the SQL is unchanged); 114 is #972's agent timeout bound, the capability_agent CHECK raised to the contract's 1200 s ceiling (0114_agent_timeout_bound.sql, renumbered at the merge above #975's 0113; CONTRACT §17 owner ruling 2026-11-29); 115 is #959's 1 MiB composed-output body cap, adopted with the exact bytes production had already applied (0115_document_body_size_1m.sql; #1037), and 116 is #976's contract-test instrument class and its textual threshold (0116_kata_contract_instrument.sql, renumbered at that collision, v1-p119-1); 117 is #1090's Phase C artefact set, seeded non-mandatory (0117_phase_c_artifacts.sql); 118 is #1103's Phase B notation artefact set (0118_phase_b_notation_artifacts.sql); 119 is #1130's T20 U1 position graph — the seat, its authority and delegation rows, and the one chain_of_command ancestry view (0119_organisation_position.sql); 120 is #1099's execution binding — the run's §5.8 scenario plan and the spec version it pinned, and each attempt's own keys (0120_run_scenario_binding.sql, renumbered at the merge above #1130's 0119); 121 is #1141's T20 U3 RACI assignment surface — the per-subject R/A/C/I rows over the position graph, the exactly-one-accountable partial index and the dual-control rule the store enforces (0121_organisation_raci.sql, renumbered at this integration merge above #1099's 0120); 122 is #1169's collaboration layer; 123 is #1257's portfolio hierarchy and 124 its default portfolio; 125 is #1258's andon scope (0125_andon_scope.sql, renumbered above #1257's 0123/0124 at this rebase); 126 is #1212's record snapshot (0126_record_snapshot.sql, renumbered above #1258's 0125 at this merge); 127 is #1313's terminal tranche close (0127_tranche_close.sql); 128 is conveyor#1259 P3's pause-inject-resume nudge — one row per `runs.nudge` call, `pending` -> `injected` at the executor's step boundary, with the tenant-isolation policy (0128_run_nudge.sql, renumbered above #1313's 0127 at this merge); 129 is #1389 P4's archive-exclusion on the two hot card indexes (0129_card_hot_index_archive_exclusion.sql), redefining card_assignee_lease_idx and card_tsv_idx with archived_at IS NULL."
-    );
+}
+
+/// The numbers deliberately absent from the sequence.
+///
+/// 6 is S06a, which ships no migration. 84 and 87 were the lane's numbers before the #526
+/// integration merge renumbered its files above main's; they are retired, not missing.
+const RESERVED_GAPS: [i64; 3] = [6, 84, 87];
+
+/// The highest version this test knows when it was written. A migration above it needs no edit
+/// here — but every known version below it must exist, so deleting the highest migration file
+/// (which leaves a gapless directory and an equal applied set) cannot pass silently.
+const KNOWN_MAX: i64 = 130;
+
+/// The versions the `migrations/` directory ships, from `NNNN_description.sql` filenames.
+///
+/// The test runs from the crate directory; the migration directory is the repository's.
+fn migration_file_versions() -> Vec<i64> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../migrations");
+    let mut versions: Vec<i64> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|error| panic!("read {}: {error}", dir.display()))
+        .filter_map(|entry| {
+            let entry = entry.expect("a migrations directory entry");
+            let name = entry
+                .file_name()
+                .into_string()
+                .expect("a UTF-8 migration filename");
+            let stem = name.strip_suffix(".sql")?;
+            let (version, _) = stem.split_once('_')?;
+            Some(version.parse::<i64>().expect("a numeric version prefix"))
+        })
+        .collect();
+    versions.sort_unstable();
+    versions
+}
+
+/// The structure the ledger must hold, as named problems (empty means sound).
+///
+/// Pure, so each rule has a case below that feeds it a synthetic list.
+fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String> {
+    let mut problems = Vec::new();
+
+    if let Some(problem) = ordering_problem("applied", applied) {
+        problems.push(problem);
+    }
+    if let Some(problem) = ordering_problem("migrations/", files) {
+        problems.push(problem);
+    }
+
+    let mut applied_set = applied.to_vec();
+    applied_set.sort_unstable();
+    applied_set.dedup();
+    if applied_set != files {
+        let missing: Vec<i64> = files
+            .iter()
+            .copied()
+            .filter(|version| !applied_set.contains(version))
+            .collect();
+        let absent: Vec<i64> = applied_set
+            .iter()
+            .copied()
+            .filter(|version| !files.contains(version))
+            .collect();
+        problems.push(format!(
+            "the applied set is not the migrations/ set: on disk but not applied {missing:?}, applied but not on disk {absent:?}"
+        ));
+    }
+
+    let missing_known: Vec<i64> = (1..=known_max)
+        .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+        .collect();
+    if !missing_known.is_empty() {
+        problems.push(format!(
+            "migrations/ is missing versions it once shipped: {missing_known:?}"
+        ));
+    }
+
+    if let Some(max) = files.iter().copied().max() {
+        let gaps: Vec<i64> = (1..=max)
+            .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+            .collect();
+        if !gaps.is_empty() {
+            problems.push(format!(
+                "migrations/ has a gap above the reserved numbers: missing {gaps:?}"
+            ));
+        }
+    }
+
+    problems
+}
+
+/// `Some` when the list is not strictly increasing — which also makes it duplicate-free.
+fn ordering_problem(label: &str, versions: &[i64]) -> Option<String> {
+    for pair in versions.windows(2) {
+        if pair[0] >= pair[1] {
+            return Some(format!(
+                "{label} is not strictly increasing: {} then {}",
+                pair[0], pair[1]
+            ));
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod ledger_problems_cases {
+    use super::{RESERVED_GAPS, ledger_problems};
+
+    /// The synthetic ceiling the cases ratchet against.
+    const KNOWN: i64 = 12;
+
+    /// A small sound set: contiguous from 1, with the reserved numbers absent.
+    fn sound() -> Vec<i64> {
+        (1..=KNOWN)
+            .filter(|version| !RESERVED_GAPS.contains(version))
+            .collect()
+    }
+
+    #[test]
+    fn a_sound_set_has_no_problems() {
+        let set = sound();
+        assert_eq!(ledger_problems(&set, &set, KNOWN), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_missing_migration_file_names_the_gap() {
+        let mut files = sound();
+        files.retain(|version| *version != 10);
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("missing") && problem.contains("10")),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
+    fn a_duplicate_version_is_refused() {
+        let mut files = sound();
+        let last = *files.last().expect("non-empty");
+        files.insert(files.len() - 1, last);
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("strictly increasing")),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
+    fn an_applied_version_without_a_file_is_refused() {
+        let files = sound();
+        let mut applied = files.clone();
+        applied.insert(0, KNOWN + 1);
+        let problems = ledger_problems(&applied, &files, KNOWN);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("not on disk") && problem.contains("13")),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
+    fn deleting_the_highest_known_migration_is_refused() {
+        let mut files = sound();
+        files.pop();
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("missing versions it once shipped")),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
+    fn a_migration_above_the_ratchet_needs_no_edit() {
+        let mut files = sound();
+        files.push(KNOWN + 1);
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert_eq!(problems, Vec::<String>::new());
+    }
 }

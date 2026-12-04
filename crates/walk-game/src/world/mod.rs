@@ -8,6 +8,8 @@
 //! load/unload subject: after a change exactly one floor root exists.
 
 mod camera;
+mod character;
+mod environment;
 mod input;
 mod scene;
 mod sheet;
@@ -58,10 +60,12 @@ pub struct Boom {
 impl Default for Boom {
     fn default() -> Self {
         Self {
-            // GTA-style over-the-shoulder: close, low and behind, not a floor overview.
+            // GTA-style over-the-shoulder: close, low and behind, not a floor overview. At this
+            // distance and pitch the camera sits ~1.65 m over the slab — eye level — with the
+            // aim 1.32 m up at the avatar's head.
             yaw: 0.0,
-            pitch: 0.22,
-            distance: 4.4,
+            pitch: 0.10,
+            distance: 3.4,
         }
     }
 }
@@ -83,6 +87,12 @@ pub struct LookStats {
     pub shadow_lights: usize,
     /// Whether the camera has the bloom pass.
     pub bloom: bool,
+    /// Whether the camera carries the sky's environment light (image-based lighting).
+    pub environment: bool,
+    /// Materials carrying a normal map.
+    pub normal_mapped: usize,
+    /// The camera's exposure (EV100), or `None` if it uses the default.
+    pub exposure: Option<f32>,
     /// The tonemapping curve's code.
     pub tonemapping: &'static str,
     /// Solids in the active floor's collision map.
@@ -94,10 +104,13 @@ impl LookStats {
         Self {
             textured: art.textured,
             images: art.images,
+            normal_mapped: art.normal_mapped,
             // The sun, plus the floor's ceiling fixtures.
             lights: 1 + crate::building::scene::FLOOR_LIGHTS,
             shadow_lights: 1,
             bloom: true,
+            environment: true,
+            exposure: Some(scene::EXPOSURE_EV100),
             tonemapping: "aces_fitted",
             colliders: 0,
         }
@@ -130,13 +143,24 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
-            // The art and the scene are one ordered startup pair: the materials must exist
-            // before the first floor is furnished.
-            .add_systems(Startup, (scene::build_art, scene::setup).chain())
+            .init_resource::<character::CharacterWalk>()
+            .init_resource::<character::CharacterStatus>()
+            // The character's assets, the art and the scene are one ordered startup chain: the
+            // glb handles must exist before the avatar spawns, and the materials before the
+            // first floor is furnished.
+            .add_systems(
+                Startup,
+                (character::load, scene::build_art, scene::setup).chain(),
+            )
             .add_systems(
                 Update,
                 (
                     input::move_avatar,
+                    character::build_walk,
+                    character::track_status,
+                    character::attach_players,
+                    character::dress_characters,
+                    character::drive_avatar,
                     input::orbit,
                     input::floor_keys,
                     input::interact,

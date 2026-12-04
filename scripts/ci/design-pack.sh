@@ -111,6 +111,9 @@ DATA=(
   # scan and its self-test run in the one list CI and both local gates execute.
   "python3 -I scripts/check-egress.py --self-test"
   "python3 -I scripts/check-egress.py --check"
+  # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
+  # an older head never labels and clears a stale queue-red, and a current head still labels.
+  "bash scripts/ci/tests/queue_alarm_test.sh"
 )
 
 SURFACES=(
@@ -151,13 +154,20 @@ playwright_local() {
 
 run_list() {
   local label="$1"; shift
-  local cmd
+  local cmd start elapsed
   for cmd in "$@"; do
     echo "==> $cmd"
+    start=$SECONDS
     if ! bash -c "$cmd"; then
+      elapsed=$((SECONDS - start))
+      # #1415: a killed job used to report the step as UNKNOWN STEP with no check named. The
+      # elapsed seconds make the slow or killed command identifiable from the run log.
+      echo "==> [${elapsed}s] $cmd (FAILED)" >&2
       echo "design-pack: FAILED ($label) — $cmd" >&2
       exit 1
     fi
+    elapsed=$((SECONDS - start))
+    echo "==> [${elapsed}s] $cmd"
   done
 }
 
@@ -207,6 +217,10 @@ case "$MODE" in
     if ! grep -qF "scripts/ci/design-pack.sh --data" .github/workflows/ci-public.yml; then drift=yes; fi
     check "ci-public calls this list, not a copy" "$drift" "no"
     check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
+    # #1415: a completed command reports its elapsed seconds; a killed job can then name the
+    # slow check instead of reporting UNKNOWN STEP.
+    timed="$(run_list probe "true" 2>&1 || true)"
+    check "a listed command reports its elapsed seconds" "$(printf '%s\n' "$timed" | grep -cE '^==> \[[0-9]+s\] true$' || true)" "1"
     echo "design-pack self-test: passed=$pass failed=$failed"
     [ "$failed" -eq 0 ]
     ;;
