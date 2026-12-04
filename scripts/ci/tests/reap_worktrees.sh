@@ -4,11 +4,13 @@
 # #1569-P1: the matrix adds a squash merge onto a moved base (the queue's actual shape) and a
 # post-merge unique commit that must stay UNPROVEN; #1569-P2 adds a temporary-directory apply
 # that removes only the proven trees and reports the before/after counts.
-# @verify=P1.1 the moved-base fixture is classified SQUASH_MERGED with the mergeCommit named
-# @verify=P1.2 the unique branch stays UNIQUE and is never a removal candidate
-# @verify=P1.3 the dirty worktree stays DIRTY and is never a removal candidate
-# @verify=P2.1 the apply fixture removes only the proven trees and keeps unique/dirty/open-PR
-# @verify=P2.2 the applied report carries the before and after counts
+# The ids are namespaced (#1569): the bare `P1.1` form is already carried by dozens of unrelated
+# test files, so the PR contract's one-test-per-id binding cannot resolve it.
+# @verify=reaper-P1.1 the moved-base fixture is SQUASH_MERGED with the mergeCommit named
+# @verify=reaper-P1.2 the unique branch stays UNIQUE and is never a removal candidate
+# @verify=reaper-P1.3 the dirty worktree stays DIRTY and is never a removal candidate
+# @verify=reaper-P2.1 the apply fixture removes only the proven trees, keeping unique/dirty/open-PR
+# @verify=reaper-P2.2 the applied report carries the before and after counts
 # #1440-P1.2: the live report's JSON is the instrument's readable half: the verdict counts, the
 # merged-candidates total and the report-mode `removed: 0` must agree. It exits 1 when a reap is
 # pending (the report is the default), so both 0 and 1 are valid outcomes here.
