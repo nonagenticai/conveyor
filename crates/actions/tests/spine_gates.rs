@@ -1717,6 +1717,7 @@ async fn contract(
             json!({
                 "body_id": board,
                 "decision": "approved",
+                "delegation_ref": delegation,
                 "evidence": {"delegation_ref": delegation},
                 "subject_kind": "contract",
                 "subject_id": contract_id,

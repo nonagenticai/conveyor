@@ -1,0 +1,56 @@
+# documents.compose — T13-compliance-review
+
+at: 2026-12-04T14:49:48.962583+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 T13\n## Relationship\n\n`compliant`. Review `01a23ac9-cad9-7274-a8f8-eed5763529d0` (reviewed 2026-12-03T07:23:52.534375+00:00) records the Phase-G relationship of T13's delivery to its governing contract `01a23ac9-b976-7eed-bc32-d398849c9fff`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the delivery contract 01a20277-2d08-7c91-bce6-1a8326add30c is approved under approval 01a20277-4be1-78c6-8516-728eb4d6068b by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d; the Statement of Architecture Work 01a23ac5-23eb-7fda-a65b-0a32e8b9c57e is approved under 01a20273-4f0f-77e6-8005-9744d1e3a574; both scope baselines 01a20277-9131-7ee2-acad-7e40ffa8f947 and 01a20279-854d-79f6-a751-a34d51be7589 are approved; and the Phase-G reviews on the statement and on the delivery contract both record compliant. The six SPEC_V2 \u00a712 clauses are proved by named wire-level tests in crates/actions/tests/tool_platform.rs, 17 of 17 passed at lane head 582e2dc6 on 2026-11-22 against a fresh Postgres 18 and a counting HTTP stub. This rework batch closes the governance-record gaps the receipt names \u2014 the twelve mandatory artefact packages, including the seven A\u2013D artefact instances, the project registers and the baseline evidence \u2014 by authoring them in this pack. The P1 package the earlier receipt listed as unresolved, v1-p116-1 (a missing operation dead-end\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac9-cad9-7274-a8f8-eed5763529d0`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+ "publishable": true,
+ "title": "Compliance Review \u2014 T13 (Tool platform) (retrospective, issue #1468)",
+ "unit": "T13"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 T13\n## Relationship\n\n`compliant`. Review `01a23ac9-cad9-7274-a8f8-eed5763529d0` (reviewed 2026-12-03T07:23:52.534375+00:00) records the Phase-G relationship of T13's delivery to its governing contract `01a23ac9-b976-7eed-bc32-d398849c9fff`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the delivery contract 01a20277-2d08-7c91-bce6-1a8326add30c is approved under approval 01a20277-4be1-78c6-8516-728eb4d6068b by 01a1e8a7-8b23-76a9-9114-aafb95f7a545 rather than the requester 01a1e607-17d9-77d3-98d3-a43a87c4633d; the Statement of Architecture Work 01a23ac5-23eb-7fda-a65b-0a32e8b9c57e is approved under 01a20273-4f0f-77e6-8005-9744d1e3a574; both scope baselines 01a20277-9131-7ee2-acad-7e40ffa8f947 and 01a20279-854d-79f6-a751-a34d51be7589 are approved; and the Phase-G reviews on the statement and on the delivery contract both record compliant. The six SPEC_V2 \u00a712 clauses are proved by named wire-level tests in crates/actions/tests/tool_platform.rs, 17 of 17 passed at lane head 582e2dc6 on 2026-11-22 against a fresh Postgres 18 and a counting HTTP stub. This rework batch closes the governance-record gaps the receipt names \u2014 the twelve mandatory artefact packages, including the seven A\u2013D artefact instances, the project registers and the baseline evidence \u2014 by authoring them in this pack. The P1 package the earlier receipt listed as unresolved, v1-p116-1 (a missing operation dead-end\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac9-cad9-7274-a8f8-eed5763529d0`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "1117a76316b62ab205d9df7257a2cbadf4486b35a38884da371649084c37fa96",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:48.940390Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-6a91-71fc-a7bd-b8305427d019",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "1117a76316b62ab205d9df7257a2cbadf4486b35a38884da371649084c37fa96",
+  "size_bytes": 1671,
+  "unit": "T13"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:48.940390Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1671,
+ "status": "active",
+ "title": "Compliance Review \u2014 T13 (Tool platform) (retrospective, issue #1468)",
+ "unit": "T13",
+ "updated_at": "2026-12-04T14:49:48.940390Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

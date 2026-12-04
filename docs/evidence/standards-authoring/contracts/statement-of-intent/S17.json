@@ -1,0 +1,14 @@
+{
+  "subject": "S17",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S17",
+  "body": {
+    "Intended use": "S17 absorbs `conveyor-bench`: the conveyor seeds the SWE-bench subset, produces a patch per instance for an arm, runs the graded test in a sandbox, parses the log with the ported swebench parser, resolves it, stores the verdict and compares runs. The old repo becomes a frozen oracle and the build and image contain no Python.",
+    "Ownership": "S17 is the owning programme project (issues #21) and was built; `benchmark.run.poll` is the only writer of progress, no benchmark action is in `AGENT_TOOLS`, and the baseline is the model control rather than an arm of the product.",
+    "Measures of effectiveness": "`docs/plans/slices/S17-benchmark-harness.md` §7: `benchmark_parity` reproduces 555/555 graded rows against the banked verdicts, gold controls are 50/50 and empty 0/50; the 50 golden eval scripts match; the exact two-sided McNemar vectors (9/p=0.180 counts-only, 8/p=0.289) pass; all four tables are RLS-forced and two tenants cannot see each other's run; the sandbox is fail-closed on config. The live cluster proof is a named gap: `apps/server/tests/sandbox_live.rs` does not exist and no `#[ignore]` sandbox test is claimed. The gate also runs `benchmark_rls`, `benchmark_jobs`, the workspace suite and the standalone seed tool."
+  },
+  "sources": [
+    "docs/plans/slices/S17-benchmark-harness.md"
+  ]
+}

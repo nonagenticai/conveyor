@@ -1,0 +1,163 @@
+{
+ "note": "one review (contract 01a23cf3) was recorded first as the HTTP route probe; its receipt is 00-architecture.reviews_record-01a23cf3-...txt and its request/response are the same shape. This summary covers the 22 applied after the probe.",
+ "planned": 22,
+ "recorded": 22,
+ "rows": [
+  {
+   "contract_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+   "level": "compliant",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "review_id": "01a2420d-f6ef-7a68-89b3-0c9a5a393121",
+   "source_review_id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d"
+  },
+  {
+   "contract_id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+   "level": "compliant",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+   "review_id": "01a2420d-fc1f-72f5-8215-f72218f3624a",
+   "source_review_id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d"
+  },
+  {
+   "contract_id": "01a23cf5-4f03-7353-919f-c40666d0f5c2",
+   "level": "compliant",
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+   "review_id": "01a2420e-0112-706d-b2ed-a97615ea1212",
+   "source_review_id": "01a22779-2c40-7d2b-a4ae-c860bb5e8472"
+  },
+  {
+   "contract_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+   "level": "compliant",
+   "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+   "review_id": "01a2420e-0619-7a8f-9083-bb2819f7022b",
+   "source_review_id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef"
+  },
+  {
+   "contract_id": "01a23cf6-c36c-7eb8-b9c1-81c8613ef477",
+   "level": "compliant",
+   "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+   "review_id": "01a2420e-0b8d-7f73-9137-7d1d6f83d4e4",
+   "source_review_id": "01a1ff87-19a4-783f-85c5-033d5f38cedf"
+  },
+  {
+   "contract_id": "01a23cf7-5fa4-7649-8306-211723d37c98",
+   "level": "compliant",
+   "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+   "review_id": "01a2420e-111a-75e6-8b3e-6ae8d90bb92b",
+   "source_review_id": "01a20066-3107-7b16-8835-6b6cd2aa8c84"
+  },
+  {
+   "contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+   "level": "compliant",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "review_id": "01a2420e-15f6-75d4-a200-d81cbefe8885",
+   "source_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c"
+  },
+  {
+   "contract_id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+   "review_id": "01a2420e-1b06-7a95-b498-07b8c3f9cc87",
+   "source_review_id": "01a22864-de60-7671-adf7-74263cbb2872"
+  },
+  {
+   "contract_id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597",
+   "review_id": "01a2420e-1fbf-76f4-b25b-c0720e505efe",
+   "source_review_id": "01a2290d-e824-78d5-852d-5a99e17bcaff"
+  },
+  {
+   "contract_id": "01a23cfb-5f9c-75f7-907e-dba45699ef32",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f",
+   "review_id": "01a2420e-2418-7d0e-bbf7-2c6e159abdbc",
+   "source_review_id": "01a22930-66be-7a47-a273-f6fa6d503d5b"
+  },
+  {
+   "contract_id": "01a23cfb-f940-73c7-9db6-bd7ad47bcba1",
+   "level": "consistent",
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894",
+   "review_id": "01a2420e-28e5-758a-a524-d5f23ad0891f",
+   "source_review_id": "01a223ed-4823-714c-ae31-d4561bba2a83"
+  },
+  {
+   "contract_id": "01a23cfc-8ef4-78b0-a063-6e56451c0703",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+   "review_id": "01a2420e-2d71-7b28-8482-88493970de49",
+   "source_review_id": "01a22837-b6af-7ff1-aae2-0757be930d2c"
+  },
+  {
+   "contract_id": "01a23cfd-29af-785f-b782-be939267b2e6",
+   "level": "consistent",
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888",
+   "review_id": "01a2420e-31c1-711b-b1a6-003072218c3d",
+   "source_review_id": "01a223f3-489c-7ee9-9453-0240acde63fa"
+  },
+  {
+   "contract_id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+   "review_id": "01a2420e-366b-727e-9873-563a52e4278f",
+   "source_review_id": "01a22869-94c4-7c47-9aa3-31df56ac1c45"
+  },
+  {
+   "contract_id": "01a23cfe-6194-71c5-8340-25d90466aeec",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+   "review_id": "01a2420e-3ace-7c8f-98a4-887c69651672",
+   "source_review_id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120"
+  },
+  {
+   "contract_id": "01a23cfe-f8a2-72ae-99da-dafce8b273ec",
+   "level": "consistent",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+   "review_id": "01a2420e-3f44-7cb7-b38e-9c20cca3fe4f",
+   "source_review_id": "01a22b5c-66cd-7d6c-a741-e4f9339e9778"
+  },
+  {
+   "contract_id": "01a23cff-9b47-7943-96d3-81d5f0019b16",
+   "level": "compliant",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+   "review_id": "01a2420e-43c0-79a7-84c7-1011d81036cf",
+   "source_review_id": "01a22939-a6bd-7ead-bcad-ff1cad4e15ae"
+  },
+  {
+   "contract_id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+   "level": "compliant",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+   "review_id": "01a2420e-483b-759b-98d1-4f239422b004",
+   "source_review_id": "01a2291a-0ac1-7df8-b98e-d1ae634e9c88"
+  },
+  {
+   "contract_id": "01a23d03-271b-7424-9b7e-27c87ae9e65b",
+   "level": "consistent",
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da",
+   "review_id": "01a2420e-4ca8-7a90-be7e-9334dc2096ab",
+   "source_review_id": "01a22b26-7378-7328-81cf-de2f8c8a629f"
+  },
+  {
+   "contract_id": "01a23d04-62da-79ed-ab8a-92413f2bb1cd",
+   "level": "compliant",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+   "review_id": "01a2420e-5204-7777-ab23-473f72f85ccb",
+   "source_review_id": "01a22b30-cf89-7a71-95c0-617d3cae2afe"
+  },
+  {
+   "contract_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+   "level": "compliant",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+   "review_id": "01a2420e-56c3-7ed9-8dda-3d5b44926043",
+   "source_review_id": "01a227a7-0bad-70a5-ad73-598281215356"
+  },
+  {
+   "contract_id": "01a23d06-3046-70df-8be3-371709edc644",
+   "level": "compliant",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "review_id": "01a2420e-5b15-799e-89c3-8112e16c127d",
+   "source_review_id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c"
+  }
+ ],
+ "stamp": "20261204T180500Z",
+ "total_reviews": 23
+}

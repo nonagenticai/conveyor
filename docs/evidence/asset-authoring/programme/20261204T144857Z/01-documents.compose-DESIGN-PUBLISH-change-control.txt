@@ -1,0 +1,56 @@
+# documents.compose — DESIGN-PUBLISH-change-control
+
+at: 2026-12-04T14:48:58.884196+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 DESIGN-PUBLISH\n## Change requests\n\n`CH-DESIGN-PUBLISH-069f12` 'Record the B4 benefit baseline' (status approved); `U5-CHG-DESIGN-PUBLISH` 'Retrospective MSP/TOGAF/SAFe rework of DESIGN-PUBLISH under the #526 scope change' (status accepted)\n\n## Impact\n\nReplayed from docs/evidence/record/journal.jsonl (natural key change:Record the B4 benefit baseline); the recorded request carried no rationale. Impact: {\"scope Change request: rebuild DESIGN-PUBLISH's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroac\n\n## Decisions\n\n`CH-DESIGN-PUBLISH-069f12` cites baseline `01a1ff3e-51c4-75b1-9db1-a2f729dd10b8` and is approved; `U5-CHG-DESIGN-PUBLISH` cites baseline `01a1ff3e-51c4-75b1-9db1-a2f729dd10b8` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publishable": true,
+ "title": "Change Control \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 DESIGN-PUBLISH\n## Change requests\n\n`CH-DESIGN-PUBLISH-069f12` 'Record the B4 benefit baseline' (status approved); `U5-CHG-DESIGN-PUBLISH` 'Retrospective MSP/TOGAF/SAFe rework of DESIGN-PUBLISH under the #526 scope change' (status accepted)\n\n## Impact\n\nReplayed from docs/evidence/record/journal.jsonl (natural key change:Record the B4 benefit baseline); the recorded request carried no rationale. Impact: {\"scope Change request: rebuild DESIGN-PUBLISH's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroac\n\n## Decisions\n\n`CH-DESIGN-PUBLISH-069f12` cites baseline `01a1ff3e-51c4-75b1-9db1-a2f729dd10b8` and is approved; `U5-CHG-DESIGN-PUBLISH` cites baseline `01a1ff3e-51c4-75b1-9db1-a2f729dd10b8` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "d1e3a2e32ce6b2e0d23d141ccd125cb89d6bc3f277eca4095cdccdca6a8352de",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:48:58.861038Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-a6f1-71f2-b980-3b19e2481a35",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "d1e3a2e32ce6b2e0d23d141ccd125cb89d6bc3f277eca4095cdccdca6a8352de",
+  "size_bytes": 802,
+  "unit": "DESIGN-PUBLISH"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:48:58.861038Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 802,
+ "status": "active",
+ "title": "Change Control \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH",
+ "updated_at": "2026-12-04T14:48:58.861038Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
