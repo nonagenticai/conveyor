@@ -15,7 +15,7 @@ review_date: 2027-01-15
 
 | Role | Holds | Decides |
 |---|---|---|
-| Owner / SRO | the mandate, the tranche reviews, the business case | continue/pause/stop; acceptance of the definition set; Gemba placement |
+| Owner / SRO | the mandate, the tranche reviews, the business case | continue/pause/stop; acceptance of the definition set; consolidation posture; operating model; implementation decision |
 | BCM | benefit ownership | benefit profiles and realisation (after M1 baselines) |
 | Programme manager | tranche plan, registers, baselines | prepares the review evidence; never signs it |
 | Programme architect | architecture contracts, ADM phases, waivers | Phase-G compliance; the contract is approved by the Board |
@@ -33,23 +33,31 @@ records who decided.
 
 ## 2. Decision ladder
 
-1. **Owner/SRO** — mandate, tranche reviews, benefit acceptance, Gemba placement, CRM fork depth.
+1. **Owner/SRO** — mandate, tranche reviews, benefit acceptance, the input-only posture, the
+   Marketing/Sales operating model, and the implementation decision after the design validation.
 2. **Programme Board** — architecture contracts, waivers, significant scope changes.
 3. **Programme manager / PMO** — baseline changes within an authorised tranche, register upkeep.
 4. **Project roles** — delivery decisions inside the contract; deviations are decision records.
 
 ## 3. Session doctrine — the exact standards
 
-| Work | Standard | Skill to load | Artefact | Gate |
-|---|---|---|---|---|
-| Programme registration, tranche review, baselines | MSP | `programme-manager`, `pmo-lead`, `project-manager` | programme brief, dossier, tranche plan, tranche review, baselines | `tranches.review`; P0 §4/§6/§7 |
-| Benefits | MSP | `benefits-manager` | benefit profile (six groups) + benefits map | baseline, target, method, owner |
-| As-is analysis, project brief | MSP + BDD | `business-analyst` | project brief, inception analysis, disposition register | evidence per claim; `Verify:` per scenario |
-| Architecture (ADM, artefacts, compliance) | TOGAF ADM | `programme-architect`, `solution-architect` | `architecture_contract`, PSA/HLD/SD sets, typed artefacts | Phase-G compliance; live contract; waiver |
-| ArchiMate / UML / BPMN models | ArchiMate 3.2 / UML 2.5.1 / BPMN 2.0 | `archimate-modeller`, `uml-modeller`, `bpmn-modeller` | typed `architecture_artifact` rows + rendered document | `python3 -I scripts/ci/check-modelling-skills.py --plan <plan> --require-model`; BPMN human review |
-| Delivery units | BDD | `bdd-delivery`, `issue-create`, `issue-pickup`, `issue-deliver`, `delivery-unit` | unit issue (story, `@verify` per scenario, INVEST DoR, per-scenario DoD), one PR | `scripts/ci/board.py --contract/--dor`; required PR check |
-| Unit record reconciliation | — | `programme-sync` | the `development_project` row matches GitHub | never invent the live digest |
-| Release and cutover | — | `release-manager`, `operations` | release receipt, live probe, postmortem | deployed identity; #302/#303 |
+| Work | Standard | Skill to load | Artefact | Gate | Fresh verifier |
+|---|---|---|---|---|---|
+| Programme registration, tranche review, baselines | MSP | `programme-manager`, `pmo-lead`, `project-manager` | programme brief, dossier, tranche plan, tranche review, baselines | `tranches.review`; P0 §4/§6/§7 | `quality-manager`; `aa-pr-auditor` on the PR |
+| Benefits | MSP | `benefits-manager` | benefit profile (six groups) + benefits map | baseline, target, method, owner | `quality-manager` |
+| As-is analysis, project brief | MSP + BDD | `business-analyst` | project brief, inception analysis, disposition register | evidence per claim; `Verify:` per scenario | `validator-deep` → `aa-pr-auditor` |
+| Architecture (ADM, artefacts, compliance) | TOGAF ADM | `programme-architect`, `solution-architect` | `architecture_contract`, PSA/HLD/SD sets, typed artefacts | Phase-G compliance; live contract; waiver | `programme-architect` (fresh) for Phase-G; `aa-pr-auditor` |
+| ArchiMate / UML / BPMN models | ArchiMate 3.2 / UML 2.5.1 / BPMN 2.0 | `archimate-modeller`, `uml-modeller`, `bpmn-modeller` | typed `architecture_artifact` rows + rendered document | `python3 -I scripts/ci/check-modelling-skills.py --plan <plan> --require-model`; BPMN human review | `quality-manager` |
+| Delivery cadence (PI plan, demo evidence) | SAFe | `programme-manager`, `project-manager` | PI plan and demo evidence inside the tranche | the tranche review reads it | `quality-manager` |
+| Delivery units | BDD | `bdd-delivery`, `issue-create`, `issue-pickup`, `issue-deliver`, `delivery-unit` | unit issue (story, `@verify` per scenario, INVEST DoR, per-scenario DoD), one PR | `scripts/ci/board.py --contract/--dor`; required PR check | `validator-deep` → `aa-pr-auditor`; `quality-manager` for live |
+| Unit record reconciliation | — | `programme-sync` | the `development_project` row matches GitHub | never invent the live digest | `quality-manager` |
+| Release and cutover | — | `release-manager`, `operations` | release receipt, live probe, postmortem | deployed identity; #302/#303 | `quality-manager` |
+
+Role skills live in `.claude/skills/`; the fresh-verifier agents (`validator-fast`,
+`validator-deep`, `aa-pr-auditor`) are user-level agents in `~/.claude/agents/`, so a spartan
+environment may not expose them — `quality-manager`'s independent acceptance is the repo fallback.
+The operational start sequence, the first-unit recipe and the per-project cards are
+`M0/session-playbook.md`.
 
 ## 4. Lane and PR rules
 

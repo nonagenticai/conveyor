@@ -4,8 +4,9 @@ Status: draft (M0 registration, issue #1513) · Measured against `main@251640e2`
 
 This pack registers and defines the **merqi consolidation increment** of the `conveyor-buildout`
 programme: the marketing and sales capability, including the w2v production toolset it depends on,
-delivered inside conveyor; the growth application refactored in place; the open-source Twenty CRM
-reused only if its project's inception decides so.
+delivered inside conveyor. The four source repositories — the sales application, the marketing
+application, the growth application and the open-source Twenty CRM — are **read-only inputs** (D4);
+conveyor takes no runtime dependency on them, and the old applications are left untouched.
 
 It exists so the next sessions can analyse the existing applications and define the target
 architecture under the same standards as the buildout — MSP, TOGAF ADM, SAFe, BDD, ArchiMate 3.2,
@@ -17,10 +18,15 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 2. `M0/mandate.md` and `M0/programme-brief.md` — why, what, boundaries, options.
 3. `M0/projects-dossier.md` — the project list and the registration staging.
 4. `M0/governance.md` — roles, decision ladder, the session doctrine and the evidence rule.
-5. `M0/reuse-and-dependency-map.md` and `M0/as-is-evidence-register.md` — what exists and how it is
+5. `M0/session-playbook.md` — **start here to work**: the start gate, the first-unit recipe, one
+   card per project and the registration procedure.
+6. `M0/decisions/DECISION-REGISTER.md` — D1–D9, with D1/D3 amended in part and D2 amended in part
+   by D8; then the nine decision records, `M0/owner-vision-coverage.md` and
+   `M0/autonomy-governance-coverage.md`.
+7. `M0/reuse-and-dependency-map.md` and `M0/as-is-evidence-register.md` — what exists and how it is
    known.
-6. `M0/analysis-plan.md` — how the next sessions audit the existing applications.
-7. `M0/briefs/M1…M7` — one brief per candidate project.
+8. `M0/analysis-plan.md` — how the next sessions audit the existing applications.
+9. `M0/briefs/M1…M4`, `M5A…M5C`, `M6…M7` — one brief per candidate project.
 
 ## Files
 
@@ -32,6 +38,19 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/blueprint-delta.md` | blueprint | The to-be capability in conveyor and the two client surfaces |
 | `M0/projects-dossier.md` | projects-dossier | Project list, outputs, dependencies, registration staging |
 | `M0/governance.md` | governance | Roles, decision ladder, separation of duties, session doctrine |
+| `M0/session-playbook.md` | governance | Start gate, first-unit recipe, project cards M1–M4, M5A–M5C, M6–M7, registration and closure |
+| `M0/decisions/DECISION-REGISTER.md` | decision | D1–D9, with D1/D3 amended in part and D2 amended in part by D8; authority and change control |
+| `M0/decisions/D1-gemba-marketing-sales-placement.md` | decision | Campaigns are MSP programmes; the room placement is amended in part by D5 |
+| `M0/decisions/D2-w2v-scope.md` | decision | w2v tools available; orchestrator procedures converted to database-resident conveyor procedures/knowledge; amended in part by D8 |
+| `M0/decisions/D3-twenty-and-growth.md` | decision | What Twenty and growth offer; amended by D4 — default no |
+| `M0/decisions/D4-fresh-build-posture.md` | decision | The four repositories are inputs, not platforms; no runtime dependency; old apps untouched |
+| `M0/decisions/D5-marketing-sales-operating-model.md` | decision | Work plus role presets; typed lead card with linked contact/company cards; existing Portfolio & plan destinations only |
+| `M0/decisions/D6-design-first-delivery.md` | decision | M1 first; one full capability design; fresh-agent validation; owner implementation decision |
+| `M0/decisions/D7-content-capability-scope.md` | decision | V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; no video/render |
+| `M0/decisions/D8-three-content-projects.md` | decision | M5 becomes M5A content creation, M5B content analysis and M5C website review/redesign |
+| `M0/decisions/D9-autonomous-content-and-budget.md` | decision | Autonomous content with audit; per-programme spend budget; crossing it needs a person |
+| `M0/owner-vision-coverage.md` | gap-analysis | Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients |
+| `M0/autonomy-governance-coverage.md` | gap-analysis | Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives |
 | `M0/reuse-and-dependency-map.md` | reuse-map | Reuse sources and external dependencies, each with its analysis question |
 | `M0/stakeholders.md` | stakeholder-profiles | Concerns, influence, support level |
 | `M0/as-is-evidence-register.md` | architecture-analysis | Measured facts, sources, unverified items, distrust register |
@@ -49,7 +68,8 @@ track `merqi`:
   (`docs/design/scripts/check-coverage.cjs`), so the seed must not carry a project the queue cannot
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
-- **Tranches:** 14 (`M0`, `M1`, `M2` — define), 15 (`M3`–`M6` — deliver), 16 (`M7` — retire).
+- **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M6` —
+  deliver), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 
@@ -75,9 +95,29 @@ Code existence is not function. Nothing is ported because it exists; a surface t
 benefit is dropped, and the drop is recorded and signed. Baselines are measured while the old
 practice is still observable, and `unmeasured` is never written as zero.
 
-## Open decisions (owner)
+## Owner decisions
 
-- Gemba Walk placement of the Marketing and Sales work surfaces — M2 proposes, the owner decides.
-- Whether the w2v Studio stack is "fully in scope" as the production-layer toolset in conveyor (this
-  pack's reading) or as something broader — M1's inventory verifies the boundary.
-- Twenty fork depth — M6's inception, informed by M2.
+The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reasoning.
+
+- **D1 — Gemba placement: decided 2026-12-04, amended in part by D5.** Campaigns are regular MSP
+  programmes with SAFe projects; the CCO/CMO and staff room placement is withdrawn — the work rides
+  the existing Portfolio & plan destinations and no new walk rooms are built.
+- **D2 — w2v scope: decided 2026-12-04.** w2v analysis and content creation are conveyor projects or
+  work packages under marketing/sales programmes; only the tools must be available; the
+  orchestrator's procedures become database-resident conveyor procedures and knowledge.
+- **D3 — Twenty/growth depth: amended by D4.** Twenty and growth default to no; M6 reopens only on a
+  measured M1 case.
+- **D4 — Fresh-build posture: decided 2026-12-04.** The four repositories are read-only inputs;
+  conveyor takes no runtime dependency; the old applications are left untouched.
+- **D5 — Marketing/Sales operating model: decided 2026-12-04.** Work plus role presets only; a lead
+  is a typed card with linked contact/company cards; no departments, jobs or positions; no walk
+  rooms.
+- **D6 — Design-first delivery: decided 2026-12-04.** M1 evidence first; one full capability design;
+  fresh-agent validation; the owner decides implementation afterwards.
+- **D7 — Content capability scope: decided 2026-12-04.** V1 creation covers text/documents, still
+  images, audio/voice and website review/redesign; video/render is out. V1 analysis covers
+  production QC, campaign performance and audience/market research. Outputs are documents only.
+- **D8 — Three content projects: decided 2026-12-04.** M5 is delivered as M5A content creation,
+  M5B content analysis and M5C website review/redesign; D2's tool/procedure decisions stand.
+- **D9 — Autonomous content and the per-programme budget: decided 2026-12-04.** Content generation
+  is autonomous with audit; each programme carries a spend budget; crossing it needs a person.

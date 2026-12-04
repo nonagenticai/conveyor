@@ -16,13 +16,15 @@ review_date: 2027-01-15
 | Key | Project | Tranche | Depends on | Output | Registers when |
 |---|---|---|---|---|---|
 | M0 | Programme registration & definition | 14 | — | This pack; M0 seed row; tranche plan 14–16 | now (issue #1513) |
-| M1 | As-is capability audit | 14 | M0 | Evidenced capability inventory + disposition register (keep/refactor/drop/reuse) for the sales, marketing and growth applications, the CRM and the w2v stack; measured baselines | its first unit is opened |
-| M2 | Target architecture & dependency decisions | 14 | M0, M1 | `architecture_contract`, blueprint delta realised as typed ArchiMate/UML/BPMN artefacts, Gemba Marketing/Sales destination map, dependency decisions (CRM, growth/ACS, media, licensing) | its first unit is opened |
-| M3 | Sales capability in conveyor (Rust) | 15 | M2, M5 | The agentic sales pipeline as conveyor actions, procedures and documents | its first unit is opened |
-| M4 | Marketing capability in conveyor (Rust) | 15 | M2, M5 | The pull-based marketing engine on analysis, scraping, inference and runs | its first unit is opened |
-| M5 | W2V production toolset completion | 15 | M2 | `produce.still`, `produce.render`, `produce.qc` over the existing blueprint manifest; remaining w2v services retired at parity | its first unit is opened |
-| M6 | Growth refactor & Twenty dependency | 15 | M1, M2 | Growth refactored in place to the programme standard; the CRM decision executed (fork depth, SSO, provisioning, integration API) | its first unit is opened |
-| M7 | Cutover & decommission | 16 | M3, M4, M5, M6 | The old applications and remaining w2v services retired; data migrated; live probes; drop register signed | its first unit is opened |
+| M1 | As-is capability audit | 14 | M0 | Evidenced capability inventory + disposition register (keep/refactor/drop/reuse) for the sales, marketing and growth applications, the CRM and the w2v stack — read-only inputs (D4); measured baselines | its first unit is opened |
+| M2 | Full capability design | 14 | M0, M1 | The one architecture contract and typed ArchiMate/UML/BPMN artefacts: every flow, action family, aggregate/table, procedure, tool, schema and licence gate; the client-surface reuse map; the input-only confirmation; the fresh-agent validation | its first unit is opened |
+| M3 | Sales capability in conveyor (Rust) | 15 | M2, M5A | The agentic sales pipeline as conveyor actions, procedures, typed lead cards and documents | its first unit is opened |
+| M4 | Marketing capability in conveyor (Rust) | 15 | M2, M5A | The pull-based marketing engine on analysis, scraping, inference and runs | its first unit is opened |
+| M5A | Content creation — text, stills, audio | 15 | M2 | `produce.still`, the text/asset phases, the audio path, the converted production procedures and the per-programme budget | its first unit is opened |
+| M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | its first unit is opened |
+| M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | its first unit is opened |
+| M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | its first unit is opened |
+| M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred (D7); the old applications untouched (D4) | its first unit is opened |
 
 **Registration staging.** Only M0 is a seed row today, with issue #1513. The design-pack gate
 (`docs/design/scripts/check-coverage.cjs`) refuses a non-built project with no open unit, so each
@@ -39,25 +41,34 @@ plan of record.
 
 ## 3. Resource requirements
 
-Unmeasured. The known shape: Rust delivery in the conveyor workspace (M3–M5), one TypeScript
-application refactor (M6), analysis and architecture sessions (M1–M2), and release/operations time
-(M7). M1 measures the surface counts; M2 estimates the delivery; the tranche-14 review re-baselines
-the dossier.
+Unmeasured. The known shape: Rust delivery in the conveyor workspace (M3, M4, M5A–M5C), the native
+card model and any confirmed governance gap (M6), analysis and architecture sessions (M1–M2), and
+release/operations time (M7). M1 measures the surface counts; M2 estimates the delivery; the
+tranche-14 review re-baselines the dossier. There is no growth refactor, CRM fork, data migration or
+decommission of the old applications.
 
 ## 4. Interdependencies
 
-- M1 feeds M2's current-state analysis and the benefit baselines.
-- M2's decisions gate M3–M6: no delivery project starts without a live architecture contract.
-- M5's production actions gate the marketing/sales flows that publish assets (M3/M4).
-- M6's CRM decision shapes the lead/handover data model in M2's contract.
-- M7 waits for every delivery project to close and for the drop register to be signed.
+- M1 feeds M2's current-state analysis and the benefit baselines; the four repositories are
+  read-only inputs.
+- M2's design and the owner's implementation decision gate M3, M4, M5A–M5C and M6: no delivery
+  project starts without a live architecture contract (D6).
+- M5A's production actions gate the marketing/sales flows that publish assets (M3/M4); M5B's
+  analysis feeds the marketing decisions and M5C's review/redesign feeds the marketing site work.
+- M6 takes only a confirmed autonomy-governance gap; if none is confirmed it retires and its card
+  work stays in M3/M4.
+- M7 waits for M5A–M5C and the retirement parity evidence; video/render retirement is deferred
+  (D7), and it does not touch the old applications.
 
 ## 5. Risks affecting delivery
 
 | Risk | Affects | Response |
 |---|---|---|
 | Old surfaces are duplicated or broken | M1, M3, M4 | disposition register with signed drops; no parity claim |
-| CRM coupling is deeper than expected | M2, M6 | analysis question first; fork-depth pricing before commitment |
-| Production gap is underestimated | M5, M4 | the blueprint manifest already exists; the gap is three actions plus QC |
+| The old apps stay in service and drift | the programme | input-only posture (D4); no dependency; flows measured on their own |
+| The autonomy surface is assumed, not measured | M2, M6 | the coverage note records covered/partial/absent; design only a confirmed gap |
+| Production gap is underestimated | M5A, M5B, M4 | the blueprint manifest already exists; the gap is `produce.still`, `produce.qc` and the unresolved phases, split across M5A/M5B |
+| Video/render is assumed in scope | M5A, M7 | D7 excludes it; the gate is explicit and the revisit is a new owner decision |
+| Autonomous spend runs away | M5A–M5C | D9 gives each programme a budget; the server refuses or routes to a person before the spend |
 | Licensing/metering inherited wrongly | M2–M4 | gates designed in the contract, not copied from policy defaults |
 | Tranche-14 review pauses the increment | all | the dossier is the evidence; the owner decides continue/pause/stop |

@@ -29,6 +29,7 @@ run merqi-m0-pack "the pack files exist with programme headers" bash -c '
     docs/plans/merqi/M0/blueprint-delta.md \
     docs/plans/merqi/M0/projects-dossier.md \
     docs/plans/merqi/M0/governance.md \
+    docs/plans/merqi/M0/session-playbook.md \
     docs/plans/merqi/M0/reuse-and-dependency-map.md \
     docs/plans/merqi/M0/stakeholders.md \
     docs/plans/merqi/M0/as-is-evidence-register.md \
@@ -37,18 +38,49 @@ run merqi-m0-pack "the pack files exist with programme headers" bash -c '
     docs/plans/merqi/M0/briefs/M2-target-architecture.md \
     docs/plans/merqi/M0/briefs/M3-sales-capability.md \
     docs/plans/merqi/M0/briefs/M4-marketing-capability.md \
-    docs/plans/merqi/M0/briefs/M5-w2v-toolset.md \
+    docs/plans/merqi/M0/briefs/M5A-content-creation.md \
+    docs/plans/merqi/M0/briefs/M5B-content-analysis.md \
+    docs/plans/merqi/M0/briefs/M5C-website-review-redesign.md \
     docs/plans/merqi/M0/briefs/M6-growth-and-twenty.md \
     docs/plans/merqi/M0/briefs/M7-cutover-decommission.md; do
     test -f "$f" || exit 1
   done
+  test ! -e docs/plans/merqi/M0/briefs/M5-w2v-toolset.md
   grep -q "^Programme project:" docs/plans/merqi/M0-programme-registration.md
 '
 
 run merqi-m0-doctrine "the standards and evidence rules are written down" bash -c '
   grep -q "ArchiMate" docs/plans/merqi/M0/governance.md &&
   grep -q "check-modelling-skills" docs/plans/merqi/M0/governance.md &&
-  grep -q "unverified" docs/plans/merqi/M0/as-is-evidence-register.md
+  grep -q "unverified" docs/plans/merqi/M0/as-is-evidence-register.md &&
+  grep -q "Start gate" docs/plans/merqi/M0/session-playbook.md &&
+  grep -q "First-unit recipe" docs/plans/merqi/M0/session-playbook.md &&
+  grep -q "issue-create" docs/plans/merqi/M0/session-playbook.md &&
+  grep -q "validator-deep" docs/plans/merqi/M0/session-playbook.md &&
+  test -f docs/plans/merqi/M0/decisions/D1-gemba-marketing-sales-placement.md &&
+  test -f docs/plans/merqi/M0/decisions/D2-w2v-scope.md &&
+  test -f docs/plans/merqi/M0/decisions/D3-twenty-and-growth.md &&
+  test -f docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md &&
+  test -f docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md &&
+  test -f docs/plans/merqi/M0/decisions/D6-design-first-delivery.md &&
+  test -f docs/plans/merqi/M0/decisions/D7-content-capability-scope.md &&
+  test -f docs/plans/merqi/M0/decisions/D8-three-content-projects.md &&
+  test -f docs/plans/merqi/M0/decisions/D9-autonomous-content-and-budget.md &&
+  test -f docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  test -f docs/plans/merqi/M0/owner-vision-coverage.md &&
+  test -f docs/plans/merqi/M0/autonomy-governance-coverage.md &&
+  grep -q "D1 — Gemba placement: decided 2026-12-04, amended in part by D5" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D4 — Fresh-build posture: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D6 — Design-first delivery: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D7 — Content capability scope: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D8 — Three content projects: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "D9 — Autonomous content and the per-programme budget: decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "decided 2026-12-04" docs/plans/merqi/M0/decisions/DECISION-REGISTER.md &&
+  grep -q "Fresh-agent validation" docs/plans/merqi/M0/decisions/D6-design-first-delivery.md &&
+  grep -q "read-only inputs" docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md &&
+  for m in M1 M2 M3 M4 M5A M5B M5C M6 M7; do
+    grep -q "^### $m " docs/plans/merqi/M0/session-playbook.md || exit 1
+  done
 '
 
 run merqi-m0-produce-evidence "the w2v produce state is recorded as measured" bash -c '
@@ -83,11 +115,16 @@ assert "M0" in d["projects"]
 assert not [k for k in d["projects"] if k.startswith("M") and k != "M0"]
 '
 
-run merqi-m0-seed-counts "the frozen seed counts follow the registration" bash -c '
-  grep -q "the programme and its 54 projects" crates/store/tests/seed_programme.rs &&
-  grep -q "assert_eq!(projects, 54);" crates/store/tests/seed_programme.rs &&
-  grep -q "the programme and its 54 projects" crates/store/tests/seed_runnability.rs &&
-  grep -q "boards_created, 53," crates/store/tests/seed_runnability.rs
+run merqi-m0-seed-counts "the frozen seed counts follow the registration" python3 -c '
+import json
+n = len(json.load(open("seed/programme.json"))["projects"])
+sp = open("crates/store/tests/seed_programme.rs").read()
+sr = open("crates/store/tests/seed_runnability.rs").read()
+assert f"the programme and its {n} projects" in sp, n
+assert f"assert_eq!(projects, {n});" in sp, n
+assert f"the programme and its {n} projects" in sr, n
+assert f"assert_eq!(first[0].1.created, {n+1}, \"the programme and its {n} projects\");" in sr, n
+assert f"first[0].1.boards_created, {n-1}," in sr, n
 '
 
 run merqi-m0-standard "the standard validates with the new classes" \

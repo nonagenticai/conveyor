@@ -1,6 +1,6 @@
 ---
 document: merqi/briefs/M2-target-architecture
-version: 1
+version: 2
 status: draft
 project: M2
 category: project-brief
@@ -9,32 +9,49 @@ reviewer: SRO
 review_date: 2027-01-15
 ---
 
-# M2 — Target architecture and dependency decisions
+# M2 — Full capability design
 
 ## Outcome
 
-A live architecture contract and the typed architecture artefacts exist for the merqi capability:
-the action families and data model it adds, the Gemba Walk Marketing/Sales rooms and routes, and
-the recorded decisions on the CRM, the growth/control-service boundary, the media dependency and
-licensing/metering.
+One live architecture contract and its typed artefacts exist for the whole merqi capability: every
+marketing and sales flow; the typed lead/contact/company card model and its pipeline board; the
+content creation (M5A), content analysis (M5B) and website review/redesign (M5C) tools and the
+converted w2v procedures; the client-surface reuse map; the action families, data model, procedures,
+licence gates and the per-programme budget; and any autonomy-governance gap the coverage note
+confirms. The design is validated by fresh agents and approved before any implementation unit is
+claimed (D6).
 
 ## Boundary
 
-**In:** TOGAF ADM A–F artefacts (PSA/HLD/SD sets) produced through the modeller skills; the
-`architecture_contract`; the dependency decisions; the Gemba destination map.
+**In:** TOGAF ADM A–F artefacts (PSA/HLD/SD sets) through the modeller skills; the
+`architecture_contract`; the full capability design (flows, destinations, action families,
+aggregates/tables, procedures, tools, schemas, licence gates, the per-programme budget); the
+client-surface reuse map; the input-only dependency confirmation; the fresh-agent validation
+evidence.
 
-**Out:** implementation, migrations, UI code. The contract is the design; the build is M3–M6.
+**Out:** implementation, migrations, UI code, new walk rooms (D5), new org units (D5), any Twenty or
+growth runtime (D4), and any implementation decision — the owner decides after the validation (D6).
+
+**Owner directions (2026-12-04).** D4: the four repositories are read-only inputs and conveyor takes
+no runtime dependency; Twenty/growth default to no and reopen only on a measured M1 case. D5:
+Marketing/Sales are work plus role presets, with no departments/jobs/positions and no walk rooms; a
+lead is a typed card with linked contact/company cards; campaigns ride the existing Portfolio & plan
+destinations. D6: M1 first, then this one full design, then fresh-agent validation and the owner's
+implementation decision. D2: the w2v tools plus database-resident converted procedures and
+knowledge. D7: v1 content scope (text/documents, stills, audio, website review/redesign; no
+video/render; documents only). D8: the three content projects M5A–M5C. D9: autonomous generation
+with audit and a per-programme budget.
 
 ## Reuse sources
 
 | Source | Question the analysis answers |
 |---|---|
 | M1's inventory and disposition register | what must the design carry, and what is dropped? |
-| The conveyor primitives (cards, runs, procedures, approvals, documents, memory) | which new aggregates are genuinely new? |
+| The conveyor primitives (typed cards, custom fields, trace links, boards, programmes, WBS, approvals, documents) | which new aggregates are genuinely new, and which gaps (`M0/autonomy-governance-coverage.md`) must be closed? |
 | `analyse.*`, `media.*`, `produce.*`, `decks.*`, `youtube.*`, `webscraper.*` | which capability rides on them unchanged? |
-| `docs/design/GEMBA-WALK-SPEC.md` §3, §4.1, §13 | which rooms/routes and what the completeness gate requires |
+| `docs/design/GEMBA-WALK-SPEC.md` §3, §4.1, §13 | which existing destinations and role presets carry the work, and what the completeness gate requires |
 | `docs/plans/T9-architecture-capability.md` | the artefact standard and Phase-G compliance |
-| The CRM fork and its SSO overlay | fork depth priced |
+| `M0/decisions/D4…`, `D5…`, `D6…`, `D7…`, `D8…`, `D9…`, `M0/autonomy-governance-coverage.md` | the fixed posture, operating model, delivery gate, content split, budget control and measured coverage |
 
 ## Inception units
 
@@ -47,19 +64,20 @@ A project without both published has an inception gap; no build unit is claimed.
 |---|---|---|
 | blocked-by | M0 | the definition set |
 | blocked-by | M1 | the measured current state and signed drops |
-| blocks | M3, M4, M5, M6 | no delivery project starts without a live contract |
-| related | the CRM decision | carried into M6's inception |
+| blocks | M3, M4, M5A, M5B, M5C | no delivery project starts without a live contract and the owner's implementation decision |
+| related | M6 | only if M1 confirms an autonomy-governance gap that the design cannot close |
 
 ## Acceptance
 
 ```gherkin
-Feature: the capability has a design the build can be held to
+Feature: the capability has one design the build can be held to
 
   @verify=M2.1
   Scenario: the architecture contract is live and fits the blueprint
-    Given the M0 blueprint delta
+    Given the M0 blueprint delta and the M1 evidence
     When the contract is approved
-    Then it names the aggregates, actions, modules and integrations
+    Then it names the flows, aggregates, actions, modules, integrations, tools, licence gates and
+      the per-programme budget enforcement
     And a deviation is a decision record, not a silent fork
 
   @verify=M2.2
@@ -70,23 +88,32 @@ Feature: the capability has a design the build can be held to
     And check-modelling-skills passes for the plan
 
   @verify=M2.3
-  Scenario: the Gemba Marketing and Sales destinations are designed
-    Given the walk spec's role and building map
-    When the destination map is published
-    Then each new capability screen has a room and a route
-    And the completeness-gate obligations are recorded
+  Scenario: every capability screen reuses an existing destination
+    Given the walk spec's role presets and the existing Portfolio & plan routes
+    When the client-surface map is published
+    Then every capability screen names an existing apps/web or walk destination
+    And no new walk room or GEMBA spec amendment is proposed
 
   @verify=M2.4
-  Scenario: each external dependency has a recorded decision
-    Given the reuse and dependency map
+  Scenario: the input-only dependency posture is confirmed
+    Given the four input repositories and the coverage note
     When the design is approved
-    Then each dependency is keep, replace or drop, with the reason and the contract
+    Then no runtime dependency on sales, marketing, growth or Twenty is introduced
+    And any reopen has a measured M1 case and a recorded decision
+
+  @verify=M2.5
+  Scenario: a fresh agent validates the design before implementation
+    Given the completed design and its artefacts
+    When the independent verifier runs
+    Then the verdict is recorded as evidence in the design pack
+    And the owner's implementation decision follows the verdict
 ```
 
-Verify: `python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model` — M2.2 (the plan is created by the project)
-Verify: `test -f docs/plans/merqi/M2/architecture-design.md` — M2.1
-Verify: `test -f docs/plans/merqi/M2/gemba-destination-map.md` — M2.3
-Verify: `test -f docs/plans/merqi/M2/dependency-decisions.md` — M2.4
+Verify: `docs/plans/merqi/M2/architecture-design.md` (to create) — M2.1
+Verify: `python3 -I scripts/ci/check-modelling-skills.py --plan docs/plans/merqi/M2-target-architecture.md --require-model` — M2.2
+Verify: `docs/plans/merqi/M2/client-surface-map.md` (to create) — M2.3
+Verify: `docs/plans/merqi/M2/dependency-decisions.md` (to create) — M2.4
+Verify: `docs/plans/merqi/M2/design-validation.md` (to create) — M2.5
 
 ## Capabilities
 
@@ -95,3 +122,6 @@ Architecture (TOGAF), modelling (ArchiMate/UML/BPMN), programme architecture.
 ## Plan
 
 `docs/plans/merqi/M0/blueprint-delta.md`; the project registers when its first unit is opened.
+
+Session starter: `docs/plans/merqi/M0/session-playbook.md` §M2 — the first unit, skills and
+registration.

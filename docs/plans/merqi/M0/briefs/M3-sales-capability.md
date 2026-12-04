@@ -13,9 +13,11 @@ review_date: 2027-01-15
 
 ## Outcome
 
-A tenant's sales pipeline runs inside conveyor: a qualified lead becomes a card, the demo, pricing,
-proposal, contract and onboarding steps are governed procedures with documents and approvals, and
-every step is the same auditable record the rest of the programme uses.
+A tenant's sales pipeline runs inside conveyor: a qualified lead becomes a typed card with linked
+contact/company cards, the demo, pricing, proposal, contract and onboarding steps are governed
+procedures with documents and approvals, and every step is the same auditable record the rest of the
+programme uses. The pipeline is a project board; the work rides the existing Portfolio & plan
+destinations (D5).
 
 ## Boundary
 
@@ -23,8 +25,8 @@ every step is the same auditable record the rest of the programme uses.
 the approval gates, the metering of paid steps, and the destinations in the operator app and the
 Gemba Walk.
 
-**Out:** the marketing acquisition path (M4); the CRM system of record (M6); the production
-actions (M5); a second board, approval store or document store.
+**Out:** the marketing acquisition path (M4); any external CRM system of record (D4: none); the
+production actions (M5A); a second board, approval store or document store; new walk rooms (D5).
 
 ## Reuse sources
 
@@ -34,7 +36,7 @@ actions (M5); a second board, approval store or document store.
 | Cards, runs, procedures, approvals, documents | which sales step is a card, a run, a gate, a document? |
 | `analyse.*`, `produce.*`, `decks.*` | which sales assets are generated, and at what cost? |
 | The old sales application (M1 disposition) | which pipeline capabilities are kept or refactored |
-| The CRM facts (M6) | which customer/opportunity facts stay external |
+| The typed card, custom-field and link model (M2) | which lead fields and links the card carries, and which gap M2 closed |
 
 ## Inception units
 
@@ -46,8 +48,8 @@ M2's contract).
 | Relation | Issue | Why |
 |---|---|---|
 | blocked-by | M2 | a live architecture contract |
-| acceptance-blocked-by | M5 | paid asset generation must be gated and metered |
-| related | M6 | CRM facts and handover boundary |
+| acceptance-blocked-by | M5A | paid asset generation must be gated and metered |
+| relation | M6 | only if M1 confirms an autonomy-governance gap |
 
 ## Acceptance
 
@@ -55,10 +57,10 @@ M2's contract).
 Feature: a lead can be sold through conveyor without leaving the record
 
   @verify=M3.1
-  Scenario: a qualified lead becomes a governed sales card
+  Scenario: a qualified lead becomes a governed typed sales card
     Given an accepted lead from the marketing handover
     When the sales procedure starts
-    Then the card carries the lead evidence and the owner
+    Then the card carries the typed fields, the linked contact/company cards and the owner
     And the run is visible in the manifest and both clients
 
   @verify=M3.2
@@ -76,11 +78,11 @@ Feature: a lead can be sold through conveyor without leaving the record
     And the usage is recorded against the tenant
 
   @verify=M3.4
-  Scenario: the sales destination is reachable in both clients
-    Given the M2 destination map
-    When the destination is delivered
-    Then the operator app renders it
-    And the walk route passes the completeness gate
+  Scenario: the sales work is reachable on the existing destinations
+    Given M2's client-surface reuse map
+    When the capability is delivered
+    Then the operator app renders it on the existing Portfolio & plan routes
+    And no new walk room is required
 ```
 
 Verify: `docs/plans/merqi/M3/architecture-design.md` (to create) — M3.1
@@ -95,3 +97,6 @@ Solution architecture, Rust delivery, BDD, release operations.
 ## Plan
 
 Registers when its first unit is opened, after the tranche-14 review.
+
+Session starter: `docs/plans/merqi/M0/session-playbook.md` §M3 — the first unit, skills and
+registration.

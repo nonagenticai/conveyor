@@ -123,9 +123,13 @@ reviewed and changed by data PR; the live rows are the record after install:
   `snapshot --strict`, then the deletions). Its stages become separate units only after the
   owner's decision on #783.
 - M0 — Programme registration for the merqi consolidation increment (`docs/plans/merqi/`, issue
-  #1513): the definition set, the reuse and dependency map, the as-is evidence register and the
-  M1–M7 project briefs. The increment's delivery projects (M1–M7) stay dossier candidates until
-  their first unit is opened — the design-pack gate refuses a non-built project with no open unit.
+  #1513): the definition set, the decision register (D1–D9; D1/D3 amended in part, D2 amended in
+  part by D8), the reuse and dependency map, the as-is evidence register, the project briefs
+  (M1–M4, M5A–M5C, M6–M7), the owner-vision coverage map, the autonomy-governance coverage note and
+  the session playbook that starts them. The four source repositories are read-only inputs; conveyor
+  takes no runtime dependency, and the old applications stay untouched. The increment's delivery
+  projects stay dossier candidates until their first unit is opened — the design-pack gate refuses a
+  non-built project with no open unit.
 
 Each project carries `meta.plan`, `meta.track` and `meta.issues`; each slice plan carries a
 one-line `Programme project:` header. Each delivery unit's issue carries the same context in four

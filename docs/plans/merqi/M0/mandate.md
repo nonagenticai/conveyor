@@ -39,8 +39,8 @@ This session prepares the evidence; the owner signs.
    knowledge, licensing and metering already exist in conveyor. A capability that uses them
    inherits audit, gates and tenancy instead of re-implementing them.
 5. **Two permanent clients exist.** The Leptos operator app and the Gemba Walk game share one
-   server contract. The walk already names Marketing and Sales as staff roles; the departmental
-   work surfaces are the gap this increment fills.
+   server contract. The walk names Marketing and Sales as role presets; campaign, lead and pipeline
+   work rides the existing Portfolio & plan destinations, and no new rooms are built (D5).
 
 ## 3. Objectives
 
@@ -50,27 +50,32 @@ This session prepares the evidence; the owner signs.
   and onboarding.
 - O3. The production toolset the two capabilities need, delivered as conveyor actions and
   blueprints; no resurrected Studio control plane.
-- O4. The growth application refactored in place to the programme's standards.
-- O5. A decided, minimal, documented dependency on the open-source CRM (if any).
-- O6. The old applications retired without a behaviour-parity claim: only capabilities that serve
-  the stated objective are carried, and dropped surfaces are recorded and signed.
+- O4. The autonomy-governance surface measured against conveyor's own approvals, authority and RACI
+  primitives; a confirmed gap closed in conveyor, or the project retired with the evidence.
+- O5. The CRM facts carried by native typed cards and linked contact/company cards; no external CRM
+  runtime.
+- O6. The remaining w2v services retired with measured parity evidence; the old sales, marketing,
+  growth and Twenty applications left untouched (D4).
 
 ## 4. Boundaries
 
 **In scope:** the marketing application, the sales application, the growth application, the
 open-source Twenty fork, the w2v production toolset, and the conveyor primitives they consume. The
-delivery includes analysis, architecture, delivery, cutover and decommission.
+four applications are read-only inputs (D4). The delivery includes analysis, architecture, delivery
+and the w2v service retirement.
 
-**Out of scope:** resurrecting the w2v orchestrator or the Studio SPA; a second CRM build inside
-conveyor if Twenty is retained; customer care; a new UI client (the two existing clients carry the
-capability); behaviour parity with the current applications; any private host, credential or
-repository path in published programme documents.
+**Out of scope:** resurrecting the w2v orchestrator or the Studio SPA; any external CRM runtime or
+Twenty/growth host; cutover, data migration or decommission of the old sales, marketing, growth or
+Twenty applications; customer care; a new UI client (the two existing clients carry the capability);
+behaviour parity with the current applications; any private host, credential or repository path in
+published programme documents.
 
 ## 5. Success
 
 The increment is successful when the owner's target capability runs in conveyor for real traffic,
-the old applications and the remaining w2v services are retired, the drop register is signed, and
-the measured benefits (M1 baselines vs post-transition) are reported at a tranche review.
+the remaining w2v services are retired with parity evidence, the four old applications are still
+untouched, and the measured benefits (M1 baselines vs post-transition) are reported at a tranche
+review.
 
 ## 6. Constraints
 

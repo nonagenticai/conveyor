@@ -1,6 +1,6 @@
 ---
 document: merqi/briefs/M7-cutover-decommission
-version: 1
+version: 2
 status: draft
 project: M7
 category: project-brief
@@ -9,88 +9,86 @@ reviewer: SRO
 review_date: 2027-01-15
 ---
 
-# M7 — Cutover and decommission
+# M7 — w2v service retirement
 
 ## Outcome
 
-The old marketing and sales applications and the remaining w2v services are retired: data is
-migrated and reconciled, traffic is switched to conveyor, the drop register is signed, and live
-probes prove the capability runs without the old surfaces.
+The remaining w2v services whose capability is live in conveyor are retired with measured parity
+evidence. The old sales, marketing, growth and Twenty applications are **left untouched** (D4): no
+data migration, no traffic switch, no decommission, no operational change. Video/render services are
+**not** retired by this project while `produce.render` is out of v1 (D7); their retirement is a
+separate decision after a render capability exists.
 
 ## Boundary
 
-**In:** data migration and reconciliation; traffic switch; service retirement; the drop register
-sign-off; live probes and release receipts.
+**In:** the retirement parity check per service; the retirement sequence; release receipts and live
+probes proving the conveyor path; the evidence record.
 
-**Out:** any new capability; any behaviour-parity claim; a big-bang cutover without a measured
-reconciliation.
+**Out:** migrating or decommissioning the sales, marketing, growth or Twenty applications; any
+traffic switch of those applications; any behaviour-parity claim; a big-bang retirement without a
+measured parity check.
 
 ## Reuse sources
 
 | Source | Question the analysis answers |
 |---|---|
-| M3/M4 acceptance evidence | which capability is live in conveyor? |
+| M5A–M5C's retirement parity records | which v1 w2v services are safe to stop? |
 | M1's disposition register and signed drop list | what must not be migrated, and who signed it? |
-| M5's retirement parity records | which w2v services are safe to stop? |
+| M3/M4/M5A–M5C acceptance evidence | which capability is live in conveyor? |
 | Release receipts and live probes | what proves the deployed identity? |
 
 ## Inception units
 
-`analysis` (the migration inventory and reconciliation plan) and `architecture` (the cutover
-design). The cutover is a change-controlled event, not a build.
+`analysis` (the retirement inventory and parity plan) and `architecture` (the retirement design).
+The retirement is a change-controlled event, not a build.
 
 ## Dependencies
 
 | Relation | Issue | Why |
 |---|---|---|
-| blocked-by | M3 | sales capability live |
-| blocked-by | M4 | marketing capability live |
-| blocked-by | M5 | production capability complete |
-| blocked-by | M6 | growth and CRM settled |
+| blocked-by | M5A, M5B, M5C | the v1 content capability must be complete in conveyor |
+| related | M3, M4 | the flows that consume the retired production path |
+| related | M2 | the contract that names the replacement actions |
 
 ## Acceptance
 
 ```gherkin
-Feature: the old capability is retired with evidence, not a parity claim
+Feature: the remaining w2v services retire with evidence, not a parity claim
 
   @verify=M7.1
-  Scenario: migrated data reconciles against the source
-    Given the data selected for migration
-    When the migration runs
-    Then every migrated record reconciles to its source
-    And the reconciliation report is published
+  Scenario: a retired w2v service has measured capability parity
+    Given a service proposed for retirement
+    When the parity check runs
+    Then every used capability it served is reachable in conveyor
+    And the retirement is recorded with its evidence
 
   @verify=M7.2
-  Scenario: traffic is switched and the live probe passes
-    Given the conveyor capability is live
-    When the traffic is switched
-    Then the live probe exercises the critical flows
-    And the release receipt names the deployed revision
+  Scenario: the old sales, marketing, growth and Twenty applications are untouched
+    Given the programme's input-only posture (D4)
+    When the retirement completes
+    Then no deployment, repository or traffic of the four applications is changed
+    And the evidence records the unchanged state
 
   @verify=M7.3
-  Scenario: the old applications are stopped with the drop register signed
-    Given the migration and switch are complete
-    When the applications are retired
-    Then every dropped surface is named and signed
-    And every kept surface is reachable in conveyor
-
-  @verify=M7.4
-  Scenario: the remaining w2v services are retired with parity evidence
-    Given M5's retirement parity records
-    When the services are stopped
-    Then no used capability is lost
-    And the evidence is published
+  Scenario: a retired service has a release receipt and a live probe
+    Given a service approved for retirement
+    When it is stopped
+    Then the live probe exercises the conveyor replacement
+    And the release receipt names the deployed revision
 ```
 
-Verify: `docs/plans/merqi/M7/reconciliation.md` (to create) — M7.1
-Verify: `docs/plans/merqi/M7/release-receipt.md` (to create) — M7.2
-Verify: `docs/plans/merqi/M7/drop-register-signed.md` (to create) — M7.3
-Verify: `docs/plans/merqi/M5/retirement-parity.md` — M7.4
+Verify: `docs/plans/merqi/M7/retirement-parity.md` (to create) — M7.1
+Verify: `docs/plans/merqi/M7/untouched-evidence.md` (to create) — M7.2
+Verify: `docs/plans/merqi/M7/release-receipt.md` (to create) — M7.3
 
 ## Capabilities
 
-Release management, operations, data migration.
+Release management, operations, service retirement.
 
 ## Plan
 
-Registers when its first unit is opened, after the tranche-15 review.
+Registers when its first unit is opened, after the tranche review. If M5A–M5C retire every v1
+service this project names, it closes with the retirement evidence and no separate cutover.
+
+Session starter: `docs/plans/merqi/M0/session-playbook.md` §M7 — the first unit, skills and
+registration.

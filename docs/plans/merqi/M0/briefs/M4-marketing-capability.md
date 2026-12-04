@@ -14,8 +14,9 @@ review_date: 2027-01-15
 ## Outcome
 
 A tenant's pull-based marketing runs inside conveyor: targets are discovered and enriched, campaigns
-and sequences engage them through governed runs, leads are scored and handed to sales with the
-evidence attached, and every step is metered and auditable.
+and sequences engage them through governed runs, leads are scored and handed to sales as typed cards
+with the evidence and the linked contact/company cards attached, and every step is metered and
+auditable. Campaign work rides the existing Portfolio & plan destinations (D5).
 
 ## Boundary
 
@@ -23,8 +24,9 @@ evidence attached, and every step is metered and auditable.
 state, the lead-scoring and handover procedure, the destinations in both clients, the metering of
 paid analysis and generation.
 
-**Out:** the sales pipeline after handover (M3); the CRM system of record (M6); the production
-actions themselves (M5); a second scheduler, queue or document store.
+**Out:** the sales pipeline after handover (M3); any external CRM system of record (D4: none); the
+production actions themselves (M5A); a second scheduler, queue or document store; new walk rooms
+(D5).
 
 ## Reuse sources
 
@@ -35,7 +37,7 @@ actions themselves (M5); a second scheduler, queue or document store.
 | `inference.*` | model-backed qualification and content |
 | Cards, runs, procedures, schedules | campaign and sequence execution |
 | The old marketing application (M1 disposition) | which capabilities are kept, refactored or dropped |
-| The growth application (M6) | the handover and CRM boundary |
+| The growth application (input only, D4) | the handover and governance surfaces actually used |
 
 ## Inception units
 
@@ -47,9 +49,10 @@ M2's contract).
 | Relation | Issue | Why |
 |---|---|---|
 | blocked-by | M2 | a live architecture contract |
-| acceptance-blocked-by | M5 | paid content generation must be gated and metered |
+| acceptance-blocked-by | M5A | paid content generation must be gated and metered |
+| related | M5B, M5C | the analysis and website outputs marketing consumes |
 | related | M3 | the lead handover contract |
-| related | M6 | CRM facts and the growth boundary |
+| related | M6 | only if M1 confirms an autonomy-governance gap |
 
 ## Acceptance
 
@@ -57,10 +60,10 @@ M2's contract).
 Feature: pull-based marketing runs on conveyor's governed primitives
 
   @verify=M4.1
-  Scenario: a target is discovered, enriched and recorded
+  Scenario: a target is discovered, enriched and recorded as typed cards
     Given a target profile
     When the discovery procedure runs
-    Then the company and contacts are recorded with their sources
+    Then the company and contact cards are recorded with their typed fields and sources
     And the run and its evidence are visible in both clients
 
   @verify=M4.2
@@ -78,11 +81,11 @@ Feature: pull-based marketing runs on conveyor's governed primitives
     And the sales procedure can start from it
 
   @verify=M4.4
-  Scenario: marketing destinations are reachable in both clients
-    Given the M2 destination map
-    When the destinations are delivered
-    Then the operator app renders each one
-    And the walk routes pass the completeness gate
+  Scenario: the marketing work is reachable on the existing destinations
+    Given M2's client-surface reuse map
+    When the capability is delivered
+    Then the operator app renders it on the existing Portfolio & plan routes
+    And no new walk room is required
 ```
 
 Verify: `docs/plans/merqi/M4/architecture-design.md` (to create) — M4.1
@@ -97,3 +100,6 @@ Solution architecture, Rust delivery, BDD, data protection (outreach compliance)
 ## Plan
 
 Registers when its first unit is opened, after the tranche-14 review.
+
+Session starter: `docs/plans/merqi/M0/session-playbook.md` §M4 — the first unit, skills and
+registration.
