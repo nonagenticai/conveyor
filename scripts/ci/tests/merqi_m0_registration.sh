@@ -108,8 +108,12 @@ run merqi-m0-index "the programme index lists the merqi pack" bash -c '
   grep -q "M0 — Programme registration" docs/plans/00-INDEX.md
 '
 
+# The design pack is a build output (scripts/ci/fetch-design-pack.sh): a fresh checkout
+# carries source only, so CI runs build-design-pack.sh — whose step 2 is this generator —
+# before design-pack.sh runs the `--check` gate. A bare `--check` here could never pass in
+# a clean checkout; the scenario regenerates the pages first, then applies the same gate.
 run merqi-m0-build "the design-pack document build stays green" \
-  python3 docs/design/scripts/build-docs.py --check
+  bash -c 'python3 docs/design/scripts/build-docs.py && python3 docs/design/scripts/build-docs.py --check'
 
 echo "merqi-m0-registration: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
