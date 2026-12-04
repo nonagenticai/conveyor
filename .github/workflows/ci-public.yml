@@ -422,25 +422,56 @@ jobs:
   #
   # Playwright is pinned and installed here: six checks launch a headless chromium, and the
   # pack has no package.json of its own.
+  #
+  # #1415: measured on job 144471098302 (2026-12-03): checkout 14 s, Playwright 9m13s (its
+  # install-deps fetch measured 35.1 MB in 10m17s at 56.8 kB/s against the mirror), pandoc 7m01s,
+  # data 2m21s, surfaces killed at 1m22s — 16m14s of setup inside the old 20-minute cap; three
+  # PRs were killed at 20m15s (runs 47162021907, 47164602752, 47167386434). The cap matches
+  # design-pack-publish's 30; the two caches below remove the setup cost from a warm run.
   design-pack:
     # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
     # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
     # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
-    # here. Measured 2m56s on PR #775 against the 20-minute cap.
+    # here. The 16m14s setup measurement and the three 20m15s kills are in the block above.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
+      # #1415: the browser download and, far larger, the apt fetch of chromium's system deps
+      # consumed 16m14s of the job before a check ran. Both caches are keyed on the pinned
+      # playwright version; the apt key also carries the workflow hash so an image or package
+      # change re-warms it.
+      - name: chromium browser cache (pinned)
+        id: playwright-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.62.1-chromium
+      - name: apt archives cache (chromium's system deps and pandoc)
+        id: apt-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/apt-archives
+          key: ${{ runner.os }}-apt-playwright-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
       - name: install playwright (pinned) and chromium
         run: |
+          # #1415: apt's own archive dir is root-owned and the image cleans it, so a cache
+          # cannot carry the .debs. Point it at a user-owned directory instead; apt then
+          # installs from the restored .debs on a warm run instead of refetching 35.1 MB at
+          # 56.8 kB/s from the mirror. `Keep-Downloaded-Packages` stops the image's cleanup
+          # from emptying the directory after each install.
+          echo "Dir::Cache::archives \"$HOME/apt-archives/\";" | sudo tee /etc/apt/apt.conf.d/99zz-apt-archives >/dev/null
+          echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99zz-keep-downloaded-packages >/dev/null
+          mkdir -p "$HOME/apt-archives/partial"
           npm install --no-save --no-package-lock playwright@1.62.1
           npx playwright install --with-deps chromium
       # The pack is a build output (#1215): the pages are rendered from source, so pandoc is a
-      # gate dependency. ubuntu-latest ships it; the install is the explicit fallback.
+      # gate dependency. ubuntu-latest ships it; the install is the explicit fallback, and its
+      # .deb lands in the apt cache above so a warm run installs it without the mirror.
       - name: pandoc (the pages are rendered from source)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then
