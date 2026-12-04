@@ -1847,7 +1847,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1855,7 +1856,8 @@
             "docs/SPEC_V2.md — §14 R1 over-abstraction; P10 and D40"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "Gates that cannot fail",
@@ -1866,7 +1868,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1874,7 +1877,8 @@
             "docs/SPEC_V2.md — §14 R5; §5.4 no gate that cannot fail"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "The decision trail drifts back into prompts",
@@ -1885,7 +1889,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1893,7 +1898,8 @@
             "docs/SPEC_V2.md — §14 R4; P2 and §7.1"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "Meeting theatre after the 2026-11-22 ruling",
@@ -1904,7 +1910,8 @@
         "impact": 3,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1912,7 +1919,8 @@
             "docs/SPEC_V2.md — §14 R20; D66 and §6.8"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [
