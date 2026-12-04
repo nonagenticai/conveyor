@@ -8,12 +8,14 @@
 //! load/unload subject: after a change exactly one floor root exists.
 
 mod camera;
-mod character;
+pub(crate) mod character;
 pub(crate) mod environment;
 mod input;
+pub(crate) use input::WorldPrompt;
 mod scene;
 mod sheet;
 mod state;
+pub(crate) mod travel;
 
 use bevy::picking::mesh_picking::MeshPickingPlugin;
 use bevy::prelude::*;
@@ -55,6 +57,7 @@ pub struct Boom {
     pub pitch: f32,
     /// The boom's length in metres.
     pub distance: f32,
+    pub first_person: bool,
 }
 
 impl Default for Boom {
@@ -66,6 +69,7 @@ impl Default for Boom {
             yaw: 0.0,
             pitch: 0.10,
             distance: 3.4,
+            first_person: false,
         }
     }
 }
@@ -166,6 +170,9 @@ pub struct FloorRoot {
     pub level: u32,
 }
 
+#[derive(Component)]
+pub(crate) struct FloorCollision(pub CollisionMap);
+
 /// The room a pickable station belongs to.
 #[derive(Component)]
 pub struct RoomId(pub String);
@@ -182,6 +189,9 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
+            .init_resource::<travel::Travel>()
+            .init_resource::<input::Motion>()
+            .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
             // The character's assets, the art and the scene are one ordered startup chain: the
@@ -194,16 +204,18 @@ impl Plugin for WorldPlugin {
             .add_systems(
                 Update,
                 (
+                    input::orbit,
                     input::move_avatar,
                     character::build_walk,
                     character::track_status,
                     character::attach_players,
-                    character::dress_characters,
+                    character::configure_picking,
                     character::drive_avatar,
-                    input::orbit,
                     input::floor_keys,
                     input::interact,
+                    travel::tick_lift,
                     scene::apply_floor_change,
+                    crate::building::scene::animate_lift,
                     camera::follow_camera,
                     sheet::sync_sheet,
                     crate::building::scene::sway_figures,

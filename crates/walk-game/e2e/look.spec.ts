@@ -387,9 +387,9 @@ test("a station stops the avatar: it never enters a solid", async ({ page }) => 
   const boxes = await page.evaluate(() => window.__walkGame.collision());
   expect(boxes.length).toBeGreaterThanOrEqual(20);
 
-  // Aim at the desk and walk into it for three seconds, sampling as the avatar moves.
-  await face(page, [target.x - start.avatar[0], target.z - start.avatar[1]]);
-  const samples = await sampleWalk(page, 3000);
+  // Use the left side of the desk. Colleagues stand at the right-hand approach.
+  await face(page, [target.x - 0.7 - start.avatar[0], target.z - start.avatar[1]]);
+  const samples = await sampleWalk(page, 3600);
   expect(samples.length).toBeGreaterThan(8);
 
   // The invariant: at no sample does the avatar's circle overlap a solid. The margin is just
@@ -422,16 +422,20 @@ test("a wall slides instead of sticking", async ({ page }) => {
   // East and south, into the glass wall at an angle.
   await face(page, [1, 0.8]);
   await page.keyboard.down("KeyW");
-  await page.waitForTimeout(3000);
-  const mid = await snapshot(page);
-  await page.waitForTimeout(1500);
-  const end = await snapshot(page);
-  await page.keyboard.up("KeyW");
-
-  // The wall's face stops the southward component; the eastward one keeps moving.
-  expect(Math.abs(end.avatar[1] - 11.98)).toBeLessThan(0.06);
-  expect(end.avatar[0]).toBeGreaterThan(mid.avatar[0] + 0.2);
-  expect(end.avatar[1]).toBeGreaterThanOrEqual(mid.avatar[1] - 0.01);
+  try {
+    // Sample at contact so the assertion works with acceleration and the
+    // slower walking pace as well as a faster render machine.
+    await expect.poll(async () => (await snapshot(page)).avatar[1], { timeout: 15_000 })
+      .toBeGreaterThan(11.93);
+    const contact = await snapshot(page);
+    await expect.poll(async () => (await snapshot(page)).avatar[0])
+      .toBeGreaterThan(contact.avatar[0] + 0.2);
+    const end = await snapshot(page);
+    expect(Math.abs(end.avatar[1] - 11.98)).toBeLessThan(0.06);
+    expect(end.avatar[1]).toBeGreaterThanOrEqual(contact.avatar[1] - 0.01);
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
 });
 
 test("a floor change rebuilds the collision map", async ({ page }) => {

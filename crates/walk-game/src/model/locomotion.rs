@@ -1,0 +1,101 @@
+//! Blends the in-place clips against measured world movement.
+
+pub const WALK_SPEED: f32 = 1.62;
+pub const JOG_SPEED: f32 = 3.10;
+pub const STAIR_SPEED: f32 = 0.90;
+
+// Travel equivalents from the source clips, in idle/relaxed/brisk/jog order.
+const CLIP_SPEEDS: [f32; 4] = [0.0, 1.3, 1.7, 2.8];
+
+#[derive(Debug)]
+pub struct Gait {
+    pub weights: [f32; 4],
+    pub phase: f32,
+}
+
+impl Default for Gait {
+    fn default() -> Self {
+        Self {
+            weights: [1.0, 0.0, 0.0, 0.0],
+            phase: 0.0,
+        }
+    }
+}
+
+impl Gait {
+    pub fn advance(
+        &mut self,
+        speed: f32,
+        distance: f32,
+        dt: f32,
+        durations: [f32; 4],
+        on_stairs: bool,
+    ) {
+        let moving = ramp(speed, 0.06, 0.52);
+        let (brisk, jog) = if on_stairs {
+            (1.0, 0.0)
+        } else {
+            (ramp(speed, 1.1, 1.72), ramp(speed, 1.75, 2.8))
+        };
+        let target = [
+            1.0 - moving,
+            moving * (1.0 - brisk),
+            moving * brisk * (1.0 - jog),
+            moving * jog,
+        ];
+        let blend = 1.0 - (-15.0 * dt).exp();
+        for (weight, target) in self.weights.iter_mut().zip(target) {
+            *weight += (target - *weight) * blend;
+        }
+        if moving > 0.0 {
+            let cycle_distance = if on_stairs {
+                // The source brisk loop contains four steps. Match their cadence
+                // to four treads while the controller follows the flight.
+                super::traversal::STAIR_TREAD * 4.0
+            } else {
+                target
+                    .iter()
+                    .zip(durations)
+                    .zip(CLIP_SPEEDS)
+                    .map(|((&weight, duration), pace)| weight * duration * pace)
+                    .sum::<f32>()
+                    / moving
+            };
+            self.phase = (self.phase + distance / cycle_distance.max(0.1)).rem_euclid(1.0);
+        }
+    }
+}
+
+fn ramp(value: f32, start: f32, end: f32) -> f32 {
+    let t = ((value - start) / (end - start)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stopping_releases_the_gait_and_holds_foot_phase() {
+        let durations = [6.0, 2.0, 1.733, 1.467];
+        let mut gait = Gait::default();
+        gait.advance(WALK_SPEED, 0.4, 0.25, durations, false);
+        assert!(gait.weights[0] < 0.1);
+        let phase = gait.phase;
+        gait.advance(0.0, 0.0, 0.35, durations, false);
+        assert!(gait.weights[0] > 0.98);
+        assert_eq!(gait.phase, phase);
+    }
+
+    #[test]
+    fn transition_to_jog_preserves_the_cycle_and_normalised_blend() {
+        let durations = [6.0, 2.0, 1.733, 1.467];
+        let mut gait = Gait::default();
+        gait.advance(WALK_SPEED, 0.8, 0.5, durations, false);
+        let phase = gait.phase;
+        gait.advance(2.2, 0.0, 0.1, durations, false);
+        assert_eq!(gait.phase, phase);
+        assert!(gait.weights[2] > 0.0 && gait.weights[3] > 0.0);
+        assert!((gait.weights.iter().sum::<f32>() - 1.0).abs() < 1e-5);
+    }
+}

@@ -42,11 +42,15 @@ pub const SHORTCUTS: &[Shortcut] = &[
     },
     Shortcut {
         keys: "PageUp / PageDown",
-        action: "One storey up or down",
+        action: "Choose a floor in the lift or take the navigation shortcut",
     },
     Shortcut {
         keys: "WASD / drag / wheel",
         action: "Walk, look and zoom the world",
+    },
+    Shortcut {
+        keys: "E / V",
+        action: "Use the current interaction or switch the camera view",
     },
     Shortcut {
         keys: "[ / ]",

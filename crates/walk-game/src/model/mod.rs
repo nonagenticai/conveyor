@@ -4,8 +4,10 @@ pub mod art;
 pub mod building;
 pub mod collision;
 pub mod layout;
+pub mod locomotion;
 pub mod sky;
 pub mod skycube;
+pub mod traversal;
 
 /// The id of the canvas element the host page provides for the game.
 pub const CANVAS_ID: &str = "walk-game-canvas";
