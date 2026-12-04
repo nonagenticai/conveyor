@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P3.1/P3.2 (issue #1283, plan §7.1 `bevy/building`): every level's content is present and
 // labelled, and the zone colours and floor identities match the mock's reference.
@@ -71,7 +72,7 @@ async function openGame(page: Page): Promise<void> {
       return current !== undefined && current.inventory().floor === 5;
     },
     undefined,
-    { timeout: 30_000 },
+    { timeout: t(30_000) },
   );
   // Give the canvas the focus a player would give it, so the floor keys reach the app.
   const canvas = await page.locator("#walk-game-canvas").boundingBox();

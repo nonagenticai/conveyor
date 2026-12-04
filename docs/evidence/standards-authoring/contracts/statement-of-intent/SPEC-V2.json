@@ -1,0 +1,14 @@
+{
+  "subject": "SPEC-V2",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — SPEC-V2",
+  "body": {
+    "Intended use": "SPEC_V2 is the design record for the V2 organisational operating model: it gives the V1 work machine an organisation — industry → department(s) → job, immutable releases, tenant-scoped bindings — on four units only (job, card, approval, run). It makes TOGAF ADM, SAFe cadence, PMP artefacts and MSP programme and benefit management executable rows and gates, adds the decision ladder, the tool estate, self-development and operations, and states that a meeting is a decision forum over those four units.",
+    "Ownership": "The spec is the programme's design record; its decisions D28–D76 are recorded owner rulings, and the owner definition that the conveyor owns the whole model is D33. P0 produces the plan that adopts it, and the delivery slices T0–T19 carry it out; the agent platform is a front end over MCP, not a catalogue, executor or system of record.",
+    "Measures of effectiveness": "The spec's own acceptance is the §12 delivery plan: each T-slice's gate is executable, and T12 is the one-organisation-loop acceptance — one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited within budget, with one benefit baselined before its transition and measured after it with the delta attributable to the operational area. The §3 principles P1–P11 state their enforcement, and §14's risks R1–R20 each carry a mitigation; §8.6 explicitly claims no TOGAF, SAFe, PMP or MSP certification."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

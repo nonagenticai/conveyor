@@ -37,7 +37,7 @@
     <sequenceFlow id="flow_02" sourceRef="define_the_plan" targetRef="request_the_plan_sign_off"/>
     <sequenceFlow id="flow_03" sourceRef="request_the_plan_sign_off" targetRef="plan_signed_off"/>
     <sequenceFlow id="flow_04" sourceRef="plan_signed_off" targetRef="revise_the_plan" name="not signed"/>
-    <sequenceFlow id="flow_05" sourceRef="revise_the_plan" targetRef="request_the_plan_sign_off"/>
+    <sequenceFlow id="flow_05" sourceRef="revise_the_plan" targetRef="round_within_the_change_table"/>
     <sequenceFlow id="flow_06" sourceRef="plan_signed_off" targetRef="propose_the_round" name="signed; round 1 opens"/>
     <sequenceFlow id="flow_07" sourceRef="propose_the_round" targetRef="request_the_round_approval"/>
     <sequenceFlow id="flow_08" sourceRef="request_the_round_approval" targetRef="round_approved"/>
@@ -57,5 +57,11 @@
     <sequenceFlow id="flow_22" sourceRef="compare_the_winner" targetRef="write_the_final_report"/>
     <sequenceFlow id="flow_23" sourceRef="write_the_final_report" targetRef="apply_the_winning_version"/>
     <sequenceFlow id="flow_24" sourceRef="apply_the_winning_version" targetRef="climb_closed"/>
+    <exclusiveGateway id="round_within_the_change_table" name="Round within the will/won't-change table?"/>
+    <userTask id="refuse_the_round_and_name_the_reason" name="Refuse the round and name the reason"/>
+    <endEvent id="round_refused" name="Round refused"/>
+    <sequenceFlow id="flow_25" sourceRef="round_within_the_change_table" targetRef="request_the_round_approval"/>
+    <sequenceFlow id="flow_26" sourceRef="round_within_the_change_table" targetRef="refuse_the_round_and_name_the_reason"/>
+    <sequenceFlow id="flow_27" sourceRef="refuse_the_round_and_name_the_reason" targetRef="round_refused"/>
   </process>
 </definitions>

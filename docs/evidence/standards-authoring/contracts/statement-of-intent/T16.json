@@ -1,0 +1,14 @@
+{
+  "subject": "T16",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T16",
+  "body": {
+    "Intended use": "T16 builds SOP, RDF/OWL and process-document ingestion: SOP intake as a governed asset, RDF/OWL/Turtle imported as a strata knowledge pack, BPMN/Visio/draw.io converted into PDDL procedure drafts, and capability/agent/job design from an SOP, all behind source review and human publication gates with re-ingest versioning.",
+    "Ownership": "T16 is the owning V2 delivery project; every SOP-derived artefact is a draft behind a review gate (default human), no SOP can grant a tool or widen an effect ceiling, and the conveyor runs no RDF store, graph store or reasoner.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T16 gate: a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}
