@@ -44,6 +44,7 @@ async fn create_two_entries(f: &arch::Fixture) -> Value {
     .await
 }
 
+/// `@verify=AE.1` — create and update return the stored entries.
 #[tokio::test]
 async fn create_and_update_return_the_stored_entries() {
     let f = arch::fixture().await;
@@ -88,6 +89,7 @@ async fn create_and_update_return_the_stored_entries() {
     assert_eq!(entries[1]["value"], "second", "{updated}");
 }
 
+/// `@verify=AE.2` — the entries read back after create and update.
 #[tokio::test]
 async fn entries_read_back_after_write() {
     let f = arch::fixture().await;
