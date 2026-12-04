@@ -1,0 +1,85 @@
+# architecture.reviews_record — 01a23d06-3046-70df-8be3-371709edc644
+
+at: 2026-12-04T17:16:06.859927+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23d06-3046-70df-8be3-371709edc644",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "manifest": "acceptance/programme/T0.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d06-3046-70df-8be3-371709edc644; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a1ff47-1159-707b-a737-582f894cc956",
+   "source_review_id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c",
+   "source_reviewed_at": "2026-11-21T18:04:39.175268+00:00"
+  },
+  "result": "green",
+  "sha": "d7293f96082dbf2f99f53bb8fd765834dddf6858",
+  "snapshot_sha": "d7293f96"
+ },
+ "findings": [
+  {
+   "code": "mandatory_artefacts",
+   "note": "The P1 finding recorded in docs/evidence/conformance-baseline.json: the seven Phase A\u2013D mandatory artefacts were missing at the close. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (A), business_capability_map (B), data_entity_catalog (C) and technology_standards (D); the finding is closed."
+  },
+  {
+   "code": "retrospective-provenance",
+   "note": "The original Phase-G compliance review is not recoverable: T0 closed on 2026-11-14 without one. This review is recorded retrospectively under the published standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; it records the evidence that exists and does not attest contemporaneous intent."
+  },
+  {
+   "code": "executor-seam",
+   "note": "T0 ships the Executor contract and binding validation only; step execution is T2 by design (crates/domain/src/executor.rs). No gap against the T0 gate, which asks only that a third kind registers without editing the run path."
+  }
+ ],
+ "level": "compliant",
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23d06-3046-70df-8be3-371709edc644",
+ "evidence": {
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "manifest": "acceptance/programme/T0.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d06-3046-70df-8be3-371709edc644; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a1ff47-1159-707b-a737-582f894cc956",
+   "source_review_id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c",
+   "source_reviewed_at": "2026-11-21T18:04:39.175268+00:00"
+  },
+  "result": "green",
+  "sha": "d7293f96082dbf2f99f53bb8fd765834dddf6858",
+  "snapshot_sha": "d7293f96"
+ },
+ "findings": [
+  {
+   "code": "mandatory_artefacts",
+   "note": "The P1 finding recorded in docs/evidence/conformance-baseline.json: the seven Phase A\u2013D mandatory artefacts were missing at the close. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (A), business_capability_map (B), data_entity_catalog (C) and technology_standards (D); the finding is closed."
+  },
+  {
+   "code": "retrospective-provenance",
+   "note": "The original Phase-G compliance review is not recoverable: T0 closed on 2026-11-14 without one. This review is recorded retrospectively under the published standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; it records the evidence that exists and does not attest contemporaneous intent."
+  },
+  {
+   "code": "executor-seam",
+   "note": "T0 ships the Executor contract and binding validation only; step execution is T2 by design (crates/domain/src/executor.rs). No gap against the T0 gate, which asks only that a third kind registers without editing the run path."
+  }
+ ],
+ "id": "01a2420e-5b15-799e-89c3-8112e16c127d",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "reviewed_at": "2026-12-04T17:16:06.629228Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

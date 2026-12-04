@@ -889,6 +889,104 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
     assert_eq!(output(&validated)["valid"], true, "{validated}");
 }
 
+/// A corrected source re-ingested for a key whose latest version is still a converted draft
+/// supersedes that draft in place (`BPMN.EXC.5`): same process id, the new conversion's steps and
+/// source asset, one draft for the key. The SOP judge, published before the correction, gets its
+/// next version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_corrected_bpmn_supersedes_the_derived_draft_in_place() {
+    let (pg, _seeded, running) = fixture().await;
+    let first = std::fs::read("tests/fixtures/t16/process.bpmn").expect("the BPMN fixture");
+    let corrected =
+        std::fs::read("tests/fixtures/t16/process-corrected.bpmn").expect("the corrected fixture");
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_process",
+            TOKEN,
+            json!({
+                "title": "Synthetic receiving process",
+                "process_key": "receiving-process",
+                "source_key": "receiving-bpmn",
+                "source": {
+                    "kind": "bpmn",
+                    "media_type": "application/xml",
+                    "filename": "process.bpmn",
+                    "content_base64": b64(&first),
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let first_process = field(&body, "process_id").to_owned();
+    let first_procedure = field(&body, "procedure_id").to_owned();
+    let first_source = field(&body, "source_asset_id").to_owned();
+    assert_eq!(output(&body)["steps"], 3, "{body}");
+
+    // The judge publishes (so the key's SOP is no longer a draft); the executable stays a draft.
+    let (status, reviewed) = review_source(&running, &first_source).await;
+    assert_eq!(status, 200, "{reviewed}");
+    publish_judge(&running, &first_procedure).await;
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_process",
+            TOKEN,
+            json!({
+                "title": "Synthetic receiving process",
+                "process_key": "receiving-process",
+                "source_key": "receiving-bpmn-v2",
+                "source": {
+                    "kind": "bpmn",
+                    "media_type": "application/xml",
+                    "filename": "process-corrected.bpmn",
+                    "content_base64": b64(&corrected),
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process_id = field(&body, "process_id").to_owned();
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let source_asset_id = field(&body, "source_asset_id").to_owned();
+
+    assert_eq!(
+        process_id, first_process,
+        "the draft is superseded, not forked"
+    );
+    assert_ne!(
+        procedure_id, first_procedure,
+        "the SOP judge gets its next version"
+    );
+    assert_eq!(output(&body)["steps"], 5, "{body}");
+
+    let steps = step_rows(&pg, &process_id).await;
+    assert_eq!(steps.len(), 5);
+    assert_eq!(steps[1].0, "gate", "the corrected gateway is a gate step");
+    assert_eq!(steps[1].1.as_deref(), Some("Delivery damaged?"));
+
+    let (status, source, _, _) = process_row(&pg, &process_id).await;
+    assert_eq!(status, "draft");
+    assert_eq!(
+        source.map(|id| id.to_string()).as_deref(),
+        Some(source_asset_id.as_str())
+    );
+
+    let drafts: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1 AND status = 'draft'")
+            .bind("receiving-process")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the draft count");
+    assert_eq!(drafts, 1, "the one-draft-per-key invariant holds");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_sop_yields_capability_and_job_drafts() {
     let _env = ENV_LOCK.lock().await;
