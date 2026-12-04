@@ -1,0 +1,16 @@
+# T5 — process_flow —realization-> solution_concept (kata_improvement_loop)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23bbb-0f02-720a-957e-e38b50bc3dab",
+      "id": "01a23d25-2a10-78ad-ad4a-e0ce61a64009",
+      "kind": "realization",
+      "to_artifact_id": "01a23bb8-dc8d-75d8-b639-42cd70ac346b",
+      "version": 1
+    }
+  ]
+}

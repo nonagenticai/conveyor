@@ -1,0 +1,16 @@
+# S20 — process_flow —realization-> solution_concept (hillclimb_round)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23b47-cdd1-7ef6-9b40-60602f68668c",
+      "id": "01a23d24-e634-7702-968f-f439f8bcf4a2",
+      "kind": "realization",
+      "to_artifact_id": "01a23b45-1cfb-7bdd-b21e-e12e87459800",
+      "version": 1
+    }
+  ]
+}

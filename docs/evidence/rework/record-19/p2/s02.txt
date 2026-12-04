@@ -1,0 +1,117 @@
+# P2 — S02: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 15; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-4d0e-76db-8f61-599b4fa1ba9a",
+      "name": "Board",
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S02-skeleton.md",
+    "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+    "key": "S02",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 1 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S00"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        2
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S02-skeleton.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 1 (#526)",
+      "reopened_at": "2026-11-21T19:27:22.936678+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 16
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-4d0e-76db-8f61-599b4fa1ba9a",
+      "name": "Board",
+      "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S02-skeleton.md",
+    "id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+    "key": "S02",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 1 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S00"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        2
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S02-skeleton.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 1 (#526)",
+      "reopened_at": "2026-11-21T19:27:22.936678+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Skeleton \u2014 workspace, tenancy, auth, jobs, SSE",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 16
+  }
+}

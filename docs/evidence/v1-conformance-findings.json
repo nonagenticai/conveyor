@@ -1766,10 +1766,10 @@
    "acceptance": "A systemic kata is created under tenant `kata` with the kata tenant's policy, and adoption requires a resolved human approval whose approver is not the kata's own actor; a test proves the kata row's tenant is `kata`, not the target tenant.",
    "owner_project": "T5",
    "resolved_by": {
-        "commit": "6cd53edc7",
-        "test": "crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant + the_kata_pins_its_target_tenant_and_writes_no_target_row",
-        "evidence": "PR #988 merged 6cd53edc7 (2026-11-29T09:49:03Z) with 20 checks success / 2 skipped; the kata row opens under tenant kata and adoption requires the kata tenant's resolved human approval; the merge is an ancestor of 3b18ffbd6"
-    }
+    "commit": "6cd53edc7",
+    "test": "crates/actions/tests/kata_tenant.rs::a_systemic_kata_opens_in_the_kata_tenant + the_kata_pins_its_target_tenant_and_writes_no_target_row",
+    "evidence": "PR #988 merged 6cd53edc7 (2026-11-29T09:49:03Z) with 20 checks success / 2 skipped; the kata row opens under tenant kata and adoption requires the kata tenant's resolved human approval; the merge is an ancestor of 3b18ffbd6"
+   }
   },
   {
    "id": "v1-w1b-4",
@@ -4516,7 +4516,12 @@
    ],
    "failure_scenario": "A later slice trusts 'every hot index' and assumes archived cards cannot be reached through lease or search scans; the schema never enforced that, and no test asserts it.",
    "acceptance": "Restate the claim to name the two board-scan indexes that filter archived rows and list which other indexes include them deliberately (lease sweep, search); add `archived_at IS NULL` only where exclusion is actually intended.",
-   "owner_project": "S03"
+   "owner_project": "S03",
+   "resolved_by": {
+    "commit": "da2c203aa",
+    "test": "crates/store/tests/s03_schema.rs::every_hot_card_index_excludes_archived_rows",
+    "evidence": "cargo test -p conveyor-store --test s03_schema: 1 passed against a fresh postgres:18 with all migrations applied; pg_indexes shows card_board_list_position_idx, card_board_position_idx, card_assignee_lease_idx and card_tsv_idx each carrying archived_at IS NULL"
+   }
   },
   {
    "id": "v1-tr2-1",
@@ -4785,10 +4790,10 @@
    "acceptance": "The review gate kind resolves from tenant configuration with human as the default; a test shows a configured rule decider is accepted and an unconfigured agent is refused.",
    "owner_project": "T16",
    "resolved_by": {
-        "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
-        "test": "crates/actions/tests/sop_ingestion.rs::a_machine_cannot_review_a_source_without_a_policy + a_policy_naming_the_agent_admits_it + a_delegated_rule_review_is_admitted",
-        "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; the gate resolves a tenant approval_policy row or a published P0-owned delegation, and an unconfigured agent is refused source.review_gate_refused"
-    }
+    "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
+    "test": "crates/actions/tests/sop_ingestion.rs::a_machine_cannot_review_a_source_without_a_policy + a_policy_naming_the_agent_admits_it + a_delegated_rule_review_is_admitted",
+    "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; the gate resolves a tenant approval_policy row or a published P0-owned delegation, and an unconfigured agent is refused source.review_gate_refused"
+   }
   },
   {
    "id": "v1-p56-2",
@@ -4809,10 +4814,10 @@
    "acceptance": "Intake accepts an array of sources, or a batch action, producing N unpublished drafts with per-item results; a two-source test publishes nothing.",
    "owner_project": "T16",
    "resolved_by": {
-        "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
-        "test": "crates/actions/tests/sop_ingestion.rs::a_two_source_batch_drafts_and_publishes_nothing + a_refused_batch_item_leaves_no_partial_rows",
-        "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; procedures.ingest_batch lands N unpublished drafts (published=0) and a refused item rolls back to its savepoint"
-    }
+    "commit": "05450e2790b898d7cb721353db871ae56f6d0f9e",
+    "test": "crates/actions/tests/sop_ingestion.rs::a_two_source_batch_drafts_and_publishes_nothing + a_refused_batch_item_leaves_no_partial_rows",
+    "evidence": "cargo test -p conveyor-actions --test sop_ingestion: 20 passed; procedures.ingest_batch lands N unpublished drafts (published=0) and a refused item rolls back to its savepoint"
+   }
   },
   {
    "id": "v1-p57-1",
@@ -4901,10 +4906,10 @@
    "acceptance": "eval_run stores the instrument digest it measured, or edits mint a new version; a test edits a case cited by a completed run and asserts either that the edit is refused or that the run's digest still identifies the measured instrument.",
    "owner_project": "T5",
    "resolved_by": {
-        "commit": "8588c1edf",
-        "test": "crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured",
-        "evidence": "PR #978 merged 8588c1edf (2026-11-28T20:58:28Z) with 19 checks success / 2 skipped; the unit's DoD records 6 passed / 0 failed at 28889b9ed; the test is present at the snapshot tree and the merge is an ancestor of 3b18ffbd6"
-    }
+    "commit": "8588c1edf",
+    "test": "crates/actions/tests/eval_instrument_digest.rs::a_completed_run_pins_the_instrument_it_measured",
+    "evidence": "PR #978 merged 8588c1edf (2026-11-28T20:58:28Z) with 19 checks success / 2 skipped; the unit's DoD records 6 passed / 0 failed at 28889b9ed; the test is present at the snapshot tree and the merge is an ancestor of 3b18ffbd6"
+   }
   },
   {
    "id": "v1-p93-2",
@@ -5100,10 +5105,10 @@
    "acceptance": "Retirement: tools.retire unbinds and retires a zero-use tool with a published owner decision (implemented; tool_platform.rs test). Kata (T5): a contract-test instrument class exists and a schema-drift signature opens a kata with \"drift detected and refused with a typed error; contract test green\" as its threshold; a test drives a 422 drift to that kata row.",
    "owner_project": "T5",
    "resolved_by": {
-        "commit": "85d66116c",
-        "test": "crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument + a_schema_drift_is_refused_with_a_typed_signature + a_contract_instrument_kata_records_its_threshold",
-        "evidence": "PR #1001 merged 85d66116c (2026-11-29T17:35:26Z) with 23 checks success / 3 skipped; the contract-test instrument class exists and a schema drift opens a kata with that instrument as its threshold; the merge is an ancestor of 3b18ffbd6"
-    },
+    "commit": "85d66116c",
+    "test": "crates/actions/tests/kata_contract_instrument.rs::a_schema_drift_opens_a_kata_with_a_contract_instrument + a_schema_drift_is_refused_with_a_typed_signature + a_contract_instrument_kata_records_its_threshold",
+    "evidence": "PR #1001 merged 85d66116c (2026-11-29T17:35:26Z) with 23 checks success / 3 skipped; the contract-test instrument class exists and a schema drift opens a kata with that instrument as its threshold; the merge is an ancestor of 3b18ffbd6"
+   },
    "disposition": "re-anchored to T5 by the programme approver (2026-11-22): the retirement half is implemented by tools.retire; the kata half needs a contract-test instrument class, which T5 must add before it can open a drift kata. No instrument is fabricated."
   },
   {
@@ -6380,6 +6385,186 @@
     "test": "crates/api/tests/copilot_destructive.rs::a_policy_quorum_reaches_the_proposal_and_the_gate",
     "evidence": "copilot_destructive 11/11 at 643077759: the proposal opens at the tenant policy's three decisions (dual control alone is two), one decision leaves the gate pending and execute is Skipped, and an approval opened at two under the policy is refused 403 approval_below_policy at the invoke boundary."
    }
+  }
+,
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for Logical Data Diagram — conveyor's canonical data architecture is partial; missing required sections: Entries, Links, Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Entries",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      },
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Links",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      },
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc: evidence the missing section(s) Entries, Links, Document of Architecture Artifact Instance — Logical Data Diagram — conveyor's canonical data architecture from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2317b-bf99-7485-b256-1d2cd45e97bc:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Benefits diagram is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Benefits diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2327b-213a-7d3f-acbb-fb758e52c57a:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Project context diagram is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Project context diagram from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a2327b-458e-75e3-86e9-9ad81088afb2:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Solution concept is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Solution concept from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a23289-1195-7f43-aa07-5ef0d474a859:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
+  },
+  {
+    "id": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+    "area": "architecture-artifact-instance",
+    "standard": "TOGAF",
+    "spec": "§8.1",
+    "severity": "P2",
+    "title": "TOGAF artefact partial: architecture-artifact-instance",
+    "problem": "The architecture-artifact-instance artefact for PLATFORM — Business capability map is partial; missing required sections: Document.",
+    "evidence": [
+      {
+        "artefact": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638",
+        "section": "Document",
+        "snapshot": [
+          [
+            null,
+            null,
+            0
+          ]
+        ],
+        "source": "artefact"
+      }
+    ],
+    "failure_scenario": "The published record claims a TOGAF artefact the row set does not support, or omits a mandatory one without a work package.",
+    "acceptance": "std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638: evidence the missing section(s) Document of Architecture Artifact Instance — PLATFORM — Business capability map from seed/output-standard.json#architecture-artifact-instance, or retire the category with an owner's decision; `python3 scripts/generate-standards.py --check --snapshot docs/design/data` must then report no finding for this artefact.",
+    "owner_project": "PLATFORM",
+    "resolved_by": {
+      "commit": "87518bd7c",
+      "test": "scripts/audit-programme-conformance.py --rework-check std-togaf-architecture-artifact-instance-01a23289-bc23-7838-8570-3ac98b6ee638:PLATFORM",
+      "evidence": "Live record 2026-12-03: the served standards record v43 (generated 07:36:58Z) shows the row evidenced on all four sections; the fresh snapshot (07:25:41Z) carries no open package for this key."
+    }
   }
  ]
 }

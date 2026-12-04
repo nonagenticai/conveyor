@@ -9,8 +9,8 @@
 # PR gate and the image build run.
 #
 # Order is load-bearing: the coverage fixpoint first (it rehashes the action registry into
-# coverage.json), then the rendered pages, then the standards record — whose manifest rehash must
-# be last, so the index describes the final bytes.
+# coverage.json), then the rendered pages and the record's analysis page, then the standards
+# record — whose manifest rehash must be last, so the index describes the final bytes.
 #
 # Usage: scripts/ci/build-design-pack.sh [--no-fetch]
 #   --no-fetch  use the pack already in the tree (a previous build/fetch); do not touch origin
@@ -54,7 +54,14 @@ python3 scripts/build-v2-coverage.py --check >/dev/null
 # 2. The pages, rendered from the source Markdown (build-docs hashes the SOURCE documents).
 python3 docs/design/scripts/build-docs.py >/dev/null
 
-# 3. The output standard's data file, byte-identical to the seed the pack was generated from (the
+# 3. The record's analysis page (#1405), generated from the materialised pack — never committed.
+#    Its only inputs are docs/design/data/{architecture,programme}.json, and `generated_at` comes
+#    from the pack, so two builds of one pack are byte-identical. The image build copies
+#    docs/design/*.html, so the served page follows the pack at every build.
+python3 -I scripts/model-artefacts.py --coverage --report --format html \
+  --out docs/design/output-retrofit-analysis.html >/dev/null
+
+# 4. The output standard's data file, byte-identical to the seed the pack was generated from (the
 #    publish path does the same; it is not a snapshot output and the ref's copy may predate a seed
 #    change on this branch).
 python3 - "$root" <<'PY'
@@ -72,9 +79,9 @@ target.write_text(
 )
 PY
 
-# 4. The standards record, its pages and the register global; its manifest rehash is the last
+# 5. The standards record, its pages and the register global; its manifest rehash is the last
 #    write, so the index names every data file's final bytes. CONVEYOR_BIN is deliberately unset:
 #    the build path never requires a compiled binary (repin-manifest.py attests the same bytes).
 docs/design/scripts/publish-standards.sh >/dev/null
 
-echo "build-design-pack: pack regenerated from source (coverage, pages, standards, manifest)"
+echo "build-design-pack: pack regenerated from source (coverage, pages, record analysis, standards, manifest)"

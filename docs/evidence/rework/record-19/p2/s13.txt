@@ -1,0 +1,151 @@
+# P2 — S13: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 14; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-73df-79f2-ba42-a62ad3f119aa",
+      "name": "Board",
+      "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S13-n8n-engine.md",
+    "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+    "key": "S13",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 8 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        7,
+        136,
+        179,
+        198,
+        620,
+        626
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S13-n8n-engine.md",
+      "plan_status": "built (2026-11-10; session 2 closed W4/W5/D29, the catalogue E2E and the BYO token path; session 3 closed the step contract, gate/call seed content, the run lifecycle, the judge record, map authoring, the bus replay proof and the install path; the DAG plan is superseded; the engine is retained \u2014 owner ruling 2026-11-09)",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 8 (#526)",
+      "reopened_at": "2026-11-29T21:29:12.899898+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 15
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-73df-79f2-ba42-a62ad3f119aa",
+      "name": "Board",
+      "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S13-n8n-engine.md",
+    "id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+    "key": "S13",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 8 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        },
+        {
+          "kind": "needs",
+          "to": "S15"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        7,
+        136,
+        179,
+        198,
+        620,
+        626
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S13-n8n-engine.md",
+      "plan_status": "built (2026-11-10; session 2 closed W4/W5/D29, the catalogue E2E and the BYO token path; session 3 closed the step contract, gate/call seed content, the run lifecycle, the judge record, map authoring, the bus replay proof and the install path; the DAG plan is superseded; the engine is retained \u2014 owner ruling 2026-11-09)",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 8 (#526)",
+      "reopened_at": "2026-11-29T21:29:12.899898+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 8,
+      "viability": "rework"
+    },
+    "name": "Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 15
+  }
+}

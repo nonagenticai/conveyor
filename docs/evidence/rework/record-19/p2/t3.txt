@@ -1,0 +1,123 @@
+# P2 — T3: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 12; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-92b6-7cb3-a96a-255fcd361e77",
+      "name": "Board",
+      "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T3 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+    "key": "T3",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 3 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
+      "issues": [
+        74,
+        797
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 3,
+      "viability": "rework"
+    },
+    "name": "PM job",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-92b6-7cb3-a96a-255fcd361e77",
+      "name": "Board",
+      "project_id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T3 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d33-7915-8833-75f4dc31cc07",
+    "key": "T3",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 3 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request",
+      "issues": [
+        74,
+        797
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 3,
+      "viability": "rework"
+    },
+    "name": "PM job",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}

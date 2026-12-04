@@ -533,6 +533,7 @@ mod tests {
                 // with the tenant-isolation policy (0128_run_nudge.sql, renumbered above
                 // #1313's 0127 at this integration merge).
                 (128, "run nudge".to_owned()),
+                (129, "card hot index archive exclusion".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

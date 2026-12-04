@@ -24,7 +24,7 @@ bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
-# #1242: the committed gap ledger is verified from the data list, both modes.
+# #1242/#1364: the gap ledger is built and verified from the data list, never committed.
 chk "the data list names the gap-ledger self-test (#1242)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger.py --self-test')" "1"
 chk "the data list names the bare gap-ledger run (#1242)" \
@@ -46,6 +46,11 @@ chk "the data list names the walk-coverage guard self-test (#1200)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-walk-coverage-untracked.sh --self-test')" "1"
 chk "the data list names the walk-coverage guard (#1200)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-walk-coverage-untracked.sh')" "1"
+# #1364: the gap ledger is a build output; the guard fails a tree that tracks it.
+chk "the data list names the gap-ledger guard self-test (#1364)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger-untracked.sh --self-test')" "1"
+chk "the data list names the gap-ledger guard (#1364)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-v2-gap-ledger-untracked.sh')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
