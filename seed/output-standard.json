@@ -5551,24 +5551,14 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "user-stories",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ],
         "Notes": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "user-stories",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "scope_notes"
           }
         ]
       },
@@ -5640,13 +5630,8 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "acceptance-criteria",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ],
         "Waivers": [
@@ -5772,13 +5757,8 @@
         ],
         "Notes": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "definition-of-ready",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "scope_notes"
           }
         ]
       },
@@ -5849,13 +5829,8 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "definition-of-done",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ]
       },

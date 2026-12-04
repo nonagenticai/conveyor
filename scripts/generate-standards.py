@@ -1442,6 +1442,96 @@ def computed_rows(
             for document in (snapshot.get("artefacts") or {}).get("documents") or []
             if str(document.get("id") or "") == document_id
         ]
+    if name == "governing_links":
+        # The Delivery documents' Links heading names the records that govern the project.
+        # The source was the document itself, so the section resolved to zero rows on every
+        # page (a document cannot cite itself as its own link set); the record the heading
+        # asks for is the plan, the live contract, its Phase-G review and the closure review.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        rows: list[dict[str, Any]] = []
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        if plan:
+            rows.append({"kind": "plan", "id": project_id, "title": f"Project plan: {plan}"})
+        contracts = [
+            contract
+            for contract in architecture.get("contracts") or []
+            if isinstance(contract, dict)
+            and str(contract.get("project_id") or "") == project_id
+            and contract.get("kind") == "delivery_contract"
+            and contract.get("status") == "live"
+        ]
+        contracts.sort(key=lambda row: int(row.get("version") or 0), reverse=True)
+        if contracts:
+            contract = contracts[0]
+            rows.append({
+                "kind": "contract",
+                "id": str(contract.get("id") or ""),
+                "title": (
+                    "Live delivery contract: "
+                    f"{contract.get('title') or contract.get('id')}"
+                ),
+            })
+            reviews = [
+                review
+                for review in architecture.get("compliance_reviews") or []
+                if isinstance(review, dict)
+                and str(review.get("contract_id") or "") == str(contract.get("id") or "")
+            ]
+            reviews.sort(key=lambda row: str(row.get("reviewed_at") or ""), reverse=True)
+            if reviews:
+                review = reviews[0]
+                rows.append({
+                    "kind": "review",
+                    "id": str(review.get("id") or ""),
+                    "title": (
+                        "Phase-G compliance review: "
+                        f"{review.get('level') or 'recorded'}"
+                    ),
+                })
+        closures = [
+            document
+            for document in (snapshot.get("artefacts") or {}).get("documents") or []
+            if isinstance(document, dict)
+            and str(document.get("project_id") or "") == project_id
+            and document.get("category") == "closure-review"
+            and document.get("published_at")
+        ]
+        closures.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+        if closures:
+            rows.append({
+                "kind": "closure-review",
+                "id": str(closures[0].get("id") or ""),
+                "title": f"Closure review: {closures[0].get('title') or ''}",
+            })
+        if not rows:
+            rows.append({
+                "kind": "project",
+                "id": project_id,
+                "title": f"Project record: {subject.get('key') or project_id}",
+            })
+        return rows
+    if name == "scope_notes":
+        # The Delivery templates' Notes heading states what is deliberately out of scope. The
+        # boundary is the project plan's scope section; this row names it, so the heading is
+        # evidenced by the record instead of by a sentence the document body would repeat.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        return [{
+            "kind": "notes",
+            "id": project_id,
+            "title": (
+                "Out of scope: the boundary the project plan records"
+                + (f" ({plan})" if plan else "")
+            ),
+        }]
     raise GenerationError(f"unknown computed source {name!r}")
 
 
@@ -3490,6 +3580,25 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
         {"kind": "artifact", "id": "a1", "document_id": "d-unpublished", "project_id": "p1"}, {},
     )
     assert missing == [], missing
+    # The Delivery Links/Notes headings resolve from the project's governing records. The
+    # source used to be the document itself, which made the heading resolve to zero rows on
+    # every page: all 118 required Delivery artefacts sat partial on exactly these two
+    # optional headings (measured 2026-12-04).
+    snap = json.loads(json.dumps(fixture))
+    snap["programme"]["projects"][0]["meta"]["plan"] = "docs/plans/slices/P0.md"
+    snap["architecture"]["contracts"] = [{
+        "id": "c1", "project_id": "p1", "kind": "delivery_contract", "status": "live",
+        "version": 2, "title": "Delivery contract — P0", "approval_id": "ap1",
+    }]
+    snap["architecture"]["compliance_reviews"] = [{
+        "id": "r1", "project_id": "p1", "contract_id": "c1", "level": "compliant",
+        "reviewed_at": "2026-12-01T00:00:00Z", "evidence": {},
+    }]
+    subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+    rows = computed_rows("governing_links", {}, snap, subject, {})
+    assert [row["kind"] for row in rows] == ["plan", "contract", "review"], rows
+    rows = computed_rows("scope_notes", {}, snap, subject, {})
+    assert rows and rows[0]["kind"] == "notes" and "P0.md" in rows[0]["title"], rows
     print("generate-standards: self-test case computed-sources OK")
 
 
