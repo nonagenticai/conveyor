@@ -245,6 +245,18 @@ jobs:
       - name: BDD population checker fixtures
         run: bash scripts/ci/tests/bdd_population_check.sh
 
+      # conveyor#1576: a model manifest must cite sources that resolve at HEAD (no build
+      # outputs), a direct .bpmn entry is refused by the model-artefacts self-test, and T20's
+      # model-source determination matches the seed/live record.
+      - name: architecture manifest source citations
+        run: bash scripts/ci/tests/architecture_sources.sh
+
+      - name: model-artefacts binding rule
+        run: bash scripts/ci/tests/model_artefacts_binding_rule.sh
+
+      - name: T20 model-source determination
+        run: bash scripts/ci/tests/t20_model_source.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
