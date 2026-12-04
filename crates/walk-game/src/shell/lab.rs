@@ -300,6 +300,7 @@ fn spawn_form_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens, form
             fields,
             submit: "Submit".to_string(),
             notify: true,
+            initial: Default::default(),
         },
     );
     let row = commands.spawn(style::row_node(tokens)).id();

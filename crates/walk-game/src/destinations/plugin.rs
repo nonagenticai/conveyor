@@ -38,7 +38,10 @@ impl Plugin for DestinationsPlugin {
                 Startup,
                 install_entries.after(crate::shell::palette::build_entries),
             )
-            .add_systems(Update, (route_sync, screen::sync, submit, escape).chain());
+            .add_systems(
+                Update,
+                (route_sync, screen::sync, submit, stream_frames, escape).chain(),
+            );
     }
 }
 
@@ -117,6 +120,17 @@ fn submit(mut forms: ResMut<Forms>) {
     {
         state::console_submit(object);
     }
+    // The board's action sheet: a card's or a lane's schema form.
+    if state::board_action_state().is_some()
+        && let Some(object) = forms.take_submitted(screen::board_form_key())
+    {
+        state::board_submit(object);
+    }
+}
+
+/// A live frame on the board's topic refetches the board (the issue's live-update scenario).
+fn stream_frames() {
+    state::stream_tick();
 }
 
 /// Esc closes the destination (unless a modal or a text field has the keyboard).

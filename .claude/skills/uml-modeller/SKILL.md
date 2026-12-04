@@ -110,6 +110,16 @@ Exactly five families exist:
 Anything else — activity, state machine, deployment, timing — is outside the profile and is
 refused, not renamed into one of the five.
 
+### Seeded keys
+
+These are the standard's UML diagram types (the checker requires every seeded diagram key to have
+exactly one owning skill):
+
+| Diagram key | Family |
+|---|---|
+| `business_use_case` | `use_case` |
+| `application_use_case` | `use_case` |
+
 ## Procedure
 
 1. **Resolve the demand.** `architecture.profile_get`; find the `standard[]` row for the
@@ -178,7 +188,7 @@ interchange path back to a UML tool.
 | Model and revision | `models.create`/`publish`; read back with `models.get` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
 | Validation | `models.validate` → `models.get.latest_validation_run` |
-| Document | `documents.create` — the byte-backed attachment; it is not published (text bodies only) |
+| Document | `documents.create` → `documents.request_publish` → `documents.publish` — the published byte-backed render, served as `attachment-<id>` |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
