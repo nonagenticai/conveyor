@@ -192,9 +192,9 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
 // no `ops:read`/`processes:read` names the missing read instead of inventing a queue.
 test("the incident queue and the runbook set render", async ({ page, request }) => {
   // The dev seed carries only the light card types; import the shipped catalogue once so the
-  // `incident` type exists (idempotent, and only when it is actually missing).
-  const types = await invoke<{ items: { code: string }[] }>(request, "catalogues.list", {
-    kind: "card_type",
+  // `incident` type exists (idempotent, and only when it is actually missing). Card types are
+  // their own table, read by `card_types.list` — not a `catalogues.*` kind.
+  const types = await invoke<{ items: { code: string }[] }>(request, "card_types.list", {
     include_inactive: true,
   });
   if (!types.items.some((row) => row.code === "incident")) {
