@@ -111,6 +111,16 @@ async fn draft_contract(pg: &support::Pg, tenant: Uuid) -> Uuid {
     .expect("insert the contract")
 }
 
+/// `@verify=board-decide-refuses-evidence-only` — the evidence-only call answers 409
+/// `delegation_ref_not_input` and writes no approval row.
+///
+/// `@verify=board-decide-records-the-input` — the input-bound call writes `decided_by_kind='rule'`
+/// with `via->>'delegation_ref'` naming the published delegation.
+///
+/// `@verify=live-contract-cites-rule-decision`, `@verify=live-contract-zero-missing` and
+/// `@verify=evidence-row-per-contract` are the live-record scenarios of #1385: they are verified
+/// against the tenant by the count query recorded on the issue and its evidence table, not by
+/// this fixture; this is the unit's test home for their #1475 binding.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_board_decision_records_the_action_input() {
     let pg = support::Pg::fresh().await;
