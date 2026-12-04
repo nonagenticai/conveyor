@@ -36,30 +36,30 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 59 routes, 655 attributes + 28 manual = 683.
+# 3. The frozen census reproduces the measured set: 59 routes, 658 attributes + 28 manual = 686.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
 #    #1257's four portfolios.* actions, for #1194's benefits.accountable_seat, for #1258's
 #    two andon.state|andon.history reads, for #1259's presence.list and runs.nudge, for
-#    #1317's workers.leases, for #1308's coach.list and lessons.list|get reads, and for T20's
-#    three organisation routes (#1182, which add no action); --freeze is the instrument's own
-#    maintenance path, and the drift check fails P6 until the census and
-#    the code agree.
+#    #1317's workers.leases, for #1308's coach.list and lessons.list|get reads, for #1388's
+#    incidents.list, runbooks.mark and runbooks.list, and for T20's three organisation routes
+#    (#1182, which add no action); --freeze is the instrument's own maintenance path, and the
+#    drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 59, c
-assert c["actions"] == 683, c
-assert c["attrs"] == 655, c
+assert c["actions"] == 686, c
+assert c["attrs"] == 658, c
 assert c["manual"] == 28, c
 assert len(d["routes"]) == 59, len(d["routes"])
-assert len(d["actions"]) == 683, len(d["actions"])
+assert len(d["actions"]) == 686, len(d["actions"])
 '; then
-  ok "counts are 59 routes / 683 actions (655 attrs + 28 manual)"
+  ok "counts are 59 routes / 686 actions (658 attrs + 28 manual)"
 else
-  bad "counts are not 59 / 683 (655 + 28)"
+  bad "counts are not 59 / 686 (658 + 28)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
@@ -68,6 +68,47 @@ if $B --check >/dev/null 2>&1; then
   ok "--check exits 0 (claims integrity)"
 else
   bad "--check exited non-zero"
+fi
+
+# 5. The publish guard: a record is publishable only when every route registered in the router
+#    (total minus absent) is verified. `routes_registered` in the record counts unverified
+#    routes, so 0/59 must be refused even though routes_registered is 59.
+guard=$(mktemp -d)
+trap 'rm -rf "$guard"' EXIT
+mk() {
+  python3 - "$guard/$1" "$2" "$3" "$4" <<'PY'
+import json, sys
+path, total, absent, verified = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+json.dump(
+    {
+        "summary": {
+            "routes_total": total,
+            "routes_absent": absent,
+            "routes_verified": verified,
+            "routes_registered": total - absent - verified,
+        }
+    },
+    open(path, "w"),
+)
+PY
+}
+mk zero.json 59 0 0
+mk full.json 59 0 59
+mk absent.json 59 2 57
+if python3 scripts/ci/require-walk-verified.py "$guard/zero.json" >/dev/null 2>&1; then
+  bad "the guard accepted the report-less record (0/59)"
+else
+  ok "the guard refuses the report-less record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/full.json" >/dev/null 2>&1; then
+  ok "the guard accepts a 59/59 record"
+else
+  bad "the guard refused the verified record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/absent.json" >/dev/null 2>&1; then
+  ok "the guard accepts 57/57 with 2 absent routes"
+else
+  bad "the guard refused a complete record with absent routes"
 fi
 
 exit "$fail"

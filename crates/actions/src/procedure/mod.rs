@@ -35,6 +35,7 @@ use crate::spec::FieldError;
 pub mod convert;
 pub mod ingest;
 pub mod procedures;
+pub mod runbooks;
 pub mod views;
 
 pub use views::*;
@@ -52,6 +53,7 @@ pub(crate) fn procedure_out(record: &SopRecord) -> ProcedureOut {
         title: record.title.clone(),
         description: record.description.clone(),
         status: record.status.clone(),
+        runbook: record.runbook,
         version: record.version,
         lock_version: record.lock_version,
         definition_of_ready: record.definition_of_ready.clone(),

@@ -105,8 +105,10 @@ async function signedIn(page: Page): Promise<void> {
   await page.mouse.up();
   await page.waitForFunction(
     () => {
-      const bridge = window.__walkGame.platform();
-      return bridge.status === "signed-in" && bridge.manifestCount > 0;
+      // Signing in navigates: the predicate can run against the outgoing document, where
+      // `__walkGame` does not exist yet. Returning false polls; throwing aborts the wait.
+      const bridge = window.__walkGame?.platform();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
     { timeout: 20_000 },

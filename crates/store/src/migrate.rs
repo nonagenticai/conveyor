@@ -534,7 +534,11 @@ mod tests {
                 // #1313's 0127 at this integration merge).
                 (128, "run nudge".to_owned()),
                 (129, "card hot index archive exclusion".to_owned()),
-                (130, "tranche review document".to_owned()),
+                // #1388 (U9 P2, SPEC_V2 §9.2): the marker that makes a published procedure a
+                // runbook (0130_runbook_marker.sql).
+                (130, "runbook marker".to_owned()),
+                // #1460 (CR.2): the review's published document link (0131_*).
+                (131, "tranche review document".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

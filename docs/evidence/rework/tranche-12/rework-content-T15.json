@@ -675,13 +675,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the T15 project (#86)"
+     "owner": "the T15 project (#86)",
+     "owner_basis": "meta.owner 'the T15 project (#86)' -> the pm job"
     },
     "probability": "medium",
     "impact": 3,
     "review_at": "2027-01-15",
     "severity": "medium",
-    "response": "The parse-or-refuse fixture is the check; a 3.1 sample either imports with closed schemas or refuses with a typed error naming the unsupported construct."
+    "response": "The parse-or-refuse fixture is the check; a 3.1 sample either imports with closed schemas or refuses with a typed error naming the unsupported construct.",
+    "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
    },
    {
     "code": "T15-R2",
@@ -696,13 +698,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the T15 project (#86)"
+     "owner": "the T15 project (#86)",
+     "owner_basis": "meta.owner 'the T15 project (#86)' -> the pm job"
     },
     "probability": "low",
     "impact": 4,
     "review_at": "2027-01-15",
     "severity": "medium",
-    "response": "Refuse the call before the destination when the minimum ceiling is below the tool's effect; the gate suite attempts the widening."
+    "response": "Refuse the call before the destination when the minimum ceiling is below the tool's effect; the gate suite attempts the widening.",
+    "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
    },
    {
     "code": "T15-R3",
@@ -717,13 +721,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the T15 project (#86)"
+     "owner": "the T15 project (#86)",
+     "owner_basis": "meta.owner 'the T15 project (#86)' -> the pm job"
     },
     "probability": "low",
     "impact": 4,
     "review_at": "2027-01-15",
     "severity": "medium",
-    "response": "The import path is checked to write no action row; the action registry count is the witness."
+    "response": "The import path is checked to write no action row; the action registry count is the witness.",
+    "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
    },
    {
     "code": "T15-R4",
@@ -738,13 +744,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the T15 project (#86)"
+     "owner": "the T15 project (#86)",
+     "owner_basis": "meta.owner 'the T15 project (#86)' -> the pm job"
     },
     "probability": "medium",
     "impact": 3,
     "review_at": "2027-01-15",
     "severity": "medium",
-    "response": "The unbound call is refused before the network and a drift is a new import plus a kata."
+    "response": "The unbound call is refused before the network and a drift is a new import plus a kata.",
+    "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
    },
    {
     "code": "T15-R5",
@@ -759,13 +767,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "platform security"
+     "owner": "platform security",
+     "owner_basis": "meta.owner 'platform security' -> the security_reviewer job"
     },
     "probability": "low",
     "impact": 5,
     "review_at": "2027-01-15",
     "severity": "high",
-    "response": "The alias is resolved at call time and the tool_call schema carries no credential; the BYO test asserts it."
+    "response": "The alias is resolved at call time and the tool_call schema carries no credential; the BYO test asserts it.",
+    "owner_job_id": "01a1db6b-4f14-77ac-b57f-de88b8df0a04"
    },
    {
     "code": "T15-R6",
@@ -781,13 +791,15 @@
      "decisions": []
     },
     "meta": {
-     "owner": "the T15 project (#86)"
+     "owner": "the T15 project (#86)",
+     "owner_basis": "meta.owner 'the T15 project (#86)' -> the pm job"
     },
     "probability": "low",
     "impact": 3,
     "review_at": "2027-01-15",
     "severity": "low",
-    "response": "The policy fixtures cover an absent row and a tenant waiver, and the publication test proves both."
+    "response": "The policy fixtures cover an absent row and a tenant waiver, and the publication test proves both.",
+    "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
    }
   ],
   "issue": [
