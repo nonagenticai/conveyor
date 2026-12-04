@@ -34,11 +34,11 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The card → claim → run → gate → decide → done flow and the approval state machine are the delivery-unit lifecycle and its gates, already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the control plane executes that process, so it is cited, not duplicated.",
+      "reason": "The card → claim → run → gate → decide → done flow and the approval state machine are the delivery-unit lifecycle and its gates, already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2; the control plane executes that process, so it is cited, not duplicated.",
       "sources": [
         "docs/plans/slices/S06-control-plane.md § 7 gate property (a) — `card → claim → run → gate → decide → cards.move(done)`",
         "docs/plans/slices/S06-control-plane.md § 5.4 — the approval state machine",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }

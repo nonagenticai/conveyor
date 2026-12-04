@@ -1,0 +1,47 @@
+{
+  "main": "cdfbc1a24dc13b6c46af44da6d34395b6eac1720",
+  "schema": "conveyor.bdd-repairs/1",
+  "units": {
+    "1421": [
+      {
+        "new": "test_a_current_head_keeps_the_culprit_claim",
+        "old": "P1.2",
+        "path": "scripts/ci/tests/test_queue_alarm.py"
+      },
+      {
+        "new": "test_a_stale_head_names_both_heads_and_drops_the_culprit_claim",
+        "old": "P2.1",
+        "path": "scripts/ci/tests/test_queue_alarm.py"
+      }
+    ],
+    "1426": [
+      {
+        "new": "a_duplicate_version_is_refused",
+        "old": "P1.3",
+        "path": "crates/store/tests/s07_schema.rs"
+      },
+      {
+        "new": "deleting_the_highest_known_migration_is_refused",
+        "old": "P1.4",
+        "path": "crates/store/tests/s07_schema.rs"
+      }
+    ],
+    "1462": [
+      {
+        "new": "a_call_activity_is_a_step_or_refused",
+        "old": "BP.1",
+        "path": "crates/actions/tests/procedure_bpmn.rs"
+      },
+      {
+        "new": "an_unwalkable_graph_is_refused_or_recorded",
+        "old": "BP.2",
+        "path": "crates/actions/tests/procedure_bpmn.rs"
+      },
+      {
+        "new": "a_named_flow_is_not_silently_dropped",
+        "old": "BP.3",
+        "path": "crates/actions/tests/procedure_bpmn.rs"
+      }
+    ]
+  }
+}

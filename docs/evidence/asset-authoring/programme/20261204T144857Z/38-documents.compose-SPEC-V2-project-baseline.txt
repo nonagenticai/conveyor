@@ -1,0 +1,56 @@
+# documents.compose — SPEC-V2-project-baseline
+
+at: 2026-12-04T14:49:30.235844+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 SPEC-V2\n## Scope\n\n`01a1ff42-ba64-7670-b694-99bb4b1354e5` taken 2026-11-21T17:58:45.104550Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a227a6-8bbb-730f-9376-3f9e5fb47498` taken 2026-11-29T14:12:35.857994Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a227a6-9b43-72c4-a937-dd7ea204b294` taken 2026-11-29T14:12:39.848075Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1ff42-ba64-7670-b694-99bb4b1354e5` taken 2026-11-21T17:58:45.104550Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a227a6-8bbb-730f-9376-3f9e5fb47498` taken 2026-11-29T14:12:35.857994Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a227a6-9b43-72c4-a937-dd7ea204b294` taken 2026-11-29T14:12:39.848075Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publishable": true,
+ "title": "Project Baseline \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 SPEC-V2\n## Scope\n\n`01a1ff42-ba64-7670-b694-99bb4b1354e5` taken 2026-11-21T17:58:45.104550Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a227a6-8bbb-730f-9376-3f9e5fb47498` taken 2026-11-29T14:12:35.857994Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a227a6-9b43-72c4-a937-dd7ea204b294` taken 2026-11-29T14:12:39.848075Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1ff42-ba64-7670-b694-99bb4b1354e5` taken 2026-11-21T17:58:45.104550Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a227a6-8bbb-730f-9376-3f9e5fb47498` taken 2026-11-29T14:12:35.857994Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a227a6-9b43-72c4-a937-dd7ea204b294` taken 2026-11-29T14:12:39.848075Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "ebc7e3a7e9d7767c90d1ea49de1380390142a647645ec3720ac69230233af96f",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:30.223792Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-2172-75f6-80eb-3728568496ba",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "ebc7e3a7e9d7767c90d1ea49de1380390142a647645ec3720ac69230233af96f",
+  "size_bytes": 944,
+  "unit": "SPEC-V2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:30.223792Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 944,
+ "status": "active",
+ "title": "Project Baseline \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2",
+ "updated_at": "2026-12-04T14:49:30.223792Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

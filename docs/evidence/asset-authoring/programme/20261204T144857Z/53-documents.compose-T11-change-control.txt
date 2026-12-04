@@ -1,0 +1,56 @@
+# documents.compose — T11-change-control
+
+at: 2026-12-04T14:49:43.006947+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 T11\n## Change requests\n\n`U5-CHG-T11` 'Retrospective MSP/TOGAF/SAFe rework of T11 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T11's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T11` cites baseline `01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Change Control \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 T11\n## Change requests\n\n`U5-CHG-T11` 'Retrospective MSP/TOGAF/SAFe rework of T11 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T11's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T11` cites baseline `01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "47a286d1dd63629be415df18cca2afde221940daa465be0a7516fcc28cd94014",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:42.990392Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-5352-7196-86e3-65b635cff5b2",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "47a286d1dd63629be415df18cca2afde221940daa465be0a7516fcc28cd94014",
+  "size_bytes": 420,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:42.990392Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 420,
+ "status": "active",
+ "title": "Change Control \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:42.990392Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

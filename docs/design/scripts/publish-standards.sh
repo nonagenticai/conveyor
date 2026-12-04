@@ -109,7 +109,7 @@ missing = sorted(derived_keys - published_keys)
 if missing:
     print(
         "publish-standards: the snapshot derives packages the published register lacks: "
-        + ", ".join(missing[:10]),
+        + ", ".join(missing),
         file=sys.stderr,
     )
     sys.exit(1)

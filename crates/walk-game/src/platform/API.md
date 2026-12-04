@@ -22,11 +22,12 @@ Contract version `PLATFORM_API_VERSION = 1` (`platform/bridge.rs`).
 | field | meaning |
 |---|---|
 | `version` | `1` |
-| `status` | `booting \| signed-out \| signed-in \| error` |
+| `status` | `booting \| signed-out \| tenant-required \| signed-in \| error` |
 | `authMode` | `dev \| oidc \| none`, from `/config.json` |
 | `tokenInMemory` | whether the runtime holds an access token — never the token itself |
 | `principal` | `{displayName, subject}` or null |
 | `tenant` | `{id, slug}` or null |
+| `memberships` | **#1546 addition.** `{id, slug, name, role}` rows from `/api/me`; the tenant chooser draws these |
 | `manifestCount` | the role-filtered manifest's entry count |
 | `listed` / `decisions` | the read model (`decisions.list`): `{id, title, version}` rows |
 | `selected` | the record the `If-Match` write will edit, or null |
@@ -39,10 +40,11 @@ Contract version `PLATFORM_API_VERSION = 1` (`platform/bridge.rs`).
 
 | call | effect |
 |---|---|
-| `boot()` | `/config.json` → the PKCE callback if one is present → `/api/me` → `/api/actions` → `decisions.list` |
+| `boot()` | `/config.json` → the PKCE callback if one is present → `/api/me` → **a tenant must be named** → `/api/actions` → `decisions.list`. A caller with several memberships and no active tenant stops at `tenant-required` and sends nothing tenant-scoped (the server answers 400 `active_tenant_required`; measured #1546) |
 | `sign_in()` | dev: `POST /__dev/login` then reload; OIDC: verifier + S256 challenge → the issuer's authorize URL |
 | `create_decision()` | `decisions.create` with the manifest's `Idempotency-Key` rule, then refetch and subscribe |
 | `edit_decision()` | `decisions.update` with `If-Match` at the read model's version, then refetch |
+| `choose_tenant(id)` | **#1546 addition.** Names one of the caller's own memberships (an id outside the rows is ignored), sets `X-Active-Tenant`, then loads the manifest and the read model the boot withheld |
 | `refresh_decisions()` | `decisions.list` |
 | `invoke_action(name, input, if_match, approval_id)` | **P6 addition.** Any manifest action: `POST /api/actions/{name}/invocations` with the session headers, a fresh `Idempotency-Key` when the manifest's rule asks, `If-Match` when a version is held, and `approval_id` in the body when the action is destructive. Returns the response's `output`; a refusal is the mapped `problem`, verbatim |
 | `describe(name)` | **P6 addition.** `actions.describe {name}` → `{input, output, effect, tenancy, confirm, …}`, the schema-form source |
@@ -62,6 +64,8 @@ Contract version `PLATFORM_API_VERSION = 1` (`platform/bridge.rs`).
 - `platform::route` — `#/floor/<level>` and `#/floor/<level>/room/<id>`; unknown segments are
   skipped, a room without a floor is not a state.
 - `platform::pkce` — the authorize URL, the redirect URI and the exchange body.
+- `platform::tenant` — **#1546 addition.** The `/api/me` membership parse, the automatic
+  single-membership pick, and the must-choose rule (several memberships, no active tenant).
 - `platform::session` — the header set: `accept` always; `authorization` while a token is held;
   `x-active-tenant` when a tenant is named; `if-match` and `idempotency-key` only when held.
 

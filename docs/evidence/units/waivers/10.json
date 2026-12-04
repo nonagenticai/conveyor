@@ -1,0 +1,24 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "execution",
+      "reason": "the delivering push run at 0f52ef3dfda3231e91f95a4efeb0f96292bb24b0 is absent; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "an_audit_runs_the_checklist_and_records_the_controls",
+        "the_compiled_hash_is_the_prompt_identity_not_the_full_request",
+        "audits_follow_the_state_machine_and_findings_are_decided_once",
+        "the_run_persists_findings_and_marks_the_audit_succeeded",
+        "event_prune_deletes_only_the_callers_tenant"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 10
+}

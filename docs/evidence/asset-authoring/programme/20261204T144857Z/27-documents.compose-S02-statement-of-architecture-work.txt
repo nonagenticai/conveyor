@@ -1,0 +1,56 @@
+# documents.compose — S02-statement-of-architecture-work
+
+at: 2026-12-04T14:49:20.910730+00:00
+
+## input
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 S02\n## Assignment\n\nThe Phase A contract `01a23cf7-1477-7d3f-a639-e666accc6ee6` ('Statement of Architecture Work \u2014 S02 Skeleton (retrospective, 2026-11-21)', approved 2026-12-03T17:32:43.781455+00:00) assigns this work: Skeleton \u2014 workspace, tenancy, auth, jobs, SSE.\n\n## Scope\n\nS02 \u2014 Skeleton \u2014 workspace, tenancy, auth, jobs, SSE. Tranche 1, ADM phase G, plateau delivery. Plan: docs/plans/slices/S02-skeleton.md\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23cf7-1477-7d3f-a639-e666accc6ee6`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a1ff87-19a4-783f-85c5-033d5f38cedf` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23cf7-1477-7d3f-a639-e666accc6ee6', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 S02 Skeleton (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T17:32:43.781455+00:00'\n",
+ "category": "statement-of-architecture-work",
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publishable": true,
+ "title": "Statement of Architecture Work \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 S02\n## Assignment\n\nThe Phase A contract `01a23cf7-1477-7d3f-a639-e666accc6ee6` ('Statement of Architecture Work \u2014 S02 Skeleton (retrospective, 2026-11-21)', approved 2026-12-03T17:32:43.781455+00:00) assigns this work: Skeleton \u2014 workspace, tenancy, auth, jobs, SSE.\n\n## Scope\n\nS02 \u2014 Skeleton \u2014 workspace, tenancy, auth, jobs, SSE. Tranche 1, ADM phase G, plateau delivery. Plan: docs/plans/slices/S02-skeleton.md\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23cf7-1477-7d3f-a639-e666accc6ee6`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a1ff87-19a4-783f-85c5-033d5f38cedf` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23cf7-1477-7d3f-a639-e666accc6ee6', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 S02 Skeleton (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T17:32:43.781455+00:00'\n",
+ "card_id": null,
+ "category": "statement-of-architecture-work",
+ "content_hash": "258c21ae53db5a5d8919a40d77bf878359c4f1f4ea7353afb8f8976f023c078c",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:20.899011Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-fd06-74d9-af9e-b6c2f0abf293",
+ "kind": "document",
+ "meta": {
+  "category": "statement-of-architecture-work",
+  "content_type": "text/markdown",
+  "sha256": "258c21ae53db5a5d8919a40d77bf878359c4f1f4ea7353afb8f8976f023c078c",
+  "size_bytes": 1035,
+  "unit": "S02"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:20.899011Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1035,
+ "status": "active",
+ "title": "Statement of Architecture Work \u2014 S02 (Skeleton \u2014 workspace, tenancy, auth, jobs, SSE) (retrospective, issue #1468)",
+ "unit": "S02",
+ "updated_at": "2026-12-04T14:49:20.899011Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

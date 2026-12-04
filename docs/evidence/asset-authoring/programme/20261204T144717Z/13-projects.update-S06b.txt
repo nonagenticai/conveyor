@@ -1,0 +1,182 @@
+# projects.update — S06b
+
+at: 2026-12-04T14:47:27.767826+00:00
+if-match: 11
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:36:23.285383+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cfa-39c3-7f48-a7ad-e7c4239b80a9",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:42:33.4455+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f93-5209-760c-a9a7-04b4af3a465e",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S06b"
+    },
+    {
+     "approved_at": "2026-12-03T17:35:45.635959+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S06b Agent Direct Interface (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a22864-de60-7671-adf7-74263cbb2872",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:40:28.881129+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-193a-7005-bb08-396c0c08a3ea",
+     "kind": "document",
+     "title": "Evidence \u2014 S06b Agent direct interface \u2014 the conveyor's own MCP surface"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S06b (Agent direct interface \u2014 the conveyor's own MCP surface) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfa-39c3-7f48-a7ad-e7c4239b80a9`, `01a23f93-5209-760c-a9a7-04b4af3a465e`, `01a23cf9-db75-7c6c-b419-ce8c818a7211`; Phase-G review(s): `01a22864-de60-7671-adf7-74263cbb2872` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-5c3c-7c6c-8e22-57184812697d",
+   "name": "Board",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S06b-agent-direct-interface.md",
+  "id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+  "key": "S06b",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 6 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:36:23.285383+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cfa-39c3-7f48-a7ad-e7c4239b80a9",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S06b Agent Interface (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:42:33.4455+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f93-5209-760c-a9a7-04b4af3a465e",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S06b"
+     },
+     {
+      "approved_at": "2026-12-03T17:35:45.635959+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S06b Agent Direct Interface (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a22864-de60-7671-adf7-74263cbb2872",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:40:28.881129+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-193a-7005-bb08-396c0c08a3ea",
+      "kind": "document",
+      "title": "Evidence \u2014 S06b Agent direct interface \u2014 the conveyor's own MCP surface"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S06b (Agent direct interface \u2014 the conveyor's own MCP surface) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfa-39c3-7f48-a7ad-e7c4239b80a9`, `01a23f93-5209-760c-a9a7-04b4af3a465e`, `01a23cf9-db75-7c6c-b419-ce8c818a7211`; Phase-G review(s): `01a22864-de60-7671-adf7-74263cbb2872` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S05"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S06b-agent-direct-interface.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "reopened_at": "2026-11-29T17:37:41.667581+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 6,
+   "viability": "rework"
+  },
+  "name": "Agent direct interface \u2014 the conveyor's own MCP surface",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 12
+ }
+}
+```

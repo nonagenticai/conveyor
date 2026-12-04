@@ -8739,8 +8739,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
      artefacts at the 2026-12-01 baseline — but the pack only ever summarised it: the rail counts
      the due rows, collapses the optional tier into one chip and drops the scheduled rows, and the
      one complete enumeration was a generated static index. This destination lists every artefact,
-     filterable by standard, status, due state and required/optional, each row linking its page,
-     and states the record's provenance with the same stamp the rail uses. */
+     filterable by standard, status, due state, required/optional and a project-key set (#1522:
+     the rail's "+N projects" rollup), each row linking its page, and states the record's
+     provenance with the same stamp the rail uses. */
   const STANDARDS_REFRESH_MS = 5 * 60 * 1000;
   let standardsRefreshedAt = 0;
 
@@ -8793,7 +8794,17 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       status: pick(2),
       due: pick(3),
       mandatory: pick(4),
+      // #1522: the fifth segment is a comma-separated set of project keys, so a rail's
+      // "+N projects" rollup opens exactly those projects' artefacts, never the unfiltered
+      // record. An unknown key matches nothing; it never widens the filter.
+      project: pick(5),
     };
+    const projectKeysOf = (value) =>
+      String(value || "")
+        .split(",")
+        .map((key) => key.trim())
+        .filter(Boolean);
+    const projectKeys = projectKeysOf(filters.project);
     // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
     // `due_state` and every row is due; `mandatory` is the required/optional split. `dueState`
     // is the one spelling of the field, so the summary and the Due filter cannot disagree.
@@ -8815,9 +8826,13 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
     const href = (overrides = {}) => {
       const merged = { ...filters, ...overrides };
-      const parts = [merged.standard, merged.status, merged.due, merged.mandatory].map((part) =>
-        encodeURIComponent(part || "all"),
-      );
+      const parts = [
+        merged.standard,
+        merged.status,
+        merged.due,
+        merged.mandatory,
+        merged.project,
+      ].map((part) => encodeURIComponent(part || "all"));
       return `#standards/${parts.join("/")}`;
     };
     // One predicate serves the table and the chip labels: a chip counts exactly the rows its
@@ -8828,6 +8843,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       if (active.due && dueState(artefact) !== active.due) return false;
       if (active.mandatory === "required" && !isRequired(artefact)) return false;
       if (active.mandatory === "optional" && isRequired(artefact)) return false;
+      const wanted = projectKeysOf(active.project);
+      if (wanted.length && !wanted.includes((artefact.subject || {}).project_key)) return false;
       return true;
     };
     const countFor = (overrides = {}) =>
@@ -8872,7 +8889,15 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       }</td></tr>`;
     };
     const activeLabel =
-      [filters.standard, filters.status, filters.due, filters.mandatory]
+      [
+        filters.standard,
+        filters.status,
+        filters.due,
+        filters.mandatory,
+        projectKeys.length
+          ? `${projectKeys.length} project${projectKeys.length === 1 ? "" : "s"}`
+          : "",
+      ]
         .filter(Boolean)
         .join(" · ") || "all";
     const filterGroups = [
@@ -8928,10 +8953,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       <div class="rail-chips"><span class="rail-chip">Showing <b>${rows.length}</b> of ${
       all.total
     } artefacts${
-      filters.standard || filters.status || filters.due || filters.mandatory
+      filters.standard || filters.status || filters.due || filters.mandatory || filters.project
         ? ` · filter ${E(activeLabel)}`
         : ""
-    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "" })}">clear</a></span></div>
+    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "", project: "" })}">clear</a></span></div>
       ${
         rows.length
           ? table(

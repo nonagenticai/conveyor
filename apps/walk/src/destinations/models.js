@@ -108,6 +108,41 @@ async function detail(ctx, id) {
       ),
       actions,
     );
+    // #1457 P3: the model's traceability is one control away, on the existing trace read.
+    // Both ends are asked for and deduped, so the model's own links are never off page one.
+    if (ctx.hasAction("trace_links.list")) {
+      let traceError = null;
+      let links = [];
+      try {
+        const [from, to] = await Promise.all([
+          ctx.api.invoke("trace_links.list", { from_id: id, limit: 50 }).then((r) => rows(r.output)),
+          ctx.api.invoke("trace_links.list", { to_id: id, limit: 50 }).then((r) => rows(r.output)),
+        ]);
+        const seen = new Set();
+        links = [...from, ...to].filter((link) => {
+          const key = String(link?.id ?? "");
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      } catch (error) {
+        traceError = error;
+      }
+      if (traceError) {
+        section.append(el("p", { class: "problem", text: "The trace links read failed; no link is shown." }));
+      } else if (links.length > 0) {
+        section.append(
+          table(
+            "Trace links",
+            ["From", "To", "Kind"],
+            links.map((link) => [text(link, "from_type"), text(link, "to_type"), text(link, "kind")]),
+            "models-trace",
+          ),
+        );
+      } else {
+        section.append(el("div", { class: "empty" }, el("p", { text: "No trace link is recorded for this model." })));
+      }
+    }
     if (viewsError) {
       section.append(el("p", { class: "problem", text: "The views read failed; no view is shown." }));
     } else if (views.length > 0) {
