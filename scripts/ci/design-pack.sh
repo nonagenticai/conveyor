@@ -34,9 +34,12 @@ DATA=(
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
   # consistency with the record, and the skills' drift check. One source, both local gates.
+  # #1425: the skills checker's own self-test runs here too, so the seeded-key and prose checks
+  # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
+  "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
   # #1442: the register checker's findings are ratcheted against their measured high-water

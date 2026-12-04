@@ -193,7 +193,7 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 |---|---|
 | Model, revision and validation | `models.create`/`publish`; `models.validate` → `models.get.latest_validation_run` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
-| Document | `documents.create` — the byte-backed attachment; it is not published (text bodies only) |
+| Document | `documents.create` → `documents.request_publish` → `documents.publish` — the published byte-backed render, served as `attachment-<id>` |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
