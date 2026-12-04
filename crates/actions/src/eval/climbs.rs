@@ -353,6 +353,10 @@ struct RunNumbers {
     /// Cumulative spend for this run, in the unit [`Pricing::unit`] names, including the judge's
     /// calls and billed failed attempts.
     spend: f64,
+    /// How many ledger calls the spend could not price. They are a lower bound, never zero:
+    /// [`best_of`] will not name a round with unpriced calls the cheapest while a fully priced
+    /// round exists, and the narrative says the count out loud.
+    unpriced: usize,
     /// How many rows were left out of every mean (not `ok`, or ungraded).
     excluded: usize,
 }
@@ -448,7 +452,7 @@ async fn run_numbers(
     // all three. Both this and the report read the same rows through the same model, and a
     // regrade's rows stay empty of subject tokens (they were billed on the source run), so no
     // call is charged twice.
-    let spend = ledger_spend_tx(
+    let (spend, unpriced) = ledger_spend_tx(
         &mut *tx,
         tenant,
         run_id,
@@ -472,6 +476,7 @@ async fn run_numbers(
             holds: hold_readings,
         },
         spend,
+        unpriced,
         excluded,
     })
 }
@@ -545,6 +550,8 @@ struct Settled {
     /// The round's spend, summed from its inference ledger — the same sum the climb's total and
     /// the report are built from. The narrative states this, never a score column.
     spend: f64,
+    /// Ledger calls the spend could not price; the spend is a lower bound when this is non-zero.
+    unpriced: usize,
     /// The held-out mean of the run this one was measured against (the previous round, or the
     /// baseline for round 1). Kept so the recorded delta is the comparison that was actually made.
     base_test: f64,
@@ -584,14 +591,13 @@ async fn settle(
     let rounds = climb_rounds(tx, tenant, climb.eval_id, action).await?;
 
     let baseline = baseline_run(tx, tenant, climb.eval_id, action).await?;
-    let mut base: Option<RoundOutcome> = match baseline {
-        Some(run_id) => Some(
-            run_numbers(tx, tenant, run_id, 0, goal, pricing, action)
-                .await?
-                .outcome,
-        ),
-        None => None,
-    };
+    let mut base: Option<RoundOutcome> = None;
+    let mut base_spend = 0.0_f64;
+    if let Some(run_id) = baseline {
+        let numbers = run_numbers(tx, tenant, run_id, 0, goal, pricing, action).await?;
+        base = Some(numbers.outcome);
+        base_spend = numbers.spend;
+    }
 
     let mut settled: Vec<Settled> = Vec::new();
     let mut in_flight = None;
@@ -619,7 +625,15 @@ async fn settle(
                 break;
             }
         };
-        let decision = keep_or_revert(goal, &base_outcome, &numbers.outcome, prior, delta);
+        let decision = keep_or_revert(
+            goal,
+            &base_outcome,
+            &numbers.outcome,
+            base_spend,
+            numbers.spend,
+            prior,
+            delta,
+        );
         let pattern = PriorPattern {
             train: goal
                 .direction
@@ -631,11 +645,13 @@ async fn settle(
         };
         prior = Some(pattern);
         base = Some(numbers.outcome.clone());
+        base_spend = numbers.spend;
         settled.push(Settled {
             round: row.round,
             run_id: row.run_id,
             outcome: numbers.outcome,
             spend: numbers.spend,
+            unpriced: numbers.unpriced,
             base_test: base_outcome.test,
             excluded: numbers.excluded,
             pattern,
@@ -1957,8 +1973,8 @@ async fn case_scores(
 /// The winner: the kept round with the best number **for this goal**.
 ///
 /// A quality climb's winner is its highest held-out score. A `cost_usd` climb's is its **cheapest**
-/// kept round: its held-out means are all zero (there is no `cost_usd` grade key), so choosing by
-/// test score silently named the first kept round instead of the cheapest one.
+/// kept round by ledger spend: its held-out means are all zero (there is no `cost_usd` grade key),
+/// and the result-row cost omits judge and billed failed calls, so neither could name the winner.
 fn best_of(state: &SettleState, goal: &Goal) -> (Option<i32>, Option<f64>) {
     let mut best: Option<&Settled> = None;
     for round in &state.settled {
@@ -1967,10 +1983,13 @@ fn best_of(state: &SettleState, goal: &Goal) -> (Option<i32>, Option<f64>) {
         }
         let better = match best {
             None => true,
-            Some(current) if goal.is_cost() => {
-                round.outcome.cost_cents.unwrap_or(f64::MAX)
-                    < current.outcome.cost_cents.unwrap_or(f64::MAX)
-            }
+            Some(current) if goal.is_cost() => match (round.unpriced == 0, current.unpriced == 0) {
+                // A fully priced round beats one whose spend is a lower bound, whatever the
+                // bound says: an unknown amount is never the cheapest amount.
+                (true, false) => true,
+                (false, true) => false,
+                _ => round.spend < current.spend,
+            },
             Some(current) => round.outcome.test > current.outcome.test,
         };
         if better {
@@ -2184,10 +2203,8 @@ fn build_report(
     out.push_str("\n## What to do next\n\n");
     match best {
         (Some(round), _) if goal.is_cost() => {
-            let spend = state
-                .settled
-                .iter()
-                .find(|settled| settled.round == round)
+            let chosen = state.settled.iter().find(|settled| settled.round == round);
+            let spend = chosen
                 .map(|settled| spend_text(settled.spend, unit))
                 .unwrap_or_else(|| "—".to_owned());
             out.push_str(&format!(
@@ -2195,6 +2212,12 @@ fn build_report(
                  is a person's `processes.update`; this climb names the version and ships the \
                  patch, it never rewrites a published process.\n"
             ));
+            if let Some(unpriced) = chosen.map(|settled| settled.unpriced).filter(|n| *n > 0) {
+                out.push_str(&format!(
+                    "\nThe round's ledger carries {unpriced} unpriced call(s), so its spend is a \
+                     lower bound: the true cost is at least {spend}.\n"
+                ));
+            }
         }
         (Some(round), Some(score)) => out.push_str(&format!(
             "**Winner: round {round}**, held-out {score:.4}. Applying it to the live process is \
