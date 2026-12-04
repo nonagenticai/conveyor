@@ -233,7 +233,7 @@ fn TodayBody(data: TodayData) -> impl IntoView {
 
             <section class="panel" aria-labelledby="runs-title">
                 <div class="panel-head">
-                    <h2 id="runs-title">"Runs that stopped"</h2>
+                    <h2 id="runs-title">"Runs that stopped or are in flight"</h2>
                     <span class="badge green">{runs_count}</span>
                 </div>
                 <div class="panel-body">

@@ -571,3 +571,22 @@ main.content > .page {
 .statusbar {
   font-family: var(--sans);
 }
+
+/* ── adaptations the app needs on top of the design pack ─────────────────── */
+/* The legacy sheet's `.label` is a bordered pill; the pack's metric label is plain. */
+[data-ds="studio"] .metric .label {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+}
+/* Nav destinations are anchors; the pack's are buttons and carry no underline. */
+.nav-link {
+  text-decoration: none;
+}
+/* The app's tagline is longer than the pack's; keep it on its line under the mark. */
+.brand-sub {
+  white-space: nowrap;
+  letter-spacing: 1.6px;
+  font-size: 7.5px;
+}
