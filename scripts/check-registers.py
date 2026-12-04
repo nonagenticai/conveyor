@@ -88,6 +88,34 @@ def load_json(path: Path) -> Any:
 # ── risk register ───────────────────────────────────────────────────────────────
 
 
+def risk_links(raw: Any) -> list[dict[str, Any]]:
+    """The link entries a risk row carries, in either grammar.
+
+    `registers.update` stores links as the object `{cards, requirements, decisions}` — its
+    `validate_links` refuses anything else (`crates/actions/src/spine/mod.rs`). The register's
+    own rule (`risk_missing`) counts a non-empty array in that object as a link, and the live
+    programme risks carry exactly that shape. Older rows and the self-test fixtures carry a bare
+    list of entries. Normalise both here: a dict entry is kept, a string entry becomes a
+    `relates_to` target, and an entry naming a risk by `target` keeps its `kind` so an
+    `escalated_from` edge is still resolved by `item_id` when one is present.
+    """
+    if isinstance(raw, list):
+        return [entry for entry in raw if isinstance(entry, dict)]
+    if not isinstance(raw, dict):
+        return []
+    out: list[dict[str, Any]] = []
+    for key in ("cards", "requirements", "decisions"):
+        entries = raw.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict):
+                out.append(entry)
+            elif isinstance(entry, str) and entry.strip():
+                out.append({"kind": "relates_to", "target": entry.strip()})
+    return out
+
+
 def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     risks = [row for row in items if str(row.get("kind")) == "risk"]
@@ -132,7 +160,7 @@ def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]
                 )
             )
         if non_empty(row.get("programme_id")):
-            links = [link for link in (row.get("links") or []) if isinstance(link, dict)]
+            links = risk_links(row.get("links"))
             escalations = [link for link in links if link.get("kind") == "escalated_from"]
             # A programme risk is either an escalation aggregate (an escalated_from edge to the
             # project risk it aggregates) or a direct programme risk (a relates_to link to what
@@ -797,6 +825,41 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect("risk_unlinked" not in checks(report),
                "a direct programme risk with a relates_to link is operated")
+
+        # The engine's grammar is the object {cards, requirements, decisions}
+        # (`validate_links` in crates/actions/src/spine/mod.rs); the live programme risks carry
+        # it. A non-empty array in that object is a link, and a string entry is a relates_to
+        # target. This is the shape R1-R14 carry, so the rule must read it.
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "relates_to", "target": "benefit/B1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "the object link grammar is read as a link")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": ["benefit/B1"]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "a string requirement is a relates_to target")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": []}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" in checks(report), "an empty object carries no link")
+        # An escalated_from entry keeps its kind in the object grammar and resolves by item_id.
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "r1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" not in checks(report),
+               "an escalated_from entry resolves its item_id through the object grammar")
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "nope"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" in checks(report),
+               "an unresolved escalated_from entry is a finding")
 
         write(issues=[{**good_issue, "meta": {}, "owner_job_id": None}])
         report = run_checks(snapshot, root, today)
