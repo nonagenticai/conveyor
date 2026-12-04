@@ -15,6 +15,8 @@ import sys
 from html import unescape
 
 game = open("docs/design/game.html", encoding="utf-8").read()
+# The page code is a same-origin asset under the enforced CSP; the handlers live in game.js.
+code = game + "\n" + open("docs/design/game.js", encoding="utf-8").read()
 work = json.load(open("docs/design/data/work.json", encoding="utf-8"))
 PROJECT = "01a1d039-0d39-79ce-84b6-1173b94bc67f"
 IDS = [
@@ -85,17 +87,17 @@ if room_start >= 0:
 else:
     bad("P1.2 the Work-packages room section is absent")
 
-if "case 'workPackages':return openWorkPackages();" in game:
+if "case 'workPackages':return openWorkPackages();" in code:
     ok("P1.2 the landing control is wired to open the room")
 else:
     bad("P1.2 the click handler does not open the room")
 
-if "function openWorkPackages(){close();$('workPackages').hidden=false" in game:
+if "function openWorkPackages(){close();$('workPackages').hidden=false" in code:
     ok("P1.2 opening the room unhides it over the building")
 else:
     bad("P1.2 openWorkPackages() does not unhide the room")
 
-if "case 'leaveWorkPackages':$('workPackages').hidden=true;return;" in game:
+if "case 'leaveWorkPackages':$('workPackages').hidden=true;return;" in code:
     ok("P1.2 the room closes back to the building")
 else:
     bad("P1.2 the room carries no close wiring")
