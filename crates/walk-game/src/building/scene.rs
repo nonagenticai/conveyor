@@ -59,6 +59,8 @@ pub struct FixtureMarker {
 pub struct FigureMarker {
     /// The sway's phase offset, so the floor's figures do not move in lockstep.
     pub phase: f32,
+    /// Which of the floor's clothing tints this person wears (`character::FIGURE_TINTS`).
+    pub tint: usize,
 }
 
 /// One floor's material lookups that depend on the building's palette.
@@ -138,10 +140,24 @@ pub fn furnish(
     let Some(plan) = plan_floor(building, level) else {
         return;
     };
-    let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
-    let sphere = meshes.add(Sphere::new(0.13));
-    let cylinder = meshes.add(Cylinder::new(0.5, 1.0));
-    let plane = meshes.add(Plane3d::default());
+    // The materials carry normal maps, and Bevy's PBR fragment shader only samples one when the
+    // mesh has a tangent attribute — the whole normal-mapping block is gated on VERTEX_TANGENTS
+    // (bevy_pbr 0.20.1 `pbr_fragment.wesl`). Bevy's primitive generators do not write tangents,
+    // so they are generated here, once per primitive, before any station uses it.
+    let mut add = |primitive: Mesh| {
+        let handle = meshes.add(primitive);
+        if let Some(mut mesh) = meshes.get_mut(&handle) {
+            // Every primitive the game builds has UVs, so this only fails on a degenerate mesh;
+            // failing loudly beats shipping a silently flat surface.
+            mesh.generate_tangents()
+                .expect("a primitive with UVs must generate tangents");
+        }
+        handle
+    };
+    let cube = add(Cuboid::new(1.0, 1.0, 1.0).into());
+    let sphere = add(Sphere::new(0.13).into());
+    let cylinder = add(Cylinder::new(0.5, 1.0).into());
+    let plane = add(Plane3d::default().into());
     let mut palette = FloorPalette {
         accents: HashMap::new(),
     };
@@ -768,7 +784,10 @@ fn spawn_figure(
     parent.spawn((
         Transform::from_xyz(x, 0.0, z).with_rotation(Quat::from_rotation_y(facing)),
         Visibility::default(),
-        FigureMarker { phase },
+        FigureMarker {
+            phase,
+            tint: tint_index,
+        },
         bevy::world_serialization::WorldAssetRoot(character.clone()),
     ));
 }

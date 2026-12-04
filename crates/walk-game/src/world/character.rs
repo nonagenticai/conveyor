@@ -44,6 +44,12 @@ pub struct CharacterStatus {
     pub graph: bool,
     pub players: usize,
     pub targets: usize,
+    /// Targets whose `AnimatedBy` names an entity that actually carries an `AnimationPlayer`.
+    /// This is the wiring `animate_targets` needs; zero here means nothing can ever move.
+    pub wired: usize,
+    /// How far the longest-running player has advanced, in seconds. A number that never leaves
+    /// zero is a player that is not playing, whatever its flags say.
+    pub elapsed: f32,
 }
 
 /// The stance the floor's people hold (a walk phase with the feet apart, seconds into the clip).
@@ -67,8 +73,8 @@ pub fn track_status(
     gltfs: Res<Assets<bevy::gltf::Gltf>>,
     clips: Res<Assets<AnimationClip>>,
     walk: Res<CharacterWalk>,
-    players: Query<(), With<AnimationPlayer>>,
-    targets: Query<(), With<bevy::animation::AnimationTargetId>>,
+    players: Query<&AnimationPlayer>,
+    targets: Query<&AnimatedBy, With<bevy::animation::AnimationTargetId>>,
     mut status: ResMut<CharacterStatus>,
 ) {
     let Some(character) = character else {
@@ -79,6 +85,19 @@ pub fn track_status(
     status.graph = walk.graph.is_some();
     status.players = players.iter().count();
     status.targets = targets.iter().count();
+    let mut wired = 0;
+    let mut elapsed = 0.0_f32;
+    for animated_by in &targets {
+        let Ok(player) = players.get(animated_by.0) else {
+            continue;
+        };
+        wired += 1;
+        for (_, animation) in player.playing_animations() {
+            elapsed = elapsed.max(animation.elapsed());
+        }
+    }
+    status.wired = wired;
+    status.elapsed = elapsed;
 }
 
 /// Builds the graph from the one clip once the asset is in memory.
@@ -99,19 +118,25 @@ pub fn build_walk(
     walk.graph = Some(graphs.add(graph));
 }
 
-/// Gives every animation root its own player, wired to the shared graph.
+/// Wires every animation root to the shared graph.
+///
+/// The glTF loader already inserts an empty `AnimationPlayer` on each animation root — but never
+/// an `AnimationGraphHandle`, which is what actually points a player at a clip. This system keys
+/// on the missing *handle*, not the missing player: skipping roots that "already had a player"
+/// left all 17 players with no graph, so `advance_animations` and `animate_targets` both skipped
+/// them and every character stood in the glTF's bind pose (a T-pose) however it was told to play
+/// (measured 2026-12-03: `wired` 374, `elapsed` 0.0 while the avatar walked).
 pub fn attach_players(
     mut commands: Commands,
     walk: Res<CharacterWalk>,
-    roots: Query<(Entity, &AnimatedBy), Added<AnimatedBy>>,
-    player_of: Query<(), With<AnimationPlayer>>,
+    roots: Query<(Entity, &AnimatedBy), Without<AnimationGraphHandle>>,
 ) {
     let Some(graph) = walk.graph.clone() else {
         return;
     };
     for (entity, animated_by) in &roots {
         // The animation root is the node that names itself as its own player root.
-        if animated_by.0 != entity || player_of.contains(entity) {
+        if animated_by.0 != entity {
             continue;
         }
         commands.entity(entity).insert((
@@ -133,6 +158,83 @@ fn descendant_of(mut entity: Entity, ancestor: Entity, parents: &Query<&ChildOf>
         entity = parent.parent();
     }
     false
+}
+
+/// The clothing the floor's people wear, cycled by station.
+///
+/// The glb's own material is a runner's striped suit; at office scale that reads as nine copies
+/// of one costume. Each figure gets a muted flat colour from this palette instead, and the
+/// player gets [`AVATAR_TINT`] so the character being driven is the one that stands out.
+pub const FIGURE_TINTS: [&str; 6] = [
+    "#8d97a6", "#a8917a", "#849a90", "#b0a08d", "#77869b", "#9d8c78",
+];
+
+/// The player's own colour: a pale shirt, so the avatar is legible against the crowd.
+pub const AVATAR_TINT: &str = "#e9e3d7";
+
+/// Marks a subtree whose glTF materials have already been re-dressed.
+#[derive(Component)]
+pub struct Wardrobe;
+
+/// Re-dresses the avatar and each station figure in its own flat colour, and takes them out of
+/// the picking ray.
+///
+/// The glTF's scene spawns asynchronously under `WorldAssetRoot`, so this runs every frame until
+/// a subtree actually contains a mesh material, then marks it and stops. Only the mesh materials
+/// are replaced — the skinned mesh, its joints and the animation players are untouched.
+///
+/// The picking half is not cosmetic: a person standing at a desk is between the camera and that
+/// desk's top, and meshes block lower entities by default, so clicking the desk's own screen
+/// position opened nothing once the camera came down to eye level (measured 2026-12-04:
+/// `platform.spec.ts` P5.3 timed out waiting for the click to select a room). People are not
+/// interactive, so they do not absorb the click.
+pub fn dress_characters(
+    mut commands: Commands,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+    avatars: Query<Entity, (With<Avatar>, Without<Wardrobe>)>,
+    figures: Query<(Entity, &crate::building::scene::FigureMarker), Without<Wardrobe>>,
+    children: Query<&Children>,
+    mut meshes: Query<&mut MeshMaterial3d<StandardMaterial>>,
+) {
+    let mut dress = |root: Entity,
+                     hex: &str,
+                     materials: &mut Assets<StandardMaterial>,
+                     commands: &mut Commands| {
+        let [r, g, b] = crate::model::building::hex_to_srgb(hex).unwrap_or([0.7, 0.7, 0.7]);
+        let mut stack = vec![root];
+        let mut dressed = 0;
+        while let Some(entity) = stack.pop() {
+            if let Ok(kids) = children.get(entity) {
+                stack.extend(kids.iter());
+            }
+            let Ok(mut material) = meshes.get_mut(entity) else {
+                continue;
+            };
+            let Some(base) = materials.get(&material.0) else {
+                continue;
+            };
+            let mut variant = base.clone();
+            variant.base_color = Color::srgb(r, g, b);
+            // The runner's stripe map is what made the crowd read as one costume; a flat cloth
+            // colour is what makes it read as people.
+            variant.base_color_texture = None;
+            material.0 = materials.add(variant);
+            // A body is not a control: the click belongs to whatever is behind it.
+            commands.entity(entity).insert(Pickable::IGNORE);
+            dressed += 1;
+        }
+        if dressed > 0 {
+            commands.entity(root).insert(Wardrobe);
+        }
+    };
+
+    for entity in &avatars {
+        dress(entity, AVATAR_TINT, &mut materials, &mut commands);
+    }
+    for (entity, marker) in &figures {
+        let hex = FIGURE_TINTS[marker.tint % FIGURE_TINTS.len()];
+        dress(entity, hex, &mut materials, &mut commands);
+    }
 }
 
 /// Drives the avatar's walk from its movement and holds everyone else in a settled pose.
@@ -176,11 +278,22 @@ pub fn drive_avatar(
             if moving {
                 player.play(node).set_speed(WALK_ANIM_SPEED).resume();
             } else if let Some(animation) = player.animation_mut(node) {
-                animation.pause();
+                // Freeze the walk where it stopped. `pause()` would stop the clip applying its
+                // pose at all, and the character drops back to the glTF's bind pose — a T-pose
+                // (measured 2026-12-03: the whole floor stood with its arms out).
+                animation.set_speed(0.0);
+            } else {
+                player
+                    .play(node)
+                    .set_seek_time(FIGURE_POSE_SECONDS)
+                    .set_speed(0.0);
             }
         } else if player.animation(node).is_none() {
             // A floor figure (a new floor's figures included): hold a settled stance.
-            player.play(node).set_seek_time(FIGURE_POSE_SECONDS).pause();
+            player
+                .play(node)
+                .set_seek_time(FIGURE_POSE_SECONDS)
+                .set_speed(0.0);
         }
     }
     walk.walking = moving;

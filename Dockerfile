@@ -153,8 +153,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     # the wasm build output the CI image job produces in web/ before the build context is
     # assembled — it is never committed, so a local docker build must produce it first, exactly
     # like the design pack above.
+    # web/assets carries the rigged character the game spawns; without it the deployed host
+    # answers 404 for the glb and the avatar never appears (LOOK-2's P5).
     && mkdir -p /out/site/game \
-    && cp -a web/index.html web/platform.js web/pkg /out/site/game/
+    && cp -a web/index.html web/platform.js web/assets web/pkg /out/site/game/
 
 # The PATH binaries above are what cargo-leptos must use; it creates this directory only when
 # it downloads a tool (0.3.11 Executable::get). Non-empty after the build means the

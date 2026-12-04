@@ -66,9 +66,10 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # without this feature the component exists but nothing spawns it (measured: players 0,
   # targets 0).
   "bevy_world_serialization",
-  # The character's glb embeds a JPEG texture: without the decoder the GLTF loader fails the
-  # whole file ("invalid image mime type: image/jpeg", measured 2026-12-03).
-  "jpeg",
+  # No image decoder is enabled: the character's glb ships no texture (the JPEG it used to embed
+  # was stripped with `scripts/ci/strip-glb-image.py`, because the people are re-dressed with
+  # flat cloth colours at runtime and the 157 KB stripe map was dead weight in both the asset and
+  # the wasm). The loader needs `jpeg` only while the file still carries one.
   "bevy_image",
   "bevy_text",
   "bevy_ui",
