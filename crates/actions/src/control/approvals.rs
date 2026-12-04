@@ -782,7 +782,8 @@ async fn resolve_scenario_evidence(
 
 /// The gate an action passes before it reaches its effect.
 ///
-/// SPEC_V2 §11.4: `destructive` = approval + dry-run + dual control. The approval row is the
+/// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
+/// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
 /// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
@@ -875,47 +876,17 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // T7 / v1-w1b-4: the four cluster writes and the incident mitigation carry SPEC_V2 §6.5's
-    // human dual control. The tenant policy may raise the floor; it may never lower this one.
-    // The dry-run half of the rule is checked at the invoke boundary, where the input is known.
-    if OPS_CONTROLLED.contains(&action) {
-        if record.approval.required_decisions < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_required",
-                format!(
-                    "{action} needs an approval with at least two decisions; approval {id} has {}",
-                    record.approval.required_decisions
-                ),
-            ));
-        }
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[id])
-                .await
-                .map_err(|error| approval_error(error, action))?;
-        let approvers: std::collections::BTreeSet<_> = decisions
-            .iter()
-            .filter(|decision| decision.decision == "approve")
-            .map(|decision| decision.approver_id)
-            .collect();
-        if approvers.len() < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_not_met",
-                format!(
-                    "{action} needs two distinct approvers; approval {id} has {}",
-                    approvers.len()
-                ),
-            ));
-        }
-    }
+    // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
+    // former hard-coded two-human quorum was never approved and is removed). A policy that
+    // requires more decisions still binds, because the floor is read live here; an absent row
+    // means one decision.
     Ok(id)
 }
 
-/// The destructive ops actions that carry §6.5's dual control and dry-run rule.
+/// The destructive ops actions that carry the dry-run predecessor rule.
 ///
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
-/// host-unit verb outside §6.5's four; it keeps the single-approval `require_approval_tx` path.
+/// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
     "ops.restart",
     "ops.scale",
@@ -923,15 +894,6 @@ const OPS_CONTROLLED: &[&str] = &[
     "ops.flag_flip",
     "ops.mitigate",
 ];
-
-/// Whether `action` is one of the ops actions SPEC_V2 §6.5 puts under human dual control.
-///
-/// The invoke boundary refuses such a call unless its approval carries a two-decision quorum and
-/// two distinct human approvers. Every creator of that gate — the console flow, a copilot
-/// proposal — must open it with the quorum, or the approved call could never run.
-pub fn requires_dual_control(action: &str) -> bool {
-    OPS_CONTROLLED.contains(&action)
-}
 
 /// The dry-run half of §6.5: the real call must follow a recorded dry run of the same action
 /// and input.
