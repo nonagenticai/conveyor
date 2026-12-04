@@ -29,6 +29,11 @@ use regex::Regex;
 /// The internal policy-key prefixes the specification's response vocabulary replaces.
 const INTERNAL_PREFIXES: [&str; 3] = ["development_projects.", "tool_authoring.", "processes."];
 
+/// A file's `&str` constants, by name.
+type FileConsts = HashMap<String, String>;
+/// The crate-wide `*_GATE` policy names: the unique value, or `None` when the name is ambiguous.
+type PolicyNames = HashMap<String, Option<String>>;
+
 /// The measured exceptions: (file, field, key, expected sites, reason). `key` is the constant
 /// name, or `literal:<value>` for a bare string. The two policy documents are the audit record of
 /// the gate a rule resolved; the approvals screen reads `via.channel` (#285), not `via.action` as
@@ -311,12 +316,7 @@ fn const_name(path: &str) -> &str {
 
 /// Per file, its `&str` constants; and crate-wide, the `*_GATE` names whose every declared value
 /// is an internal key. `None` marks an ambiguous name (`PUBLISH_GATE` names two gate prefixes).
-fn const_index(
-    sources: &[(String, String)],
-) -> (
-    HashMap<String, HashMap<String, String>>,
-    HashMap<String, Option<String>>,
-) {
+fn const_index(sources: &[(String, String)]) -> (HashMap<String, FileConsts>, PolicyNames) {
     let mut by_file = HashMap::new();
     let mut values: HashMap<String, Vec<String>> = HashMap::new();
     for (file, text) in sources {
@@ -347,8 +347,8 @@ fn hit_in_field(
     field: &str,
     expression: &str,
     line: usize,
-    file_consts: &HashMap<String, String>,
-    policy: &HashMap<String, Option<String>>,
+    file_consts: &FileConsts,
+    policy: &PolicyNames,
 ) -> Option<Hit> {
     for literal in literals(expression) {
         if internal(literal) {
@@ -390,12 +390,7 @@ fn hit_in_field(
     None
 }
 
-fn scan_text(
-    file: &str,
-    text: &str,
-    file_consts: &HashMap<String, String>,
-    policy: &HashMap<String, Option<String>>,
-) -> Vec<Hit> {
+fn scan_text(file: &str, text: &str, file_consts: &FileConsts, policy: &PolicyNames) -> Vec<Hit> {
     let mut hits = Vec::new();
     for (start, block) in json_objects(text) {
         for (field, expression, offset) in entries(&block) {
