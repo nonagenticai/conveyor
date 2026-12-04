@@ -157,6 +157,21 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
         raw.extend(rule.scenarios.iter());
     }
 
+    // The `@verify` id is a citation the DoD gate accepts (SPEC_V2 §5.8), so two authored
+    // scenarios carrying one id make the citation ambiguous and are refused. Judge this before
+    // expansion: a `Scenario Outline`'s expanded rows share the outline's tag by design and are
+    // one authored scenario.
+    let mut authored_verify_ids = HashSet::with_capacity(raw.len());
+    for scenario in &raw {
+        if let Some(id) = verify_id(&scenario.tags) {
+            if !authored_verify_ids.insert(id.clone()) {
+                return Err(SpecError::ScenarioInvalid(format!(
+                    "duplicate @verify id '{id}'"
+                )));
+            }
+        }
+    }
+
     let mut scenarios = Vec::new();
     for scenario in raw {
         scenarios.extend(expand(scenario)?);
@@ -166,20 +181,11 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
     }
 
     let mut keys = HashSet::with_capacity(scenarios.len());
-    let mut verify_ids = HashSet::with_capacity(scenarios.len());
     for scenario in &scenarios {
         if !keys.insert(scenario.key.clone()) {
             return Err(SpecError::ScenarioInvalid(format!(
                 "duplicate scenario key '{}'",
                 scenario.key
-            )));
-        }
-        // The `@verify` id is a citation the DoD gate accepts (SPEC_V2 §5.8), so a second
-        // scenario carrying the same id would make the citation ambiguous: refuse it here.
-        if !verify_ids.insert(scenario.verify.clone()) {
-            return Err(SpecError::ScenarioInvalid(format!(
-                "duplicate @verify id '{}'",
-                scenario.verify
             )));
         }
     }
