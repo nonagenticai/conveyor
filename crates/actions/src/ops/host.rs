@@ -6,6 +6,7 @@
 //! |---|---|---|
 //! | `ops.host_status` | read | the unit's state on a registered host |
 //! | `ops.host_logs` | read | a bounded tail of the unit's log |
+//! | `ops.host_metrics` | read | the host's CPU load, memory and root filesystem |
 //! | `ops.host_restart_unit` | **destructive** | restart a unit behind an approved approval |
 //!
 //! **The destination is the registry's.** The `host` input names a row in `host_registry`; the
@@ -14,7 +15,7 @@
 //! the host's own agent config (checked there) — two refusals from two authorities.
 //!
 //! **The credential boundary is the agent's.** The conveyor holds no host credential; it holds a
-//! key whose `authorized_keys` line pins it to the agent binary, and the agent answers three
+//! key whose `authorized_keys` line pins it to the agent binary, and the agent answers four
 //! verbs. The restart is gated exactly as the cluster writes are: `require_approval_tx` runs
 //! before any session is opened, and a `dry_run` changes nothing.
 
@@ -114,6 +115,98 @@ pub struct HostRestartOut {
     pub remote_command: Vec<String>,
     /// The read-back observations.
     pub checks: Vec<CheckOut>,
+}
+
+/// `ops.host_metrics` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HostMetricsIn {
+    /// The registered host's name.
+    pub host: String,
+}
+
+/// The host's CPU load and logical core count.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct HostCpuOut {
+    /// One-minute load average.
+    pub load_1: f64,
+    /// Five-minute load average.
+    pub load_5: f64,
+    /// Fifteen-minute load average.
+    pub load_15: f64,
+    /// Logical cores, so a reader can normalise the load.
+    pub cores: u32,
+}
+
+/// The host's physical memory, in bytes.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct HostMemoryOut {
+    /// Total installed memory.
+    pub total_bytes: u64,
+    /// Used memory.
+    pub used_bytes: u64,
+}
+
+/// The host's root filesystem, in bytes.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct HostDiskOut {
+    /// The mount point read.
+    pub mount: String,
+    /// The filesystem's size.
+    pub total_bytes: u64,
+    /// Bytes used.
+    pub used_bytes: u64,
+    /// Bytes available to the unprivileged agent account.
+    pub available_bytes: u64,
+}
+
+/// `ops.host_metrics` output.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct HostMetricsOut {
+    /// The host read.
+    pub host: String,
+    /// `launchctl` or `systemctl`.
+    pub mechanism: String,
+    /// CPU load averages and the logical core count.
+    pub cpu: HostCpuOut,
+    /// Physical memory.
+    pub memory: HostMemoryOut,
+    /// The root filesystem.
+    pub disk: HostDiskOut,
+    /// When the agent took the sample (Unix milliseconds).
+    pub captured_at_unix_ms: u64,
+}
+
+/// The agent's `metrics` body. `verb` and `mechanism` are carried but not needed here; the
+/// action rebuilds the output from the measured fields, so a shape drift is a visible refusal.
+#[derive(Deserialize)]
+struct AgentMetrics {
+    cpu: AgentCpu,
+    memory: AgentMemory,
+    disk: AgentDisk,
+    captured_at_unix_ms: u64,
+}
+
+#[derive(Deserialize)]
+struct AgentCpu {
+    load_1: f64,
+    load_5: f64,
+    load_15: f64,
+    cores: u32,
+}
+
+#[derive(Deserialize)]
+struct AgentMemory {
+    total_bytes: u64,
+    used_bytes: u64,
+}
+
+#[derive(Deserialize)]
+struct AgentDisk {
+    mount: String,
+    total_bytes: u64,
+    used_bytes: u64,
+    available_bytes: u64,
 }
 
 /// One registered, enabled host.
@@ -277,6 +370,58 @@ async fn ops_host_logs(
         mechanism: row.mechanism,
         lines,
         log: text(&body, "log"),
+    }))
+}
+
+/// The host's CPU load, memory and root-filesystem usage.
+#[crate::action(
+    name = "ops.host_metrics",
+    version = 1,
+    kind = "internal",
+    scopes = ["integrations:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant",
+    agent_tier = "searchable"
+)]
+async fn ops_host_metrics(
+    tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: HostMetricsIn,
+) -> Result<HandlerOutput<HostMetricsOut>, ActionError> {
+    let host = name_of("host", &input.host)?;
+    let row = registered(tx, &host).await?;
+    let client = client()?;
+    let body: Value = client.metrics(&row.target(&host)).await.map_err(refusal)?;
+    let agent: AgentMetrics = serde_json::from_value(body).map_err(|error| {
+        ActionError::new(
+            502,
+            "host-agent-invalid",
+            format!("the agent's metrics body is not the contract: {error}"),
+        )
+    })?;
+    Ok(HandlerOutput::ok(HostMetricsOut {
+        host,
+        mechanism: row.mechanism,
+        cpu: HostCpuOut {
+            load_1: agent.cpu.load_1,
+            load_5: agent.cpu.load_5,
+            load_15: agent.cpu.load_15,
+            cores: agent.cpu.cores,
+        },
+        memory: HostMemoryOut {
+            total_bytes: agent.memory.total_bytes,
+            used_bytes: agent.memory.used_bytes,
+        },
+        disk: HostDiskOut {
+            mount: agent.disk.mount,
+            total_bytes: agent.disk.total_bytes,
+            used_bytes: agent.disk.used_bytes,
+            available_bytes: agent.disk.available_bytes,
+        },
+        captured_at_unix_ms: agent.captured_at_unix_ms,
     }))
 }
 
