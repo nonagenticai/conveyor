@@ -187,7 +187,10 @@ jobs:
     timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 240 || 60 }}
     env:
       # The suite's budgets scale with the renderer (timeouts.ts); SwiftShader is the factor.
-      E2E_TIMEOUT_SCALE: "6"
+      # 12 is measured with headroom: the LOOK-3 scene (#1457, merged 2026-12-04) roughly doubled
+      # the per-frame cost, and the building specs passed at 3.9 min before it and needed more
+      # than the 6x budget (360 s) after it.
+      E2E_TIMEOUT_SCALE: "12"
       APP_ENV: development
       CONVEYOR_DEV_AUTH: "1"
       BIND_ADDR: 127.0.0.1:8930
