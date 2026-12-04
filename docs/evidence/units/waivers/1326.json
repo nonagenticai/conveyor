@@ -1,0 +1,51 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 40 test file(s), not one, and no test name matches the scenario",
+          "tag": "P2.1"
+        },
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 33 test file(s), not one, and no test name matches the scenario",
+          "tag": "P3.1"
+        },
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 23 test file(s), not one, and no test name matches the scenario",
+          "tag": "P3.2"
+        },
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 15 test file(s), not one, and no test name matches the scenario",
+          "tag": "P4.1"
+        },
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 16 test file(s), not one, and no test name matches the scenario",
+          "tag": "P4.2"
+        },
+        {
+          "reason": "the evidence tree at 87518bd7ce544f6dec63c96ed972fdb5fc21067f carries the tag in 7 test file(s), not one, and no test name matches the scenario",
+          "tag": "P5.1"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "P2.1",
+        "P3.1",
+        "P3.2",
+        "P4.1",
+        "P4.2",
+        "P5.1"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1326
+}
