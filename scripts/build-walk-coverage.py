@@ -140,6 +140,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/measure": ("measure", "S3", "e2e/measure-operations-utilities/measure.spec.ts"),
     "/measure/usage": ("measure", "S3", "e2e/measure-operations-utilities/usage.spec.ts"),
     "/measure/prompt-audit": ("measure", "S3", "e2e/measure-operations-utilities/prompt-audit.spec.ts"),
+    "/recipes": ("measure", "S3", "e2e/measure-operations-utilities/recipes.spec.ts"),
     "/metering": ("measure", "S3", "e2e/measure-operations-utilities/metering.spec.ts"),
     "/operations": ("operations", "S3", "e2e/measure-operations-utilities/operations.spec.ts"),
     "/search": ("utilities", "S3", "e2e/measure-operations-utilities/search.spec.ts"),

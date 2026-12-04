@@ -1,0 +1,59 @@
+# architecture.reviews_record — 01a23cfc-8ef4-78b0-a063-6e56451c0703
+
+at: 2026-12-04T17:15:55.182776+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cfc-8ef4-78b0-a063-6e56451c0703",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/S08.toml",
+  "build_record": "docs/plans/slices/S08-governance-modelling.md \u00a77.2 (2026-11-08)",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "manifest": "acceptance/programme/S08.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cfc-8ef4-78b0-a063-6e56451c0703; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22836-603a-79a0-987c-f348cc2f8e77",
+   "source_review_id": "01a22837-b6af-7ff1-aae2-0757be930d2c",
+   "source_reviewed_at": "2026-11-29T16:51:09.153482+00:00"
+  },
+  "sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the 2026-11-08 build was measured, but no contemporaneous lifecycle review exists, and that absence is carried as the project's open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is status closed at version 8 (track v1, ADM phase G, delivery plateau, tranche 5) with meta.measured_status built, meta.plan_status planned, meta.viability rework, expected_outputs project-brief/evidence and no closure_outputs; no issue is linked. Before this run the project had no charter, no Statement of Architecture Work, no delivery contract, no Phase A\u2013D artefact set, no Phase-G compliance review and no gate receipt; its record was the build claim and the slice plan's measured completion record. The plan's \u00a77.2 record, filled 2026-11-08, is the product evidence: RM's architecture and UML tables held zero rows; the profiles were derived from the 61-concept registry, fr's render map and the standard; 30 of 61 ArchiMate concepts and 11 relationship kinds are in profile; 10 of 25 UML kinds are in profile; the n8n requirements operations land as actions. The gate properties a\u2013j are executable in acceptance/programme/S08.toml and the named binaries; the one manual check is the Archi 5.10 XMI round-trip, which is carried as an open item, not rounded up. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief and evidence outputs and the closure review. The level is compliant for the record set this review assesses: those documents now exist and are published, and the contract's obligations are the set the rework re-closes against. A non-conformant level would require a waiver the programme forbids; the honest residue is the manual Archi check and the empty-RM derivation, both named as risks.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cfc-8ef4-78b0-a063-6e56451c0703",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/S08.toml",
+  "build_record": "docs/plans/slices/S08-governance-modelling.md \u00a77.2 (2026-11-08)",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "manifest": "acceptance/programme/S08.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cfc-8ef4-78b0-a063-6e56451c0703; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22836-603a-79a0-987c-f348cc2f8e77",
+   "source_review_id": "01a22837-b6af-7ff1-aae2-0757be930d2c",
+   "source_reviewed_at": "2026-11-29T16:51:09.153482+00:00"
+  },
+  "sha": "9a9e9eccdd3b006568e7f6fd9aea743cc1babfe2"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; the 2026-11-08 build was measured, but no contemporaneous lifecycle review exists, and that absence is carried as the project's open record item rather than as non-conformance. At the 2026-11-27 snapshot the project row is status closed at version 8 (track v1, ADM phase G, delivery plateau, tranche 5) with meta.measured_status built, meta.plan_status planned, meta.viability rework, expected_outputs project-brief/evidence and no closure_outputs; no issue is linked. Before this run the project had no charter, no Statement of Architecture Work, no delivery contract, no Phase A\u2013D artefact set, no Phase-G compliance review and no gate receipt; its record was the build claim and the slice plan's measured completion record. The plan's \u00a77.2 record, filled 2026-11-08, is the product evidence: RM's architecture and UML tables held zero rows; the profiles were derived from the 61-concept registry, fr's render map and the standard; 30 of 61 ArchiMate concepts and 11 relationship kinds are in profile; 10 of 25 UML kinds are in profile; the n8n requirements operations land as actions. The gate properties a\u2013j are executable in acceptance/programme/S08.toml and the named binaries; the one manual check is the Archi 5.10 XMI round-trip, which is carried as an open item, not rounded up. This content supplies the seven A\u2013D artefacts, the charter, the Statement of Architecture Work, the delivery contract, this review, the project-brief and evidence outputs and the closure review. The level is compliant for the record set this review assesses: those documents now exist and are published, and the contract's obligations are the set the rework re-closes against. A non-conformant level would require a waiver the programme forbids; the honest residue is the manual Archi check and the empty-RM derivation, both named as risks.",
+ "id": "01a2420e-2d71-7b28-8482-88493970de49",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2",
+ "reviewed_at": "2026-12-04T17:15:54.922151Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

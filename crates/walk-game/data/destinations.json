@@ -117,6 +117,12 @@
       "owner": "S3"
     },
     {
+      "path": "/recipes",
+      "view": "RecipesScreen",
+      "room": "measure",
+      "owner": "S3"
+    },
+    {
       "path": "/measure/usage",
       "view": "Usage",
       "room": "measure",

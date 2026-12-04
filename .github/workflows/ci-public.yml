@@ -229,6 +229,9 @@ jobs:
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
 
+      - name: BPMN process census fixtures
+        run: bash scripts/ci/tests/bpmn_census.sh
+
       - name: BDD population backfill fixtures
         run: bash scripts/ci/tests/bdd_backfill.sh
 
