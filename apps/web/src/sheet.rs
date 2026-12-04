@@ -10,27 +10,18 @@
 //! shows the version that was sent beside the version the server holds now, and every other
 //! refusal is shown exactly as it came back.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use wasm_bindgen::JsCast;
 
-use crate::api::{ActionSpec, ApiError, FieldError, InvokeOptions};
+use crate::api::{ApiError, FieldError, InvokeOptions};
+use crate::components::StatusPill;
+pub use crate::schema::RecordBinding;
+use crate::schema::{ActionSpec, FieldKind, field_kind, form_payload, property_map, required_keys};
 use crate::state::AppCtx;
-
-/// A record an action is opened from: the schema properties its id answers to (a record's
-/// actions do not all name the id the same way — `cards.claim` takes `card_id`, `cards.update`
-/// takes `id`), and the version sent as `If-Match` for the records whose update requires the
-/// precondition. Only properties the action's own schema declares are filled.
-#[derive(Clone, Debug)]
-pub struct RecordBinding {
-    pub fields: Vec<(String, String)>,
-    /// The record's version, read when the call is submitted — never captured at click time, so
-    /// an action opened after a refetch sends the version the record holds now.
-    pub version: Signal<Option<i64>>,
-}
 
 /// The manifest-filtered fallback for a record's available actions: the candidates the screen
 /// knows the record kind offers, kept only when this role's manifest carries them.
@@ -80,168 +71,11 @@ pub async fn available_actions(
     manifest_actions(&ctx, &candidates)
 }
 
-#[derive(Clone, Debug, PartialEq)]
-enum FieldKind {
-    Text,
-    Number,
-    Bool,
-    Select(Vec<String>),
-    Date,
-    Json,
-}
-
-/// The schema's field kind. `type` may be a string or an array including `null` (an `Option`);
-/// an `enum` wins because its closed vocabulary is its control.
-fn field_kind(prop: &Value) -> FieldKind {
-    if let Some(values) = prop.get("enum").and_then(Value::as_array) {
-        return FieldKind::Select(
-            values
-                .iter()
-                .map(|value| {
-                    value
-                        .as_str()
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| value.to_string())
-                })
-                .collect(),
-        );
-    }
-    let type_name = match prop.get("type") {
-        Some(Value::String(name)) => Some(name.as_str()),
-        Some(Value::Array(names)) => names
-            .iter()
-            .filter_map(Value::as_str)
-            .find(|name| *name != "null"),
-        _ => None,
-    };
-    match type_name {
-        Some("boolean") => FieldKind::Bool,
-        Some("number") | Some("integer") => FieldKind::Number,
-        Some("array") | Some("object") => FieldKind::Json,
-        Some("string") if prop.get("format").and_then(Value::as_str) == Some("date-time") => {
-            FieldKind::Date
-        }
-        _ => FieldKind::Text,
-    }
-}
-
 fn label_of(key: &str, prop: &Value) -> String {
     prop.get("title")
         .and_then(Value::as_str)
         .map(str::to_owned)
         .unwrap_or_else(|| key.to_owned())
-}
-
-fn required_keys(schema: &Value) -> HashSet<String> {
-    schema
-        .get("required")
-        .and_then(Value::as_array)
-        .map(|keys| {
-            keys.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn property_map(schema: &Value) -> Map<String, Value> {
-    schema
-        .get("properties")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default()
-}
-
-/// Build the payload the form would send. Fails with the first named problem, so a required or
-/// malformed field is reported before any call is made.
-fn form_payload(
-    spec: &ActionSpec,
-    binding: Option<&RecordBinding>,
-    texts: &HashMap<String, String>,
-    bools: &HashMap<String, bool>,
-    raw: &HashMap<String, String>,
-) -> Result<Value, String> {
-    let properties = property_map(&spec.input);
-    let required = required_keys(&spec.input);
-    let mut out = Map::new();
-    if let Some(binding) = binding {
-        for (field, id) in &binding.fields {
-            if properties.contains_key(field) {
-                out.insert(field.clone(), Value::String(id.clone()));
-            }
-        }
-    }
-    for (key, prop) in &properties {
-        let is_required = required.contains(key);
-        match field_kind(prop) {
-            FieldKind::Bool => {
-                let checked = bools.get(key).copied().unwrap_or(false);
-                if is_required || checked {
-                    out.insert(key.clone(), Value::Bool(checked));
-                }
-            }
-            FieldKind::Number => {
-                let text = texts.get(key).map(String::as_str).unwrap_or("").trim();
-                if text.is_empty() {
-                    if is_required {
-                        return Err(format!("{key} is required"));
-                    }
-                } else if let Ok(integer) = text.parse::<i64>() {
-                    out.insert(key.clone(), Value::from(integer));
-                } else if let Ok(number) = text.parse::<f64>() {
-                    out.insert(key.clone(), Value::from(number));
-                } else {
-                    return Err(format!("{key} must be a number"));
-                }
-            }
-            FieldKind::Date => {
-                let text = texts.get(key).map(String::as_str).unwrap_or("").trim();
-                if text.is_empty() {
-                    if is_required {
-                        return Err(format!("{key} is required"));
-                    }
-                } else {
-                    let parsed = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S")
-                        .or_else(|_| chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M"))
-                        .map_err(|_| {
-                            format!("{key} must be a date and time (YYYY-MM-DDTHH:MM:SS)")
-                        })?;
-                    out.insert(
-                        key.clone(),
-                        Value::String(
-                            parsed
-                                .and_utc()
-                                .to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
-                        ),
-                    );
-                }
-            }
-            FieldKind::Json => {
-                let text = raw.get(key).map(String::as_str).unwrap_or("").trim();
-                if text.is_empty() {
-                    if is_required {
-                        return Err(format!("{key} is required"));
-                    }
-                } else {
-                    let parsed: Value = serde_json::from_str(text)
-                        .map_err(|error| format!("{key}: invalid JSON ({error})"))?;
-                    out.insert(key.clone(), parsed);
-                }
-            }
-            FieldKind::Select(_) | FieldKind::Text => {
-                let text = texts.get(key).cloned().unwrap_or_default();
-                if text.trim().is_empty() {
-                    if is_required {
-                        return Err(format!("{key} is required"));
-                    }
-                } else {
-                    out.insert(key.clone(), Value::String(text));
-                }
-            }
-        }
-    }
-    Ok(Value::Object(out))
 }
 
 fn pretty(value: &Value) -> String {
@@ -269,6 +103,18 @@ struct ApprovalPolicy {
     approver_kind: String,
     #[serde(default)]
     required_decisions: u16,
+}
+
+/// The server's sentence, without the client's classification prefix. The record's problem
+/// region renders exactly what the server answered.
+fn refusal_text(error: &ApiError) -> String {
+    match error {
+        ApiError::Forbidden(detail) | ApiError::NotFound(detail) | ApiError::Conflict(detail) => {
+            detail.clone()
+        }
+        ApiError::Server { detail, .. } => detail.clone(),
+        other => other.to_string(),
+    }
 }
 
 /// One action's sheet: the typed form, the effect/confirm/policy line for a destructive action,
@@ -351,9 +197,13 @@ pub fn ActionSheet(
                     Err(error) => Err(format!("invalid JSON: {error}")),
                 }
             } else {
+                let bound: Vec<(String, String)> = binding
+                    .as_ref()
+                    .map(|binding| binding.fields.clone())
+                    .unwrap_or_default();
                 form_payload(
                     &spec_value,
-                    binding.as_ref(),
+                    &bound,
                     &texts.get_untracked(),
                     &bools.get_untracked(),
                     &raw.get_untracked(),
@@ -414,30 +264,35 @@ pub fn ActionSheet(
                         result.set(None);
                         // Both versions, named: the one this sheet sent and the one the server
                         // holds now. The record is refetched so the next attempt starts current.
+                        // `current` is the version or the whole record, depending on the
+                        // action: a card's precondition problem carries the row.
                         let current = current
                             .map(|value| {
                                 value
-                                    .as_i64()
+                                    .get("version")
+                                    .and_then(Value::as_i64)
+                                    .or_else(|| value.as_i64())
                                     .map(|version| version.to_string())
                                     .unwrap_or_else(|| value.to_string())
                             })
                             .unwrap_or_else(|| "unknown".to_owned());
-                        problem.set(Some(format!(
+                        let sentence = format!(
                             "sent version {} · server now at {current} · {detail}",
                             sent_version
                                 .map(|version| version.to_string())
                                 .unwrap_or_else(|| "—".to_owned())
-                        )));
+                        );
                         if let Some(on_problem) = on_problem {
-                            on_problem.run(detail);
+                            on_problem.run(sentence.clone());
                         }
+                        problem.set(Some(sentence));
                         if let Some(refresh) = on_refresh {
                             refresh.run(());
                         }
                     }
                     Err(error) => {
                         result.set(None);
-                        let text = error.to_string();
+                        let text = refusal_text(&error);
                         if let Some(on_problem) = on_problem {
                             on_problem.run(text.clone());
                         }
@@ -459,9 +314,13 @@ pub fn ActionSheet(
                 serde_json::from_str::<Value>(&fallback_text.get_untracked())
                     .map_err(|error| format!("invalid JSON: {error}"))
             } else {
+                let bound: Vec<(String, String)> = binding
+                    .as_ref()
+                    .map(|binding| binding.fields.clone())
+                    .unwrap_or_default();
                 form_payload(
                     &spec_value,
-                    binding.as_ref(),
+                    &bound,
                     &texts.get_untracked(),
                     &bools.get_untracked(),
                     &raw.get_untracked(),
@@ -510,7 +369,20 @@ pub fn ActionSheet(
         None => view! { <p class="muted">"Reading the action's contract…"</p> }.into_any(),
         Some(Err(error)) => view! { <p class="problem" role="alert">{error}</p> }.into_any(),
         Some(Ok(spec_value)) => {
-            let properties = property_map(&spec_value.input);
+            let bound_names: Vec<String> = binding
+                .as_ref()
+                .map(|binding| {
+                    binding
+                        .fields
+                        .iter()
+                        .map(|(name, _)| name.clone())
+                        .collect()
+                })
+                .unwrap_or_default();
+            let properties: serde_json::Map<String, Value> = property_map(&spec_value.input)
+                .into_iter()
+                .filter(|(key, _)| !bound_names.contains(key))
+                .collect();
             let required = required_keys(&spec_value.input);
             let destructive = spec_value.effect == "destructive";
             let confirm = spec_value.confirm.clone();
@@ -739,11 +611,15 @@ pub fn ActionSheet(
                         data-testid="sheet-fallback"
                         on:toggle=move |event| {
                             if details_open(&event) {
+                                let bound: Vec<(String, String)> = binding_toggle
+                                    .as_ref()
+                                    .map(|binding| binding.fields.clone())
+                                    .unwrap_or_default();
                                 let payload = spec.get_untracked().and_then(|loaded| {
                                     loaded.ok().and_then(|spec| {
                                         form_payload(
                                             &spec,
-                                            binding_toggle.as_ref(),
+                                            &bound,
                                             &texts.get_untracked(),
                                             &bools.get_untracked(),
                                             &raw.get_untracked(),
@@ -807,6 +683,9 @@ pub fn RecordSheet(
     /// the manifest-filtered `actions` list.
     #[prop(optional)]
     kind: Option<String>,
+    /// The record's status pill, rendered in the same head on every route.
+    #[prop(optional)]
+    status: Option<String>,
     #[prop(optional)] actions: Vec<String>,
     #[prop(optional)] pending: Option<Signal<Option<String>>>,
     #[prop(optional)] problem: Option<Signal<Option<String>>>,
@@ -838,22 +717,29 @@ pub fn RecordSheet(
         });
     }
     let available_view = move || {
-        available
-            .get()
-            .into_iter()
-            .map(|name| {
-                let label = name.clone();
-                view! {
-                    <button
-                        class="btn small"
-                        data-testid="record-action"
-                        on:click=move |_| open_action.set(Some(name.clone()))
-                    >
-                        {label}
-                    </button>
+        view! {
+            <select
+                class="record-actions-select"
+                data-testid="record-actions"
+                aria-label="available actions"
+                on:change=move |event| {
+                    let value = event_target_value(&event);
+                    if !value.is_empty() {
+                        open_action.set(Some(value));
+                    }
                 }
-            })
-            .collect_view()
+            >
+                <option value="">"Available actions…"</option>
+                {available
+                    .get()
+                    .into_iter()
+                    .map(|name| {
+                        let label = name.clone();
+                        view! { <option value=name.clone()>{label}</option> }
+                    })
+                    .collect_view()}
+            </select>
+        }
     };
     let close_sheet = Callback::new(move |_| open_action.set(None));
     view! {
@@ -865,16 +751,24 @@ pub fn RecordSheet(
                     <p class="muted record-version" data-testid="record-version">"v"{version}</p>
                 })}
             </div>
-            <div class="actions record-actions">{available_view}</div>
+            <div class="actions record-actions">
+                {status.map(|status| view! { <StatusPill status=status/> })}
+                {available_view}
+            </div>
         </header>
-        <section class="record-pending" data-testid="record-pending" role="status">
-            {move || pending.and_then(|pending| pending.get())}
+        <section class="record-pending" data-testid="record-pending">
+            {move || pending.and_then(|pending| pending.get()).map(|message| view! {
+                <p role="status">{message}</p>
+            })}
         </section>
-        <section class="record-problem problem" data-testid="record-problem" role="alert">
+        <section class="record-problem" data-testid="record-problem">
             {move || {
                 refusal
                     .get()
                     .or_else(|| problem.and_then(|problem| problem.get()))
+                    .map(|message| view! {
+                        <p class="problem" role="alert">{message}</p>
+                    })
             }}
         </section>
         {children.map(|children| children())}
@@ -891,137 +785,5 @@ pub fn RecordSheet(
                 </div>
             </div>
         })}
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn spec(input: Value) -> ActionSpec {
-        serde_json::from_value(json!({
-            "name": "e2e.action",
-            "version": 1,
-            "kind": "internal",
-            "effect": "write",
-            "confirm": "none",
-            "tenancy": "tenant",
-            "input": input,
-            "output": {},
-        }))
-        .expect("the test schema is a valid ActionSpec")
-    }
-
-    #[test]
-    fn every_schema_field_kind_has_its_control() {
-        assert_eq!(field_kind(&json!({"type": "string"})), FieldKind::Text);
-        assert_eq!(
-            field_kind(&json!({"type": "string", "format": "date-time"})),
-            FieldKind::Date
-        );
-        assert_eq!(field_kind(&json!({"type": "number"})), FieldKind::Number);
-        assert_eq!(field_kind(&json!({"type": "integer"})), FieldKind::Number);
-        assert_eq!(field_kind(&json!({"type": "boolean"})), FieldKind::Bool);
-        assert_eq!(
-            field_kind(&json!({"type": "string", "enum": ["a", "b"]})),
-            FieldKind::Select(vec!["a".to_owned(), "b".to_owned()])
-        );
-        assert_eq!(
-            field_kind(&json!({"type": "array", "items": {"type": "string"}})),
-            FieldKind::Json
-        );
-        assert_eq!(field_kind(&json!({"type": "object"})), FieldKind::Json);
-        // An Option: `type` is an array and `null` is dropped, never its own control.
-        assert_eq!(
-            field_kind(&json!({"type": ["string", "null"]})),
-            FieldKind::Text
-        );
-    }
-
-    #[test]
-    fn the_payload_binds_only_the_fields_the_action_declares() {
-        let spec = spec(json!({
-            "type": "object",
-            "properties": {
-                "id": {"type": "string"},
-                "card_id": {"type": "string"},
-                "name": {"type": "string"},
-            },
-            "required": ["id", "name"],
-        }));
-        let binding = RecordBinding {
-            fields: vec![
-                ("id".to_owned(), "c-1".to_owned()),
-                ("run_id".to_owned(), "c-1".to_owned()),
-                ("card_id".to_owned(), "c-1".to_owned()),
-            ],
-            version: Signal::stored(None::<i64>),
-        };
-        let mut texts = HashMap::new();
-        texts.insert("name".to_owned(), "renamed".to_owned());
-        let payload = form_payload(
-            &spec,
-            Some(&binding),
-            &texts,
-            &HashMap::new(),
-            &HashMap::new(),
-        )
-        .expect("a complete form builds a payload");
-        let object = payload.as_object().expect("the payload is an object");
-        assert_eq!(object.get("id").and_then(Value::as_str), Some("c-1"));
-        assert_eq!(object.get("card_id").and_then(Value::as_str), Some("c-1"));
-        // The schema does not declare `run_id`; injecting it would be refused by the server.
-        assert!(object.get("run_id").is_none());
-        assert_eq!(object.get("name").and_then(Value::as_str), Some("renamed"));
-    }
-
-    #[test]
-    fn typed_fields_build_typed_json() {
-        let spec = spec(json!({
-            "type": "object",
-            "properties": {
-                "count": {"type": "integer"},
-                "flag": {"type": "boolean"},
-                "when": {"type": "string", "format": "date-time"},
-                "items": {"type": "array", "items": {"type": "string"}},
-                "extra": {"type": "object"},
-            },
-        }));
-        let mut texts = HashMap::new();
-        texts.insert("count".to_owned(), "3".to_owned());
-        texts.insert("when".to_owned(), "2026-12-04T10:30:00".to_owned());
-        let mut bools = HashMap::new();
-        bools.insert("flag".to_owned(), true);
-        let mut raw = HashMap::new();
-        raw.insert("items".to_owned(), r#"["a","b"]"#.to_owned());
-        raw.insert("extra".to_owned(), r#"{"k":1}"#.to_owned());
-        let payload = form_payload(&spec, None, &texts, &bools, &raw).expect("typed payload");
-        let object = payload.as_object().expect("object");
-        assert_eq!(object.get("count").and_then(Value::as_i64), Some(3));
-        assert_eq!(object.get("flag").and_then(Value::as_bool), Some(true));
-        assert_eq!(
-            object.get("when").and_then(Value::as_str),
-            Some("2026-12-04T10:30:00Z")
-        );
-        assert_eq!(object.get("items"), Some(&json!(["a", "b"])));
-        assert_eq!(object.get("extra"), Some(&json!({"k": 1})));
-    }
-
-    #[test]
-    fn a_missing_required_field_is_named_before_any_call() {
-        let spec = spec(json!({
-            "type": "object",
-            "properties": {"name": {"type": "string"}},
-            "required": ["name"],
-        }));
-        let error = form_payload(
-            &spec,
-            None,
-            &HashMap::new(),
-            &HashMap::new(),
-            &HashMap::new(),
-        )
-        .expect_err("an empty required field is refused");
-        assert_eq!(error, "name is required");
     }
 }

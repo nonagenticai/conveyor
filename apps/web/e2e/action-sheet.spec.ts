@@ -21,9 +21,9 @@ async function describeAction(
   return invoke(request, "actions.describe", { name });
 }
 
-/** Open one action's sheet from the root palette (⌘K / Ctrl-K). */
+/** Open one action's sheet from the root palette (the banner's Search control). */
 async function openAction(page: Page, name: string) {
-  await page.keyboard.press("Control+k");
+  await page.getByRole("button", { name: /^Search/ }).first().click();
   const search = page.getByPlaceholder("Search screens and actions…");
   await expect(search).toBeVisible();
   await search.fill(name);
@@ -31,12 +31,12 @@ async function openAction(page: Page, name: string) {
   await expect(page.getByTestId("action-sheet")).toBeVisible();
 }
 
-/** The first available-action button of the record sheet whose name this is. */
-function recordAction(page: Page, name: string) {
-  return page
-    .getByTestId("record-action")
-    .filter({ hasText: new RegExp(`^${name.replace(/\./g, "\\.")}$`) })
-    .first();
+/** Open one of the record's available actions (the sheet's labelled select). */
+async function openRecordAction(page: Page, name: string) {
+  const available = page.getByTestId("record-actions");
+  await expect(available).toBeVisible();
+  await available.selectOption(name);
+  await expect(page.getByTestId("action-sheet")).toBeVisible();
 }
 
 const invokeButton = (page: Page) =>
@@ -123,6 +123,8 @@ test("action-sheet.4 the JSON fallback sends the same payload once", async ({ pa
   await sheet.getByText("JSON fallback").click();
   const fallback = sheet.locator("textarea");
   await expect(fallback).toBeVisible();
+  // The details toggle event is queued by the browser; the payload appears on its own task.
+  await expect(fallback).not.toHaveValue("");
   expect(JSON.parse(await fallback.inputValue())).toEqual({ id: fixture.boardId });
 
   const invocations: string[] = [];
@@ -146,7 +148,9 @@ test("action-sheet.5 the record sheet renders every region on a detail route", a
   await expect(page.getByTestId("record-title")).toHaveText(fixture.card.name);
   await expect(page.getByTestId("record-headline")).toBeVisible();
   await expect(page.getByTestId("record-version")).toBeVisible();
-  await expect(page.getByTestId("record-action").first()).toBeVisible();
+  const available = page.getByTestId("record-actions");
+  await expect(available).toBeVisible();
+  await expect(available.locator("option")).not.toHaveCount(0);
 
   const pending = page.getByTestId("record-pending");
   const problem = page.getByTestId("record-problem");
@@ -170,7 +174,7 @@ test("action-sheet.6 an action opened from the record sheet is pre-bound to the 
   const fixture = await createBoardCard(request, `sheet bound ${Date.now()}`);
   await page.goto(`/card/${fixture.card.id}`);
 
-  await recordAction(page, "cards.claim").click();
+  await openRecordAction(page, "cards.claim");
   const sheet = page.getByTestId("action-sheet");
   await expect(sheet.getByTestId("sheet-binding")).toContainText(fixture.card.id);
   await invokeButton(page).click();
@@ -199,7 +203,7 @@ test("action-sheet.7 a refusal renders in the record's problem region verbatim",
   const problem = (await response.json()) as { detail: string };
 
   await page.goto(`/card/${fixture.card.id}`);
-  await recordAction(page, "cards.move").click();
+  await openRecordAction(page, "cards.move");
   const sheet = page.getByTestId("action-sheet");
   await sheet.getByLabel("list_id").fill(missingList);
   await invokeButton(page).click();
@@ -229,7 +233,7 @@ test("action-sheet.9 a stale version is refused with both versions named", async
   await page.route("**/api/events**", (route) => route.abort());
   await page.goto(`/card/${fixture.card.id}`);
 
-  await recordAction(page, "cards.update").click();
+  await openRecordAction(page, "cards.update");
   const sheet = page.getByTestId("action-sheet");
   // The record moves behind the open sheet.
   await invoke(

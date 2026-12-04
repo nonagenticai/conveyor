@@ -372,11 +372,10 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
                 version: Signal::stored(None),
             }
             actions=manifest_actions(&ctx, &["runs.nudge", "runs.cancel"])
-            pending=Signal::derive(move || notice.get())
+            status=run.status.clone()
             on_refresh=refresh
         />
         <div class="filterbar">
-            <StatusPill status=run.status.clone()/>
             {(!positions.is_empty()).then(|| view! {
                 <span class="pill run">{format!("step {current} of {total}")}</span>
             })}

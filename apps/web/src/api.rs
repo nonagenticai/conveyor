@@ -9,6 +9,8 @@
 //! ingress in production and behind `dev-server.mjs` locally.
 
 use serde::Deserialize;
+
+use crate::schema::ActionSpec;
 use serde_json::Value;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
@@ -159,40 +161,6 @@ pub struct ActionEntry {
     pub idempotent: bool,
     #[serde(default)]
     pub timeout_ms: u32,
-}
-
-/// `actions.describe` — the full contract, including the request schema the sheet renders and
-/// the effect/confirm a destructive control states at the point of use.
-#[allow(dead_code)]
-#[derive(Clone, Debug, Deserialize)]
-pub struct ActionSpec {
-    pub name: String,
-    #[serde(default)]
-    pub version: u32,
-    #[serde(default)]
-    pub kind: String,
-    #[serde(default)]
-    pub scopes: Vec<String>,
-    #[serde(default)]
-    pub idempotent: bool,
-    #[serde(default)]
-    pub timeout_ms: u32,
-    /// `read | write | destructive`.
-    #[serde(default)]
-    pub effect: String,
-    /// `none | card | card-typed`.
-    #[serde(default)]
-    pub confirm: String,
-    /// `self | tenant | project | platform`.
-    #[serde(default)]
-    pub tenancy: String,
-    #[serde(default)]
-    pub spec_hash: String,
-    /// The request schema (JSON Schema: `type`, `properties`, `required`, `enum`, `format`).
-    #[serde(default)]
-    pub input: Value,
-    #[serde(default)]
-    pub output: Value,
 }
 
 #[allow(dead_code)]

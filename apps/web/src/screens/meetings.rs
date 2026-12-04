@@ -347,6 +347,7 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     ],
                                     version: Signal::stored(None),
                                 }
+                                status=meeting.status.clone()
                                 actions=manifest_actions(
                                     &ctx,
                                     &[
@@ -357,9 +358,6 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                         "meetings.position",
                                     ],
                                 )
-                                pending=Signal::derive(move || {
-                                    (!notice.get().is_empty()).then(|| notice.get())
-                                })
                             />
                             <div class="toolbar">
                                 {scheduled.then(move || view! {

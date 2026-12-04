@@ -780,12 +780,11 @@ fn RunDetailBody(
                     headline=headline
                     record=record
                     actions=manifest_actions(&ctx, &["benchmark_runs.cancel", "benchmark_runs.promote"])
-                    pending=Signal::derive(move || notice.get())
+                    status=run.status.clone()
                     problem=Signal::derive(move || run_error.clone())
                     on_refresh=refresh
                 />
                 <div class="filterbar">
-                    <StatusPill status=run.status.clone()/>
                     <A href="/evals/benchmarks"><span class="btn small">"All runs"</span></A>
                     {can_cancel().then(|| view! {
                         <button class="btn small danger" on:click=on_cancel>"Cancel"</button>

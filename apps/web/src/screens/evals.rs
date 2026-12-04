@@ -988,11 +988,10 @@ fn EvalHeader(
                 version: Signal::stored(None),
             }
             actions=manifest_actions(&ctx, &["eval_versions.create", "evals.update", "evals.retire"])
-            pending=Signal::derive(move || notice.get())
+            status=eval.status.clone()
             on_refresh=refresh
         />
         <div class="filterbar">
-                <StatusPill status=eval.status.clone()/>
                 {move || ctx.has_action("eval_versions.create").then(|| view! {
                     <button
                         class="btn small"
