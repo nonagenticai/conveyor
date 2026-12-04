@@ -88,7 +88,13 @@ pref=refs/heads/design-pack-live
 # part of this transport test. An empty hooks directory keeps it out of the way.
 mkdir -p "$tmp/no-hooks"
 git init -q --bare "$bare"
-a="$(git rev-parse HEAD)"
+# The seed is a root commit, not HEAD: the publish workflow checks out shallow
+# (`fetch-depth: 2`), and git refuses to push a shallow HEAD into an empty remote
+# ("shallow update not allowed", measured on main 251640e2b). A root commit has no missing
+# parents, so it pushes from any checkout depth; the lease case only needs a base with content.
+blob_seed="$(printf 'seed\n' | git hash-object -w --stdin)"
+tree_seed="$(printf '100644 blob %s\tmarker.txt\n' "$blob_seed" | git mktree)"
+a="$(git commit-tree "$tree_seed" -m "test: the ref's seed")"
 git -c core.hooksPath="$tmp/no-hooks" push -q "$bare" "$a:$pref"
 
 # B: the concurrent writer's pack, built on A, carrying its own content.
