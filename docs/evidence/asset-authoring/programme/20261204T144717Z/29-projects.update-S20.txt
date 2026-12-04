@@ -1,0 +1,160 @@
+# projects.update — S20
+
+at: 2026-12-04T14:47:40.668325+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 9 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:47:35.223138+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d04-aeaa-7e61-ab5f-3e1630237aca",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S20 Eval Hillclimb (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-03T17:47:15.881814+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d04-62da-79ed-ab8a-92413f2bb1cd",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S20 Eval Hillclimb (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a22b30-cf89-7a71-95c0-617d3cae2afe",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T06:42:28.519713+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e688-41a8-7301-ac05-4c1fc6d0e176",
+     "kind": "document",
+     "title": "Evidence \u2014 S20 Eval hillclimb"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S20 (Eval hillclimb) is closed. The recorded close reason: the retrospective rework of tranche 9 (#526) The delivery was contracted in `01a23d04-aeaa-7e61-ab5f-3e1630237aca`, `01a23d04-62da-79ed-ab8a-92413f2bb1cd`; Phase-G review(s): `01a22b30-cf89-7a71-95c0-617d3cae2afe` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-8624-7801-9e18-17672372304e",
+   "name": "Board",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S20-eval-hillclimb.md",
+  "id": "01a1d039-0d31-7d0f-ab1f-16240952e223",
+  "key": "S20",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 9 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 9 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:47:35.223138+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d04-aeaa-7e61-ab5f-3e1630237aca",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S20 Eval Hillclimb (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-03T17:47:15.881814+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d04-62da-79ed-ab8a-92413f2bb1cd",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S20 Eval Hillclimb (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a22b30-cf89-7a71-95c0-617d3cae2afe",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T06:42:28.519713+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e688-41a8-7301-ac05-4c1fc6d0e176",
+      "kind": "document",
+      "title": "Evidence \u2014 S20 Eval hillclimb"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S20 (Eval hillclimb) is closed. The recorded close reason: the retrospective rework of tranche 9 (#526) The delivery was contracted in `01a23d04-aeaa-7e61-ab5f-3e1630237aca`, `01a23d04-62da-79ed-ab8a-92413f2bb1cd`; Phase-G review(s): `01a22b30-cf89-7a71-95c0-617d3cae2afe` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S19"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    14
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S20-eval-hillclimb.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 9 (#526)",
+   "reopened_at": "2026-11-30T06:35:23.44115+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 9,
+   "viability": "rework"
+  },
+  "name": "Eval hillclimb",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

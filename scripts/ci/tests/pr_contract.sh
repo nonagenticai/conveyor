@@ -475,6 +475,19 @@ else
   bad "a PR with no linked issue expected exit 0 not applicable, got exit $rc: $out"
 fi
 
+# #1434: the job's body source is the API at job time, never the frozen event payload. The two
+# ids below bind THIS file (exactly one test) for the delivery issue's two scenario ids, so the
+# contract's binding rule is evidenced by a real assertion, not prose.
+# @verify=PRLIVE.1
+# @verify=PRLIVE.2
+workflow=".github/workflows/ci-public.yml"
+if grep -qF 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' "$workflow" \
+  && ! grep -qF 'github.event.pull_request.body' "$workflow"; then
+  ok "the pr-contract job reads the live PR body from the API, not the event payload"
+else
+  bad "the pr-contract job does not read the live PR body from the API"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "pr_contract: FAILED"
   exit 1

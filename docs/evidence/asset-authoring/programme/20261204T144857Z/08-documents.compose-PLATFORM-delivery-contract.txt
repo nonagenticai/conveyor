@@ -1,0 +1,56 @@
+# documents.compose — PLATFORM-delivery-contract
+
+at: 2026-12-04T14:49:04.378839+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 PLATFORM\n## Commitments\n\nThe live delivery contract(s): `01a23cf4-b40f-7e24-a4da-a3cb34106abe` ('Delivery contract \u2014 PLATFORM standing capability (retrospective, 2026-11-26)', approved 2026-12-03T17:30:08.65775+00:00). They commit PLATFORM to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a227b1-55a7-7d58-b965-daf37d8d1a7d` outcome None level 'compliant'; `01a20204-542b-77bb-846a-183671a18675` outcome None level 'non_conformant'.\n\n## Approval\n\n`01a23cf4-b40f-7e24-a4da-a3cb34106abe` approved at 2026-12-03T17:30:08.65775+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 PLATFORM\n## Commitments\n\nThe live delivery contract(s): `01a23cf4-b40f-7e24-a4da-a3cb34106abe` ('Delivery contract \u2014 PLATFORM standing capability (retrospective, 2026-11-26)', approved 2026-12-03T17:30:08.65775+00:00). They commit PLATFORM to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a227b1-55a7-7d58-b965-daf37d8d1a7d` outcome None level 'compliant'; `01a20204-542b-77bb-846a-183671a18675` outcome None level 'non_conformant'.\n\n## Approval\n\n`01a23cf4-b40f-7e24-a4da-a3cb34106abe` approved at 2026-12-03T17:30:08.65775+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "38782df076c216a6240f7c8be73b5782080da13f5f8cd65a3839374aa40140b1",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:04.365113Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-bc6f-701e-a931-8850f67c36cc",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "38782df076c216a6240f7c8be73b5782080da13f5f8cd65a3839374aa40140b1",
+  "size_bytes": 670,
+  "unit": "PLATFORM"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:04.365113Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 670,
+ "status": "active",
+ "title": "Delivery Contract \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM",
+ "updated_at": "2026-12-04T14:49:04.365113Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

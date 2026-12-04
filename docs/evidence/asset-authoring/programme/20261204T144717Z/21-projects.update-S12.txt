@@ -1,0 +1,218 @@
+# projects.update — S12
+
+at: 2026-12-04T14:47:34.089867+00:00
+if-match: 14
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 10 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:41:41.610992+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cff-483b-769c-b08c-2897a1a6ffae",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S12 UI Build-out (retrospective, Phase A)"
+    },
+    {
+     "approved_at": "2026-12-03T17:41:21.477975+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cfe-f8a2-72ae-99da-dafce8b273ec",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S12 UI Build-out (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a22b5c-66cd-7d6c-a741-e4f9339e9778",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T07:30:05.164591+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-af03-751d-af97-a8ad128378a9",
+     "kind": "document",
+     "title": "Evidence \u2014 S12 UI build-out"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S12 (UI build-out) is closed. The recorded close reason: the retrospective rework of tranche 10 (#526) The delivery was contracted in `01a23cff-483b-769c-b08c-2897a1a6ffae`, `01a23cfe-f8a2-72ae-99da-dafce8b273ec`; Phase-G review(s): `01a22b5c-66cd-7d6c-a741-e4f9339e9778` (consistent).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-70cf-798c-b847-7ccf459b574b",
+   "name": "Board",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S12-ui-buildout.md",
+  "id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab",
+  "key": "S12",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 10 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 10 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:41:41.610992+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cff-483b-769c-b08c-2897a1a6ffae",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S12 UI Build-out (retrospective, Phase A)"
+     },
+     {
+      "approved_at": "2026-12-03T17:41:21.477975+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cfe-f8a2-72ae-99da-dafce8b273ec",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S12 UI Build-out (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a22b5c-66cd-7d6c-a741-e4f9339e9778",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T07:30:05.164591+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-af03-751d-af97-a8ad128378a9",
+      "kind": "document",
+      "title": "Evidence \u2014 S12 UI build-out"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S12 (UI build-out) is closed. The recorded close reason: the retrospective rework of tranche 10 (#526) The delivery was contracted in `01a23cff-483b-769c-b08c-2897a1a6ffae`, `01a23cfe-f8a2-72ae-99da-dafce8b273ec`; Phase-G review(s): `01a22b5c-66cd-7d6c-a741-e4f9339e9778` (consistent).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S01"
+    },
+    {
+     "kind": "needs",
+     "to": "S02"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S05"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    },
+    {
+     "kind": "needs",
+     "to": "S07"
+    },
+    {
+     "kind": "needs",
+     "to": "S08"
+    },
+    {
+     "kind": "needs",
+     "to": "S09"
+    },
+    {
+     "kind": "needs",
+     "to": "S10"
+    },
+    {
+     "kind": "needs",
+     "to": "S11"
+    },
+    {
+     "kind": "needs",
+     "to": "S17"
+    },
+    {
+     "kind": "needs",
+     "to": "S18"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    6,
+    26,
+    27,
+    28,
+    370,
+    375,
+    389,
+    390,
+    391,
+    392,
+    400,
+    459,
+    468,
+    470,
+    471
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S12-ui-buildout.md",
+   "plan_status": "built",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+   "reopened_at": "2026-11-30T07:23:52.367576+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 10,
+   "viability": "rework"
+  },
+  "name": "UI build-out",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 15
+ }
+}
+```

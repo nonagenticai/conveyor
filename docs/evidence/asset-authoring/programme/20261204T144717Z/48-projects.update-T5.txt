@@ -1,0 +1,200 @@
+# projects.update — T5
+
+at: 2026-12-04T14:47:56.128133+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d34-73db-975e-5d178d729cef",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 10 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:16:04.283778+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac2-8314-742e-bbdf-d53c45a76ceb",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T5 Kata (retrospective, Phase A)"
+    },
+    {
+     "approved_at": "2026-12-03T07:16:22.338664+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac2-b7c2-7183-9fdf-6094fe74eb93",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 T5 Kata (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23ac2-c993-7a21-88f7-702bf9cc7c58",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:16:13.525057+00:00"
+    },
+    {
+     "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T07:43:55.453202+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a21219-ccba-7349-ad69-53093e798c8c",
+     "kind": "document",
+     "title": "Closure review \u2014 T5 Kata"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T5 (Kata) is closed. The recorded close reason: the retrospective rework of tranche 10 (#526) The delivery was contracted in `01a23ac2-8314-742e-bbdf-d53c45a76ceb`, `01a23ac2-b7c2-7183-9fdf-6094fe74eb93`; Phase-G review(s): `01a23ac2-c993-7a21-88f7-702bf9cc7c58` (compliant), `01a22b69-1223-749e-80d1-cf16176f2cb6` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-97bd-79d2-b5c0-dc329ab72137",
+   "name": "Board",
+   "project_id": "01a1d039-0d34-73db-975e-5d178d729cef",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T5 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d34-73db-975e-5d178d729cef",
+  "key": "T5",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 10 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 10 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:16:04.283778+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac2-8314-742e-bbdf-d53c45a76ceb",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T5 Kata (retrospective, Phase A)"
+     },
+     {
+      "approved_at": "2026-12-03T07:16:22.338664+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac2-b7c2-7183-9fdf-6094fe74eb93",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 T5 Kata (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23ac2-c993-7a21-88f7-702bf9cc7c58",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:16:13.525057+00:00"
+     },
+     {
+      "id": "01a22b69-1223-749e-80d1-cf16176f2cb6",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T07:43:55.453202+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a21219-ccba-7349-ad69-53093e798c8c",
+      "kind": "document",
+      "title": "Closure review \u2014 T5 Kata"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T5 (Kata) is closed. The recorded close reason: the retrospective rework of tranche 10 (#526) The delivery was contracted in `01a23ac2-8314-742e-bbdf-d53c45a76ceb`, `01a23ac2-b7c2-7183-9fdf-6094fe74eb93`; Phase-G review(s): `01a23ac2-c993-7a21-88f7-702bf9cc7c58` (compliant), `01a22b69-1223-749e-80d1-cf16176f2cb6` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T2"
+    },
+    {
+     "kind": "needs",
+     "to": "S16"
+    },
+    {
+     "kind": "needs",
+     "to": "S17"
+    },
+    {
+     "kind": "needs",
+     "to": "S18"
+    },
+    {
+     "kind": "needs",
+     "to": "S19"
+    },
+    {
+     "kind": "needs",
+     "to": "S20"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a procedure change is measured on a held-out instrument; a regression is reverted; self-approval refused; an unmeasurable kata is not opened",
+   "issues": [
+    77,
+    653
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 10 (#526)",
+   "reopened_at": "2026-11-30T07:37:51.291283+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 10,
+   "viability": "rework"
+  },
+  "name": "Kata",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

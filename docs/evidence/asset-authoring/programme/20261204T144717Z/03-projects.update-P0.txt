@@ -1,0 +1,222 @@
+# projects.update — P0
+
+at: 2026-12-04T14:47:19.439582+00:00
+if-match: 17
+
+## input
+
+```json
+{
+ "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 U5a retrospective rework by the book; the U3 verdict is rework (#511)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 0: manifest green, closure gate decided by a distinct approver, SAFe artefacts recorded",
+   "evidence": [
+    {
+     "approved_at": "2026-12-04T05:52:15.938148+00:00",
+     "contract_kind": "request_for_architecture",
+     "id": "01a23f9c-35cd-7740-97bd-85da39b0fb49",
+     "kind": "contract",
+     "status": "live",
+     "title": "Request for Architecture Work \u2014 P0"
+    },
+    {
+     "approved_at": "2026-12-03T17:29:48.345234+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf4-6750-7c1c-9f1e-e312f5c5b7ac",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 P0 programme definition (retrospective, U5a)"
+    },
+    {
+     "approved_at": "2026-12-04T05:41:22.445113+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f92-3dd3-707f-927e-4f99cc428910",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 P0"
+    },
+    {
+     "approved_at": "2026-12-03T17:29:28.219691+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 P0 programme definition (retrospective, 2026-11-26)"
+    },
+    {
+     "id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T14:04:22.799091+00:00"
+    },
+    {
+     "id": "01a1fdd7-8227-7441-8f43-385bd3e186fa",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T11:22:01.335669+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1ded3-c134-7788-983c-69702f004525",
+     "kind": "document",
+     "title": "The programme site is live"
+    }
+   ],
+   "reopen_reason": "U5a retrospective rework by the book; the U3 verdict is rework (#511)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "P0 (Programme definition \u2014 vision, blueprint, plan and project briefs) is closed. The recorded close reason: the retrospective rework of tranche 0: manifest green, closure gate decided by a distinct approver, SAFe artefacts recorded The delivery was contracted in `01a23f9c-35cd-7740-97bd-85da39b0fb49`, `01a23cf4-6750-7c1c-9f1e-e312f5c5b7ac`, `01a23f92-3dd3-707f-927e-4f99cc428910`, `01a23cf4-16b0-71c3-89af-1b1986f6d4de`; Phase-G review(s): `01a2279f-05bd-7bde-9c11-5c4493ffa98d` (compliant), `01a1fdd7-8227-7441-8f43-385bd3e186fa` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1e14c-50f2-7773-ab40-4181cddcfb29",
+   "name": "Board",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Programme-level unit (plan: docs/plans/P0-programme-definition.md)",
+  "id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "key": "P0",
+  "meta": {
+   "adm_phase": "Preliminary",
+   "close_reason": "the retrospective rework of tranche 0: manifest green, closure gate decided by a distinct approver, SAFe artefacts recorded",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 U5a retrospective rework by the book; the U3 verdict is rework (#511)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 0: manifest green, closure gate decided by a distinct approver, SAFe artefacts recorded",
+    "evidence": [
+     {
+      "approved_at": "2026-12-04T05:52:15.938148+00:00",
+      "contract_kind": "request_for_architecture",
+      "id": "01a23f9c-35cd-7740-97bd-85da39b0fb49",
+      "kind": "contract",
+      "status": "live",
+      "title": "Request for Architecture Work \u2014 P0"
+     },
+     {
+      "approved_at": "2026-12-03T17:29:48.345234+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf4-6750-7c1c-9f1e-e312f5c5b7ac",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 P0 programme definition (retrospective, U5a)"
+     },
+     {
+      "approved_at": "2026-12-04T05:41:22.445113+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f92-3dd3-707f-927e-4f99cc428910",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 P0"
+     },
+     {
+      "approved_at": "2026-12-03T17:29:28.219691+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 P0 programme definition (retrospective, 2026-11-26)"
+     },
+     {
+      "id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T14:04:22.799091+00:00"
+     },
+     {
+      "id": "01a1fdd7-8227-7441-8f43-385bd3e186fa",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T11:22:01.335669+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1ded3-c134-7788-983c-69702f004525",
+      "kind": "document",
+      "title": "The programme site is live"
+     }
+    ],
+    "reopen_reason": "U5a retrospective rework by the book; the U3 verdict is rework (#511)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "P0 (Programme definition \u2014 vision, blueprint, plan and project briefs) is closed. The recorded close reason: the retrospective rework of tranche 0: manifest green, closure gate decided by a distinct approver, SAFe artefacts recorded The delivery was contracted in `01a23f9c-35cd-7740-97bd-85da39b0fb49`, `01a23cf4-6750-7c1c-9f1e-e312f5c5b7ac`, `01a23f92-3dd3-707f-927e-4f99cc428910`, `01a23cf4-16b0-71c3-89af-1b1986f6d4de`; Phase-G review(s): `01a2279f-05bd-7bde-9c11-5c4493ffa98d` (compliant), `01a1fdd7-8227-7441-8f43-385bd3e186fa` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "vision",
+    "blueprint",
+    "business-case",
+    "programme-plan",
+    "governance",
+    "reuse-map",
+    "brief-template",
+    "architecture-analysis",
+    "benefit-profile",
+    "benefits-map",
+    "projects-dossier",
+    "tranche-plan",
+    "tranche-review",
+    "benefits-strategy",
+    "realization-plan",
+    "stakeholder-profiles",
+    "architecture-principles",
+    "adm-profile",
+    "artifact-standard",
+    "maturity-assessment",
+    "skills-assessment"
+   ],
+   "issues": [
+    120,
+    121,
+    122
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/P0-programme-definition.md",
+   "plan_status": "active",
+   "plateau": "definition",
+   "reopen_decision_ref": "01a1fb9f-f19e-749b-9218-a4428b2e3dac",
+   "reopen_reason": "U5a retrospective rework by the book; the U3 verdict is rework (#511)",
+   "reopened_at": "2026-11-21T11:15:34.710111+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "programme",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 18
+ }
+}
+```

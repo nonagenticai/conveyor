@@ -1,0 +1,200 @@
+# projects.update — T14
+
+at: 2026-12-04T14:47:48.430547+00:00
+if-match: 18
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:19:10.446903+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac5-5a4f-76ce-a3b7-444b6ec94268",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:11.876477+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f95-be06-7c0f-bbdf-c491e2307471",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T14"
+    },
+    {
+     "approved_at": "2026-12-03T07:19:28.203176+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac5-8ddd-742e-aed9-d821772fc776",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T14 Estate toolkits (retrospective, 2026-11-24)"
+    },
+    {
+     "id": "01a23ac5-9f01-7e8b-9f00-6f16c92200e0",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:19:19.221388+00:00"
+    },
+    {
+     "id": "01a223a1-31bc-7792-8cb2-b6e6f29ee4df",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T19:28:15.962463+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
+     "kind": "document",
+     "title": "Closure review \u2014 T14 Estate toolkits"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T14 (Estate toolkits) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23ac5-5a4f-76ce-a3b7-444b6ec94268`, `01a23f95-be06-7c0f-bbdf-c491e2307471`, `01a23ac5-8ddd-742e-aed9-d821772fc776`; Phase-G review(s): `01a23ac5-9f01-7e8b-9f00-6f16c92200e0` (consistent), `01a223a1-31bc-7792-8cb2-b6e6f29ee4df` (consistent).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-aedf-7a3d-b14e-ee5133cfcfde",
+   "name": "Board",
+   "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T14 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+  "key": "T14",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 4 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:19:10.446903+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac5-5a4f-76ce-a3b7-444b6ec94268",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T14 Estate toolkits (retrospective, 2026-11-24)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:11.876477+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f95-be06-7c0f-bbdf-c491e2307471",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T14"
+     },
+     {
+      "approved_at": "2026-12-03T07:19:28.203176+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac5-8ddd-742e-aed9-d821772fc776",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T14 Estate toolkits (retrospective, 2026-11-24)"
+     },
+     {
+      "id": "01a23ac5-9f01-7e8b-9f00-6f16c92200e0",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:19:19.221388+00:00"
+     },
+     {
+      "id": "01a223a1-31bc-7792-8cb2-b6e6f29ee4df",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T19:28:15.962463+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a21ca3-bfd4-739f-828d-4972d2b801ea",
+      "kind": "document",
+      "title": "Closure review \u2014 T14 Estate toolkits"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T14 (Estate toolkits) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23ac5-5a4f-76ce-a3b7-444b6ec94268`, `01a23f95-be06-7c0f-bbdf-c491e2307471`, `01a23ac5-8ddd-742e-aed9-d821772fc776`; Phase-G review(s): `01a23ac5-9f01-7e8b-9f00-6f16c92200e0` (consistent), `01a223a1-31bc-7792-8cb2-b6e6f29ee4df` (consistent).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T13"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
+   "issues": [
+    83,
+    558,
+    560,
+    561,
+    688,
+    776
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "reopened_at": "2026-11-28T21:08:49.55897+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 4,
+   "viability": "rework"
+  },
+  "name": "Estate toolkits",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 19
+ }
+}
+```
