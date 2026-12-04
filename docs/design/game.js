@@ -1738,7 +1738,7 @@ function walkFrame(dt,t){
 function setMode(mode){
  if(ride){notice('Lift in motion');return}
  if(!['walk','floor','section'].includes(mode))return;
- 
+
  if(view!=='walk'&&mode==='walk'&&stairBase===null&&!canStep(avatar.x,avatar.z)){avatar={x:1.7,z:8.4};stairBase=null}
  keys.clear();dest=null;drag=null;touchLook=null;view=mode;pan={x:0,y:0};zoom=1;engineSig='';render();if(mode==='walk')walkCanvas.focus({preventScroll:true})
 }
