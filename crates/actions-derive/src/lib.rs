@@ -273,6 +273,8 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         // above are the member/admin acts.
         ("scope", "coach:read") => "CoachRead",
         ("scope", "lessons:read") => "LessonsRead",
+        // #1388 (U9). The incident desk's read: the tenant queue and the runbook set.
+        ("scope", "ops:read") => "OpsRead",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
