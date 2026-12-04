@@ -1,0 +1,20 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "execution",
+      "reason": "no delivering merge is recorded for this unit; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "no_handler_calls_a_service_directly"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 71
+}
