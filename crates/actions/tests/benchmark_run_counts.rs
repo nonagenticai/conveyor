@@ -7,13 +7,15 @@
 //! `apply_failed` and 18 `no_attempt` cases published as `10 / 11`, because `n_graded` counted
 //! only `resolved + unresolved` and the withheld cases stayed in `counts.pending`. The same shape
 //! is rebuilt here and read back through the action surface, so the denominator a caller sees is
-//! the one the store derives.
+//! the one the store derives. The one-time backfill (`migrations/0131_…`) is proved on the same
+//! shape: a terminal run that finished before the fix is reclassified by the migration alone.
 
 mod support;
 
 use conveyor_store::begin_scoped;
 use conveyor_store::benchmark::{self, CaseOutcome, NewRun, SeedDocument, SeedInstance};
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 const RESOLVED: usize = 10;
 const UNRESOLVED: usize = 1;
@@ -62,10 +64,8 @@ fn instance_ids() -> Vec<String> {
     (0..N).map(|index| format!("repo__i-{index}")).collect()
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_measured_shape_publishes_its_real_denominator() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+/// A terminal run carrying the measured 50-case shape. Returns `(suite id, run id)`.
+async fn measured_run(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid) {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("a scoped transaction");
@@ -123,13 +123,37 @@ async fn the_measured_shape_publishes_its_real_denominator() {
         .await
         .expect("finalise the case");
     }
-    let run = benchmark::refresh_run_counts_tx(&mut tx, seeded.tenant, run.id)
+    benchmark::refresh_run_counts_tx(&mut tx, seeded.tenant, run.id)
         .await
         .expect("refresh the counts");
-    let run = benchmark::finish_run_tx(&mut tx, seeded.tenant, run.id, "succeeded", None, None)
+    benchmark::finish_run_tx(&mut tx, seeded.tenant, run.id, "succeeded", None, None)
         .await
         .expect("finish the run");
     tx.commit().await.expect("commit");
+    (suite.id, run.id)
+}
+
+async fn run_of(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    run_id: Uuid,
+) -> benchmark::Run {
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("a scoped transaction");
+    let run = benchmark::get_run_tx(&mut tx, tenant, run_id)
+        .await
+        .expect("read the run");
+    tx.commit().await.expect("commit");
+    run
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_measured_shape_publishes_its_real_denominator() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (suite_id, run_id) = measured_run(&pg, &seeded).await;
+    let run = run_of(&pg, seeded.tenant, run_id).await;
 
     // P1.1: the withheld case is named, is not pending, and is out of the denominator.
     assert_eq!(run.n, N as i32, "every case is still counted");
@@ -171,7 +195,7 @@ async fn the_measured_shape_publishes_its_real_denominator() {
         .invoke(
             "benchmark_runs.trend",
             "dev:alice",
-            json!({"suite_id": suite.id, "limit": 10}),
+            json!({"suite_id": suite_id, "limit": 10}),
             None,
             None,
             None,
@@ -191,4 +215,59 @@ async fn the_measured_shape_publishes_its_real_denominator() {
     assert_eq!(point["n_withheld"], 18, "{point}");
     // 10 / 32, never 10 / 11.
     assert_eq!(point["rate"], json!(0.3125), "{point}");
+}
+
+/// The one-time backfill: a terminal run that finished under the old counters is reclassified by
+/// `migrations/0131_benchmark_run_counts_backfill.sql` alone — no driver tick can reach it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_backfill_reclassifies_a_terminal_run() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (_suite_id, run_id) = measured_run(&pg, &seeded).await;
+
+    // Restore the pre-fix counters: `n_graded` counts resolved + unresolved only, and the
+    // withheld cases sit in `pending`.
+    sqlx::query(
+        "UPDATE benchmark_run
+            SET n_graded = 11,
+                counts = jsonb_build_object('resolved', 10, 'unresolved', 1,
+                                            'apply_failed', 21, 'pending', 18)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("restore the pre-fix counters");
+
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/0131_benchmark_run_counts_backfill.sql"
+    ))
+    .execute(&pg.super_pool)
+    .await
+    .expect("apply the backfill");
+
+    let run = run_of(&pg, seeded.tenant, run_id).await;
+    assert_eq!(
+        run.n_graded, 32,
+        "apply_failed is graded after the backfill"
+    );
+    assert_eq!(run.counts["withheld"], json!(18), "{}", run.counts);
+    assert_eq!(run.counts["apply_failed"], json!(21), "{}", run.counts);
+    assert!(
+        run.counts.get("pending").is_none(),
+        "no withheld case stays pending: {}",
+        run.counts
+    );
+
+    // Idempotent: a second apply writes the same counters.
+    sqlx::raw_sql(include_str!(
+        "../../../migrations/0131_benchmark_run_counts_backfill.sql"
+    ))
+    .execute(&pg.super_pool)
+    .await
+    .expect("re-apply the backfill");
+    let again = run_of(&pg, seeded.tenant, run_id).await;
+    assert_eq!(again.counts, run.counts, "the backfill is idempotent");
+    assert_eq!(again.n_graded, run.n_graded);
 }
