@@ -107,6 +107,13 @@ fi
 # copy: a random /var/folders path would change every run and leak into the public tree.
 audit_args=(--snapshot "$tmp/data" --out "$tmp/conformance" --snapshot-label docs/design/data)
 audit_args+=(--path-label "$tmp/conformance/standards-findings.json=docs/evidence/standards-findings.json")
+# Every other register input is passed by absolute path below; label each one too. A publish run
+# from a worktree or a temp tree otherwise embeds that run's path in every package's acceptance
+# command, and no reader can re-execute it (#1556 CA.1).
+audit_args+=(--path-label "$root/docs/evidence/v1-conformance-findings.json=docs/evidence/v1-conformance-findings.json")
+for n in 3 4 5; do
+  audit_args+=(--path-label "$root/docs/evidence/record-w$n/deep-review-findings.json=docs/evidence/record-w$n/deep-review-findings.json")
+done
 python3 "$root/scripts/audit-programme-conformance.py" "${audit_args[@]}" --report
 test -f "$tmp/conformance/conformance-gap-register.json" || {
   echo "publish-data: the audit produced no gap register" >&2

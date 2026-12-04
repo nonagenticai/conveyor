@@ -20,9 +20,11 @@ THE HONESTY RULES
   are not a binding.
 - A DoD row names the command, the merge SHA and the push run's verdict. A red or missing run is
   written as red or missing and the execution is waived; it never reads green.
-- Existing human content is never edited. The authored set is one marked block inserted above the
-  original `Parts` section; a re-run replaces only that block. A `compliant` unit's body is only
-  touched to repair a tag id (never its prose) and is otherwise unchanged.
+- Existing human content is never edited. The authored set is one marked block whose parts carry
+  the original part's `Verify:` line where the heading maps (else the block's own bound command);
+  the original `Parts` section is then removed, so the body carries exactly one. A re-run replaces
+  only the block. A `compliant` unit's body is only touched to repair a tag id (never its prose)
+  and is otherwise unchanged.
 - A waiver is written `proposed`. The session never writes `approved_by` on the owner's behalf;
   the owner signs the manifest and the decision records who decided.
 
@@ -35,9 +37,14 @@ CLI
     bdd-backfill.py --check
         Re-plan and assert every `repairable` unit is authored and every unresolved tag is
         repaired or waived. Exit 1 names the gaps.
+    bdd-backfill.py --repair --dry-run
+        Scan the closed population and report every body that still carries the block plus an
+        original `Parts` section; write nothing.
+    bdd-backfill.py --repair --apply
+        Merge those bodies to one `Parts` section and write the receipt under docs/evidence/units.
     --fixture PATH
         Offline data: {"issues": [...], "units": {...}, "prs": {...}, "trees": {...}}.
-        `--apply` is refused in fixture mode.
+        `--apply` is refused in fixture mode; `--repair` there is a dry run.
 
 Exit: 0 pass, 1 gaps, 2 unreadable input or usage.
 """
@@ -506,7 +513,7 @@ def assign_tests(parts: list[dict[str, Any]], tests: list[dict[str, str]], numbe
 
 def render_block(
     story: str, scenarios: list[dict[str, Any]], invest: list[str],
-    dod: list[list[str]], source: str,
+    dod: list[list[str]], source: str, number: int | None = None,
 ) -> str:
     lines = [
         BLOCK_START,
@@ -525,6 +532,7 @@ def render_block(
                     f"### {scenario['part']} — {title}",
                     f"Requirement: {requirement}",
                     f"@verify={scenario['id']}",
+                    f"Verify: `{scenario['command']}`",
                     f"Scenario: {title} is proved by {scenario['symbol']}",
                     "  Given the unit's merged change and its tree",
                     f"  When `{scenario['command']}` runs",
@@ -539,6 +547,11 @@ def render_block(
                     f"### {scenario['part']} — {title}",
                     f"Requirement: {requirement}",
                     f"@verify={scenario['id']}",
+                    (
+                        f"Verify: waiver — docs/evidence/units/waivers/{number}.json"
+                        if number is not None
+                        else "Verify: waiver — the unit's recorded evidence"
+                    ),
                     f"Scenario: {title} holds in the delivered change",
                     "  Given the unit's delivered change and its recorded evidence",
                     "  When the part's flow is exercised",
@@ -593,19 +606,189 @@ def strip_blocks(body: str) -> str:
     return body
 
 
-def insert_block(body: str, block: str) -> str:
-    body = strip_blocks(body)
+PART_HEADING_RE = re.compile(r"(?m)^###\s+(.+?)\s*$")
+
+
+def parts_sections(body: str) -> list[tuple[int, int, str]]:
+    """Every `## Parts…` section as (start, end, text); `end` is the next same-level heading."""
+    sections: list[tuple[int, int, str]] = []
+    for match in re.finditer(r"(?im)^(#{2,6})\s+Parts\b.*$", body):
+        level = len(match.group(1))
+        end = len(body)
+        for following in re.finditer(r"(?m)^(#{1,6})\s+\S", body[match.end():]):
+            if len(following.group(1)) <= level:
+                end = match.end() + following.start()
+                break
+        sections.append((match.start(), end, body[match.start():end]))
+    return sections
+
+
+def split_parts(section: str) -> list[tuple[str, str]]:
+    """[(heading, part)] for every `###` part in a section; the part keeps its heading."""
+    matches = list(PART_HEADING_RE.finditer(section))
+    parts: list[tuple[str, str]] = []
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(section)
+        parts.append((match.group(1).strip(), section[match.start():end]))
+    return parts
+
+
+def normalize_heading(heading: str) -> str:
+    """`P4 — .1 — the research actions` and `P4.1 — the research actions` are one part."""
+    heading = re.sub(r"([A-Za-z]+\d+)\s*[—–-]\s*\.\s*(\d+)", r"\1.\2", heading.strip())
+    heading = re.sub(r"\s*[—–-]\s*", " — ", heading)
+    return re.sub(r"\s+", " ", heading).strip().lower()
+
+
+def verify_lines(part: str) -> list[str]:
+    values: list[str] = []
+    for line in part.splitlines():
+        if not contract.VERIFY_RE.match(line):
+            continue
+        value = re.sub(r"^\s*[*_`]*verify\s*:", "", line, flags=re.I).strip()
+        if value and value not in values:
+            values.append(value)
+    return values
+
+
+def set_part_verify(part: str, value: str) -> str:
+    """The part with its `Verify:` line set (replacing one, else after `@verify`)."""
+    lines = part.splitlines()
+    trailing = "\n" if part.endswith("\n") else ""
+    for index, line in enumerate(lines):
+        if contract.VERIFY_RE.match(line):
+            indent = re.match(r"^\s*", line).group(0)
+            lines[index] = f"{indent}Verify: {value}"
+            return "\n".join(lines) + trailing
+    anchor = 0
+    for index, line in enumerate(lines):
+        if re.match(r"^\s*@verify[=:]", line, flags=re.I):
+            anchor = index + 1
+            break
+    lines.insert(anchor, f"Verify: {value}")
+    return "\n".join(lines) + trailing
+
+
+def block_command(part: str) -> str:
+    match = re.search(r"(?m)^\s*When\s+`([^`]+)`\s+runs\s*$", part)
+    return match.group(1).strip() if match else ""
+
+
+def merge_part_verify(block_section: str, original_section: str, number: int | None) -> str:
+    """Give every block part a `Verify:` line: the same-heading original part's line when it
+    exists (exact, then normalized id), else the part's own bound command, else its waiver."""
+    original = {
+        normalize_heading(heading): part
+        for heading, part in split_parts(original_section)
+    }
+    parts = split_parts(block_section)
+    if not parts:
+        return block_section
+    first = PART_HEADING_RE.search(block_section)
+    pieces = [block_section[: first.start()] if first else ""]
+    for heading, part in parts:
+        source = original.get(normalize_heading(heading))
+        value = " ; ".join(verify_lines(source)) if source else ""
+        if not value:
+            # A block rendered by render_block already carries its bound command; keep it
+            # byte-for-byte rather than re-rendering it differently.
+            if verify_lines(part):
+                pieces.append(part)
+                continue
+            value = block_command(part)
+        if not value:
+            value = (
+                f"waiver — docs/evidence/units/waivers/{number}.json"
+                if number is not None
+                else "waiver — the unit's recorded evidence"
+            )
+        pieces.append(set_part_verify(part, value))
+    return "".join(pieces)
+
+
+def repair_body(body: str, number: int) -> tuple[str, dict[str, Any]]:
+    """Give every block part a `Verify:` line and leave exactly one line-start Parts section.
+
+    Two shapes are repaired: the block plus a second Parts section (the original's lines are
+    merged, then the section is removed), and the block alone whose parts never carried a line
+    (each part takes the block's own bound command or its waiver). Any other body is reported
+    untouched.
+    """
+    sections = parts_sections(body)
+    marker = body.find(BLOCK_START)
+    if marker < 0 or not sections or marker > sections[0][0]:
+        return body, {"status": "not-a-block", "sections": len(sections)}
+    first = sections[0]
+    block_parts = split_parts(first[2])
+    missing = sum(1 for _, part in block_parts if not verify_lines(part))
+    if len(sections) < 2:
+        if not missing:
+            return body, {"status": "skip", "sections": 1}
+        merged_section = merge_part_verify(first[2], "", number)
+        new = body[: first[0]] + merged_section + body[first[1]:]
+        return new, {
+            "status": "repaired",
+            "sections": 1,
+            "parts": len(block_parts),
+            "matched": 0,
+            "fallback": len(block_parts),
+        }
+    second = sections[1]
+    original = {
+        normalize_heading(heading): part
+        for heading, part in split_parts(second[2])
+    }
+    matched = sum(1 for heading, _ in block_parts if normalize_heading(heading) in original)
+    merged_section = merge_part_verify(first[2], second[2], number)
+    new = body[: first[0]] + merged_section + body[first[1]:]
+    delta = len(merged_section) - len(first[2])
+    start, end = second[0] + delta, second[1] + delta
+    new = new[:start].rstrip("\n") + "\n\n" + new[end:].lstrip("\n")
+    return new, {
+        "status": "repaired",
+        "sections": len(sections),
+        "parts": len(block_parts),
+        "matched": matched,
+        "fallback": len(block_parts) - matched,
+    }
+
+
+def insert_block(body: str, block: str, number: int | None = None) -> str:
+    stripped = strip_blocks(body)
+    sections = parts_sections(stripped)
+    if not sections and BLOCK_START in body:
+        # The block is the only Parts section (a repaired or originally block-only body):
+        # replace the block in place, so a re-run is byte-identical and a new block still lands
+        # where the old one was.
+        start = body.find(BLOCK_START)
+        end = body.find(BLOCK_END, start)
+        if end < 0:
+            return body
+        end += len(BLOCK_END)
+        return body[:start] + block + "\n" + body[end:].lstrip("\n")
+    merged = block
+    if sections:
+        block_sections = parts_sections(block)
+        if block_sections:
+            start, end, section_text = block_sections[0]
+            merged_section = merge_part_verify(section_text, sections[0][2], number)
+            merged = block[:start] + merged_section + block[end:]
     wanted = {
         "user story",
         "parts and acceptance criteria",
         "definition of ready",
         "definition of done",
     }
-    for match in re.finditer(r"(?m)^##\s+(.+?)\s*$", body):
+    insert_at = len(stripped.rstrip("\n"))
+    for match in re.finditer(r"(?m)^##\s+(.+?)\s*$", stripped):
         if contract.canonical_heading(match.group(1)) in wanted:
-            index = match.start()
-            return body[:index] + block + "\n" + body[index:]
-    return body.rstrip("\n") + "\n\n" + block
+            insert_at = match.start()
+            break
+    if sections:
+        start, end, _ = sections[0]
+        stripped = stripped[:start] + stripped[end:]
+        insert_at = min(insert_at, len(stripped))
+    return stripped[:insert_at] + merged + "\n" + stripped[insert_at:]
 
 
 def set_verify_id(body: str, old: str, new: str) -> str:
@@ -715,6 +898,11 @@ def plan_unit(
         "unit": number, "class": cls, "action": "skip", "authored": False,
         "block": "", "repairs": [], "waivers": [], "source": "", "tags": None,
     }
+    if not parts_sections(body) and BLOCK_START in (issue.get("body") or ""):
+        # A repaired body carries its one Parts section inside the marker block; re-planning
+        # from the stripped body would replace the block with a fallback part. Nothing to do:
+        # a second run is byte-identical.
+        return plan
     pr = facts.pr(pulls[0]) if pulls else None
     merge_sha = (audit_row.get("merge_sha") or [None])[0] or (pr or {}).get("merge_commit") or ""
     ci = ci_by_pr.get(pulls[0], {}) if pulls else {}
@@ -806,7 +994,7 @@ def plan_unit(
     plan.update(
         {
             "action": "author", "authored": True, "source": source,
-            "block": render_block(story, scenarios, invest, dod, source),
+            "block": render_block(story, scenarios, invest, dod, source, number=number),
         }
     )
     return plan
@@ -866,6 +1054,82 @@ def load_inputs(args: argparse.Namespace):
     return census_rows, None, audit, ci_by_pr
 
 
+def repair_main(args: argparse.Namespace) -> int:
+    """Give every block part a `Verify:` line and leave one line-start Parts section.
+
+    A body is rewritten only when a marked block precedes its Parts section: the block's parts
+    take the original part's `Verify:` line where the heading maps, else the block's own bound
+    command (or its waiver); a second section is removed. A block-only body whose parts never
+    carried a line gets the same fallback. Every other body is reported untouched.
+    """
+    fixture = read_json(Path(args.fixture)) if args.fixture else None
+    facts = Facts(args.repo, Path(args.root), fixture)
+    issues = facts.issues()
+    only = {int(n) for n in args.only.split(",")} if args.only else None
+    numbers = [n for n in sorted(issues) if only is None or n in only]
+    two_sections = backfilled_two = 0
+    not_backfilled: list[int] = []
+    targets: list[tuple[int, str, str, dict[str, Any]]] = []
+    for number in numbers:
+        body = issues[number].get("body") or ""
+        sections = parts_sections(body)
+        if len(sections) >= 2:
+            two_sections += 1
+            marker = body.find(BLOCK_START)
+            if 0 <= marker <= sections[0][0]:
+                backfilled_two += 1
+            else:
+                not_backfilled.append(number)
+        new_body, note = repair_body(body, number)
+        if note["status"] == "repaired":
+            targets.append((number, body, new_body, note))
+    targets = targets[args.offset:]
+    if args.limit:
+        targets = targets[: args.limit]
+    dry_run = args.dry_run or fixture is not None
+    main_sha = "" if fixture else run(["git", "-C", args.root, "rev-parse", "origin/main"]).strip()
+    receipt: list[dict[str, Any]] = []
+    changed = 0
+    for number, body, new_body, note in targets:
+        receipt.append({"unit": number, **note})
+        changed += 1
+        if dry_run:
+            print(
+                f"unit #{number}: would repair — sections {note.get('sections')}, "
+                f"parts {note.get('parts')}, matched {note.get('matched')}, "
+                f"fallback {note.get('fallback')}"
+            )
+            continue
+        run(
+            ["gh", "issue", "edit", str(number), "--repo", args.repo, "--body-file", "-"],
+            stdin=new_body,
+        )
+        time.sleep(0.3)  # stay gentle with the secondary rate limit on the population
+    verb = "would change" if dry_run else "changed"
+    print(
+        f"repair: {two_sections} bodies carry two Parts sections ({backfilled_two} backfilled, "
+        f"{len(not_backfilled)} not); {len(targets)} bodies need a Verify line; {changed} {verb}"
+    )
+    if not dry_run and changed:
+        write_json(
+            ROOT / "docs" / "evidence" / "units" / "bdd-parts-repair.json",
+            {
+                "schema": "conveyor.bdd-parts-repair/1",
+                "main": main_sha,
+                "measured_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "two_sections": {
+                    "total": two_sections,
+                    "backfilled": backfilled_two,
+                    "not_backfilled": not_backfilled,
+                },
+                "population": len(targets),
+                "repaired": changed,
+                "units": receipt,
+            },
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", default="nonagenticai/conveyor")
@@ -885,6 +1149,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--repair",
+        action="store_true",
+        help="merge the two Parts sections the backfill left (needs --dry-run or --apply)",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--offset", type=int, default=0, help="skip the first N population rows")
@@ -892,10 +1161,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", help="write the plan to this path")
     parser.add_argument("--from-plan", help="apply a saved --plan JSON instead of re-planning")
     args = parser.parse_args(argv)
-    if sum(bool(flag) for flag in (args.plan, args.apply, args.check)) != 1:
-        parser.error("choose exactly one of --plan, --apply, --check")
-    if args.apply and args.fixture:
-        parser.error("refusing to write live issues from a fixture; use --plan")
+    if args.repair:
+        if args.plan or args.check:
+            parser.error("--repair is not combined with --plan or --check")
+        if not (args.apply or args.dry_run):
+            parser.error("--repair requires --dry-run (preview) or --apply (write)")
+    else:
+        if sum(bool(flag) for flag in (args.plan, args.apply, args.check)) != 1:
+            parser.error("choose exactly one of --plan, --apply, --check")
+        if args.apply and args.fixture:
+            parser.error("refusing to write live issues from a fixture; use --plan")
+    if args.repair:
+        return repair_main(args)
 
     census_rows, fixture, audit, ci_by_pr = load_inputs(args)
     facts = Facts(args.repo, Path(args.root), fixture)
