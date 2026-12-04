@@ -10,7 +10,11 @@ use super::scene::STOREY_HEIGHT;
 use super::{Avatar, Boom};
 
 /// The point the camera looks at: the avatar's head.
-const FOCUS_HEIGHT: f32 = 1.3;
+const FOCUS_HEIGHT: f32 = 1.32;
+
+/// How far the camera and its aim point sit to the avatar's right: the over-the-shoulder framing
+/// that puts the character left of centre instead of dead in front of the view.
+const SHOULDER: f32 = 0.42;
 
 /// The interior volume the camera may occupy (inside the walls, under the ceiling).
 const ROOM_MIN_X: f32 = -15.4;
@@ -25,8 +29,11 @@ pub fn boom_transform(avatar: Vec3, boom: &Boom) -> Transform {
     let focus = avatar + Vec3::new(0.0, FOCUS_HEIGHT, 0.0);
     let offset = Quat::from_euler(EulerRot::YXZ, boom.yaw, -boom.pitch, 0.0)
         * Vec3::new(0.0, 0.0, boom.distance);
+    // The shoulder shift moves the camera and its aim together, so the avatar reads left of
+    // centre and the aisle ahead stays visible instead of being filled by the character's back.
+    let right = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
     let t = clip_boom(avatar, focus, offset);
-    Transform::from_translation(focus + offset * t).looking_at(focus, Vec3::Y)
+    Transform::from_translation(focus + right + offset * t).looking_at(focus + right, Vec3::Y)
 }
 
 /// The largest fraction of the boom that keeps the camera inside the room.

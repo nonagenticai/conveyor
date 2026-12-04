@@ -105,6 +105,9 @@ DATA=(
   # scan and its self-test run in the one list CI and both local gates execute.
   "python3 -I scripts/check-egress.py --self-test"
   "python3 -I scripts/check-egress.py --check"
+  # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
+  # an older head never labels and clears a stale queue-red, and a current head still labels.
+  "bash scripts/ci/tests/queue_alarm_test.sh"
 )
 
 SURFACES=(
