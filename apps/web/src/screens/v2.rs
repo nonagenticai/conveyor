@@ -38,6 +38,24 @@ struct PortfolioData {
     programmes: Vec<ProgrammeOut>,
     portfolios: Vec<PortfolioOut>,
     spend: HashMap<String, Spend>,
+    /// The server's in-flight set; `None` when `portfolio.in_flight` is absent from the
+    /// manifest — the screen then names the absent read instead of deriving a count.
+    in_flight: Option<InFlightView>,
+}
+
+/// `portfolio.in_flight`'s rows, as the screen renders them.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+struct InFlightView {
+    #[serde(default)]
+    items: Vec<InFlightItem>,
+}
+
+/// One in-flight project row.
+#[derive(Clone, Debug, serde::Deserialize)]
+struct InFlightItem {
+    key: String,
+    name: String,
+    status: String,
 }
 
 /// The selected project's board and cards: L3 and L4 of the delivery view.
@@ -143,11 +161,33 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         portfolios = parsed.items;
     }
 
+    // The in-flight set is a server read (#1454 P1): the client never derives it from the
+    // project list. An absent action stays absent, so the panel can name it.
+    let mut in_flight = None;
+    if ctx.has_action("portfolio.in_flight") {
+        match client
+            .invoke("portfolio.in_flight", json!({}), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => {
+                in_flight = Some(
+                    serde_json::from_value::<InFlightView>(invocation.output)
+                        .map_err(|error| ApiError::Network(format!("in-flight: {error}")))?,
+                );
+            }
+            // A tenant with no portfolio row refuses the read (404). That is an empty set,
+            // not a page failure: the action's server contract is out of this unit's scope.
+            Err(ApiError::NotFound(_)) => in_flight = Some(InFlightView::default()),
+            Err(error) => return Err(error),
+        }
+    }
+
     Ok(PortfolioData {
         projects,
         programmes,
         portfolios,
         spend,
+        in_flight,
     })
 }
 
@@ -301,10 +341,7 @@ fn PortfolioBody(
     let programmes = data.programmes;
     let portfolios = data.portfolios;
     let spend = data.spend;
-    let in_flight = projects
-        .iter()
-        .filter(|project| matches!(project.status.as_str(), "active" | "draft" | "paused"))
-        .count();
+    let in_flight = data.in_flight;
     let programme_name = |project: &ProjectOut| -> String {
         match project.programme_id.as_ref() {
             // D78: a project with no programme is a solo project of its portfolio.
@@ -338,9 +375,52 @@ fn PortfolioBody(
     view! {
         <div class="grid-3">
             <Tile label="Projects".to_owned() value=fmt_int(projects.len() as i64) detail="tenant rows".to_owned()/>
-            <Tile label="In flight".to_owned() value=fmt_int(in_flight as i64) detail="active · draft · paused".to_owned()/>
+            {match in_flight.as_ref() {
+                Some(set) => view! {
+                    <Tile label="In flight".to_owned() value=fmt_int(set.items.len() as i64) detail="portfolio.in_flight".to_owned()/>
+                }.into_any(),
+                None => view! {
+                    <Tile label="In flight".to_owned() value="—".to_owned() detail="portfolio.in_flight unavailable to this role".to_owned()/>
+                }.into_any(),
+            }}
             <Tile label="Programmes".to_owned() value=fmt_int(programmes.len() as i64) detail="tenant rows".to_owned()/>
         </div>
+        {match in_flight {
+            None => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                    </header>
+                    <p class="muted">
+                        "portfolio.in_flight is unavailable to this role; no client-derived count is shown."
+                    </p>
+                </section>
+            }.into_any(),
+            Some(set) if set.items.is_empty() => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                    </header>
+                    <p class="muted">"No project is in flight."</p>
+                </section>
+            }.into_any(),
+            Some(set) => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                        <p class="muted">"portfolio.in_flight"</p>
+                    </header>
+                    <ul>
+                        {set.items.into_iter().map(|item| view! {
+                            <li>
+                                <span class="mono">{item.key}</span> " · " {item.name} " "
+                                <StatusPill status=item.status/>
+                            </li>
+                        }).collect_view()}
+                    </ul>
+                </section>
+            }.into_any(),
+        }}
         <h2 id="portfolios">"Portfolios"</h2>
         {if portfolio_rows.is_empty() {
             view! { <Empty message="No first-class portfolios in this tenant yet.".to_owned()/> }.into_any()
@@ -569,7 +649,7 @@ pub fn ProgrammeScreen() -> impl IntoView {
                 view! {
                     <NotYetLive
                         slice="T10"
-                        detail="The programme definition read is not in this principal's manifest"
+                        detail="programmes.list is unavailable to this role; the programme definition read is absent."
                     />
                 }.into_any()
             } else {

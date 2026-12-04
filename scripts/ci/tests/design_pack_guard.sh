@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# #1494 P3 — the standards publish refuses a snapshot that outruns the published register.
+#
+# The refused pack c9f6fbd64 carried a register with 0 packages while the snapshot derived
+# packages; writing the record there would have shipped packages the register did not carry.
+# This test materialises that state hermetically: it copies the built pack, empties the published
+# register, and runs the real publish-standards.sh in write mode. The guard must exit 1, name a
+# derived key, and write no record, pages, register or manifest.
+#
+# Run after scripts/ci/build-design-pack.sh (design-pack.sh --data builds the pack first):
+#   bash scripts/ci/tests/design_pack_guard.sh
+#
+# Binds #1494-P1.1 (the fixture consumes the pack build-design-pack.sh produces) and
+# #1494-P3.1 (the outrun register is refused by name).
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+if [ ! -f "$repo/docs/design/data/manifest.json" ] || [ ! -f "$repo/docs/design/docs/outputs.js" ]; then
+  echo "design_pack_guard: no built pack; run scripts/ci/build-design-pack.sh first" >&2
+  exit 1
+fi
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-guard.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/docs/design/scripts" "$tmp/docs/design/docs" "$tmp/docs/evidence/record-w3" \
+  "$tmp/docs/evidence/record-w4" "$tmp/docs/evidence/record-w5"
+
+cp -a "$repo/scripts" "$repo/governance" "$repo/seed" "$tmp/"
+cp -a "$repo/docs/design/data" "$tmp/docs/design/data"
+cp "$repo/docs/design/scripts/publish-standards.sh" "$tmp/docs/design/scripts/"
+for f in outputs.js documents.json documents.js; do
+  [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
+done
+cp "$repo/docs/evidence/v1-conformance-findings.json" "$tmp/docs/evidence/"
+for d in 3 4 5; do
+  cp "$repo/docs/evidence/record-w$d/deep-review-findings.json" "$tmp/docs/evidence/record-w$d/"
+done
+
+# The refused pack's state: a published register with no packages, and no record or pages that the
+# guard could overwrite.
+printf '{"schema":"conveyor-rework/v1","packages":[]}\n' > "$tmp/docs/design/data/rework.json"
+rm -f "$tmp/docs/design/data/standards.json" "$tmp/docs/design/data/standards.js"
+manifest_before="$(git hash-object "$tmp/docs/design/data/manifest.json")"
+register_before="$(git hash-object "$tmp/docs/design/data/rework.json")"
+
+cd "$tmp"
+if bash docs/design/scripts/publish-standards.sh > "$tmp/guard.log" 2>&1; then
+  echo "FAIL: the write guard accepted a snapshot that outruns the published register" >&2
+  cat "$tmp/guard.log" >&2
+  exit 1
+fi
+grep -q 'the snapshot derives packages the published register lacks' "$tmp/guard.log" || {
+  echo "FAIL: the refusal did not name the outrun register" >&2
+  cat "$tmp/guard.log" >&2
+  exit 1
+}
+grep -q 'seed_live_drift:' "$tmp/guard.log" || {
+  echo "FAIL: the refusal did not name a derived package key" >&2
+  cat "$tmp/guard.log" >&2
+  exit 1
+}
+[ ! -e "$tmp/docs/design/data/standards.json" ] || {
+  echo "FAIL: the refused publish wrote a record" >&2
+  exit 1
+}
+[ ! -e "$tmp/docs/design/docs/standards" ] || {
+  echo "FAIL: the refused publish wrote artefact pages" >&2
+  exit 1
+}
+[ "$(git hash-object "$tmp/docs/design/data/manifest.json")" = "$manifest_before" ] || {
+  echo "FAIL: the refused publish rewrote the manifest" >&2
+  exit 1
+}
+[ "$(git hash-object "$tmp/docs/design/data/rework.json")" = "$register_before" ] || {
+  echo "FAIL: the refused publish rewrote the register" >&2
+  exit 1
+}
+echo "design_pack_guard: the outrun register is refused by name and nothing is written"
