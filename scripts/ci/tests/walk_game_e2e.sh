@@ -84,8 +84,8 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "GE.1" ]; then
   has "the suite proxies to the started server" "$job" "WALK_API=http://127.0.0.1:8930"
   # The measured profile split (#1482): a push is the render/boot smoke; a dispatch is the full
   # suite. The runner has no GPU, and the interaction specs need 2.5-4 h plus three timeouts.
-  has "a push runs the smoke profile and a dispatch the full suite" "$job" \
-    "github.event_name == 'workflow_dispatch' && 'full' || 'smoke'"
+  has "a dispatch picks the profile and a push runs the smoke set" "$job" \
+    "inputs.e2e_profile || 'smoke'"
   if grep -qF -- '(look|building|profile)\.spec\.ts' "$CFG"; then
     ok "the smoke profile is the render specs (look, building, profile)"
   else
@@ -177,8 +177,9 @@ fi
 
 if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.3" ]; then
   # #1581 P3: a dispatch runs both projects under the measured profile and records the report.
-  has "a push keeps the smoke profile and a dispatch the full suite" "$job" \
-    "github.event_name == 'workflow_dispatch' && 'full' || 'smoke'"
+  has "the dispatch offers the full profile by default" "$(cat "$WF")" "options: [full, smoke]"
+  has "a push keeps the smoke set and a dispatch picks the profile" "$job" \
+    "inputs.e2e_profile || 'smoke'"
   has "the dispatch job is bounded for the full suite" "$job" "240"
   if grep -qF -- 'projects: SMOKE' "$CFG"; then
     ok "the full profile composes the interaction and render projects"

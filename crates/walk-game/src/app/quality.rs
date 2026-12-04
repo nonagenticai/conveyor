@@ -129,10 +129,11 @@ fn enforce_materials(
             AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
             _ => continue,
         };
-        if let Some(mut material) = materials.get_mut(id) {
-            if !material.unlit {
-                material.unlit = true;
-            }
+        let Some(mut material) = materials.get_mut(id) else {
+            continue;
+        };
+        if !material.unlit {
+            material.unlit = true;
         }
     }
 }

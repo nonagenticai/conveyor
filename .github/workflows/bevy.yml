@@ -16,6 +16,11 @@ on:
         description: "Game e2e: measure the software-render arms (frame cost, protocol latency) before the suite"
         type: boolean
         default: false
+      e2e_profile:
+        description: "Game e2e: profile to run on a dispatch — full runs the interaction and render projects"
+        type: choice
+        options: [full, smoke]
+        default: full
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -316,8 +321,9 @@ jobs:
         # below records. A failing spec exits non-zero here: the job is red and the reporter names
         # the spec (GE.2).
         env:
-          # A push is the smoke profile; a dispatch is the full suite (or the input's subset).
-          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && 'full' || 'smoke' }}
+          # A push is the smoke profile; a dispatch picks (full by default, smoke for a
+          # measurement-only run or triage).
+          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_profile || 'smoke' }}
           E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
           set -euo pipefail
