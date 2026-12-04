@@ -78,6 +78,8 @@ test("the canvas is an image and is not in the tab order", async ({ page }) => {
   expect(await canvas.evaluate((node: HTMLElement) => node.tabIndex)).toBeLessThan(0);
 });
 
+// @verify=walk-e2e-stable.2 — the palette opens through the live node, the query box takes
+// focus, and Escape returns focus to the opener; a late route render leaves an open sheet alone.
 test("the palette is reachable by keyboard and closes on Escape", async ({ page }) => {
   await page.goto("/");
   await settle(page);

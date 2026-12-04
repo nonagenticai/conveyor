@@ -7,6 +7,8 @@ test.describe.configure({ mode: "serial" });
 
 const unique = () => `Walk programme ${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
+// @verify=walk-e2e-stable.1 — the populated room renders the Programmes and the Solo projects
+// tables together, so the read asserts a visible table rather than exactly one.
 test("the Portfolio read renders with its empty or populated state", async ({ page }) => {
   await page.goto("/portfolio");
   await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
