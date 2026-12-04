@@ -819,7 +819,8 @@
         "status": "open",
         "response": "run search_index, s07_assets, s07_requests, s07_store, s07_seed and s07_governance plus the EXPLAIN block in the lane and attach the output to the project's evidence page",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -827,7 +828,8 @@
             "R-14 Gate The plan §7 gate names its targets and its index"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "The §5.6 relevance targets have no measured eval numbers",
@@ -840,7 +842,8 @@
         "status": "open",
         "response": "run search_eval with BASELINE=ab, BASELINE=c and GRID=1, record the §5.6 decision on pgvector, and publish the numbers",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -848,7 +851,8 @@
             "R-10 Eval A human-labelled 40-query eval set with explicit targets"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "Both GIN indexes are dead if the trigram operators are not LEAKPROOF",
@@ -861,7 +865,8 @@
         "status": "open",
         "response": "re-run the EXPLAIN block under enable_seqscan=off as conveyor_runtime and assert the named GIN index in search_index",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -870,7 +875,8 @@
             "R-09 Search Three ranked arms with SQL-side predicates"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

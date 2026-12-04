@@ -132,6 +132,7 @@ pub(crate) fn sync(
             eyebrow: Some("UI lab".to_string()),
             title: Some(title.to_string()),
             subtitle: None,
+            header: None,
         },
     );
     state.content = Some(content);
@@ -300,6 +301,7 @@ fn spawn_form_tab(commands: &mut Commands, parent: Entity, tokens: &Tokens, form
             fields,
             submit: "Submit".to_string(),
             notify: true,
+            initial: Default::default(),
         },
     );
     let row = commands.spawn(style::row_node(tokens)).id();

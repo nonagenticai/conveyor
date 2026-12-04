@@ -190,6 +190,11 @@ pub struct ArtifactOut {
     pub superseded_by_id: Option<String>,
     /// Type-specific metadata.
     pub meta: Value,
+    /// The stored catalogue items or matrix cells. Present on a create/update response, which
+    /// proves the rows the write actually stored; absent on a read, where
+    /// `architecture.artifacts_entries` is the documented child read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entries: Option<Vec<EntryOut>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -217,8 +222,15 @@ fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
         supersedes_id: record.supersedes_id.map(|id| id.to_string()),
         superseded_by_id: record.superseded_by_id.map(|id| id.to_string()),
         meta: record.meta.clone(),
+        entries: None,
         version: record.version,
     }
+}
+
+/// Attach the rows a write stored, so its response proves its own entries.
+fn with_entries(mut out: ArtifactOut, entries: Vec<EntryOut>) -> ArtifactOut {
+    out.entries = Some(entries);
+    out
 }
 
 /// `architecture.artifacts_list`.
@@ -412,7 +424,14 @@ async fn architecture_artifacts_create(
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
-    Ok(HandlerOutput::created(artifact_out(&record)))
+    // The response proves the rows the write stored, not merely the input it accepted.
+    let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::created(with_entries(
+        artifact_out(&record),
+        stored.iter().map(entry_out).collect(),
+    )))
 }
 
 /// `architecture.artifacts_update`.
@@ -448,7 +467,8 @@ pub struct ArtifactUpdateIn {
     /// Type-specific metadata.
     #[serde(default)]
     pub meta: Option<Value>,
-    /// Replacement entries; omitted leaves them untouched.
+    /// Entries to upsert by `(axis_a, axis_b)`: a named key is rewritten and a new one inserted,
+    /// while an omitted entry is left untouched; omitting the member leaves all entries untouched.
     #[serde(default)]
     pub entries: Option<Vec<ArtifactEntryIn>>,
 }
@@ -508,7 +528,16 @@ async fn architecture_artifacts_update(
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
     bump_record(&mut *tx, &ctx).await?;
-    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+    // An update that omits `entries` leaves them untouched; the response still proves the
+    // stored set, so a caller verifies its write without the second action.
+    let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(with_entries(
+        artifact_out(&record),
+        stored.iter().map(entry_out).collect(),
+    ))
+    .with_etag(etag_of(record.version)))
 }
 
 /// `architecture.artifacts_approve`; the approval decision is recorded on the row.

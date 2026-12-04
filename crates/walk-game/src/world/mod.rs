@@ -8,6 +8,8 @@
 //! load/unload subject: after a change exactly one floor root exists.
 
 mod camera;
+mod character;
+pub(crate) mod environment;
 mod input;
 mod scene;
 mod sheet;
@@ -58,10 +60,12 @@ pub struct Boom {
 impl Default for Boom {
     fn default() -> Self {
         Self {
-            // GTA-style over-the-shoulder: close, low and behind, not a floor overview.
+            // GTA-style over-the-shoulder: close, low and behind, not a floor overview. At this
+            // distance and pitch the camera sits ~1.65 m over the slab — eye level — with the
+            // aim 1.32 m up at the avatar's head.
             yaw: 0.0,
-            pitch: 0.22,
-            distance: 4.4,
+            pitch: 0.10,
+            distance: 3.4,
         }
     }
 }
@@ -83,10 +87,42 @@ pub struct LookStats {
     pub shadow_lights: usize,
     /// Whether the camera has the bloom pass.
     pub bloom: bool,
+    /// Whether the camera carries the sky's environment light (image-based lighting).
+    pub environment: bool,
+    /// Materials carrying a normal map.
+    pub normal_mapped: usize,
+    /// The camera's exposure (EV100), or `None` if it uses the default.
+    pub exposure: Option<f32>,
     /// The tonemapping curve's code.
     pub tonemapping: &'static str,
     /// Solids in the active floor's collision map.
     pub colliders: usize,
+    /// The environment's source: "hdri" once the baked cube is adopted, else "generated".
+    pub sky_source: &'static str,
+    /// The city plate's source: "hdri" once the real sunset plate is adopted.
+    pub backdrop: &'static str,
+    /// Real surface maps in use (three per adopted set).
+    pub asset_textures: usize,
+    /// Of the three look fonts, how many are parsed and in use.
+    pub fonts: usize,
+    /// Palm scenes stamped outside the glazing on the active floor.
+    pub palms: usize,
+    /// Whether the palm glTF parsed (the roots can exist before the scene does).
+    pub palm_model: bool,
+    /// Meshes re-dressed under the palm roots (the scene actually spawned).
+    pub palms_dressed: usize,
+    /// The first palm root's world position (diagnostic/e2e: proves the exterior placement).
+    pub palm_position: [f32; 3],
+    /// Whether the floor's neon strips and wordmark were stamped.
+    pub neon: bool,
+    /// The warm exterior haze.
+    pub fog: bool,
+    /// The cinematic vignette.
+    pub vignette: bool,
+    /// The subtle chromatic aberration.
+    pub chromatic_aberration: bool,
+    /// The subtle lens distortion.
+    pub lens_distortion: bool,
 }
 
 impl LookStats {
@@ -94,12 +130,28 @@ impl LookStats {
         Self {
             textured: art.textured,
             images: art.images,
+            normal_mapped: art.normal_mapped,
             // The sun, plus the floor's ceiling fixtures.
             lights: 1 + crate::building::scene::FLOOR_LIGHTS,
             shadow_lights: 1,
             bloom: true,
+            environment: true,
+            exposure: Some(scene::EXPOSURE_EV100),
             tonemapping: "aces_fitted",
             colliders: 0,
+            sky_source: "generated",
+            backdrop: "generated",
+            asset_textures: 0,
+            fonts: 0,
+            palms: 0,
+            palm_model: false,
+            palms_dressed: 0,
+            palm_position: [0.0; 3],
+            neon: false,
+            fog: true,
+            vignette: true,
+            chromatic_aberration: true,
+            lens_distortion: true,
         }
     }
 }
@@ -130,13 +182,24 @@ impl Plugin for WorldPlugin {
             .init_resource::<Boom>()
             .init_resource::<PendingFloor>()
             .init_resource::<CollisionMap>()
-            // The art and the scene are one ordered startup pair: the materials must exist
-            // before the first floor is furnished.
-            .add_systems(Startup, (scene::build_art, scene::setup).chain())
+            .init_resource::<character::CharacterWalk>()
+            .init_resource::<character::CharacterStatus>()
+            // The character's assets, the art and the scene are one ordered startup chain: the
+            // glb handles must exist before the avatar spawns, and the materials before the
+            // first floor is furnished.
+            .add_systems(
+                Startup,
+                (character::load, scene::build_art, scene::setup).chain(),
+            )
             .add_systems(
                 Update,
                 (
                     input::move_avatar,
+                    character::build_walk,
+                    character::track_status,
+                    character::attach_players,
+                    character::dress_characters,
+                    character::drive_avatar,
                     input::orbit,
                     input::floor_keys,
                     input::interact,
