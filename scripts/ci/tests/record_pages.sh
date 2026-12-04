@@ -4,14 +4,14 @@
 #
 # Binds the unit's scenarios to executed checks:
 #
-#   @verify=P1.1  a record publish stores its standards pages; the stored bytes hash equals the
+#   @verify=record-pages-P1.1  a record publish stores its standards pages; the stored bytes hash equals the
 #                 artefact's document.sha256
-#   @verify=P1.2  an unchanged version is not rewritten: a re-run of the worker's page write
+#   @verify=record-pages-P1.2  an unchanged version is not rewritten: a re-run of the worker's page write
 #                 changes no page row and the stored hashes are unchanged
-#   @verify=P2.1  a record-only page (the three std-msp-benefit-* pages) answers before the
+#   @verify=record-pages-P2.1  a record-only page (the three std-msp-benefit-* pages) answers before the
 #                 static lookup, with bytes whose hash is the artefact's document.sha256
-#   @verify=P2.2  a page absent from the record keeps the static answer, byte for byte
-#   @verify=P2.3  a record publish changes the served page with no deploy (the mechanism is
+#   @verify=record-pages-P2.2  a page absent from the record keeps the static answer, byte for byte
+#   @verify=record-pages-P2.3  a record publish changes the served page with no deploy (the mechanism is
 #                 proven locally; the live curl runs after the deploy and needs a base URL)
 #
 # The route and store proofs run through the estate's sanctioned compile route
@@ -39,23 +39,23 @@ run() {
 
 # P1.1 — the store: pages are keyed (tenant, version, path) and the stored hash is the
 # artefact's document.sha256.
-run P1.1 conveyor-store record_page::tests::stores_versioned_pages
+run record-pages-P1.1 conveyor-store record_page::tests::stores_versioned_pages
 
 # P1.2 — the worker: the page write re-run at an unchanged version rewrites no row.
-run P1.2 conveyor-server record_worker::tests::unchanged_version_is_idempotent
+run record-pages-P1.2 conveyor-server record_worker::tests::unchanged_version_is_idempotent
 
 # P2.1 — the route: the record's page answers before the static lookup.
-run P2.1 conveyor-api design::tests::record_page_before_static
+run record-pages-P2.1 conveyor-api design::tests::record_page_before_static
 
 # P2.2 — the route: a record miss leaves the baked pack's answer unchanged.
-run P2.2 conveyor-api design::tests::static_fallback_unchanged
+run record-pages-P2.2 conveyor-api design::tests::static_fallback_unchanged
 
 # P2.3 — the route: a record publish changes one page and the next GET serves it, no deploy.
-run P2.3 conveyor-api design::tests::record_publish_updates_page_without_deploy
+run record-pages-P2.3 conveyor-api design::tests::record_publish_updates_page_without_deploy
 
 base="${CONVEYOR_LIVE_BASE:-}"
 if [ -z "$base" ]; then
-  echo "== @verify=P2.3 live: deployment-gated — CONVEYOR_LIVE_BASE is unset; run after the"
+  echo "== @verify=record-pages-P2.3 live: deployment-gated — CONVEYOR_LIVE_BASE is unset; run after the"
   echo "   record pages are deployed, e.g. CONVEYOR_LIVE_BASE=https://conveyor.nonagentic.ai"
   exit 0
 fi

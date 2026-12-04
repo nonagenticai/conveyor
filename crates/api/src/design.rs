@@ -773,7 +773,7 @@ mod tests {
         assert_ne!(etag_for(&first), etag_for(&stale));
     }
 
-    /// P2.1 (#1567): a page the record carries and the baked pack does not — the three
+    /// record-pages-P2.1 (#1567): a page the record carries and the baked pack does not — the three
     /// `std-msp-benefit-*` pages measured on 2026-12-04 — answers from the newest record
     /// version, with bytes whose hash equals the artefact's `document.sha256`.
     #[tokio::test]
@@ -856,7 +856,7 @@ mod tests {
         }
     }
 
-    /// P2.3 (#1567): a record publish changes one page and the next GET serves the new bytes —
+    /// record-pages-P2.3 (#1567): a record publish changes one page and the next GET serves the new bytes —
     /// no image deploy. The live curl is post-deploy; this proves the mechanism the route owns.
     #[tokio::test]
     async fn record_publish_updates_page_without_deploy() {
@@ -909,7 +909,7 @@ mod tests {
         );
     }
 
-    /// P2.2 (#1567): a page present only in the baked pack keeps its static answer unchanged:
+    /// record-pages-P2.2 (#1567): a page present only in the baked pack keeps its static answer unchanged:
     /// the record layer declines, and the router's static lookup serves the file's exact bytes.
     #[tokio::test]
     async fn static_fallback_unchanged() {

@@ -478,7 +478,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// P1.2 (#1567): re-running the worker's page write for a version that is already stored
+    /// record-pages-P1.2 (#1567): re-running the worker's page write for a version that is already stored
     /// changes no page row, and the stored hashes stay unchanged.
     #[tokio::test]
     async fn unchanged_version_is_idempotent() {

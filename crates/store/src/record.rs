@@ -288,7 +288,7 @@ pub mod record_page {
             TenantId::from_uuid(id).expect("non-nil")
         }
 
-        /// P1.1 (#1567): every rendered page is stored under (tenant, V, path), and the stored
+        /// record-pages-P1.1 (#1567): every rendered page is stored under (tenant, V, path), and the stored
         /// bytes hash equals the artefact's `document.sha256` — the exact bytes the route will
         /// serve next to the record.
         #[tokio::test]
