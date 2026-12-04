@@ -666,6 +666,53 @@ pub async fn card_page_in_list_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// One keyset page of a tenant's live cards of one type, newest first.
+///
+/// Tenant-wide rather than board-scoped: the incident desk asks "every incident this tenant
+/// has", and `card_page_tx` requires a board. `state` and `severity` filter inside the query,
+/// because a post-filter would return short pages and a cursor that skips rows. The incident
+/// state is derived from the meta timestamps exactly as `ops::incidents::state_of` derives it.
+pub async fn list_cards_by_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    type_code: &str,
+    state: Option<&str>,
+    severity: Option<&str>,
+    cursor: Option<(chrono::DateTime<chrono::Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CardRecord>, sqlx::Error> {
+    const STATE: &str = "CASE WHEN c.meta->>'resolved_at' IS NOT NULL THEN 'resolved' \
+         WHEN c.meta->>'mitigated_at' IS NOT NULL THEN 'mitigated' \
+         WHEN c.meta->>'triaged_at' IS NOT NULL THEN 'triaged' ELSE 'open' END";
+    let limit = limit.max(1);
+    let (cursor_at, cursor_id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    let sql = format!(
+        "SELECT {RECORD_COLUMNS}
+           FROM card c
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND t.code = $2 AND c.archived_at IS NULL
+            AND ($3::text IS NULL OR {STATE} = $3)
+            AND ($4::text IS NULL OR c.meta->>'severity' = $4)
+            AND ($5::timestamptz IS NULL OR (c.created_at, c.id) < ($5, $6))
+          ORDER BY c.created_at DESC, c.id DESC
+          LIMIT $7"
+    );
+    let rows: Vec<CardRecordRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(type_code)
+        .bind(state)
+        .bind(severity)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
 /// How many live (unstamped) cards sit in one lane.
 ///
 /// The WIP pull counts the active lane before it moves anything; a page would cap the count

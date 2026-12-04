@@ -662,7 +662,8 @@
     "impact": 5,
     "review_at": "2027-01-31",
     "meta": {
-     "owner": "the programme architect under the #526 rework delegation"
+     "owner": "the programme architect under the #526 rework delegation",
+     "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -671,7 +672,8 @@
       "crates/actions/tests/parity_http_mcp.rs"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "title": "An approved imported action is executable by a tenant that should not see it",
@@ -683,7 +685,8 @@
     "impact": 4,
     "review_at": "2027-01-31",
     "meta": {
-     "owner": "the programme architect under the #526 rework delegation"
+     "owner": "the programme architect under the #526 rework delegation",
+     "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -692,7 +695,8 @@
       "crates/actions/src/resolve.rs — the tenant-scoped resolution read"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    }
   ],
   "issue": [

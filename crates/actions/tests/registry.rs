@@ -157,7 +157,7 @@ use serde_json::{Value, json};
 /// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
 /// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
 /// 683 actions, 658 internal + 25 external.
-const EXPECTED: [&str; 683] = [
+const EXPECTED: [&str; 686] = [
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -415,6 +415,7 @@ const EXPECTED: [&str; 683] = [
     "governed_assets.get",
     "governed_assets.list",
     "governed_assets.submit",
+    "incidents.list",
     "industries.create",
     "industries.get",
     "industries.list",
@@ -724,6 +725,8 @@ const EXPECTED: [&str; 683] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "runbooks.list",
+    "runbooks.mark",
     "runs.cancel",
     "runs.create",
     "runs.finish",
@@ -963,8 +966,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
     // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
-    // external = 683. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (658, 25));
+    // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
+    // `runbooks.mark` and `runbooks.list`: 661 internal + 25 external = 686. The action dump
+    // was regenerated from this same registry.
+    assert_eq!((internal, external), (661, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
