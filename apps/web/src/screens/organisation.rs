@@ -209,7 +209,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         </div>
 
         <h2 id="departments">"Departments"</h2>
-        {if departments.is_empty() {
+        {if !ctx.has_action("departments.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"departments.list is not in this role's manifest, so the departments are unavailable to your role."</p> }.into_any()
+        } else if departments.is_empty() {
             view! { <Empty message="No departments in this tenant yet.".to_owned()/> }.into_any()
         } else {
             let department_name = department_name.clone();
@@ -236,7 +238,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         }}
 
         <h2 id="industries">"Industries"</h2>
-        {if industries.is_empty() {
+        {if !ctx.has_action("industries.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"industries.list is not in this role's manifest, so the industries are unavailable to your role."</p> }.into_any()
+        } else if industries.is_empty() {
             view! { <Empty message="No industries in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {
@@ -256,7 +260,9 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
         }}
 
         <h2 id="positions">"Catalogue positions"</h2>
-        {if jobs.is_empty() {
+        {if !ctx.has_action("job_catalogue.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"job_catalogue.list is not in this role's manifest, so the catalogue positions are unavailable to your role."</p> }.into_any()
+        } else if jobs.is_empty() {
             view! { <Empty message="No catalogue positions in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {

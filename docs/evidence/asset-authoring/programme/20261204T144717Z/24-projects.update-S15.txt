@@ -1,0 +1,195 @@
+# projects.update — S15
+
+at: 2026-12-04T14:47:36.317542+00:00
+if-match: 11
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:44:16.57627+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d01-a682-7bd4-885f-b497e50ffb15",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S15 Capability, Knowledge and Memory (retrospective, Phase A)"
+    },
+    {
+     "approved_at": "2026-12-04T05:43:52.345954+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f94-86ab-7db5-9744-417db7c75c0b",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S15"
+    },
+    {
+     "approved_at": "2026-12-03T17:43:57.575022+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d01-5a7d-7d80-bba0-3cccb31968bc",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S15 Capability, Knowledge and Memory (Phase F, retrospective)"
+    },
+    {
+     "id": "01a23fc5-d252-7e89-8361-6601d7248db4",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:37:38.745561+00:00"
+    },
+    {
+     "id": "01a22912-e1b3-7dc5-a963-edd6118759fc",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T20:50:32.980901+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-e51a-75a0-8dc8-d100aee218fd",
+     "kind": "document",
+     "title": "Evidence \u2014 S15 Capability, knowledge and memory"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S15 (Capability, knowledge and memory) is closed. The recorded close reason: S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d01-a682-7bd4-885f-b497e50ffb15`, `01a23f94-86ab-7db5-9744-417db7c75c0b`, `01a23d01-5a7d-7d80-bba0-3cccb31968bc`; Phase-G review(s): `01a23fc5-d252-7e89-8361-6601d7248db4` (consistent), `01a22912-e1b3-7dc5-a963-edd6118759fc` (consistent).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-793c-779a-88d6-94f04a96a5d2",
+   "name": "Board",
+   "project_id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
+  "id": "01a1d039-0d2f-7ca0-9d3d-534ca7d673fb",
+  "key": "S15",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:44:16.57627+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d01-a682-7bd4-885f-b497e50ffb15",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S15 Capability, Knowledge and Memory (retrospective, Phase A)"
+     },
+     {
+      "approved_at": "2026-12-04T05:43:52.345954+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f94-86ab-7db5-9744-417db7c75c0b",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S15"
+     },
+     {
+      "approved_at": "2026-12-03T17:43:57.575022+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d01-5a7d-7d80-bba0-3cccb31968bc",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S15 Capability, Knowledge and Memory (Phase F, retrospective)"
+     },
+     {
+      "id": "01a23fc5-d252-7e89-8361-6601d7248db4",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:37:38.745561+00:00"
+     },
+     {
+      "id": "01a22912-e1b3-7dc5-a963-edd6118759fc",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T20:50:32.980901+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-e51a-75a0-8dc8-d100aee218fd",
+      "kind": "document",
+      "title": "Evidence \u2014 S15 Capability, knowledge and memory"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S15 (Capability, knowledge and memory) is closed. The recorded close reason: S15 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d01-a682-7bd4-885f-b497e50ffb15`, `01a23f94-86ab-7db5-9744-417db7c75c0b`, `01a23d01-5a7d-7d80-bba0-3cccb31968bc`; Phase-G review(s): `01a23fc5-d252-7e89-8361-6601d7248db4` (consistent), `01a22912-e1b3-7dc5-a963-edd6118759fc` (consistent).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    },
+    {
+     "kind": "needs",
+     "to": "S11"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    9
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 7,
+   "viability": "rework"
+  },
+  "name": "Capability, knowledge and memory",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 12
+ }
+}
+```

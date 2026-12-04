@@ -1,0 +1,56 @@
+# documents.compose — T2-change-control
+
+at: 2026-12-04T14:49:52.029591+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 T2\n## Change requests\n\n`U5-CHG-T2` 'Retrospective MSP/TOGAF/SAFe rework of T2 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T2's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T2` cites baseline `01a2005c-5a4f-7eb5-a004-ccb5545eb6fb` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publishable": true,
+ "title": "Change Control \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 T2\n## Change requests\n\n`U5-CHG-T2` 'Retrospective MSP/TOGAF/SAFe rework of T2 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T2's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T2` cites baseline `01a2005c-5a4f-7eb5-a004-ccb5545eb6fb` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "c123fc0bb9f5183ff1632616041c064b473aa7a76bc3213c7192598eac67ca85",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:52.011466Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-768f-74b3-a09c-860a666c4c0c",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "c123fc0bb9f5183ff1632616041c064b473aa7a76bc3213c7192598eac67ca85",
+  "size_bytes": 415,
+  "unit": "T2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d33-7282-b7b0-6dde32c38ab1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:52.011466Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 415,
+ "status": "active",
+ "title": "Change Control \u2014 T2 (Decision ladder) (retrospective, issue #1468)",
+ "unit": "T2",
+ "updated_at": "2026-12-04T14:49:52.011466Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

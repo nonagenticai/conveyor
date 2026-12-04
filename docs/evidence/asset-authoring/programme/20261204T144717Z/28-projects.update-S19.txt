@@ -1,0 +1,212 @@
+# projects.update — S19
+
+at: 2026-12-04T14:47:39.839922+00:00
+if-match: 11
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "S19 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:46:56.547436+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d04-14bb-7770-9346-b8dd7e7fe874",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S19 Eval Builder (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-04T05:44:18.953178+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f94-ef4c-7c60-9b93-09d1e5796a5d",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S19"
+    },
+    {
+     "approved_at": "2026-12-03T17:46:36.289438+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S19 Eval Builder (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23fc6-8e3c-7e76-9cc5-449b8de01a3c",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:38:26.863172+00:00"
+    },
+    {
+     "id": "01a22942-8b1e-716b-87f1-5eb8830dd84f",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T21:42:36.567115+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e688-3031-720d-aa8a-fb293cead98a",
+     "kind": "document",
+     "title": "Evidence \u2014 S19 Eval builder"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S19 (Eval builder) is closed. The recorded close reason: S19 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d04-14bb-7770-9346-b8dd7e7fe874`, `01a23f94-ef4c-7c60-9b93-09d1e5796a5d`, `01a23d03-c6d7-7372-a5ee-64676e492011`; Phase-G review(s): `01a23fc6-8e3c-7e76-9cc5-449b8de01a3c` (compliant), `01a22942-8b1e-716b-87f1-5eb8830dd84f` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-8379-7885-ac9e-5ef7c2be5f41",
+   "name": "Board",
+   "project_id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S19-eval-builder.md",
+  "id": "01a1d039-0d31-77b6-80e2-1c7205d63f99",
+  "key": "S19",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "S19 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "S19 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:46:56.547436+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d04-14bb-7770-9346-b8dd7e7fe874",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S19 Eval Builder (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-04T05:44:18.953178+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f94-ef4c-7c60-9b93-09d1e5796a5d",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S19"
+     },
+     {
+      "approved_at": "2026-12-03T17:46:36.289438+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d03-c6d7-7372-a5ee-64676e492011",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S19 Eval Builder (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23fc6-8e3c-7e76-9cc5-449b8de01a3c",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:38:26.863172+00:00"
+     },
+     {
+      "id": "01a22942-8b1e-716b-87f1-5eb8830dd84f",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T21:42:36.567115+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e688-3031-720d-aa8a-fb293cead98a",
+      "kind": "document",
+      "title": "Evidence \u2014 S19 Eval builder"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S19 (Eval builder) is closed. The recorded close reason: S19 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d04-14bb-7770-9346-b8dd7e7fe874`, `01a23f94-ef4c-7c60-9b93-09d1e5796a5d`, `01a23d03-c6d7-7372-a5ee-64676e492011`; Phase-G review(s): `01a23fc6-8e3c-7e76-9cc5-449b8de01a3c` (compliant), `01a22942-8b1e-716b-87f1-5eb8830dd84f` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S02"
+    },
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    },
+    {
+     "kind": "needs",
+     "to": "S09"
+    },
+    {
+     "kind": "needs",
+     "to": "S10"
+    },
+    {
+     "kind": "needs",
+     "to": "S11"
+    },
+    {
+     "kind": "needs",
+     "to": "S16"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    13,
+    31
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S19-eval-builder.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 8,
+   "viability": "rework"
+  },
+  "name": "Eval builder",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 12
+ }
+}
+```

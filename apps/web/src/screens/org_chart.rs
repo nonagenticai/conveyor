@@ -58,7 +58,7 @@ pub(crate) fn refusal(error: &ApiError) -> String {
         ApiError::Invalid { .. } => format!("422 {error}"),
         ApiError::Forbidden(_) => format!("403 {error}"),
         ApiError::NotFound(_) => format!("404 {error}"),
-        ApiError::Precondition(_) => format!("412 {error}"),
+        ApiError::Precondition { .. } => format!("412 {error}"),
         other => other.to_string(),
     }
 }

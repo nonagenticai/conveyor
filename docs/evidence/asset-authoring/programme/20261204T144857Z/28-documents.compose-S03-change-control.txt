@@ -1,0 +1,56 @@
+# documents.compose — S03-change-control
+
+at: 2026-12-04T14:49:21.774652+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 S03\n## Change requests\n\n`U5-CHG-S03` 'Retrospective MSP/TOGAF/SAFe rework of S03 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild S03's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-S03` cites baseline `01a20063-7af8-727b-b092-24de3821d204` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publishable": true,
+ "title": "Change Control \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 S03\n## Change requests\n\n`U5-CHG-S03` 'Retrospective MSP/TOGAF/SAFe rework of S03 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild S03's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-S03` cites baseline `01a20063-7af8-727b-b092-24de3821d204` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "d925c326e374082b7368ec18b87e50522fe8484149cdf4bbf4d4b1b3c5beb7bc",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:21.760106Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-0063-753b-9ad8-e643177c2b02",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "d925c326e374082b7368ec18b87e50522fe8484149cdf4bbf4d4b1b3c5beb7bc",
+  "size_bytes": 420,
+  "unit": "S03"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:21.760106Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 420,
+ "status": "active",
+ "title": "Change Control \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03",
+ "updated_at": "2026-12-04T14:49:21.760106Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

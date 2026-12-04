@@ -17,7 +17,7 @@ export default defineConfig({
   testDir: ".",
   testMatch: SMOKE
     ? /(look|building)\.spec\.ts/
-    : /(world|building|ui|platform|destinations|verify|look|board)\.spec\.ts/,
+    : /(world|building|ui|platform|destinations|verify|look|board|tenant)\.spec\.ts/,
   // A measurement and triage knob (the workflow's `e2e_grep` dispatch input): run a subset by
   // title from either profile. Without it the smoke profile is its measured-green set — the
   // LOOK read specs, "the look is inspectable" and the two building specs. LOOK.1.2 (keyboard

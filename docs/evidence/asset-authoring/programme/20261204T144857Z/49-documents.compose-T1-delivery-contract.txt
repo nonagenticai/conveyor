@@ -1,0 +1,56 @@
+# documents.compose — T1-delivery-contract
+
+at: 2026-12-04T14:49:39.528751+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T1\n## Commitments\n\nThe live delivery contract(s): `01a23ac1-6d59-7ac8-af94-89fbbc4d1910` ('Delivery contract \u2014 T1 Plan spine (retrospective, U5a)', approved 2026-12-03T07:14:57.84425+00:00). They commit T1 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac1-7f27-7b96-8110-802099ef18a9` outcome None level 'compliant'; `01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac1-6d59-7ac8-af94-89fbbc4d1910` approved at 2026-12-03T07:14:57.84425+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T1\n## Commitments\n\nThe live delivery contract(s): `01a23ac1-6d59-7ac8-af94-89fbbc4d1910` ('Delivery contract \u2014 T1 Plan spine (retrospective, U5a)', approved 2026-12-03T07:14:57.84425+00:00). They commit T1 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac1-7f27-7b96-8110-802099ef18a9` outcome None level 'compliant'; `01a1ff8b-b3ac-7082-bc16-df2f97bd7f8d` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac1-6d59-7ac8-af94-89fbbc4d1910` approved at 2026-12-03T07:14:57.84425+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "fc34896b1939bf0d280dc0f5a9c7777b517a7f929dda237c094a1f60185877b4",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:39.514924Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-45be-7736-97bc-9790934c7b8f",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "fc34896b1939bf0d280dc0f5a9c7777b517a7f929dda237c094a1f60185877b4",
+  "size_bytes": 631,
+  "unit": "T1"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:39.514924Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 631,
+ "status": "active",
+ "title": "Delivery Contract \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1",
+ "updated_at": "2026-12-04T14:49:39.514924Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
