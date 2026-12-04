@@ -2,14 +2,14 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=U7.1  a dossier is authored for every project from the record (52 plans, each with the
+#   @verify=CHA.1  a dossier is authored for every project from the record (52 plans, each with the
 #                 Why / What was delivered / Outcome / Links headings), and a project without a
 #                 decision record is named as such rather than omitted (the seeder's fixture)
-#   @verify=U7.2  a summary is authored for every tranche (14 plans), its Metrics naming the
+#   @verify=CHA.2  a summary is authored for every tranche (14 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
-#   @verify=U7.3  the shortcut register gives every measured finding exactly one disposition, and
+#   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
 #                 every code-owned finding names an executable test (the committed register)
-#   @verify=U7.4  every anomaly carries a disposition: the three non-conformant reviews are
+#   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
 #                 superseded, the draft artefact is recorded, and the two re-reviews are named
 #
 # Publication note: the two categories this unit adds are compiled into the image
@@ -29,7 +29,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 "$py" -I scripts/publish-choice-documents.py --self-test >/dev/null
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
 
-# U7.1 + U7.2 — the plan builds from the record the pack carries: 52 dossiers and 14 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 52 dossiers and 14 summaries.
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
 echo "$plan" | head -1 | grep -q "dossiers: 52 · tranche summaries: 14"
 echo "$plan" | grep -c "^  project-dossier" | grep -q "^52$"
@@ -49,7 +49,7 @@ assert len(findings) >= 18, len(findings)
 ids = [row["id"] for row in findings]
 assert len(set(ids)) == len(ids), "a finding is repeated"
 
-# U7.3 — one disposition per finding; a code-owned finding names an executable test.
+# CHA.3 — one disposition per finding; a code-owned finding names an executable test.
 for row in findings:
     disposition = row["disposition"]
     assert disposition["kind"] in {"issue", "determination"}, row["id"]
@@ -67,7 +67,7 @@ owned = {row["disposition"]["issue"] for row in findings
 for issue in (1555, 1556, 853, 1478, 1547):
     assert issue in owned, (issue, sorted(owned))
 
-# U7.4 — every anomaly carries its disposition.
+# CHA.4 — every anomaly carries its disposition.
 non_conformant = [row for row in findings if row["id"].startswith("anomaly:non_conformant:")]
 drafts = [row for row in findings if row["id"].startswith("anomaly:draft_artefact:")]
 reviews = [row for row in findings if row["id"].startswith("anomaly:re_review:")]
