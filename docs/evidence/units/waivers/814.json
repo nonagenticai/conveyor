@@ -1,0 +1,53 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "binding",
+      "reason": "no test in the delivering tree carries a symbol for these scenarios",
+      "tags": [
+        "u814.p1",
+        "u814.p2",
+        "u814.p3",
+        "u814.p4",
+        "u814.p5",
+        "u814.p6",
+        "u814.p7",
+        "u814.p8",
+        "u814.p9",
+        "u814.p10",
+        "u814.p11",
+        "u814.p12",
+        "u814.p13",
+        "u814.p14"
+      ]
+    },
+    {
+      "kind": "execution",
+      "reason": "the delivering push run at 30b769b28e9f67a231c25146b106acbf0eface97 is absent; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "u814.p1",
+        "u814.p2",
+        "u814.p3",
+        "u814.p4",
+        "u814.p5",
+        "u814.p6",
+        "u814.p7",
+        "u814.p8",
+        "u814.p9",
+        "u814.p10",
+        "u814.p11",
+        "u814.p12",
+        "u814.p13",
+        "u814.p14"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 814
+}

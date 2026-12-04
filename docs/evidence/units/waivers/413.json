@@ -1,0 +1,20 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "execution",
+      "reason": "the delivering push run at f4a00873d67539c11a73c19617e4a3385f733a56 is absent; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "the_five_s07_tables_force_rls_and_carry_the_trigram_indexes"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 413
+}
