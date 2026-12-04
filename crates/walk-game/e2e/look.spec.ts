@@ -33,6 +33,19 @@ type Look = {
   elapsed: number;
   gltf: boolean;
   clip: boolean;
+  skySource: string;
+  backdrop: string;
+  assetTextures: number;
+  fonts: number;
+  palms: number;
+  palmModel: boolean;
+  palmsDressed: number;
+  palmPosition: [number, number, number];
+  neon: boolean;
+  fog: boolean;
+  vignette: boolean;
+  chromaticAberration: boolean;
+  lensDistortion: boolean;
 };
 type GameState = {
   floor: number;
@@ -224,6 +237,79 @@ test("@verify=LOOK.4.1 the camera is at eye level, a short step behind", async (
   // The reference framing's 3–4 m boom, measured on the ground plane.
   expect(behind).toBeGreaterThan(3.0);
   expect(behind).toBeLessThan(4.0);
+});
+
+/// Waits for the asynchronous LOOK-3 assets; the world is playable before they land.
+async function waitForLookAssets(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const look = window.__walkGame?.state?.().look;
+      return (
+        !!look &&
+        look.skySource === "hdri" &&
+        look.backdrop === "hdri" &&
+        look.assetTextures >= 9 &&
+        look.fonts >= 3 &&
+        look.palmModel
+      );
+    },
+    null,
+    { timeout: 30_000 },
+  );
+}
+
+test("@verify=LOOK.3.2 the real CC0 surface sets are loaded", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+  await waitForLookAssets(page);
+
+  const look = (await snapshot(page)).look;
+  // Three sets (terrazzo, plaster, wood), three maps each.
+  expect(look.assetTextures).toBeGreaterThanOrEqual(9);
+  expect(look.skySource).toBe("hdri");
+  expect(look.backdrop).toBe("hdri");
+  // The generated fallback is still counted; the real maps are additive.
+  expect(look.textured).toBeGreaterThanOrEqual(15);
+  expect(look.normalMapped).toBeGreaterThanOrEqual(15);
+});
+
+test("@verify=LOOK.6.1 the cinematic grade and the real sky are up", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+  await waitForLookAssets(page);
+
+  const look = (await snapshot(page)).look;
+  expect(look.environment).toBe(true);
+  expect(look.fog).toBe(true);
+  expect(look.vignette).toBe(true);
+  expect(look.chromaticAberration).toBe(true);
+  expect(look.lensDistortion).toBe(true);
+  expect(look.bloom).toBe(true);
+  expect(look.tonemapping).toBe("aces_fitted");
+});
+
+test("@verify=LOOK.6.2 the three look fonts are parsed", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+  await waitForLookAssets(page);
+
+  // Body, condensed HUD and display wordmark; the Bevy default font is the fallback.
+  expect((await snapshot(page)).look.fonts).toBe(3);
+});
+
+test("@verify=LOOK.6.3 the exterior dressing is on the floor", async ({ page }) => {
+  await page.goto("/");
+  await waitForFrame(page);
+  await waitForLookAssets(page);
+
+  const look = (await snapshot(page)).look;
+  expect(look.palms).toBeGreaterThanOrEqual(7);
+  expect(look.palmModel).toBe(true);
+  // The glTF scene actually spawned and its meshes were re-dressed as silhouettes.
+  expect(look.palmsDressed).toBeGreaterThanOrEqual(7);
+  // The roots stand outside the floor at a real world height, not at the origin.
+  expect(look.palmPosition[1]).toBeGreaterThan(0);
+  expect(look.neon).toBe(true);
 });
 
 test("the look is inspectable: textures, lights, bloom and the filmic curve", async ({ page }) => {

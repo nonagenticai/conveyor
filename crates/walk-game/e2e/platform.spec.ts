@@ -92,16 +92,27 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
 
 /** Clicks a keyed control at the rectangle the app publishes for it. */
 async function clickKey(page: Page, key: string): Promise<void> {
-  const rect = await waitForKey(page, key);
+  // The panel rebuilds after every state move, and the LOOK-3 pass makes the rebuild's
+  // layout heavier (a panel header, larger fonts). Wait for the published rectangle to stop
+  // moving before aiming, or the click lands on an entity that is being replaced.
+  let rect = await waitForKey(page, key);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await waitForKey(page, key);
+    if (next[0] === rect[0] && next[1] === rect[1] && next[2] === rect[2] && next[3] === rect[3]) {
+      break;
+    }
+    rect = next;
+  }
   const [x, y, width, height] = rect as Rect;
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
   // A UI click must span frames: Bevy computes the hover map between events, so a move, a
   // down and an up in one frame never reach the button (measured in P4's ui spec).
   await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   await page.mouse.down();
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   await page.mouse.up();
 }
 
