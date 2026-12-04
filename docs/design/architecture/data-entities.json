@@ -2991,6 +2991,21 @@
       ]
     },
     {
+      "table": "record_page",
+      "context": "delivery",
+      "created_in": "0131_record_page.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "record_refresh",
       "context": "delivery",
       "created_in": "0126_record_snapshot.sql",
