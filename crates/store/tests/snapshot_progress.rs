@@ -117,6 +117,10 @@ async fn work_package(
 /// One run row, carrying the §5.8 scenario plan it executes. Since #1099 the plan is not
 /// decoration: a run-only evidence citation resolves against `run.scenario_keys`, so a run
 /// inserted with none can evidence nothing and its card never counts as done.
+///
+/// The run **pins the card's current spec version**, as `run_create` does (DG.1): a work
+/// package runs its authored spec, and its evidence counts only while that pin is current.
+/// The spec must therefore exist before the run; an unpinned run (NULL) can never match.
 async fn run_row(
     pool: &PgPool,
     tenant: Uuid,
@@ -127,8 +131,11 @@ async fn run_row(
 ) -> Uuid {
     let keys: Vec<String> = scenario_keys.iter().map(|key| (*key).to_string()).collect();
     sqlx::query_scalar(
-        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, $4, $5,
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
     )
     .bind(tenant)
     .bind(card)
@@ -243,6 +250,7 @@ async fn the_progress_rolls_up_from_root_work_packages() {
             &format!("Root work package {index}"),
         )
         .await;
+        spec(&db.super_pool, seeded.tenant, card).await;
         let run = run_row(
             &db.super_pool,
             seeded.tenant,
@@ -254,7 +262,6 @@ async fn the_progress_rolls_up_from_root_work_packages() {
             &[FIRST_KEY, SECOND_KEY],
         )
         .await;
-        spec(&db.super_pool, seeded.tenant, card).await;
         if index < 2 {
             evidence(
                 &db.super_pool,
@@ -334,7 +341,17 @@ async fn the_progress_rolls_up_from_root_work_packages() {
     );
 
     // #1112 P2.2: completing the third package moves every ancestor's count in one build — the
-    // project, tranche, programme and portfolio all read 3/3 and all say completed.
+    // project, tranche, programme and portfolio all read 3/3 and all say completed. Completion
+    // is a succeeded attempt (DG.3): the queued run finishes before its evidence is cited.
+    sqlx::query(
+        "UPDATE run SET status = 'succeeded', finished_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(runs[2])
+    .execute(&db.super_pool)
+    .await
+    .expect("the third root's run completes");
     sqlx::query(
         "UPDATE card SET list_id = $1, list_changed_at = now()
           WHERE tenant_id = $2 AND id = $3",
@@ -393,6 +410,7 @@ async fn a_done_lane_without_its_evidence_is_not_counted() {
         "Unproven",
     )
     .await;
+    spec(&db.super_pool, seeded.tenant, card).await;
     let run = run_row(
         &db.super_pool,
         seeded.tenant,
@@ -402,7 +420,6 @@ async fn a_done_lane_without_its_evidence_is_not_counted() {
         &[FIRST_KEY, SECOND_KEY],
     )
     .await;
-    spec(&db.super_pool, seeded.tenant, card).await;
     evidence(&db.super_pool, seeded.tenant, card, run, &[FIRST_KEY]).await;
 
     let progress = snapshot(&db, tenant).await;
