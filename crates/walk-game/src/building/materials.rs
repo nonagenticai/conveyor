@@ -116,7 +116,7 @@ fn sampler(repeat: bool) -> ImageSampler {
 }
 
 /// Box-filters an RGBA8 image down to a full mip chain, concatenated level 0 first.
-fn mip_chain(data: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
+pub(crate) fn mip_chain(data: &[u8], width: u32, height: u32) -> (Vec<u8>, u32) {
     let mut all = Vec::with_capacity(data.len() * 4 / 3);
     all.extend_from_slice(data);
     let mut level = data.to_vec();
@@ -390,10 +390,12 @@ impl Art {
             ..default()
         });
         let glass = materials.add(StandardMaterial {
-            base_color: Color::srgba(0.62, 0.73, 0.80, 0.16),
+            // The curtain wall must not mirror the bright interior over the exterior: the
+            // LOOK-3 browser pass measured the sunset washed to white at reflectance 0.75.
+            base_color: Color::srgba(0.70, 0.78, 0.84, 0.10),
             metallic: 0.0,
-            perceptual_roughness: 0.04,
-            reflectance: 0.75,
+            perceptual_roughness: 0.08,
+            reflectance: 0.28,
             alpha_mode: AlphaMode::Blend,
             double_sided: true,
             cull_mode: None,
