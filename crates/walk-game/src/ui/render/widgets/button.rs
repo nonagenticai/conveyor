@@ -81,6 +81,7 @@ pub fn spawn_button(
             TextFont::from_font_size(tokens.font_button),
             TextColor(style::color(tokens.ink)),
             TextLayout::default(),
+            crate::look::CondensedFont,
         ))
         .id();
     commands.entity(entity).add_child(label);

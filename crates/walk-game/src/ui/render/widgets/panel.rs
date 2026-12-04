@@ -16,6 +16,8 @@ pub struct PanelSpec {
     pub title: Option<String>,
     /// The subtitle line.
     pub subtitle: Option<String>,
+    /// An optional image header (LOOK-3's adapted sunset plate).
+    pub header: Option<Handle<Image>>,
 }
 
 /// Spawns a panel as a child of `parent` and returns it.
@@ -34,6 +36,21 @@ pub fn spawn_panel(
             PanelMarker,
         ))
         .id();
+    if let Some(header) = spec.header {
+        let image = commands
+            .spawn((
+                ImageNode::new(header),
+                Node {
+                    width: Val::Percent(100.0),
+                    height: Val::Px(72.0),
+                    border: UiRect::bottom(Val::Px(2.0)),
+                    ..default()
+                },
+                BorderColor::all(style::color(tokens.accent)),
+            ))
+            .id();
+        commands.entity(entity).add_child(image);
+    }
     if let Some(eyebrow) = spec.eyebrow {
         style::spawn_line(commands, entity, tokens, TextRole::Eyebrow, eyebrow);
     }
