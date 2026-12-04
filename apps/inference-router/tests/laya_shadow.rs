@@ -80,15 +80,27 @@ async fn laya_stub(kind: LayaKind) -> (std::net::SocketAddr, LayaHandle) {
             "the shadow must send a state: {body}"
         );
         match handle.kind {
-            LayaKind::Answer(score) => {
+            LayaKind::Answer(level) => {
                 tokio::time::sleep(Duration::from_millis(10)).await;
+                // The LIVE shape: a float expected-level `score` plus the level distribution
+                // (the parser takes the argmax; the fake must put it on `level`).
+                let (score, probabilities) = match level {
+                    0 => (0.1, json!({"0": 0.8, "1": 0.1, "2": 0.1})),
+                    1 => (0.9, json!({"0": 0.1, "1": 0.8, "2": 0.1})),
+                    _ => (1.9, json!({"0": 0.1, "1": 0.1, "2": 0.8})),
+                };
                 Json(json!({
                     "model": "laya-english-0.4.2",
                     "answers": {
                         "complexity": {
                             "type": "score",
                             "score": score,
-                            "probabilities": {"0": 0.1, "1": 0.8, "2": 0.1},
+                            "legend": {
+                                "0": "a short, simple answer from general knowledge",
+                                "1": "careful multi-step reasoning, with no external data",
+                                "2": "external lookup, current facts, or tool use"
+                            },
+                            "probabilities": probabilities,
                             "confidence": 0.8
                         }
                     },

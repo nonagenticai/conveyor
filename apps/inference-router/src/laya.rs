@@ -202,6 +202,11 @@ pub fn request_body(model: &str, state: &str) -> Value {
 }
 
 /// Parse the bridge's projected answer. `score` is 0-based over the three criteria.
+/// ⚠️ Measured live 2026-12-04: laya-serve's `score` is a FLOAT on the 0..=2 level scale (e.g.
+/// `0.5987` with probabilities `{0: 0.596, 1: 0.209, 2: 0.195}`), not the integer index the
+/// first cut assumed. The discrete level is therefore the ARGMAX of `probabilities` (the model's
+/// own level distribution); `round(score)` is only the fallback when no probabilities are sent.
+/// Both raw forms are stored, so a threshold can be re-tuned offline.
 pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
     let answer = value
         .get("answers")
@@ -210,20 +215,26 @@ pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
     if answer.get("type").and_then(Value::as_str) != Some("score") {
         return Err(LayaError::InvalidBody);
     }
-    let score = answer
-        .get("score")
-        .and_then(Value::as_i64)
-        .ok_or(LayaError::InvalidBody)?;
-    if !(0..=2).contains(&score) {
-        return Err(LayaError::InvalidLevel);
-    }
+    let probabilities = answer.get("probabilities").cloned().unwrap_or(Value::Null);
     let confidence = answer
         .get("confidence")
         .and_then(Value::as_f64)
         .ok_or(LayaError::InvalidBody)?;
+    let score_level = level_from_probabilities(&probabilities).or_else(|| {
+        answer
+            .get("score")
+            .and_then(Value::as_f64)
+            .map(|score| score.round() as i64)
+    });
+    let Some(level) = score_level else {
+        return Err(LayaError::InvalidBody);
+    };
+    if !(0..=2).contains(&level) {
+        return Err(LayaError::InvalidLevel);
+    }
     Ok(LayaAnswer {
-        level: (score + 1) as i16,
-        probabilities: answer.get("probabilities").cloned().unwrap_or(Value::Null),
+        level: (level + 1) as i16,
+        probabilities,
         confidence,
         model: value
             .get("model")
@@ -231,6 +242,25 @@ pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
             .unwrap_or_default()
             .to_owned(),
     })
+}
+
+/// The 0-based level with the highest probability in `{"0": p0, "1": p1, "2": p2}`.
+fn level_from_probabilities(probabilities: &Value) -> Option<i64> {
+    let map = probabilities.as_object()?;
+    let mut best: Option<(f64, i64)> = None;
+    for (key, value) in map {
+        let Ok(level) = key.parse::<i64>() else {
+            continue;
+        };
+        if !(0..=2).contains(&level) {
+            continue;
+        }
+        let probability = value.as_f64()?;
+        if best.is_none_or(|(best_probability, _)| probability > best_probability) {
+            best = Some((probability, level));
+        }
+    }
+    best.map(|(_, level)| level)
 }
 
 /// The last user message's text, whitespace-trimmed and truncated to `max_chars` (by chars, so
@@ -375,23 +405,44 @@ mod tests {
     }
 
     #[test]
-    fn a_score_answer_becomes_a_one_based_level() {
+    fn a_live_float_score_uses_the_probability_argmax_for_the_level() {
+        // The live bridge's exact shape (measured 2026-12-04): a FLOAT expected-level score,
+        // the legend, and the level distribution. The argmax is the discrete decision.
         let answer = parse_answer(&json!({
             "model": "laya-english-0.4.2",
             "answers": {
                 "complexity": {
                     "type": "score",
-                    "score": 0,
-                    "probabilities": {"0": 0.9, "1": 0.05, "2": 0.05},
-                    "confidence": 0.9
+                    "score": 0.5987,
+                    "legend": {"0": "simple", "1": "reasoning", "2": "external"},
+                    "probabilities": {"0": 0.5959, "1": 0.2094, "2": 0.1946},
+                    "confidence": 0.102
                 }
             }
         }))
         .expect("parses");
         assert_eq!(answer.level, 1);
-        assert_eq!(answer.confidence, 0.9);
+        assert_eq!(answer.confidence, 0.102);
         assert_eq!(answer.model, "laya-english-0.4.2");
-        assert_eq!(answer.probabilities["0"], 0.9);
+        assert_eq!(answer.probabilities["0"], 0.5959);
+
+        let reasoning = parse_answer(&json!({
+            "answers": {"complexity": {
+                "type": "score",
+                "score": 1.2,
+                "probabilities": {"0": 0.1, "1": 0.8, "2": 0.1},
+                "confidence": 0.7
+            }}
+        }))
+        .expect("parses");
+        assert_eq!(reasoning.level, 2);
+
+        // No probabilities at all: the rounded float score is the fallback.
+        let fallback = parse_answer(&json!({
+            "answers": {"complexity": {"type": "score", "score": 1.6, "confidence": 0.5}}
+        }))
+        .expect("parses");
+        assert_eq!(fallback.level, 3);
     }
 
     #[test]
