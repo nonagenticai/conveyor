@@ -984,7 +984,13 @@ pub struct TrancheReviewIn {
     /// The evidence: baselines, benefit status, the risk register and blueprint alignment.
     pub evidence: Value,
     /// The published `tranche-review` document the decision is recorded against.
-    pub document_id: Uuid,
+    ///
+    /// Optional in the schema, and refused by the handler when absent: the journal's recorded
+    /// inputs from before conveyor#1460 never carried the field and must still validate against
+    /// the action's contract (`registry::journal_inputs_match_their_action_schemas`), while every
+    /// new review is required to name its document.
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
     /// The published P0 standing-delegation decision output the reviewer acts under.
     pub delegation_ref: Uuid,
 }
@@ -2757,13 +2763,22 @@ async fn tranches_review(
     .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
     // SPEC_V2 §8.3 and the programme-manager procedure: a review row without its document is
-    // incomplete. The document must be an active, published `tranche-review` output, and when it
-    // belongs to a project that project must be in the reviewed tranche's programme.
+    // incomplete. The field is optional in the schema only so recorded journal inputs from
+    // before #1460 still replay; every new review must name its document. The document must be
+    // an active, published `tranche-review` output, and when it belongs to a project that
+    // project must be in the reviewed tranche's programme.
+    let document_id = input.document_id.ok_or_else(|| {
+        invalid(
+            "document_id",
+            "tranche_review_document_required",
+            "a tranche review must name its published `tranche-review` document",
+        )
+    })?;
     let tranche = store::spine::get_tranche_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| spine_error(error, ctx.action))?
         .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
-    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, input.document_id)
+    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, document_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "tranches.review: read the review document");
@@ -2864,7 +2879,7 @@ async fn tranches_review(
         input.id,
         input.decision.trim(),
         &evidence,
-        Some(input.document_id),
+        Some(document_id),
         reviewer,
     )
     .await
