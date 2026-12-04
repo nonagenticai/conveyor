@@ -2,9 +2,10 @@
 # Fixture matrix for the delivery-link reconciliation (conveyor#1477). Four claims, offline:
 #   DL.1 a closed unit with no Closes-linked PR is classified WITH its evidence;
 #   DL.2 an unclassifiable unit is unknown AND names the searches performed;
-#   DL.3 a red run at the merge commit is recorded red, naming the failed job;
-#   DL.4 a missing run is unverifiable — the retention reason — and never green.
-# No network, no clock: the live half is the reconciler run that writes the committed record.
+#   DL.3 a failed run at the merge commit is red, naming the job; a cancelled run is superseded;
+#   DL.4 a window absence is queried exactly by head_sha: a run is green, no run is unverifiable.
+# No network, no clock: the exact lookup is a fixture (`runs_by_sha.json`); the live half is the
+# reconciler run that writes the committed record.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -167,7 +168,8 @@ else
 fi
 
 # DL.3 — the merge commit is joined EXACTLY to a push run whose shard failed; the record is red,
-# names the run and the failed job, and a later merge makes the class `superseded`.
+# names the run and the failed job, and a later green run is the `fixed-later` evidence. A run
+# concluded `cancelled` is a superseded main push, NOT red, and names the later run.
 # @verify=DL.3
 D3="$tmp/dl3"
 new_fixtures "$D3"
@@ -181,6 +183,14 @@ cat >"$D3/pulls.json" <<'EOF'
     "mergeCommit": {"oid": "3333333333333333333333333333333333333333"},
     "body": "",
     "headRefName": "issue/702"
+  },
+  {
+    "number": 704,
+    "title": "the cancelled push merge",
+    "mergedAt": "2026-12-02T12:00:00Z",
+    "mergeCommit": {"oid": "6666666666666666666666666666666666666666"},
+    "body": "",
+    "headRefName": "issue/704"
   },
   {
     "number": 701,
@@ -201,6 +211,14 @@ cat >"$D3/runs.json" <<'EOF'
     "name": "ci",
     "created_at": "2026-12-02T00:10:00Z",
     "html_url": "https://example.invalid/5002"
+  },
+  {
+    "id": 5006,
+    "head_sha": "6666666666666666666666666666666666666666",
+    "conclusion": "cancelled",
+    "name": "ci",
+    "created_at": "2026-12-02T12:10:00Z",
+    "html_url": "https://example.invalid/5006"
   },
   {
     "id": 5003,
@@ -229,24 +247,37 @@ red = entries[701]
 assert red["verdict"] == "red", red
 assert red["run"] == 5002, red
 assert red["merge_commit"] == "2222222222222222222222222222222222222222", red
-assert red["class"] == "superseded", red
-assert red["reason"].startswith("superseded"), red["reason"]
+assert red["class"] == "fixed-later", red
+assert "green run 5003 at 3333333333333333333333333333333333333333" in red["reason"], red["reason"]
 assert red["failed_jobs"] == [{"name": "checks-shard (2)", "conclusion": "failure"}], red["failed_jobs"]
+cancelled = entries[704]
+assert cancelled["verdict"] == "superseded", cancelled
+assert cancelled["verdict"] != "red", cancelled
+assert cancelled["class"] == "superseded", cancelled
+assert cancelled["run"] == 5006, cancelled
+assert cancelled["failed_jobs"] == [], cancelled
+assert cancelled["reason"].startswith("superseded"), cancelled["reason"]
+assert "5003" in cancelled["reason"], cancelled["reason"]
+assert "3333333333333333333333333333333333333333" in cancelled["reason"], cancelled["reason"]
 assert entries[702]["verdict"] == "green", entries[702]
 assert record["summary"]["prs_red"] == 1, record["summary"]
+assert record["summary"]["prs_superseded"] == 1, record["summary"]
 assert record["summary"]["prs_green"] == 1, record["summary"]
+assert record["summary"]["prs_unverifiable"] == 0, record["summary"]
+assert "0 exact lookups" in record["method"], record["method"]
 PY
   then
-    ok "DL.3 a red shard at the merge commit is red and names the job and the run"
+    ok "DL.3 a failed job is red and named; a cancelled run is superseded and names the later run"
   else
-    bad "DL.3 the red verdict, the run or the failed job is not recorded"
+    bad "DL.3 the red verdict, the failed job or the superseded cancellation is wrong"
   fi
 else
   bad "DL.3 the reconciler did not write a record"
 fi
 
-# DL.4 — no run has the merge commit: the verdict is missing, the class unverifiable with the
-# retention reason, and it can never be green.
+# DL.4 — the merge commit is not in the runs-list window. The exact head_sha query finds a green
+# run for PR 703 (green); PR 705's exact query observes no ci run, so it is missing/unverifiable
+# with the exact-query reason, and can never be green.
 # @verify=DL.4
 D4="$tmp/dl4"
 new_fixtures "$D4"
@@ -255,11 +286,19 @@ cat >"$D4/pulls.json" <<'EOF'
 [
   {
     "number": 703,
-    "title": "the merge with no surviving run",
+    "title": "the merge resolved by the exact lookup",
     "mergedAt": "2026-12-02T00:00:00Z",
     "mergeCommit": {"oid": "4444444444444444444444444444444444444444"},
     "body": "",
     "headRefName": "issue/703"
+  },
+  {
+    "number": 705,
+    "title": "the merge with no run at all",
+    "mergedAt": "2026-12-02T01:00:00Z",
+    "mergeCommit": {"oid": "7777777777777777777777777777777777777777"},
+    "body": "",
+    "headRefName": "issue/705"
   }
 ]
 EOF
@@ -275,27 +314,56 @@ cat >"$D4/runs.json" <<'EOF'
   }
 ]
 EOF
+cat >"$D4/runs_by_sha.json" <<'EOF'
+{
+  "4444444444444444444444444444444444444444": {
+    "workflow_runs": [
+      {
+        "id": 5007,
+        "head_sha": "4444444444444444444444444444444444444444",
+        "conclusion": "success",
+        "name": "ci",
+        "created_at": "2026-12-02T00:20:00Z",
+        "html_url": "https://example.invalid/5007"
+      }
+    ]
+  }
+}
+EOF
 printf '%s\n' '{}' >"$D4/jobs.json"
 D4OUT="$tmp/dl4.json"
 if $P --fixtures "$D4" --sha "$SHA" --audited-at "$AT" --out "$D4OUT" >/dev/null 2>&1; then
   if python3 - "$D4OUT" <<'PY'
 import json, sys
 record = json.load(open(sys.argv[1], encoding="utf-8"))
-entry = record["post_merge_runs"][0]
-assert entry["pr"] == 703, entry
-assert entry["verdict"] == "missing", entry
-assert entry["verdict"] != "green", entry
-assert entry["class"] == "unverifiable", entry
-assert entry["run"] is None, entry
-assert entry["failed_jobs"] == [], entry
-assert entry["reason"] == "no run at the merge commit; GitHub retains workflow runs 90 days", entry
+entries = {entry["pr"]: entry for entry in record["post_merge_runs"]}
+green = entries[703]
+assert green["verdict"] == "green", green
+assert green["class"] == "verified", green
+assert green["run"] == 5007, green
+assert green["run"] is not None, green
+missing = entries[705]
+assert missing["verdict"] == "missing", missing
+assert missing["verdict"] != "green", missing
+assert missing["class"] == "unverifiable", missing
+assert missing["run"] is None, missing
+assert missing["failed_jobs"] == [], missing
+assert missing["reason"] == (
+    "no ci run exists for merge commit 7777777777777777777777777777777777777777 "
+    "(queried by head_sha 7777777777777777777777777777777777777777); "
+    "GitHub retains workflow runs 90 days"
+), missing["reason"]
+assert record["summary"]["prs_merged"] == 2, record["summary"]
+assert record["summary"]["prs_green"] == 1, record["summary"]
+assert record["summary"]["prs_red"] == 0, record["summary"]
+assert record["summary"]["prs_superseded"] == 0, record["summary"]
 assert record["summary"]["prs_unverifiable"] == 1, record["summary"]
-assert record["summary"]["prs_green"] == 0, record["summary"]
+assert "2 exact lookups" in record["method"], record["method"]
 PY
   then
-    ok "DL.4 a missing run is unverifiable with the retention reason, never green"
+    ok "DL.4 the exact head_sha lookup is green, and an observed absence is unverifiable"
   else
-    bad "DL.4 a missing run was not recorded unverifiable"
+    bad "DL.4 the exact-lookup verdict or its reason is wrong"
   fi
 else
   bad "DL.4 the reconciler did not write a record"

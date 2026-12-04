@@ -6,11 +6,13 @@ WHY THIS FILE EXISTS
 `docs/plans/03-DELIVERY.md` § "The lane" says a unit closes through one PR carrying `Closes #N`.
 The 2026-12-04 claim audit against `main@cb2b1528e` measured what the record actually holds: 65 of
 608 closed `unit` issues had no `Closes`-linked PR, 14 merged PRs were red at `merge_commit_sha`
-and 83 had no surviving run. A closed unit with no link and a merge with no verdict are silent
-gaps: nothing in the record says whether the work was delivered, absorbed, duplicated or simply
-lost. This script reads GitHub, classifies every such unit and every merged PR, and writes one
-committed record — `docs/evidence/delivery-link-reconciliation.json` — that names the class and
-the evidence for it. It changes no issue, label or PR.
+and 83 were reported with no surviving run. Most of those 83 were not lost: the runs-list endpoint
+is a window over the newest runs, and the runs simply sat outside it. A closed unit with no link
+and a merge with no verdict are silent gaps: nothing in the record says whether the work was
+delivered, absorbed, duplicated or simply lost. This script reads GitHub, classifies every such
+unit and every merged PR, and writes one committed record —
+`docs/evidence/delivery-link-reconciliation.json` — that names the class and the evidence for it.
+It changes no issue, label or PR.
 
 THE UNIT CLASSIFICATION (closed `unit` issue with empty `closedByPullRequestsReferences`)
 -----------------------------------------------------------------------------------------
@@ -36,20 +38,32 @@ The first matching rule wins; every class carries `evidence`, and `unknown` carr
 THE MERGE VERDICT (merged PR → the `ci` workflow run at `merge_commit_sha`)
 ---------------------------------------------------------------------------
 The merge commit of a squash merge is the squashed commit on main; the PR head SHA is never used.
-The run is joined by exact `mergeCommit.oid == run.head_sha`:
+The run is joined by exact `mergeCommit.oid == run.head_sha`. The branch runs list is only a
+window over the newest runs (the endpoint exposes at most 1,000), so every merge with no candidate
+run from the list sweep is queried exactly:
+`/actions/runs?head_sha=<merge_sha>&event=push`, keeping the `ci` workflow.
 
-- `green`  — a `ci` run exists at the merge commit and concluded `success`.
-- `red`    — a `ci` run exists and concluded `failure`/`cancelled`; the failed or cancelled jobs
-             are named. Class: `fixed-later` when a later green run at the same commit exists,
-             else `superseded` when a later merge replaced it, else `unverifiable`.
-- `missing`— no run has that head SHA; ALWAYS `unverifiable`, never green: the list endpoint
-             exposes only the most recent runs and GitHub retains workflow runs 90 days.
+- `green`     — a `ci` run at the merge commit concluded `success`.
+- `red`       — a `ci` run at the merge commit concluded `failure`, `timed_out` or
+                `startup_failure`; `failed_jobs` names the non-success jobs (jobs are fetched only
+                here). Class `fixed-later` when a later green `ci` run on main exists — its id and
+                sha are the fix evidence — else `unverifiable` with the reason that no later green
+                run evidences a fix. A `cancelled` run is NEVER red.
+- `superseded`— the only runs at the merge commit concluded `cancelled`: the push was superseded
+                by the next main push, not failed. The reason names the later `ci` run (id + sha)
+                that superseded it; `failed_jobs` is empty.
+- `missing`   — the exact head_sha query returned no `ci` run. ALWAYS class `unverifiable`, never
+                green; the reason states the exact query and GitHub's retention limit — never a
+                statement about the runs-list window.
+- `unverifiable` — a run exists at the merge commit but had no conclusion at audit time.
+
+`method` reports how many exact head_sha lookups ran.
 
 CLI
 ---
     reconcile_delivery_links.py [--repo OWNER/NAME] [--out PATH] [--sha SHA]
                                 [--audited-at ISO8601]
-    reconcile_delivery_links.py --fixtures DIR      # offline: issues/pulls/runs/jobs/adopted
+    reconcile_delivery_links.py --fixtures DIR      # issues/pulls/runs/runs_by_sha/jobs/adopted
     reconcile_delivery_links.py --self-test
 
 Exit 0 when the record is written (unknown classes are recorded, not failures), 2 unreadable
@@ -64,6 +78,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -80,14 +95,27 @@ import private_refs  # noqa: E402
 CLOSES_RE = pr_contract.CLOSES_RE
 SCHEMA = "conveyor-delivery-links/v1"
 CI_WORKFLOW = "ci"
-MISSING_REASON = "no run at the merge commit; GitHub retains workflow runs 90 days"
-METHOD = (
+# A failed push run: `cancelled` is not a failure — it is the concurrency group superseding the
+# push when the next one arrives (see `superseded`).
+RED_CONCLUSIONS = ("failure", "timed_out", "startup_failure")
+METHOD_TEMPLATE = (
     "graphql repository.issues(labels:[unit], states:[CLOSED]) and "
     "repository.pullRequests(baseRefName:main, states:[MERGED]); rest "
     "/actions/runs?branch=main&event=push keeping the `ci` workflow; exact join "
-    "mergeCommit.oid == run.head_sha; jobs fetched only for a non-success run; classes from "
+    "mergeCommit.oid == run.head_sha; an exact /actions/runs?head_sha=<merge_sha>&event=push "
+    "lookup for every merge with no candidate run from the list sweep "
+    "({exact_lookups} exact lookups); jobs fetched only for a failure/timed_out/startup_failure "
+    "run; a run concluded `cancelled` is a superseded main push, never red; classes from "
     "title/body/closing comments, GitHub stateReason and scripts/proof/adopted.json"
 )
+
+
+def missing_reason(sha: str) -> str:
+    """The exact-query reason: an observed absence, never a statement about a list window."""
+    return (
+        f"no ci run exists for merge commit {sha} (queried by head_sha {sha}); "
+        "GitHub retains workflow runs 90 days"
+    )
 
 SEARCHES = [
     "GitHub closedByPullRequestsReferences(first:10): empty",
@@ -233,6 +261,21 @@ def normalise_jobs(data: Any) -> list[dict]:
     ]
 
 
+def _ci_runs(nodes: Any) -> list[dict]:
+    """Normalised `ci` runs from a fixture value: a list, or an object under its runs key."""
+    if isinstance(nodes, list):
+        values = nodes
+    elif isinstance(nodes, dict):
+        values = nodes.get("workflow_runs") or nodes.get("runs") or []
+    else:
+        values = []
+    return [
+        normalise_run(node)
+        for node in values
+        if isinstance(node, dict) and node.get("name") == CI_WORKFLOW
+    ]
+
+
 def load_adopted(path: Path) -> dict[int, dict]:
     """`{issue number: {pr, merged}}` from `scripts/proof/adopted.json` (empty when absent)."""
     try:
@@ -250,7 +293,9 @@ def load_adopted(path: Path) -> dict[int, dict]:
     return by_issue
 
 
-def load_fixtures(directory: Path) -> tuple[list, list, list, dict[int, list], dict[int, dict]]:
+def load_fixtures(
+    directory: Path,
+) -> tuple[list, list, list, dict[int, list], dict[int, dict], Callable[[str], list[dict]]]:
     def read(name: str) -> Any:
         try:
             return json.loads((directory / name).read_text(encoding="utf-8"))
@@ -271,15 +316,44 @@ def load_fixtures(directory: Path) -> tuple[list, list, list, dict[int, list], d
             jobs[int(run_id)] = normalise_jobs(value)
     adopted_path = directory / "adopted.json"
     adopted = load_adopted(adopted_path) if adopted_path.exists() else {}
-    return issues, pulls, runs, jobs, adopted
+
+    # The exact head_sha lookup for merges the runs list window does not reach, as an offline
+    # fixture: {"<merge sha>": {"workflow_runs": [...]}} (a plain run list is accepted too).
+    runs_by_sha: dict[str, list[dict]] = {}
+    if (directory / "runs_by_sha.json").exists():
+        raw_by_sha = read("runs_by_sha.json")
+        if isinstance(raw_by_sha, dict) and isinstance(raw_by_sha.get("runs_by_sha"), dict):
+            raw_by_sha = raw_by_sha["runs_by_sha"]
+        if not isinstance(raw_by_sha, dict):
+            raise SystemExit(
+                f"reconcile_delivery_links: {directory / 'runs_by_sha.json'}: expected an object "
+                "keyed by merge commit"
+            )
+        for sha, value in raw_by_sha.items():
+            runs_by_sha[str(sha)] = _ci_runs(value)
+
+    def runs_for_sha(sha: str) -> list[dict]:
+        return list(runs_by_sha.get(sha, []))
+
+    return issues, pulls, runs, jobs, adopted, runs_for_sha
 
 
 # ------------------------------------------------------------------------------- live reads
 
 
 def gh_json(args: list[str]) -> Any:
-    result = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
-    if result.returncode != 0:
+    """Run `gh api` and parse JSON; retry a transient server error (the live sweep is ~500 calls)."""
+    result = None
+    for attempt in range(1, 4):
+        result = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
+        if result.returncode == 0:
+            break
+        transient = re.search(
+            r"HTTP 5\d\d|Server Error|timed out|connection reset", result.stderr, re.IGNORECASE
+        )
+        if attempt < 3 and transient:
+            time.sleep(2 * attempt)
+            continue
         raise SystemExit(f"reconcile_delivery_links: gh {' '.join(args)}: {result.stderr.strip()}")
     try:
         return json.loads(result.stdout)
@@ -339,7 +413,14 @@ def _paginate_graphql(repo: str, query: str, root_key: str) -> list[dict]:
 
 def fetch_live(
     repo: str,
-) -> tuple[list, list, list, dict[int, dict], Callable[[int], list[dict]]]:
+) -> tuple[
+    list,
+    list,
+    list,
+    dict[int, dict],
+    Callable[[int], list[dict]],
+    Callable[[str], list[dict]],
+]:
     issues = [normalise_issue(node) for node in _paginate_graphql(repo, ISSUES_QUERY, "issues")]
     pulls = [normalise_pull(node) for node in _paginate_graphql(repo, PULLS_QUERY, "pullRequests")]
     pages = gh_json(
@@ -373,7 +454,27 @@ def fetch_live(
             jobs[run_id] = normalise_jobs(answered)
         return jobs[run_id]
 
-    return issues, pulls, runs, adopted, jobs_for
+    def runs_for_sha(sha: str) -> list[dict]:
+        """The exact lookup for a merge commit the runs-list window does not expose."""
+        answered = gh_json(
+            [
+                "api",
+                f"repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100",
+                "--paginate",
+                "--slurp",
+            ]
+        )
+        found: list = []
+        for page in answered if isinstance(answered, list) else [answered]:
+            if isinstance(page, dict):
+                found.extend(page.get("workflow_runs") or [])
+        return [
+            normalise_run(node)
+            for node in found
+            if isinstance(node, dict) and node.get("name") == CI_WORKFLOW
+        ]
+
+    return issues, pulls, runs, adopted, jobs_for, runs_for_sha
 
 
 # ------------------------------------------------------------------------------ classifiers
@@ -517,16 +618,75 @@ def classify_unlinked_issue(issue: dict, adopted_by_issue: dict[int, dict]) -> t
     return "unknown", []
 
 
+class ExactRunLookup:
+    """The exact `/actions/runs?head_sha=` query, cached by merge commit and counted.
+
+    The count is what `method` reports: a merge with a candidate run from the list sweep costs
+    nothing, every other merge costs exactly one query here.
+    """
+
+    def __init__(self, fetch: Callable[[str], list[dict]]):
+        self._fetch = fetch
+        self._cache: dict[str, list[dict]] = {}
+        self.queries = 0
+
+    def __call__(self, sha: str) -> list[dict]:
+        if sha not in self._cache:
+            self.queries += 1
+            self._cache[sha] = self._fetch(sha)
+        return self._cache[sha]
+
+
+def _run_order(run: dict) -> tuple[str, int]:
+    return (str(run["created_at"]), int(run["id"]))
+
+
 def classify_merges(
     pulls: list[dict],
     runs: list[dict],
     jobs_for: Callable[[int], list[dict]],
+    runs_for_sha: Callable[[str], list[dict]],
 ) -> list[dict]:
-    """One record entry per merged PR, joined to the `ci` run at its exact merge commit."""
+    """One record entry per merged PR, joined to the `ci` run at its exact merge commit.
+
+    `runs` is the branch list sweep (a window over the newest runs); `runs_for_sha` is the exact
+    head_sha lookup used for a merge the window does not reach. `cancelled` is never red: it is a
+    push superseded by the next main push.
+    """
     by_sha: dict[str, list[dict]] = {}
     for run in runs:
         by_sha.setdefault(run["head_sha"], []).append(run)
+    ordered_runs = sorted(runs, key=_run_order)
     ordered_pulls = sorted(pulls, key=lambda pull: pull["merged_at"] or "")
+
+    def later_superseding_run(run: dict, pull: dict) -> dict | None:
+        """The next main push after a cancelled run: from the window, else the next merge exactly."""
+        for candidate in ordered_runs:
+            if candidate["head_sha"] == run["head_sha"]:
+                continue
+            if _run_order(candidate) > _run_order(run):
+                return candidate
+        # The window does not reach the next push either (the cancelled run itself came from the
+        # exact lookup). The next merged PR on main is a later push; ask for its run exactly.
+        later_pull = next(
+            (
+                other
+                for other in ordered_pulls
+                if (other["merged_at"] or "") > (pull["merged_at"] or "")
+                and other["merge_commit"]
+                and other["merge_commit"] != run["head_sha"]
+            ),
+            None,
+        )
+        if later_pull is None:
+            return None
+        candidates = by_sha.get(later_pull["merge_commit"]) or runs_for_sha(
+            later_pull["merge_commit"]
+        )
+        for candidate in sorted(candidates, key=_run_order):
+            if _run_order(candidate) > _run_order(run):
+                return candidate
+        return None
 
     entries = []
     for pull in sorted(pulls, key=lambda pull: pull["number"]):
@@ -548,66 +708,29 @@ def classify_merges(
             continue
         candidates = by_sha.get(sha) or []
         if not candidates:
+            candidates = runs_for_sha(sha)
+        if not candidates:
             entry["verdict"] = "missing"
-            entry["reason"] = MISSING_REASON
+            entry["reason"] = missing_reason(sha)
             entries.append(entry)
             continue
 
-        red = sorted(
-            (run for run in candidates if run["conclusion"] not in (None, "success")),
-            key=lambda run: (run["created_at"], run["id"]),
-        )
-        in_progress = [run for run in candidates if run["conclusion"] is None]
         success = sorted(
             (run for run in candidates if run["conclusion"] == "success"),
-            key=lambda run: (run["created_at"], run["id"]),
+            key=_run_order,
         )
-
-        if red:
-            run = red[0]
-            failed = [
-                job
-                for job in jobs_for(run["id"])
-                if job["conclusion"] not in ("success", "skipped", "neutral")
-            ]
-            failed.sort(key=lambda job: (job["name"], str(job["conclusion"])))
-            entry["run"] = run["id"]
-            entry["verdict"] = "red"
-            entry["failed_jobs"] = failed
-            later_green = [
-                candidate
-                for candidate in success
-                if candidate["created_at"] > run["created_at"]
-            ]
-            if later_green:
-                fix = later_green[0]
-                entry["class"] = "fixed-later"
-                entry["reason"] = (
-                    f"fixed later: run {run['id']} concluded {run['conclusion']!r}; green run "
-                    f"{fix['id']} at {fix['head_sha']} created {fix['created_at']}"
-                )
-            else:
-                later = [
-                    other
-                    for other in ordered_pulls
-                    if (other["merged_at"] or "") > (pull["merged_at"] or "")
-                    and other["merge_commit"] != sha
-                ]
-                if later:
-                    entry["class"] = "superseded"
-                    entry["reason"] = (
-                        f"superseded: run {run['id']} concluded {run['conclusion']!r}; a later "
-                        f"merge replaced it: PR #{later[0]['number']} merged "
-                        f"{later[0]['merged_at']} at {later[0]['merge_commit']}"
-                    )
-                else:
-                    entry["class"] = "unverifiable"
-                    entry["reason"] = (
-                        f"run {run['id']} concluded {run['conclusion']!r}; no later green run "
-                        "at the merge commit and no later merge at audit time"
-                    )
-            entries.append(entry)
-            continue
+        failed = sorted(
+            (run for run in candidates if run["conclusion"] in RED_CONCLUSIONS),
+            key=_run_order,
+        )
+        cancelled = sorted(
+            (run for run in candidates if run["conclusion"] == "cancelled"),
+            key=_run_order,
+        )
+        in_progress = sorted(
+            (run for run in candidates if run["conclusion"] is None),
+            key=_run_order,
+        )
 
         if success:
             run = success[0]
@@ -617,8 +740,66 @@ def classify_merges(
             entries.append(entry)
             continue
 
+        if failed:
+            run = failed[0]
+            failed_jobs = [
+                job
+                for job in jobs_for(run["id"])
+                if job["conclusion"] not in ("success", "skipped", "neutral")
+            ]
+            failed_jobs.sort(key=lambda job: (job["name"], str(job["conclusion"])))
+            entry["run"] = run["id"]
+            entry["verdict"] = "red"
+            entry["failed_jobs"] = failed_jobs
+            later_green = next(
+                (
+                    candidate
+                    for candidate in ordered_runs
+                    if candidate["conclusion"] == "success"
+                    and _run_order(candidate) > _run_order(run)
+                ),
+                None,
+            )
+            if later_green:
+                entry["class"] = "fixed-later"
+                entry["reason"] = (
+                    f"fixed later: run {run['id']} concluded {run['conclusion']!r}; green run "
+                    f"{later_green['id']} at {later_green['head_sha']} created "
+                    f"{later_green['created_at']} evidences the fix"
+                )
+            else:
+                entry["class"] = "unverifiable"
+                entry["reason"] = (
+                    f"run {run['id']} concluded {run['conclusion']!r}; no later green ci run "
+                    "on main evidences a fix at audit time"
+                )
+            entries.append(entry)
+            continue
+
+        if cancelled:
+            run = cancelled[0]
+            entry["run"] = run["id"]
+            entry["verdict"] = "superseded"
+            later = later_superseding_run(run, pull)
+            if later:
+                entry["class"] = "superseded"
+                entry["reason"] = (
+                    f"superseded: run {run['id']} concluded 'cancelled'; the next main push run "
+                    f"{later['id']} at {later['head_sha']} created {later['created_at']} "
+                    "superseded it"
+                )
+            else:
+                entry["class"] = "unverifiable"
+                entry["reason"] = (
+                    f"run {run['id']} concluded 'cancelled'; no later ci run at audit time "
+                    "evidences the supersession"
+                )
+            entries.append(entry)
+            continue
+
         if in_progress:
-            entry["run"] = in_progress[0]["id"]
+            run = in_progress[0]
+            entry["run"] = run["id"]
             entry["reason"] = "the run at the merge commit had not completed at audit time"
             entries.append(entry)
             continue
@@ -636,6 +817,7 @@ def build_record(
     adopted_by_issue: dict[int, dict],
     audited_sha: str,
     audited_at: str,
+    runs_for_sha: Callable[[str], list[dict]] | None = None,
 ) -> dict:
     unlinked = []
     for issue in sorted(issues, key=lambda node: node["number"]):
@@ -654,21 +836,27 @@ def build_record(
             }
         )
 
-    merges = classify_merges(pulls, runs, jobs_for)
+    exact = ExactRunLookup(runs_for_sha or (lambda sha: []))
+    merges = classify_merges(pulls, runs, jobs_for, exact)
     green = sum(1 for entry in merges if entry["verdict"] == "green")
     red = sum(1 for entry in merges if entry["verdict"] == "red")
+    superseded = sum(1 for entry in merges if entry["verdict"] == "superseded")
+    unverifiable = sum(
+        1 for entry in merges if entry["verdict"] in ("missing", "unverifiable")
+    )
     return {
         "schema": SCHEMA,
         "audited_sha": audited_sha,
         "audited_at": audited_at,
-        "method": METHOD,
+        "method": METHOD_TEMPLATE.format(exact_lookups=exact.queries),
         "summary": {
             "units_closed": len(issues),
             "units_unlinked": len(unlinked),
             "prs_merged": len(merges),
             "prs_green": green,
             "prs_red": red,
-            "prs_unverifiable": len(merges) - green - red,
+            "prs_superseded": superseded,
+            "prs_unverifiable": unverifiable,
         },
         "unlinked_units": unlinked,
         "post_merge_runs": merges,
@@ -728,28 +916,75 @@ def _self_test() -> int:
     )[1]
     assert "Closes #10" in closes_evidence[0], closes_evidence
 
+    def run(run_id: int, sha: str, conclusion: str | None, created: str) -> dict:
+        return {
+            "id": run_id,
+            "head_sha": sha,
+            "conclusion": conclusion,
+            "name": "ci",
+            "created_at": created,
+            "html_url": "",
+        }
+
+    def pull(number: int, sha: str, merged_at: str) -> dict:
+        return {
+            "number": number,
+            "title": f"merge {number}",
+            "merged_at": merged_at,
+            "merge_commit": sha,
+            "body": "",
+            "head_ref": "",
+        }
+
     runs = [
-        {"id": 1, "head_sha": "a" * 40, "conclusion": "success", "name": "ci",
-         "created_at": "2026-01-01T00:00:00Z", "html_url": ""},
-        {"id": 2, "head_sha": "b" * 40, "conclusion": "failure", "name": "ci",
-         "created_at": "2026-01-02T00:00:00Z", "html_url": ""},
+        run(1, "a" * 40, "success", "2026-01-01T00:00:00Z"),
+        run(2, "b" * 40, "failure", "2026-01-02T00:00:00Z"),
+        run(3, "c" * 40, "cancelled", "2026-01-03T00:00:00Z"),
+        run(4, "d" * 40, "success", "2026-01-04T00:00:00Z"),
+        run(5, "e" * 40, None, "2026-01-05T00:00:00Z"),
     ]
+    # The exact head_sha answer for a merge the runs list window does not reach.
+    exact_runs = {"f" * 40: [run(6, "f" * 40, "success", "2026-01-06T00:00:00Z")]}
     pulls = [
-        {"number": 10, "title": "green", "merged_at": "2026-01-01T01:00:00Z",
-         "merge_commit": "a" * 40, "body": "", "head_ref": ""},
-        {"number": 11, "title": "red", "merged_at": "2026-01-02T01:00:00Z",
-         "merge_commit": "b" * 40, "body": "", "head_ref": ""},
-        {"number": 12, "title": "gone", "merged_at": "2026-01-03T01:00:00Z",
-         "merge_commit": "c" * 40, "body": "", "head_ref": ""},
+        pull(10, "a" * 40, "2026-01-01T01:00:00Z"),
+        pull(11, "b" * 40, "2026-01-02T01:00:00Z"),
+        pull(12, "c" * 40, "2026-01-03T01:00:00Z"),
+        pull(13, "d" * 40, "2026-01-04T01:00:00Z"),
+        pull(14, "e" * 40, "2026-01-05T01:00:00Z"),
+        pull(15, "f" * 40, "2026-01-06T01:00:00Z"),
+        pull(16, "g" * 40, "2026-01-07T01:00:00Z"),
     ]
     jobs = {2: [{"name": "checks-shard (2)", "conclusion": "failure"}]}
-    entries = {entry["pr"]: entry for entry in classify_merges(pulls, runs, lambda rid: jobs.get(rid, []))}
+    entries = {
+        entry["pr"]: entry
+        for entry in classify_merges(
+            pulls, runs, lambda rid: jobs.get(rid, []), lambda sha: exact_runs.get(sha, [])
+        )
+    }
     assert entries[10]["verdict"] == "green", entries[10]
+    # DL.3 — a failed job is red and named; the later green run is the fix evidence.
     assert entries[11]["verdict"] == "red", entries[11]
     assert entries[11]["failed_jobs"] == [{"name": "checks-shard (2)", "conclusion": "failure"}]
-    assert entries[12]["verdict"] == "missing" and entries[12]["class"] == "unverifiable"
-    assert entries[12]["reason"] == MISSING_REASON and entries[12]["run"] is None
-    assert entries[12]["verdict"] != "green"
+    assert entries[11]["class"] == "fixed-later", entries[11]
+    assert f"green run 4 at {'d' * 40}" in entries[11]["reason"], entries[11]["reason"]
+    # DL.3 — a cancelled run is a superseded push, never red, and names the later run.
+    assert entries[12]["verdict"] == "superseded", entries[12]
+    assert entries[12]["verdict"] != "red", entries[12]
+    assert entries[12]["class"] == "superseded", entries[12]
+    assert entries[12]["failed_jobs"] == [], entries[12]
+    assert f"run 4 at {'d' * 40}" in entries[12]["reason"], entries[12]["reason"]
+    assert entries[13]["verdict"] == "green", entries[13]
+    assert entries[14]["verdict"] == "unverifiable", entries[14]
+    assert entries[14]["run"] == 5 and entries[14]["class"] == "unverifiable", entries[14]
+    # DL.4 — the exact lookup turns a window absence into the observed green run.
+    assert entries[15]["verdict"] == "green", entries[15]
+    assert entries[15]["run"] == 6 and entries[15]["class"] == "verified", entries[15]
+    # DL.4 — an exact query that observed nothing is missing, with the exact-query reason.
+    assert entries[16]["verdict"] == "missing", entries[16]
+    assert entries[16]["verdict"] != "green" and entries[16]["run"] is None, entries[16]
+    assert entries[16]["class"] == "unverifiable", entries[16]
+    assert entries[16]["reason"] == missing_reason("g" * 40), entries[16]
+    assert "queried by head_sha" in entries[16]["reason"] and "90 days" in entries[16]["reason"]
 
     record = build_record(
         [issue(20, "unit", comments=[{"body": "Superseded by #21."}])],
@@ -759,6 +994,7 @@ def _self_test() -> int:
         {},
         "f" * 40,
         "2026-12-04T00:00:00Z",
+        runs_for_sha=lambda sha: exact_runs.get(sha, []),
     )
     assert list(record) == [
         "schema", "audited_sha", "audited_at", "method", "summary", "unlinked_units",
@@ -767,14 +1003,16 @@ def _self_test() -> int:
     assert record["summary"] == {
         "units_closed": 1,
         "units_unlinked": 1,
-        "prs_merged": 3,
-        "prs_green": 1,
+        "prs_merged": 7,
+        "prs_green": 3,
         "prs_red": 1,
-        "prs_unverifiable": 1,
+        "prs_superseded": 1,
+        "prs_unverifiable": 2,
     }, record["summary"]
-    assert [entry["pr"] for entry in record["post_merge_runs"]] == [10, 11, 12]
+    assert [entry["pr"] for entry in record["post_merge_runs"]] == [10, 11, 12, 13, 14, 15, 16]
     assert [entry["issue"] for entry in record["unlinked_units"]] == [20]
-    assert json.dumps(record, indent=2).endswith("}") and record["method"] == METHOD
+    assert "2 exact lookups" in record["method"], record["method"]
+    assert json.dumps(record, indent=2).endswith("}")
     assert private_refs.redact(record) == record, "clean text must pass through unchanged"
     print("reconcile_delivery_links: self-test passed")
     return 0
@@ -789,7 +1027,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="docs/evidence/delivery-link-reconciliation.json")
     parser.add_argument("--sha", help="the audited commit; defaults to git HEAD")
     parser.add_argument("--audited-at", help="ISO-8601 audit time; defaults to now (UTC)")
-    parser.add_argument("--fixtures", metavar="DIR", help="read reduced issues/pulls/runs/jobs")
+    parser.add_argument(
+        "--fixtures", metavar="DIR", help="read reduced issues/pulls/runs/runs_by_sha/jobs"
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -797,12 +1037,12 @@ def main(argv: list[str] | None = None) -> int:
         return _self_test()
 
     if args.fixtures:
-        issues, pulls, runs, jobs, adopted = load_fixtures(Path(args.fixtures))
+        issues, pulls, runs, jobs, adopted, runs_for_sha = load_fixtures(Path(args.fixtures))
 
         def jobs_for(run_id: int) -> list[dict]:
             return jobs.get(run_id, [])
     else:
-        issues, pulls, runs, adopted, jobs_for = fetch_live(args.repo)
+        issues, pulls, runs, adopted, jobs_for, runs_for_sha = fetch_live(args.repo)
 
     audited_sha = args.sha
     if not audited_sha:
@@ -812,14 +1052,17 @@ def main(argv: list[str] | None = None) -> int:
         audited_sha = result.stdout.strip() if result.returncode == 0 else ""
     audited_at = args.audited_at or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    record = build_record(issues, pulls, runs, jobs_for, adopted, audited_sha, audited_at)
+    record = build_record(
+        issues, pulls, runs, jobs_for, adopted, audited_sha, audited_at, runs_for_sha=runs_for_sha
+    )
     write_record(record, Path(args.out))
     summary = record["summary"]
     print(
         "delivery links: "
         f"{summary['units_unlinked']}/{summary['units_closed']} closed units unlinked; "
         f"{summary['prs_green']} green, {summary['prs_red']} red, "
-        f"{summary['prs_unverifiable']} unverifiable of {summary['prs_merged']} merged PRs"
+        f"{summary['prs_superseded']} superseded, {summary['prs_unverifiable']} unverifiable "
+        f"of {summary['prs_merged']} merged PRs"
     )
     return 0
 
