@@ -256,10 +256,11 @@ async fn tenant_b_rows_are_invisible_to_tenant_a_in_the_five_s07_tables() {
 /// (e) The ledger records every shipped migration and never a reserved number (S06a ships no 0006).
 ///
 /// Structural, not a frozen list (#1426): the applied set must be ordered, duplicate-free and
-/// exactly the `migrations/` directory's set, and the directory must have no gap outside the
-/// reserved numbers. A tree that adds a migration is judged on its own contents — it does not edit
-/// this test, and an older copy of this test cannot red the merge queue when the queue's tree
-/// carries a newer migration.
+/// exactly the `migrations/` directory's set, and the directory must carry every version it once
+/// shipped (the `KNOWN_MAX` ratchet) with no gap outside the reserved numbers. The one ledger a
+/// new migration must edit is `crates/store/src/migrate.rs`, kept in step with the files by
+/// `scripts/check-migration-ledger.py`; this test is not a second copy, so a stale tree cannot red
+/// the queue on a frozen vector here.
 #[tokio::test]
 async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
     let db = support::TestDb::fresh().await;
@@ -271,7 +272,7 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
             .expect("read _sqlx_migrations");
     println!("_sqlx_migrations: {versions:?}");
     let files = migration_file_versions();
-    let problems = ledger_problems(&versions, &files);
+    let problems = ledger_problems(&versions, &files, KNOWN_MAX);
     assert!(
         problems.is_empty(),
         "migration ledger: {problems:#?}\napplied: {versions:?}\nfiles:   {files:?}"
@@ -291,6 +292,11 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 /// 6 is S06a, which ships no migration. 84 and 87 were the lane's numbers before the #526
 /// integration merge renumbered its files above main's; they are retired, not missing.
 const RESERVED_GAPS: [i64; 3] = [6, 84, 87];
+
+/// The highest version this test knows when it was written. A migration above it needs no edit
+/// here — but every known version below it must exist, so deleting the highest migration file
+/// (which leaves a gapless directory and an equal applied set) cannot pass silently.
+const KNOWN_MAX: i64 = 129;
 
 /// The versions the `migrations/` directory ships, from `NNNN_description.sql` filenames.
 ///
@@ -317,7 +323,7 @@ fn migration_file_versions() -> Vec<i64> {
 /// The structure the ledger must hold, as named problems (empty means sound).
 ///
 /// Pure, so each rule has a case below that feeds it a synthetic list.
-fn ledger_problems(applied: &[i64], files: &[i64]) -> Vec<String> {
+fn ledger_problems(applied: &[i64], files: &[i64], known_max: i64) -> Vec<String> {
     let mut problems = Vec::new();
 
     if let Some(problem) = ordering_problem("applied", applied) {
@@ -343,6 +349,15 @@ fn ledger_problems(applied: &[i64], files: &[i64]) -> Vec<String> {
             .collect();
         problems.push(format!(
             "the applied set is not the migrations/ set: on disk but not applied {missing:?}, applied but not on disk {absent:?}"
+        ));
+    }
+
+    let missing_known: Vec<i64> = (1..=known_max)
+        .filter(|version| !RESERVED_GAPS.contains(version) && !files.contains(version))
+        .collect();
+    if !missing_known.is_empty() {
+        problems.push(format!(
+            "migrations/ is missing versions it once shipped: {missing_known:?}"
         ));
     }
 
@@ -377,9 +392,12 @@ fn ordering_problem(label: &str, versions: &[i64]) -> Option<String> {
 mod ledger_problems_cases {
     use super::{RESERVED_GAPS, ledger_problems};
 
+    /// The synthetic ceiling the cases ratchet against.
+    const KNOWN: i64 = 12;
+
     /// A small sound set: contiguous from 1, with the reserved numbers absent.
     fn sound() -> Vec<i64> {
-        (1..=12)
+        (1..=KNOWN)
             .filter(|version| !RESERVED_GAPS.contains(version))
             .collect()
     }
@@ -387,14 +405,14 @@ mod ledger_problems_cases {
     #[test]
     fn a_sound_set_has_no_problems() {
         let set = sound();
-        assert_eq!(ledger_problems(&set, &set), Vec::<String>::new());
+        assert_eq!(ledger_problems(&set, &set, KNOWN), Vec::<String>::new());
     }
 
     #[test]
     fn a_missing_migration_file_names_the_gap() {
         let mut files = sound();
         files.retain(|version| *version != 10);
-        let problems = ledger_problems(&files, &files);
+        let problems = ledger_problems(&files, &files, KNOWN);
         assert!(
             problems
                 .iter()
@@ -408,7 +426,7 @@ mod ledger_problems_cases {
         let mut files = sound();
         let last = *files.last().expect("non-empty");
         files.insert(files.len() - 1, last);
-        let problems = ledger_problems(&files, &files);
+        let problems = ledger_problems(&files, &files, KNOWN);
         assert!(
             problems
                 .iter()
@@ -421,13 +439,34 @@ mod ledger_problems_cases {
     fn an_applied_version_without_a_file_is_refused() {
         let files = sound();
         let mut applied = files.clone();
-        applied.insert(0, 13);
-        let problems = ledger_problems(&applied, &files);
+        applied.insert(0, KNOWN + 1);
+        let problems = ledger_problems(&applied, &files, KNOWN);
         assert!(
             problems
                 .iter()
                 .any(|problem| problem.contains("not on disk") && problem.contains("13")),
             "{problems:#?}"
         );
+    }
+
+    #[test]
+    fn deleting_the_highest_known_migration_is_refused() {
+        let mut files = sound();
+        files.pop();
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.contains("missing versions it once shipped")),
+            "{problems:#?}"
+        );
+    }
+
+    #[test]
+    fn a_migration_above_the_ratchet_needs_no_edit() {
+        let mut files = sound();
+        files.push(KNOWN + 1);
+        let problems = ledger_problems(&files, &files, KNOWN);
+        assert_eq!(problems, Vec::<String>::new());
     }
 }
