@@ -34,6 +34,9 @@ test("the audits and findings render", async ({ page }) => {
   // #1051: the fixture carries the fields the table reads.
   await expect(page.getByTestId("prompt-findings")).toContainText("prompt.md:12");
   await expect(page.getByRole("button", { name: "Start an audit" })).toBeVisible();
+  // #1457 P1: the synchronous draft check and one audit's detail are named controls.
+  await expect(page.getByRole("button", { name: "Check a draft" })).toBeVisible();
+  await expect(page.getByTestId("prompt-audits").getByRole("button", { name: "Detail" })).toBeVisible();
 });
 
 test("the start write opens its sheet", async ({ page }) => {
