@@ -70,4 +70,45 @@ else
   bad "--check exited non-zero"
 fi
 
+# 5. The publish guard: a record is publishable only when every route registered in the router
+#    (total minus absent) is verified. `routes_registered` in the record counts unverified
+#    routes, so 0/59 must be refused even though routes_registered is 59.
+guard=$(mktemp -d)
+trap 'rm -rf "$guard"' EXIT
+mk() {
+  python3 - "$guard/$1" "$2" "$3" "$4" <<'PY'
+import json, sys
+path, total, absent, verified = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+json.dump(
+    {
+        "summary": {
+            "routes_total": total,
+            "routes_absent": absent,
+            "routes_verified": verified,
+            "routes_registered": total - absent - verified,
+        }
+    },
+    open(path, "w"),
+)
+PY
+}
+mk zero.json 59 0 0
+mk full.json 59 0 59
+mk absent.json 59 2 57
+if python3 scripts/ci/require-walk-verified.py "$guard/zero.json" >/dev/null 2>&1; then
+  bad "the guard accepted the report-less record (0/59)"
+else
+  ok "the guard refuses the report-less record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/full.json" >/dev/null 2>&1; then
+  ok "the guard accepts a 59/59 record"
+else
+  bad "the guard refused the verified record"
+fi
+if python3 scripts/ci/require-walk-verified.py "$guard/absent.json" >/dev/null 2>&1; then
+  ok "the guard accepts 57/57 with 2 absent routes"
+else
+  bad "the guard refused a complete record with absent routes"
+fi
+
 exit "$fail"
