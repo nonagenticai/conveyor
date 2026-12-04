@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 import { readFileSync } from "node:fs";
 
 // P6 (issue #1283, plan §7.1 `bevy/destinations`, F-UI5): every census route is a game
@@ -82,7 +83,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -100,7 +101,7 @@ async function signedIn(page: Page): Promise<void> {
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -108,7 +109,7 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   await page.waitForFunction(
     (name) => window.__walkGame.ui().nodes[name] !== undefined,
     key,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
@@ -176,7 +177,7 @@ async function openScreen(page: Page, screen: Screen, instance?: string): Promis
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
     path,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   return page.evaluate(() => window.__walkGame.destinations());
 }
@@ -191,13 +192,13 @@ async function settle(page: Page, expectedReads: number): Promise<Destinations> 
       );
     },
     expectedReads,
-    { timeout: 90_000 },
+    { timeout: t(90_000) },
   );
   return page.evaluate(() => window.__walkGame.destinations());
 }
 
 test("P6.1 every census route opens its screen and every read settles", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(t(600_000));
   const errors: string[] = [];
   page.on("console", (message) => {
     // A refused read (the local container serves some ops actions with 403/503) is a fact the
@@ -255,7 +256,7 @@ test("P6.2 a manifest without an action draws no control for it", async ({ page 
 test("P6.3 a destination's primary write round-trips and a refusal is verbatim", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(t(180_000));
   const captured: { pathname: string; headers: Record<string, string> }[] = [];
   const refusals: { pathname: string; body: string }[] = [];
   page.on("request", (request) => {
@@ -289,7 +290,7 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
   await page.waitForFunction(
     () => (window.__walkGame.destinations().write?.outcome ?? "").includes("feedback.create"),
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const afterWrite = await page.evaluate(() => window.__walkGame.destinations());
   expect(afterWrite.write?.outcome).toBe("feedback.create succeeded");
@@ -326,7 +327,7 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
       (window.__walkGame.destinations().write?.outcome ?? "") ===
       "an approval id is required for a destructive action",
     undefined,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   expect(
     captured.some((request) => request.pathname === "/api/actions/runs.cancel/invocations"),
@@ -343,7 +344,7 @@ test("P6.3 a destination's primary write round-trips and a refusal is verbatim",
       (window.__walkGame.destinations().write?.outcome ?? "") !==
         "an approval id is required for a destructive action",
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const refused = await page.evaluate(() => window.__walkGame.destinations());
   const refusal = refusals.find((entry) =>

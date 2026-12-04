@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P5 (issue #1283, plan §7.1 `bevy/platform`, F-UI6): the game talks to the server through the
 // thin bridge in `web/platform.js`.
@@ -72,7 +73,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -85,7 +86,7 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   await page.waitForFunction(
     (name) => window.__walkGame.ui().nodes[name] !== undefined,
     key,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
@@ -129,7 +130,7 @@ async function signIn(page: Page): Promise<void> {
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -177,7 +178,7 @@ test("P5.1 the player signs in and the principal loads without persisting a toke
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const after = await platform(page);
@@ -223,7 +224,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   // The primary write: the panel's own button, through the action contract.
   await clickKey(page, "platform.create");
   await page.waitForFunction(() => window.__walkGame.platform().writes === 1, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const create = captured.find(
     (request) => request.pathname === "/api/actions/decisions.create/invocations",
@@ -234,7 +235,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   await page.waitForFunction(
     (title) => window.__walkGame.platform().decisions.some((row) => row.title === title),
     input.title,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const created = await platform(page);
@@ -260,7 +261,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   // The If-Match write: the version the read model holds travels as `if-match`.
   await clickKey(page, "platform.edit");
   await page.waitForFunction(() => window.__walkGame.platform().writes === 2, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const edit = captured.find(
     (request) => request.pathname === "/api/actions/decisions.update/invocations",
@@ -275,7 +276,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
         .platform()
         .decisions.some((row) => row.id === id && row.version === 2),
     created.selected!.id,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const updated = await platform(page);
   const row = updated.decisions.find((item) => item.id === created.selected!.id);
@@ -298,7 +299,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return bridge.writes === 1 && bridge.sse.open && bridge.sse.frames >= 1;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const subscribed = await platform(page);
   expect(subscribed.sse.topic).toMatch(/^governed_asset:/);
@@ -314,7 +315,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return bridge.sse.frames > count && bridge.sse.last === "governed_asset.updated";
     },
     frames,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const live = await platform(page);
   expect(live.sse.lastId).not.toBe("");
@@ -367,7 +368,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   await page.waitForFunction(
     (hash) => location.hash === hash,
     roomHash,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
 
   // One storey down: the sheet closes and the URL follows the floor.
@@ -387,7 +388,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return state.selected === selected && state.sheetOpen;
     },
     room,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   expect(await page.evaluate(() => location.hash)).toBe(roomHash);
   const restored = await platform(page);
