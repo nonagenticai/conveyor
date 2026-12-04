@@ -555,7 +555,8 @@
     "review_at": "2026-12-15",
     "response": "Run the acceptance/programme/T16.toml gate end to end — a real SOP, an OWL file and a BPMN diagram through procedures.ingest_sop, ingest_rdf and ingest_process, a draft published only behind the human gate, and a bound job executing the PDDL steps — and publish the run evidence before any close decision.",
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -564,7 +565,8 @@
       "acceptance/programme/T16.toml"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "T16-R2",
@@ -577,7 +579,8 @@
     "review_at": "2026-12-08",
     "response": "Present this retrospective pack to the tranche-4 review and let it decide continue against its exit criteria; keep the project active and make no close or waiver from this record.",
     "meta": {
-     "owner": "the programme owner"
+     "owner": "the programme owner",
+     "owner_basis": "meta.owner 'the programme owner' -> the programme_manager job"
     },
     "links": {
      "cards": [],
@@ -586,7 +589,8 @@
       "T16-closure-gate check — acceptance/programme/T16.toml"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4f17-7e76-838d-590d71578ad1"
    }
   ],
   "issue": [

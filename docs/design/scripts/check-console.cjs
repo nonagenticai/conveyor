@@ -3647,6 +3647,19 @@ function startServer({ config, state, snapshot, outputs, standards, rework }) {
           : "window.CONVEYOR_STANDARDS = null;",
       );
     }
+    // The standards page refreshes the record from `data/standards.json` (v2.js's
+    // refreshStandards, once per interval). Without this stub the static pack's live record
+    // answers; a record published within the thirty-minute interval is newer than the fixture,
+    // swaps itself in and re-renders — and the stale assertions below then read a fresh stamp
+    // (#1437/#1469: every tree failed `--surfaces` for 30 minutes after a pack publish). Serve
+    // the fixture here exactly as `/data/standards.js` does; a fixture that carries none must
+    // never see the pack's live record, the same rule as the snapshot and register placeholders.
+    if (pathname === "/data/standards.json") {
+      if (!standards) {
+        return json(res, 404, { title: "Not Found", detail: "no standards fixture" });
+      }
+      return json(res, 200, standards);
+    }
     // The register is a generated global of the pack. Fixtures that do not supply one see null,
     // so the committed register can never leak into a no-snapshot case.
     if (pathname === "/data/rework.js") {

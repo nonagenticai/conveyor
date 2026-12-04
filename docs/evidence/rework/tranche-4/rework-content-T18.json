@@ -820,7 +820,8 @@
         "status": "open",
         "response": "regenerate the record from the route table and the specs at the next tranche-4 review and record the check result as evidence",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -828,7 +829,8 @@
             "R5 The V2 coverage record reports exists only from a real route and a present spec; a *Gate is extend naming its owner."
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "Tools and the architecture destination remain honest gates with no destination spec",
@@ -841,7 +843,8 @@
         "status": "open",
         "response": "deliver the tools and architecture destinations under T18-4 (issue #565) with their own specs, or record the gate and its owning slice as an accepted limit at the review",
         "meta": {
-          "owner": "the T18 lane under the programme architect (conveyor-e2e)"
+          "owner": "the T18 lane under the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the T18 lane under the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -850,7 +853,8 @@
             "R7 A destination whose owning slice is absent renders not yet live, names the missing action or slice, and keeps its route."
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

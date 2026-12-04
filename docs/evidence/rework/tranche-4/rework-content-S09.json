@@ -880,7 +880,8 @@
         "status": "open",
         "response": "Run acceptance/programme/S09.toml and the named targets documents_roundtrip, documents_limits, secrets_never_revealed, externals_declared and reports_match_sql plus the workers and billing checks on a live stack, keep one receipt per property, and re-read the closure review on that evidence rather than inferring a pass from the built status.",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -894,7 +895,8 @@
             "R7 Property (g) billing"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "code": "S09-R2",
@@ -907,7 +909,8 @@
         "status": "open",
         "response": "Have operators confirm the MinIO endpoint, credentials and bucket policy, run the byte route against the deployed bucket, and register documents.ingest once a live strata_ingest target and a sealed per-tenant token exist.",
         "meta": {
-          "owner": "operators"
+          "owner": "operators",
+          "owner_basis": "meta.owner 'operators' -> the sre job"
         },
         "links": {
           "cards": [],
@@ -916,7 +919,8 @@
             "R9 27 declared actions, 26 registered"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4f07-7bbb-bc27-823f9fc63ce7"
       },
       {
         "code": "S09-R3",
@@ -929,7 +933,8 @@
         "status": "open",
         "response": "Measure the live strata_rag path against its published contract, record which base URL and route the registered external uses, and close the discrepancy in the plan of record.",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -937,7 +942,8 @@
             "R6 Property (f) externals"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [
