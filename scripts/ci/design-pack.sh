@@ -95,6 +95,7 @@ DATA=(
   # refused, an on-disk stale copy cannot affect the check, and two builds are byte-identical.
   "bash scripts/ci/tests/gap_ledger_group_test.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
+  "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
