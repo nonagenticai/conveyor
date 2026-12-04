@@ -1,0 +1,14 @@
+{
+  "subject": "S07",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S07",
+  "body": {
+    "Intended use": "S07 lands RM's requirement surface on S03's `governed_asset`/`revision`/`catalogue_entry`/`trace_link`: one lifecycle for requirements, principles and ADRs, one `revision` per mutation with a working `compare`, read-only quality scoring, and FTS plus trigram search. It is the requirements editor, revisions and search surface S12 declares.",
+    "Ownership": "S07 is the owning programme project and a fresh session is its executor. Three resource groups share one handler, `kind` is fixed by the action name and never by input, and `trace_links.*` is the single writer of `trace_link`.",
+    "Measures of effectiveness": "`docs/plans/slices/S07-requirements-search.md` §7: the 40-query eval (`tests/eval/search_queries.json`, ≥6 per intent) must reach B ≥0.75 recall@5 and ≥0.60 MRR and beat or tie baseline C (a loss >0.05 ships arm D); a 3-revision asset has `count(*)=3`, `max(seq)=3` and `compare 1..3` shows the status change; a second seed run is `{0,0,N}`; both GINs are used by name under `enable_seqscan=off`; trace links resolve both ways with cross-tenant 0; quality scoring leaves `version`/`status` untouched and writes no row in the asset transaction. Targets: `search_index`, `s07_assets`, `s07_requests`, `s07_store`, `s07_seed`, `s07_governance`, `search_eval`."
+  },
+  "sources": [
+    "docs/plans/slices/S07-requirements-search.md"
+  ]
+}
