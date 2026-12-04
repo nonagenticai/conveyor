@@ -1,0 +1,121 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.2"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.3"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.5"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.6"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.7"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.8"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.9"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.17"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.10"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.12"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.13"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.14"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.15"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.16"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.18"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.19"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.20"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.21"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "U5.22"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "U5.1",
+        "U5.2",
+        "U5.3",
+        "U5.5",
+        "U5.6",
+        "U5.7",
+        "U5.8",
+        "U5.9",
+        "U5.17",
+        "U5.10",
+        "U5.12",
+        "U5.13",
+        "U5.14",
+        "U5.15",
+        "U5.16",
+        "U5.18",
+        "U5.19",
+        "U5.20",
+        "U5.21",
+        "U5.22"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1182
+}

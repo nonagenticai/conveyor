@@ -623,6 +623,288 @@ async fn the_report_and_the_climb_agree_to_the_cent_on_the_same_model() {
     assert_eq!(cost["unpriced"], 0, "{cost}");
 }
 
+// ── the cost decision reads the ledger, not the result rows ─────────────────────────────
+
+/// Start a cost climb with a quality floor, then approve its plan.
+async fn start_cost_climb(running: &support::Running, eval_id: &str, delta: f64) -> String {
+    let (status, body) = running
+        .invoke(
+            "eval_climbs.start",
+            TOKEN,
+            json!({
+                "eval_id": eval_id,
+                "goal": {
+                    "target": "cost_usd",
+                    "direction": "lower",
+                    "hold": [{"metric": "pass", "min": 0.8}],
+                },
+                "stopping": "plateau",
+                "plateau_k": 5,
+                "delta": delta,
+                "reps": 1,
+                "approve_each_round": false,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = body["output"]["id"].as_str().expect("climb id").to_owned();
+    approve_plan(running).await;
+    id
+}
+
+/// Start one cost round at `lever`; the climb's staircase advances on kept rounds.
+async fn cost_round(
+    running: &support::Running,
+    climb_id: &str,
+    lever: &str,
+    n: usize,
+) -> (u16, Value) {
+    running
+        .invoke(
+            "eval_climbs.round",
+            TOKEN,
+            json!({
+                "id": climb_id,
+                "change_md": format!("round {n} at {lever}"),
+                "lever": lever,
+                "prediction": {
+                    "metric": "cost_usd",
+                    "direction": "lower",
+                    "interval": [0.2, 0.9],
+                    "falsifier": "cost per case does not fall by the band",
+                },
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// Every subject call a filled run wrote to the ledger (one per case).
+async fn subject_ledger(
+    pg: &support::Pg,
+    tenant: TenantId,
+    run_id: Uuid,
+    prompt_tokens: i32,
+    completion_tokens: i32,
+) {
+    for _ in 0..CASES {
+        ledger_call(
+            pg,
+            tenant,
+            run_id,
+            "eval:completions.create",
+            prompt_tokens,
+            completion_tokens,
+            "ok",
+        )
+        .await;
+    }
+}
+
+/// Judge calls the result rows never carry.
+async fn judge_ledger(pg: &support::Pg, tenant: TenantId, run_id: Uuid, calls: usize) {
+    for _ in 0..calls {
+        ledger_call(pg, tenant, run_id, "eval_judge", 2000, 1000, "ok").await;
+    }
+}
+
+/// One billed failed attempt the result rows never carry.
+async fn failed_ledger(pg: &support::Pg, tenant: TenantId, run_id: Uuid) {
+    ledger_call(
+        pg,
+        tenant,
+        run_id,
+        "eval:completions.create",
+        400,
+        200,
+        "error",
+    )
+    .await;
+}
+
+async fn run_summary(pg: &support::Pg, tenant: TenantId, run_id: Uuid) -> Value {
+    let mut tx = begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let summary: Value =
+        sqlx::query_scalar("SELECT summary FROM eval_run WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(run_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("read the summary");
+    tx.commit().await.expect("commit");
+    summary
+}
+
+/// measure-truth.4 — the keep/revert uses ledger spend; the result rows are not the cost signal.
+///
+/// The fixture's round looks **cheaper on its result rows** (0.78 vs 1.05 cents a case) while
+/// its ledger — four judge calls and a billed failure the rows do not carry — is dearer
+/// (15.06 vs 13.02 cents). A decision priced from the rows would keep it; the ledger reverts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cost_climb_decides_on_the_ledger_not_the_result_rows() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running).await;
+    set_prices(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        json!({ "input": 3.0, "output": 15.0 }),
+    )
+    .await;
+    sign_off_instrument(&running, &eval_id).await;
+
+    let climb_id = start_cost_climb(&running, &eval_id, DELTA).await;
+
+    // The baseline: 8 subject calls at 1.05c (8.4) + two judge (4.2) + one failure (0.42).
+    let baseline = run_row(&pg, seeded.tenant, &eval_id, &version_id, "baseline", 0).await;
+    fill_run(&pg, seeded.tenant, &version_id, baseline, &subject_usage()).await;
+    subject_ledger(
+        &pg,
+        seeded.tenant,
+        baseline,
+        PROMPT_TOKENS,
+        COMPLETION_TOKENS,
+    )
+    .await;
+    judge_ledger(&pg, seeded.tenant, baseline, 2).await;
+    failed_ledger(&pg, seeded.tenant, baseline).await;
+
+    // Round 1: the rows are cheaper (0.78c each, 6.24 total) but the ledger is dearer
+    // (6.24 + four judge 8.4 + a failure 0.42 = 15.06).
+    let (status, body) = cost_round(&running, &climb_id, "caching_health", 1).await;
+    assert_eq!(status, 201, "{body}");
+    let v1 = run_of(&pg, seeded.tenant, &eval_id, "v1").await;
+    fill_run(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        v1,
+        &json!({"prompt_tokens": 600, "completion_tokens": 400, "total_tokens": 1000}),
+    )
+    .await;
+    subject_ledger(&pg, seeded.tenant, v1, 600, 400).await;
+    judge_ledger(&pg, seeded.tenant, v1, 4).await;
+    failed_ledger(&pg, seeded.tenant, v1).await;
+
+    let (status, body) = running
+        .invoke(
+            "eval_climbs.stop",
+            TOKEN,
+            json!({ "id": climb_id, "reason": "the ledger erased the visible gain" }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let summary = run_summary(&pg, seeded.tenant, v1).await;
+    assert_eq!(
+        summary["decision"], "revert",
+        "the omitted judge and failed spend erased the gain: {summary}"
+    );
+    assert_eq!(
+        summary["reason"], "cost_not_cleared",
+        "the revert names the cost signal: {summary}"
+    );
+    let narrative = body["output"]["narrative_md"]
+        .as_str()
+        .expect("the stopped climb carries its narrative");
+    assert!(
+        narrative.contains("15.06"),
+        "the narrative states the round's ledger spend: {narrative}"
+    );
+}
+
+/// measure-truth.5 — the cheapest kept round is ordered by ledger spend, not by the equal
+/// result-row cost.
+///
+/// Both kept rounds carry the same row usage (1.05c a case); their ledgers differ only in the
+/// judge and failed spend the rows omit (10.92 vs 8.82). The cheapest round is round 2.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_cheapest_round_orders_by_ledger_spend() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let (eval_id, version_id) = ready_instrument(&running).await;
+    set_prices(
+        &pg,
+        seeded.tenant,
+        &version_id,
+        json!({ "input": 3.0, "output": 15.0 }),
+    )
+    .await;
+    sign_off_instrument(&running, &eval_id).await;
+
+    let climb_id = start_cost_climb(&running, &eval_id, DELTA).await;
+
+    // Baseline: 8.4 subject + 6.72 extras (three judge, one failure) = 15.12.
+    let baseline = run_row(&pg, seeded.tenant, &eval_id, &version_id, "baseline", 0).await;
+    fill_run(&pg, seeded.tenant, &version_id, baseline, &subject_usage()).await;
+    subject_ledger(
+        &pg,
+        seeded.tenant,
+        baseline,
+        PROMPT_TOKENS,
+        COMPLETION_TOKENS,
+    )
+    .await;
+    judge_ledger(&pg, seeded.tenant, baseline, 3).await;
+    failed_ledger(&pg, seeded.tenant, baseline).await;
+
+    // Round 1: same rows, 8.4 + 2.52 extras = 10.92 → kept.
+    let (status, body) = cost_round(&running, &climb_id, "caching_health", 1).await;
+    assert_eq!(status, 201, "{body}");
+    let v1 = run_of(&pg, seeded.tenant, &eval_id, "v1").await;
+    fill_run(&pg, seeded.tenant, &version_id, v1, &subject_usage()).await;
+    subject_ledger(&pg, seeded.tenant, v1, PROMPT_TOKENS, COMPLETION_TOKENS).await;
+    judge_ledger(&pg, seeded.tenant, v1, 1).await;
+    failed_ledger(&pg, seeded.tenant, v1).await;
+
+    // Round 2: same rows, 8.4 + 0.42 = 8.82 → kept and cheaper than round 1.
+    let (status, body) = cost_round(&running, &climb_id, "prompt_audit", 2).await;
+    assert_eq!(status, 201, "{body}");
+    let v2 = run_of(&pg, seeded.tenant, &eval_id, "v2").await;
+    fill_run(&pg, seeded.tenant, &version_id, v2, &subject_usage()).await;
+    subject_ledger(&pg, seeded.tenant, v2, PROMPT_TOKENS, COMPLETION_TOKENS).await;
+    failed_ledger(&pg, seeded.tenant, v2).await;
+
+    let (status, body) = running
+        .invoke(
+            "eval_climbs.stop",
+            TOKEN,
+            json!({ "id": climb_id, "reason": "the walk is done" }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        run_summary(&pg, seeded.tenant, v1).await["decision"],
+        "keep",
+        "round 1 cleared the band"
+    );
+    assert_eq!(
+        run_summary(&pg, seeded.tenant, v2).await["decision"],
+        "keep",
+        "round 2 cleared the band"
+    );
+    let narrative = body["output"]["narrative_md"]
+        .as_str()
+        .expect("the stopped climb carries its narrative");
+    assert!(
+        narrative.contains("Cheapest kept round: round 2"),
+        "the ledger spend orders the winner, not the equal row cost: {narrative}"
+    );
+}
+
 /// P2.2 — a regrade reads the captured output; it never re-bills the subject.
 ///
 /// The fixture reproduces what `eval_runner::regrade_case` writes: a run with round 0 (so it is
