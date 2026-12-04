@@ -596,19 +596,16 @@ fn incidents_panel(
                 <label class="field"><span>"Title"</span>
                     <input class="inp" prop:value=move || form.title.get()
                         on:input=move |event| form.title.set(input_value(&event))/></label>
-                {if ctx.has_action("ops.incident") {
-                    Some(view! {
-                        <div class="filterbar">
-                            <button class="btn primary" on:click=open>"Open the incident"</button>
-                        </div>
-                    })
-                } else {
-                    Some(view! {
-                        <p class="muted" role="note" data-testid="permission-absent">
-                            "ops.incident is not in this role's manifest, so the incident cannot be opened from here."
-                        </p>
-                    })
-                }}
+                {(ctx.has_action("ops.incident")).then(|| view! {
+                    <div class="filterbar">
+                        <button class="btn primary" on:click=open>"Open the incident"</button>
+                    </div>
+                })}
+                {(!ctx.has_action("ops.incident")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "ops.incident is not in this role's manifest, so the incident cannot be opened from here."
+                    </p>
+                })}
                 <p class="muted">
                     "These are T7's five writes: they take the ids they operate on. The tenant queue and the published runbook set are the two panels above; on-call has no read in the model yet."
                 </p>

@@ -524,17 +524,14 @@ fn kata_panel(
                         </div>
                     }.into_any(),
                 }}
-                {if ctx.has_action("kata.open") {
-                    Some(view! {
-                        <button class="btn primary" on:click=open>"Open the kata"</button>
-                    })
-                } else {
-                    Some(view! {
-                        <p class="muted" role="note" data-testid="permission-absent">
-                            "kata.open is not in this role's manifest, so the kata cannot be opened from here."
-                        </p>
-                    })
-                }}
+                {(ctx.has_action("kata.open")).then(|| view! {
+                    <button class="btn primary" on:click=open>"Open the kata"</button>
+                })}
+                {(!ctx.has_action("kata.open")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "kata.open is not in this role's manifest, so the kata cannot be opened from here."
+                    </p>
+                })}
                 <p class="muted">
                     "The instrument kind selects the fields: an eval version and its threshold, a benchmark suite pin on the test split, or a contract tool and its threshold text."
                 </p>
@@ -709,17 +706,14 @@ fn coach_panel(
                 <label class="field"><span>"Diagnosis narrative"</span>
                     <textarea class="inp" rows="3" prop:value=move || form.narrative.get()
                         on:input=move |event| form.narrative.set(area_value(&event))></textarea></label>
-                {if ctx.has_action("coach.triage") {
-                    Some(view! {
-                        <button class="btn small" on:click=triage>"Triage"</button>
-                    })
-                } else {
-                    Some(view! {
-                        <p class="muted" role="note" data-testid="permission-absent">
-                            "coach.triage is not in this role's manifest, so the interruption cannot be triaged from here."
-                        </p>
-                    })
-                }}
+                {(ctx.has_action("coach.triage")).then(|| view! {
+                    <button class="btn small" on:click=triage>"Triage"</button>
+                })}
+                {(!ctx.has_action("coach.triage")).then(|| view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "coach.triage is not in this role's manifest, so the interruption cannot be triaged from here."
+                    </p>
+                })}
                 <div class="grid-2">
                     <label class="field"><span>"Remedy class (optional)"</span>
                         <input class="inp" aria-label="Remedy class" prop:value=move || form.remedy_class.get()
