@@ -42,11 +42,11 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The one multi-step process the spec names — the andon (coach inspects, kata addresses the systemic cause, a person releases) — is the control plane's process, recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the game is a client of it, so it is cited, not duplicated.",
+      "reason": "The one multi-step process the spec names — the andon (coach inspects, kata addresses the systemic cause, a person releases) — is the control plane's process, recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2; the game is a client of it, so it is cited, not duplicated.",
       "sources": [
         "docs/design/GEMBA-WALK-SPEC.md § 2 and § 5 — the andon and the person's release",
         "docs/plans/GEMBA-WALK.md — the game's scope",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }
