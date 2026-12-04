@@ -11,10 +11,11 @@
 //! * each leaf names a distinct **certificate digest**, so one certificate cannot stand in for two
 //!   slices.
 //!
-//! What it does not prove: that a leaf's digest names a certificate that is `proven`. That is the
-//! store's own check (a certificate's verdict is fixed at write time and its digest covers it), and
-//! a reader who wants it re-runs `proofs.reverify` for each leaf. The bundle is a set statement, and
-//! pretending otherwise would be the exact kind of over-claim this corpus exists to avoid.
+//! The bundle itself is therefore a **set statement**. The release gate
+//! ([`crate::pm::resolve_lean_proof`]) resolves each leaf digest against the stored certificate and
+//! refuses a bundle with an `unproven`, missing, tampered or off-spec leaf, so a `proven` bundle
+//! cannot launder an unproven leaf. A reader can still re-run `proofs.reverify` for each leaf; the
+//! bundle is not itself a verdict about its leaves.
 //!
 //! The expected set is an **input**, named by the caller and recorded in the evidence document. It
 //! is never re-derived at prove time: a slice becoming built is a new certificate and a new bundle,
@@ -96,4 +97,39 @@ pub fn facts(expected: &[String], leaves: &[Leaf]) -> Value {
         "expected": expected,
         "leaves": leaves,
     })
+}
+
+/// The leaves a programme bundle's facts name, fail-closed on a malformed document.
+///
+/// The release gate must read the same leaf pairs [`facts`] wrote, so the shape lives beside it
+/// rather than being re-interpreted in the gate. A bundle whose facts are not a programme document,
+/// whose `leaves` is not an array of `[slice, digest]` pairs, or which names no leaf is refused
+/// rather than silently treated as a bundle with nothing to check.
+pub fn leaf_pairs(facts: &Value) -> Result<Vec<Leaf>, String> {
+    if facts.get("kind").and_then(Value::as_str) != Some("programme") {
+        return Err(format!(
+            "kind is {:?}, not \"programme\"",
+            facts.get("kind").and_then(Value::as_str)
+        ));
+    }
+    let Some(leaves) = facts.get("leaves").and_then(Value::as_array) else {
+        return Err("leaves is not an array".to_owned());
+    };
+    if leaves.is_empty() {
+        return Err("leaves names no leaf".to_owned());
+    }
+    let mut pairs = Vec::with_capacity(leaves.len());
+    for (index, leaf) in leaves.iter().enumerate() {
+        let Some(pair) = leaf.as_array().filter(|pair| pair.len() == 2) else {
+            return Err(format!("leaf {index} is not a [slice, digest] pair"));
+        };
+        let (Some(slice), Some(digest)) = (pair[0].as_str(), pair[1].as_str()) else {
+            return Err(format!("leaf {index} does not name two strings"));
+        };
+        if slice.is_empty() || digest.is_empty() {
+            return Err(format!("leaf {index} has an empty slice or digest"));
+        }
+        pairs.push(Leaf::new(slice, digest));
+    }
+    Ok(pairs)
 }
