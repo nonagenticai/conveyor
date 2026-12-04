@@ -59,6 +59,17 @@ pub const REVIEW_GATE: &str = "development_projects.review";
 pub const MERGE_GATE: &str = "development_projects.merge_gate";
 /// The deploy gate's name. §9.3: a separate decision from the merge, always a person's.
 pub const DEPLOY_GATE: &str = "development_projects.deploy_gate";
+
+/// The specification's lifecycle vocabulary (§10.4, §12 T6/D34). A `dev.*` response names the
+/// development stage — `review`, `merge`, `deploy` — while the persisted approval row keeps the
+/// store's internal `development_projects.*` key. Only the `dev.*` wrappers map: the
+/// `development_projects.*` responses keep their existing vocabulary, so their consumers see no
+/// change (`conveyor#1553`).
+pub const DEV_REVIEW_STAGE: &str = "review";
+/// The merge stage, in the specification's vocabulary.
+pub const DEV_MERGE_STAGE: &str = "merge";
+/// The deploy stage, in the specification's vocabulary.
+pub const DEV_DEPLOY_STAGE: &str = "deploy";
 /// The `approval.kind` every development gate carries. The decision writer uses it (together
 /// with `meta.development_project_id`) to refuse the implementer.
 pub const GATE_KIND: &str = "development";
@@ -2227,7 +2238,9 @@ async fn dev_verify(
     ctx: HandlerCtx,
     input: DevelopmentGateIn,
 ) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
-    development_projects_review_gate(tx, ctx, input).await
+    let mut out = development_projects_review_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_REVIEW_STAGE.to_owned();
+    Ok(out)
 }
 
 // ── dev.merge ───────────────────────────────────────────────────────────────────────────
@@ -2248,7 +2261,9 @@ async fn dev_merge(
     ctx: HandlerCtx,
     input: DevelopmentGateIn,
 ) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
-    development_projects_merge_gate(tx, ctx, input).await
+    let mut out = development_projects_merge_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_MERGE_STAGE.to_owned();
+    Ok(out)
 }
 
 // ── dev.release ─────────────────────────────────────────────────────────────────────────
@@ -2269,7 +2284,9 @@ async fn dev_release(
     ctx: HandlerCtx,
     input: DevelopmentGateIn,
 ) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
-    development_projects_deploy_gate(tx, ctx, input).await
+    let mut out = development_projects_deploy_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_DEPLOY_STAGE.to_owned();
+    Ok(out)
 }
 
 // ── dev.rollback ────────────────────────────────────────────────────────────────────────

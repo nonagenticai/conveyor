@@ -176,6 +176,21 @@ async fn decide(pg: &support::Pg, tenant: TenantId, actor: Uuid, approval_id: &s
     .await
 }
 
+/// The gate the approval row persists. A `dev.*` response names the specification's stage while
+/// the row keeps the store's internal `development_projects.*` key — the unit's second Then.
+async fn persisted_gate(pg: &support::Pg, tenant: TenantId, approval_id: &str) -> String {
+    let mut tx = store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the approval row");
+    let gate: String = sqlx::query_scalar("SELECT gate FROM approval WHERE id = $1")
+        .bind(Uuid::parse_str(approval_id).expect("an approval uuid"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("read the approval row");
+    tx.commit().await.expect("commit");
+    gate
+}
+
 fn head_sha() -> String {
     format!("{:040x}", Uuid::now_v7().as_u128())
 }
@@ -400,6 +415,9 @@ async fn dev_implement_records_a_step() {
 }
 
 // @verify=dev-family.3 — P2.1 ────────────────────────────────────────────────────────────
+// @verify=dev-gate-vocab.1 — the `dev.*` response names the spec's stage (review / merge /
+// deploy) while the persisted approval row keeps the store's internal
+// `development_projects.*` key (conveyor#1553). The three gate tests below carry it.
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_verify_requests_the_review_gate() {
@@ -411,7 +429,17 @@ async fn dev_verify_requests_the_review_gate() {
     pipeline(&pg, alice.tenant, implementer, &id, "p21").await;
 
     let review = gate(&pg, alice.tenant, implementer, "dev.verify", &id).await;
-    assert_eq!(review["gate"], json!("development_projects.review"));
+    assert_eq!(review["gate"], json!("review"));
+    assert_eq!(
+        persisted_gate(
+            &pg,
+            alice.tenant,
+            review["approval_id"].as_str().expect("an approval id")
+        )
+        .await,
+        "development_projects.review",
+        "the approval row keeps the store's internal key"
+    );
     assert_eq!(review["status"], json!("pending"));
     assert!(
         review["target"]
@@ -445,7 +473,19 @@ async fn dev_merge_requests_the_merge_gate() {
     review_approved(&pg, alice.tenant, implementer, reviewer, &id).await;
 
     let pending = gate(&pg, alice.tenant, implementer, "dev.merge", &id).await;
-    assert_eq!(pending["gate"], json!("development_projects.merge_gate"));
+    assert_eq!(pending["gate"], json!("merge"));
+    assert_eq!(
+        persisted_gate(
+            &pg,
+            alice.tenant,
+            pending["approval_id"]
+                .as_str()
+                .expect("a merge approval id")
+        )
+        .await,
+        "development_projects.merge_gate",
+        "the approval row keeps the store's internal key"
+    );
     assert_eq!(pending["status"], json!("pending"));
     let approval_id = pending["approval_id"]
         .as_str()
@@ -501,7 +541,19 @@ async fn dev_release_requests_the_deploy_gate() {
     .await;
 
     let deploy = gate(&pg, alice.tenant, implementer, "dev.release", &id).await;
-    assert_eq!(deploy["gate"], json!("development_projects.deploy_gate"));
+    assert_eq!(deploy["gate"], json!("deploy"));
+    assert_eq!(
+        persisted_gate(
+            &pg,
+            alice.tenant,
+            deploy["approval_id"]
+                .as_str()
+                .expect("a deploy approval id")
+        )
+        .await,
+        "development_projects.deploy_gate",
+        "the approval row keeps the store's internal key"
+    );
     assert!(
         deploy["target"]
             .as_str()
