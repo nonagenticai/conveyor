@@ -568,11 +568,18 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    mutations = [
-        ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-        ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-        ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-    ]
+    # A healthy register can carry no gap at all (the 2026-12-04 publish closed the last
+    # ones); the three core mutations need a row to mutate, so they are named and skipped
+    # rather than crashed, exactly as the per-kind controls below are.
+    mutations = []
+    if not ledger["rows"]:
+        print("  self-test skipped: empty ledger (no row to mutate)")
+    else:
+        mutations.extend([
+            ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+            ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+            ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+        ])
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:
