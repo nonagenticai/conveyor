@@ -282,13 +282,18 @@ pub async fn poll_with(
     let run = store::benchmark::refresh_run_counts_tx(&mut tx, tenant, run_id)
         .await
         .map_err(store_failure)?;
-    let pending_left = store::benchmark::pending_cases_tx(&mut tx, tenant, run_id, 1)
-        .await
-        .map_err(store_failure)?;
     let running_left = store::benchmark::running_cases_tx(&mut tx, tenant, run_id)
         .await
         .map_err(store_failure)?;
-    if pending_left.is_empty() && running_left.is_empty() {
+    // The terminal rule reads the refreshed classification, not the two raw case lists: a
+    // withheld (`no_attempt` or `infra_error`) case is terminal and named in `counts`, while a
+    // genuinely ungraded case keeps `counts.pending` non-zero and the run live (#1495).
+    let pending_count = run
+        .counts
+        .get("pending")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    if pending_count == 0 && running_left.is_empty() {
         let control_ok = control_ok(&run);
         let run =
             store::benchmark::finish_run_tx(&mut tx, tenant, run_id, "succeeded", None, control_ok)

@@ -272,6 +272,11 @@ class Project:
             self.bindings.append(binding)
         self.processes = []
         for entry in self.manifest.get("processes") or []:
+            if Path(entry).suffix.lower() != ".json":
+                raise Refusal(
+                    f"{self.dir.name}/manifest.json: the processes list names {entry!r}; a "
+                    f"manifest names the binding JSON, not the source — the binding's `xml` "
+                    f"names the .bpmn")
             path = self.dir / entry
             binding = read_json(path)
             binding["_path"] = path
@@ -2508,6 +2513,30 @@ def self_test() -> int:
         if not any("duplicate authoring_key" in problem for problem in duplicate):
             print(f"FAIL: a duplicate authoring_key was accepted: {duplicate}", file=sys.stderr)
             return 1
+        # conveyor#1576 — the manifest names the binding JSON, never the .bpmn source; the
+        # binding's `xml` is what points at the BPMN. A direct .bpmn entry is refused with the
+        # rule named, not a JSON parse error.
+        direct = root / "direct"
+        (direct / "processes").mkdir(parents=True)
+        (direct / "processes" / "one.bpmn").write_text(xml)
+        (direct / "manifest.json").write_text(json.dumps({
+            "schema": SCHEMA, "project_key": "DIRECT",
+            "project_id": "00000000-0000-0000-0000-000000000000",
+            "models": [], "artefacts": [], "processes": ["processes/one.bpmn"]}))
+        try:
+            ARCH_ROOT = root
+            try:
+                check_project("DIRECT", profiles)
+            except Refusal as refusal:
+                if "binding JSON" not in str(refusal):
+                    print(f"FAIL: a direct .bpmn entry was refused without the rule: {refusal}",
+                          file=sys.stderr)
+                    return 1
+            else:
+                print("FAIL: a manifest's processes list accepted a .bpmn entry", file=sys.stderr)
+                return 1
+        finally:
+            ARCH_ROOT = original
         # A superseded row keeps its authoring_key; the live row is the head of the chain.
         # Order is deliberately adverse: the superseded row comes first.
         superseded = {"id": "old", "artifact_version": 2, "status": "superseded",

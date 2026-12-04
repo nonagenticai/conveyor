@@ -89,10 +89,11 @@ pub struct RunCreateIn {
     /// must declare when its binding declares none (D45); the store and the executor read it.
     #[serde(default)]
     pub inputs: serde_json::Value,
-    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to take
-    /// every scenario of the card's spec; a named key must resolve to one, or the run is
-    /// refused `422 work_package_scenario_unknown`. The run records the plan and pins the spec
-    /// version it started from (conveyor#1099).
+    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to record
+    /// an **empty** plan: the run certifies only the scenarios the caller names, so an unnamed
+    /// run verifies nothing by default. A named key must resolve to one of the card's scenarios,
+    /// or the run is refused `422 work_package_scenario_unknown`. The run records the plan and
+    /// pins the spec version it started from (conveyor#1099, #1459).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario_keys: Option<Vec<String>>,
 }

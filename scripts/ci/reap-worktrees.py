@@ -3,14 +3,16 @@
 
 WHY THIS EXISTS
 ---------------
-Measured 2026-12-04: 65 worktrees on the build host, 3 of them clean checkouts at commits already
-on main, 41 created in the last day. The claim reaper releases remote branches and the process
-reaper reaps dev tools; neither can remove a local worktree. A worktree is deleted only here, with
-the same three proofs the manual reaps used:
+Measured 2026-12-04: 132 worktrees on the build host, 48 of them squash-merged behind a queue base
+that had moved past their branch, 41 created in the last day. The claim reaper releases remote
+branches and the process reaper reaps dev tools; neither can remove a local worktree. A worktree is
+deleted only here, with the same three proofs the manual reaps used:
 
   1. the worktree is clean — `git status --porcelain` is empty, untracked files included;
   2. its HEAD is provably on main — an ancestor of the main ref, OR a merged PR whose merge
-     commit is on main and whose tree equals the worktree's HEAD (the squash-merge proof);
+     commit is on main and whose tree matches the worktree's HEAD on every path the branch changed
+     or the merge commit touched (the squash-merge proof). The whole trees need not match: the
+     merge queue squashes onto a moved base, so the branch never contains main's later changes;
   3. it is not the main checkout, the reaper's own worktree, locked, or the branch of an open PR.
 
 Anything else is KEEP. A failed `gh` lookup is not evidence of a merge: every branch it would
@@ -32,6 +34,8 @@ EXIT CODES
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -68,6 +72,19 @@ class Row:
     worktree: Worktree
     verdict: str
     reason: str
+    proof: str = ""
+
+
+@dataclass
+class SquashProof:
+    proven: bool
+    branch_paths: set[str]
+    merge_paths: set[str]
+    differing: set[str]
+
+    @property
+    def touched_count(self) -> int:
+        return len(self.branch_paths | self.merge_paths)
 
 
 @dataclass
@@ -129,11 +146,34 @@ def is_ancestor(repo: Path, commit: str, main_ref: str) -> bool:
     return result.returncode == 0
 
 
-def tree_equal(repo: Path, a: str, b: str) -> bool:
-    result = git(repo, "diff", "--quiet", a, b)
-    if result.returncode not in (0, 1):
-        raise GitError(f"git diff {a} {b} failed: {result.stderr.strip()}")
-    return result.returncode == 0
+def changed_paths(repo: Path, a: str, b: str) -> set[str]:
+    """Paths whose trees differ between a and b (renames disabled: a path is a path)."""
+    result = git(repo, "diff", "--name-only", "-z", "--no-renames", a, b)
+    if result.returncode != 0:
+        raise GitError(f"git diff --name-only {a} {b} failed: {result.stderr.strip()}")
+    return {path for path in result.stdout.split("\0") if path}
+
+
+def squash_proof(repo: Path, head: str, merge_commit: str) -> SquashProof:
+    """Prove HEAD's content landed in the squash merge commit.
+
+    The merge queue squashes onto a base that has moved past the branch, so the two whole trees
+    never match. Compare them only on the paths either side changed: the branch's own paths
+    (merge base..HEAD) and the merge commit's patch (merge_commit^..merge_commit). A path in
+    neither set is inherited content, not this branch's work, and may legitimately differ.
+    """
+    base = git_out(repo, "merge-base", head, merge_commit).strip()
+    if not base:
+        raise GitError(f"no merge base between {head[:12]} and {merge_commit[:12]}")
+    branch_paths = changed_paths(repo, base, head)
+    merge_paths = changed_paths(repo, f"{merge_commit}^", merge_commit)
+    differing = changed_paths(repo, head, merge_commit) & (branch_paths | merge_paths)
+    return SquashProof(
+        proven=not differing,
+        branch_paths=branch_paths,
+        merge_paths=merge_paths,
+        differing=differing,
+    )
 
 
 def remote_slug(repo: Path) -> tuple[str, str] | None:
@@ -147,6 +187,12 @@ def remote_slug(repo: Path) -> tuple[str, str] | None:
 
 
 def fetch_pr_data(repo: Path) -> PrData:
+    """Read every open and closed PR, page by page.
+
+    The closed list is paginated deliberately: a worktree can outlive a hundred more merges, and
+    truncating the lookup silently turns a squash-merged branch into UNIQUE. A branch with several
+    PRs keeps the most recently updated one (the payload is sorted newest first).
+    """
     slug = remote_slug(repo)
     if not slug:
         return PrData(ok=False, error="no GitHub origin remote")
@@ -158,25 +204,30 @@ def fetch_pr_data(repo: Path) -> PrData:
             ("closed", "state=closed&per_page=100&sort=updated&direction=desc"),
         ):
             result = subprocess.run(
-                ["gh", "api", f"repos/{owner}/{name}/pulls?{query}"],
+                ["gh", "api", "--paginate", "--slurp", f"repos/{owner}/{name}/pulls?{query}"],
                 capture_output=True,
                 text=True,
-                timeout=60,
+                timeout=180,
             )
             if result.returncode != 0:
                 raise RuntimeError(result.stderr.strip() or f"gh api {state} failed")
-            payload = json.loads(result.stdout)
-            for pr in payload:
-                head = (pr.get("head") or {}).get("ref")
-                if not head:
-                    continue
-                if state == "open":
-                    data.open_prs[head] = pr.get("number", 0)
-                elif pr.get("merged_at"):
-                    data.merged_prs[head] = {
-                        "number": pr.get("number", 0),
-                        "merge_commit": pr.get("merge_commit_sha"),
-                    }
+            for page in json.loads(result.stdout):
+                if isinstance(page, dict):  # a single-object page from an odd endpoint
+                    page = [page]
+                for pr in page:
+                    head = (pr.get("head") or {}).get("ref")
+                    if not head:
+                        continue
+                    if state == "open":
+                        data.open_prs.setdefault(head, pr.get("number", 0))
+                    elif pr.get("merged_at"):
+                        data.merged_prs.setdefault(
+                            head,
+                            {
+                                "number": pr.get("number", 0),
+                                "merge_commit": pr.get("merge_commit_sha"),
+                            },
+                        )
     except (OSError, RuntimeError, ValueError) as error:
         return PrData(ok=False, error=str(error))
     return data
@@ -248,27 +299,42 @@ def classify(
             )
             rows.append(Row(wt, "UNIQUE", reason))
             continue
+        merge_commit = merged["merge_commit"]
         try:
-            on_main = is_ancestor(repo, merged["merge_commit"], main_ref)
-            same_tree = tree_equal(repo, merged["merge_commit"], wt.head)
+            if not is_ancestor(repo, merge_commit, main_ref):
+                rows.append(
+                    Row(
+                        wt,
+                        "UNPROVEN",
+                        f"PR #{merged['number']} merge commit {merge_commit[:12]} is not on "
+                        f"{main_ref}",
+                    )
+                )
+                continue
+            proof = squash_proof(repo, wt.head, merge_commit)
         except GitError as error:
             rows.append(Row(wt, "UNPROVEN", str(error)))
             continue
-        if on_main and same_tree:
+        if proof.proven:
             rows.append(
                 Row(
                     wt,
                     "SQUASH_MERGED",
-                    f"PR #{merged['number']} merge commit {merged['merge_commit'][:12]} "
-                    f"is on {main_ref} and carries this tree",
+                    f"PR #{merged['number']} merge commit {merge_commit[:12]} is on {main_ref} "
+                    f"and the branch tree matches it on the {proof.touched_count} path(s) the "
+                    f"branch changed or the merge touched",
+                    proof=f"tree identity on {proof.touched_count} touched path(s)",
                 )
             )
         else:
+            example = sorted(proof.differing)[0]
             rows.append(
                 Row(
                     wt,
                     "UNPROVEN",
-                    f"PR #{merged['number']} merge commit is not the same tree",
+                    f"PR #{merged['number']} merge commit {merge_commit[:12]} differs on "
+                    f"{len(proof.differing)} path(s) the branch changed or the merge touched "
+                    f"(e.g. {example})",
                 )
             )
     return rows
@@ -319,6 +385,7 @@ def report(rows: list[Row], prs: PrData, main_ref: str, as_json: bool, removed: 
                     "counts": counts,
                     "merged_candidates": counts["MERGED"] + counts["SQUASH_MERGED"],
                     "removed": removed,
+                    "remaining": len(rows) - removed,
                     "rows": [
                         {
                             "path": str(row.worktree.path),
@@ -326,6 +393,7 @@ def report(rows: list[Row], prs: PrData, main_ref: str, as_json: bool, removed: 
                             "head": row.worktree.head,
                             "verdict": row.verdict,
                             "reason": row.reason,
+                            "proof": row.proof,
                         }
                         for row in rows
                     ],
@@ -345,7 +413,7 @@ def report(rows: list[Row], prs: PrData, main_ref: str, as_json: bool, removed: 
     print()
     print(
         "worktrees {total}  merged {m}  squash {s}  unique {u}  unproven {p}  dirty {d}  "
-        "open-pr {o}  removed {r}".format(
+        "open-pr {o}  removed {r}  remaining {remaining}".format(
             total=len(rows),
             m=counts["MERGED"],
             s=counts["SQUASH_MERGED"],
@@ -354,6 +422,7 @@ def report(rows: list[Row], prs: PrData, main_ref: str, as_json: bool, removed: 
             d=counts["DIRTY"],
             o=counts["OPEN_PR"],
             r=removed,
+            remaining=len(rows) - removed,
         )
     )
     if not prs.ok:
@@ -413,6 +482,35 @@ def self_test() -> int:
         _git_repo(root, "commit", "-m", "squash merge")
         squash_merge = _git_repo(root, "rev-parse", "HEAD").strip()
 
+        # 2b. squash-merged onto a moved base: main advances after the branch forks, so the
+        # branch tree can never equal the merge commit's whole tree; only the touched paths match.
+        _git_repo(root, "checkout", "-b", "moved", "main")
+        (root / "moved.txt").write_text("moved\n")
+        _git_repo(root, "add", "moved.txt")
+        _git_repo(root, "commit", "-m", "moved")
+        _git_repo(root, "checkout", "main")
+        (root / "advance.txt").write_text("advance\n")
+        _git_repo(root, "add", "advance.txt")
+        _git_repo(root, "commit", "-m", "advance")
+        _git_repo(root, "merge", "--squash", "moved")
+        _git_repo(root, "commit", "-m", "moved squash merge")
+        moved_merge = _git_repo(root, "rev-parse", "HEAD").strip()
+
+        # 2c. squash-merged, then a unique commit lands on the branch: that path is in no merge
+        # commit, so the worktree must stay UNPROVEN and is not a removal candidate.
+        _git_repo(root, "checkout", "-b", "extra", "main")
+        (root / "extra.txt").write_text("extra\n")
+        _git_repo(root, "add", "extra.txt")
+        _git_repo(root, "commit", "-m", "extra")
+        _git_repo(root, "checkout", "main")
+        _git_repo(root, "merge", "--squash", "extra")
+        _git_repo(root, "commit", "-m", "extra squash merge")
+        extra_merge = _git_repo(root, "rev-parse", "HEAD").strip()
+        _git_repo(root, "checkout", "extra")
+        (root / "late.txt").write_text("late\n")
+        _git_repo(root, "add", "late.txt")
+        _git_repo(root, "commit", "-m", "late unique commit")
+
         # 3. unique branch
         _git_repo(root, "checkout", "-b", "unique", "main")
         (root / "unique.txt").write_text("unique\n")
@@ -435,7 +533,17 @@ def self_test() -> int:
         _git_repo(root, "branch", "claim", "main")
 
         _git_repo(root, "checkout", "main")
-        for branch in ("merged", "squash", "unique", "open-pr", "unproven", "dirty", "claim"):
+        for branch in (
+            "merged",
+            "squash",
+            "moved",
+            "extra",
+            "unique",
+            "open-pr",
+            "unproven",
+            "dirty",
+            "claim",
+        ):
             _git_repo(root, "worktree", "add", str(temp_path / f"wt-{branch}"), branch)
         (temp_path / "wt-dirty" / "untracked.txt").write_text("untracked\n")
         _git_repo(root, "worktree", "add", "--detach", str(temp_path / "wt-detached"), "main")
@@ -445,6 +553,8 @@ def self_test() -> int:
             merged_prs={
                 "merged": {"number": 103, "merge_commit": merged_commit},
                 "squash": {"number": 102, "merge_commit": squash_merge},
+                "moved": {"number": 104, "merge_commit": moved_merge},
+                "extra": {"number": 105, "merge_commit": extra_merge},
             },
         )
         rows = classify(root, "main", prs, cwd=temp_path / "elsewhere")
@@ -452,6 +562,19 @@ def self_test() -> int:
 
         check("a merged-PR branch reaps", verdicts.get("wt-merged") in REAP_VERDICTS, True)
         check("squash-merged is SQUASH_MERGED", verdicts.get("wt-squash"), "SQUASH_MERGED")
+        check(
+            "a squash merge onto a moved base is SQUASH_MERGED",
+            verdicts.get("wt-moved"),
+            "SQUASH_MERGED",
+        )
+        check("a post-merge unique commit is UNPROVEN", verdicts.get("wt-extra"), "UNPROVEN")
+        moved_row = next(row for row in rows if row.worktree.path.name == "wt-moved")
+        check("the squash verdict names the merge commit", moved_merge[:12] in moved_row.reason, True)
+        check(
+            "the squash verdict names the proof",
+            moved_row.proof.startswith("tree identity"),
+            True,
+        )
         check("unique is UNIQUE", verdicts.get("wt-unique"), "UNIQUE")
         check("a fresh claim at main is UNIQUE", verdicts.get("wt-claim"), "UNIQUE")
         check("open PR is OPEN_PR", verdicts.get("wt-open-pr"), "OPEN_PR")
@@ -485,6 +608,31 @@ def self_test() -> int:
         )
         mismatch_verdicts = {row.worktree.path.name: row.verdict for row in mismatch}
         check("a mismatched tree is UNPROVEN", mismatch_verdicts.get("wt-squash"), "UNPROVEN")
+
+        # P2.1/P2.2: --apply removes only the proven trees and reports before/after counts.
+        reap = {row.worktree.path for row in rows if row.verdict in REAP_VERDICTS}
+        keep = {
+            row.worktree.path
+            for row in rows
+            if row.worktree.path.name.startswith("wt-") and row.verdict not in REAP_VERDICTS
+        }
+        apply_output = io.StringIO()
+        with contextlib.redirect_stdout(apply_output):
+            removed, failed = apply_reaps(root, rows)
+        report_output = io.StringIO()
+        with contextlib.redirect_stdout(report_output):
+            report(rows, prs, "main", True, removed)
+        applied = json.loads(report_output.getvalue())
+        check("apply removes every proven tree", removed, len(reap))
+        check("apply fails on nothing", failed, 0)
+        check("apply removes only the proven paths", all(not path.exists() for path in reap), True)
+        check("apply leaves unique/dirty/open-PR trees", all(path.exists() for path in keep), True)
+        check("the applied report carries the before count", applied["worktrees"], len(rows))
+        check(
+            "the applied report carries the after count",
+            applied["remaining"],
+            len(rows) - removed,
+        )
 
     print(f"self-test: {failures} failure(s)")
     return 1 if failures else 0

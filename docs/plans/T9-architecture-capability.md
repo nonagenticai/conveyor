@@ -95,6 +95,16 @@ plateau a phase requires. `architecture_artifact_link` carries `derivation`, `re
 and `dependency` edges between artefacts; `architecture.repository.search` answers reuse across
 projects, phases and plateaus.
 
+**The model source and its citations.** The source of record is `docs/architecture/<project>/`: a
+`manifest.json`, one JSON graph per model, one binding per artefact, and — for a process — the
+binding JSON named in the manifest's `processes` list. The manifest names the binding, never the
+`.bpmn` directly: the binding's `xml` field names the BPMN source, and `scripts/model-artefacts.py`
+reads and hashes the two as one artefact (`Project.processes`); a manifest that lists a `.bpmn` in
+`processes` is refused naming this rule. Every path a manifest's `sources` cites must resolve at the
+ref it names — a build output (`docs/plans/asset-authoring.md`, `docs/design/data/*.json`) is not a
+source and is cited as the live register row or the live record it describes
+(`scripts/ci/tests/architecture_sources.sh`).
+
 ### 4.2 The capability (Preliminary phase)
 
 `adm_profile` holds the tenant's tailoring: the phase set, the mandatory artefact types per phase

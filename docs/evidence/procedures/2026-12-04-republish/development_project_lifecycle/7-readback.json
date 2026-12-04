@@ -1,0 +1,101 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Charter the project: the repo, the lane, the scope and the acceptance evidence` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Structural change?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Write the design note: the architecture contract, the migration plan and the rollback` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Create the lane branch: one branch and at most one PR for the unit's life` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Implement through coding jobs; the executor cannot merge` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Verify: CI-equivalent locally, then the pipeline; betterleaks; the eval or benchmark where the surface is measured` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `CI green?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Record the red run and stop: red CI is a refusal, never retry-until-green` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Independent review; the reviewer cannot be the implementer` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Review passed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Revise the change` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Decide the merge gate: a human or an earned auto-merge policy, never the implementer` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Merge approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Merge through the merge queue` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Rollback plan tested?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Prepare and test the rollback plan` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 17 `Deploy: rollout by image digest` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 18 `Verify live: /health and the project's acceptance check` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 19 `Live verification passed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 20 `Roll back to the previous digest and record both digests and the schema generation` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 21 `Close: the closure record links the PR, the pipeline, the deploy evidence and the acceptance` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `project_closed` (The development project is closed) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `merge_refused` (The merge is refused) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_03` is named `structural change`; flow names are not modelled",
+   "sequence flow `flow_04` is named `no design note`; flow names are not modelled",
+   "sequence flow `flow_09` is named `red`; flow names are not modelled",
+   "sequence flow `flow_11` is named `green`; flow names are not modelled",
+   "sequence flow `flow_13` is named `changes requested`; flow names are not modelled",
+   "sequence flow `flow_15` is named `passed`; flow names are not modelled",
+   "sequence flow `flow_17` is named `refused`; flow names are not modelled",
+   "sequence flow `flow_18` is named `approved`; flow names are not modelled",
+   "sequence flow `flow_20` is named `no`; flow names are not modelled",
+   "sequence flow `flow_22` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_25` is named `no`; flow names are not modelled",
+   "sequence flow `flow_26` is named `yes`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a242a0-dc3b-7e9e-8cbc-bedc943db1e7 by bpmn@1.",
+ "id": "01a242a0-dd31-72aa-9a4c-b112b881fa26",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "development_project_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a242a0-dc3b-7e9e-8cbc-bedc943db1e7",
+ "status": "published",
+ "title": "T6 — Development project lifecycle",
+ "version": 2
+}

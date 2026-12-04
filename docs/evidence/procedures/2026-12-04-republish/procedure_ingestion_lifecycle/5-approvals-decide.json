@@ -1,0 +1,24 @@
+{
+ "duration_ms": 727,
+ "output": {
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-04T19:55:25.590709Z",
+  "decisions": [],
+  "description": "Publish the corrected procedure 'procedure_ingestion_lifecycle' (#1543)",
+  "expires_at": null,
+  "gate": "procedures.publish",
+  "id": "01a242a0-3702-7896-804b-91502631b116",
+  "kind": "action",
+  "project_id": null,
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "01a242a0-1be0-70a8-8161-c15292258bcc",
+  "version": 2
+ },
+ "request_id": "27e1393a-3c96-47fe-b558-8cdf0b46bb56"
+}

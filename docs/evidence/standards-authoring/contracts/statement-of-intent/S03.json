@@ -1,0 +1,14 @@
+{
+  "subject": "S03",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S03",
+  "body": {
+    "Intended use": "S03 writes the 14 aggregates as total Rust functions and the one migration that stores them, so no later slice invents a table. It fixes list-as-state (there is no `card.state`/`status`), the run/approval/asset state machines, the project-type matrix row, and the `catalogue_entry` vocabulary.",
+    "Ownership": "S03 is the owning programme project and a fresh session is its executor; a second reader performs the schema review line by line against §2.3/§2.4. The migration is the one write path for the 14 tables, and `crates/domain` holds the machines while `crates/store` holds the SQL.",
+    "Measures of effectiveness": "`docs/plans/slices/S03-domain-schema.md` §7: proptests over transitions (≥256 cases) prove no contradictory `list.kind`/`archived_at`; 32 distinct users race one card and exactly one claim is granted; 16 concurrent approval inserts yield one `Ok` and fifteen `ApprovalConflict`; a terminal run rejects every transition; `revision.seq` is dense; RLS holds for all 14 tables; a fresh database applies two migrations and a second run is a no-op; `information_schema` returns zero `card` columns named `state` or `status`, and `0002_domain.sql` has 14 `FORCE ROW LEVEL SECURITY` clauses."
+  },
+  "sources": [
+    "docs/plans/slices/S03-domain-schema.md"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+ "checks": [
+  "20 steps carry a SOP judge and valid PDDL",
+  "the SOP requests no tool",
+  "the source 01a2429b-9c85-70d5-9bea-1180408e1509 is Draft"
+ ],
+ "valid": true
+}

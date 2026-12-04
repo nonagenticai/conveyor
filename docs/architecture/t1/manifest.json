@@ -14,7 +14,7 @@
     "the record's current typed solution_concept row 01a22789-d9a2-7baf-909b-a93cdfdca6c8 (22 entries) and its entries",
     "the record's current typed business_capability_map row 01a22789-f7d2-754f-814a-f88dfa4a46e6 (12 entries) and its entries",
     "the record's stakeholder_map row 01a22789-225a-7b2f-bc4b-c376308b2533 (seven seats) and its entries",
-    "docs/plans/asset-authoring.md — the register's row 36 (order 36; approved keys business_capability_map, solution_concept)"
+    "the live register's row 36 (order 36; approved keys business_capability_map, solution_concept)"
   ],
   "models": [
     {"path": "models/a_psa.archimate.json"},
