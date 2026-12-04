@@ -34,13 +34,6 @@ use conveyor_store::record;
 use serde_json::Value;
 use uuid::Uuid;
 
-// The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
-// by the record-page worker tests. Declared at file scope because the `#[path]` base must be a
-// directory that exists on disk; an inline module's virtual directory cannot carry `..`.
-#[cfg(test)]
-#[path = "../tests/common/mod.rs"]
-mod test_common;
-
 /// The command that runs the Python pipeline (`python3` unless `CONVEYOR_PYTHON` names one).
 fn python() -> String {
     std::env::var("CONVEYOR_PYTHON")
@@ -378,7 +371,7 @@ impl Drop for WorkDir {
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use super::test_common as common;
+    use crate::worker::tick_test_db as common;
 
     use conveyor_store::record;
 
