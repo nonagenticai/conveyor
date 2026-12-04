@@ -155,6 +155,17 @@ pub fn Today() -> impl IntoView {
 
 #[component]
 fn TodayBody(data: TodayData) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    // The tenant line is Advanced-only, as it was before the studio port: `.adv` is hidden
+    // unless the root carries `data-adv="on"`.
+    let tenant_line = move || match ctx.active_tenant() {
+        Some(tenant) => format!(
+            "tenant {} · role {}",
+            tenant.tenant_id,
+            crate::app::role_label(&tenant.role)
+        ),
+        None => "tenant —".to_owned(),
+    };
     let approvals = data.approvals;
     let runs = data.runs;
     let approvals_count = approvals.len();
@@ -163,6 +174,7 @@ fn TodayBody(data: TodayData) -> impl IntoView {
     let in_flight_count = runs.iter().filter(|run| run.status == "running").count();
 
     view! {
+        <p class="adv blk mono">{tenant_line}</p>
         <div class="metrics metrics-3">
             <div class="metric">
                 <div class="label"><i class="dot orange"></i>"Decisions waiting"</div>

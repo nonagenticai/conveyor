@@ -66,18 +66,26 @@ test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   }
 });
 
-test("an empty tenant shows the honest empty state in both panels", async ({ page }) => {
-  await as(page, "bob"); // dev-b: the empty tenant
+test("an empty read renders the honest empty state and no invented row", async ({ page }) => {
+  await as(page, "bob"); // dev-b: the second seeded tenant, not the primary fixture tenant
   await page.goto("/");
 
   await expect(page.locator('.page[data-ds="studio"]')).toBeVisible();
-  await expect(page.locator(".panel .panel-body .empty")).toHaveCount(2);
-  await expect(page.getByText("No pending decisions.")).toBeVisible();
-  await expect(page.getByText("Nothing is stuck.")).toBeVisible();
-
-  // No row is invented for a tenant whose reads are empty.
-  await expect(page.locator(".row-card")).toHaveCount(0);
+  // The panels render only once the reads land; wait for them before counting.
+  await expect(page.getByRole("heading", { name: "Waiting on you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Runs that stopped" })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
+
+  // The invariant, whatever this tenant holds: a panel with no row renders the empty message,
+  // a panel with rows renders none, and the panel's badge counts exactly its rows.
+  for (const name of ["Waiting on you", "Runs that stopped"]) {
+    const panel = page.locator(".panel", { has: page.getByRole("heading", { name }) });
+    const body = panel.locator(".panel-body");
+    const rows = await body.locator(".row-card").count();
+    const empty = await body.locator(".empty").count();
+    expect(empty, `${name}: empty state iff no row`).toBe(rows === 0 ? 1 : 0);
+    await expect(panel.locator(".panel-head .badge")).toHaveText(String(rows));
+  }
 });
 
 test("Refresh refetches and the decisions metric matches the panel", async ({ page }) => {

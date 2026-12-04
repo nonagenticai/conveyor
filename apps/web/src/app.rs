@@ -334,7 +334,7 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
                 {move || ctx.me.get().map(|me| {
                     let name = me.principal.display_name;
                     view! {
-                        <span class="user-avatar" title=name.clone()>{initials(&name)}</span>
+                        <span class="user-avatar who" title=name.clone()>{initials(&name)}</span>
                     }
                 })}
                 <button

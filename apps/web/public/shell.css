@@ -23,8 +23,8 @@
   --nav: #132c29;
   --nav-muted: #93aaa1;
   --shadow: 0 5px 22px #173b2d06;
-  --sans: "IBM Plex Sans", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", monospace;
+  --ds-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --ds-mono: "IBM Plex Mono", monospace;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -100,11 +100,8 @@ svg.icon {
   stroke-linejoin: round;
   flex-shrink: 0;
 }
-.row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+/* NOTE: no unscoped `.row` — legacy screens style `li.row` with their own rules;
+   a global studio `.row` turned every such list into a non-wrapping flex row. */
 
 /* ── shell frame (studio.css:186-415) ─────────────────────────────────── */
 .app {
@@ -335,18 +332,13 @@ kbd {
   color: #47623f;
   font: 10px var(--mono);
 }
-main {
+main.content {
   flex: 1;
   min-width: 0;
 }
 
-/* ── page frame (studio.css:416-420); the bridge at the end neutralises it
-      inside <main class="content">, whose padding the legacy screens keep ── */
-.page {
-  padding: 31px 32px 35px;
-  max-width: 1840px;
-  margin: auto;
-}
+/* The page frame lives in the generated studio.css, scoped to `[data-ds="studio"].page`;
+   the bridge at the end of this file neutralises it inside <main class="content">. */
 
 /* ── status bar (studio.css:1912-1936) ────────────────────────────────── */
 .statusbar {
@@ -560,4 +552,22 @@ main.content > .page {
   color: inherit;
   font: 500 12px/1.2 var(--sans);
   cursor: pointer;
+}
+
+/* ── typography is scoped to the migrated regions ──────────────────────────
+   The shell chrome and a migrated page render in IBM Plex; an unported screen
+   keeps the legacy system stack (its layout was measured against it) until its
+   own unit ports it. Colour tokens stay global: they change no layout. */
+.sidebar,
+.topbar,
+.statusbar,
+.nav-scrim,
+[data-ds="studio"] {
+  --sans: var(--ds-sans);
+  --mono: var(--ds-mono);
+}
+.sidebar,
+.topbar,
+.statusbar {
+  font-family: var(--sans);
 }

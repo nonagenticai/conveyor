@@ -69,7 +69,8 @@ test("at 390px the sidebar is off-canvas and the menu button opens it", async ({
   await expect.poll(async () => (await box()).x).toBe(0);
   await expect(page.locator(".nav-scrim")).toBeVisible();
 
-  await page.locator(".nav-scrim").click();
+  // The open sidebar covers the left 230px; click the scrim beyond it.
+  await page.locator(".nav-scrim").click({ position: { x: 330, y: 420 } });
   await expect.poll(async () => (await box()).x + (await box()).width).toBeLessThanOrEqual(0);
 });
 
