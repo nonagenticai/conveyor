@@ -38,9 +38,14 @@ Programme project: S16 · issues #20
 Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token
 counts and the provider's prompt-cache classes, so "what did this cost and was it cached" is a query rather than a
 guess. On top of that record, a **prompt audit** inventories the three prompt surfaces the conveyor owns —
-procedure step templates, every action's description, and the copilot's system prompt — classifies them against the
-`claude-api` `prompt-audit` method's four anti-pattern groups, and reports findings with confidence and a proposed
-diff. Both are ordinary actions, so both are user-invokable over HTTP and machine-invokable over `/mcp`.
+procedure step templates, the declared `actions` surface, and the copilot's system prompt — classifies them against
+the `claude-api` `prompt-audit` method's four anti-pattern groups, and reports findings with confidence and a
+proposed diff. Both are ordinary actions, so both are user-invokable over HTTP and machine-invokable over `/mcp`.
+
+**The `actions` surface carries no text (CCR-7).** `ActionSpec` has no authored description field, so the declared
+surface cannot be audited as prose. The run records a typed `not_applicable.actions` reason in the audit's scope
+instead of finishing a zero-finding audit that reads like a clean surface. When a description field is authored in
+the spec, the surface is audited like the other two; until then the absence is recorded, never implied.
 
 ## 2. Starting state
 

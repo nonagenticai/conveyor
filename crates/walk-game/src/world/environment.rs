@@ -34,10 +34,10 @@ const DIFFUSE_FACE: u32 = 16;
 /// The sky's mean is about 1.1 and the diffuse convolution multiplies it by π, so this is
 /// roughly 1 380 of irradiance — about twice the flat ambient the scene carried before it had a
 /// sky (650), and a seventh of the 30 000 lux sun. Measured against the recorded frames.
-const INTENSITY: f32 = 700.0;
+const INTENSITY: f32 = 360.0;
 
-/// Wraps one generated cube in the `Image` the renderer uploads.
-fn cube_image(size: u32, levels: u32, data: Vec<u8>) -> Image {
+/// Wraps one cube's half-float bytes in the `Image` the renderer uploads.
+pub(crate) fn cube_image(size: u32, levels: u32, data: Vec<u8>) -> Image {
     let mut image = Image::new_uninit(
         Extent3d {
             width: size,
@@ -86,6 +86,27 @@ pub fn build(images: &mut Assets<Image>) -> EnvironmentMapLight {
     EnvironmentMapLight {
         diffuse_map: diffuse,
         specular_map: specular,
+        intensity: INTENSITY,
+        ..default()
+    }
+}
+
+/// Builds the environment light from a baked HDRI cube pair (`look::assets::SkyCube`).
+///
+/// The baked file carries the same layout `build` generates: six faces, each face's mips
+/// contiguous, RGBA16F. The intensity is shared, so swapping the source does not change the
+/// room's exposure calibration.
+pub fn build_from(
+    specular_size: u32,
+    specular_levels: u32,
+    specular: Vec<u8>,
+    diffuse_size: u32,
+    diffuse: Vec<u8>,
+    images: &mut Assets<Image>,
+) -> EnvironmentMapLight {
+    EnvironmentMapLight {
+        diffuse_map: images.add(cube_image(diffuse_size, 1, diffuse)),
+        specular_map: images.add(cube_image(specular_size, specular_levels, specular)),
         intensity: INTENSITY,
         ..default()
     }

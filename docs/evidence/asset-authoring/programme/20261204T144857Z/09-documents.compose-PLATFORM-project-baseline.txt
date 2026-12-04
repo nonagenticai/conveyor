@@ -1,0 +1,56 @@
+# documents.compose — PLATFORM-project-baseline
+
+at: 2026-12-04T14:49:05.219715+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 PLATFORM\n## Scope\n\n`01a1fdd8-cff3-7cd9-9535-26fed3d5836b` taken 2026-11-21T11:23:26.290608Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a227ae-bbb2-7b42-8807-63bf246bfd05` taken 2026-11-29T14:21:32.438122Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a227ae-cb62-7ce4-b65a-4187ca0579ad` taken 2026-11-29T14:21:36.453945Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` taken 2026-11-21T11:23:26.290608Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a227ae-bbb2-7b42-8807-63bf246bfd05` taken 2026-11-29T14:21:32.438122Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a227ae-cb62-7ce4-b65a-4187ca0579ad` taken 2026-11-29T14:21:36.453945Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publishable": true,
+ "title": "Project Baseline \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 PLATFORM\n## Scope\n\n`01a1fdd8-cff3-7cd9-9535-26fed3d5836b` taken 2026-11-21T11:23:26.290608Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a227ae-bbb2-7b42-8807-63bf246bfd05` taken 2026-11-29T14:21:32.438122Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a227ae-cb62-7ce4-b65a-4187ca0579ad` taken 2026-11-29T14:21:36.453945Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` taken 2026-11-21T11:23:26.290608Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a227ae-bbb2-7b42-8807-63bf246bfd05` taken 2026-11-29T14:21:32.438122Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a227ae-cb62-7ce4-b65a-4187ca0579ad` taken 2026-11-29T14:21:36.453945Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "ab4872e52e91bfdebda19f82ebd19bac46c94333f38c4eeb14ef3d6ab989bf70",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:05.203285Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-bfb6-76a8-90be-c630e0cea368",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "ab4872e52e91bfdebda19f82ebd19bac46c94333f38c4eeb14ef3d6ab989bf70",
+  "size_bytes": 945,
+  "unit": "PLATFORM"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:05.203285Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 945,
+ "status": "active",
+ "title": "Project Baseline \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM",
+ "updated_at": "2026-12-04T14:49:05.203285Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

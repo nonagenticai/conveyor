@@ -9,7 +9,7 @@
 
 mod camera;
 mod character;
-mod environment;
+pub(crate) mod environment;
 mod input;
 mod scene;
 mod sheet;
@@ -97,6 +97,32 @@ pub struct LookStats {
     pub tonemapping: &'static str,
     /// Solids in the active floor's collision map.
     pub colliders: usize,
+    /// The environment's source: "hdri" once the baked cube is adopted, else "generated".
+    pub sky_source: &'static str,
+    /// The city plate's source: "hdri" once the real sunset plate is adopted.
+    pub backdrop: &'static str,
+    /// Real surface maps in use (three per adopted set).
+    pub asset_textures: usize,
+    /// Of the three look fonts, how many are parsed and in use.
+    pub fonts: usize,
+    /// Palm scenes stamped outside the glazing on the active floor.
+    pub palms: usize,
+    /// Whether the palm glTF parsed (the roots can exist before the scene does).
+    pub palm_model: bool,
+    /// Meshes re-dressed under the palm roots (the scene actually spawned).
+    pub palms_dressed: usize,
+    /// The first palm root's world position (diagnostic/e2e: proves the exterior placement).
+    pub palm_position: [f32; 3],
+    /// Whether the floor's neon strips and wordmark were stamped.
+    pub neon: bool,
+    /// The warm exterior haze.
+    pub fog: bool,
+    /// The cinematic vignette.
+    pub vignette: bool,
+    /// The subtle chromatic aberration.
+    pub chromatic_aberration: bool,
+    /// The subtle lens distortion.
+    pub lens_distortion: bool,
 }
 
 impl LookStats {
@@ -113,6 +139,19 @@ impl LookStats {
             exposure: Some(scene::EXPOSURE_EV100),
             tonemapping: "aces_fitted",
             colliders: 0,
+            sky_source: "generated",
+            backdrop: "generated",
+            asset_textures: 0,
+            fonts: 0,
+            palms: 0,
+            palm_model: false,
+            palms_dressed: 0,
+            palm_position: [0.0; 3],
+            neon: false,
+            fog: true,
+            vignette: true,
+            chromatic_aberration: true,
+            lens_distortion: true,
         }
     }
 }

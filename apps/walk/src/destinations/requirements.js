@@ -121,6 +121,23 @@ async function detail(ctx, id) {
         }),
       );
     }
+    // #1457 P3: a compare affordance on the requirement in front of the player; the two
+    // revision seqs are named in the sheet.
+    if (ctx.hasAction("requirements.compare")) {
+      actions.append(
+        el("button", {
+          class: "button",
+          type: "button",
+          text: "Compare revisions",
+          onClick: () =>
+            ctx.shell.openAction("requirements.compare", {
+              title: `Compare ${text(requirement, "title")}`,
+              initial: { id },
+              onDone: () => detail(ctx, id),
+            }),
+        }),
+      );
+    }
     section.append(
       el("p", { class: "eyebrow" }, el("a", { href: "/design/requirements", text: "← All requirements" })),
       el("h1", { text: text(requirement, "title") }),

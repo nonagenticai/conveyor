@@ -1,0 +1,226 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 57 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P39.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P39.2"
+        },
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 44 test file(s), not one, and no test name matches the scenario",
+          "tag": "P2.1"
+        },
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 38 test file(s), not one, and no test name matches the scenario",
+          "tag": "P3.1"
+        },
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 17 test file(s), not one, and no test name matches the scenario",
+          "tag": "P4.1"
+        },
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 13 test file(s), not one, and no test name matches the scenario",
+          "tag": "P5.1"
+        },
+        {
+          "reason": "the evidence tree at f990e5d36beadaf76103a8467659bd350767bff2 carries the tag in 6 test file(s), not one, and no test name matches the scenario",
+          "tag": "P6.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P8.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P9.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P10.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P11.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P12.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P13.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P14.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P15.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P16.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P17.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P18.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P19.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P20.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P21.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P22.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P23.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P24.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P25.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P26.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P27.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P28.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P29.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P30.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P31.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P32.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P33.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P34.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P35.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P36.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P37.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P38.1"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P38.2"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "P40.1"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "P1.1",
+        "P39.1",
+        "P39.2",
+        "P2.1",
+        "P3.1",
+        "P4.1",
+        "P5.1",
+        "P6.1",
+        "P8.1",
+        "P9.1",
+        "P10.1",
+        "P11.1",
+        "P12.1",
+        "P13.1",
+        "P14.1",
+        "P15.1",
+        "P16.1",
+        "P17.1",
+        "P18.1",
+        "P19.1",
+        "P20.1",
+        "P21.1",
+        "P22.1",
+        "P23.1",
+        "P24.1",
+        "P25.1",
+        "P26.1",
+        "P27.1",
+        "P28.1",
+        "P29.1",
+        "P30.1",
+        "P31.1",
+        "P32.1",
+        "P33.1",
+        "P34.1",
+        "P35.1",
+        "P36.1",
+        "P37.1",
+        "P38.1",
+        "P38.2",
+        "P40.1"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1327
+}

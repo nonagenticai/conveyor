@@ -214,6 +214,9 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: worktree reaper fixtures and report schema
+        run: bash scripts/ci/tests/reap_worktrees.sh
+
       - name: issue content contract fixtures
         run: bash scripts/ci/tests/issue_dor.sh
 
@@ -225,6 +228,12 @@ jobs:
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
+
+      - name: BDD population backfill fixtures
+        run: bash scripts/ci/tests/bdd_backfill.sh
+
+      - name: BDD population checker fixtures
+        run: bash scripts/ci/tests/bdd_population_check.sh
 
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
@@ -381,10 +390,13 @@ jobs:
       # The four mirrors a registered action must touch. Static (no Rust compile) and sub-second,
       # so a missed mirror fails here — in the required lint context — instead of consuming a
       # check shard: #854/PR #986 spent two rounds on a missing parity sample and a stale
-      # `registry.len()` literal. The self-test replays both reds as fixtures.
+      # `registry.len()` literal. The self-test replays both reds as fixtures; the generator test
+      # proves `--write` reproduces the committed mirrors and that one registration reaches all
+      # four (#1473). `--write` itself never runs in CI: it mutates tracked files.
       - name: registry invariants (a new action must touch its mirrors)
         run: |
           python3 scripts/check-registry-invariants.py --self-test
+          bash scripts/ci/tests/registry_gen.sh
           python3 scripts/check-registry-invariants.py
 
       - name: actionlint (pinned release tarball, checksum verified)
@@ -725,10 +737,13 @@ jobs:
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
-  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The
-  # required context stays `checks`; this job is one of its needs. It runs on `pull_request`
-  # only: a merge-group ref has no PR body of its own, so there the job is `skipped` and the
-  # aggregator treats that as not applicable rather than a failure.
+  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
+  # is read from the API at job time, never from the frozen event payload: a body edit fires
+  # `edited` (not this job's event) and a rerun replays the old payload, so the intended
+  # remedy — edit the PR, rerun — could never turn the check green (#1434). The required
+  # context stays `checks`; this job is one of its needs. It runs on `pull_request` only: a
+  # merge-group ref has no PR body of its own, so there the job is `skipped` and the aggregator
+  # treats that as not applicable rather than a failure.
   pr-contract:
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -748,12 +763,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pr-contract"
           mkdir -p "$work"
-          printf '%s' "$PR_BODY" > "$work/pr.md"
+          # The event payload's body is captured when the event fires and a rerun replays it.
+          # Read the current body instead, so an edited PR satisfies the contract on a rerun
+          # without a code push (#1434).
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
           # The contract is the unit issue named by the PR's closing reference. A small fix
           # names none and is not applicable: the template allows that, and the parser says so.
           issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)

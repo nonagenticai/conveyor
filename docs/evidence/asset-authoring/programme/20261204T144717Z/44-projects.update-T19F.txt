@@ -1,0 +1,227 @@
+# projects.update — T19F
+
+at: 2026-12-04T14:47:53.111323+00:00
+if-match: 6
+
+## input
+
+```json
+{
+ "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+ "meta": {
+  "decision_record": {
+   "alternatives": [],
+   "alternatives_note": "the record names no recorded competing option for this project; the decision is the delivered scope and its gates",
+   "close_reason": "T19F closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:51:50.439077+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d08-9287-7d14-a939-e97f9638d745",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T19F forum bindings (2026-11-25)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:54.607089+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f96-6499-7e59-ab04-b215131dedb8",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T19F"
+    },
+    {
+     "approved_at": "2026-12-03T17:51:30.366585+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d08-1fa2-72a2-86f5-71d99474aa9a",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 T19F Decision-Forum Governance (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a23fc8-4359-779c-9b65-e352b911e71f",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:40:18.762997+00:00"
+    },
+    {
+     "id": "01a22890-2445-7ca0-bac4-57b413e2eb7a",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T18:27:44.821288+00:00"
+    },
+    {
+     "id": "01a22873-044b-71e1-8afd-d3801ab46a6d",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:55:56.09112+00:00"
+    },
+    {
+     "id": "01a210be-4ded-728e-96ba-d4805b5f9b29",
+     "kind": "compliance_review",
+     "level": "conformant",
+     "outcome": null,
+     "reviewed_at": "2026-11-25T03:27:16.632283+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a210cb-6308-7552-861c-dad6bc5a3b9f",
+     "kind": "document",
+     "title": "Evidence \u2014 T19F Forum bindings"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T19F (Decision-forum governance (follow-on)) is closed. The recorded close reason: T19F closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d08-9287-7d14-a939-e97f9638d745`, `01a23f96-6499-7e59-ab04-b215131dedb8`, `01a23d08-1fa2-72a2-86f5-71d99474aa9a`; Phase-G review(s): `01a23fc8-4359-779c-9b65-e352b911e71f` (compliant), `01a22890-2445-7ca0-bac4-57b413e2eb7a` (compliant), `01a22873-044b-71e1-8afd-d3801ab46a6d` (compliant), `01a210be-4ded-728e-96ba-d4805b5f9b29` (conformant)."
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a210ba-b766-753d-a807-d5248d0818c2",
+   "name": "Board",
+   "project_id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
+  "id": "01a210ba-b6cb-76cc-82a3-a2b45cfb498f",
+  "key": "T19F",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "T19F closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_deferred_to_tranche": 6,
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [],
+    "alternatives_note": "the record names no recorded competing option for this project; the decision is the delivered scope and its gates",
+    "close_reason": "T19F closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:51:50.439077+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d08-9287-7d14-a939-e97f9638d745",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T19F forum bindings (2026-11-25)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:54.607089+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f96-6499-7e59-ab04-b215131dedb8",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T19F"
+     },
+     {
+      "approved_at": "2026-12-03T17:51:30.366585+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d08-1fa2-72a2-86f5-71d99474aa9a",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 T19F Decision-Forum Governance (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a23fc8-4359-779c-9b65-e352b911e71f",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:40:18.762997+00:00"
+     },
+     {
+      "id": "01a22890-2445-7ca0-bac4-57b413e2eb7a",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T18:27:44.821288+00:00"
+     },
+     {
+      "id": "01a22873-044b-71e1-8afd-d3801ab46a6d",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:55:56.09112+00:00"
+     },
+     {
+      "id": "01a210be-4ded-728e-96ba-d4805b5f9b29",
+      "kind": "compliance_review",
+      "level": "conformant",
+      "outcome": null,
+      "reviewed_at": "2026-11-25T03:27:16.632283+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a210cb-6308-7552-861c-dad6bc5a3b9f",
+      "kind": "document",
+      "title": "Evidence \u2014 T19F Forum bindings"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T19F (Decision-forum governance (follow-on)) is closed. The recorded close reason: T19F closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d08-9287-7d14-a939-e97f9638d745`, `01a23f96-6499-7e59-ab04-b215131dedb8`, `01a23d08-1fa2-72a2-86f5-71d99474aa9a`; Phase-G review(s): `01a23fc8-4359-779c-9b65-e352b911e71f` (compliant), `01a22890-2445-7ca0-bac4-57b413e2eb7a` (compliant), `01a22873-044b-71e1-8afd-d3801ab46a6d` (compliant), `01a210be-4ded-728e-96ba-d4805b5f9b29` (conformant)."
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T19"
+    },
+    {
+     "kind": "needs",
+     "to": "T17"
+    },
+    {
+     "kind": "needs",
+     "to": "T9"
+    },
+    {
+     "kind": "needs",
+     "to": "T10"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a reviewed policy asset publishes a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a sitting whose qualifying seats each write one approval_decision with via='meeting'; a cadence row materialises exactly one meeting; the direct board path is unchanged",
+   "issues": [
+    682,
+    683,
+    684,
+    722
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/T19F-meeting-bindings.md",
+   "plan_status": "built",
+   "plateau": "capability",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 6
+  },
+  "name": "Decision-forum governance (follow-on)",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": null,
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 7
+ }
+}
+```

@@ -524,6 +524,9 @@ pub struct PriorPattern {
 /// **The keep/revert rule.** `base` is the run the candidate was measured against — the previous
 /// round, or the baseline for round 1 — and `current` is the candidate.
 ///
+/// `base_spend` and `current_spend` are the rounds' ledger spend — subject, judge and billed
+/// failed calls. A cost goal decides on them; the result rows' copied cost is not the signal.
+///
 /// `prior` is the previous round's recorded pattern, which exists for one rule only: `train down /
 /// held-out up` is kept **only if it repeats**, because that pattern is also exactly what an
 /// overfitted change looks like when the split is small.
@@ -531,6 +534,8 @@ pub fn keep_or_revert(
     goal: &Goal,
     base: &RoundOutcome,
     current: &RoundOutcome,
+    base_spend: f64,
+    current_spend: f64,
     prior: Option<PriorPattern>,
     delta: f64,
 ) -> Decision {
@@ -550,8 +555,11 @@ pub fn keep_or_revert(
     // downward) would invert the very number it is protecting. The table below is a quality
     // goal's, where train corroborates and test is the headline.
     if goal.is_cost() {
-        let before = base.cost_cents.unwrap_or(0.0);
-        let after = current.cost_cents.unwrap_or(0.0);
+        // Ledger spend is the cost signal: subject, judge and billed failed calls. The result
+        // rows carry only the subject's copied usage, so a decision priced from them silently
+        // omits judge and failed spend (P2.1).
+        let before = base_spend;
+        let after = current_spend;
         return if Direction::Lower.movement(before, after, delta) == Movement::Up {
             Decision::Keep
         } else {

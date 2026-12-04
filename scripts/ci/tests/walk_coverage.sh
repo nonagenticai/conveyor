@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Fixture matrix for scripts/build-walk-coverage.py, plus its command-line contract.
 # No server, database, network or clock: the census is the frozen comparator.
+#
+# The two instrument scenarios of conveyor#1457 bind here (the acceptance commands are the
+# instrument's own --check and --gate=P6 runs):
+#   @verify=walk-parity.4 — every app-only action carries a disposition
+#   @verify=walk-parity.5 — the committed exemptions and census carry the new affordances
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

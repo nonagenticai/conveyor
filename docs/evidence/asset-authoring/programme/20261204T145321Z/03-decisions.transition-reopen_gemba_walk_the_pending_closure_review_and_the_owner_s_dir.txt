@@ -1,0 +1,38 @@
+# decisions.transition — reopen_gemba_walk_the_pending_closure_review_and_the_owner_s_dir
+
+at: 2026-12-04T14:53:24.222448+00:00
+if-match: None
+
+## input
+
+```json
+{
+ "id": "01a2328a-2a42-7458-b60b-276d2ccd5d9a",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "The GEMBA-WALK project (01a21af4-f064-79b3-b302-7d9d81f9d072) is recorded closed at version 3 since 2026-11-30T12:48Z, but its published closure review GW-A9 reads 'Decision pending \u2014 the closure requires a distinct seat \u2026 No approval is recorded here' (docs/design/docs/output-01a2275d-7b31-765b-abb0-76da467e57c3.html), the served meta.expected_outputs fell from the seed's 17 to [project-brief, evidence], and a live conformance P1 (demo_credit_missing GEMBA-WALK) names the accepted deliverable 01a21bf7-a565-7651-9e56-a7e97f517338 with no demo credit. The owner's direction of 2026-12-01 is 'claude sign and arrange': the reopen is signed at the owner's explicit instruction, not under the build-gate delegation. This decision authorises reopening the project through the governed path \u2014 projects.programme_meta sets viability=rework and restores the programme-owned expected_outputs from seed/programme.json, then projects.reopen with this decision as its reference \u2014 so the organisation UI and the game layer are delivered under a lawful project rather than a false closure. The live P1 is not reconciled away; it is recorded for F1's real demo credit.",
+ "created_at": "2026-12-01T16:57:24.949092Z",
+ "id": "01a2328a-2a42-7458-b60b-276d2ccd5d9a",
+ "key": "reopen_gemba_walk_the_pending_closure_review_and_the_owner_s_dir",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Reopen GEMBA-WALK \u2014 the pending closure review and the owner's direction of 2026-12-01",
+ "updated_at": "2026-12-04T14:53:24.200362Z",
+ "version": 4
+}
+```

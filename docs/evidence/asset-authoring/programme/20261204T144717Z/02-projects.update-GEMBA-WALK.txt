@@ -1,0 +1,204 @@
+# projects.update — GEMBA-WALK
+
+at: 2026-12-04T14:47:18.719839+00:00
+if-match: 6
+
+## input
+
+```json
+{
+ "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "GEMBA-WALK closes at the completion of S4 (#817): the fourteen mandatory documents and the ten artefact rows are live, the board compliance level is recorded, and the closure evidence is approved.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-04T05:52:06.71751+00:00",
+     "contract_kind": "request_for_architecture",
+     "id": "01a23f9c-1287-7b8d-96de-30d0d1dec72b",
+     "kind": "contract",
+     "status": "live",
+     "title": "Request for Architecture Work \u2014 GEMBA-WALK"
+    },
+    {
+     "approved_at": "2026-11-27T07:46:25.940077+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T06:10:28.618658+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23fac-e2f6-7824-bc1a-0cd48861ed68",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 GEMBA-WALK"
+    },
+    {
+     "approved_at": "2026-11-27T07:49:35.351692+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a21bfb-1241-7db1-9874-eacca12914b4",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 GEMBA-WALK G0 (game host and identity, 2026-11-27)"
+    },
+    {
+     "id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T14:29:39.250881+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a2275d-34c7-775e-9c04-d24f9aa2b3d7",
+     "kind": "document",
+     "title": "GEMBA-WALK \u2014 implementation evidence (GW-A8)"
+    }
+   ],
+   "reopen_reason": "GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "GEMBA-WALK (The Gemba Walk \u2014 a separate game-style client) is active. The delivery decision is the live contract(s) `01a23f9c-1287-7b8d-96de-30d0d1dec72b`, `01a21bf7-f6f5-7a41-a88e-12389b89b42d`, `01a23fac-e2f6-7824-bc1a-0cd48861ed68`, `01a21bfb-1241-7db1-9874-eacca12914b4`; the Phase-G review(s) record `01a227b6-2944-7dbd-9934-8b9cbf0b34f9` (compliant). No closure decision has been taken.",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a21af4-f101-7096-ac79-4f14d0832008",
+   "name": "Board",
+   "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Programme-level unit (plan: docs/plans/GEMBA-WALK.md)",
+  "id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+  "key": "GEMBA-WALK",
+  "meta": {
+   "adm_phase": "Preliminary",
+   "close_reason": "GEMBA-WALK closes at the completion of S4 (#817): the fourteen mandatory documents and the ten artefact rows are live, the board compliance level is recorded, and the closure evidence is approved.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "GEMBA-WALK closes at the completion of S4 (#817): the fourteen mandatory documents and the ten artefact rows are live, the board compliance level is recorded, and the closure evidence is approved.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-04T05:52:06.71751+00:00",
+      "contract_kind": "request_for_architecture",
+      "id": "01a23f9c-1287-7b8d-96de-30d0d1dec72b",
+      "kind": "contract",
+      "status": "live",
+      "title": "Request for Architecture Work \u2014 GEMBA-WALK"
+     },
+     {
+      "approved_at": "2026-11-27T07:46:25.940077+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a21bf7-f6f5-7a41-a88e-12389b89b42d",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 GEMBA-WALK (v2, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T06:10:28.618658+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23fac-e2f6-7824-bc1a-0cd48861ed68",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 GEMBA-WALK"
+     },
+     {
+      "approved_at": "2026-11-27T07:49:35.351692+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a21bfb-1241-7db1-9874-eacca12914b4",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 GEMBA-WALK G0 (game host and identity, 2026-11-27)"
+     },
+     {
+      "id": "01a227b6-2944-7dbd-9934-8b9cbf0b34f9",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T14:29:39.250881+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a2275d-34c7-775e-9c04-d24f9aa2b3d7",
+      "kind": "document",
+      "title": "GEMBA-WALK \u2014 implementation evidence (GW-A8)"
+     }
+    ],
+    "reopen_reason": "GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "GEMBA-WALK (The Gemba Walk \u2014 a separate game-style client) is active. The delivery decision is the live contract(s) `01a23f9c-1287-7b8d-96de-30d0d1dec72b`, `01a21bf7-f6f5-7a41-a88e-12389b89b42d`, `01a23fac-e2f6-7824-bc1a-0cd48861ed68`, `01a21bfb-1241-7db1-9874-eacca12914b4`; the Phase-G review(s) record `01a227b6-2944-7dbd-9934-8b9cbf0b34f9` (compliant). No closure decision has been taken.",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "project-brief",
+    "evidence",
+    "inception-analysis",
+    "architecture-analysis",
+    "architecture-design",
+    "architecture-artifact",
+    "statement-of-architecture-work",
+    "delivery-contract",
+    "compliance-review",
+    "project-wbs",
+    "project-baseline",
+    "project-registers",
+    "change-control",
+    "user-stories",
+    "acceptance-criteria",
+    "definition-of-ready",
+    "definition-of-done"
+   ],
+   "issues": [
+    792,
+    806,
+    817
+   ],
+   "measured_status": "planned",
+   "plan": "docs/plans/GEMBA-WALK.md",
+   "plan_status": "active",
+   "plateau": "definition",
+   "reopen_decision_ref": "01a2328a-2a42-7458-b60b-276d2ccd5d9a",
+   "reopen_reason": "GW-A9's published decision is pending and the programme meta drifted (expected_outputs 17 -> 2) while a live P1 (demo_credit_missing) names an accepted deliverable; the owner's 2026-12-01 direction is 'claude sign and arrange'. The project returns to active to deliver the organisation UI and game layer under the governed change request, and re-closes only with a signed, published GW-A9 (F2).",
+   "reopened_at": "2026-12-01T16:58:22.883956+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "programme",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "The Gemba Walk \u2014 a separate game-style client",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": null,
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "active",
+  "version": 7
+ }
+}
+```

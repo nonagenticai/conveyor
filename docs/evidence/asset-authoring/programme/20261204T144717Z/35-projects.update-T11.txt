@@ -1,0 +1,192 @@
+# projects.update — T11
+
+at: 2026-12-04T14:47:45.458295+00:00
+if-match: 17
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "Close T11 after the tranche-1 rework (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:18:25.368394+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac4-a7f1-7c89-a2da-3c766ad98b7e",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:03.213523+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f95-9aec-7b9f-a5a5-cbaec13073ac",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T11"
+    },
+    {
+     "approved_at": "2026-12-03T07:18:43.267725+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac4-ddac-7870-ab0b-5a06df506635",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)"
+    },
+    {
+     "id": "01a23ac4-ee92-780e-b789-af636fcb214b",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:18:34.063282+00:00"
+    },
+    {
+     "id": "01a1ff90-4e19-7bcf-acbf-3f29d980572e",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T19:23:29.375604+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a1ff8f-7245-70e2-9235-97f45bd0196b",
+     "kind": "document",
+     "title": "Closure review \u2014 T11 (retrospective, 2026-11-21)"
+    }
+   ],
+   "reopen_reason": "the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T11 (Metrics, metering and maturity) is closed. The recorded close reason: Close T11 after the tranche-1 rework (#526) The delivery was contracted in `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e`, `01a23f95-9aec-7b9f-a5a5-cbaec13073ac`, `01a23ac4-ddac-7870-ab0b-5a06df506635`; Phase-G review(s): `01a23ac4-ee92-780e-b789-af636fcb214b` (compliant), `01a1ff90-4e19-7bcf-acbf-3f29d980572e` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-a74c-756b-85c8-2a37fb7e8c58",
+   "name": "Board",
+   "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+  "key": "T11",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "Close T11 after the tranche-1 rework (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "Close T11 after the tranche-1 rework (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:18:25.368394+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac4-a7f1-7c89-a2da-3c766ad98b7e",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:03.213523+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f95-9aec-7b9f-a5a5-cbaec13073ac",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T11"
+     },
+     {
+      "approved_at": "2026-12-03T07:18:43.267725+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac4-ddac-7870-ab0b-5a06df506635",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)"
+     },
+     {
+      "id": "01a23ac4-ee92-780e-b789-af636fcb214b",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:18:34.063282+00:00"
+     },
+     {
+      "id": "01a1ff90-4e19-7bcf-acbf-3f29d980572e",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T19:23:29.375604+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a1ff8f-7245-70e2-9235-97f45bd0196b",
+      "kind": "document",
+      "title": "Closure review \u2014 T11 (retrospective, 2026-11-21)"
+     }
+    ],
+    "reopen_reason": "the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T11 (Metrics, metering and maturity) is closed. The recorded close reason: Close T11 after the tranche-1 rework (#526) The delivery was contracted in `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e`, `01a23f95-9aec-7b9f-a5a5-cbaec13073ac`, `01a23ac4-ddac-7870-ab0b-5a06df506635`; Phase-G review(s): `01a23ac4-ee92-780e-b789-af636fcb214b` (compliant), `01a1ff90-4e19-7bcf-acbf-3f29d980572e` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
+   "issues": [
+    84,
+    458
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the merged audit finds open P0 v1-p75-1 after the retrospective closure; rework (#526)",
+   "reopened_at": "2026-11-21T20:59:37.893031+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 1,
+   "viability": "rework"
+  },
+  "name": "Metrics, metering and maturity",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 18
+ }
+}
+```
