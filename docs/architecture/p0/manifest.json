@@ -47,7 +47,7 @@
       "sources": [
         "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
         "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts",
-        "the live process_flow row 01a237aa-c726-7601-b4dd-f9aeb1faad0e on SPEC-V2 (#1315)"
+        "the live process_flow row (authoring key `spec-v2-process_flow-tranche-review-v1`) on SPEC-V2 (#1315)"
       ]
     }
   }
