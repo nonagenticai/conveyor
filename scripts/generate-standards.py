@@ -682,10 +682,12 @@ def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | N
     """Every heading on the published page, mapped to the text of the body under it.
 
     A heading is evidence only when it covers content: the record may cite a page whose section
-    is empty (#1479). The body is the page text between the heading and the next heading that
-    starts a new section; an `h1` is the embedded document's own title — the publisher wraps a
-    rendered document under a section heading — so it never closes the section an `h2` opened.
-    Tags, comments and whitespace are stripped, so a heading followed only by empty elements or a
+    is empty (#1479). The body is the page text between the heading and the next heading of ANY
+    level: a heading immediately followed by a child heading has no body of its own and is not a
+    citable heading; its child headings are independent. An `h1` is the embedded document's own
+    title — the publisher wraps a rendered document under a section heading — and a heading like
+    any other: it closes the body of the heading before it rather than inheriting one. Tags,
+    comments and whitespace are stripped, so a heading followed only by empty elements or a
     blank paragraph carries no body. `None` means the page is absent: the document cannot be
     cited at all.
     """
@@ -703,13 +705,7 @@ def document_headings(outputs_dir: Path, document_id: str) -> dict[str, str] | N
     matches = list(HEADING.finditer(text))
     bodies: dict[str, str] = {}
     for index, match in enumerate(matches):
-        level = int(match.group(1))
-        stop = len(text)
-        for following in matches[index + 1:]:
-            following_level = int(following.group(1))
-            if 1 < following_level <= level:
-                stop = following.start()
-                break
+        stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         body = " ".join(html.unescape(TAG.sub(" ", text[match.end():stop])).split()).strip()
         if not body:
             continue
@@ -3783,12 +3779,19 @@ def self_test_document_evidence() -> None:
         assert section["status"] == "partial", section
         assert "Outcome" in " ".join(section["missing"]), section["missing"]
 
-        # The rendered document's own `h1` title does not close the containing section.
+        # A heading whose only content is a child heading has no body. The rendered document's
+        # own `h1` title is a heading like any other: it must not be read as the `h2` body, and
+        # the child heading stays citable on its own.
         page.write_text(
             "<main><h2>Outcome</h2><h1>Embedded title</h1><p>Body.</p></main>",
             encoding="utf-8",
         )
-        assert resolve()["status"] == "evidenced"
+        section = resolve()
+        assert section["status"] == "partial", section
+        assert "Outcome" in " ".join(section["missing"]), section["missing"]
+        headings = document_headings(outputs, "doc-1")
+        assert "outcome" not in headings, headings
+        assert headings.get("embedded title") == "Body.", headings
 
         # A whole-document source needs the page and one non-empty body section, not the heading.
         whole = {"document_category": "project-brief",

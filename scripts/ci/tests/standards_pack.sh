@@ -282,6 +282,23 @@ with tempfile.TemporaryDirectory() as tmp:
     section = resolve()
     assert section["status"] == "partial", section
     assert "Outcome" in " ".join(section["missing"]), section["missing"]
+
+    # ST.3b (#1479 audit): a heading whose only content is a child heading has no body; the
+    # child's text is never the parent's evidence, and the child heading stays citable alone.
+    page.write_text(
+        "<main><h2>Outcome</h2><h3>Details</h3><p>Detail facts.</p></main>",
+        encoding="utf-8",
+    )
+    section = resolve()
+    assert section["status"] == "partial", section
+    assert "Outcome" in " ".join(section["missing"]), section["missing"]
+    assert not gen.body_covers(gen.document_headings(outputs, "doc-1"), "Outcome")
+    page.write_text("<main><h3>Details</h3><p>Detail facts.</p></main>", encoding="utf-8")
+    details_template = {"document_category": "project-brief", "sources": {"Details": [source]}}
+    section = gen.resolve_section(
+        "Details", details_template, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+    )
+    assert section["status"] == "evidenced", section
 print("standards_pack: ST.1-ST.3 a citation needs its page and a body under the heading")
 PY
 
