@@ -329,7 +329,7 @@ async fn deployed(
     id
 }
 
-// ── P1.1 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.1 — P1.1 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_open_composes_the_charter() {
@@ -363,7 +363,7 @@ async fn dev_open_composes_the_charter() {
     assert_eq!(refused_open.status, 422, "{}", refused_open.detail);
 }
 
-// ── P1.2 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.2 — P1.2 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_implement_records_a_step() {
@@ -399,7 +399,7 @@ async fn dev_implement_records_a_step() {
     assert_eq!(unknown.status, 404, "{}", unknown.detail);
 }
 
-// ── P2.1 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.3 — P2.1 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_verify_requests_the_review_gate() {
@@ -431,7 +431,7 @@ async fn dev_verify_requests_the_review_gate() {
     assert_eq!(unknown.status, 404, "{}", unknown.detail);
 }
 
-// ── P2.2 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.4 — P2.2 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_merge_requests_the_merge_gate() {
@@ -457,7 +457,7 @@ async fn dev_merge_requests_the_merge_gate() {
     assert_eq!(approved["status"], json!("approved"), "{approved}");
 }
 
-// ── P2.3 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.5 — P2.3 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_release_requests_the_deploy_gate() {
@@ -523,7 +523,7 @@ async fn dev_release_requests_the_deploy_gate() {
     assert_eq!(refused_release.status, 409, "{}", refused_release.detail);
 }
 
-// ── P3.1 ─────────────────────────────────────────────────────────────────────────────────
+// @verify=dev-family.6 — P3.1 ────────────────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dev_rollback_records_the_rollback() {
@@ -559,4 +559,25 @@ async fn dev_rollback_records_the_rollback() {
     assert_eq!(rollback["evidence"]["deployed_digest"], json!(DIGEST));
     assert_eq!(rollback["evidence"]["restored_digest"], json!(RESTORED));
     assert_eq!(rollback["evidence"]["health_status"], json!(200));
+}
+
+// @verify=dev-family.7 — P3.2 ────────────────────────────────────────────────────────────
+/// The six spec-named actions are in the compiled registry. The counts and the record are
+/// `check-registry-invariants.py` and `build-v2-coverage.py --check`; this is the family half.
+#[test]
+fn dev_family_is_in_the_registry() {
+    let registry = registry();
+    for name in [
+        "dev.open",
+        "dev.implement",
+        "dev.verify",
+        "dev.merge",
+        "dev.release",
+        "dev.rollback",
+    ] {
+        assert!(
+            registry.get(name).is_some(),
+            "{name} is not in the compiled registry"
+        );
+    }
 }
