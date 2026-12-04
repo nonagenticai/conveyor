@@ -52,8 +52,15 @@ pub(crate) const GATE_POLICY_NAMES: &[&str] =
 /// The development review gate has no registry action of its own (`development_projects.review_gate`
 /// opens it), but it is a policy name like the project gates: required, human, and — since D77 —
 /// the place a sole-holder tenant records its waiver.
+///
+/// The merge gate's name is likewise a tenant `approval_policy` key: `development_projects.merge_gate`
+/// is gated by `development::merge_gate_policy`, which reads this row directly, not by an
+/// invoke-boundary approval target. A read must therefore answer from the stored row (or the strict
+/// default), never `not_applicable`.
 fn is_gate_policy(name: &str) -> bool {
-    GATE_POLICY_NAMES.contains(&name) || name == crate::development::REVIEW_GATE
+    GATE_POLICY_NAMES.contains(&name)
+        || name == crate::development::REVIEW_GATE
+        || name == crate::development::MERGE_GATE
 }
 
 /// The action this policy names, refused unless the registry carries it.
