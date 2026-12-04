@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:55:59.160720Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'kata_improvement_loop' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a242a0-ba23-71cb-8c27-1c28f9a092b7",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a242a0-9e12-7bd1-88f6-1f7d00c7284d",
+ "version": 1
+}
