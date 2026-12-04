@@ -137,6 +137,19 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         budget_gate = ?config.budget_gate_mode,
         "serving"
     );
+    // The Laya shadow is observation-only; a shadow armed without its licence token is a
+    // misconfigured observation, not an inference failure, so it is named at boot and skipped
+    // per request rather than refusing to serve.
+    match (
+        config.laya_mode.shadowing(),
+        config.laya_licence_token.is_some(),
+    ) {
+        (true, false) => tracing::warn!(
+            "laya shadow is on but INFERENCE_ROUTER_LAYA_LICENCE_TOKEN is absent; every observation is skipped"
+        ),
+        (true, true) => tracing::info!(model = %config.laya_model, "laya shadow armed"),
+        (false, _) => tracing::info!("laya shadow off"),
+    }
     // The budget gate makes no call at all when the mode is off; otherwise it is one POST with a
     // hard total timeout and no retries.
     let budget: std::sync::Arc<dyn conveyor_inference_router::billing::BudgetGate> =
@@ -198,6 +211,9 @@ async fn serve_inner() -> Result<(), Box<dyn std::error::Error>> {
         policy,
         budget,
         cost,
+        laya: std::sync::Arc::new(conveyor_inference_router::laya::LayaClient::from_config(
+            &config,
+        )),
     };
     let state = AppState::with_deps(config, router_service, deps);
     let listener = tokio::net::TcpListener::bind(state.config().bind).await?;

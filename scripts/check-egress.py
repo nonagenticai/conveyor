@@ -74,6 +74,9 @@ ALLOW: dict[str, str] = {
     "apps/billing-shim/src/upstream.rs": "service client: billing-shim",
     "apps/inference-router/src/auth.rs": "service client: inference-router",
     "apps/inference-router/src/billing.rs": "service client: inference-router",
+    # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
+    # observation of the tool-free population; conveyor#1534).
+    "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
