@@ -25,6 +25,9 @@ pub struct AppDeps {
     pub cost: Arc<dyn CostSink>,
     /// No pool is `None` only in unit and health tests, where no tenant can have a policy.
     pub policy: Arc<PolicyStore>,
+    /// The Laya shadow classifier. `disabled()` (no token) in unit tests; `serve` builds it from
+    /// the config. It is never awaited by a handler — see `laya::record_shadow`.
+    pub laya: Arc<crate::laya::LayaClient>,
 }
 
 impl Default for AppDeps {
@@ -34,6 +37,7 @@ impl Default for AppDeps {
             budget: Arc::new(AllowAllGate),
             cost: Arc::new(NoopCostSink),
             policy: Arc::new(PolicyStore::new(None, std::time::Duration::from_secs(15))),
+            laya: Arc::new(crate::laya::LayaClient::disabled()),
         }
     }
 }

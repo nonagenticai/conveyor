@@ -6,9 +6,16 @@
 //! snapshot says: the live record for that tenant, generated from the store by the same two-step
 //! pipeline the public publisher runs.
 //!
-//! 1. `conveyor snapshot` writes the tenant's pack (the data files and the published output
-//!    pages) from the live store into a private temp directory.
-//! 2. `scripts/publish-record.py` derives and stamps the standards record from that pack.
+//! 1. `conveyor snapshot` writes the tenant's data pack from the live store into a private temp
+//!    directory.
+//! 2. `scripts/publish-record.py` derives and stamps the standards record from that data pack.
+//!
+//! The record's rows come from the fresh data pack, but its document citations are resolved
+//! against the SHIPPED page pack the image serves (`/srv/site/design/docs`, or
+//! `CONVEYOR_RECORD_DOCS_DIR`): a record generated against the private temp pages could cite an
+//! `output-<id>.html` the site does not carry (#1479, the nine `std-pmp-closure-review-*` dead
+//! citations). The shipped pack is validated before either step runs and the pass fails closed
+//! when it is absent, exactly like the repository inputs.
 //!
 //! The generator is synchronous by design: both steps are subprocesses, and the only caller is
 //! the worker's own process, so a pass blocks nothing that serves requests. It is a closure over
@@ -34,6 +41,35 @@ fn python() -> String {
         .unwrap_or_else(|| "python3".to_owned())
 }
 
+/// The page pack the deployed image ships (the Dockerfile copies the design pack here).
+const DEFAULT_RECORD_DOCS_DIR: &str = "/srv/site/design/docs";
+
+/// The configured shipped pack, or the image's default; a blank variable names the default.
+fn docs_dir_from(value: Option<&str>) -> PathBuf {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(DEFAULT_RECORD_DOCS_DIR))
+}
+
+/// Resolve and validate the shipped page pack before the pass starts.
+fn record_docs_dir() -> Result<PathBuf, String> {
+    let configured = std::env::var("CONVEYOR_RECORD_DOCS_DIR").ok();
+    validate_docs_dir(&docs_dir_from(configured.as_deref()))
+}
+
+/// Fail closed on an absent pack: the record would otherwise cite pages the site never serves.
+fn validate_docs_dir(dir: &Path) -> Result<PathBuf, String> {
+    if !dir.is_dir() {
+        return Err(format!(
+            "the shipped standards pack is absent at {}; mount it or set CONVEYOR_RECORD_DOCS_DIR",
+            dir.display()
+        ));
+    }
+    Ok(dir.to_path_buf())
+}
+
 /// Build the generator `store::record::run_forever` calls.
 ///
 /// `root` must be a checkout of this repository: `scripts/publish-record.py`,
@@ -53,9 +89,12 @@ fn generate(
     database_url: Option<&str>,
     slug: &str,
 ) -> Result<record::Generated, String> {
+    // The shipped page pack is a required input of the pass (#1479): validate it before spending
+    // the snapshot, and never publish a record that cites a pack the site does not serve.
+    let docs_dir = record_docs_dir()?;
     let work = WorkDir::new()?;
     snapshot(root, database_url, slug, &work.path)?;
-    publish_record(root, &work.path)?;
+    publish_record(root, &work.path, &docs_dir)?;
     let path = work.path.join("record/standards.json");
     let bytes = std::fs::read(&path).map_err(|error| {
         format!(
@@ -105,20 +144,17 @@ fn snapshot(
     run(command, "conveyor snapshot")
 }
 
-/// Step 2: derive and stamp the record from the fresh pack (`scripts/publish-record.py`).
-fn publish_record(root: &Path, work: &Path) -> Result<(), String> {
+/// Step 2: derive and stamp the record from the fresh rows and the shipped pages
+/// (`scripts/publish-record.py`).
+fn publish_record(root: &Path, work: &Path, docs_dir: &Path) -> Result<(), String> {
     let mut command = Command::new(python());
     command.current_dir(root);
-    command
-        .arg(root.join("scripts/publish-record.py"))
-        .arg("--root")
-        .arg(root)
-        .arg("--snapshot")
-        .arg(work.join("data"))
-        .arg("--outputs-dir")
-        .arg(work.join("docs"))
-        .arg("--out")
-        .arg(work.join("record"));
+    command.args(publish_record_args(
+        root,
+        &work.join("data"),
+        docs_dir,
+        &work.join("record"),
+    ));
     // The record names the commit that produced it. A pod has no checkout for the script's
     // `git rev-parse HEAD` fallback, so the deployed image's commit is passed when the caller
     // did not already name one.
@@ -128,6 +164,24 @@ fn publish_record(root: &Path, work: &Path) -> Result<(), String> {
         command.env("GITHUB_SHA", sha);
     }
     run(command, "scripts/publish-record.py")
+}
+
+/// The `publish-record.py` arguments for one pass.
+///
+/// Pure so the split is testable: the row snapshot stays the private temp data pack, while the
+/// document pages named by `--outputs-dir` are the SHIPPED pack (#1479).
+fn publish_record_args(root: &Path, snapshot: &Path, docs_dir: &Path, out: &Path) -> Vec<PathBuf> {
+    vec![
+        root.join("scripts/publish-record.py"),
+        PathBuf::from("--root"),
+        root.to_path_buf(),
+        PathBuf::from("--snapshot"),
+        snapshot.to_path_buf(),
+        PathBuf::from("--outputs-dir"),
+        docs_dir.to_path_buf(),
+        PathBuf::from("--out"),
+        out.to_path_buf(),
+    ]
 }
 
 /// `CONVEYOR_GIT_SHA` when it names a real commit (the local build default is `unknown`).
@@ -211,7 +265,72 @@ impl Drop for WorkDir {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_record;
+    use std::path::{Path, PathBuf};
+
+    use super::{
+        DEFAULT_RECORD_DOCS_DIR, docs_dir_from, parse_record, publish_record_args,
+        validate_docs_dir,
+    };
+
+    /// The rows come from the private snapshot; the pages from the shipped pack (#1479).
+    #[test]
+    fn the_shipped_pack_is_the_outputs_dir() {
+        fn value<'a>(args: &'a [PathBuf], flag: &str) -> &'a Path {
+            let index = args
+                .iter()
+                .position(|arg| arg.as_os_str() == flag)
+                .unwrap_or_else(|| panic!("{flag} is absent from {args:?}"));
+            args[index + 1].as_path()
+        }
+
+        let root = Path::new("/repo");
+        let snapshot = Path::new("/tmp/work/data");
+        let docs = Path::new("/srv/site/design/docs");
+        let out = Path::new("/tmp/work/record");
+        let args = publish_record_args(root, snapshot, docs, out);
+        assert_eq!(args[0], root.join("scripts/publish-record.py"));
+        assert_eq!(value(&args, "--root"), root);
+        assert_eq!(value(&args, "--snapshot"), snapshot);
+        assert_eq!(value(&args, "--outputs-dir"), docs);
+        assert_eq!(value(&args, "--out"), out);
+        assert_ne!(
+            value(&args, "--outputs-dir"),
+            Path::new("/tmp/work/docs"),
+            "the private temp pages must never be the record's outputs dir"
+        );
+    }
+
+    #[test]
+    fn the_docs_dir_is_the_environment_or_the_image_default() {
+        assert_eq!(docs_dir_from(None), PathBuf::from(DEFAULT_RECORD_DOCS_DIR));
+        assert_eq!(
+            docs_dir_from(Some("   ")),
+            PathBuf::from(DEFAULT_RECORD_DOCS_DIR),
+            "a blank variable names the default"
+        );
+        assert_eq!(
+            docs_dir_from(Some("/opt/pack/docs")),
+            PathBuf::from("/opt/pack/docs")
+        );
+    }
+
+    /// An absent shipped pack fails the pass closed, and the error names the path.
+    #[test]
+    fn an_absent_shipped_pack_is_refused() {
+        let missing = std::env::temp_dir().join("conveyor-record-docs-1479-absent");
+        let error = validate_docs_dir(&missing).expect_err("an absent pack must be refused");
+        assert!(error.contains(&missing.display().to_string()), "{error}");
+        let present = std::env::temp_dir().join(format!(
+            "conveyor-record-docs-1479-{}",
+            uuid::Uuid::now_v7().simple()
+        ));
+        std::fs::create_dir_all(&present).expect("temp dir");
+        assert_eq!(
+            validate_docs_dir(&present).expect("a present pack is accepted"),
+            present
+        );
+        let _ = std::fs::remove_dir_all(&present);
+    }
 
     const RECORD: &str = r#"{
         "schema": "design-standards/v1",

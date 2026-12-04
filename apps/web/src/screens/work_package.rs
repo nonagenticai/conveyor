@@ -305,7 +305,7 @@ pub fn WorkPackagePanel(
                     }
                     Err(error) => {
                         notice.set(Some(error.to_string()));
-                        if matches!(error, ApiError::Precondition(_)) {
+                        if matches!(error, ApiError::Precondition { .. }) {
                             read.refetch();
                         }
                     }

@@ -52,6 +52,32 @@ struct Look {
     gltf: bool,
     /// Whether the clip asset loaded.
     clip: bool,
+    /// "hdri" once the real environment cube is adopted, else "generated".
+    sky_source: &'static str,
+    /// "hdri" once the real sunset plate is adopted, else "generated".
+    backdrop: &'static str,
+    /// Real surface maps in use (three per adopted set).
+    asset_textures: usize,
+    /// How many of the three look fonts are in use.
+    fonts: usize,
+    /// Palm scenes outside the glazing on the active floor.
+    palms: usize,
+    /// Whether the palm glTF parsed.
+    palm_model: bool,
+    /// Palm meshes re-dressed under the roots.
+    palms_dressed: usize,
+    /// The first palm root's world position.
+    palm_position: [f32; 3],
+    /// Whether the neon dressing is on the active floor.
+    neon: bool,
+    /// The warm exterior fog.
+    fog: bool,
+    /// The vignette.
+    vignette: bool,
+    /// The chromatic aberration.
+    chromatic_aberration: bool,
+    /// The lens distortion.
+    lens_distortion: bool,
 }
 
 #[derive(Serialize)]
@@ -149,6 +175,19 @@ pub(super) fn publish(
             elapsed: status.elapsed,
             gltf: status.gltf,
             clip: status.clip,
+            sky_source: look.sky_source,
+            backdrop: look.backdrop,
+            asset_textures: look.asset_textures,
+            fonts: look.fonts,
+            palms: look.palms,
+            palm_model: look.palm_model,
+            palms_dressed: look.palms_dressed,
+            palm_position: look.palm_position,
+            neon: look.neon,
+            fog: look.fog,
+            vignette: look.vignette,
+            chromatic_aberration: look.chromatic_aberration,
+            lens_distortion: look.lens_distortion,
         },
         frame: *frame,
     };

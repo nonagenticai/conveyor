@@ -6,6 +6,7 @@
 
 use bevy::prelude::*;
 
+use crate::look::CondensedFont;
 use crate::ui::tokens::{Rgba, Tokens};
 
 /// A token colour as a Bevy colour.
@@ -89,6 +90,12 @@ pub fn line_bundle(tokens: &Tokens, role: TextRole, text: impl Into<String>) -> 
             justify: Justify::Left,
             linebreak: LineBreak::WordBoundary,
         },
+        // The panels float over a lit 3D scene; a one-pixel shadow keeps the small type
+        // legible without drawing a box behind it.
+        TextShadow {
+            offset: Vec2::new(0.0, 1.0),
+            color: Color::srgba(0.0, 0.0, 0.0, 0.55),
+        },
         Node {
             width: Val::Percent(100.0),
             ..default()
@@ -105,6 +112,11 @@ pub fn spawn_line(
     text: impl Into<String>,
 ) -> Entity {
     let entity = commands.spawn(line_bundle(tokens, role, text)).id();
+    // Labels, headings and hints wear the condensed HUD face; running copy stays on the body
+    // face. The font itself is applied once the asset has parsed (`look::apply::apply_fonts`).
+    if !matches!(role, TextRole::Body | TextRole::Value) {
+        commands.entity(entity).insert(CondensedFont);
+    }
     commands.entity(parent).add_child(entity);
     entity
 }

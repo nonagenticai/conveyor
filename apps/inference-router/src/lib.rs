@@ -16,6 +16,7 @@ pub mod contract;
 pub mod db;
 pub mod empty;
 pub mod internal;
+pub mod laya;
 pub mod ledger;
 pub mod metering;
 pub mod metrics;

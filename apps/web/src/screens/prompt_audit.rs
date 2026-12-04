@@ -769,7 +769,7 @@ fn CadencePanel(
                 .await;
             match result {
                 Ok(_) => refresh.run(()),
-                Err(ApiError::Precondition(detail)) => {
+                Err(ApiError::Precondition { detail, .. }) => {
                     notice.set(Some(format!("The tenant moved: {detail} — reloaded.")));
                     refresh.run(());
                 }

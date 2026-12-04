@@ -15,10 +15,11 @@
 //!
 //! The billing panel is the shared component; it renders "unavailable" rather than zeros.
 
+use chrono::{DateTime, Utc};
 use leptos::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::api::ApiError;
+use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{PlatformCreated, PlatformTenant, PlatformTenantDetail};
 use crate::screens::billing::BillingPanel;
@@ -68,6 +69,275 @@ fn licence_label(tenant: &PlatformTenant) -> String {
             None => "licence: active".to_owned(),
         },
         Some(licence) => format!("licence: {}", licence.status),
+    }
+}
+
+/// One RFC 3339 timestamp, when the value is a string.
+fn timestamp_at(value: Option<&Value>) -> Option<DateTime<Utc>> {
+    value
+        .and_then(Value::as_str)
+        .and_then(|text| DateTime::parse_from_rfc3339(text).ok())
+        .map(|at| at.with_timezone(&Utc))
+}
+
+/// A GitHub run's display name; the workflow's own name when the title is absent.
+fn ci_run_title(run: &Value) -> String {
+    run.get("display_title")
+        .and_then(Value::as_str)
+        .or_else(|| run.get("name").and_then(Value::as_str))
+        .unwrap_or("unnamed run")
+        .to_owned()
+}
+
+fn ci_run_conclusion(run: &Value) -> String {
+    run.get("conclusion")
+        .and_then(Value::as_str)
+        .unwrap_or("running")
+        .to_owned()
+}
+
+fn ci_run_updated(run: &Value) -> Option<DateTime<Utc>> {
+    timestamp_at(run.get("updated_at"))
+}
+
+fn ci_run_url(run: &Value) -> Option<String> {
+    run.get("html_url")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
+fn ci_is_failing(conclusion: &str) -> bool {
+    matches!(
+        conclusion,
+        "failure" | "timed_out" | "cancelled" | "action_required" | "startup_failure"
+    )
+}
+
+/// A Flux Kustomization's name.
+fn flux_name(item: &Value) -> String {
+    item.get("metadata")
+        .and_then(|metadata| metadata.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or("unnamed")
+        .to_owned()
+}
+
+/// The Kustomization's Ready condition: (state, message, last transition).
+fn flux_ready(item: &Value) -> Option<(String, String, Option<DateTime<Utc>>)> {
+    let conditions = item
+        .get("status")
+        .and_then(|status| status.get("conditions"))
+        .and_then(Value::as_array)?;
+    let ready = conditions
+        .iter()
+        .find(|condition| condition.get("type").and_then(Value::as_str) == Some("Ready"))?;
+    let state = ready
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("Unknown")
+        .to_owned();
+    let message = ready
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let at = timestamp_at(ready.get("lastTransitionTime"));
+    Some((state, message, at))
+}
+
+/// The CI panel: recent workflow runs from `ops.ci_status`.
+///
+/// The panel derives no figure from pods or deployments. When the read is absent from the
+/// manifest it names the missing action, and no CI number is drawn.
+#[component]
+fn CiPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let runs = LocalResource::new(move || {
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("ops.ci_status") {
+                return Ok::<_, ApiError>(None);
+            }
+            client
+                .invoke("ops.ci_status", json!({}), InvokeOptions::default())
+                .await
+                .map(Some)
+        }
+    });
+    view! {
+        <section class="panel" id="ci-status">
+            <header class="panel-head">
+                <div>
+                    <h2>"CI"</h2>
+                    <p class="muted">"Recent workflow runs, from ops.ci_status."</p>
+                </div>
+            </header>
+            {move || if !ctx.has_action("ops.ci_status") {
+                view! {
+                    <p class="muted">
+                        "ops.ci_status is unavailable to this role; no CI figure is shown."
+                    </p>
+                }.into_any()
+            } else {
+                match runs.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <div class="panel problem" role="alert"><p>{error.to_string()}</p></div>
+                    }.into_any(),
+                    Some(Ok(None)) => view! {
+                        <p class="muted">
+                            "ops.ci_status is unavailable to this role; no CI figure is shown."
+                        </p>
+                    }.into_any(),
+                    Some(Ok(Some(invocation))) => {
+                        let output = invocation.output;
+                        let all: Vec<Value> = output
+                            .get("runs")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        let failing: Vec<Value> = all
+                            .iter()
+                            .filter(|run| ci_is_failing(&ci_run_conclusion(run)))
+                            .cloned()
+                            .collect();
+                        let recent: Vec<Value> = all.into_iter().take(5).collect();
+                        view! {
+                            {if failing.is_empty() {
+                                view! { <p class="muted">"No failing workflow run."</p> }.into_any()
+                            } else {
+                                view! {
+                                    <ul>
+                                        {failing.into_iter().map(|run| {
+                                            let title = ci_run_title(&run);
+                                            let conclusion = ci_run_conclusion(&run);
+                                            let url = ci_run_url(&run);
+                                            let updated = age(ci_run_updated(&run));
+                                            view! {
+                                                <li>
+                                                    <strong>{title}</strong> " · "
+                                                    <StatusPill status=conclusion.clone()/> " · "
+                                                    <span class="muted">{updated}</span>
+                                                    {url.map(|url| view! {
+                                                        <> " · " <a href=url>"run"</a></>
+                                                    })}
+                                                </li>
+                                            }
+                                        }).collect_view()}
+                                    </ul>
+                                }.into_any()
+                            }}
+                            <h3>"Recent runs"</h3>
+                            <ul>
+                                {recent.into_iter().map(|run| {
+                                    let title = ci_run_title(&run);
+                                    let conclusion = ci_run_conclusion(&run);
+                                    let updated = age(ci_run_updated(&run));
+                                    view! {
+                                        <li>
+                                            <span class="mono">{title}</span> " · "
+                                            <StatusPill status=conclusion/> " · "
+                                            <span class="muted">{updated}</span>
+                                        </li>
+                                    }
+                                }).collect_view()}
+                            </ul>
+                        }.into_any()
+                    }
+                }
+            }}
+        </section>
+    }
+}
+
+/// The Flux panel: Kustomization reconciliation state from `ops.flux_status`.
+#[component]
+fn FluxPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let state = LocalResource::new(move || {
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("ops.flux_status") {
+                return Ok::<_, ApiError>(None);
+            }
+            client
+                .invoke("ops.flux_status", json!({}), InvokeOptions::default())
+                .await
+                .map(Some)
+        }
+    });
+    view! {
+        <section class="panel" id="flux-status">
+            <header class="panel-head">
+                <div>
+                    <h2>"Flux"</h2>
+                    <p class="muted">"Kustomization reconciliation, from ops.flux_status."</p>
+                </div>
+            </header>
+            {move || if !ctx.has_action("ops.flux_status") {
+                view! {
+                    <p class="muted">
+                        "ops.flux_status is unavailable to this role; no reconciliation figure is shown."
+                    </p>
+                }.into_any()
+            } else {
+                match state.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! {
+                        <div class="panel problem" role="alert"><p>{error.to_string()}</p></div>
+                    }.into_any(),
+                    Some(Ok(None)) => view! {
+                        <p class="muted">
+                            "ops.flux_status is unavailable to this role; no reconciliation figure is shown."
+                        </p>
+                    }.into_any(),
+                    Some(Ok(Some(invocation))) => {
+                        let output = invocation.output;
+                        let items: Vec<Value> = output
+                            .get("items")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        view! {
+                            {if items.is_empty() {
+                                view! { <p class="muted">"No Kustomization reported."</p> }.into_any()
+                            } else {
+                                view! {
+                                    <ul>
+                                        {items.into_iter().map(|item| {
+                                            let name = flux_name(&item);
+                                            match flux_ready(&item) {
+                                                Some((state, message, at)) => {
+                                                    let pill = if state == "True" { "ok".to_owned() } else { "failed".to_owned() };
+                                                    view! {
+                                                        <li>
+                                                            <span class="mono">{name}</span> " · "
+                                                            <StatusPill status=pill/> " · "
+                                                            <span class="muted">{age(at)}</span>
+                                                            {if message.is_empty() {
+                                                                view! { <p></p> }.into_any()
+                                                            } else {
+                                                                view! { <p class="muted">{message}</p> }.into_any()
+                                                            }}
+                                                        </li>
+                                                    }.into_any()
+                                                }
+                                                None => view! {
+                                                    <li>
+                                                        <span class="mono">{name}</span> " · "
+                                                        <StatusPill status="unknown".to_owned()/>
+                                                    </li>
+                                                }.into_any(),
+                                            }
+                                        }).collect_view()}
+                                    </ul>
+                                }.into_any()
+                            }}
+                        }.into_any()
+                    }
+                }
+            }}
+        </section>
     }
 }
 
@@ -429,6 +699,9 @@ pub fn Platform() -> impl IntoView {
                     }
                 }}
             </Suspense>
+
+            <CiPanel/>
+            <FluxPanel/>
 
             {move || selected.get().map(|_| view! {
                 <Suspense fallback=move || view! { <p class="muted">"Loading tenant…"</p> }>

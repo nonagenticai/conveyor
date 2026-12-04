@@ -166,6 +166,9 @@ pub async fn create_chat_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
     let decision =
@@ -221,10 +224,13 @@ pub async fn create_chat_completion(
 
 /// The hinted catalog alias selection may prefer first, or `None`.
 ///
-/// Enforce mode only, and only for a caller with commercial access under the estate's existing
-/// `COMMERCIAL_PLATFORM_TENANT_IDS` rule: the hinted small tier's provider is not
-/// customer-eligible, and the listing endpoints already use this same predicate to decide who
-/// may see it. Every other caller keeps today's route while the hint is still recorded.
+/// Enforce mode only, and only when the hinted alias's single enabled owner is declared
+/// `customer_eligible` in the catalog — the same flag the listing endpoints and policy authoring
+/// read, so the routing population cannot drift from the catalog's own rule. A caller on the
+/// estate's `COMMERCIAL_PLATFORM_TENANT_IDS` list keeps the fast tier even when the catalog flag is
+/// off (the early-access semantics #1386 shipped). Every other caller keeps today's route while the
+/// hint is still recorded; an unknown, shared or disabled owner answers `false` here and
+/// `hint_first` fails open to the chain.
 fn hinted_alias_for(
     state: &AppState,
     identity: &CallerIdentity,
@@ -234,12 +240,17 @@ fn hinted_alias_for(
     if !state.config().route_hint_mode.enforces() || !hint.is_some_and(|hint| hint.is_small()) {
         return None;
     }
+    let alias = &state.config().route_hint_small_alias;
+    let catalog_eligible = state
+        .router()
+        .catalog()
+        .alias_owner_is_customer_eligible(alias);
     let commercial = auth::has_commercial_access(
         &state.config().commercial_platform_tenant_ids,
         identity,
         effective.tenant_id.as_deref(),
     );
-    commercial.then(|| state.config().route_hint_small_alias.clone())
+    (catalog_eligible || commercial).then(|| alias.clone())
 }
 
 /// The reference's token estimate: `max(1, chars // 4)` over the prompt text, where a
@@ -769,6 +780,9 @@ async fn stream_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     let decision = match tenant_policy(
         &state,

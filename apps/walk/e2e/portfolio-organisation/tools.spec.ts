@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 // Tools: the plan gate when tools.list is absent from the manifest, the catalogue, the grants
 // with If-Match on update/retire, the ledger, and the empty/loading/error/gate states.
+//
+// @verify=walk-parity.2 — the Organisation/Utilities capabilities are controls or recorded
+// exemptions; the whole portfolio-organisation directory is the scenario's Verify command.
 
 test.describe.configure({ mode: "serial" });
 
@@ -78,6 +81,20 @@ test("the catalogue, grants and ledger render", async ({ page }) => {
   await expect(page.getByTestId("tools-bindings")).toContainText("read");
   await expect(page.getByTestId("tools-ledger")).toContainText("200");
   await expect(page.getByRole("button", { name: "Publish toolkit" })).toBeVisible();
+  // #1457 P2: the tool lifecycle and the authoring family are named affordances.
+  for (const label of ["Probe toolkits", "Call a tool", "Retire a toolkit"]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
+  for (const label of [
+    "Draft a tool",
+    "Review a draft",
+    "Publish a draft",
+    "Test a draft",
+    "Validate a draft",
+    "Promote a draft",
+  ]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
 });
 
 test("a grant retire carries the row's version as If-Match", async ({ page }) => {

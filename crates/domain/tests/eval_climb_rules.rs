@@ -72,7 +72,7 @@ fn both_signals_up_is_the_only_unambiguous_keep() {
     let base = outcome(0, 0.50, 0.50);
     let current = outcome(1, 0.60, 0.60);
     assert_eq!(
-        keep_or_revert(&goal(), &base, &current, None, 0.05),
+        keep_or_revert(&goal(), &base, &current, 0.0, 0.0, None, 0.05),
         Decision::Keep
     );
 }
@@ -83,7 +83,7 @@ fn train_up_and_held_out_flat_is_a_revert() {
     let base = outcome(0, 0.50, 0.50);
     let current = outcome(1, 0.70, 0.51);
     assert_eq!(
-        keep_or_revert(&goal(), &base, &current, None, 0.05),
+        keep_or_revert(&goal(), &base, &current, 0.0, 0.0, None, 0.05),
         Decision::Revert(RevertReason::HeldOutFlat),
         "a change that lifts train and leaves the held-out number inside the band is reverted"
     );
@@ -94,7 +94,7 @@ fn a_train_down_held_out_up_pattern_needs_a_second_witness() {
     let base = outcome(0, 0.60, 0.50);
     let current = outcome(1, 0.45, 0.65);
     assert_eq!(
-        keep_or_revert(&goal(), &base, &current, None, 0.05),
+        keep_or_revert(&goal(), &base, &current, 0.0, 0.0, None, 0.05),
         Decision::Revert(RevertReason::OneOff),
         "one round of this pattern is a coin flip, not evidence"
     );
@@ -105,6 +105,8 @@ fn a_train_down_held_out_up_pattern_needs_a_second_witness() {
             &goal(),
             &base,
             &current,
+            0.0,
+            0.0,
             Some(PriorPattern {
                 train: Movement::Down,
                 test: Movement::Up,
@@ -122,6 +124,8 @@ fn a_train_down_held_out_up_pattern_needs_a_second_witness() {
             &goal(),
             &base,
             &current,
+            0.0,
+            0.0,
             Some(PriorPattern {
                 train: Movement::Down,
                 test: Movement::Up,
@@ -138,7 +142,7 @@ fn a_train_down_held_out_up_pattern_needs_a_second_witness() {
 fn a_tie_is_no_change() {
     let base = outcome(0, 0.50, 0.50);
     let current = outcome(1, 0.50, 0.50);
-    let decision = keep_or_revert(&goal(), &base, &current, None, 0.05);
+    let decision = keep_or_revert(&goal(), &base, &current, 0.0, 0.0, None, 0.05);
     assert_eq!(decision, Decision::Revert(RevertReason::NoChange));
     assert!(decision.is_flat(), "a tie counts towards the plateau");
 }
@@ -148,7 +152,7 @@ fn a_dropping_held_out_number_is_never_kept() {
     let base = outcome(0, 0.50, 0.50);
     let current = outcome(1, 0.70, 0.40);
     assert_eq!(
-        keep_or_revert(&goal(), &base, &current, None, 0.05),
+        keep_or_revert(&goal(), &base, &current, 0.0, 0.0, None, 0.05),
         Decision::Revert(RevertReason::TrainDown)
     );
 }
@@ -160,7 +164,15 @@ fn a_cost_round_that_broke_its_guardrail_is_reverted_however_cheap_it_got() {
     let base = cost_outcome(0, 0.90, 10.0, 0.90);
     let current = cost_outcome(1, 0.90, 1.0, 0.70);
     assert_eq!(
-        keep_or_revert(&cost_goal(), &base, &current, None, 0.05),
+        keep_or_revert(
+            &cost_goal(),
+            &base,
+            &current,
+            base.cost_cents.unwrap_or(0.0),
+            current.cost_cents.unwrap_or(0.0),
+            None,
+            0.05,
+        ),
         Decision::Revert(RevertReason::HoldBroken)
     );
 }
@@ -170,14 +182,30 @@ fn a_cost_walk_keeps_only_when_cost_clears_the_band_and_quality_holds() {
     let base = cost_outcome(0, 0.90, 10.0, 0.90);
     let current = cost_outcome(1, 0.91, 4.0, 0.90);
     assert_eq!(
-        keep_or_revert(&cost_goal(), &base, &current, None, 0.05),
+        keep_or_revert(
+            &cost_goal(),
+            &base,
+            &current,
+            base.cost_cents.unwrap_or(0.0),
+            current.cost_cents.unwrap_or(0.0),
+            None,
+            0.05,
+        ),
         Decision::Keep
     );
 
     // Cost barely moved: the walk has not paid for itself, however green the guardrail is.
     let flat = cost_outcome(2, 0.91, 9.99, 0.90);
     assert_eq!(
-        keep_or_revert(&cost_goal(), &base, &flat, None, 0.05),
+        keep_or_revert(
+            &cost_goal(),
+            &base,
+            &flat,
+            base.cost_cents.unwrap_or(0.0),
+            flat.cost_cents.unwrap_or(0.0),
+            None,
+            0.05,
+        ),
         Decision::Revert(RevertReason::CostNotCleared)
     );
 }

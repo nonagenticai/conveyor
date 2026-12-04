@@ -153,16 +153,25 @@ pub(crate) fn price_call(call: &InferenceCallRow, prices: &Value, priced: bool) 
 /// [`SpendSlot`]s and the climb adds this per round. Summing the rows' copied `usage` instead
 /// would omit the judge and the billed failures, and would let two surfaces disagree about the
 /// same call.
+///
+/// The second value is how many calls the sum could not express (the report's `unpriced`).
+/// They are **not** free: a caller that ranks or decides on spend carries the count so an
+/// unknown amount can never read as zero.
 pub(crate) async fn ledger_spend_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
     prices: &Value,
     priced: bool,
-) -> Result<f64, store::inference::InferenceStoreError> {
+) -> Result<(f64, usize), store::inference::InferenceStoreError> {
     let calls = store::inference::eval_run_calls_tx(conn, tenant, run_id).await?;
-    Ok(calls
-        .iter()
-        .filter_map(|call| price_call(call, prices, priced))
-        .sum())
+    let mut spend = 0.0;
+    let mut unpriced = 0_usize;
+    for call in &calls {
+        match price_call(call, prices, priced) {
+            Some(cost) => spend += cost,
+            None => unpriced += 1,
+        }
+    }
+    Ok((spend, unpriced))
 }
