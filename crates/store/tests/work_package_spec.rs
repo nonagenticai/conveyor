@@ -13,11 +13,14 @@
 mod support;
 
 use conveyor_domain::TenantId;
+use conveyor_domain::work_package_spec::{Scenario, validate};
 use conveyor_store::begin_scoped;
 use conveyor_store::work_package_spec::{
-    NewWorkPackageSpec, WorkPackageSpecStoreError, get_tx, upsert_tx,
+    NewWorkPackageSpec, WorkPackageSpecStoreError, evidence_on_card_tx, get_tx, upsert_tx,
+    verified_dod_tx,
 };
 use serde_json::json;
+use uuid::Uuid;
 
 fn spec(feature: &str) -> NewWorkPackageSpec {
     NewWorkPackageSpec {
@@ -27,6 +30,229 @@ fn spec(feature: &str) -> NewWorkPackageSpec {
         feature: feature.to_owned(),
         dor: json!({}),
     }
+}
+
+/// One scenario whose key is the slug of its name and whose `@verify` id is `P2-one`.
+const ONE_SCENARIO: &str = "Feature: the spec\n  @verify=P2-one\n  Scenario: one spec per card\n    Given a card\n    When the spec is written\n    Then one row exists\n";
+
+fn scenarios() -> Vec<Scenario> {
+    validate(&conveyor_domain::work_package_spec::WorkPackageSpecIn {
+        story_persona: "a delivery team".to_owned(),
+        story_action: "the spec".to_owned(),
+        story_benefit: "done is judged".to_owned(),
+        feature: ONE_SCENARIO.to_owned(),
+        dor: json!({}),
+    })
+    .expect("the fixture parses")
+}
+
+/// Point the seeded run at the card's spec and give it `status`.
+async fn pin_run(pool: &sqlx::PgPool, tenant: Uuid, run: Uuid, status: &str, version: i64) {
+    sqlx::query(
+        "UPDATE run SET status = $3, scenario_keys = ARRAY['one-spec-per-card'],
+                        work_package_spec_version = $4
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant)
+    .bind(run)
+    .bind(status)
+    .bind(version)
+    .execute(pool)
+    .await
+    .expect("pin the run");
+}
+
+#[tokio::test]
+async fn evidence_from_a_queued_or_failed_run_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "wps-run").await;
+    let tenant = TenantId::from_uuid(a.tenant).expect("non-nil");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    upsert_tx(&mut tx, tenant, a.card, &spec(ONE_SCENARIO))
+        .await
+        .expect("the spec");
+    tx.commit().await.expect("commit");
+
+    // A queued run has not completed an attempt, so it proves nothing.
+    pin_run(&db.super_pool, a.tenant, a.run, "queued", 1).await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let queued = evidence_on_card_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        "one-spec-per-card",
+        Some(a.run),
+        None,
+    )
+    .await
+    .expect("the read");
+    assert!(!queued, "a queued run cannot verify a scenario");
+    tx.commit().await.expect("commit");
+
+    // A failed run is the same refusal.
+    pin_run(&db.super_pool, a.tenant, a.run, "failed", 1).await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let failed = evidence_on_card_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        "one-spec-per-card",
+        Some(a.run),
+        None,
+    )
+    .await
+    .expect("the read");
+    assert!(!failed, "a failed run cannot verify a scenario");
+    tx.commit().await.expect("commit");
+
+    // A completed run verifies the scenario its plan carries.
+    pin_run(&db.super_pool, a.tenant, a.run, "succeeded", 1).await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let succeeded = evidence_on_card_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        "one-spec-per-card",
+        Some(a.run),
+        None,
+    )
+    .await
+    .expect("the read");
+    assert!(succeeded, "a succeeded run verifies its planned scenario");
+    tx.commit().await.expect("commit");
+
+    // The step row is the attempt: a queued step proves nothing, a succeeded one does.
+    let step: Uuid = sqlx::query_scalar(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys)
+         VALUES ($1, $2, 1, 1, 'test', 'queued', ARRAY['one-spec-per-card']) RETURNING id",
+    )
+    .bind(a.tenant)
+    .bind(a.run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the step");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let queued_step = evidence_on_card_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        "one-spec-per-card",
+        None,
+        Some(step),
+    )
+    .await
+    .expect("the read");
+    assert!(!queued_step, "a queued step cannot verify a scenario");
+    tx.commit().await.expect("commit");
+
+    sqlx::query("UPDATE run_step SET status = 'succeeded' WHERE tenant_id = $1 AND id = $2")
+        .bind(a.tenant)
+        .bind(step)
+        .execute(&db.super_pool)
+        .await
+        .expect("finish the step");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let succeeded_step = evidence_on_card_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        "one-spec-per-card",
+        None,
+        Some(step),
+    )
+    .await
+    .expect("the read");
+    assert!(
+        succeeded_step,
+        "a succeeded step verifies the key it recorded"
+    );
+    tx.commit().await.expect("commit");
+}
+
+#[tokio::test]
+async fn evidence_from_a_stale_spec_version_is_refused() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "wps-pin").await;
+    let tenant = TenantId::from_uuid(a.tenant).expect("non-nil");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    upsert_tx(&mut tx, tenant, a.card, &spec(ONE_SCENARIO))
+        .await
+        .expect("the spec at version 1");
+    tx.commit().await.expect("commit");
+    pin_run(&db.super_pool, a.tenant, a.run, "succeeded", 1).await;
+
+    // The run pinned version 1 and the current spec is version 1: the evidence counts.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert!(
+        evidence_on_card_tx(
+            &mut tx,
+            tenant,
+            a.card,
+            "one-spec-per-card",
+            Some(a.run),
+            None
+        )
+        .await
+        .expect("the read"),
+        "evidence from the current pinned version verifies"
+    );
+    tx.commit().await.expect("commit");
+
+    // A spec edit bumps the row's version in place; the old run's evidence is now stale and
+    // must not certify the edited DoD.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    upsert_tx(&mut tx, tenant, a.card, &spec(ONE_SCENARIO))
+        .await
+        .expect("the edit bumps the version");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert!(
+        !evidence_on_card_tx(
+            &mut tx,
+            tenant,
+            a.card,
+            "one-spec-per-card",
+            Some(a.run),
+            None
+        )
+        .await
+        .expect("the read"),
+        "a run pinned to a superseded spec version cannot verify the edited DoD"
+    );
+    tx.commit().await.expect("commit");
+}
+
+#[tokio::test]
+async fn evidence_cited_by_verify_id_is_accepted() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "wps-verify").await;
+    let tenant = TenantId::from_uuid(a.tenant).expect("non-nil");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    upsert_tx(&mut tx, tenant, a.card, &spec(ONE_SCENARIO))
+        .await
+        .expect("the spec");
+    tx.commit().await.expect("commit");
+    pin_run(&db.super_pool, a.tenant, a.run, "succeeded", 1).await;
+
+    let parsed = scenarios();
+    assert_eq!(parsed[0].key, "one-spec-per-card");
+    assert_eq!(parsed[0].verify, "P2-one");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows = verified_dod_tx(
+        &mut tx,
+        tenant,
+        a.card,
+        &parsed,
+        &[json!({"scenario": "P2-one", "run_id": a.run.to_string()})],
+    )
+    .await
+    .expect("the projection");
+    tx.commit().await.expect("commit");
+    assert!(
+        rows[0].verified,
+        "evidence citing @verify=P2-one verifies the scenario: {rows:?}"
+    );
 }
 
 #[tokio::test]

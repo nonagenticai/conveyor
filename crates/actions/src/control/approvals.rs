@@ -682,6 +682,39 @@ async fn resolve_scenario_evidence(
              the card whose scenario it proves",
         ));
     };
+    // SPEC_V2 §5.8: a citation may be the scenario key (the name slug) or the authored
+    // `@verify` id. Resolve it to the key once, before the ownership check: run and step plans
+    // record the key, so a raw `@verify` id would otherwise read as a scenario the step never
+    // verified. An unknown citation is a typed refusal, never a silent non-match.
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, card_id = %card_id, "approvals.request: read the spec");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                "per-scenario evidence names a card with no work-package spec",
+            )
+        })?;
+    let parsed = conveyor_domain::work_package_spec::validate(
+        &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: spec.story_persona.clone(),
+            story_action: spec.story_action.clone(),
+            story_benefit: spec.story_benefit.clone(),
+            feature: spec.feature.clone(),
+            dor: spec.dor.clone(),
+        },
+    )
+    .map_err(|error| {
+        ActionError::new(
+            422,
+            "work_package_scenarios_missing",
+            format!("the work package's stored feature yields no acceptance scenario: {error}"),
+        )
+    })?;
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -692,6 +725,19 @@ async fn resolve_scenario_evidence(
                 "each per-scenario evidence item needs a scenario key",
             ));
         }
+        let resolved = parsed
+            .iter()
+            .find(|candidate| candidate.key == scenario || candidate.verify == scenario)
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "work_package_scenario_unknown",
+                    format!(
+                        "scenario {scenario:?} is neither a scenario key nor an @verify id of \
+                         the card's spec"
+                    ),
+                )
+            })?;
         let (run_id, step_id) = match (item.run_id, item.step_id) {
             (Some(run_id), None) => (Some(run_id), None),
             (None, Some(step_id)) => (None, Some(step_id)),
@@ -704,7 +750,12 @@ async fn resolve_scenario_evidence(
             }
         };
         let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn, tenant, card_id, scenario, run_id, step_id,
+            &mut *conn,
+            tenant,
+            card_id,
+            &resolved.key,
+            run_id,
+            step_id,
         )
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
@@ -719,9 +770,11 @@ async fn resolve_scenario_evidence(
                 ),
             ));
         }
+        // The stored object names the resolved key, so the DoD projection matches it even when
+        // the caller cited the `@verify` id.
         out.push(match run_id {
-            Some(run_id) => json!({ "scenario": scenario, "run_id": run_id }),
-            None => json!({ "scenario": scenario, "step_id": step_id }),
+            Some(run_id) => json!({ "scenario": resolved.key, "run_id": run_id }),
+            None => json!({ "scenario": resolved.key, "step_id": step_id }),
         });
     }
     Ok(out)

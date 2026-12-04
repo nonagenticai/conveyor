@@ -166,11 +166,20 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
     }
 
     let mut keys = HashSet::with_capacity(scenarios.len());
+    let mut verify_ids = HashSet::with_capacity(scenarios.len());
     for scenario in &scenarios {
         if !keys.insert(scenario.key.clone()) {
             return Err(SpecError::ScenarioInvalid(format!(
                 "duplicate scenario key '{}'",
                 scenario.key
+            )));
+        }
+        // The `@verify` id is a citation the DoD gate accepts (SPEC_V2 §5.8), so a second
+        // scenario carrying the same id would make the citation ambiguous: refuse it here.
+        if !verify_ids.insert(scenario.verify.clone()) {
+            return Err(SpecError::ScenarioInvalid(format!(
+                "duplicate @verify id '{}'",
+                scenario.verify
             )));
         }
     }
@@ -217,17 +226,22 @@ pub fn readiness(dor: &Value) -> Result<bool, SpecError> {
 
 /// Derive one Definition-of-Done row per scenario from the `card_done` gate's evidence.
 ///
-/// A row is verified when at least one evidence object names its key — in `scenario` or
-/// `scenario_id` — and carries a `run_id` or `step_id`. Only those objects are included: an
-/// object that names the key without a run or step verifies nothing ("a step that verifies
-/// nothing is not evidence"), and evidence for any other key is never attached to this row.
+/// A row is verified when at least one evidence object names it — by its key in `scenario` or
+/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`
+/// or `step_id`. Both are authored identities: the key is the name slug (SPEC_V2:673) and the
+/// `@verify` id is the author's citation. Only those objects are included: an object that names
+/// the scenario without a run or step verifies nothing ("a step that verifies nothing is not
+/// evidence"), and evidence for any other scenario is never attached to this row.
 pub fn dod(scenarios: &[Scenario], evidence: &[Value]) -> Vec<DodRow> {
     scenarios
         .iter()
         .map(|scenario| {
             let matched: Vec<Value> = evidence
                 .iter()
-                .filter(|item| names_scenario(item, &scenario.key) && carries_verification(item))
+                .filter(|item| {
+                    names_scenario(item, &scenario.key, &scenario.verify)
+                        && carries_verification(item)
+                })
                 .cloned()
                 .collect();
             DodRow {
@@ -412,8 +426,9 @@ fn is_single_feature(feature: &Feature, document: &str) -> bool {
         == 1
 }
 
-/// Whether an evidence object names `key` in `scenario` or `scenario_id`.
-fn names_scenario(item: &Value, key: &str) -> bool {
+/// Whether an evidence object names the scenario, by its key or by its `@verify` id, in
+/// `scenario` or `scenario_id`.
+fn names_scenario(item: &Value, key: &str, verify: &str) -> bool {
     let Some(object) = item.as_object() else {
         return false;
     };
@@ -421,7 +436,7 @@ fn names_scenario(item: &Value, key: &str) -> bool {
         object
             .get(*field)
             .and_then(Value::as_str)
-            .is_some_and(|name| name == key)
+            .is_some_and(|name| name == key || name == verify)
     })
 }
 
