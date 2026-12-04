@@ -11,7 +11,10 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"]],
+  // The list output is the run's log; the JSON report is the artefact the bevy workflow records
+  // (#1482), written where the job uploads `test-results/`. A CLI --reporter would replace this
+  // pair, so the job never passes one.
+  reporter: [["list"], ["json", { outputFile: "test-results/report.json" }]],
   use: {
     baseURL: "http://127.0.0.1:8977",
     channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome",
