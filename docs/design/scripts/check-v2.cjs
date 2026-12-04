@@ -406,7 +406,9 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       );
       await livePage.goto(`${base}${scheduledHref}`);
       await livePage.waitForSelector("#main table.e-table");
-      const scheduledShown = await livePage.locator("#main table.e-table tbody tr").count();
+      // One `a.std-link` per artefact row; the page also carries a three-row pack-sources
+      // table in #main, so a bare `table tbody tr` count would include it.
+      const scheduledShown = await livePage.locator("#main a.std-link").count();
       check(
         scheduledCount > 0 && scheduledShown === scheduledCount,
         `the Scheduled chip opens exactly the rows it counts (${scheduledShown} of ${scheduledCount})`,
@@ -444,7 +446,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
           );
           await livePage.goto(`${base}${rollupHref}`);
           await livePage.waitForSelector("#main table.e-table");
-          const rendered = await livePage.locator("#main table.e-table tbody tr").count();
+          const rendered = await livePage.locator("#main a.std-link").count();
           check(
             expected > 0 && rendered === expected,
             `the project-filtered destination lists every row it names (${rendered} of ${expected})`,
