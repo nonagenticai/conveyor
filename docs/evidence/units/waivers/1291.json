@@ -1,0 +1,36 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "the evidence tree at a7403d2fb91eedb1752a19bd5aaa11a8eda46f2c carries the tag in 21 test file(s), not one, and no test name matches the scenario",
+          "tag": "A1"
+        },
+        {
+          "reason": "the evidence tree at a7403d2fb91eedb1752a19bd5aaa11a8eda46f2c carries the tag in 24 test file(s), not one, and no test name matches the scenario",
+          "tag": "A2"
+        },
+        {
+          "reason": "the evidence tree at a7403d2fb91eedb1752a19bd5aaa11a8eda46f2c carries the tag in 18 test file(s), not one, and no test name matches the scenario",
+          "tag": "A3"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "A1",
+        "A2",
+        "A3"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1291
+}

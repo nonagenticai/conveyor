@@ -207,6 +207,33 @@ pub async fn list_audits_tx(
     Ok(rows)
 }
 
+/// Rewrite an audit's stored scope.
+///
+/// The run records a typed `not_applicable` reason here when a declared surface has no text to
+/// audit (S16 CCR-7); the count limit on the column still applies.
+pub async fn set_audit_scope_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    scope: &serde_json::Value,
+) -> Result<(), PromptAuditStoreError> {
+    let updated = sqlx::query(
+        "UPDATE prompt_audit
+            SET scope = $3,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(scope)
+    .execute(conn)
+    .await?;
+    if updated.rows_affected() == 0 {
+        return Err(PromptAuditStoreError::NotFound);
+    }
+    Ok(())
+}
+
 /// Advance an audit through the state machine. A same-status replay is a no-op, not an error.
 pub async fn transition_audit_tx(
     conn: &mut PgConnection,
