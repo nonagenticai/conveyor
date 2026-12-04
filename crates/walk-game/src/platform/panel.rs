@@ -32,6 +32,7 @@ pub const EDIT: &str = "platform.edit";
 pub fn sync(
     mut commands: Commands,
     theme: Res<Theme>,
+    asset_server: Res<AssetServer>,
     existing: Query<Entity, With<PlatformRoot>>,
     mut last: Local<u64>,
 ) {
@@ -43,10 +44,10 @@ pub fn sync(
     for entity in &existing {
         commands.entity(entity).despawn();
     }
-    spawn(&mut commands, &theme.tokens);
+    spawn(&mut commands, &theme.tokens, &asset_server);
 }
 
-fn spawn(commands: &mut Commands, tokens: &Tokens) {
+fn spawn(commands: &mut Commands, tokens: &Tokens, asset_server: &AssetServer) {
     let root = commands
         .spawn((
             PlatformRoot,
@@ -95,6 +96,8 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
             eyebrow: Some("Platform bridge".to_string()),
             title: Some(title),
             subtitle: Some(subtitle),
+            // The look's UI asset: the adapted sunset plate, cropped to a panel header.
+            header: Some(asset_server.load("look/ui/header.jpg")),
         },
     );
 

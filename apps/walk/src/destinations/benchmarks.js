@@ -274,6 +274,53 @@ async function detail(ctx, runId) {
           }),
         );
       }
+      // #1457 P1: the run lifecycle and its cases are named controls, each pre-bound to the
+      // run in front of the player.
+      if (ctx.hasAction("benchmark_runs.promote")) {
+        actions.append(
+          el("button", {
+            class: "button",
+            type: "button",
+            text: "Promote baseline",
+            onClick: () =>
+              ctx.shell.openAction("benchmark_runs.promote", {
+                title: "Promote this run as the suite's baseline",
+                initial: { id: run.id },
+                onDone: load,
+              }),
+          }),
+        );
+      }
+      if (ctx.hasAction("benchmark_runs.cancel")) {
+        actions.append(
+          el("button", {
+            class: "button",
+            type: "button",
+            text: "Cancel run",
+            onClick: () =>
+              ctx.shell.openAction("benchmark_runs.cancel", {
+                title: "Cancel this run",
+                initial: { id: run.id },
+                onDone: load,
+              }),
+          }),
+        );
+      }
+      if (ctx.hasAction("benchmark_cases.list")) {
+        actions.append(
+          el("button", {
+            class: "button",
+            type: "button",
+            text: "Cases",
+            onClick: () =>
+              ctx.shell.openAction("benchmark_cases.list", {
+                title: "The run's cases",
+                initial: { run_id: run.id },
+                onDone: load,
+              }),
+          }),
+        );
+      }
       section.append(actions);
     } catch (error) {
       clear(section);

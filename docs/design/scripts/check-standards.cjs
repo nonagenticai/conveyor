@@ -11,6 +11,7 @@
  *   - every mandatory artefact that is not evidenced names a package that the published register
  *     actually carries (`package_published`), so an absent artefact is never a dead end;
  *   - every source in every section is a recognised kind and a resolving pointer;
+ *   - an evidenced section's cited document pages ship in the pack (`docs/output-<id>.html`);
  *   - a document-backed artefact has a page whose hash matches.
  *
  * Run: node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design
@@ -105,6 +106,30 @@ function validate(record, documentsRoot, registerKeys) {
         }
         if (source.kind === "absence" && !String(source.record || "").trim()) {
           errors.push(`${id}: section ${section.heading} has an absence source with no record`);
+        }
+        // #1479: an evidenced section's document citations must be pages the pack ships. A named
+        // id with no `docs/output-<id>.html` is a dead citation — the reader follows the record
+        // to nothing — and a count with no named item cannot be checked at all.
+        if (section.status === "evidenced" && source.kind === "documents" && Number(source.count) > 0) {
+          const items = Array.isArray(source.items) ? source.items : [];
+          if (!items.length) {
+            errors.push(
+              `${id}: section ${section.heading} cites ${source.count} documents but names none`,
+            );
+          }
+          for (const item of items) {
+            const documentId = String((item && item.id) || "");
+            if (!documentId) {
+              errors.push(`${id}: section ${section.heading} cites a document with no id`);
+              continue;
+            }
+            if (!fs.existsSync(path.join(documentsRoot, "docs", `output-${documentId}.html`))) {
+              errors.push(
+                `${id}: section ${section.heading} cites document ${documentId} whose page ` +
+                  `docs/output-${documentId}.html is absent from the pack`,
+              );
+            }
+          }
         }
       }
     }
@@ -283,6 +308,33 @@ function selfTest() {
   const absenceNoRecord = base();
   absenceNoRecord.artefacts[0].sections[0].sources = [{ kind: "absence", count: 0 }];
   cases.push(["an absence source with no record", absenceNoRecord, false]);
+  // #1479: an evidenced section's named document pages must ship in the pack.
+  fs.mkdirSync(path.join(tmp, "docs"), { recursive: true });
+  fs.writeFileSync(
+    path.join(tmp, "docs", "output-live-doc.html"),
+    "<!doctype html><h2>Outcome</h2><p>The outcome.</p>",
+  );
+  const cited = base();
+  cited.summary = { artefacts: 1, mandatory: 1, evidenced: 1, partial: 0, absent: 0, findings: 0 };
+  cited.by_standard = { MSP: { artefacts: 1, evidenced: 1, partial: 0, absent: 0 } };
+  cited.artefacts[0].status = "evidenced";
+  cited.artefacts[0].sections = [
+    {
+      heading: "Outcome",
+      status: "evidenced",
+      required: true,
+      sources: [
+        { kind: "documents", pointer: "/documents", count: 1, items: [{ id: "live-doc" }] },
+      ],
+    },
+  ];
+  cases.push(["an evidenced document citation whose page ships", cited, true]);
+  const deadCitation = JSON.parse(JSON.stringify(cited));
+  deadCitation.artefacts[0].sections[0].sources[0].items = [{ id: "absent-doc" }];
+  cases.push(["an evidenced document citation whose page is absent", deadCitation, false]);
+  const unnamedCitation = JSON.parse(JSON.stringify(cited));
+  unnamedCitation.artefacts[0].sections[0].sources[0].items = [];
+  cases.push(["an evidenced document source naming no ids", unnamedCitation, false]);
   let failures = 0;
   for (const [label, candidate, expectValid] of cases) {
     const errors = validate(candidate, tmp);

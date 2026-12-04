@@ -35,6 +35,7 @@ them on the project. The live publication ids are recorded on issue #792.
 11. `12-change-request-003-bevy-game-ui.md` — CR-WALK-003: the Bevy-only game UI, the effort
     (75–121 person-weeks; a 10–14 day agent shard schedule), the P8 sequence and the Leptos normal web UI.
 12. `13-change-request-004-fui0-transfer-ceilings.md` — CR-WALK-004: the F-UI0 transfer rows
+13. `14-change-request-005-look3-transfer-ceiling.md` — CR-WALK-005: the LOOK-3 transfer ceiling (accepted, owner 2026-12-04)
     re-baselined (12.0 MB bytes; the load row split into app first interactive and game ready after
     the lazy fetch) on the measured proof that the superseded pair was arithmetically inconsistent.
 
