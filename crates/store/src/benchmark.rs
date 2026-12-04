@@ -1294,8 +1294,13 @@ pub async fn compare_cases_tx(
              ON b.tenant_id = a.tenant_id AND b.instance_id = a.instance_id
           WHERE a.tenant_id = $1
             AND a.benchmark_run_id = $2 AND b.benchmark_run_id = $3
-            AND a.verdict IN ('resolved','unresolved')
-            AND b.verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and
+            -- an infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a pair is named rather than dropped.
+            AND a.produce_status <> 'no_attempt'
+            AND b.produce_status <> 'no_attempt'
+            AND a.verdict NOT IN ('pending', 'infra_error')
+            AND b.verdict NOT IN ('pending', 'infra_error')
           ORDER BY a.instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1315,7 +1320,11 @@ pub async fn graded_verdicts_tx(
     let rows: Vec<String> = sqlx::query_scalar(
         "SELECT instance_id FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1337,7 +1346,11 @@ pub async fn graded_cases_tx(
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT instance_id, verdict FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
