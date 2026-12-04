@@ -8,7 +8,7 @@
     "docs/SPEC_V2.md § 15.1 — V2 decisions D28–D69, decision D30: Rule → laya → generation → human",
     "docs/SPEC_V2.md § 10.5 — UI additions, the Organisation destination row (decision-policy refinements and laya config; T0, T2)",
     "docs/plans/00-INDEX.md — the introduction: T2 merged at 39363ba and active on the spine",
-    "docs/plans/asset-authoring.md — register row 45: the project id, the register order and the two approved diagram keys",
+    "the live register's row 45: the project id, the register order and the two approved diagram keys",
     "the record's current approved rows and their entries: solution_concept 01a2278d-2974-74c7-ae4c-b0264f9f2895 (14 components, 5 edges) and business_capability_map 01a2278d-4e0e-7afc-ba40-0e946606670d (11 capability entries)"
   ],
   "models": [
@@ -40,7 +40,7 @@
         "docs/SPEC_V2.md § 15.1 — decision D30: options and policies are rows; applying a generated output is a gated action",
         "the record's solution_concept entries — ladder.record, ladder.evaluate, ladder.apply_draft and the 409 draft_requires_gate refusal; the approval is T1's",
         "docs/plans/03-DELIVERY.md — examined; it carries no T2-specific section and names no process",
-        "docs/plans/asset-authoring.md register row 45 — the approved keys are business_capability_map and solution_concept, not process_flow"
+        "the live register's row 45 — the approved keys are business_capability_map and solution_concept, not process_flow"
       ]
     }
   }

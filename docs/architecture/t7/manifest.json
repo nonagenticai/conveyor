@@ -4,7 +4,7 @@
   "project_id": "01a1d039-0d34-7f89-a0be-f3de3c9f540e",
   "order": 50,
   "sources": [
-    "docs/plans/asset-authoring.md — the register row for T7 (order 50, closed, the two approved diagram keys)",
+    "the live register's row for T7 (order 50, closed, the two approved diagram keys)",
     "docs/plans/00-INDEX.md and docs/plans/03-DELIVERY.md — searched for a T7 slice plan; neither names one, so the design is the record's approved rows",
     "docs/SPEC_V2.md § 9.2 — Operations: the platform perspective (the incident card, runbooks, read-first, postmortem)",
     "docs/SPEC_V2.md § 10.4 — the operations action family (ops.incident|triage|mitigate|resolve|postmortem)",
