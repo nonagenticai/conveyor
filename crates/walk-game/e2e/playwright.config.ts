@@ -26,6 +26,11 @@ const QUALITY = process.env.E2E_QUALITY ?? "low";
 const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } } : {};
 export default defineConfig({
   testDir: ".",
+  // Playwright cleans its output directory at the start of every run. The measurement (#1581)
+  // writes test-results/perf.json beside the report; with the default outputDir that file was
+  // deleted when the suite started (measured: run 47421357876 uploaded only report.json). The
+  // per-test artefacts (traces) keep their own subdirectory so nothing outside it is touched.
+  outputDir: "test-results/artifacts",
   // One project per quality profile, so a dispatch runs both in one suite and the report keeps
   // each spec's duration under its own project.
   projects: SMOKE
