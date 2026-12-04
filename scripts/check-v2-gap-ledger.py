@@ -416,8 +416,11 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
-    if not isinstance(rows, list) or not rows:
-        return problems + ["rows is missing or empty"]
+    if not isinstance(rows, list):
+        # An empty list is the zero-open state (no absent mandatory artefact, no stale
+        # baseline entry, no unresolved v1 finding); only a missing or non-list `rows` is
+        # a defect. The summary prints the three zero counts.
+        return problems + ["rows is missing or not a list"]
 
     keys = [str(row.get("key") or "") for row in rows]
     duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
@@ -568,11 +571,15 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    mutations = [
-        ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-        ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-        ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-    ]
+    mutations = []
+    if not ledger["rows"]:
+        print("  self-test skipped: no rows (the ledger is empty)")
+    else:
+        mutations.extend([
+            ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+            ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+            ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+        ])
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:

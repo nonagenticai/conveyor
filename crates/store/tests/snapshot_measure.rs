@@ -546,6 +546,57 @@ async fn a_placeholder_baseline_benefit_is_unbaselined_and_carries_its_transitio
     );
 }
 
+/// A transition with a post reading is `realised` even when its `retired_at` records the legacy
+/// practice's retirement: retiring the old practice is not retiring the benefit.
+#[tokio::test]
+async fn a_retired_legacy_practice_does_not_hide_a_realised_benefit() {
+    let (db, tenant, programme, project) = programme_fixture().await;
+    let benefit: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile
+             (tenant_id, programme_id, project_id, reference, baseline, target,
+              measurement_method, operational_area)
+         VALUES ($1, $2, $3, 'B-2', $4, $5, 'walk coverage', 'Benefits owner')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(project.project)
+    .bind(serde_json::json!({
+        "value": 0.0,
+        "measured_at": "2026-11-27T00:00:00Z",
+        "unit": "routes"
+    }))
+    .bind(serde_json::json!({"value": 52.0, "unit": "routes"}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the benefit");
+    sqlx::query(
+        "INSERT INTO benefit_transition
+             (tenant_id, benefit_id, baseline_measured_at, enacted_at,
+              post_measured_at, retired_at, evidence)
+         VALUES ($1, $2, '2026-11-27T00:00:00Z', '2026-11-29T00:00:00Z',
+                 '2026-12-03T00:00:00Z', '2026-12-02T00:00:00Z', $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit)
+    .bind(serde_json::json!({"baseline_value": 0.0, "post_value": 59.0}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the transition");
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.msp["benefit_realisation"]
+        .as_array()
+        .expect("benefit_realisation is an array");
+    let row = rows
+        .iter()
+        .find(|row| row["reference"] == "B-2")
+        .expect("the benefit");
+    assert_eq!(row["state"], "realised", "{row}");
+    assert_eq!(row["latest_post"], serde_json::json!(59.0), "{row}");
+    assert_eq!(row["delta"], serde_json::json!(59.0), "{row}");
+}
+
 /// The declared graph publishes typed and untyped edges, an unknown target and a cycle; nothing
 /// is invented and nothing is fatal.
 #[tokio::test]
