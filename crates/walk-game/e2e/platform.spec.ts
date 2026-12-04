@@ -332,6 +332,12 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   for (const candidate of ["cellWP-103", "cellWP-101", "op0", "op4", "team0"]) {
     const at = await page.evaluate((id) => window.__walkGame.roomScreen(id), candidate);
     if (at === null) continue;
+    // On screen at all: `roomScreen` reports the projection, which can sit outside the canvas
+    // for a desk behind the camera's edge (measured 2026-12-04: with the eye-level reference
+    // camera `cellWP-103` projects to x = 1648 inside a 1280 px canvas, and clicking there hit
+    // nothing at all).
+    const onScreen = at.x > 0 && at.x < canvas!.width && at.y > 110 && at.y < canvas!.height;
+    if (!onScreen) continue;
     const underPanel = at.x < 420 && at.y > 110 && at.y < panelBottom + 20;
     if (underPanel) continue;
     room = candidate;
