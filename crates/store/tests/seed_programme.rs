@@ -199,6 +199,36 @@ async fn seed_programme_preserves_meta_the_seed_does_not_own() {
 }
 
 #[tokio::test]
+async fn seed_programme_does_not_reopen_a_closed_project() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "status").await;
+
+    seed_programme(&db.super_pool, Some("status"))
+        .await
+        .expect("seed");
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND key = 'S05'")
+        .bind(seeded.tenant)
+        .execute(&db.super_pool)
+        .await
+        .expect("close S05, as the closure gate would");
+
+    let second = seed_programme(&db.super_pool, Some("status"))
+        .await
+        .expect("second seed");
+    assert_eq!(
+        second[0].1.updated, 0,
+        "the seed rewrote a row it does not own"
+    );
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM project WHERE tenant_id = $1 AND key = 'S05'")
+            .bind(seeded.tenant)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the status");
+    assert_eq!(status, "closed", "a refresh reopened a closed project");
+}
+
+#[tokio::test]
 async fn seed_programme_refuses_an_unknown_tenant() {
     let db = support::TestDb::fresh().await;
     let error = seed_programme(&db.super_pool, Some("no-such-tenant"))

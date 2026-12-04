@@ -686,6 +686,58 @@ async fn a_tranche_with_a_closed_project_and_no_review_is_flagged() {
     );
 }
 
+/// The tranche's own linked authorisation review is the authority: a final tranche whose review
+/// decides `close` (the programme's end) and whose project is already closed is authorised, with
+/// no flag — the flag is for a tranche that was never authorised.
+#[tokio::test]
+async fn a_linked_authorisation_review_authorises_a_closed_tranche() {
+    let (db, tenant, programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, state, authorised_at)
+         VALUES ($1, $2, 13, 'closed', now()) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert tranche 13");
+    let review: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence, reviewed_by)
+         VALUES ($1, $2, 'close', '{\"baselines\": {}}'::jsonb, $3) RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tranche)
+    .bind(review_by)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("review tranche 13");
+    sqlx::query("UPDATE programme_tranche SET authorisation_review_id = $1 WHERE id = $2")
+        .bind(review)
+        .bind(tranche)
+        .execute(&db.super_pool)
+        .await
+        .expect("link the authorisation review");
+    sqlx::query("UPDATE project SET status = 'closed', meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"tranche": 13}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("close the tranche-13 project");
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.msp["tranche_reconciliation"]
+        .as_array()
+        .expect("tranche_reconciliation is an array");
+    let row = rows
+        .iter()
+        .find(|row| row["number"] == serde_json::json!(13))
+        .expect("tranche 13 row");
+    assert_eq!(row["authorised"], true, "{row}");
+    assert!(row["flags"].as_array().expect("flags").is_empty(), "{row}");
+    assert_eq!(row["projects"]["closed"], 1);
+}
+
 /// A declared ADM phase reports every phase `a..h`, the contract and compliance row that evidence
 /// one phase, and the next phase that still lacks evidence.
 #[tokio::test]

@@ -561,7 +561,6 @@ struct ExistingProject {
     id: Uuid,
     name: String,
     description: String,
-    status: String,
     programme_id: Option<Uuid>,
     repo_url: Option<String>,
     meta: Value,
@@ -571,6 +570,11 @@ struct ExistingProject {
 ///
 /// The id is returned on the unchanged path too: the caller's next step (the board) is keyed by
 /// the project, not by whether this run wrote the row.
+///
+/// `status` is creation-only. The project lifecycle is the live register's (`projects.close`,
+/// `projects.reopen`, the gates); the seed's `status` is the bootstrap value for a row it inserts.
+/// An existing row's status is never rewritten: measured 2026-12-04, a refresh over a closed
+/// estate would have reopened every closed project from the seed's plan status.
 async fn upsert_project(
     conn: &mut PgConnection,
     tenant_id: Uuid,
@@ -579,7 +583,7 @@ async fn upsert_project(
     counts: &mut ProgrammeCounts,
 ) -> Result<Uuid, SeedError> {
     let existing: Option<ExistingProject> = sqlx::query_as(
-        "SELECT id, name, description, status, programme_id, repo_url, meta
+        "SELECT id, name, description, programme_id, repo_url, meta
            FROM project
           WHERE tenant_id = $1 AND key = $2",
     )
@@ -593,7 +597,6 @@ async fn upsert_project(
             let merged = merge_meta(&row.meta, &seed.meta);
             let unchanged = row.name == seed.name
                 && row.description == seed.description
-                && row.status == seed.status
                 && row.programme_id == Some(programme_id)
                 && row.repo_url == seed.repo_url
                 && row.meta == merged;
@@ -603,15 +606,14 @@ async fn upsert_project(
             }
             sqlx::query(
                 "UPDATE project
-                    SET name = $3, description = $4, status = $5, programme_id = $6,
-                        repo_url = $7, meta = $8, version = version + 1, updated_at = now()
+                    SET name = $3, description = $4, programme_id = $5,
+                        repo_url = $6, meta = $7, version = version + 1, updated_at = now()
                   WHERE tenant_id = $1 AND id = $2",
             )
             .bind(tenant_id)
             .bind(row.id)
             .bind(&seed.name)
             .bind(&seed.description)
-            .bind(&seed.status)
             .bind(programme_id)
             .bind(&seed.repo_url)
             .bind(&merged)
