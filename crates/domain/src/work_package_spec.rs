@@ -163,12 +163,12 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
     // one authored scenario.
     let mut authored_verify_ids = HashSet::with_capacity(raw.len());
     for scenario in &raw {
-        if let Some(id) = verify_id(&scenario.tags) {
-            if !authored_verify_ids.insert(id.clone()) {
-                return Err(SpecError::ScenarioInvalid(format!(
-                    "duplicate @verify id '{id}'"
-                )));
-            }
+        if let Some(id) = verify_id(&scenario.tags)
+            && !authored_verify_ids.insert(id.clone())
+        {
+            return Err(SpecError::ScenarioInvalid(format!(
+                "duplicate @verify id '{id}'"
+            )));
         }
     }
 
