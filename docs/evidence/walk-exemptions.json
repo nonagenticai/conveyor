@@ -137,98 +137,112 @@
     {
       "surface": "eval_audits.get",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the eval audit detail lands with the audit tab",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.compare",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the climb reads land with the climb lifecycle controls P1 adds",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.get",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the climb reads land with the climb lifecycle controls P1 adds",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_climbs.list",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the climb reads land with the climb lifecycle controls P1 adds",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.round",
+      "disposition": "plan",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.stop",
+      "disposition": "plan",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_findings.decide",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve: the eval audit findings decision belongs to the eval destination's audit tab",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the audit findings decision lands with its audit tab",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.create",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads and the eval destination owns the instrument metrics",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.delete",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads and the eval destination owns the instrument metrics",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_metrics.update",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads and the eval destination owns the instrument metrics",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.get",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the result reads land with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.label",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the result labelling lands with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result labelling lands with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_results.list",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the result reads land with the run detail",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_versions.get",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the version reads land with the New version control P1 adds",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "eval_versions.list",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve names the evals reads; the version reads land with the New version control P1 adds",
+      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
     {
       "surface": "evals.update",
       "disposition": "plan",
-      "reason": "\u00a74.2 Measure & improve: the eval destination owns the eval lifecycle; the update lands with it",
+      "reason": "room-level plan: \u00a74.2 names the /evals room; the eval update lands with the destination",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },
@@ -256,7 +270,7 @@
     {
       "surface": "jobs.retry",
       "disposition": "plan",
-      "reason": "\u00a74.2 Organisation names jobs.* as a read family; the retry write lands with the /jobs room",
+      "reason": "room-level plan: \u00a74.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
       "signer": "conveyor#1457 delivery author",
       "expires": "2027-03-04"
     },

@@ -216,7 +216,8 @@ async function detail(ctx, id) {
         ),
       );
       // #1457 P1: the eval lifecycle is a set of named controls, each opening the schema sheet
-      // pre-bound to this eval. Stop/round act on a climb, named in the sheet.
+      // pre-bound to this eval. The climb's round/stop writes are recorded as a plan: the
+      // destination renders no climb list, so a control for them could not be pre-bound.
       const lifecycle = el("div", { class: "destination-actions", "data-testid": "eval-lifecycle" });
       /** @param {string} name @param {string} label @param {Record<string, unknown>} [initial] */
       const lifecycleButton = (name, label, initial = {}) => {
@@ -234,8 +235,6 @@ async function detail(ctx, id) {
       lifecycleButton("eval_versions.create", "New version", { eval_id: evalRow.id });
       lifecycleButton("evals.draw_split", "Draw split", { eval_id: evalRow.id });
       lifecycleButton("eval_climbs.start", "Start a climb", { eval_id: evalRow.id });
-      lifecycleButton("eval_climbs.round", "Climb round");
-      lifecycleButton("eval_climbs.stop", "Stop a climb");
       lifecycleButton("eval_signoffs.request", "Request sign-off", { eval_id: evalRow.id });
       lifecycleButton("eval_signoffs.decide", "Decide sign-off");
       lifecycleButton("evals.retire", "Retire", { id: evalRow.id });

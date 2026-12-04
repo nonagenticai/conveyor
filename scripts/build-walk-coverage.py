@@ -32,7 +32,8 @@ The walk's parity claim is machine-checked, never prose. This script has two job
 
 `--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
-`absent`, not a gap. The four failure modes are fixture-tested by `--self-test`.
+`absent`, not a gap. The five failure modes (the fifth is #1457's unclassified app-only action)
+are fixture-tested by `--self-test`.
 
 The census is a frozen comparator. When actions or routes land after the freeze, the live
 drift is recorded in the coverage (`drift`) and fails `--gate=P6`; it does not fail `--check`,
@@ -979,6 +980,24 @@ def self_test() -> int:
     action_claim = {"routes": [], "actions": [{"name": "x.read", "status": "reachable"}]}
     gaps = build_coverage(census, {}, [], committed=action_claim, modules=no_caps)["gaps"]
     ok(any("has no action-sheet module" in g for g in gaps), "failure 2: action claim without a sheet")
+
+    # Failure 5 (#1457): an app-only action must carry a disposition. The two source scans are
+    # patched to the fixture so the case needs no repo source; the exemption row is the plan.
+    global web_action_names, walk_action_names
+    saved_web, saved_walk = web_action_names, walk_action_names
+    try:
+        web_action_names = lambda _census: {"x.read"}
+        walk_action_names = lambda: set()
+        gaps = build_coverage(census, {}, [], committed=None, modules=no_caps)["gaps"]
+        ok(any("x.read: app-only and unclassified" in g for g in gaps),
+           "failure 5: app-only action without a disposition")
+        dispositioned = [{"surface": "x.read", "disposition": "plan", "reason": "fixture plan",
+                          "signer": "fixture", "expires": "2099-01-01"}]
+        gaps = build_coverage(census, {}, dispositioned, committed=None, modules=no_caps)["gaps"]
+        ok(not any("app-only and unclassified" in g for g in gaps),
+           "failure 5: dispositioned action is classified")
+    finally:
+        web_action_names, walk_action_names = saved_web, saved_walk
 
     verified_cov = {"routes": [{"walk": "/x", "registered": True, "status": "verified"}],
                     "actions": []}
