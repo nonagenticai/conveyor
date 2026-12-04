@@ -1125,36 +1125,60 @@ pub async fn touch_run_tx(
 }
 
 /// Recompute the run counters from its cases (the derived-only rule).
+///
+/// A case is classified once, and the classification decides both the buckets and the
+/// denominator (CONTRACT §19). A `no_attempt` case is **withheld** — never `pending`, never
+/// graded: a broken producer must not publish an outage as a model result. An `infra_error`
+/// verdict is withheld too (an infra fault is never a model failure). Everything else is
+/// graded, including `apply_failed` and `eval_timeout`, so a 50-case run with 21 apply failures
+/// publishes `n_resolved / 32`, never `10 / 11`. `counts.pending` names only a genuinely
+/// ungraded case, so the driver's terminal rule reads it and cannot finish a run while one
+/// remains.
 pub async fn refresh_run_counts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<Run, BenchmarkStoreError> {
-    let rows: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT verdict, count(*)::bigint
+    let rows: Vec<(String, bool, i64)> = sqlx::query_as(
+        "SELECT verdict, (produce_status = 'no_attempt') AS withheld, count(*)::bigint
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-          GROUP BY verdict",
+          GROUP BY verdict, withheld",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
     .fetch_all(&mut *conn)
     .await?;
     let mut counts = Map::new();
-    for (verdict, n) in &rows {
-        counts.insert(verdict.clone(), json!(n));
+    let mut n: i64 = 0;
+    let mut n_graded: i64 = 0;
+    let mut n_resolved: i64 = 0;
+    let mut n_pending: i64 = 0;
+    let mut n_withheld: i64 = 0;
+    for (verdict, no_attempt, count) in &rows {
+        n += *count;
+        if *no_attempt {
+            // The producer spent its budget: the case is withheld, not an ungraded pending one.
+            n_withheld += *count;
+            let withheld = counts
+                .get("withheld")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            counts.insert("withheld".to_owned(), json!(withheld + *count));
+            continue;
+        }
+        counts.insert(verdict.clone(), json!(count));
+        match verdict.as_str() {
+            "pending" => n_pending += *count,
+            // CONTRACT §19: an infra fault is never published as a model failure.
+            "infra_error" => n_withheld += *count,
+            "resolved" => {
+                n_resolved += *count;
+                n_graded += *count;
+            }
+            _ => n_graded += *count,
+        }
     }
-    let n: i64 = rows.iter().map(|(_, n)| *n).sum();
-    let n_graded: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved" || verdict == "unresolved")
-        .map(|(_, n)| *n)
-        .sum();
-    let n_resolved: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved")
-        .map(|(_, n)| *n)
-        .sum();
     let n_no_attempt: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2 AND produce_status = 'no_attempt'",
@@ -1163,6 +1187,11 @@ pub async fn refresh_run_counts_tx(
     .bind(run_id)
     .fetch_one(&mut *conn)
     .await?;
+    debug_assert_eq!(
+        n,
+        n_graded + n_withheld + n_pending,
+        "every case is graded, withheld or pending"
+    );
 
     sqlx::query(
         "UPDATE benchmark_run

@@ -118,6 +118,22 @@ pub(crate) fn decode_cursor(
 
 // ── views ────────────────────────────────────────────────────────────────────────────────────
 
+/// The cases excluded from the graded denominator: a `no_attempt` producer and an infra fault
+/// (CONTRACT §19 — neither is a model failure).
+pub(crate) fn withheld_count(run: &Run) -> i32 {
+    let withheld = run
+        .counts
+        .get("withheld")
+        .and_then(Value::as_i64)
+        .unwrap_or_default();
+    let infra = run
+        .counts
+        .get("infra_error")
+        .and_then(Value::as_i64)
+        .unwrap_or_default();
+    i32::try_from(withheld + infra).unwrap_or(i32::MAX)
+}
+
 /// One suite, as a caller may see it (hashes and versions, never an instance).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct SuiteView {
@@ -184,6 +200,8 @@ pub struct RunView {
     pub n_resolved: i32,
     /// Cases withheld from the denominator.
     pub n_no_attempt: i32,
+    /// Cases withheld from the denominator in total (`no_attempt` plus an infra fault).
+    pub n_withheld: i32,
     /// The full verdict histogram.
     pub counts: Value,
     /// `None` for non-control arms; `false` for a control that missed.
@@ -383,6 +401,7 @@ pub(crate) fn run_view(run: &Run) -> RunView {
         n_graded: run.n_graded,
         n_resolved: run.n_resolved,
         n_no_attempt: run.n_no_attempt,
+        n_withheld: withheld_count(run),
         counts: run.counts.clone(),
         control_ok: run.control_ok,
         cancel_requested_at: run.cancel_requested_at,
