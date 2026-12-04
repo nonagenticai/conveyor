@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // D1 (issue #1387): the board destination at product depth, against the real conveyor server
 // behind the host's `/api` proxy (e2e/server.mjs → WALK_API).
@@ -80,7 +81,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -88,7 +89,7 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   await page.waitForFunction(
     (name) => window.__walkGame.ui().nodes[name] !== undefined,
     key,
-    { timeout: 15_000 },
+    { timeout: t(15_000) },
   );
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
@@ -147,7 +148,7 @@ async function signedIn(page: Page): Promise<void> {
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -238,7 +239,7 @@ async function openBoard(page: Page, boardId: string): Promise<Destinations> {
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
     `/board/${boardId}`,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   await page.waitForFunction(
     () => {
@@ -251,7 +252,7 @@ async function openBoard(page: Page, boardId: string): Promise<Destinations> {
       );
     },
     undefined,
-    { timeout: 60_000 },
+    { timeout: t(60_000) },
   );
   return destinations(page);
 }
@@ -335,7 +336,7 @@ test("P2.2 a move carries If-Match and lands in the target lane", async ({ page 
       return action !== null && action !== undefined && action.action === "cards.move" && action.row === cardId;
     },
     card.id,
-    { timeout: 15_000 },
+    { timeout: t(15_000) },
   );
   await clickKey(page, `dest.board.move.${target!.id}`);
 
@@ -347,7 +348,7 @@ test("P2.2 a move carries If-Match and lands in the target lane", async ({ page 
       );
     },
     { cardId: card.id, laneId: target!.id },
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const moved = await destinations(page);
   const landed = cardOf(moved, card.id)!;
@@ -386,7 +387,7 @@ test("P2.3 a stale version is refused verbatim and the board refetches", async (
   await page.waitForFunction(
     () => window.__walkGame.destinations().board?.action?.action === "cards.move",
     undefined,
-    { timeout: 15_000 },
+    { timeout: t(15_000) },
   );
   await clickKey(page, `dest.board.move.${target!.id}`);
 
@@ -396,7 +397,7 @@ test("P2.3 a stale version is refused verbatim and the board refetches", async (
       return outcome.includes("precondition") || outcome.includes("412");
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   // The board refetched to the current rows: the external rename and its version are shown.
   await page.waitForFunction(
@@ -409,7 +410,7 @@ test("P2.3 a stale version is refused verbatim and the board refetches", async (
       return false;
     },
     { cardId: card.id, version: (card.version ?? 0) + 1 },
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 });
 
@@ -432,7 +433,7 @@ test("P2.4 archive is destructively gated", async ({ page }) => {
   await page.waitForFunction(
     () => window.__walkGame.destinations().board?.action?.action === "cards.archive",
     undefined,
-    { timeout: 15_000 },
+    { timeout: t(15_000) },
   );
   await waitForKey(page, "dest.board.form.submit");
   // The confirmation gate refuses an empty approval id before any request is sent.
@@ -442,7 +443,7 @@ test("P2.4 archive is destructively gated", async ({ page }) => {
       (window.__walkGame.destinations().board?.action?.outcome ?? "") ===
       "an approval id is required for a destructive action",
     undefined,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   expect(archiveRequests.length, "an empty approval id must refuse before any request").toBe(0);
 
@@ -454,7 +455,7 @@ test("P2.4 archive is destructively gated", async ({ page }) => {
       (window.__walkGame.destinations().board?.action?.outcome ?? "") !==
         "an approval id is required for a destructive action",
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   expect(archiveRequests.length, "the gated write must reach the server").toBe(1);
   expect(archiveRequests[0].headers["if-match"]).toBe(String(card.version));
@@ -492,7 +493,7 @@ test("P2.5 live updates refetch the board", async ({ page }) => {
       return board?.lanes.some((lane) => lane.cards.some((card) => card.name === wanted));
     },
     name,
-    { timeout: 30_000 },
+    { timeout: t(30_000) },
   );
 });
 
@@ -521,7 +522,7 @@ test("P3.2 a failed board read is shown verbatim", async ({ page }) => {
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
     `/board/${missing}`,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   await page.waitForFunction(
     () => {
@@ -529,7 +530,7 @@ test("P3.2 a failed board read is shown verbatim", async ({ page }) => {
       return reads.length === 2 && reads.every((read) => read.status === "error" || read.status === "ready");
     },
     undefined,
-    { timeout: 30_000 },
+    { timeout: t(30_000) },
   );
   const state = await destinations(page);
   expect(state.reads[0].status).toBe("error");
