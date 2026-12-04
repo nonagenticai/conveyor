@@ -74,9 +74,10 @@ and each activity or gateway is appended once as reached. When the graph cannot 
 — no start event, or an element the walk never reaches — the same elements are taken in document
 order instead. Either way the result is deterministic and each step appears once.
 
-What the conversion cannot carry it **records**, never drops silently: a non-start event's
-semantics, a `sequenceFlow`'s `name` or `<conditionExpression>`, and the document-order fallback
-each become a note naming the element. The notes are returned on the source of record
+What the conversion cannot carry **from this accepted subset** it **records**, never drops
+silently: a non-start event's semantics, a `sequenceFlow`'s `name` or `<conditionExpression>`, a
+`<startEvent>` with no id, and the document-order fallback each become a note naming the element.
+The notes are returned on the source of record
 (`governed_asset(kind='sop_source').meta.converter_notes`) and on the draft procedure's
 `definition_of_ready.converter_notes`; read them before you review the source, and state them in
 the artefact's metadata. `callActivity` is an activity like any other — a `computed` step.
@@ -89,9 +90,11 @@ point. The tenant's gate catalogue must carry `bpmn_gateway` (`seed/catalogue.js
 `catalogues.import`) before a converted process can publish; without it the publish refuses
 `UnknownGate`.
 
-Out of the reader's scope: data objects, lanes and pools as separate steps, message flows,
-compensations, boundary events and any executable semantics. A document with no process, no
-start event or no step is refused by the ingest, not repaired by you.
+Out of the reader's scope: data objects and text annotations, lanes and pools as separate steps,
+message flows, compensations and any executable semantics. These are **ignored** — neither a step
+nor a note; a boundary event is still an event, so it is noted but never a step. A document with
+no process or no step is refused by the ingest, not repaired by you; a document whose graph
+cannot be walked from a start event keeps document order and records the fallback.
 
 ### Seeded keys
 

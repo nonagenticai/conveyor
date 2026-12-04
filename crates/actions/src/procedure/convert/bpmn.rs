@@ -25,7 +25,7 @@ use std::fmt;
 
 use quick_xml::Reader;
 use quick_xml::XmlVersion;
-use quick_xml::events::{BytesRef, BytesStart, BytesText, Event};
+use quick_xml::events::{BytesCData, BytesRef, BytesStart, BytesText, Event};
 
 /// The largest document accepted, in bytes: an SOP diagram is tens of kilobytes, and a cap keeps
 /// a hostile upload from making this reader the expensive part of an ingest.
@@ -104,6 +104,7 @@ pub fn parse(xml: &[u8]) -> Result<BpmnDraft, BpmnError> {
             // Only a flow condition's text and its entity references are read; every other text
             // node is ignored, and quick-xml never resolves an external entity on its own.
             Event::Text(text) => state.text(&text)?,
+            Event::CData(text) => state.cdata(&text),
             Event::GeneralRef(reference) => state.reference(&reference)?,
             Event::Eof => break,
             _ => {}
@@ -127,6 +128,9 @@ struct State {
     flows: HashMap<String, Vec<String>>,
     /// `startEvent` ids, in document order.
     start_events: Vec<String>,
+    /// Whether any `<startEvent>` element was seen, even one with no id: only shapes the
+    /// fallback note, so it never claims there is none when one is merely unusable.
+    start_seen: bool,
     /// The `sequenceFlow` whose children are being read; a condition belongs to it.
     open_flow: Option<String>,
     /// The flow whose `<conditionExpression>` text is being collected, once seen.
@@ -170,8 +174,17 @@ impl State {
                 }
             }
             "startEvent" => {
-                if let Some(id) = pick(attribute(&attributes, "id")) {
-                    self.start_events.push(id.to_owned());
+                self.start_seen = true;
+                match pick(attribute(&attributes, "id")) {
+                    Some(id) => self.start_events.push(id.to_owned()),
+                    None => {
+                        // Without an id no sequenceFlow can name it, so it cannot anchor the
+                        // walk; say that rather than pretending the document has no start.
+                        let label = element_label(None, pick(attribute(&attributes, "name")));
+                        self.notes.push(format!(
+                            "the <startEvent> {label} carries no id; it cannot anchor the flow walk"
+                        ));
+                    }
                 }
             }
             "sequenceFlow" => {
@@ -258,6 +271,14 @@ impl State {
         Ok(())
     }
 
+    /// Append a condition's CDATA content; CDATA is not entity-decoded, so it is taken as
+    /// written.
+    fn cdata(&mut self, text: &BytesCData<'_>) {
+        if self.condition_flow.is_some() {
+            self.condition_text.push_str(text.as_ref());
+        }
+    }
+
     /// Append a condition's entity reference: a character reference decodes to its character,
     /// a predefined entity to its text, and an unknown one is kept as written.
     fn reference(&mut self, reference: &BytesRef<'_>) -> Result<(), BpmnError> {
@@ -332,9 +353,12 @@ impl State {
     fn record_fallback(&mut self) {
         let total = self.elements.len();
         let Some(start) = self.start_events.first().cloned() else {
-            self.notes.push(
-                "the document declares no <startEvent>; the steps keep document order".to_owned(),
-            );
+            let detail = if self.start_seen {
+                "the document declares no <startEvent> with an id; the steps keep document order"
+            } else {
+                "the document declares no <startEvent>; the steps keep document order"
+            };
+            self.notes.push(detail.to_owned());
             return;
         };
         let reached = self.walk(&start);
@@ -623,6 +647,71 @@ mod tests {
         );
         // The steps are unchanged: the gateway still parks the run, the branches are steps.
         assert_eq!(draft.steps.len(), 3);
+    }
+
+    /// A CDATA condition is text, not markup: its content is recorded as written, exactly like
+    /// an escaped one, so a reviewer sees the expression rather than just its existence.
+    const CDATA_CONDITION: &str = r#"<definitions>
+  <process id="process_cdata">
+    <startEvent id="start"/>
+    <exclusiveGateway id="gate_1" name="Stock?"/>
+    <task id="yes" name="Reserve"/>
+    <sequenceFlow id="flow_1" sourceRef="start" targetRef="gate_1"/>
+    <sequenceFlow id="flow_2" sourceRef="gate_1" targetRef="yes">
+      <conditionExpression><![CDATA[stock > 0 && priority < 3]]></conditionExpression>
+    </sequenceFlow>
+  </process>
+</definitions>"#;
+
+    #[test]
+    fn a_cdata_condition_is_recorded_as_text() {
+        let draft = parse(CDATA_CONDITION.as_bytes()).expect("the fixture is valid BPMN");
+        assert!(
+            draft.notes.iter().any(|note| note.contains("`flow_2`")
+                && note.contains("stock > 0 && priority < 3")
+                && note.contains("conditions are not modelled")),
+            "the CDATA condition's text is recorded: {:?}",
+            draft.notes,
+        );
+    }
+
+    /// A start event with no id cannot be referenced by a flow, so it cannot anchor the walk.
+    /// The fallback must say *that*, not claim the document declares no start event at all.
+    const START_WITHOUT_ID: &str = r#"<definitions>
+  <process id="process_no_start_id">
+    <startEvent name="Go"/>
+    <task id="task_a" name="First"/>
+  </process>
+</definitions>"#;
+
+    #[test]
+    fn a_start_event_without_an_id_is_named_as_unusable() {
+        let draft = parse(START_WITHOUT_ID.as_bytes()).expect("the fixture is valid BPMN");
+        assert_eq!(draft.steps.len(), 1);
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("`Go`") && note.contains("carries no id")),
+            "the unusable start event is named: {:?}",
+            draft.notes,
+        );
+        assert!(
+            draft
+                .notes
+                .iter()
+                .any(|note| note.contains("no <startEvent> with an id")),
+            "the fallback states the real reason: {:?}",
+            draft.notes,
+        );
+        assert!(
+            !draft
+                .notes
+                .iter()
+                .any(|note| note.contains("declares no <startEvent>;")),
+            "the fallback does not claim there is no start event: {:?}",
+            draft.notes,
+        );
     }
 
     #[test]
