@@ -87,6 +87,29 @@ else
   bad "expected exit 1 stating the test job did not run, got exit $rc: $out"
 fi
 
+# The live jobs API wraps every page as {"total_count": N, "jobs": [...]}; the first live run
+# of the verdict returned RED on an all-green run because only plain lists were flattened.
+run="$tmp/api-pages.json"
+cat >"$run" <<'EOF'
+{
+  "id": 9005,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"total_count": 4, "jobs": [
+      {"name": "checks-shard (1)", "conclusion": "success"},
+      {"name": "checks-shard (2)", "conclusion": "success"},
+      {"name": "checks-shard (3)", "conclusion": "success"},
+      {"name": "checks-shard (4)", "conclusion": "success"}
+    ]}
+  ]
+}
+EOF
+if out=$($P --run-json "$run" 2>&1); then
+  ok "the jobs API's page wrapper is flattened (the first live run's defect)"
+else
+  bad "the jobs API page shape was not flattened: $out"
+fi
+
 # A docs-only push legitimately runs no test job; the verdict says so instead of reddening main.
 rc=0
 out=$($P --run-json "$tmp/no-shard.json" --docs-only true 2>&1) || rc=$?

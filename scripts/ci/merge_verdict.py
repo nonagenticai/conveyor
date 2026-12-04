@@ -48,10 +48,19 @@ def gh_json(args: list[str]) -> Any:
 
 
 def flatten_pages(pages: Any) -> list:
+    """Flatten a paginated API answer.
+
+    The jobs endpoint (`/actions/runs/{id}/jobs`) wraps each page as
+    `{"total_count": N, "jobs": [...]}` — the first live run of this file returned RED on an
+    all-green run because only plain lists were extended (conveyor#1475 follow-up). A page that
+    is itself a list (the comments-style endpoint) is extended too; a bare job dict passes through.
+    """
     flat: list = []
     for page in pages:
         if isinstance(page, list):
             flat.extend(page)
+        elif isinstance(page, dict) and isinstance(page.get("jobs"), list):
+            flat.extend(page["jobs"])
         else:
             flat.append(page)
     return flat
@@ -69,7 +78,7 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
             "head_sha": data.get("head_sha") or "",
             "jobs": [
                 {"name": str(job.get("name", "")), "conclusion": job.get("conclusion")}
-                for job in data.get("jobs") or []
+                for job in flatten_pages(data.get("jobs") or [])
             ],
         }
     if commit:
