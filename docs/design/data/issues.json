@@ -3,15 +3,3381 @@
   "provenance": {
     "tenant": "nonagentic",
     "source": "github:nonagenticai/conveyor",
-    "generated_at": "2026-12-03T18:36:28Z"
+    "generated_at": "2026-12-04T07:19:00Z"
   },
   "issues": [
+    {
+      "number": 1451,
+      "title": "record: the asset-authoring register is a committed generated file \u2014 every pack publish can stall the required design-pack check",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1451",
+      "updatedAt": "2026-12-04T07:15:24Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner, I want the asset-authoring register generated at pack-build time and never committed, so that a pack publish cannot leave it stale and fail the required design-pack check on every pull request.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a fresh tree builds the register and the coverage check passes",
+            "part": "P1",
+            "given": [
+              "a checkout with no docs/plans/asset-authoring.md"
+            ],
+            "when": [
+              "build-design-pack.sh runs"
+            ],
+            "then": [
+              "the register exists and `python3 -I scripts/model-artefacts.py --coverage --check` exits 0",
+              "the path is not tracked and is ignored"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a tracked or stale copy is refused",
+            "part": "P1",
+            "given": [
+              "the untracked-check script"
+            ],
+            "when": [
+              "it runs --self-test"
+            ],
+            "then": [
+              "a tracked copy fails, a missing ignore rule fails, a stale copy fails, and an absent file passes"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "one generated file, one build script, one check script.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "build output (the #1405 pattern) vs a publish-time regeneration commit; the outcome is fixed.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "three regeneration lanes in two days; each stale copy blocks every PR.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "the #1405 change is the template; the files are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one build step, one ignore rule, one check script.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "the build produces it; the check's self-test proves the refusals.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "a fresh tree builds the register; the coverage check passes; the path is untracked",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "the untracked-check self-test refuses tracked, missing-ignore and stale, and accepts absent",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1449,
+      "title": "architecture: the tranche-review artefacts name the terminal close the application supports",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1449",
+      "updatedAt": "2026-12-04T07:13:46Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's architecture reviewer, I want the typed tranche-review artefacts to name the terminal close the application supports, so that the record does not describe a three-decision review the application has outgrown.",
+        "scenarios": [
+          {
+            "key": "TCR.1",
+            "name": "the SPEC-V2 decision tasks name close and the last-tranche condition",
+            "part": "P1",
+            "given": [
+              "the SPEC-V2 tranche-review BPMN"
+            ],
+            "when": [
+              "its decision task names are read"
+            ],
+            "then": [
+              "the review task names continue, pause, stop and close, and the no-continue task states close only on the last tranche"
+            ]
+          },
+          {
+            "key": "TCR.2",
+            "name": "the SPEC-V2 process purpose names the four decisions",
+            "part": "P1",
+            "given": [
+              "the SPEC-V2 tranche-review binding"
+            ],
+            "when": [
+              "its purpose is read"
+            ],
+            "then": [
+              "it names continue, pause, stop and close, with close terminal on the last tranche"
+            ]
+          },
+          {
+            "key": "TCR.3",
+            "name": "the T10 decision task and purposes name close",
+            "part": "P2",
+            "given": [
+              "the T10 cadence process and solution concept"
+            ],
+            "when": [
+              "their task name and purposes are read"
+            ],
+            "then": [
+              "all three name continue, pause, stop and close"
+            ]
+          },
+          {
+            "key": "TCR.4",
+            "name": "every affected model documentation string names close",
+            "part": "P3",
+            "given": [
+              "the P0 and T10 ArchiMate models and the two manifests"
+            ],
+            "when": [
+              "their documentation and reasons are searched"
+            ],
+            "then": [
+              "every former three-decision string names close and the last-tranche condition, and none remains"
+            ]
+          },
+          {
+            "key": "TCR.5",
+            "name": "the live artefacts are superseded and carry the new wording",
+            "part": "P4",
+            "given": [
+              "the merged register and the live tenant"
+            ],
+            "when": [
+              "the per-project apply runs and the live rows are read back"
+            ],
+            "then": [
+              "the affected artefacts are superseded, the post-apply plan reports no pending writes, and the live head's purpose names close"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "`docs/architecture/{spec-v2,t10,p0}` only; no `blocked-by`; no Rust and no app code.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the record names all four decisions) is fixed; the exact wording is settled in the PR.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the record stops describing a three-decision review the application supports four decisions of.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb2b1528e`; eleven files in three register units; the greps and the live verify are the acceptance.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one lane, one branch, one PR; the live apply rides the same unit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "TCR.1\u2013TCR.4 run at the PR head; TCR.5 is the post-merge live verify.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "TCR.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TCR.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TCR.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TCR.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "TCR.5",
+            "evidence": "to fill (post-merge)",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1448,
+      "title": "record: the 06:10 pack refresh broke the required design-pack check twice \u2014 the stale register and the empty-ledger guard",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1448",
+      "updatedAt": "2026-12-04T07:14:48Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner, I want the committed asset-authoring register regenerated from the current pack, so that the required design-pack check passes and the merge queue stops rejecting every pull request on a file none of them changed.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "regenerating from the current pack leaves no diff and the check passes",
+            "part": "P1",
+            "given": [
+              "the published pack at 2026-12-04T06:10:47Z"
+            ],
+            "when": [
+              "the register is regenerated with `--coverage --report --format md --out docs/plans/asset-authoring.md`"
+            ],
+            "then": [
+              "`python3 -I scripts/model-artefacts.py --coverage --check` exits 0",
+              "a second regeneration produces no diff"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "an empty ledger passes and its self-test is honest",
+            "part": "P2",
+            "given": [
+              "the published pack with no open finding, stale baseline or absent mandatory artefact"
+            ],
+            "when": [
+              "the ledger is built and checked"
+            ],
+            "then": [
+              "the check prints PASS with rows 0",
+              "the self-test names each skipped control and reports 0 negative controls",
+              "a ledger that is empty while the source carries gaps is still refused"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "one generated file; no other unit owns it.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the regeneration command is fixed; nothing else is in scope.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the merge queue is blocked repo-wide.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "one command and one file; the pack and the failure are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one file.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "the check exits 0 and the diff is empty.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the regenerated file at the PR head; `--coverage --check` exit 0; one file in the diff",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "the empty ledger passes; the self-test names its skips; the group test 5/5; the data list green",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1446,
+      "title": "ci: the design-pack-live ref has one writer at a time and the register check survives a pack publish",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1446",
+      "updatedAt": "2026-12-04T06:48:32Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a release engineer, I want the pack ref to have one writer at a time and the register check to ignore the pack's clock, so that a publish never silently discards another writer's pack and never reds every branch on a timestamp.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a stale lease refuses the publish instead of clobbering the newer pack",
+            "part": "P1",
+            "given": [
+              "the ref is at A when a publish builds its commit from A"
+            ],
+            "when": [
+              "another writer moves the ref to B before the push"
+            ],
+            "then": [
+              "the push is refused and the run re-reads the ref, rebuilds on B, and pushes with a lease on B",
+              "B's pack survives"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the record publish's command carries the same discipline",
+            "part": "P1",
+            "given": [
+              "the record publish's output instructions"
+            ],
+            "when": [
+              "the operator runs the printed push"
+            ],
+            "then": [
+              "it uses a lease against the ref the pack was built from and says to re-run if the lease is refused"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "a stamp-only difference passes",
+            "part": "P2",
+            "given": [
+              "a register whose only difference from the record is the generated-at line"
+            ],
+            "when": [
+              "`python3 -I scripts/model-artefacts.py --coverage --check` runs"
+            ],
+            "then": [
+              "it exits 0 and reports the content match",
+              "the stamp difference is named, not silently ignored"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "a content difference still fails",
+            "part": "P2",
+            "given": [
+              "a register whose totals or rows differ from the record"
+            ],
+            "when": [
+              "the check runs"
+            ],
+            "then": [
+              "it exits non-zero and names the differing line"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "five files: the publish workflow, `fetch-design-pack.sh`, `publish-data.sh`, `model-artefacts.py`, the ref test; no other unit's files.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (no clobber; no stamp-only red); the lease loop's shape and the check's message settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the recurring design-pack red on every pack publish and the silent clobber between two writers, both measured today.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@cb2b1528e` and the four named files; the mechanism is measured above.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; two parts of one fix.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "four scenarios, each with a `@verify` id and a `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1444,
+      "title": "ops: full-stack operations monitoring \u2014 the metric family, dependency health and the whole-stack read \u2014 U3",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1444",
+      "updatedAt": "2026-12-04T06:33:06Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "GEMBA-WALK",
+          "color": "1D76DB"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As an operations seat, I want the host and OS metrics, the deployed dependencies' health and a whole-stack status in one place, so that I can tell a failing dependency from a failing host before opening a runbook.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the metric read returns the host's CPU, memory and disk",
+            "part": "P1",
+            "given": [
+              "a host registered in host_registry with a reachable agent"
+            ],
+            "when": [
+              "a caller holding the read scope asks for that host's metrics"
+            ],
+            "then": [
+              "the result names the host and carries CPU, memory and disk usage with the reading's timestamp"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "an agent failure is surfaced, never invented",
+            "part": "P1",
+            "given": [
+              "a registered host whose agent cannot answer"
+            ],
+            "when": [
+              "the metric read runs"
+            ],
+            "then": [
+              "the refusal is returned as the action's problem and no metric values are fabricated"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "a caller without the read scope is refused before the handler",
+            "part": "P1",
+            "given": [
+              "a role whose manifest omits the read scope"
+            ],
+            "when": [
+              "it invokes the metric read"
+            ],
+            "then": [
+              "the invocation is refused with 403 and no handler runs"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "each registered dependency reports its health",
+            "part": "P2",
+            "given": [
+              "dependencies registered for the estate and the tenant's own app"
+            ],
+            "when": [
+              "a caller holding the read scope asks for dependency health"
+            ],
+            "then": [
+              "each dependency is a row naming its status, its checked_at and, on failure, the reason"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "a down dependency does not fail the whole-stack read",
+            "part": "P2",
+            "given": [
+              "one dependency is down and the rest are up"
+            ],
+            "when": [
+              "the whole-stack read runs"
+            ],
+            "then": [
+              "it returns the app, the pods and the dependencies with the down one marked down"
+            ]
+          },
+          {
+            "key": "P2.3",
+            "name": "the two access tiers and the withheld scope",
+            "part": "P2",
+            "given": [
+              "a platform caller and a tenant operations caller"
+            ],
+            "when": [
+              "each reads the whole stack"
+            ],
+            "then": [
+              "the platform caller sees the full estate",
+              "the tenant caller sees its own app and runs with the other dependencies redacted to a health summary",
+              "a caller without the read scope is refused with 403 before the handler"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the web renders the new sections",
+            "part": "P3",
+            "given": [
+              "the merged engine"
+            ],
+            "when": [
+              "an operator opens /operations' Cluster & host tab"
+            ],
+            "then": [
+              "the host metrics, the dependency health and the whole-stack read render",
+              "an empty estate, a failed read and a role without the read scope each get their own panel"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "the walk renders the same sections and states",
+            "part": "P3",
+            "given": [
+              "the merged engine"
+            ],
+            "when": [
+              "the walk's operations destination opens"
+            ],
+            "then": [
+              "the same three reads render with their loading, empty and error panels",
+              "a failed read names the server's problem verbatim"
+            ]
+          },
+          {
+            "key": "P3.3",
+            "name": "the absent-action gate is asserted in both specs",
+            "part": "P3",
+            "given": [
+              "a role whose manifest omits the read scope"
+            ],
+            "when": [
+              "either client opens the operations room"
+            ],
+            "then": [
+              "it names the missing read, and each spec asserts that sentence"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "additive ops reads, one migration for the dependency/endpoint registry and client edits; no `blocked-by`; #1388 only adds the scope vocabulary, which is re-measured at claim.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (three readable surfaces); delivery settles the metric source (agent verb vs scrape), the read names and the two-tier mechanism.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the inventory's measured gap: no CPU/memory/disk or OS metric read and no dependency-health read exist; the operations desk and the game's basements depend on them.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "the baseline is `main@231cf9942`; the files are the ops action modules, `crates/host/src/lib.rs`, `crates/ops`, the toolkit seed, one migration, and the two client files.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; three parts that share the same reads.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "nine scenarios, each with a unique `@verify` id and a `Verify:` command; the new binaries and both specs are named.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.3",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1442,
+      "title": "record: the conformance instrument measures the typed MSP set, ADRs, per-project outputs and register findings",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1442",
+      "updatedAt": "2026-12-04T06:34:45Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme sponsor, I want the programme's conformance instrument to measure every artefact the adopted TOGAF/MSP/SAFe/PMP standard requires \u2014 the typed MSP definition set, the ADR register, each project's class outputs and decision record, and the register findings, so that no gap in the recorded choices is invisible and every gap becomes a measured, owned package.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "an absent MSP narrative kind is a measured finding",
+            "part": "P1",
+            "given": [
+              "the record has no approved governed_asset of kind mandate on P0"
+            ],
+            "when": [
+              "the conformance audit runs over the snapshot"
+            ],
+            "then": [
+              "it reports msp_assets_typed for P0:mandate and names every required kind in the standard"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "an ADR source with no valid row is a measured finding",
+            "part": "P1",
+            "given": [
+              "docs/decisions/0001-ui-stack.md exists and no governed_asset(kind='adr') has key adr-0001"
+            ],
+            "when": [
+              "the conformance audit runs over the snapshot"
+            ],
+            "then": [
+              "it reports adr_rows_complete for adr-0001, and a kind-adr row with a non-conforming key is reported too"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "a project missing a class output is a finding",
+            "part": "P2",
+            "given": [
+              "a project whose output-standard class requires project-wbs and no published project-wbs document exists for it"
+            ],
+            "when": [
+              "the conformance audit runs over the snapshot"
+            ],
+            "then": [
+              "it reports project_class_outputs for that project and category"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "a project with no decision row and no determination is a finding",
+            "part": "P2",
+            "given": [
+              "a project has no kind-adr row carrying its project_id and no decision determination in its meta"
+            ],
+            "when": [
+              "the conformance audit runs over the snapshot"
+            ],
+            "then": [
+              "it reports project_decision_record for that project, and a project carrying a determination is not reported"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "a register finding becomes a rework package",
+            "part": "P3",
+            "given": [
+              "check-registers reports adr_missing_row for adr-0001"
+            ],
+            "when": [
+              "the publish audit builds the rework register"
+            ],
+            "then": [
+              "a package names the finding, its standard and an acceptance command of check-registers --only adr --check"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "a register count that grows fails the ratchet",
+            "part": "P3",
+            "given": [
+              "the committed ratchet baseline records 34 adr findings"
+            ],
+            "when": [
+              "the current snapshot reports 35"
+            ],
+            "then": [
+              "the ratchet exits non-zero naming the count, and a reduction exits zero"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `scripts/audit-programme-conformance.py`, `governance/conformance.json`, `scripts/check-evidence-ratchet.py` and their tests; no file shared with #1173's documents or #1385's contracts.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the four rules and the ledger merge are fixed; rule names and fixture shape settle at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap: the audit reads green while 213 P1 register findings and the empty typed MSP set are invisible.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; the four files are named; the live pack measured (52 projects, 15 required kinds, 82 expected ADR rows).",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; the authoring waves are U2+ of the campaign, not this unit.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "six scenarios, each with `@verify` and a `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "self-test exit 0; live report 15 `msp_assets_typed` gaps (P0:mandate \u2026 P0:resource_strategy) at f60060e9e",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "self-test exit 0; live report 90 `adr_rows_complete` gaps = 26 file-backed missing + 7 mis-keyed + 57 SPEC decisions; validator-fast PASS",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "self-test exit 0; live report 68 `project_class_outputs` gaps at f60060e9e",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "self-test exit 0; live report 52 `project_decision_record` gaps at f60060e9e",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "81 packages (10 `reg-*`); a `reg-*` package's acceptance_command carries `--registers`",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "self-test exit 0; live gate reads 213 (baseline 213), no growth, exit 0",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1441,
+      "title": "studio: the app shell, tokens and component pack are the design pack's, with Today as the reference page",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1441",
+      "updatedAt": "2026-12-04T06:51:28Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T13",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a tenant admin working the conveyor every day, I want the app's shell, typography and components to be the design pack's own, so that the product I operate looks and reads like the reviewed design instead of a retired wireframe, and every later screen port has one vocabulary to build on.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a signed-in tenant sees the studio shell",
+            "part": "P1",
+            "given": [
+              "a signed-in tenant admin on the app"
+            ],
+            "when": [
+              "the shell renders"
+            ],
+            "then": [
+              "the page has a .sidebar carrying the brand, the tenant switch and the seven nav groups",
+              "a .topbar carrying the breadcrumb and the search button",
+              "a .statusbar",
+              "every destination today's sidebar announces is still a reachable link"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the theme toggle persists across a reload",
+            "part": "P1",
+            "given": [
+              "the shell in its light theme"
+            ],
+            "when": [
+              "the theme button is used and the page is reloaded"
+            ],
+            "then": [
+              "html carries data-theme=\"dark\" after the reload",
+              "the sidebar keeps its dark nav tokens in both themes"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "the mobile shell stays navigable",
+            "part": "P1",
+            "given": [
+              "a 390px viewport"
+            ],
+            "when": [
+              "the menu button is activated"
+            ],
+            "then": [
+              "the .sidebar is off-canvas and the menu button is visible",
+              "the .sidebar is shown with a .nav-scrim that closes it"
+            ]
+          },
+          {
+            "key": "P1.4",
+            "name": "the route table still parses",
+            "part": "P1",
+            "given": [
+              "the rewritten app.rs"
+            ],
+            "when": [
+              "scripts/build-v2-coverage.py reads the routes"
+            ],
+            "then": [
+              "every route row is still found and the generated record is byte-identical"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the pack is derived, not hand-copied",
+            "part": "P2",
+            "given": [
+              "docs/design/studio.css at the baseline blob"
+            ],
+            "when": [
+              "scripts/build-studio-css.py runs"
+            ],
+            "then": [
+              "apps/web/public/studio.css is its scoped transform",
+              "scripts/build-studio-css.py --check re-derives the same bytes and exits 0"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "an unported screen keeps its legacy styling",
+            "part": "P2",
+            "given": [
+              "the unported route /evals and the migrated route /"
+            ],
+            "when": [
+              "both render"
+            ],
+            "then": [
+              "the unported .panel resolves the legacy surface token",
+              "the migrated .panel resolves the studio panel token"
+            ]
+          },
+          {
+            "key": "P2.3",
+            "name": "the app renders in IBM Plex",
+            "part": "P2",
+            "given": [
+              "the migrated route /"
+            ],
+            "when": [
+              "the page has loaded"
+            ],
+            "then": [
+              "body's computed font-family names IBM Plex Sans",
+              "each woff2 the two font sheets request returns 200"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "Today renders the studio page idiom",
+            "part": "P3",
+            "given": [
+              "a signed-in tenant admin on /"
+            ],
+            "when": [
+              "the route has rendered"
+            ],
+            "then": [
+              "main carries .page with a .page-head carrying an .eyebrow, an h1 and a subtitle",
+              "a .metrics strip is present",
+              "the approvals and run panels are .panel with a .panel-head"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "Today's empty state stays honest",
+            "part": "P3",
+            "given": [
+              "a tenant with no pending approvals and no stopped runs"
+            ],
+            "when": [
+              "Today renders"
+            ],
+            "then": [
+              "each panel renders .empty with its message",
+              "no panel renders an invented row"
+            ]
+          },
+          {
+            "key": "P3.3",
+            "name": "the rest of the suite stays green",
+            "part": "P3",
+            "given": [
+              "the whole apps/web Playwright directory at the PR head"
+            ],
+            "when": [
+              "the suite runs"
+            ],
+            "then": [
+              "every spec passes and none is skipped"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "lands without another unit's files: it owns `apps/web/src/app.rs`, `apps/web/src/state.rs`, `apps/web/src/screens/today.rs`, `apps/web/index.html`, `apps/web/style.css`, `apps/web/public/{shell,studio}.css`, `apps/web/public/assets/**`, `apps/web/e2e/{shell,today}.spec.ts` and `scripts/build-studio-css.py`; no live `issue/*` branch touches any of them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (the app's shell, type and components are the design pack's) is fixed; the transform's scoping mechanism and the shell's exact markup are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap that the operator UI is styled by the retired `legacy/web-ui.html` wireframe (measured: 673 stylesheet lines vs the design pack's ~7,300; 18 studio component classes absent).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; the nine files are named with blob shas; the shell DOM is `studio.html`'s and the component rules are `studio.css`'s, so scope is bounded by a file, not a judgment.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-studio-shell`, one PR; the generated `studio.css` is the only large addition and its bytes are re-derived by `--check`.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1\u2013P1.4, P2.1\u2013P2.3, P3.1\u2013P3.3, each with a `Verify:` command or spec target.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.3",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1440,
+      "title": "control: proof-based worktree reaper and event-triggered board repair",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1440",
+      "updatedAt": "2026-12-04T06:01:15Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the delivery owner, I want claim-label drift repaired on the event that creates it and local worktrees removed only when their content is provably on main, so that the queue stays truthful and WIP stops accumulating without a manual sweep.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the reaper classifies the fixture set",
+            "part": "P1",
+            "given": [
+              "fixture worktrees that are ancestor-merged, squash-merged, unique, dirty, open-PR, fresh-claim and gh-failure"
+            ],
+            "when": [
+              "the reaper runs its self-test"
+            ],
+            "then": [
+              "ancestor-merged and squash-merged are REAP",
+              "unique, dirty and open-PR are KEEP",
+              "the gh-failure case is UNPROVEN with a non-zero exit"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the live run is clean and idempotent after the proof-based reaps",
+            "part": "P1",
+            "given": [
+              "the three scratch trees and the five squash-merged trees are removed"
+            ],
+            "when": [
+              "the reaper runs against this checkout"
+            ],
+            "then": [
+              "merged_candidates is 0",
+              "a second --apply removes 0 and exits 0"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the workflow carries the event triggers",
+            "part": "P2",
+            "given": [
+              "board.yml at the head"
+            ],
+            "when": [
+              "the workflow is read"
+            ],
+            "then": [
+              "it triggers on branch creation, issue opened/edited and pull request opened/synchronized",
+              "the branch-creation trigger excludes gh-readonly-queue branches",
+              "actionlint passes"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "a new branch fires the board on main",
+            "part": "P2",
+            "given": [
+              "the change is merged to main"
+            ],
+            "when": [
+              "a throwaway branch is created and deleted"
+            ],
+            "then": [
+              "a board run with event create appears",
+              "its log shows the label contract checked",
+              "no second board run is triggered by the board's own label write"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "`scripts/ci/reap-worktrees.py` and `.github/workflows/board.yml`; no other unit's files, no `blocked-by`.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the reaper's `--json` shape and the exact trigger list are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured 65-worktree accumulation and the five `ready`-with-branch labels; serves kata #1347's thresholds.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "`origin/main@231cf9942`; the two files and the self-test are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one work package, two parts, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "every scenario carries `@verify` and a `Verify:`.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the self-test's 12 rows: merged-PR branch REAP, squash REAP, unique KEEP, fresh claim KEEP, dirty KEEP, open-PR KEEP, detached ancestor REAP, gh-failure UNPROVEN + non-zero exit, mismatched tree UNPROVEN",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "the live summary names `merged_candidates: 0` after the five proof-merged reaps; the second `--apply` reports `removed: 0` and exits 0",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "`board.yml` carries `create`, `issues` and `pull_request` triggers; the `create` filter excludes `gh-readonly-queue/*`; actionlint exits 0",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "a `create` run id and its log after the throwaway branch; no board run triggered by the board's own label write",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1438,
+      "title": "feat(inference-router): the automatic path serves every tenant the catalog declares eligible",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1438",
+      "updatedAt": "2026-12-04T07:12:50Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the owner, I want the router's automatic path to be open to every tenant whose backend the catalog declares eligible, so that short work stops being pinned to the primary engine for everyone except a commercial allowlist with no traffic.",
+        "scenarios": [
+          {
+            "key": "AR-1",
+            "name": "an ordinary tenant's short automatic request reaches the eligible low tier",
+            "part": "P1",
+            "given": [
+              "a caller not on the commercial allowlist and a catalog whose low tier is customer-eligible"
+            ],
+            "when": [
+              "a router-pick request of at most 1500 estimated tokens is served"
+            ],
+            "then": [
+              "served_provider is the low-tier provider and route_hint is tier-small/short_prompt"
+            ]
+          },
+          {
+            "key": "AR-5",
+            "name": "an ineligible low tier keeps today's route",
+            "part": "P1",
+            "given": [
+              "the low tier is not customer-eligible"
+            ],
+            "when": [
+              "a non-commercial caller sends a short router-pick request"
+            ],
+            "then": [
+              "the provider is the default-chain head and the hint is only recorded"
+            ]
+          },
+          {
+            "key": "AR-4",
+            "name": "pins are never overridden",
+            "part": "P1",
+            "given": [
+              "an eligible low tier and a caller naming tier-low, local-llm or X-Provider"
+            ],
+            "when": [
+              "the request is served"
+            ],
+            "then": [
+              "it reaches the named provider exactly as today, with the hint recorded beside it"
+            ]
+          },
+          {
+            "key": "AR-2",
+            "name": "tools or a long prompt stay on the primary",
+            "part": "P2",
+            "given": [
+              "an eligible low tier"
+            ],
+            "when": [
+              "a request carries tools, or exceeds 1500 estimated tokens"
+            ],
+            "then": [
+              "served_provider is the default-chain head and the hint says tier-medium"
+            ]
+          },
+          {
+            "key": "AR-3",
+            "name": "a saturated low tier falls back instead of queueing",
+            "part": "P2",
+            "given": [
+              "the eligible low tier has zero free slots"
+            ],
+            "when": [
+              "a short router-pick request is served"
+            ],
+            "then": [
+              "the request is served by the default-chain head and succeeds"
+            ]
+          },
+          {
+            "key": "AR-6",
+            "name": "the deployed router routes a real tenant's automatic requests",
+            "part": "P3",
+            "given": [
+              "the deployed router and catalog, and a licence proven non-commercial"
+            ],
+            "when": [
+              "a short tool-free request and a tool-bearing request are sent with model \"default\""
+            ],
+            "then": [
+              "the first row is served by the low-tier provider and the second by the primary",
+              "the switched caller's rows carry their recorded hint beside served_provider"
+            ]
+          },
+          {
+            "key": "AR-7",
+            "name": "mode off and shadow do not route on the hint",
+            "part": "P4",
+            "given": [
+              "an eligible low tier"
+            ],
+            "when": [
+              "INFERENCE_ROUTER_ROUTE_HINT is off or shadow"
+            ],
+            "then": [
+              "the provider is the default-chain head and no hint reaches selection"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches `apps/inference-router/src/router/completions.rs` and its tests; no other unit's files. The deployment change is a separate repository's PR against a file this issue does not edit.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (every tenant on the automatic path when the catalog says eligible) is fixed; the helper's shape and the test fixtures are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "measured gap: 82/82 served calls since the rollout were pins and the enforce gate admitted only an allowlist with no traffic; the short class (4/82) is the class this unit makes routable.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; files: `src/router/completions.rs`, `src/catalog.rs` (tests), `tests/write_path.rs`; the catalog and caller files named in P3 are in the deployment repository.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR in this repository; the deployment PR is the same unit's other half.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "AR-1..AR-7 each carry a `Verify:`; AR-6 is the live probe plus the `inference_call` rows.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "AR-1",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-2",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-3",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-4",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-5",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-6",
+            "evidence": "live rows: short \u2192 low tier, tools \u2192 primary, after the deployment roll",
+            "evidenced": true
+          },
+          {
+            "scenario": "AR-7",
+            "evidence": "test green at the PR head",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1434,
+      "title": "ci: a PR-body edit cannot satisfy pr-contract \u2014 the job reads the frozen event payload",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1434",
+      "updatedAt": "2026-12-04T05:43:01Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner, I want the `pr-contract` check to evaluate the pull request's current body, so that correcting the contract text on the PR turns the check green without a code push or a close/reopen.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a body-only edit is seen by a rerun",
+            "part": "P1",
+            "given": [
+              "a pull request whose body was edited after the triggering event"
+            ],
+            "when": [
+              "the pr-contract job runs"
+            ],
+            "then": [
+              "it fetches the body from the API at job time",
+              "a rerun after the edit passes without a new commit"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the workflow carries no payload-body read",
+            "part": "P2",
+            "given": [
+              "the pr-contract job at the head"
+            ],
+            "when": [
+              "the workflow is read"
+            ],
+            "then": [
+              "it does not reference github.event.pull_request.body"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "`.github/workflows/ci-public.yml` pr-contract job only.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the fetch shape (one `gh api` call) is the implementer's.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "a body-only fix currently costs a full CI run or a close/reopen.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "one env line and one `gh api` call; the run and the gap are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one job.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "a rerun after an edit passes; the grep proves the source.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "an edit + a job rerun passes on the delivery PR",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "the workflow has no payload-body reference",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1429,
+      "title": "programme: the 12 zero-package projects close and T20 enters the register",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1429",
+      "updatedAt": "2026-12-04T06:46:54Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's SRO, I want every project whose packages are zero to carry a closure review and a closed row, so that the register's active count reflects the delivered estate and T20 is no longer missing from the record.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the 10 closure-ready projects close",
+            "part": "P1",
+            "given": [
+              "the 10 active projects carry zero open rework packages"
+            ],
+            "when": [
+              "each gets a published closure-review and its close chain"
+            ],
+            "then": [
+              "programme.json shows them closed",
+              "each carries the closure-review document"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "T20 has a row",
+            "part": "P2",
+            "given": [
+              "T20 is built in coverage and absent from programme"
+            ],
+            "when": [
+              "the row is created"
+            ],
+            "then": [
+              "programme.json lists T20 with its status and plan",
+              "the coverage entry for T20 resolves"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the active count reaches zero",
+            "part": "P3",
+            "given": [
+              "GEMBA-WALK's and S18's units are merged and PLATFORM's B8 packages are zero"
+            ],
+            "when": [
+              "the three closure chains run"
+            ],
+            "then": [
+              "programme.json has no active project"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the final tranche is authorised with no flag",
+            "part": "P4",
+            "given": [
+              "tranche 13's row links its authorisation review and reads authorised_at 2026-11-30",
+              "its latest review decided close, and its project is closed"
+            ],
+            "when": [
+              "the pack's tranche_reconciliation is generated"
+            ],
+            "then": [
+              "tranche 13 reads authorised true with no flags"
+            ]
+          },
+          {
+            "key": "P5.1",
+            "name": "a closed project survives a seed reapply",
+            "part": "P5",
+            "given": [
+              "S05 is closed on the live register"
+            ],
+            "when": [
+              "the embedded programme seed is applied again"
+            ],
+            "then": [
+              "S05 stays closed and the seed reports the row skipped"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "the lane owns its closure-review documents and journal entries; no other ready unit writes the project rows.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (closed rows with reviews) is fixed; the review wording and evidence paths are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "turns the register's 13 active into 0 and repairs T20's missing row; the register then matches the delivered estate.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; 10 projects measured zero-package, 3 measured blocked, T20 measured built.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one work package: 12 closure chains + one row.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1, P2.1, P3.1, each with a live query.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P5.1",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1428,
+      "title": "record: the walk publish carries the P6 report and B8 transitions \u2014 the last 2 mandatory packages",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1428",
+      "updatedAt": "2026-12-04T07:15:26Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's SRO, I want the walk's verified coverage to be the published instrument record and B8's transition and evaluation recorded, so that the last two mandatory MSP artefacts are evidenced and the rework register reaches zero.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a walk-path main push publishes verified coverage",
+            "part": "P1",
+            "given": [
+              "a main push whose diff touches the walk paths"
+            ],
+            "when": [
+              "the walk job's P6 gate passes with every registered route verified"
+            ],
+            "then": [
+              "publish updates walk-live with routes_verified equal to routes_registered",
+              "publish fails when the artifact is missing or routes_verified is 0"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a non-walk main push publishes nothing",
+            "part": "P1",
+            "given": [
+              "a main push that does not touch the walk paths"
+            ],
+            "when": [
+              "classify reports walk=false"
+            ],
+            "then": [
+              "neither the walk job nor the publish job runs"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "B8 transitions on the verified walk record",
+            "part": "P2",
+            "given": [
+              "B8 is baselined at 0 with target 52 and the P6 record shows 59 verified destinations"
+            ],
+            "when": [
+              "the post measurement, the transition and the realisation are recorded"
+            ],
+            "then": [
+              "msp.json carries one B8 transition with baseline, readiness, transition, post-transition measurement and retirement",
+              "benefit_realisation B8 reads realised with latest_post 59"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "the two packages close",
+            "part": "P2",
+            "given": [
+              "the B8 transition row exists"
+            ],
+            "when": [
+              "the strict publish re-derives the register"
+            ],
+            "then": [
+              "rework.json has 0 open packages",
+              "generate-standards.py reports no finding for std-msp-benefit-transition-b8 or std-msp-benefit-evaluation-b8"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "a clean main re-audit is zero",
+            "part": "P3",
+            "given": [
+              "the lane is merged and deployed"
+            ],
+            "when": [
+              "the strict publish and the conformance audit run from clean main"
+            ],
+            "then": [
+              "the rework register is 0",
+              "both B8 rules report no finding"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "the lane owns `.github/workflows/walk.yml`, `scripts/ci/tests/walk_coverage.sh`, `scripts/promote-record.py` and its journal entries; no other ready unit touches them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (verified record published, B8 realised) is fixed; the workflow wiring and the journal grammar are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the last 2 mandatory MSP packages and makes the walk record honest; B8 is the enabling benefit.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; the two files named, the run 47209893212 evidence and the 2 live packages measured.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one work package: one workflow change + one journal grammar extension + four B8 acts.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1, P1.2, P2.1, P2.2, P3.1, each with a command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1426,
+      "title": "store: the migration-ledger test freezes the applied list and reds the merge queue",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1426",
+      "updatedAt": "2026-12-04T06:17:44Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner, I want the migration-ledger test to assert the migration set's structure, so that a pull request that adds a migration is judged on its own tree and the merge queue does not red on a frozen list that a different queued PR updated.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a new migration file alone keeps the test green",
+            "part": "P1",
+            "given": [
+              "an applied set with every version from 1 to 129 except the reserved 6"
+            ],
+            "when": [
+              "the migration directory gains one further file numbered 130"
+            ],
+            "then": [
+              "the test passes without any edit to the test file"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a gap is still refused",
+            "part": "P1",
+            "given": [
+              "the applied set"
+            ],
+            "when": [
+              "a migration file is removed leaving a hole above the reserved gap"
+            ],
+            "then": [
+              "the test fails and names the missing version"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "a duplicate version is still refused",
+            "part": "P1",
+            "given": [
+              "the applied set"
+            ],
+            "when": [
+              "two migration files share one version"
+            ],
+            "then": [
+              "the test fails and names the duplicated version"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the failing tree's test copy passes on the repaired test",
+            "part": "P2",
+            "given": [
+              "the s07_schema test in the tree 0cbff9b5 (0129 present, list ending at 128)"
+            ],
+            "when": [
+              "the repaired test replaces the frozen list"
+            ],
+            "then": [
+              "the assertions read the directory and pass"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "`crates/store/tests/s07_schema.rs` only; no other open unit owns it.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the assertion's shape is the delivery's choice (directory-derived expected set, or structural assertions); the outcome is fixed.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "six merge-group reds in one evening, each followed by a pass and a queue alarm.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "one test file; the baseline tree and the failing run are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one test function and its helpers.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "three commands (probe file, removed file, duplicate file) with named outcomes.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the probe migration is added and removed; the test passes with no test-file edit",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "a removed-file case fails and names the version",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "a duplicate-version case fails and names the version",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "the failing tree's shape is covered by P1.1's probe",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1425,
+      "title": "skills: the modeller skills state the published rules and every seeded key has one owner",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1425",
+      "updatedAt": "2026-12-04T06:26:33Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:ready",
+          "color": "0E8A16"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "asset-authoring",
+          "color": "0E8A16"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the conveyor programme's modelling role, I want the ArchiMate, UML and BPMN skills and their checker to state the engine's published-render and BPMN-publication rules and to prove that every seeded diagram key has exactly one authoring path, so that a modeller can author or supersede any named artefact without inventing a rule, a key or an action.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the two Record rows state the published render",
+            "part": "P1",
+            "given": [
+              "the archimate and uml skills publish a byte-backed render in their procedure"
+            ],
+            "when": [
+              "a modeller reads either skill's Record table"
+            ],
+            "then": [
+              "the Document row names documents.request_publish and documents.publish and the served attachment",
+              "no skill still says the render is \"not published (text bodies only)\""
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the BPMN skill publishes its own step table and declares every action it cites",
+            "part": "P2",
+            "given": [
+              "a process-flow key produces a Markdown step table"
+            ],
+            "when": [
+              "the modeller follows the BPMN skill"
+            ],
+            "then": [
+              "the skill publishes the table with documents.request_publish then documents.publish",
+              "documents.publish and architecture.artifacts_get are in its allowed-actions"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "the procedure publish and the artefact approval stay human gates",
+            "part": "P2",
+            "given": [
+              "the BPMN publication path changes"
+            ],
+            "when": [
+              "the skill is read"
+            ],
+            "then": [
+              "procedures.publish still requires the approver's approval id",
+              "architecture.artifacts_approve is still the distinct approver's act"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "a plan's actions in the gate families are validated",
+            "part": "P3",
+            "given": [
+              "a plan citing approvals.request, governed_assets.get and processes.get"
+            ],
+            "when": [
+              "check-modelling-skills --plan runs"
+            ],
+            "then": [
+              "the plan passes",
+              "a plan citing approvals.invented fails with unknown action"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "a prose action outside allowed-actions fails",
+            "part": "P3",
+            "given": [
+              "a skill whose prose cites an action it does not hold"
+            ],
+            "when": [
+              "the prose cross-check runs"
+            ],
+            "then": [
+              "it fails unless the action is the named approver handoff"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "every seeded diagram type has exactly one authoring skill",
+            "part": "P4",
+            "given": [
+              "the seeded standard carries 16 diagram types"
+            ],
+            "when": [
+              "the coverage check runs"
+            ],
+            "then": [
+              "the union of the three skills' key tables equals the 16 keys",
+              "each key has one owner"
+            ]
+          },
+          {
+            "key": "P4.2",
+            "name": "an unowned, duplicate or extra key fails",
+            "part": "P4",
+            "given": [
+              "a seeded key no skill declares, or a key declared twice"
+            ],
+            "when": [
+              "the coverage check runs"
+            ],
+            "then": [
+              "it fails and names the key"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only the three `SKILL.md` files, `scripts/ci/check-modelling-skills.py` and `scripts/ci/design-pack.sh` (+ its test); no engine action, migration or live row.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (true rules, one owner per key, failing checker) is fixed; the wording and helper shape are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the named gap: two skills state a publish rule the engine contradicts, BPMN's cited actions are undeclared, and a newly seeded diagram key could have no authoring path.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; nine files measured; every change is a line-level edit or a helper in the checker.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch `issue/<n>-modelling-skills-hardening`, one PR; no live write.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "seven scenarios, each with `@verify` and a `Verify:` command (`--all`, `--skill`, `--actions`, `--plan`, `--self-test`).",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "no stale \"text bodies only\" (grep exit 1); `--all`: archimate/uml/bpmn ok \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "`--skill bpmn`: ok; `--actions bpmn`: ok (exit 0) \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "bpmn:128,159 `--approval-id`; bpmn:162 `artifacts_approve` (grep exit 0) \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "plan with approvals.request/governed_assets.get/processes.get: ok (exit 0); approvals.invented: exit 1, \"unknown action(s)\" \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "self-test: ok (exit 0) \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "`--all`: seed coverage: ok (16 diagram keys) \u2014 4e7600376",
+            "evidenced": true
+          },
+          {
+            "scenario": "P4.2",
+            "evidence": "self-test: ok (exit 0) \u2014 4e7600376",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1424,
+      "title": "record: every v1 resolution receipt names a commit on main \u2014 the seven orphaned receipts re-pointed",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1424",
+      "updatedAt": "2026-12-04T06:17:26Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's quality manager, I want every v1 resolution receipt to name a commit that is on main, so that a closure claim can be verified from history rather than from a deleted branch.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the #1389 receipt names the #1413 landing commit",
+            "part": "P1",
+            "given": [
+              "`v1-s03-2` cites `da2c203aa`, a pre-squash branch commit absent from main"
+            ],
+            "when": [
+              "the receipt is re-pointed at `e1748a5ef`, the #1413 squash merge"
+            ],
+            "then": [
+              "`v1-s03-2.resolved_by.commit` is an ancestor of `origin/main` and its cited test exists at that commit"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "every resolved receipt names a commit on main",
+            "part": "P1",
+            "given": [
+              "six further receipt rows cite pre-squash branch commits"
+            ],
+            "when": [
+              "each is re-pointed at the main commit that added its cited test"
+            ],
+            "then": [
+              "the ancestry check reports zero non-ancestor values across all 205 receipts"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "the diff is one file, `docs/evidence/v1-conformance-findings.json`; no typed dependency; no other ready unit touches it.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (every receipt names a main commit); the exact landing commit per row is settled at delivery from `git log -S` and the test at the target.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "restores the invariant `docs/evidence/tranche-review/tranche-3.md` asserts; closure evidence becomes verifiable from history.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`, six commit values in one file, the seven rows named above, two `Verify:` commands measured today.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one issue, one branch, one PR; seven string values in one JSON file.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "`@verify=P1.1` and `@verify=P1.2`, each carrying its exact `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "at `c0077e962`: `v1-s03-2.resolved_by.commit` is `e1748a5ef92c68b81937f572c3ea1c32978a67c4`; merge-base exit 0; `every_hot_card_index_excludes_archived_rows` present at `e1748a5ef` \u2014 exit 0",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "at `c0077e962`: `0 non-ancestor of 205 resolved receipts` \u2014 exit 0",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1422,
+      "title": "game: the Work-packages room opens under the enforced CSP \u2014 the inline script becomes a same-origin asset",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1422",
+      "updatedAt": "2026-12-04T06:41:13Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the owner of the public estate, I want the Gemba Walk game to load its script from a same-origin asset instead of an inline block, so that the Work-packages room \u2014 the live demonstration of the delivery standard \u2014 opens under the enforced CSP and can be reviewed.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the game script is a same-origin asset",
+            "part": "P1",
+            "given": [
+              "the game document on main"
+            ],
+            "when": [
+              "it is searched for executable inline scripts"
+            ],
+            "then": [
+              "none remains, the document loads game.js with src, and game.js parses"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "the engine data block stays inline and non-executable",
+            "part": "P1",
+            "given": [
+              "the game document"
+            ],
+            "when": [
+              "its script tags are listed"
+            ],
+            "then": [
+              "the only remaining inline block is the application/octet-stream engine data"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the static game check passes",
+            "part": "P2",
+            "given": [
+              "the externalised game"
+            ],
+            "when": [
+              "check-game.cjs runs"
+            ],
+            "then": [
+              "it exits 0, parses game.js, and asserts no executable inline script"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "the standard assertions pass",
+            "part": "P2",
+            "given": [
+              "the externalised game"
+            ],
+            "when": [
+              "game_standard.sh runs"
+            ],
+            "then": [
+              "it exits 0 and finds the handler and panel strings across game.html and game.js"
+            ]
+          },
+          {
+            "key": "P2.3",
+            "name": "the surfaces check opens the room in a browser",
+            "part": "P2",
+            "given": [
+              "the externalised game served locally"
+            ],
+            "when": [
+              "check-game-surfaces.cjs drives the page"
+            ],
+            "then": [
+              "the Work-packages room opens with four panels and ten @verify tags"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the deployed game opens the room",
+            "part": "P3",
+            "given": [
+              "the deployed game document"
+            ],
+            "when": [
+              "the page loads and the Delivery-standard control is activated"
+            ],
+            "then": [
+              "the room opens with four panels and ten @verify tags, and the console has no CSP error"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "`docs/design/game.html`, `docs/design/game.js` (new) and three check scripts; no `blocked-by`; no Rust.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (no executable inline script; the room opens under the CSP) is fixed; the external asset is the settled mechanism.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the game's delivery-standard room opens again and PR #1404's own P1 condition is met.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@231cf9942`; five files, one new.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one lane, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1\u2013P2.3 run at the PR head; P3.1 is the deployment-gated live walk.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the no-inline-script / `game.js` / `node --check` compound passed (P1.1-PASS) at 587dc3964",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "two script tags, the engine data inline (P1.2-PASS) at 587dc3964",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "`check-game: 47 checks passed`, exit 0 at 587dc3964",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "`game_standard.sh` all ok, exit 0 at 587dc3964",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.3",
+            "evidence": "`check-game-surfaces: 17 checks passed`; `design-pack: surfaces OK`, exit 0 at 587dc3964",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "the deployed game (`game.js` 200, sha256 `830dbe25\u2026`) loads with 0 console errors, the control opens the room (4 panels, all ten `@verify` tags, INVEST, DoD), 0 failed requests; \"Return to building\" hides it \u2014 fresh browser walk 2026-12-04, screenshot `[redacted-path]",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1421,
+      "title": "ci: queue-red is per PR, not per head \u2014 a quarantined head's label outlives it and blocks the repaired head",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1421",
+      "updatedAt": "2026-12-04T07:13:52Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner whose pull request has been repaired, I want the merge-queue alarm to quarantine only the head that actually failed, so that a fixed head is never blocked by a label describing a failure it does not contain.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a run for an older head neither labels nor leaves a stale label",
+            "part": "P1",
+            "given": [
+              "a failed merge-group run whose head is A",
+              "the PR's current head is B, pushed after that run"
+            ],
+            "when": [
+              "the alarm runs for that run"
+            ],
+            "then": [
+              "it applies no queue-red label",
+              "it removes a queue-red label the PR still carries, because the failure cannot be attributed to head B",
+              "its comment names the run's head and the PR's current head"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a run for the current head labels as before",
+            "part": "P1",
+            "given": [
+              "a failed merge-group run whose head is the PR's current head",
+              "the PR's diff touches the failing package"
+            ],
+            "when": [
+              "the alarm runs for that run"
+            ],
+            "then": [
+              "it applies queue-red as it does today"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the stale-head case is a test fixture",
+            "part": "P2",
+            "given": [
+              "the fake gh harness serving a PR whose head differs from the run's head"
+            ],
+            "when": [
+              "the alarm runs in dry-run and in acting mode"
+            ],
+            "then": [
+              "the label call is refused and the removal is recorded",
+              "the existing parser and attribution tests stay green"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "files: `scripts/ci/queue_alarm.py` (the label path), `scripts/ci/tests/test_queue_alarm.py` (the pure cases), `scripts/ci/tests/queue_alarm_test.sh` (the fake-`gh` scenarios) and one line in `scripts/ci/design-pack.sh`'s DATA list; no other open unit owns them. The workflow's existing `synchronize` clear step is read, not edited.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome is fixed (a stale head is never quarantined and a stale label is cleared); whether the removal happens in the alarm or in a reconciling workflow step is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "removes the measured gap: a repaired head blocked by a label describing an older run (#1413 cost two manual clears and a wasted group build).",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@231cf9942`; the label line, the marker and the test harness are named; the fake-gh pattern already exists in `test_queue_alarm.py`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one script, one test file; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1/P1.2/P2.1 are commands over the existing harness; no live queue is needed.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the alarm refuses to label for an older head and removes a stale label; the comment names both heads",
+            "evidenced": true
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "a current-head culprit still labels",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "the new fixture and the full existing suite are green",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1420,
+      "title": "development: the dev.* composition family \u2014 open, implement, verify, merge, release, rollback",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1420",
+      "updatedAt": "2026-12-04T07:14:59Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T6",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the organisation's development lead, I want the `dev.*` composition family, so that the self-development path is operable and audited through the spec's own action names.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "dev.open creates the project the charter path creates",
+            "part": "P1",
+            "given": [
+              "a repo, a lane, an issue ref and an acceptance command"
+            ],
+            "when": [
+              "dev.open is invoked"
+            ],
+            "then": [
+              "a development project exists with that repo, lane and gate set",
+              "an empty lane is refused"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "dev.implement records an implementation step",
+            "part": "P1",
+            "given": [
+              "a chartered development project"
+            ],
+            "when": [
+              "dev.implement is invoked with a step and its evidence"
+            ],
+            "then": [
+              "the step is recorded against the project",
+              "an unknown project refuses"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "dev.verify opens the review gate with the CI evidence",
+            "part": "P2",
+            "given": [
+              "a chartered project and a CI verdict"
+            ],
+            "when": [
+              "dev.verify is invoked"
+            ],
+            "then": [
+              "the review gate is requested with that evidence",
+              "a request naming no verdict is refused"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "dev.merge opens the merge gate",
+            "part": "P2",
+            "given": [
+              "a project whose review gate request is recorded"
+            ],
+            "when": [
+              "dev.merge is invoked"
+            ],
+            "then": [
+              "the merge gate is requested on the same gate path",
+              "it stays unapproved until the recorded approval exists"
+            ]
+          },
+          {
+            "key": "P2.3",
+            "name": "dev.release opens the deploy gate after the merge gate",
+            "part": "P2",
+            "given": [
+              "a project whose merge gate is approved"
+            ],
+            "when": [
+              "dev.release is invoked"
+            ],
+            "then": [
+              "the deploy gate is requested",
+              "a project without a passed merge gate refuses"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "dev.rollback records the rollback of a deployed project",
+            "part": "P3",
+            "given": [
+              "a project that has released"
+            ],
+            "when": [
+              "dev.rollback is invoked"
+            ],
+            "then": [
+              "the rollback is recorded on the project"
+            ]
+          },
+          {
+            "key": "P3.2",
+            "name": "the family is in the registry and the record",
+            "part": "P3",
+            "given": [
+              "the six dev.* actions are registered"
+            ],
+            "when": [
+              "the registry invariants and the coverage record are checked"
+            ],
+            "then": [
+              "the registry counts name 689 actions and the record reads actions:development = exists"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; construction is file-disjoint from #1418 except the generated record, which is an acceptance dependency only.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (six named actions composing the existing store and gates) is fixed; input schemas and evidence wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that \u00a710.4's development row reads `new`; the self-development path gets its spec-named surface.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@20cdaa204`; six actions in `crates/actions/src/development.rs`, the mirrors named in P3, the behaviour tests in a new `crates/actions/tests/dev_family.rs`.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one family, one issue, one branch, one PR; no other family rides it.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "seven scenarios, each with `@verify` and a `Verify:` line; the registry, parity and record checks are named.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.2",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1417,
+      "title": "docs: the BDD delivery plan records U6 merged and the 2026-12-03 live acceptance",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1417",
+      "updatedAt": "2026-12-03T22:00:04Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme owner, I want the BDD delivery plan's execution record and live-acceptance block to state U6 delivered and the standard as measured on 2026-12-03, so that the plan of record cannot understate the delivery the application now carries.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the U6 row records its merge",
+            "part": "P1",
+            "given": [
+              "the BDD delivery plan on main"
+            ],
+            "when": [
+              "the execution record is read"
+            ],
+            "then": [
+              "the U6 row names PR #1202 and commit 1dac61756 and no longer reads in flight"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "the status block names phase 3 and the current measurement",
+            "part": "P2",
+            "given": [
+              "the plan's status block"
+            ],
+            "when": [
+              "it is read"
+            ],
+            "then": [
+              "it names U1\u2013U6 merged and the deployed record measured 2026-12-03"
+            ]
+          },
+          {
+            "key": "P2.2",
+            "name": "the acceptance block carries the current live facts",
+            "part": "P2",
+            "given": [
+              "the Phase 3 live acceptance"
+            ],
+            "when": [
+              "it is read"
+            ],
+            "then": [
+              "it states four work-package specs with ten scenarios, the four evidenced work-package-spec standards rows, and the recent-unit Definition-of-Ready adoption"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "the docs gate passes at the PR head",
+            "part": "P3",
+            "given": [
+              "the plan doc edited on the lane"
+            ],
+            "when": [
+              "the diff-scoped gate runs"
+            ],
+            "then": [
+              "gate-affected exits 0 with check-docs green"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "touches only `docs/plans/07-BDD-DELIVERY.md`; no `blocked-by`; no Rust and no record write.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the facts (U6 merged `#1202`/`1dac61756`, the 2026-12-03 measurement) are fixed; the prose is settled in the PR.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the plan of record stops understating the delivered standard; the `so that` names that gap.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@d6d7c9ce2`, one file; the four greps and `gate-affected.sh` are the acceptance.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one lane, one branch, one PR; one file.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1, P2.1, P2.2 and P3.1 each carry a `@verify` and a `Verify:` command.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the U6 row reads `merged (#1202, 1dac61756)` at 80da7ad8 (grep exit 0)",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "the status block names U1\u2013U6 and `measured on 2026-12-03` at 80da7ad8 (both greps exit 0)",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.2",
+            "evidence": "the acceptance block names four work-package specs and ten scenarios at 80da7ad8 (both greps exit 0)",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "`gate-affected: OK \u2014 the PR may open (100s)` at 80da7ad8",
+            "evidenced": true
+          }
+        ]
+      }
+    },
+    {
+      "number": 1416,
+      "title": "evidence: the V2 coverage record requires the actions the spec names, not family prefixes",
+      "state": "CLOSED",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1416",
+      "updatedAt": "2026-12-03T21:44:39Z",
+      "labels": [
+        {
+          "name": "bug",
+          "color": "d73a4a"
+        },
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        },
+        {
+          "name": "programme",
+          "color": "5319E7"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As the programme's owner, I want the V2 coverage record to certify an action family only when the actions the spec names exist, so that the published completeness claim cannot overstate what is built.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "a family whose named actions all exist reads exists",
+            "part": "P1",
+            "given": [
+              "a cell naming `alpha.one|two` and a registry containing both"
+            ],
+            "when": [
+              "the verdict is computed"
+            ],
+            "then": [
+              "the verdict is exists and no action is reported missing"
+            ]
+          },
+          {
+            "key": "P1.2",
+            "name": "a partial family reads extend and names each missing action",
+            "part": "P1",
+            "given": [
+              "the production cell naming nine `produce.*` actions and a registry containing only `produce.script`"
+            ],
+            "when": [
+              "the record is built"
+            ],
+            "then": [
+              "actions:production reads extend and its evidence names the eight missing actions"
+            ]
+          },
+          {
+            "key": "P1.3",
+            "name": "a family with none of its named actions reads new",
+            "part": "P1",
+            "given": [
+              "the development cell naming `dev.open|implement|verify|merge|release|rollback` and a registry containing none"
+            ],
+            "when": [
+              "the record is built"
+            ],
+            "then": [
+              "actions:development reads new and its evidence names all six missing actions"
+            ]
+          },
+          {
+            "key": "P1.4",
+            "name": "wildcard families stay family-level",
+            "part": "P1",
+            "given": [
+              "a cell naming `programmes.*` and `ops.k8s_*` with at least one matching action each"
+            ],
+            "when": [
+              "the verdict is computed"
+            ],
+            "then": [
+              "the verdict is exists without demanding every verb in those families"
+            ]
+          },
+          {
+            "key": "P1.5",
+            "name": "compound shorthand resolves to the spec's action names",
+            "part": "P1",
+            "given": [
+              "cells naming `architecture.board_open|get|decide` and `messages.open_thread|post|list|resolve`"
+            ],
+            "when": [
+              "the verdict resolves the tokens"
+            ],
+            "then": [
+              "it requires architecture.board_open, architecture.board_get, architecture.board_decide, messages.open_thread, messages.post, messages.list and messages.resolve"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "each verdict definition names its kind's evidence",
+            "part": "P2",
+            "given": [
+              "the record is built"
+            ],
+            "when": [
+              "its verdicts block is read"
+            ],
+            "then": [
+              "each definition names the evidence its kind requires \u2014 a migration, the named actions, or a route with its spec"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "table:department cites the CREATE and the ALTER",
+            "part": "P3",
+            "given": [
+              "the override file no longer curates table:department"
+            ],
+            "when": [
+              "the record is built"
+            ],
+            "then": [
+              "table:department reads exists and its evidence cites the CREATE TABLE and the department ALTER"
+            ]
+          },
+          {
+            "key": "P4.1",
+            "name": "the outputs are current and the design-pack gate passes",
+            "part": "P4",
+            "given": [
+              "the verb-true generator and its fixtures"
+            ],
+            "when": [
+              "the outputs are regenerated and the gates run"
+            ],
+            "then": [
+              "both outputs are current, design-pack --data is green and gate-affected is green"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "no `blocked-by`; the four files (`scripts/build-v2-coverage.py`, `scripts/v2-coverage-overrides.json`, `docs/evidence/v2-coverage.json`, `docs/evidence/v2-coverage.md`) are untouched by any open PR at the baseline.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "the outcome (verb-true verdicts, the stale curation gone) is fixed; the parser's internal shape and evidence wording are settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "closes the named gap that the published record says `actions:production` exists on one verb; the UI's completeness claim stops overstating.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `main@d6d7c9ce2`; one generator, one override file, two outputs, one migration cited; the acceptance commands are named.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one instrument change and its outputs; one issue, one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "eight scenarios, each with `@verify` and a `Verify:` line; the self-test carries the fixtures and `--check` proves the outputs.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.2",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.3",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.4",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P1.5",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P4.1",
+            "evidence": "to fill",
+            "evidenced": false
+          }
+        ]
+      }
+    },
+    {
+      "number": 1415,
+      "title": "ci: the design-pack job completes inside its cap \u2014 cached installs and per-check timing",
+      "state": "OPEN",
+      "url": "https://github.com/nonagenticai/conveyor/issues/1415",
+      "updatedAt": "2026-12-04T07:17:10Z",
+      "labels": [
+        {
+          "name": "unit",
+          "color": "1D76DB"
+        },
+        {
+          "name": "status:claimed",
+          "color": "FBCA04"
+        },
+        {
+          "name": "T0",
+          "color": "6E7781"
+        }
+      ],
+      "readiness": {
+        "schema": "unit-readiness-detail/v1",
+        "story": "As a delivery owner, I want the design-pack job to complete inside its budget with its setup cost cached and its checks timed, so that the pack gate verifies a pull request instead of being killed by its own cap, and a future overrun names the slow check.",
+        "scenarios": [
+          {
+            "key": "P1.1",
+            "name": "the cap matches the publish job and the comment carries the measurement",
+            "part": "P1",
+            "given": [
+              "the design-pack job's measured setup of 16m14s and three PRs killed at 20m15s"
+            ],
+            "when": [
+              "the workflow is read at the head"
+            ],
+            "then": [
+              "timeout-minutes is 30, matching design-pack-publish",
+              "the job comment names the measured step breakdown, not the stale 2m56s claim"
+            ]
+          },
+          {
+            "key": "P2.1",
+            "name": "a warm run restores the pinned browser and finishes the install quickly",
+            "part": "P2",
+            "given": [
+              "the Playwright version pinned in the job"
+            ],
+            "when": [
+              "the same job runs a second time"
+            ],
+            "then": [
+              "the browser cache restores on the pinned key",
+              "the install step completes in under 5 minutes"
+            ]
+          },
+          {
+            "key": "P3.1",
+            "name": "every listed command reports its elapsed seconds",
+            "part": "P3",
+            "given": [
+              "the data and surfaces runner"
+            ],
+            "when": [
+              "a listed command completes"
+            ],
+            "then": [
+              "its log line carries the elapsed seconds"
+            ]
+          }
+        ],
+        "invest": [
+          {
+            "criterion": "Independent",
+            "evidence": "files: `.github/workflows/ci-public.yml` (one job), `scripts/ci/design-pack.sh` (`run_list`), `scripts/ci/tests/design_pack.sh`; no other unit owns them.",
+            "met": true
+          },
+          {
+            "criterion": "Negotiable",
+            "evidence": "outcome fixed (the job completes under its cap and an overrun names its check); whether P2 caches the browser or splits the install into its own job is settled at delivery.",
+            "met": true
+          },
+          {
+            "criterion": "Valuable",
+            "evidence": "the named gap: three open PRs' pack gate never completed; their merges could proceed with the gate unfinished.",
+            "met": true
+          },
+          {
+            "criterion": "Estimable",
+            "evidence": "baseline `origin/main@d6d7c9ce2`; every file named; the measured step breakdown is in Current state.",
+            "met": true
+          },
+          {
+            "criterion": "Small",
+            "evidence": "one workflow job, one runner function, one test file; one branch, one PR.",
+            "met": true
+          },
+          {
+            "criterion": "Testable",
+            "evidence": "P1.1 and P3.1 are greps at the head; P2.1 is the job's own step timing on a second run.",
+            "met": true
+          }
+        ],
+        "dod": [
+          {
+            "scenario": "P1.1",
+            "evidence": "the cap reads 30 and the comment carries the 16m14s breakdown at the PR head",
+            "evidenced": true
+          },
+          {
+            "scenario": "P2.1",
+            "evidence": "a second run of the PR's design-pack job restores the pinned browser cache and the install step is under 5 minutes",
+            "evidenced": true
+          },
+          {
+            "scenario": "P3.1",
+            "evidence": "the data list prints an elapsed time per command in the PR's own design-pack run",
+            "evidenced": true
+          }
+        ]
+      }
+    },
     {
       "number": 1407,
       "title": "walk: LOOK-2 \u2014 the reference look (animated characters, PBR, cinematic light)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1407",
-      "updatedAt": "2026-12-03T18:16:03Z",
+      "updatedAt": "2026-12-04T07:09:20Z",
       "labels": [
         {
           "name": "unit",
@@ -69,7 +3435,7 @@
               "the player reads the look status"
             ],
             "then": [
-              "the environment map, the shadowed sun, SSAO and volumetric fog are all reported active"
+              "the environment map, the shadowed sun, bloom and the pinned exposure are all reported"
             ]
           },
           {
@@ -83,7 +3449,7 @@
               "the camera faces the glazed wall"
             ],
             "then": [
-              "the captured frame shows cast shadows and light shafts at the recorded exposure"
+              "the captured frame shows the sun's cast shadows at the recorded exposure"
             ]
           },
           {
@@ -164,38 +3530,38 @@
         "dod": [
           {
             "scenario": "LOOK.1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`look.wired` = `look.targets` = 374 with 17 players, and `look.elapsed` advances \u2014 the graph handle is on every animation root (it was on none before this unit)",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.1.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the avatar is mid-stride while a movement key is held and its position is still within 0.02 m 400 ms after release",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`environment` true, `shadowLights` \u2265 1, `bloom` true, `tonemapping` `aces_fitted`, `exposure` 9.7; SSAO and volumetric fog recorded as unavailable on WebGL2 (see the re-scope above)",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the recorded frames `docs/evidence/walk-look2-room.jpg` and `walk-look2-walk.jpg`: the sun's shadows across the stone floor at EV100 9.7",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`images` 16, `normalMapped` 22, `textured` 21 \u2014 albedo, metal-roughness and normal maps per material",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "camera 1.66 m over the slab, 3.4 m behind the avatar (asserted within 1.4\u20131.9 m and 3.0\u20134.0 m)",
+            "evidenced": true
           },
           {
             "scenario": "LOOK.5.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "the Dockerfile ships `web/assets`; the transfer is 12,474,238 B gzip against CR-WALK-004's 12,582,912 B, and the model is 280,740 B after the stripper",
+            "evidenced": true
           }
         ]
       }
@@ -203,9 +3569,9 @@
     {
       "number": 1405,
       "title": "record: the analysis page and the synthesis counts lag the final register (committed and served)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1405",
-      "updatedAt": "2026-12-03T18:07:41Z",
+      "updatedAt": "2026-12-04T05:10:03Z",
       "labels": [
         {
           "name": "bug",
@@ -216,8 +3582,8 @@
           "color": "1D76DB"
         },
         {
-          "name": "status:ready",
-          "color": "0E8A16"
+          "name": "status:claimed",
+          "color": "FBCA04"
         }
       ],
       "readiness": {
@@ -322,9 +3688,9 @@
     {
       "number": 1403,
       "title": "security(csp): enforce CSP on conveyor and game documents",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1403",
-      "updatedAt": "2026-12-03T18:10:39Z",
+      "updatedAt": "2026-12-03T19:20:03Z",
       "labels": []
     },
     {
@@ -450,9 +3816,9 @@
     {
       "number": 1391,
       "title": "studio: the terminal close is offered on the last tranche and named in every review surface",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1391",
-      "updatedAt": "2026-12-03T17:57:01Z",
+      "updatedAt": "2026-12-04T06:41:15Z",
       "labels": [
         {
           "name": "unit",
@@ -568,9 +3934,9 @@
     {
       "number": 1389,
       "title": "record: the 19 surviving rework packages closed in one lane \u2014 links, dependency kinds, registers, indexes and B8",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1389",
-      "updatedAt": "2026-12-03T18:34:11Z",
+      "updatedAt": "2026-12-03T21:38:52Z",
       "labels": [
         {
           "name": "unit",
@@ -699,28 +4065,28 @@
         "dod": [
           {
             "scenario": "P1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "14 `realization` edges recorded with their link ids (`docs/evidence/rework/record-19/acts.md`); the rebuilt register carries no `architecture-artifact-instance` package; all 432 TOGAF rows' Links are evidenced.",
+            "evidenced": true
           },
           {
             "scenario": "P2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "168 live edges typed `needs` across 52 projects (0 string edges / 0 bad kinds, DB aggregate), 175 in `seed/programme.json` (exact live parity); every consumer reads the typed shape \u2014 including the design-site readers `v2.js` (portfolio + console dependency panel), locked by the `check-console` typed-edge assertion; the rebuilt register carries no `dependency_untyped:programme` package.",
+            "evidenced": true
           },
           {
             "scenario": "P3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "GEMBA-WALK benefit row `01a23d2a-0a50-7de2-9e2e-aa04ff11da33` (status `identified`, from its B8 profile) evidences Benefits; all six register sections are evidenced; no package.",
+            "evidenced": true
           },
           {
             "scenario": "P4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`v1-s03-2:S03` is cleared at the rebuilt register \u2014 migration 0129 plus its schema test and v1 receipt are on the branch.",
+            "evidenced": true
           },
           {
             "scenario": "P5.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "acceptance-blocked by #996 \u2014 the two PLATFORM B8 packages remain the only open packages; not closed by hand.",
+            "evidenced": true
           }
         ]
       }
@@ -730,7 +4096,7 @@
       "title": "ops: the tenant incident queue and the runbook marker \u2014 U9",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1388",
-      "updatedAt": "2026-12-03T17:29:23Z",
+      "updatedAt": "2026-12-04T06:56:06Z",
       "labels": [
         {
           "name": "unit",
@@ -966,9 +4332,9 @@
     {
       "number": 1387,
       "title": "walk: the board destination at product depth (D1)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1387",
-      "updatedAt": "2026-12-03T17:38:10Z",
+      "updatedAt": "2026-12-04T06:17:26Z",
       "labels": [
         {
           "name": "unit",
@@ -1220,9 +4586,9 @@
     {
       "number": 1386,
       "title": "feat(inference-router): enforce the route hint (fast tier first, capacity-aware)",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1386",
-      "updatedAt": "2026-12-03T17:39:02Z",
+      "updatedAt": "2026-12-04T05:24:55Z",
       "labels": [
         {
           "name": "unit",
@@ -1386,43 +4752,43 @@
         "dod": [
           {
             "scenario": "EN-1.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`config::tests::the_route_hint_modes_parse_and_off_stays_off` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-2.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`routing::tests::a_hinted_alias_leads_the_chain_and_keeps_failover` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-2.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`routing::tests::a_hint_never_overrides_a_pin_or_an_explicit_model` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-3.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`routing::tests::a_saturated_hinted_backend_leaves_the_chain_as_today`, `hint_first_\u2026`, `capacity_is_false_for_a_provider_this_process_never_built`, `write_path::a_small_tier_hop_that_is_not_built_falls_back_to_todays_route` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-4.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`write_path::a_policy_tenants_declared_small_tier_is_enforced` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-4.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`write_path::a_policy_with_no_small_tier_inherits_exactly_as_today` pass",
+            "evidenced": true
           },
           {
             "scenario": "EN-5.1",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`write_path::a_non_commercial_caller_\u2026`, `a_listed_but_unproven_caller_\u2026` pass; live control: unlisted tenant 503 on a chain without the fast tier",
+            "evidenced": true
           },
           {
             "scenario": "EN-5.2",
-            "evidence": "to fill",
-            "evidenced": false
+            "evidence": "`write_path::a_commercial_caller_gets_the_fast_tier` pass; live: real fast-tier endpoint, introspected listed tenant, gemma short \u2192 200 1.49 s served_provider=mini3-low; tools 503; pin 502",
+            "evidenced": true
           }
         ]
       }
@@ -1432,7 +4798,7 @@
       "title": "architecture: the remaining 66 live contracts carry a delegated Board decision",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1385",
-      "updatedAt": "2026-12-03T17:57:04Z",
+      "updatedAt": "2026-12-04T07:10:58Z",
       "labels": [
         {
           "name": "unit",
@@ -1589,9 +4955,9 @@
     {
       "number": 1384,
       "title": "model-artefacts: an interrupted apply resumes its view",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1384",
-      "updatedAt": "2026-12-03T17:14:57Z",
+      "updatedAt": "2026-12-03T19:19:59Z",
       "labels": [
         {
           "name": "bug",
@@ -1678,9 +5044,9 @@
     {
       "number": 1383,
       "title": "model-artefacts: a required notation block must carry its reason",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1383",
-      "updatedAt": "2026-12-03T17:24:37Z",
+      "updatedAt": "2026-12-03T21:27:54Z",
       "labels": [
         {
           "name": "bug",
@@ -2727,9 +6093,9 @@
     {
       "number": 1364,
       "title": "ci: the committed v2 gap ledger turns every pack-changing merge into a merge-queue ejection",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1364",
-      "updatedAt": "2026-12-03T17:34:16Z",
+      "updatedAt": "2026-12-03T19:19:59Z",
       "labels": [
         {
           "name": "bug",
@@ -2888,7 +6254,7 @@
       "title": "release: declare walk-gate in the acceptance manifest \u2014 closure packages cannot assemble",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1363",
-      "updatedAt": "2026-12-03T17:56:47Z",
+      "updatedAt": "2026-12-04T04:59:17Z",
       "labels": []
     },
     {
@@ -3247,9 +6613,9 @@
     {
       "number": 1355,
       "title": "record: architecture mutations do not refresh the served standards record",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1355",
-      "updatedAt": "2026-12-03T17:29:17Z",
+      "updatedAt": "2026-12-04T05:11:26Z",
       "labels": [
         {
           "name": "bug",
@@ -3655,7 +7021,7 @@
       "title": "kata: worktrees and stale claims stop re-accumulating \u2014 the proof-based reap and the 48 h claim mark",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1347",
-      "updatedAt": "2026-12-03T06:22:37Z",
+      "updatedAt": "2026-12-04T05:58:46Z",
       "labels": [
         {
           "name": "kata",
@@ -12550,7 +15916,7 @@
       "title": "T20 \u2014 org charts, the chain of command and RACI (tranche rollup)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1256",
-      "updatedAt": "2026-12-02T11:58:18Z",
+      "updatedAt": "2026-12-04T05:31:41Z",
       "labels": [
         {
           "name": "T20",
@@ -17891,10 +21257,10 @@
     },
     {
       "number": 1200,
-      "title": "kata: adopt the walk-live coverage change \u2014 0 walk-*.json conflicts over 5 wing PRs",
-      "state": "OPEN",
+      "title": "kata: adopt the walk-live coverage change \u2014 0 walk-coverage.json conflicts over 5 wing PRs",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1200",
-      "updatedAt": "2026-12-03T17:43:59Z",
+      "updatedAt": "2026-12-03T20:20:17Z",
       "labels": [
         {
           "name": "kata",
@@ -19896,7 +23262,7 @@
       "title": "organisation: the registration and the acceptance \u2014 T12 re-runs with the chart (T20 U6)",
       "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/1183",
-      "updatedAt": "2026-12-03T07:47:38Z",
+      "updatedAt": "2026-12-04T04:59:20Z",
       "labels": [
         {
           "name": "unit",
@@ -20044,7 +23410,7 @@
           },
           {
             "scenario": "U6.4",
-            "evidence": "record merged at `c9f052929` (T12 evidence names the seat per benefit; live half open). The closure package was reproduced with the workflow\u2019s own command at that SHA (rc 0) and names the plan at the merged commit and the release run. The workflow run 47057007371 failed BEFORE the closure step: release-reachability refused on a repo-wide manifest gap \u2014 the ruleset requires `walk-gate` and `acceptance/native.toml` omits it (#1363)",
+            "evidence": "PASS \u2014 run [47192976772](https://github.com/nonagenticai/conveyor/actions/runs/47192976772) at `d6d7c9ce2`: `the release is reachable` and `the project's closure package` success (28m48s full suite); the package names `docs/plans/T20-org-charts-and-chain-of-command.md`, the sha and the run URL, `executable_checks: run`; T12's live half stays open (owner ruling 2026-11-24)",
             "evidenced": true
           },
           {
@@ -21260,7 +24626,7 @@
       "title": "standards: author the 127 optional-due absent artefacts by the book",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/1173",
-      "updatedAt": "2026-12-01T22:23:02Z",
+      "updatedAt": "2026-12-04T07:14:29Z",
       "labels": [
         {
           "name": "unit",
@@ -21392,6 +24758,20 @@
               "each carries an authored waiver or a recorded decision",
               "the optional-due absent count for waiver is 0"
             ]
+          },
+          {
+            "key": "P7.1",
+            "name": "no required Delivery artefact is partial",
+            "part": "P7",
+            "given": [
+              "the four Delivery templates source Links (and Notes where declared) from the document"
+            ],
+            "when": [
+              "the computed governing_links and scope_notes sources replace them"
+            ],
+            "then": [
+              "every Delivery artefact is evidenced and the record reads required_partial 0"
+            ]
           }
         ],
         "invest": [
@@ -21464,6 +24844,11 @@
           },
           {
             "scenario": "P6.1",
+            "evidence": "to fill",
+            "evidenced": false
+          },
+          {
+            "scenario": "P7.1",
             "evidence": "to fill",
             "evidenced": false
           }
@@ -35787,9 +39172,9 @@
     {
       "number": 996,
       "title": "programme: the tranches 0\u20132 record rework \u2014 195 open packages to zero",
-      "state": "OPEN",
+      "state": "CLOSED",
       "url": "https://github.com/nonagenticai/conveyor/issues/996",
-      "updatedAt": "2026-12-01T21:04:06Z",
+      "updatedAt": "2026-12-04T05:13:09Z",
       "labels": [
         {
           "name": "unit",
@@ -42782,7 +46167,7 @@
       "title": "benefits: the complete profiles, the measured baselines and the first transition (U6)",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/853",
-      "updatedAt": "2026-12-01T09:21:38Z",
+      "updatedAt": "2026-12-04T05:13:16Z",
       "labels": [
         {
           "name": "unit",
@@ -62983,7 +66368,7 @@
       "title": "S18 \u2014 executor-backed producers and the real improvement loop",
       "state": "OPEN",
       "url": "https://github.com/nonagenticai/conveyor/issues/12",
-      "updatedAt": "2026-12-03T06:43:01Z",
+      "updatedAt": "2026-12-04T05:59:15Z",
       "labels": [
         {
           "name": "unit",
