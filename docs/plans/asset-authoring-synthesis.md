@@ -1,7 +1,8 @@
 # The programme's model record — what was chosen, what was built, and the gaps between
 
 Programme-wide synthesis · unit conveyor#1327 · measured 2026-12-03 against the live record
-(tenant `nonagentic`) and the committed register `docs/plans/asset-authoring.md`.
+(tenant `nonagentic`) and the generated register `docs/plans/asset-authoring.md` (a build output
+since #1451; its published page is `/design/docs/plans/asset-authoring.html`).
 
 Every finding below cites a model or artefact id, a register row, or a design section. The
 per-project matrix is in the register; this document reads it against the live record.
