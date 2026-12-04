@@ -8,6 +8,9 @@ import { t } from "./timeouts";
 export default defineConfig({
   testDir: ".",
   testMatch: /(world|building|ui|platform|destinations|verify|look|board)\.spec\.ts/,
+  // A measurement and triage knob (the workflow's `e2e_grep` dispatch input): run a subset by
+  // title. Empty runs the suite the way every ordinary push does.
+  grep: process.env.E2E_GREP ? new RegExp(process.env.E2E_GREP) : undefined,
   // Both budgets are scaled by `timeouts.ts`: the CI runner has no GPU and its frames cost an
   // order of magnitude more (#1482's first run measured 6–16 s per protocol call).
   timeout: t(60_000),
@@ -22,10 +25,10 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:8977",
     channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome",
     viewport: { width: 1280, height: 720 },
-    // SwiftShader shades every pixel on the CPU, so CI halves the device scale: the backing
-    // store becomes 640x360 (a quarter of the pixels) while the logical viewport — and every
+    // SwiftShader shades every pixel on the CPU, so CI reduces the device scale: the backing
+    // store becomes 320x180 (a sixteenth of the pixels) while the logical viewport — and every
     // rectangle the app publishes (it divides by `inverse_scale_factor`) — stays 1280x720.
-    deviceScaleFactor: Number(process.env.E2E_DEVICE_SCALE ?? (process.env.CI ? 0.5 : 1)),
+    deviceScaleFactor: Number(process.env.E2E_DEVICE_SCALE ?? (process.env.CI ? 0.25 : 1)),
     launchOptions: { args: ["--enable-precise-memory-info"] },
     trace: "retain-on-failure",
   },

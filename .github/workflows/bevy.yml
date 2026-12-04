@@ -7,6 +7,11 @@ name: bevy
 
 on:
   workflow_dispatch:
+    inputs:
+      e2e_grep:
+        description: "Game e2e: run only tests matching this regex (measurement/triage; empty runs the suite)"
+        type: string
+        default: ""
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -169,8 +174,13 @@ jobs:
     # the page. The report is uploaded; a failing spec fails the job by name (GE.1/GE.2).
     needs: wasm
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The runner has no GPU, so the suite runs on SwiftShader: measured at ~20x a developer
+    # machine per interaction (#1482). The bound covers the measured full-suite cost; a miss is
+    # recorded rather than hidden.
+    timeout-minutes: 150
     env:
+      # The suite's budgets scale with the renderer (timeouts.ts); SwiftShader is the factor.
+      E2E_TIMEOUT_SCALE: "20"
       APP_ENV: development
       CONVEYOR_DEV_AUTH: "1"
       BIND_ADDR: 127.0.0.1:8930
@@ -269,6 +279,9 @@ jobs:
         # No --reporter override: the config writes the list log and the JSON report the upload
         # below records. A failing spec exits non-zero here: the job is red and the reporter names
         # the spec (GE.2).
+        env:
+          # Empty on a push; the dispatch input exists for measurement and triage.
+          E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
           set -euo pipefail
           cd crates/walk-game/e2e
