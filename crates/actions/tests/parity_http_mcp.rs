@@ -7523,6 +7523,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             403,
         ),
+        // ── #1388 (U9): the incident desk and the runbook set ─────────────────────────────
+        // The queue and the published-runbook read are tenant-wide, so a seeded tenant answers
+        // 200 on both transports; the mark sample sits at the validation boundary (the empty
+        // input misses `procedure_id` and `runbook`, a 422 on both).
+        expecting(plain("incidents.list", json!({"limit": 10}), None), 200),
+        expecting(plain("runbooks.list", json!({"limit": 10}), None), 200),
+        expecting(plain("runbooks.mark", json!({}), None), 422),
         // ── #172: the ops.host_* family (T7, SPEC_V2 §10.4.1) ─────────────────────────────
         // No host is registered in the fixture database, so both reads answer the SAME typed
         // `host_not_registered` refusal on both transports — the registry is the action layer's

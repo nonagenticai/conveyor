@@ -779,7 +779,8 @@
         "impact": 5,
         "review_at": "2026-12-17",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -788,7 +789,8 @@
             "docs/evidence/rework/T3.json — the closure_gate check"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "An in-place baseline edit would erase the agreed scope",
@@ -800,7 +802,8 @@
         "impact": 4,
         "review_at": "2026-12-17",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -809,7 +812,8 @@
             "the approved scope baseline, kind scope, taken 2026-11-26"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "The rework could drift into new scope",
@@ -821,7 +825,8 @@
         "impact": 3,
         "review_at": "2026-12-17",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -830,7 +835,8 @@
             "docs/SPEC_V2.md#12 — the T3 row"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "The retrospective record cannot replay each PM run",
@@ -842,7 +848,8 @@
         "impact": 2,
         "review_at": "2026-12-17",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -851,7 +858,8 @@
             "docs/SPEC_V2.md#12 — the T3 row"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

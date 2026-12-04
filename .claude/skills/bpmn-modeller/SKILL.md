@@ -15,6 +15,8 @@ allowed-actions:
   - architecture.profile_get
   - documents.compose
   - documents.request_publish
+  - documents.publish
+  - architecture.artifacts_get
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -72,6 +74,14 @@ and each activity or gateway is appended once as reached. When the graph cannot 
 — no start event, or an element the walk never reaches — the same elements are taken in document
 order instead. Either way the result is deterministic and each step appears once.
 
+What the conversion cannot carry **from this accepted subset** it **records**, never drops
+silently: a non-start event's semantics, a `sequenceFlow`'s `name` or `<conditionExpression>`, a
+`<startEvent>` with no id, and the document-order fallback each become a note naming the element.
+The notes are returned on the source of record
+(`governed_asset(kind='sop_source').meta.converter_notes`) and on the draft procedure's
+`definition_of_ready.converter_notes`; read them before you review the source, and state them in
+the artefact's metadata. `callActivity` is an activity like any other — a `computed` step.
+
 The converter keeps what the diagram says: each activity's `action_text` is the element's `name`
 (the `id` only when the diagram names nothing), and each gateway becomes a `gate` step with
 `gate_kind="bpmn_gateway"` and actor `system`. Branch conditions are not modelled — a converted
@@ -80,9 +90,20 @@ point. The tenant's gate catalogue must carry `bpmn_gateway` (`seed/catalogue.js
 `catalogues.import`) before a converted process can publish; without it the publish refuses
 `UnknownGate`.
 
-Out of the reader's scope: data objects, lanes and pools as separate steps, message flows,
-compensations, boundary events and any executable semantics. A document with no process, no
-start event or no step is refused by the ingest, not repaired by you.
+Out of the reader's scope: data objects and text annotations, lanes and pools as separate steps,
+message flows, compensations and any executable semantics. These are **ignored** — neither a step
+nor a note; a boundary event is still an event, so it is noted but never a step. A document with
+no process or no step is refused by the ingest, not repaired by you; a document whose graph
+cannot be walked from a start event keeps document order and records the fallback.
+
+### Seeded keys
+
+The standard's BPMN diagram type (the checker requires every seeded diagram key to have exactly
+one owning skill):
+
+| Diagram key | Notation |
+|---|---|
+| `process_flow` | BPMN 2.0 process |
 
 ## Procedure
 
@@ -119,9 +140,9 @@ start event or no step is refused by the ingest, not repaired by you.
 7. **Bridge to the standard (conditional).** When step 1 found a process-flow diagram key:
    `documents.compose` a Markdown step table — one row per returned step, in order: ordinal, the
    step's `action_text` (the element's name), and its kind (`computed` or `gate`) — with
-   `category="architecture-artifact-instance"` and the project; then
-   `documents.request_publish`. The table is text-bodied, so an admin can publish it; you never
-   call `documents.publish`.
+   `category="architecture-artifact-instance"` and the project; then publish it with
+   `documents.request_publish` and `documents.publish` (If-Match each version). The table is a
+   text-bodied document; the pack lists it and serves `attachment-<id>`.
 8. **Create the artefact (conditional).** `architecture.artifacts_create` with the standard row's
    ids, `artifact_kind="diagram"`, `document_id`, and `meta={building_block:"BPMN 2.0",
    viewpoint:"process flow", renderer:"none", process_id, source_asset_id, converter_version,
@@ -146,7 +167,7 @@ under `docs/architecture/<project>/` and drive the set with
 | Review | `procedures.review_source` — the designated approver seat's `approve`/`reject` with a note |
 | Publication gate | `approvals.request` (gate `procedures.publish`) → the approver's `approvals.decide` over the user-token route |
 | Published procedure | `procedures.publish` with the approved `--approval-id` |
-| Document | `documents.compose` → `documents.request_publish` → an admin's publish (the step table is text) |
+| Document | `documents.compose` → `documents.request_publish` → `documents.publish` (the step table), served as `attachment-<id>` |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with step entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 

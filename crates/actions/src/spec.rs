@@ -290,6 +290,8 @@ pub enum Scope {
     // an approved approval (see `control::approvals::require_approval_tx`).
     /// Restart, scale and roll back cluster workloads.
     OpsWrite,
+    /// Read the tenant's incident queue and its runbook set (#1388, U9).
+    OpsRead,
     // S11 — executable processes: ordered registry actions on one card.
     /// Read process templates, their steps and their published revisions.
     ProcessesRead,
@@ -381,7 +383,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 79] = [
+    pub const ALL: [Scope; 80] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -461,6 +463,7 @@ impl Scope {
         Scope::LessonsWrite,
         Scope::LessonsReview,
         Scope::OpsWrite,
+        Scope::OpsRead,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -522,6 +525,7 @@ impl Scope {
             Self::ToolsRead => "tools:read",
             Self::ToolsWrite => "tools:write",
             Self::OpsWrite => "ops:write",
+            Self::OpsRead => "ops:read",
             Self::ProcessesRead => "processes:read",
             Self::ProcessesWrite => "processes:write",
             Self::PromptsRead => "prompts:read",
@@ -607,7 +611,8 @@ impl Scope {
             | Self::OrganisationRead
             | Self::CoachRead
             | Self::LessonsRead
-            | Self::KataRead => true,
+            | Self::KataRead
+            | Self::OpsRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
             | Self::AndonWrite
@@ -1218,7 +1223,7 @@ mod tests {
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 79);
+        assert_eq!(Scope::ALL.len(), 80);
     }
 
     #[test]

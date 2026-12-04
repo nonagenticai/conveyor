@@ -1165,7 +1165,23 @@ def check_screens(census: dict[str, Any]) -> list[str]:
         level = screen.get("level")
         if not isinstance(level, int) or not 0 <= level <= 8:
             gaps.append(f"screens: {path!r} level is {level!r}, expected 0..8")
-        reads = screen.get("reads") or []
+        reads = list(screen.get("reads") or [])
+        for section in screen.get("sections") or []:
+            kind = section.get("kind")
+            if kind == "board":
+                reads.extend([section.get("board") or {}, section.get("cards") or {}])
+                for action in (section.get("card_actions") or []) + (
+                    section.get("lane_actions") or []
+                ):
+                    if action.get("action") not in actions:
+                        gaps.append(
+                            f"screens: {path!r} board action {action.get('action')!r} "
+                            "is not a census action"
+                        )
+            elif kind == "table":
+                reads.append(section)
+            else:
+                gaps.append(f"screens: {path!r} has an unknown section kind {kind!r}")
         for read in reads:
             action = read.get("action")
             get = read.get("get")

@@ -1060,7 +1060,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the platform owner under the #526 rework delegation"
+          "owner": "the platform owner under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the platform owner under the #526 rework delegation' -> the platform_engineer job"
         },
         "links": {
           "decisions": [
@@ -1069,7 +1070,8 @@
           "cards": [],
           "requirements": []
         },
-        "code": "R-PLATFORM-01"
+        "code": "R-PLATFORM-01",
+        "owner_job_id": "01a1db6b-4f0f-7b77-ab6f-5b49038bef37"
       },
       {
         "title": "The standby has not been promoted in a drill, so the recovery path is documented but unproven",
@@ -1080,7 +1082,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the platform owner under the #526 rework delegation"
+          "owner": "the platform owner under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the platform owner under the #526 rework delegation' -> the platform_engineer job"
         },
         "links": {
           "decisions": [
@@ -1089,7 +1092,8 @@
           "cards": [],
           "requirements": []
         },
-        "code": "R-PLATFORM-02"
+        "code": "R-PLATFORM-02",
+        "owner_job_id": "01a1db6b-4f0f-7b77-ab6f-5b49038bef37"
       }
     ],
     "issue": [

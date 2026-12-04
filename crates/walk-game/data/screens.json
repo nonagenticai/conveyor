@@ -262,33 +262,24 @@
     {
       "path": "/board/:board_id",
       "title": "Board",
-      "lede": "The board's lanes and cards.",
+      "lede": "The board's lanes and cards, moved and archived with their versions.",
       "level": 4,
-      "reads": [
+      "sections": [
         {
-          "get": "/api/boards/$board_id",
-          "input": {},
-          "title": "Board",
-          "columns": [
-            {
-              "label": "Name",
-              "key": "name"
-            },
-            {
-              "label": "Project",
-              "key": "project_id"
-            },
-            {
-              "label": "Updated",
-              "key": "updated_at"
-            }
-          ]
-        },
-        {
-          "get": "/api/boards/$board_id/cards?limit=200",
-          "input": {},
-          "title": "Cards",
-          "columns": [
+          "kind": "board",
+          "board": {
+            "get": "/api/boards/$board_id",
+            "input": {},
+            "title": "Board"
+          },
+          "cards": {
+            "get": "/api/boards/$board_id/cards?limit=200",
+            "input": {},
+            "title": "Cards"
+          },
+          "lanes_key": "lists",
+          "lane_key": "list_id",
+          "card_columns": [
             {
               "label": "Card",
               "key": "name"
@@ -305,7 +296,38 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "card_actions": [
+            {
+              "action": "cards.update",
+              "label": "Edit",
+              "if_match_key": "version"
+            },
+            {
+              "action": "cards.move",
+              "label": "Move",
+              "move_to": "list_id",
+              "if_match_key": "version"
+            },
+            {
+              "action": "cards.archive",
+              "label": "Archive",
+              "destructive": true,
+              "if_match_key": "version"
+            }
+          ],
+          "lane_actions": [
+            {
+              "action": "lists.update",
+              "label": "Rename",
+              "if_match_key": "version"
+            }
+          ],
+          "empty_lane": "No card in this lane.",
+          "live": {
+            "topic": "board:$board_id",
+            "events": ["resync", "card.", "list."]
+          }
         }
       ],
       "write": {

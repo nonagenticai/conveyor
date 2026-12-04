@@ -59,6 +59,8 @@ pub struct FixtureMarker {
 pub struct FigureMarker {
     /// The sway's phase offset, so the floor's figures do not move in lockstep.
     pub phase: f32,
+    /// Which of the floor's clothing tints this person wears (`character::FIGURE_TINTS`).
+    pub tint: usize,
 }
 
 /// One floor's material lookups that depend on the building's palette.
@@ -130,6 +132,7 @@ pub fn furnish(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
     art: &Art,
+    character: &Handle<bevy::world_serialization::WorldAsset>,
     building: &Building,
     level: u32,
     colliders: &mut CollisionMap,
@@ -137,10 +140,24 @@ pub fn furnish(
     let Some(plan) = plan_floor(building, level) else {
         return;
     };
-    let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
-    let sphere = meshes.add(Sphere::new(0.13));
-    let cylinder = meshes.add(Cylinder::new(0.5, 1.0));
-    let plane = meshes.add(Plane3d::default());
+    // The materials carry normal maps, and Bevy's PBR fragment shader only samples one when the
+    // mesh has a tangent attribute — the whole normal-mapping block is gated on VERTEX_TANGENTS
+    // (bevy_pbr 0.20.1 `pbr_fragment.wesl`). Bevy's primitive generators do not write tangents,
+    // so they are generated here, once per primitive, before any station uses it.
+    let mut add = |primitive: Mesh| {
+        let handle = meshes.add(primitive);
+        if let Some(mut mesh) = meshes.get_mut(&handle) {
+            // Every primitive the game builds has UVs, so this only fails on a degenerate mesh;
+            // failing loudly beats shipping a silently flat surface.
+            mesh.generate_tangents()
+                .expect("a primitive with UVs must generate tangents");
+        }
+        handle
+    };
+    let cube = add(Cuboid::new(1.0, 1.0, 1.0).into());
+    let sphere = add(Sphere::new(0.13).into());
+    let cylinder = add(Cylinder::new(0.5, 1.0).into());
+    let plane = add(Plane3d::default().into());
     let mut palette = FloorPalette {
         accents: HashMap::new(),
     };
@@ -170,9 +187,7 @@ pub fn furnish(
     for station in &plan.stations {
         spawn_figure(
             parent,
-            &cube,
-            &sphere,
-            art,
+            character,
             station.x + 0.74,
             station.z + 1.12,
             station.index + level as usize,
@@ -756,77 +771,25 @@ fn spawn_chair(parent: &mut ChildSpawnerCommands, cube: &Handle<Mesh>, art: &Art
 /// One figure: trousers, torso and arms in the tint, a head and hair, on a swaying root.
 fn spawn_figure(
     parent: &mut ChildSpawnerCommands,
-    cube: &Handle<Mesh>,
-    sphere: &Handle<Mesh>,
-    art: &Art,
+    character: &Handle<bevy::world_serialization::WorldAsset>,
     x: f32,
     z: f32,
     tint_index: usize,
 ) {
-    let tint = art.tints[tint_index % art.tints.len()].clone();
-    let skin = art.skin[tint_index % art.skin.len()].clone();
+    // The station's person is the same rigged model as the avatar, faced toward the desk.
+    // Its player is attached by the world's character module and held in a settled stance.
     let phase = (tint_index as f32 * 0.7).rem_euclid(std::f32::consts::TAU);
-    parent
-        .spawn((
-            Transform::from_xyz(x, 0.0, z),
-            Visibility::default(),
-            FigureMarker { phase },
-        ))
-        .with_children(|figure| build_person(figure, cube, sphere, art, &tint, &skin));
-}
-
-/// The humanoid every person is built from: shoes, trousers, torso and arms, head and hair.
-/// The player's avatar uses the same builder on its own root (world::scene::setup).
-pub fn build_person(
-    figure: &mut ChildSpawnerCommands,
-    cube: &Handle<Mesh>,
-    sphere: &Handle<Mesh>,
-    art: &Art,
-    tint: &Handle<StandardMaterial>,
-    skin: &Handle<StandardMaterial>,
-) {
-    // Legs and shoes.
-    for side in [-0.11_f32, 0.11] {
-        cube_at(
-            figure,
-            cube,
-            &art.trousers,
-            side,
-            0.42,
-            0.0,
-            0.17,
-            0.84,
-            0.2,
-        );
-        cube_at(
-            figure,
-            cube,
-            &art.dark_metal,
-            side,
-            0.04,
-            0.06,
-            0.17,
-            0.08,
-            0.28,
-        );
-    }
-    // Torso and arms.
-    cube_at(figure, cube, tint, 0.0, 1.1, 0.0, 0.44, 0.56, 0.26);
-    for side in [-0.3_f32, 0.3] {
-        cube_at(figure, cube, tint, side, 1.08, 0.0, 0.12, 0.56, 0.15);
-        cube_at(figure, cube, skin, side, 0.79, 0.0, 0.1, 0.1, 0.11);
-    }
-    // Head and hair.
-    mesh_at(figure, sphere, skin, 0.0, 1.52, 0.0, Vec3::splat(0.95));
-    mesh_at(
-        figure,
-        sphere,
-        &art.hair,
-        0.0,
-        1.56,
-        -0.01,
-        Vec3::new(1.0, 0.75, 1.0),
-    );
+    // The figure stands in front of the station and faces it.
+    let facing = (-0.74_f32).atan2(-1.12_f32);
+    parent.spawn((
+        Transform::from_xyz(x, 0.0, z).with_rotation(Quat::from_rotation_y(facing)),
+        Visibility::default(),
+        FigureMarker {
+            phase,
+            tint: tint_index,
+        },
+        bevy::world_serialization::WorldAssetRoot(character.clone()),
+    ));
 }
 
 fn spawn_lift(
