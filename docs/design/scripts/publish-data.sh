@@ -34,11 +34,16 @@ cd "$root"
 # The rolling ref has two writers (this publish and the main-push workflow). Read its value
 # BEFORE the pack is built: the push at the end leases on it, so a pack published while this
 # one was being built is never silently clobbered — a refused lease says "re-run".
-if ! lease_lines=$(git ls-remote origin refs/heads/design-pack-live); then
-  echo "publish-data: cannot read refs/heads/design-pack-live; refusing to stage a push" >&2
-  exit 1
+#
+# A root with no `origin` (the publish_audit test's temp repo, or an offline checkout) cannot
+# push anywhere; the read is then no lease at all. The printed push leases on an absent ref,
+# which is fail-closed (an existing ref is refused), and the audit/report path is not blocked.
+lease_base=""
+if lease_lines=$(git ls-remote origin refs/heads/design-pack-live 2>/dev/null); then
+  lease_base=$(printf '%s\n' "$lease_lines" | cut -f1)
+else
+  echo "publish-data: warning: cannot read refs/heads/design-pack-live; the printed push leases on an absent ref" >&2
 fi
-lease_base=$(printf '%s\n' "$lease_lines" | cut -f1)
 
 # The pack is assembled in a temp directory and copied in only after the conformance audit.
 # A failed audit therefore leaves the published data and output pages untouched.
