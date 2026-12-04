@@ -34,9 +34,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          # origin/main~1 is the bootstrap source on the merge that removes the pack from the tree
-          # (fetch-design-pack.sh walks back to the commit that still carries it).
-          fetch-depth: 2
+          # Full history, not 2: the shared data list this step runs
+          # (scripts/ci/design-pack.sh --data) includes scripts/ci/tests/design_pack_ref.sh,
+          # which pushes HEAD and is refused in a shallow clone ("shallow update not allowed",
+          # #1512). The bootstrap (origin/main~1) needs history too; depth 0 is a superset.
+          fetch-depth: 0
       - name: pandoc (the pages are rendered from source)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then

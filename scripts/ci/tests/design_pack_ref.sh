@@ -22,6 +22,22 @@ export GIT_AUTHOR_EMAIL="design-pack-ref@example.invalid"
 export GIT_COMMITTER_NAME="design-pack-ref test"
 export GIT_COMMITTER_EMAIL="design-pack-ref@example.invalid"
 
+# 0. The caller's checkout must carry history (#1512). This file is in the shared data list that
+#    the required `design-pack` job and the main-push publish both run; the publish workflow
+#    checked out `fetch-depth: 2` until 2026-12-04, and part 3's push then failed on every main
+#    push with "shallow update not allowed". A shallow caller fails here, by name, before the
+#    expensive checks. File-level on purpose: exact for the publish workflow, which has one
+#    checkout; the required job's own depth is covered by part 3 running inside it.
+#    @verify=DPP.1
+for wf in .github/workflows/*.yml; do
+  grep -qF 'scripts/ci/design-pack.sh --data' "$wf" || continue
+  if ! grep -qE '^[[:space:]]+fetch-depth:[[:space:]]*0([[:space:]]|$)' "$wf"; then
+    echo "FAIL: $wf runs scripts/ci/design-pack.sh --data without fetch-depth: 0 (#1512)" >&2
+    exit 1
+  fi
+done
+echo "design_pack_ref: every workflow running the data list checks out full history"
+
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/design-pack-test.XXXXXX")"
 wt="$tmp/wt"
 cleanup() {
