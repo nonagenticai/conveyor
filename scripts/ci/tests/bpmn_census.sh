@@ -59,13 +59,13 @@ data = json.load(open(sys.argv[1]))
 full = data["sources"][0]
 assert full["paths"] == {"review": "present", "rollback": "present", "refusal": "present"}
 PY
-ok "bc.1b a complete process carries all three paths as present"
+ok "BPMN.EXC.3 bc.1b a complete process carries all three paths as present"
 
 # ── bc.2 — an absent path is named ────────────────────────────────────────────────────────
 if $P --fixture "$tmp/fixture.json" --paths >"$tmp/out.txt" 2>&1; then
   bad "bc.2 the absent path was counted present"
 elif grep -q "thin_process" "$tmp/out.txt" && grep -q "rollback" "$tmp/out.txt"; then
-  ok "bc.2 an absent path is named with its process and group"
+  ok "BPMN.EXC.2 bc.2 an absent path is named with its process and group"
 else
   bad "bc.2 the absent path was not named: $(cat "$tmp/out.txt")"
 fi
@@ -74,7 +74,7 @@ fi
 if $P --fixture "$tmp/fixture.json" --refuse-drops >"$tmp/out.txt" 2>&1; then
   bad "bc.3 a recorded converter drop was accepted"
 elif grep -q "silent_process" "$tmp/out.txt" && ! grep -q "unrecorded drop: thin_process" "$tmp/out.txt"; then
-  ok "bc.3 an unrecorded drop is named while a recorded one passes"
+  ok "BPMN.EXC.4 bc.3 an unrecorded drop is named while a recorded one passes"
 else
   bad "bc.3 the unrecorded drop was not named: $(cat "$tmp/out.txt")"
 fi
@@ -105,7 +105,7 @@ PY
 if $P --fixture "$tmp/clean.json" --paths >/dev/null 2>&1 \
   && $P --fixture "$tmp/clean.json" --refuse-drops >/dev/null 2>&1 \
   && $P --fixture "$tmp/clean.json" --published-only >/dev/null 2>&1; then
-  ok "bc.5 a complete, published population passes every read"
+  ok "BPMN.EXC.1 bc.5 a complete, published population passes every read"
 else
   bad "bc.5 the clean population failed a read"
 fi

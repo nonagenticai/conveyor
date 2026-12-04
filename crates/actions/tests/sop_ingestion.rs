@@ -890,8 +890,9 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
 }
 
 /// A corrected source re-ingested for a key whose latest version is still a converted draft
-/// supersedes that draft in place: same process id, the new conversion's steps and source asset,
-/// one draft for the key. The SOP judge, published before the correction, gets its next version.
+/// supersedes that draft in place (`BPMN.EXC.5`): same process id, the new conversion's steps and
+/// source asset, one draft for the key. The SOP judge, published before the correction, gets its
+/// next version.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_corrected_bpmn_supersedes_the_derived_draft_in_place() {
     let (pg, _seeded, running) = fixture().await;
