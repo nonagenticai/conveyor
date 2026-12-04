@@ -1630,3 +1630,277 @@ async fn a_disconnect_while_the_open_is_pending_carries_the_hint() {
     assert_eq!(row["route_hint"], "tier-small");
     assert_eq!(row["route_hint_reason"], "short_prompt");
 }
+
+// ── the enforced route hint ─────────────────────────────────────────────────────────────────
+
+/// A config with the given route-hint mode, plus any caller-supplied keys.
+fn hint_config(mode: &str, pairs: &[(&str, &str)]) -> Config {
+    Config::from_lookup(|key| {
+        if key == "INFERENCE_ROUTER_ROUTE_HINT" {
+            return Some(mode.to_owned());
+        }
+        pairs
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| (*value).to_owned())
+    })
+    .expect("hint config")
+}
+
+/// A config with enforce mode on, plus any caller-supplied keys.
+fn enforce_config(pairs: &[(&str, &str)]) -> Config {
+    hint_config("enforce", pairs)
+}
+
+/// Two providers behind the same stub: `stub-openai` is customer-eligible and owns `local-llm`;
+/// `stub-low` owns `tier-low` and is not.
+async fn hint_catalog_yaml(address: std::net::SocketAddr) -> String {
+    format!(
+        "providers:\n  - name: stub-openai\n    enabled: true\n    customer_eligible: true\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      stub-model: stub-model\n      local-llm: stub-model\n  - name: stub-low\n    enabled: true\n    customer_eligible: false\n    protocol: openai\n    endpoint: http://{address}/v1\n    model: stub-model\n    model_aliases:\n      tier-low: stub-model\ndefault_chain: [stub-openai]\nno_failover_aliases:\n  - tier-low\n"
+    )
+}
+
+fn hint_request() -> Body {
+    Body::from(
+        json!({
+            "model": "gemma",
+            "messages": [{"role": "user", "content": "classify this"}],
+            "max_tokens": 8
+        })
+        .to_string(),
+    )
+}
+
+#[tokio::test]
+async fn a_non_commercial_caller_keeps_todays_provider_while_the_hint_is_recorded() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let catalog = Catalog::from_yaml(&hint_catalog_yaml(address).await).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        enforce_config(&[]),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    let response = send_request(state, hint_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-openai");
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["route_hint_reason"], "short_prompt");
+}
+
+#[tokio::test]
+async fn a_commercial_caller_gets_the_fast_tier() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let licences = stub_licences(OTHER_SUBJECT).await;
+    let catalog = Catalog::from_yaml(&hint_catalog_yaml(address).await).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let config = Config::from_lookup({
+        let url = format!("http://{licences}/license/introspect");
+        move |key| match key {
+            "INFERENCE_ROUTER_ROUTE_HINT" => Some("enforce".to_owned()),
+            "INFERENCE_ROUTER_INTROSPECT_MODE" => Some("enforce".to_owned()),
+            "INFERENCE_ROUTER_LICENSE_INTROSPECT_URL" => Some(url.clone()),
+            "COMMERCIAL_PLATFORM_TENANT_IDS" => Some(CALLER_TENANT.to_owned()),
+            _ => None,
+        }
+    })
+    .expect("commercial config");
+    let state = AppState::with_deps(
+        config,
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {LICENCE_TOKEN}"))
+                .body(hint_request())
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["requested_model"], "gemma");
+    assert_eq!(row["route_hint"], "tier-small");
+}
+
+const ENFORCE_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"stub-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+const ENFORCE_MEDIUM_ONLY_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+
+async fn enforce_policy_state(pool: sqlx::PgPool, address: std::net::SocketAddr) -> AppState {
+    let policy_store = Arc::new(conveyor_inference_router::policy::PolicyStore::new(
+        Some(pool.clone()),
+        Duration::from_secs(15),
+    ));
+    let catalog = Catalog::from_yaml(&hint_catalog_yaml(address).await).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let config = enforce_config(&[("INFERENCE_ROUTER_POLICY_MODE", "on")]);
+    AppState::with_deps(
+        config,
+        router,
+        AppDeps {
+            ledger: Some(pool),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            policy: policy_store,
+        },
+    )
+}
+
+#[tokio::test]
+async fn a_policy_tenants_declared_small_tier_is_enforced() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    seed_policy(&db.pool, ENFORCE_SMALL_DOC).await;
+    let address = stub_provider().await;
+    let state = enforce_policy_state(db.pool.clone(), address).await;
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            policy_headers()
+                .body(policy_request("gemma"))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-low");
+    assert_eq!(row["route_hint"], "tier-small");
+    assert_eq!(row["policy_version"], 1);
+    assert_eq!(row["hop_index"], 0);
+}
+
+#[tokio::test]
+async fn a_policy_with_no_small_tier_inherits_exactly_as_today() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    seed_policy(&db.pool, ENFORCE_MEDIUM_ONLY_DOC).await;
+    let address = stub_provider().await;
+    let state = enforce_policy_state(db.pool.clone(), address).await;
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            policy_headers()
+                .body(policy_request("gemma"))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-openai");
+    assert_eq!(row["route_hint"], "tier-small");
+}
+
+#[tokio::test]
+async fn a_shadow_mode_never_routes_on_the_hint() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let catalog = Catalog::from_yaml(&hint_catalog_yaml(address).await).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    let state = AppState::with_deps(
+        hint_config("shadow", &[]),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    // The same short sentinel request that enforce routes to stub-low.
+    let response = send_request(state, hint_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-openai");
+    assert_eq!(row["route_hint"], "tier-small");
+}
+
+#[tokio::test]
+async fn a_listed_but_unproven_caller_keeps_todays_provider() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    let address = stub_provider().await;
+    let catalog = Catalog::from_yaml(&hint_catalog_yaml(address).await).expect("catalog");
+    let router = RouterService::new(catalog, Duration::from_secs(1)).expect("router");
+    // The caller's tenant IS in the list, but nothing verified it (asserted header only,
+    // introspection off): `has_commercial_access` must refuse to treat it as proven.
+    let state = AppState::with_deps(
+        enforce_config(&[("COMMERCIAL_PLATFORM_TENANT_IDS", TENANT)]),
+        router,
+        AppDeps {
+            ledger: Some(db.pool.clone()),
+            budget: Arc::new(AllowAllGate),
+            cost: Arc::new(Recorder::default()),
+            ..AppDeps::default()
+        },
+    );
+
+    let response = send_request(state, hint_request()).await;
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-openai");
+}
+
+const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
+
+#[tokio::test]
+async fn a_small_tier_hop_that_is_not_built_falls_back_to_todays_route() {
+    let db = common::fresh().await;
+    conveyor_inference_router::db::migrate(&db.pool)
+        .await
+        .expect("migrations");
+    seed_policy(&db.pool, ENFORCE_UNBUILT_SMALL_DOC).await;
+    let address = stub_provider().await;
+    let state = enforce_policy_state(db.pool.clone(), address).await;
+
+    let response = conveyor_inference_router::router::router(state)
+        .oneshot(
+            policy_headers()
+                .body(policy_request("gemma"))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    // The hinted tier names a provider this process never built: the request must keep today's
+    // route (medium -> stub-openai), never an empty chain.
+    assert_eq!(response.status(), axum::http::StatusCode::OK);
+    let row = one_row(&db.pool).await;
+    assert_eq!(row["served_provider"], "stub-openai");
+    assert_eq!(row["route_hint"], "tier-small");
+}

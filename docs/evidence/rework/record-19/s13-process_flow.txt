@@ -1,0 +1,3 @@
+# S13 — process_flow —realization-> solution_concept
+
+Action `architecture.artifacts_link`. The row reported no Links; the edge is recorded from the project manifest's approved solution concept.

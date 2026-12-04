@@ -101,6 +101,12 @@ impl Provider for OpenAiProvider {
         &self.name
     }
 
+    fn available_slots(&self) -> Option<usize> {
+        self.slot
+            .as_ref()
+            .map(|semaphore| semaphore.available_permits())
+    }
+
     fn complete<'a>(
         &'a self,
         request: &'a ChatCompletionRequest,
@@ -1474,5 +1480,22 @@ mod tests {
                 .get("reasoning_content")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn the_slot_semaphore_is_readable_as_free_capacity() {
+        let mut subject = provider("http://127.0.0.1:1/v1");
+        assert_eq!(Provider::available_slots(&subject), None);
+        subject.slot = Some(Arc::new(Semaphore::new(1)));
+        assert_eq!(Provider::available_slots(&subject), Some(1));
+        let held = subject
+            .slot
+            .as_ref()
+            .expect("the slot")
+            .try_acquire()
+            .expect("a free permit");
+        assert_eq!(Provider::available_slots(&subject), Some(0));
+        drop(held);
+        assert_eq!(Provider::available_slots(&subject), Some(1));
     }
 }

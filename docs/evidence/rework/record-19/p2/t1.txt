@@ -1,0 +1,133 @@
+# P2 — T1: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 17; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-8dac-7b87-8d7d-44d35bae7117",
+      "name": "Board",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T1 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+    "key": "T1",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "Close T1 after the tranche-1 rework (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T0"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
+      "issues": [
+        72,
+        744,
+        746,
+        762
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the merged audit finds open P0 v1-p5-2 after the retrospective closure; rework (#526)",
+      "reopened_at": "2026-11-21T20:59:23.90301+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Plan spine",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 18
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-8dac-7b87-8d7d-44d35bae7117",
+      "name": "Board",
+      "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T1 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+    "key": "T1",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "Close T1 after the tranche-1 rework (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T0"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "one project with a baseline, a change request and a refused self-approval; WSJF recomputes from inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names its five levels",
+      "issues": [
+        72,
+        744,
+        746,
+        762
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the merged audit finds open P0 v1-p5-2 after the retrospective closure; rework (#526)",
+      "reopened_at": "2026-11-21T20:59:23.90301+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 1,
+      "viability": "rework"
+    },
+    "name": "Plan spine",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 18
+  }
+}

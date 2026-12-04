@@ -88,7 +88,7 @@ name every mismatch with its evidence and date.
 - **Refused: an open issue with no owner or no review date — close it with the evidence, or date it.**
 - **Refused: a watch loop on CI or on a blocker — one bounded check (at most 10 minutes), then the next unit or the handoff.**
 - **Refused: a change without a change request; the baseline is not edited in place.**
-- **Refused: the office records continue / pause / stop; the sponsoring group decides.**
+- **Refused: the office records continue / pause / stop or the last tranche's close (it closes terminally); the sponsoring group decides.**
 - **Refused: an approval row written by the office or a session.**
 - Never decide a tranche, approve a gate, or write `owner`, `approved_by` or `SRO`.
 

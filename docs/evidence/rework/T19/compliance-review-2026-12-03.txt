@@ -1,0 +1,28 @@
+# T19 — Phase-G compliance review recorded against the re-approved delivery contract
+
+Action `architecture.reviews_record` under the published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85.
+The new contract's governed body is byte-identical to the reviewed superseded contract (md5 e0d24cfe…, 3006 bytes);
+the level (consistent) and its limit are carried from review 01a22409-e0e5-7b42-971e-935c21c34d47.
+== live read-back: architecture.reviews_get ==
+{
+  "contract_id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+  "evidence": {
+    "artefacts": "seven approved (unchanged): stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, business_capability_map, data_entity_catalog, technology_standards",
+    "body_bytes": 3006,
+    "body_md5": "e0d24cfe72ffc0df84678ffab866cb56",
+    "contracts": "SoAW 01a23d07-b22f-7b87-8622-80299c6f4c8c and delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4, both live after #1385's supersede-and-re-approve repair",
+    "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+    "manifest": "acceptance/programme/T19.toml",
+    "reapproval_delegation": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
+    "superseded_contract": "01a22409-123f-754d-bb53-ba49188449b5",
+    "superseded_review": "01a22409-e0e5-7b42-971e-935c21c34d47"
+  },
+  "findings": "Retrospective Phase-G review of T19 recorded against the re-approved delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4, whose governed body is byte-identical (md5 e0d24cfe72ffc0df84678ffab866cb56, 3006 bytes) to the reviewed superseded contract 01a22409-123f-754d-bb53-ba49188449b5. The project row 01a20c80-b9b8-7214-abc6-f2c4f75a1fc1 is status closed with meta measured_status built; its seven Phase A-D artefacts are approved; the SoAW 01a23d07-b22f-7b87-8622-80299c6f4c8c and the delivery contract 01a23d07-6903-7d51-846e-7b573ae776e4 are live, both re-approved under the owner's published delegation 01a2021d-cca2-757c-bfc2-21bd4e4b6d85 (#1385's live repair). The prior Phase-G review of the identical body (01a22409-e0e5-7b42-971e-935c21c34d47, consistent) found no acceptance run of acceptance/programme/T19.toml or the eight meetings suites in the snapshot, so compliant or conformant would rest on the closure claim rather than measured evidence; that limit is unchanged. Nothing in the record is non_conformant.",
+  "id": "01a23d2e-de82-7bb7-805c-2d3613fcd7ba",
+  "level": "consistent",
+  "outcome": null,
+  "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+  "reviewed_at": "2026-12-03T18:33:31.494528Z",
+  "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "version": 1
+}
