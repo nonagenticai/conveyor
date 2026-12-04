@@ -12,6 +12,8 @@
 #
 # Binds #1494-P1.1 (the fixture consumes the pack build-design-pack.sh produces) and
 # #1494-P3.1 (the outrun register is refused by name).
+# @verify=PG.1 — the outrun register's refusal names every derived package key, not the first ten.
+# @verify=PG.2 — and the refusal writes no record, pages, register or manifest.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
