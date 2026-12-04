@@ -159,7 +159,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count boards");
-    assert_eq!(boards, 52);
+    assert_eq!(boards, 53);
 }
 
 /// A tenant with no board template gets its projects and a warning, never invented lanes.
@@ -171,7 +171,7 @@ async fn the_programme_seed_invents_no_lane_list_without_a_template() {
     let first = seed_programme(&db.super_pool, Some("run-none"))
         .await
         .expect("the programme seeds without a template");
-    assert_eq!(first[0].1.created, 54);
+    assert_eq!(first[0].1.created, 55);
     assert_eq!(first[0].1.boards_created, 0);
 
     let boards: i64 = sqlx::query_scalar("SELECT count(*) FROM board WHERE tenant_id = $1")
