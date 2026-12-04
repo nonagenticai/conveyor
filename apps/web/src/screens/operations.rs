@@ -15,7 +15,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::approvals::{Destructive, EvidenceRef, run_destructive_with_evidence};
-use crate::components::{Empty, Planned, StatusPill};
+use crate::components::{Empty, StatusPill};
 use crate::screens::v2_data::{int, rows, text};
 use crate::state::AppCtx;
 
@@ -247,15 +247,6 @@ pub fn Operations() -> impl IntoView {
     view! {
         <section class="screen" aria-labelledby="operations-title">
             {move || {
-                if !ctx.has_action("ops.incident") {
-                    return view! {
-                        <Planned
-                            title="Operations is planned".to_owned()
-                            detail="ops.incident is not in this role's manifest; the screen appears when it lands.".to_owned()
-                        />
-                    }
-                    .into_any();
-                }
                 view! {
                     <header class="screen-head">
                         <div>
@@ -605,9 +596,19 @@ fn incidents_panel(
                 <label class="field"><span>"Title"</span>
                     <input class="inp" prop:value=move || form.title.get()
                         on:input=move |event| form.title.set(input_value(&event))/></label>
-                <div class="filterbar">
-                    <button class="btn primary" on:click=open>"Open the incident"</button>
-                </div>
+                {if ctx.has_action("ops.incident") {
+                    Some(view! {
+                        <div class="filterbar">
+                            <button class="btn primary" on:click=open>"Open the incident"</button>
+                        </div>
+                    })
+                } else {
+                    Some(view! {
+                        <p class="muted" role="note" data-testid="permission-absent">
+                            "ops.incident is not in this role's manifest, so the incident cannot be opened from here."
+                        </p>
+                    })
+                }}
                 <p class="muted">
                     "These are T7's five writes: they take the ids they operate on. The tenant queue and the published runbook set are the two panels above; on-call has no read in the model yet."
                 </p>

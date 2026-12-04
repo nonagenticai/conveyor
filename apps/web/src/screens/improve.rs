@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
-use crate::components::{Empty, Planned, StatusPill, short_id};
+use crate::components::{Empty, StatusPill, short_id};
 use crate::state::AppCtx;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -219,15 +219,6 @@ pub fn Improve() -> impl IntoView {
     view! {
         <section class="screen" aria-labelledby="improve-title">
             {move || {
-                if !ctx.has_action("kata.open") && !ctx.has_action("coach.triage") {
-                    return view! {
-                        <Planned
-                            title="Improve is planned".to_owned()
-                            detail="kata.open and coach.triage are not in this role's manifest; the screen appears when they land.".to_owned()
-                        />
-                    }
-                    .into_any();
-                }
                 view! {
                     <header class="screen-head">
                         <div>
@@ -533,7 +524,17 @@ fn kata_panel(
                         </div>
                     }.into_any(),
                 }}
-                <button class="btn primary" on:click=open>"Open the kata"</button>
+                {if ctx.has_action("kata.open") {
+                    Some(view! {
+                        <button class="btn primary" on:click=open>"Open the kata"</button>
+                    })
+                } else {
+                    Some(view! {
+                        <p class="muted" role="note" data-testid="permission-absent">
+                            "kata.open is not in this role's manifest, so the kata cannot be opened from here."
+                        </p>
+                    })
+                }}
                 <p class="muted">
                     "The instrument kind selects the fields: an eval version and its threshold, a benchmark suite pin on the test split, or a contract tool and its threshold text."
                 </p>
@@ -708,7 +709,17 @@ fn coach_panel(
                 <label class="field"><span>"Diagnosis narrative"</span>
                     <textarea class="inp" rows="3" prop:value=move || form.narrative.get()
                         on:input=move |event| form.narrative.set(area_value(&event))></textarea></label>
-                <button class="btn small" on:click=triage>"Triage"</button>
+                {if ctx.has_action("coach.triage") {
+                    Some(view! {
+                        <button class="btn small" on:click=triage>"Triage"</button>
+                    })
+                } else {
+                    Some(view! {
+                        <p class="muted" role="note" data-testid="permission-absent">
+                            "coach.triage is not in this role's manifest, so the interruption cannot be triaged from here."
+                        </p>
+                    })
+                }}
                 <div class="grid-2">
                     <label class="field"><span>"Remedy class (optional)"</span>
                         <input class="inp" aria-label="Remedy class" prop:value=move || form.remedy_class.get()
@@ -717,11 +728,15 @@ fn coach_panel(
                         <input class="inp" aria-label="Remedy detail" prop:value=move || form.remedy_detail.get()
                             on:input=move |event| form.remedy_detail.set(input_value(&event))/></label>
                 </div>
-                <button class="btn small" on:click=remedy>"Remedy"</button>
+                {(ctx.has_action("coach.triage")).then(|| view! {
+                    <button class="btn small" on:click=remedy>"Remedy"</button>
+                })}
                 <label class="field"><span>"Why a human is needed"</span>
                     <input class="inp" aria-label="Escalation reason" prop:value=move || form.escalate_reason.get()
                         on:input=move |event| form.escalate_reason.set(input_value(&event))/></label>
-                <button class="btn small" on:click=escalate>"Escalate"</button>
+                {(ctx.has_action("coach.triage")).then(|| view! {
+                    <button class="btn small" on:click=escalate>"Escalate"</button>
+                })}
                 {if !can_queue {
                     Some(view! {
                         <p class="muted">
