@@ -188,7 +188,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -207,7 +207,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -226,7 +226,7 @@ pub async fn execute_node(
                 &definition,
                 run_id,
                 &row,
-                engine.status().is_terminal(),
+                engine.status(),
             )
             .await
         }
@@ -245,7 +245,7 @@ pub async fn execute_node(
                         &definition,
                         run_id,
                         &row,
-                        engine.status().is_terminal(),
+                        engine.status(),
                     )
                     .await
                 }
@@ -314,15 +314,15 @@ async fn rearm(pool: &PgPool, tenant: TenantId, run_id: Uuid) -> Result<(), Node
     tx.commit().await.map_err(retryable)
 }
 
-/// Persist one attempt's row and either finish the run or re-enqueue the tick.
+/// Persist one attempt's row and either settle the run or re-enqueue the tick.
 async fn persist_tick(
     pool: &PgPool,
     tenant: TenantId,
-    _ctx: &HandlerCtx,
+    ctx: &HandlerCtx,
     definition: &Definition,
     run_id: Uuid,
     row: &RecordedStep,
-    terminal: bool,
+    status: conveyor_workflow::RunStatus,
 ) -> Result<(), NodeFailure> {
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
     let position = i32::try_from(row.position)
@@ -365,12 +365,24 @@ async fn persist_tick(
     )
     .await
     .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+    let terminal = status.is_terminal();
     if !terminal {
         enqueue_workflow_node_tx(&mut tx, tenant, run_id, 0)
             .await
             .map_err(retryable)?;
     }
-    tx.commit().await.map_err(retryable)
+    tx.commit().await.map_err(retryable)?;
+    if terminal {
+        // The attempt was the run's last: settle it here. A terminal row that only skipped the
+        // enqueue would leave the run `running` with no job left to finish it — a refusal (or
+        // any `on_error = fail`) would strand the run instead of failing it.
+        let settled = match status {
+            conveyor_workflow::RunStatus::Succeeded => RunStatus::Succeeded,
+            _ => RunStatus::Failed,
+        };
+        finish_run(pool, tenant, ctx, run_id, settled).await?;
+    }
+    Ok(())
 }
 
 /// Settle a terminal run and announce it (the same pair an ordinary run emits).
@@ -714,8 +726,12 @@ impl Host<'_> {
                 request.node_id
             ))
         })?;
+        // A limit already reached is not an attempt: record it as a refusal so `on_error: retry`
+        // cannot schedule a second child against the same wall (the class names the limit).
         if self.depth >= MAX_NESTING {
-            return Ok(HostResult::failed("workflow.nesting"));
+            return Ok(HostResult::refused(format!(
+                "workflow.nesting: the procedure nesting limit ({MAX_NESTING}) is reached"
+            )));
         }
         let mut inputs = request.input.clone();
         if let Value::Object(map) = &mut inputs {
