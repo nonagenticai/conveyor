@@ -432,6 +432,7 @@ fn the_target_is_deterministic() {
 
 /// Owner ruling 2026-12-04 — the approval policy is the only floor: one approved decision at
 /// policy one admits an ops write, and the dry-run predecessor rule still binds.
+// @verify DUAL.P1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_single_approved_decision_admits_an_ops_write() {
     let pg = support::Pg::fresh().await;
@@ -471,6 +472,7 @@ async fn a_single_approved_decision_admits_an_ops_write() {
 
 /// The tenant policy may still raise the floor: a two-decision policy refuses a
 /// single-decision approval with `approval_below_policy`.
+// @verify DUAL.P1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
     let pg = support::Pg::fresh().await;

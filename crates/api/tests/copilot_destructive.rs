@@ -148,6 +148,7 @@ async fn approve(running: &copilot::support::Running, approval_id: Uuid) {
 }
 
 /// P1.1 — the proposal records the target its gate will compare against, at the policy floor.
+// @verify DUAL.P2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_ops_proposal_opens_at_the_policy_floor() {
     let (_running, pg, tenant, approval_id, _turn, _model, incident) = propose_mitigation(3).await;
