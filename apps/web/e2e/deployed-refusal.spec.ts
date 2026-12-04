@@ -11,6 +11,7 @@ import { authFor } from "./helpers";
 // - after both refusals the signed-in console still reads Today.
 //
 // Neither call mutates: both are reads, so the refusal is provable without rollback.
+// @verify=console-prod-p1.1
 test("a role and a tenant refusal fail closed", async ({ page, request }) => {
   const platform = await request.get("/api/platform/tenants", {
     headers: authFor(),

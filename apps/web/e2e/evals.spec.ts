@@ -458,6 +458,7 @@ test("results page past one page and the whole-run score does not change", async
 // cursor: case 201 of a 201-case version did not exist as far as the operator could tell. The
 // import cap is 200 per call, so this seeds 200 + 1 — the second page carries exactly one row,
 // which makes a screen that shows only the first page indistinguishable from an empty tail.
+// @verify=console-prod-p2.1
 test("the_case_list_pages_past_two_hundred", async ({ page, request }) => {
   test.skip(
     !isDevAuth(),

@@ -6,6 +6,7 @@ import { invoke, isDevAuth } from "./helpers";
 // `activate` makes new runs pin it, `retire` stops that without deleting history. The three
 // mutations are ordinary actions, so the ordinary audit log is the trail — this test reads it
 // back rather than trusting the screen's notice.
+// @verify=console-prod-p3.1
 test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
   test.skip(
     !isDevAuth(),
