@@ -16,6 +16,11 @@ mod arch;
 use serde_json::{Value, json};
 
 /// One artefact with two catalog rows, created through the served action.
+///
+/// The axis values are sent **padded**: `insert_entries_tx` stores `axis_a.trim()` /
+/// `axis_b.trim()` (`crates/store/src/architecture.rs`), so the assertions below (which expect
+/// the trimmed values) can only pass on the rows read back from the database. An implementation
+/// that merely echoed its input would carry the padding and fail.
 async fn create_two_entries(f: &arch::Fixture) -> Value {
     let project = arch::project(&f.running, "architecture").await;
     let artifact_type_id = arch::type_id(&f.running, "principles_catalog").await;
@@ -30,8 +35,8 @@ async fn create_two_entries(f: &arch::Fixture) -> Value {
             "artifact_kind": "catalog",
             "title": "Principle catalog",
             "entries": [
-                { "axis_a": "PR-1", "value": "first", "position": 0 },
-                { "axis_a": "PR-2", "value": "second", "position": 1 },
+                { "axis_a": "  PR-1  ", "value": "first", "position": 0 },
+                { "axis_a": "  PR-2  ", "value": "second", "position": 1 },
             ],
         }),
         None,
@@ -66,8 +71,8 @@ async fn create_and_update_return_the_stored_entries() {
         json!({
             "id": id,
             "entries": [
-                { "axis_a": "PR-1", "value": "revised", "position": 0 },
-                { "axis_a": "PR-2", "value": "second", "position": 1 },
+                { "axis_a": "  PR-1  ", "value": "revised", "position": 0 },
+                { "axis_a": "  PR-2  ", "value": "second", "position": 1 },
             ],
         }),
         Some(&etag),
@@ -101,8 +106,8 @@ async fn entries_read_back_after_write() {
         json!({
             "id": id,
             "entries": [
-                { "axis_a": "PR-1", "value": "revised", "position": 0 },
-                { "axis_a": "PR-2", "value": "second", "position": 1 },
+                { "axis_a": "  PR-1  ", "value": "revised", "position": 0 },
+                { "axis_a": "  PR-2  ", "value": "second", "position": 1 },
             ],
         }),
         Some(&etag),
