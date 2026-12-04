@@ -2519,8 +2519,9 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
 
-        # conveyor#1461 — the verifier proves the authored source (RV.1) and the published
-        # steps (RV.2). The live reads are stubbed; each fixture isolates the refusal.
+        # conveyor#1461 — the verifier proves the authored source (RV.1), the published
+        # steps (RV.2) and the manifest's process_flow citation (RV.3). The live reads are
+        # stubbed; each fixture isolates the refusal.
         class StubLive:
             def __init__(self, *, entries, links, document, model, rendered,
                          procedure=None, process=None):
@@ -2618,6 +2619,35 @@ def self_test() -> int:
             print(f"FAIL: RV.2 a reordered step was not refused: {reordered}", file=sys.stderr)
             return 1
         print("  self-test: RV.2 a reordered step fails verify")
+
+        # RV.3 — a manifest cites "delivery-unit lifecycle" but the id resolves to the
+        # tranche_review process, so the check must refuse and quote the citation.
+        class CitationProject:
+            def __init__(self, manifest):
+                self.manifest = manifest
+
+        citation_id = "11111111-2222-3333-4444-555555555555"
+        pack = root / "pack"
+        pack.mkdir()
+        (pack / "architecture.json").write_text(json.dumps({
+            "artifacts": [{"id": citation_id, "key": "process_flow",
+                           "meta": {"process_key": "tranche_review"}}]}))
+        citation_project = CitationProject({"notation": {"bpmn": {
+            "required": True, "keys": ["process_flow"], "reason": "",
+            "sources": [f"the delivery-unit lifecycle process_flow {citation_id}"]}}})
+        global PACK
+        original_pack = PACK
+        try:
+            PACK = pack
+            mis_cited = citation_problems(citation_project)
+        finally:
+            PACK = original_pack
+        if not any(citation_id in problem and "tranche_review" in problem
+                   for problem in mis_cited):
+            print(f"FAIL: RV.3 a mis-cited process artefact was not refused: {mis_cited}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: RV.3 a mis-cited process artefact is caught")
 
         # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
         standard = [
