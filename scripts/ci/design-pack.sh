@@ -78,6 +78,8 @@ DATA=(
   # the pack; a tracked copy, a missing ignore rule or a stale built copy fails here.
   "bash scripts/ci/check-record-asset-authoring-untracked.sh --self-test"
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
+  # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
+  "bash scripts/ci/tests/asset_authoring_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
