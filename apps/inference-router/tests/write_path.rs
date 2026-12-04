@@ -1671,6 +1671,8 @@ fn hint_request() -> Body {
     )
 }
 
+/// AR-5: the catalog's eligibility rule still governs — an ineligible low tier leaves the caller
+/// on today's provider and only records the hint beside it.
 #[tokio::test]
 async fn a_non_commercial_caller_keeps_todays_provider_while_the_hint_is_recorded() {
     let db = common::fresh().await;
@@ -1879,6 +1881,9 @@ async fn a_listed_but_unproven_caller_keeps_todays_provider() {
 
 const ENFORCE_UNBUILT_SMALL_DOC: &str = r#"{"schema":1,"setup":"local","byo_mode":"local_allowed","tiers":{"small":[{"target":{"kind":"platform","provider":"disabled-low"},"model":"stub-model"}],"medium":[{"target":{"kind":"platform","provider":"stub-openai"},"model":"stub-model"}]},"tier_inheritance":"nearest_larger_then_smaller"}"#;
 
+/// AR-3: a hinted hop that cannot take the request falls back to today's chain instead of an
+/// empty chain — the unbuilt half here, the saturated half in
+/// `routing::tests::a_saturated_hinted_backend_leaves_the_chain_as_today`.
 #[tokio::test]
 async fn a_small_tier_hop_that_is_not_built_falls_back_to_todays_route() {
     let db = common::fresh().await;
@@ -1952,6 +1957,8 @@ async fn a_non_commercial_caller_is_routed_to_a_customer_eligible_small_tier() {
 
 /// AR-1, streamed: the website-shaped path gets the same decision (the shared gate runs in both
 /// handlers).
+/// AR-6: the live probe sends these same shapes to the deployed router; this test holds the
+/// streamed half of that decision against the real route-hint gate.
 #[tokio::test]
 async fn a_streamed_router_pick_reaches_the_eligible_low_tier() {
     let db = common::fresh().await;
