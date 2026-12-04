@@ -311,3 +311,58 @@ async fn an_imported_action_resolves_through_every_surface() {
 
     running.shutdown().await;
 }
+
+/// runtime-edge.4 — a malformed approved row is named in the resolution report, not only logged.
+///
+/// Discovery must keep serving the rows that resolve; the row it skips has to be visible to
+/// readiness and to whoever reads the tenant's surface, or a broken import looks like a tenant
+/// with fewer actions.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_malformed_approved_row_is_reported_not_silently_skipped() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    for (name, spec) in [
+        ("probe.good", json!({"method": "GET", "path": "/probe"})),
+        ("probe.broken", json!({"method": "GET"})),
+    ] {
+        sqlx::query(
+            "INSERT INTO action_registry \
+                 (tenant_id, name, spec_version, kind, service, spec, schema_hash, timeout_ms, \
+                  idempotent, approved_at) \
+             VALUES ($1, $2, 1, 'external', 'widgets', $3::jsonb, 'h', 30000, true, now())",
+        )
+        .bind(seeded.tenant_id)
+        .bind(name)
+        .bind(spec.to_string())
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert an approved row");
+    }
+
+    let report = conveyor_actions::resolve::imported_report(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the resolution report");
+    let names: Vec<&str> = report
+        .actions
+        .iter()
+        .map(|action| action.name.as_str())
+        .collect();
+    assert!(
+        names.contains(&"probe.good"),
+        "the row that resolves is still served: {names:?}"
+    );
+    assert!(
+        !names.contains(&"probe.broken"),
+        "the malformed row is never served: {names:?}"
+    );
+    let problem = report
+        .problems
+        .iter()
+        .find(|problem| problem.name == "probe.broken")
+        .unwrap_or_else(|| panic!("the malformed key is named: {:?}", report.problems));
+    assert!(
+        problem.detail.contains("spec.path"),
+        "the report names what is wrong: {}",
+        problem.detail
+    );
+}
