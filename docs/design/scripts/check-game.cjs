@@ -115,7 +115,7 @@ for (const retired of [
 
 // The engine is the one remaining octet-stream: it must still gunzip to a wasm module. This is
 // the guard against a giant-line splice taking engineData with the retired archive.
-const engine = /<script type="application\/octet-stream" id="engineData">([^<]*)<\/script>/.exec(game);
+const engine = /<script type="application\/octet-stream" id="engineData">([^<]*)<\/script>/i.exec(game);
 if (!engine) bad("missing the engineData wasm blob");
 else {
   try {
@@ -130,12 +130,12 @@ else {
 
 // The enforcing CSP has no 'unsafe-inline': the page code is one same-origin asset. Parse game.js
 // here so a wall edit cannot ship a syntax error that only a browser would otherwise find.
-const tags = [...game.matchAll(/<script([^>]*)>/g)];
-const executable = tags.filter((tag) => !/application\/octet-stream/.test(tag[1]));
-if (executable.length === 1 && /^\s*src="game\.js"\s*$/.test(executable[0][1]))
+const tags = [...game.matchAll(/<script([^>]*)>/gi)];
+const executable = tags.filter((tag) => !/application\/octet-stream/i.test(tag[1]));
+if (executable.length === 1 && /^\s*src="game\.js"\s*$/i.test(executable[0][1]))
   ok("one executable script, sourced from game.js");
 else bad(`expected one <script src="game.js">, found ${executable.length} executable script tags`);
-if (!/<script>/.test(game)) ok("no executable inline script remains");
+if (!/<script>/i.test(game)) ok("no executable inline script remains");
 else bad("an executable inline script remains");
 try {
   new vm.Script(script, { filename: "game.js" });
