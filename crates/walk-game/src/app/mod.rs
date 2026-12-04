@@ -44,6 +44,8 @@ pub fn run() {
                 }),
         )
         .add_plugins(WorldPlugin)
+        // LOOK-3: the real CC0 assets are adopted over the generated art as they load.
+        .add_plugins(crate::look::LookPlugin)
         .add_plugins(UiPlugin)
         .add_plugins(ShellPlugin)
         // The destinations part binds the census routes to screens (P6): the palette entries,
