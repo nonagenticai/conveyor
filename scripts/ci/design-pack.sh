@@ -52,6 +52,9 @@ DATA=(
   # #1442: the four rules, the register, the rework packages and the ratchet in one test the
   # PR contract binds the unit's scenarios to.
   "bash scripts/ci/tests/conformance_instrument.sh"
+  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
+  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  "bash scripts/ci/tests/msp_definition_set.sh"
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
