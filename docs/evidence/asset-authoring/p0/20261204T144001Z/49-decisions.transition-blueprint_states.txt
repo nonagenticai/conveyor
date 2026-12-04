@@ -1,0 +1,37 @@
+# decisions.transition — blueprint_states
+
+at: 2026-12-04T14:40:41.218938+00:00
+
+## input
+
+```json
+{
+ "id": "01a227ad-c9ca-7b84-8154-ffd67eea1afa",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Blueprint states \u2014 current, intermediate and target\n\nThe current state is the V1 work system with the V2 organisational model added around it: the\nwork hierarchy, the catalogue, the decision ladder and the programme record exist as rows, the\nweb shell carries the \u00a710.5 destinations as real routes, and the programme's TOGAF/SAFe/PMP/MSP\nartefacts are published. Its weak point is proof: many projects' records were closed on red\nmanifests or reconstructed after the fact, which is the rework's subject.\n\nThe intermediate state is the retrospective rework: tranche 0 completed with every member green,\nthen tranches 1\u20134 reworked in programme order, each project's artefacts, register, contract and\nreview authored from the facts, and the public pack republished after each batch. In the\nintermediate state the programme's own KPI is measurable: open rework packages per accepted\ndeliverable fall tranche by tranche.\n\nThe target state is the programme closed with every tranche reviewed, every benefit's transition\nrecorded with a post reading, and the rework register empty of P0/P1 packages. The conveyor is then\nan organisation that works the conveyor: the self-development loop, the operations loop and the\nprogramme loop each have live evidence. The target is a direction, not a date; the programme's\ntranche reviews judge progress toward it.\n\nAdopted 2026-11-26 as a decision record under the #526 rework delegation.\n",
+ "created_at": "2026-11-29T14:20:30.527743Z",
+ "id": "01a227ad-c9ca-7b84-8154-ffd67eea1afa",
+ "key": "blueprint_states",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Blueprint states",
+ "updated_at": "2026-12-04T14:40:41.204830Z",
+ "version": 4
+}
+```

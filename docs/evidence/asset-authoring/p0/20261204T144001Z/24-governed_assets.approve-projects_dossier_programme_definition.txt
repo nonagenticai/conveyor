@@ -1,0 +1,48 @@
+# governed_assets.approve — projects_dossier_programme_definition
+
+at: 2026-12-04T14:40:20.411892+00:00
+
+## input
+
+```json
+{
+ "id": "01a2417f-b7a0-7ae4-af2c-1df2a06bfd0a"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Projects dossier \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Projects dossier \u2014 the 48 projects, their tranches and dependencies** (`01a1e9e0-b03b-74e4-a6ff-1dd89a76ecc9`).\n\n# Projects dossier \u2014 P0 (retrospective, 2026-11-26)\n\n## Projects\nThe dossier published on 2026-11-18 at 08:17:55 (`01a1e9e0-b03b-74e4-a6ff-1dd89a76ecc9`) is the definitive list titled \"the 48 projects, their tranches and dependencies\", with each project's outputs, initial requirements, contribution to the blueprint and the risks affecting delivery. It adopts and updates the existing seed of 47 projects, which held no programme-definition project before P0.\n\n## Tranches and dependencies\nThe projects are grouped into the tranche plan's 14 tranches, and the dependencies are typed: T1\u2013T19 are blocked by P0, T1\u2013T17 were blocked by their SPEC_V2 \u00a712 edges at the baseline, and tranche 1 carries S02, T1 and T11. The dossier's dependency record is the input the end-of-tranche review uses to decide whether a slip puts a benefit at risk.\n\n## Resources and budget\nThe dossier carries each project's resource requirements and high-level budget as plan \u00a73 item 6 requires. The P0 record available on 2026-11-26 does not restate the monetary values, so this retrospective reports the fields as defined in the dossier and the amounts as not repeated here. No spend against those budgets is measured by P0.\n\n## Delivery risks\nThe delivery risks are the dependencies on P0's acceptance, the T9 typed architecture rows (#81), and the operational change each benefit needs before value appears. P0's own delivery risk was the twenty-first output: the plan records that its closure gate refused to close while `tranche-review` was unpublished, and that output was published on 2026-11-17 at 20:00:13.\n",
+ "created_at": "2026-12-04T14:40:18.845702Z",
+ "id": "01a2417f-b7a0-7ae4-af2c-1df2a06bfd0a",
+ "key": "projects_dossier_programme_definition",
+ "kind": "projects_dossier",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "projects-dossier",
+    "id": "01a1e9e0-b03b-74e4-a6ff-1dd89a76ecc9",
+    "kind": "document",
+    "title": "Projects dossier \u2014 the 48 projects, their tranches and dependencies"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Projects dossier \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:20.403759Z",
+ "version": 3
+}
+```

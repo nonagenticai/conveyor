@@ -1,0 +1,37 @@
+# decisions.transition — licensing_frame
+
+at: 2026-12-04T14:40:41.959440+00:00
+
+## input
+
+```json
+{
+ "id": "01a227ad-b6d0-774f-b76f-94d60f1ff5f8",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Licensing frame \u2014 conveyor programme\n\nThe conveyor's own publishing is public: the design pack at conveyor.nonagentic.ai/design/ is\nthe programme's public site, its standards pack is public, and its issues are public. The\ntenant-facing application is opt-in: a tenant is provisioned, its rows are tenant-scoped, and its\nusers reach only their tenant's data through the authentication realm that admits them. The\nboundary is the tenant: no view crosses it, no inference call carries another tenant's data, and\nno shared cache holds a tenant's bytes without its key.\n\nThe licence-gated applications in the estate are separate products with their own realms and\ntheir own licence checks; the conveyor does not carry their licence tokens and does not resell\ntheir capabilities. A tool the conveyor calls is either the conveyor's own, a tenant's OpenAPI or\nMCP toolkit under the tenant's credentials, or a platform service the estate operates. There is no\nthird-party licence inside the conveyor's own runtime.\n\nThe frame is a decision record, adopted 2026-11-26 as part of the #526 rework. It is the source\nthe business case's Licensing frame section cites, and a change to it is a new decision, not an\nedit to this record.\n",
+ "created_at": "2026-11-29T14:20:25.668149Z",
+ "id": "01a227ad-b6d0-774f-b76f-94d60f1ff5f8",
+ "key": "licensing_frame",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Licensing frame",
+ "updated_at": "2026-12-04T14:40:41.951427Z",
+ "version": 4
+}
+```
