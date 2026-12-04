@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-03",
-    "git_sha": "41ed9772f574b9e9c52cdae057f1a4f5a6811b6b",
+    "date": "2026-12-04",
+    "git_sha": "231cf994233f4d740e80d81ac1f0b06711161174",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,15 +11,15 @@
   },
   "counts": {
     "routes": 59,
-    "actions": 683,
-    "attrs": 655,
+    "actions": 686,
+    "attrs": 658,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "b0eb3d09acea76e40ea71c3210940800fd48cb28d39f96522cc249c6cd37531a",
-    "actions_json_sha256": "347009d1227a1e0bd72a380a0184352ad35fcda0d94bc64b187c4cc88aa78cc1",
-    "scope_map_entries": 79
+    "actions_sha256": "215724e109b99d163b385597fd0feae3a22c0596e7c7cb65e952f4d953ee47e3",
+    "actions_json_sha256": "5d8cf18f605d761c6169f281003f7b2f2a8287b6567a0b568741e73d5702975c",
+    "scope_map_entries": 80
   },
   "routes": [
     {
@@ -4403,6 +4403,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "incidents.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -9027,6 +9042,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "members:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runbooks.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "runbooks.mark",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "processes:write"
       ],
       "metadata_complete": true,
       "status": "absent"
