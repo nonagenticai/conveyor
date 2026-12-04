@@ -73,6 +73,9 @@ DATA=(
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"
   "python3 -I scripts/check-v2-gap-ledger.py"
+  # #1568: the Build Control snapshot's classification — a cancelled run is not a failure, the
+  # latest run per check name wins — is a pure-function gate, no network in CI.
+  "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
