@@ -82,13 +82,22 @@ echo "design_pack_ref: the ref carries the pack, never the source"
 # 3. A stale lease never clobbers the ref (#1446). The rolling ref has two writers — the
 #    main-push workflow and publish-data.sh — so each push leases the value its pack was built
 #    on. A ref moved after that read must be refused, and the mover's content must survive.
+#
+# @verify=P1510.1 — the seed is a root commit, not HEAD, so this passes in the publish
+# workflow's shallow checkout (fetch-depth: 2); a shallow HEAD is refused on push.
 bare="$tmp/remote.git"
 pref=refs/heads/design-pack-live
 # Pushes here target a throwaway bare repo, never a forge: the repository's pre-push hook is not
 # part of this transport test. An empty hooks directory keeps it out of the way.
 mkdir -p "$tmp/no-hooks"
 git init -q --bare "$bare"
-a="$(git rev-parse HEAD)"
+# The seed is a root commit, not HEAD: the publish workflow checks out shallow
+# (`fetch-depth: 2`), and git refuses to push a shallow HEAD into an empty remote
+# ("shallow update not allowed", measured on main 251640e2b). A root commit has no missing
+# parents, so it pushes from any checkout depth; the lease case only needs a base with content.
+blob_seed="$(printf 'seed\n' | git hash-object -w --stdin)"
+tree_seed="$(printf '100644 blob %s\tmarker.txt\n' "$blob_seed" | git mktree)"
+a="$(git commit-tree "$tree_seed" -m "test: the ref's seed")"
 git -c core.hooksPath="$tmp/no-hooks" push -q "$bare" "$a:$pref"
 
 # B: the concurrent writer's pack, built on A, carrying its own content.
@@ -98,6 +107,7 @@ b="$(git commit-tree "$tree_b" -p "$a" -m "test: the concurrent writer moved the
 git -c core.hooksPath="$tmp/no-hooks" push -q "$bare" "$b:$pref"
 
 # The pack built on A, pushed with a lease on A: B owns the ref now, so it is refused.
+# @verify=P1510.2 — the shallow-safe seed did not weaken the refusal.
 blob_stale="$(printf 'writer-a\n' | git hash-object -w --stdin)"
 tree_stale="$(printf '100644 blob %s\tmarker.txt\n' "$blob_stale" | git mktree)"
 stale="$(git commit-tree "$tree_stale" -p "$a" -m "test: stale-lease attempt")"
