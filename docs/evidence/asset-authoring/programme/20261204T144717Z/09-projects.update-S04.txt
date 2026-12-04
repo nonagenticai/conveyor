@@ -1,0 +1,194 @@
+# projects.update — S04
+
+at: 2026-12-04T14:47:24.419388+00:00
+if-match: 14
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 3 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:34:03.966333+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf8-4f47-7b2e-843b-f3d3a9387052",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work - S04 Action registry (retrospective, 2026-11-22)"
+    },
+    {
+     "approved_at": "2026-12-04T05:42:07.168062+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S04"
+    },
+    {
+     "approved_at": "2026-12-03T17:33:44.00387+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 S04 action registry (retrospective, 2026-11-26)"
+    },
+    {
+     "id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+    },
+    {
+     "id": "01a20284-e742-757a-ae91-0b8fb19ad3c0",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-22T09:09:53.122806+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e686-e22e-711a-ba7f-d07443d945ef",
+     "kind": "document",
+     "title": "Evidence \u2014 S04 Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S04 (Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest) is closed. The recorded close reason: the retrospective rework of tranche 3 (#526) The delivery was contracted in `01a23cf8-4f47-7b2e-843b-f3d3a9387052`, `01a23f92-ec7e-782e-9536-c9e6ebf18c2c`, `01a23cf7-fc4b-7846-a361-2438759994b8`; Phase-G review(s): `01a22221-301c-73a8-a3f4-7b0db1beb62c` (compliant), `01a20284-e742-757a-ae91-0b8fb19ad3c0` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-521b-70de-b072-7e28f7ad63a0",
+   "name": "Board",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S04-action-registry.md",
+  "id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "key": "S04",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 3 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 3 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:34:03.966333+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf8-4f47-7b2e-843b-f3d3a9387052",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work - S04 Action registry (retrospective, 2026-11-22)"
+     },
+     {
+      "approved_at": "2026-12-04T05:42:07.168062+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f92-ec7e-782e-9536-c9e6ebf18c2c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S04"
+     },
+     {
+      "approved_at": "2026-12-03T17:33:44.00387+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 S04 action registry (retrospective, 2026-11-26)"
+     },
+     {
+      "id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+     },
+     {
+      "id": "01a20284-e742-757a-ae91-0b8fb19ad3c0",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-22T09:09:53.122806+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e686-e22e-711a-ba7f-d07443d945ef",
+      "kind": "document",
+      "title": "Evidence \u2014 S04 Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S04 (Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest) is closed. The recorded close reason: the retrospective rework of tranche 3 (#526) The delivery was contracted in `01a23cf8-4f47-7b2e-843b-f3d3a9387052`, `01a23f92-ec7e-782e-9536-c9e6ebf18c2c`, `01a23cf7-fc4b-7846-a361-2438759994b8`; Phase-G review(s): `01a22221-301c-73a8-a3f4-7b0db1beb62c` (compliant), `01a20284-e742-757a-ae91-0b8fb19ad3c0` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S02"
+    },
+    {
+     "kind": "needs",
+     "to": "S03"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    3
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S04-action-registry.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 3 (#526)",
+   "reopened_at": "2026-11-28T12:26:05.724496+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 3,
+   "viability": "rework"
+  },
+  "name": "Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 15
+ }
+}
+```

@@ -1,0 +1,56 @@
+# documents.compose — T1-project-wbs
+
+at: 2026-12-04T14:49:41.282052+00:00
+
+## input
+
+```json
+{
+ "body": "# Project WBS \u2014 T1\n## Work packages\n\n`01a1ff8a-b41e-739d-9398-1a910931746e` 'The plan spine \u2014 baseline, change control, WSJF, portfolio, dependency graph and MSP rows, with the ten-scenario gate' (kind deliverable, status accepted, WSJF 2.625)\n\n## Acceptance\n\n`01a1ff8a-b41e-739d-9398-1a910931746e`: acceptance/programme/T1.toml, docs/evidence/rework/T1.json, docs/evidence/rework/T1/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "category": "project-wbs",
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publishable": true,
+ "title": "Project WBS \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project WBS \u2014 T1\n## Work packages\n\n`01a1ff8a-b41e-739d-9398-1a910931746e` 'The plan spine \u2014 baseline, change control, WSJF, portfolio, dependency graph and MSP rows, with the ten-scenario gate' (kind deliverable, status accepted, WSJF 2.625)\n\n## Acceptance\n\n`01a1ff8a-b41e-739d-9398-1a910931746e`: acceptance/programme/T1.toml, docs/evidence/rework/T1.json, docs/evidence/rework/T1/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "card_id": null,
+ "category": "project-wbs",
+ "content_hash": "e70ca9dcd2d8d967495135433e94838ce31b97f7e6802ebf9f25b130d4bc9099",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:41.267873Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-4c97-776d-b254-7de663f5193a",
+ "kind": "document",
+ "meta": {
+  "category": "project-wbs",
+  "content_type": "text/markdown",
+  "sha256": "e70ca9dcd2d8d967495135433e94838ce31b97f7e6802ebf9f25b130d4bc9099",
+  "size_bytes": 445,
+  "unit": "T1"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:41.267873Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 445,
+ "status": "active",
+ "title": "Project WBS \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1",
+ "updated_at": "2026-12-04T14:49:41.267873Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

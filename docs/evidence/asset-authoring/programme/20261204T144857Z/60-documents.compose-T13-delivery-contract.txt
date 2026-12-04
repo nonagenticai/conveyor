@@ -1,0 +1,56 @@
+# documents.compose — T13-delivery-contract
+
+at: 2026-12-04T14:49:50.078431+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T13\n## Commitments\n\nThe live delivery contract(s): `01a23ac9-b976-7eed-bc32-d398849c9fff` ('Delivery contract \u2014 T13 tool platform (retrospective, 2026-11-26)', approved 2026-12-03T07:24:01.459812+00:00). They commit T13 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac9-cad9-7274-a8f8-eed5763529d0` outcome None level 'compliant'; `01a22226-5d88-734b-8f8a-4b4a91d097f8` outcome None level 'compliant'; `01a22212-1d23-7719-a54c-be3269d39f1f` outcome None level 'compliant'; `01a2027a-6502-72a6-9ef8-4c1582dbdf36` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac9-b976-7eed-bc32-d398849c9fff` approved at 2026-12-03T07:24:01.459812+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 T13 (Tool platform) (retrospective, issue #1468)",
+ "unit": "T13"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 T13\n## Commitments\n\nThe live delivery contract(s): `01a23ac9-b976-7eed-bc32-d398849c9fff` ('Delivery contract \u2014 T13 tool platform (retrospective, 2026-11-26)', approved 2026-12-03T07:24:01.459812+00:00). They commit T13 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a23ac9-cad9-7274-a8f8-eed5763529d0` outcome None level 'compliant'; `01a22226-5d88-734b-8f8a-4b4a91d097f8` outcome None level 'compliant'; `01a22212-1d23-7719-a54c-be3269d39f1f` outcome None level 'compliant'; `01a2027a-6502-72a6-9ef8-4c1582dbdf36` outcome None level 'compliant'.\n\n## Approval\n\n`01a23ac9-b976-7eed-bc32-d398849c9fff` approved at 2026-12-03T07:24:01.459812+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "ff0d8fad4f3d82fcf11965286fe14acd3c244c7a21bec9ff39b9c8ac6dd65aa0",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:50.063136Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-6ef2-7098-8f54-536f354c98f1",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "ff0d8fad4f3d82fcf11965286fe14acd3c244c7a21bec9ff39b9c8ac6dd65aa0",
+  "size_bytes": 788,
+  "unit": "T13"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d37-730f-8f8a-2f50e5a0933d",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:50.063136Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 788,
+ "status": "active",
+ "title": "Delivery Contract \u2014 T13 (Tool platform) (retrospective, issue #1468)",
+ "unit": "T13",
+ "updated_at": "2026-12-04T14:49:50.063136Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
