@@ -48,11 +48,44 @@ class ParseFailed(unittest.TestCase):
 
 
 class QueueRef(unittest.TestCase):
-    def test_the_pr_is_read_from_the_merge_queue_ref(self):
+    def test_the_pr_and_the_measured_head_are_read_from_the_merge_queue_ref(self):
         m = qa.REF_RE.search("gh-readonly-queue/main/pr-1210-22004695bea0a8caab04dcb74ce6b1d3376a41be")
         self.assertIsNotNone(m)
         self.assertEqual(m.group("n"), "1210")
+        # The ref's trailing sha is the PR head at enqueue — what the run measured. The run's
+        # own headSha is the synthetic merge-group commit and is never compared (#1421).
+        self.assertEqual(m.group("sha"), "22004695bea0a8caab04dcb74ce6b1d3376a41be")
         self.assertIsNone(qa.REF_RE.search("issue/1210-licence-erase"))
+
+
+class Marker(unittest.TestCase):
+    def test_the_marker_dedups_by_the_run_head(self):
+        marker = qa.MARKER.format(head="aa31e6d6").strip()
+        self.assertTrue(qa.has_marker(["please look", marker + "\nbody"], marker))
+        self.assertFalse(qa.has_marker(["please look"], marker))
+
+
+class CommentBody(unittest.TestCase):
+    RUN = {"databaseId": 47199841055, "url": "https://example.invalid/run", "headSha": "aa31e6d6"}
+    PARSED = {"crate": "conveyor-licenses", "binary": "tenant_erase",
+              "test": "the_execute_destroys_every_row_and_replays_idempotently",
+              "source": "apps/licenses/tests/tenant_erase.rs:346", "dir": "apps/licenses"}
+    ENQUEUED = "d6d7c9ce25b4d8d80211d134b432f6ef68d4dafa"   # the run measured this head
+    CURRENT = "c5976ba8f755f58ecd96b6f5d2b64b3b66e98a1a"    # the PR's head after the fix
+
+    def test_a_stale_head_names_both_heads_and_drops_the_culprit_claim(self):
+        body = qa.comment_body(self.RUN, 1413, ["checks-shard (2)"], self.PARSED, True,
+                               "nonagenticai/conveyor", self.ENQUEUED, self.CURRENT)
+        self.assertIn(self.ENQUEUED, body)
+        self.assertIn(self.CURRENT, body)
+        self.assertIn("cannot be attributed", body)
+        self.assertNotIn("likely cause", body)
+
+    def test_a_current_head_keeps_the_culprit_claim(self):
+        body = qa.comment_body(self.RUN, 1413, ["checks-shard (2)"], self.PARSED, True,
+                               "nonagenticai/conveyor", self.CURRENT, self.CURRENT)
+        self.assertIn("likely cause", body)
+        self.assertNotIn("cannot be attributed", body)
 
 
 class Attribution(unittest.TestCase):
