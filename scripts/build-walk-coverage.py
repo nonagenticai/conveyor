@@ -639,6 +639,41 @@ def modules_present() -> dict[str, bool]:
     return detect_modules(walk_sources(WALK))
 
 
+def walk_action_names() -> set[str]:
+    """The action names the walk's own source references.
+
+    A destination names its action as a string literal (`ctx.hasAction("evals.list")`,
+    `ctx.api.invoke("benchmarks.runs", …)`). A name found in a shipped source file is an
+    affordance seam; a name found only in a `*.test.js` is a test, not a control, so tests are
+    excluded exactly as the capability greps exclude them.
+    """
+    pattern = re.compile(r'"([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)"')
+    found: set[str] = set()
+    for path in (WALK / "src").rglob("*.js"):
+        if path.name.endswith(".test.js"):
+            continue
+        found.update(pattern.findall(path.read_text()))
+    return found
+
+
+def web_action_names(census: dict[str, Any]) -> set[str]:
+    """The census actions the operator console references.
+
+    `apps/web` is the console; a census action named there and absent from the walk's source is
+    the app-only row P4 dispositions. The check is a literal reference, the same proof class the
+    capability greps use: a source seam, not a browser.
+    """
+    names = {row["name"] for row in census["actions"]}
+    console = ROOT / "apps/web/src"
+    found: set[str] = set()
+    for path in console.rglob("*.rs"):
+        text = path.read_text()
+        for name in names:
+            if f'"{name}"' in text:
+                found.add(name)
+    return found
+
+
 def normalize_spec(file: str) -> str:
     """A Playwright report file as a walk-relative spec path.
 
@@ -757,6 +792,9 @@ def build_coverage(
             gaps.append(f"exemption {surface!r}: no signer")
         if surface not in known_surfaces:
             gaps.append(f"exemption {surface!r}: not a census surface")
+        disposition = ex.get("disposition", "exempt")
+        if disposition not in ("plan", "exempt"):
+            gaps.append(f"exemption {surface!r}: disposition {disposition!r} is not plan|exempt")
         try:
             when = dt.date.fromisoformat(expires)
         except ValueError:
@@ -765,6 +803,17 @@ def build_coverage(
         if when < today:
             expired.append(surface)
             gaps.append(f"exemption {surface!r}: expired {expires}")
+
+    # P4 (#1457): every action the console references and the walk's source does not is
+    # app-only. It carries a disposition — a walk source reference is the affordance; otherwise
+    # the committed exemption record names it with a reason (a §4.2 plan or a deliberate
+    # web-only surface). No app-only row stays unclassified.
+    walk_names = walk_action_names()
+    app_only = sorted(web_action_names(census) - walk_names)
+    exempt_surfaces = {ex.get("surface", "") for ex in exemptions}
+    for name in app_only:
+        if name not in exempt_surfaces:
+            gaps.append(f"action {name}: app-only and unclassified")
 
     # Live drift: the census is the comparator, so a changed source is reported and fails P6,
     # never silently absorbed.
@@ -798,6 +847,9 @@ def build_coverage(
         "actions_absent": sum(1 for a in actions if a["status"] == "absent"),
         "actions_reachable": sum(1 for a in actions if a["status"] == "reachable"),
         "actions_schema_rendered": sum(1 for a in actions if a["status"] == "schema-rendered"),
+        # P4 (#1457): the console-referenced, walk-absent set and its disposition coverage.
+        "actions_app_only": len(app_only),
+        "actions_app_only_unclassified": sum(1 for name in app_only if name not in exempt_surfaces),
     }
     return {
         "schema": 1,
