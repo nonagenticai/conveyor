@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-04",
-    "git_sha": "231cf994233f4d740e80d81ac1f0b06711161174",
+    "git_sha": "416fa9e719ea18c6c5adb86d21fe2c3033c63555",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -393,6 +393,13 @@
       "room": "organisation",
       "view": "ProjectTypesScreen",
       "owner": "S1"
+    },
+    {
+      "route": "/recipes",
+      "walk": "/recipes",
+      "room": "measure",
+      "view": "RecipesScreen",
+      "owner": "S3"
     },
     {
       "route": "/runs",
