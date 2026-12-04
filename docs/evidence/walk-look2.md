@@ -161,12 +161,12 @@ environment filter remain out for the previously recorded reasons.
 
 | Item | Value |
 |---|---|
-| wasm gzip (level 9) | 12 611 977 B |
-| glue gzip (level 9) | 15 409 B |
-| **wire transfer (wasm + glue)** | **12 627 386 B** |
+| wasm gzip (level 9) | 12 646 158 B |
+| glue gzip (level 9) | 15 407 B |
+| **wire transfer (wasm + glue)** | **12 661 565 B** |
 | CR-WALK-004 proposed ceiling | 12 582 912 B |
-| over the proposed ceiling | 44 474 B |
-| **proposed new ceiling (measured + 64 KiB)** | **12 692 922 B** — change-control item, owner approval |
+| over the proposed ceiling | 78 653 B |
+| **proposed new ceiling (measured + 64 KiB)** | **12 727 101 B** — change-control item, owner approval |
 | committed look assets | 1 049 423 B in 21 files, outside the wasm row; loaded progressively |
 
 The wasm delta is the `jpeg` decoder plus the look loader/code; the alternative (no runtime
@@ -182,9 +182,9 @@ Slow-4G readiness row is not blocked.
 
 ### Gates
 
-- The walk-game native tests (93 lib tests + 5 `tests/look_assets.rs`: manifest
+- The walk-game native tests (95 lib tests + 5 `tests/look_assets.rs`: manifest
   source/licence/hash, sky container, 512 px JPEGs, sfnt/glb) are green through the build guard.
-- `npx playwright test` (crates/walk-game/e2e): **29 passed, 0 failed** against a current
-  `sha-cb2b152` server stack.
+- `npx playwright test` (crates/walk-game/e2e): **36 passed, 0 failed** against a current
+  `sha-cb2b152` server stack (the suite now includes main's board spec).
 - `python3 scripts/walk-game/look-assets.py verify` is now a `bevy.yml` step, so the committed
   bake is hashed offline in CI.
