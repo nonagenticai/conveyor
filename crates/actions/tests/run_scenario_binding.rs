@@ -281,7 +281,8 @@ async fn run_pins_the_spec_version() {
     let card = create_delivery_card(&pg, &seeded, &board, &active).await;
     put_spec(&pg, &seeded, &card).await;
 
-    // Omitting the plan takes every scenario of the spec, in scenario order.
+    // Omitting the plan records an empty plan: a run certifies only the scenarios its creator
+    // named, and the spec version is still pinned for the DoD binding.
     let created = create_run(&pg, &seeded, &card, Value::Null)
         .await
         .expect("a run with no explicit plan starts");
@@ -289,8 +290,8 @@ async fn run_pins_the_spec_version() {
     let out = output(&created.body);
     assert_eq!(
         out["scenario_keys"],
-        json!(["the-first-part", "the-second-part"]),
-        "{}",
+        json!([]),
+        "an unnamed plan is empty, never every scenario: {}",
         created.body
     );
     assert_eq!(out["work_package_spec_version"], 1, "{}", created.body);

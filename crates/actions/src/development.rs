@@ -2159,3 +2159,136 @@ async fn change_proof_required(
         refused: false,
     }))
 }
+
+// ── the dev.* composition family (#1420) ─────────────────────────────────────────────────
+//
+// §10.4 names the development family `dev.open|implement|verify|merge|release|rollback` as the
+// one that "composes coding/git/CI actions". The composition here is over the project's own
+// store and gate path — one store, one gate path, never a second lifecycle. Owner decision
+// 2026-12-03: the spec stays as written; these actions carry its names.
+
+// ── dev.open ────────────────────────────────────────────────────────────────────────────
+/// `dev.open`, composing `development_projects.charter` (§6.4: one repo, one lane, one issue).
+#[crate::action(
+    name = "dev.open",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_open(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentCharterIn,
+) -> Result<HandlerOutput<DevelopmentProjectOut>, ActionError> {
+    development_projects_charter(tx, ctx, input).await
+}
+
+// ── dev.implement ───────────────────────────────────────────────────────────────────────
+/// `dev.implement`, composing `development_projects.record_step`.
+#[crate::action(
+    name = "dev.implement",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_implement(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentStepIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_record_step(tx, ctx, input).await
+}
+
+// ── dev.verify ──────────────────────────────────────────────────────────────────────────
+/// `dev.verify`, composing `development_projects.review_gate` with the CI verdict evidence.
+#[crate::action(
+    name = "dev.verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    development_projects_review_gate(tx, ctx, input).await
+}
+
+// ── dev.merge ───────────────────────────────────────────────────────────────────────────
+/// `dev.merge`, composing `development_projects.merge_gate`.
+#[crate::action(
+    name = "dev.merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    development_projects_merge_gate(tx, ctx, input).await
+}
+
+// ── dev.release ─────────────────────────────────────────────────────────────────────────
+/// `dev.release`, composing `development_projects.deploy_gate`.
+#[crate::action(
+    name = "dev.release",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_release(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    development_projects_deploy_gate(tx, ctx, input).await
+}
+
+// ── dev.rollback ────────────────────────────────────────────────────────────────────────
+/// `dev.rollback`, composing `development_projects.rollback`.
+#[crate::action(
+    name = "dev.rollback",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_rollback(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentRollbackIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_rollback(tx, ctx, input).await
+}
