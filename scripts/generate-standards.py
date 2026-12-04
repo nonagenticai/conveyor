@@ -3459,6 +3459,9 @@ def generator_api() -> types.SimpleNamespace:
         skeleton_bodies=skeleton_bodies,
         normalise=normalise,
         resolve_section=resolve_section,
+        build_subjects=build_subjects,
+        load_declared_phases=load_declared_phases,
+        project_class=project_class,
     )
 
 
@@ -3557,6 +3560,7 @@ def check_instance(
     instance: dict[str, Any],
     snapshot: dict[str, Any],
     snapshot_dir: Path,
+    outputs_dir: Path,
 ) -> list[str]:
     subject = instance.get("subject") or {}
     where = str(instance.get("id") or "")
@@ -3566,6 +3570,10 @@ def check_instance(
         return [f"{where}: no published {wanted} document in the snapshot"]
     document = documents[-1]
     headings = document_heading_set(document)
+    if headings is None:
+        # The snapshot's document row carries no body; the rendered page is the input the
+        # fixpoint documents. Read it before reporting that the headings cannot be confirmed.
+        headings = document_headings(outputs_dir, str(document.get("id") or ""))
     if headings is None:
         return [
             f"{where}: document {document.get('id')} carries no body or headings; "
@@ -3630,7 +3638,7 @@ def check_category(
     problems: list[str] = []
     for instance in rows:
         problems.extend(check_instance(
-            gen, composer, std, template, category, instance, snapshot, snapshot_dir,
+            gen, composer, std, template, category, instance, snapshot, snapshot_dir, outputs_dir,
         ))
     if problems:
         return 1, [], [f"check-category {category}: {problem}" for problem in problems]

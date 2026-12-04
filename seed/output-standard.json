@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "scope": {
     "through_tranche": 8,
     "note": "Tranches 0-8 are due, including the next two as forward evidence; 9-13 are scheduled and produce no finding."
@@ -2550,82 +2550,52 @@
       "sources": {
         "Deviation": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Accepting owner": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Reason and impact": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Reassessment": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ]
       },
-      "verifier": "generate-standards.py --check-category waiver"
+      "verifier": "generate-standards.py --check-category waiver",
+      "document_category": "waiver",
+      "document_authored": true
     },
     "maturity-assessment": {
       "required": [
