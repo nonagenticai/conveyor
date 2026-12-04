@@ -1,0 +1,16 @@
+# T17 — process_flow —realization-> solution_concept (asset_authoring_lifecycle)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23a48-f5c8-7030-b122-775817c2e10e",
+      "id": "01a23d25-1cbf-77ab-8432-27b41ce575dd",
+      "kind": "realization",
+      "to_artifact_id": "01a23685-0a51-7461-86c9-08a2c40a6d06",
+      "version": 1
+    }
+  ]
+}

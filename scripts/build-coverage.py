@@ -634,13 +634,30 @@ def measure_v2(
     }
 
 
+def dependency_key(dep) -> str | None:
+    """The project key a declared dependency names.
+
+    The programme records a dependency as a bare key (the historical seed) or as a typed edge
+    `{"to": <KEY>, "kind": <blocks|needs|supersedes|informs>}` (the typed register, #1389).
+    """
+    if isinstance(dep, str):
+        key = dep.strip()
+        return key or None
+    if isinstance(dep, dict):
+        target = dep.get("to") or dep.get("project")
+        if isinstance(target, str):
+            key = target.strip()
+            return key or None
+    return None
+
+
 def tranches(projects: list[dict]) -> tuple[dict[str, int], list[list[str]]]:
     keys = {project["key"] for project in projects}
     deps = {
         project["key"]: [
-            dep
+            key
             for dep in project.get("meta", {}).get("depends_on", []) or []
-            if dep in keys
+            if (key := dependency_key(dep)) in keys
         ]
         for project in projects
     }
@@ -752,7 +769,11 @@ def build(root: pathlib.Path) -> dict:
     by_key = {row["key"]: row for row in rows}
     for row in rows:
         project = next(p for p in projects if p["key"] == row["key"])
-        deps = project.get("meta", {}).get("depends_on", []) or []
+        deps = [
+            key
+            for dep in project.get("meta", {}).get("depends_on", []) or []
+            if (key := dependency_key(dep))
+        ]
         row["blocked_by"] = sorted(
             dep
             for dep in deps

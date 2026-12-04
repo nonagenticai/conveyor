@@ -1,0 +1,16 @@
+# T10 — process_flow —realization-> solution_concept (programme_cadence_lifecycle)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a23b67-0353-7251-9bf5-c86e1b0f2dc8",
+      "id": "01a23d25-0218-78f0-8ec4-1864b53fbc7f",
+      "kind": "realization",
+      "to_artifact_id": "01a23b64-0afb-7fe4-b832-dbb70da7bb7b",
+      "version": 1
+    }
+  ]
+}

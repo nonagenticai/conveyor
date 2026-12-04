@@ -1,0 +1,147 @@
+# P2 — T19: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 5; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a20c80-ba1e-7dcc-8398-018a70414523",
+      "name": "Board",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T19 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+    "key": "T19",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged",
+      "issues": [
+        605,
+        606,
+        650
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:19:46.007069+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "Decision forums (meetings)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": null,
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 6
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a20c80-ba1e-7dcc-8398-018a70414523",
+      "name": "Board",
+      "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T19 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+    "key": "T19",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 4 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T1"
+        },
+        {
+          "kind": "needs",
+          "to": "T2"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged",
+      "issues": [
+        605,
+        606,
+        650
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T21:19:46.007069+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "Decision forums (meetings)",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": null,
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 6
+  }
+}

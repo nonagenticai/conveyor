@@ -180,6 +180,15 @@ pub trait Provider: Send + Sync {
         request: &'a ChatCompletionRequest,
         model_override: Option<&'a str>,
     ) -> BoxFuture<'a, Result<ChunkStream, UpstreamError>>;
+
+    /// Free execution slots right now; `None` when the provider has no concurrency bound.
+    ///
+    /// A snapshot, not a reservation: selection reads it to avoid deliberately adding work to a
+    /// backend whose slot is already taken (the hinted small tier is a serial engine behind
+    /// `max_concurrent: 1`). The real bound stays the slot semaphore at dispatch.
+    fn available_slots(&self) -> Option<usize> {
+        None
+    }
 }
 
 /// Build the trait object for an enabled catalog entry.

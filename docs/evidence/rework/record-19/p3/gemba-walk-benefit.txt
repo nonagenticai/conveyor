@@ -1,0 +1,30 @@
+# P3 — GEMBA-WALK: the Benefits register section
+
+Action `registers.create` (kind benefit) from the project's B8 profile `01a21af9-cfcd-73ab-8eff-39cab33f7525`; the standard reads msp.json#/register_items kind benefit for the project.
+== live read-back: registers.get ==
+{
+  "baseline_ref": null,
+  "body": "The Gemba Walk proves the action contract is UI-independent: a future UI change is a client change and never a backend change. Observable outcome: a second client reaches the measured P6 parity gate without adding a table, action, event, port or read model. Source: the project's B8 benefit profile 01a21af9-cfcd-73ab-8eff-39cab33f7525 (draft; 0 of 56 routes verified at its 2026-11-27 baseline).",
+  "code": "",
+  "created_at": "2026-12-03T18:28:15.054026Z",
+  "id": "01a23d2a-0a50-7de2-9e2e-aa04ff11da33",
+  "impact": null,
+  "kind": "benefit",
+  "links": {
+    "cards": [],
+    "decisions": [],
+    "requirements": []
+  },
+  "meta": {},
+  "owner_job_id": null,
+  "probability": null,
+  "programme_id": null,
+  "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+  "response": null,
+  "review_at": null,
+  "severity": null,
+  "status": "identified",
+  "title": "The action contract is UI-independent (B8)",
+  "updated_at": "2026-12-03T18:28:15.054026Z",
+  "version": 1
+}

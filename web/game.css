@@ -1,0 +1,13 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #1b1a17;
+}
+#walk-game-canvas {
+  display: block;
+  /* fit_canvas_to_parent sizes the buffer to this parent; the parent has an explicit
+     height, so the canvas never feeds its own size back into the layout. */
+  width: 100%;
+  height: 100%;
+}

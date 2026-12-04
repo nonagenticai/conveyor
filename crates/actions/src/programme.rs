@@ -36,14 +36,24 @@ use crate::invoke::ActionError;
 const PAGE: i64 = 200;
 
 /// The dependency keys a project declares, trimmed, de-duplicated and in declaration order.
+///
+/// An edge is a bare key (the historical seed) or a typed `{"to": <KEY>, "kind": …}` object
+/// (the typed register, #1389); both name the same prerequisite.
 pub(crate) fn dependency_keys(meta: &Value) -> Vec<String> {
     let mut keys: Vec<String> = Vec::new();
     if let Some(items) = meta.get("depends_on").and_then(Value::as_array) {
         for item in items {
-            let Some(key) = item.as_str().map(str::trim).filter(|key| !key.is_empty()) else {
-                continue;
+            let key = match item {
+                Value::String(key) => key.trim(),
+                Value::Object(map) => map
+                    .get("to")
+                    .or_else(|| map.get("project"))
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .unwrap_or_default(),
+                _ => "",
             };
-            if !keys.iter().any(|seen| seen == key) {
+            if !key.is_empty() && !keys.iter().any(|seen| seen == key) {
                 keys.push(key.to_owned());
             }
         }
@@ -1082,11 +1092,14 @@ mod tests {
     }
 
     #[test]
-    fn dependency_keys_trims_dedupes_and_ignores_non_strings() {
-        let meta = json!({"depends_on": ["S00", " S00 ", "S01", 7, "", null]});
+    fn dependency_keys_trims_dedupes_and_reads_typed_edges() {
+        let meta = json!({"depends_on": [
+            "S00", " S00 ", "S01", 7, "", null,
+            {"to": "S02", "kind": "needs"}, {"to": "S00", "kind": "needs"},
+        ]});
         assert_eq!(
             dependency_keys(&meta),
-            vec!["S00".to_owned(), "S01".to_owned()]
+            vec!["S00".to_owned(), "S01".to_owned(), "S02".to_owned()]
         );
     }
 
