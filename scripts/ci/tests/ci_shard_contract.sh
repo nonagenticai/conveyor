@@ -10,6 +10,8 @@
 #
 # The live half of P1.1 is the delivering PR's own job list:
 #   gh run view <run-id> --json jobs --jq '[.jobs[]|select(.name|startswith("checks-shard"))|.name]'
+# The fixture also pins the step-level exemption: no `if:` inside the `checks-shard` job may name
+# `pull_request`, so the job cannot select and still run no tests.
 # No network, no clock, no GitHub context.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
