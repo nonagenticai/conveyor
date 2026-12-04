@@ -61,7 +61,7 @@ pub enum SopStoreError {
 /// cursor the caller cannot derive from the rows it was handed is not a cursor.
 const COLUMNS: &str = "id, key, title, description, status, version, lock_version, \
     definition_of_ready, definition_of_done, acceptance_criteria, inspection, outputs, \
-    source_asset_id, knowledge_pack_ref, action_text, approval_id, created_at, updated_at";
+    source_asset_id, knowledge_pack_ref, action_text, approval_id, runbook, created_at, updated_at";
 
 /// A procedure row as stored.
 #[derive(Clone, Debug)]
@@ -97,6 +97,9 @@ pub struct SopRecord {
     pub action_text: Option<String>,
     /// The approved publication gate that released this derived SOP (T16).
     pub approval_id: Option<Uuid>,
+    /// Whether this row is a runbook (SPEC_V2 §9.2): a published procedure the incident triage
+    /// may select as its remedy (#1388).
+    pub runbook: bool,
     /// The declared user-facing outputs.
     pub outputs: Value,
     /// Creation time.
@@ -123,6 +126,7 @@ struct SopRow {
     knowledge_pack_ref: String,
     action_text: Option<String>,
     approval_id: Option<Uuid>,
+    runbook: bool,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
@@ -146,6 +150,7 @@ impl From<SopRow> for SopRecord {
             knowledge_pack_ref: row.knowledge_pack_ref,
             action_text: row.action_text,
             approval_id: row.approval_id,
+            runbook: row.runbook,
             created_at: row.created_at,
             updated_at: row.updated_at,
         }
@@ -362,6 +367,73 @@ pub async fn list_sops_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// A page of the tenant's published runbooks, newest first (#1388).
+///
+/// Only a published row is a runbook a triage may select (SPEC_V2 §9.2); a marked draft is
+/// excluded until it publishes. The cursor is the same `(created_at, id)` pair `procedures.list`
+/// hands back, so a client pages both lists the same way.
+pub async fn list_runbooks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    after: Option<(DateTime<Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<SopRecord>, SopStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM procedure
+          WHERE tenant_id = $1
+            AND runbook
+            AND status = 'published'
+            AND ($2::timestamptz IS NULL OR (created_at, id) < ($2, $3))
+          ORDER BY created_at DESC, id DESC
+          LIMIT $4"
+    );
+    let (created_at, id) = match after {
+        Some((created_at, id)) => (Some(created_at), Some(id)),
+        None => (None, None),
+    };
+    let rows: Vec<SopRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(created_at)
+        .bind(id)
+        .bind(limit.clamp(1, 200))
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// Set (or clear) the runbook marker on one row (#1388).
+///
+/// Marking a row is a write, so the row's `lock_version` moves and a stale `If-Match` on a later
+/// edit is answered with `412`. Repeating a mark with the value the row already carries changes
+/// nothing and returns the row as it is — the action is idempotent in effect, not just in retry.
+pub async fn mark_runbook_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    runbook: bool,
+) -> Result<SopRecord, SopStoreError> {
+    let sql = format!(
+        "UPDATE procedure
+            SET runbook = $3, lock_version = lock_version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND runbook IS DISTINCT FROM $3
+          RETURNING {COLUMNS}"
+    );
+    let row: Option<SopRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(runbook)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = row {
+        return Ok(row.into());
+    }
+    // The value already holds (or the row is absent): read it back so the caller always gets the
+    // representation it would see after a GET.
+    get_sop_tx(&mut *conn, tenant, id)
+        .await?
+        .ok_or(SopStoreError::NotFound)
 }
 
 /// Edit a draft. `expected_lock` is the `If-Match` value the caller saw.

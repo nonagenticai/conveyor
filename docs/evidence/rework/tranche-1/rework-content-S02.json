@@ -749,7 +749,8 @@
         "impact": 3,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -759,7 +760,8 @@
           ],
           "decisions": []
         },
-        "code": "R-S02-01"
+        "code": "R-S02-01",
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "The two-worker lease proof is timing-sensitive and could flake under load",
@@ -770,7 +772,8 @@
         "impact": 2,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the S02 executor"
+          "owner": "the S02 executor",
+          "owner_basis": "no named role -> the accountable project owner (pm)"
         },
         "links": {
           "cards": [],
@@ -780,7 +783,8 @@
           ],
           "decisions": []
         },
-        "code": "R-S02-02"
+        "code": "R-S02-02",
+        "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
       },
       {
         "title": "The rework could close S02 while issue #2 still reads open",
@@ -791,7 +795,8 @@
         "impact": 4,
         "review_at": "2026-12-15",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -801,7 +806,8 @@
           ],
           "decisions": []
         },
-        "code": "R-S02-03"
+        "code": "R-S02-03",
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

@@ -51,6 +51,16 @@ python3 scripts/build-coverage.py --check >/dev/null
 python3 scripts/build-v2-coverage.py >/dev/null
 python3 scripts/build-v2-coverage.py --check >/dev/null
 
+# 1b. The asset-authoring register (#1451): a build output from the record pack, never committed.
+#     The hand-written lane prose and the generator marker are the tracked template
+#     (scripts/templates/asset-authoring-register.md); the table below the marker is generated.
+#     Generated BEFORE the documents step so build-docs renders and hashes it as a source — the
+#     published page (docs/design/docs/plans/asset-authoring.html) depends on the file existing.
+mkdir -p docs/plans
+cp scripts/templates/asset-authoring-register.md docs/plans/asset-authoring.md
+python3 -I scripts/model-artefacts.py --coverage --report --format md \
+  --out docs/plans/asset-authoring.md >/dev/null
+
 # 2. The pages, rendered from the source Markdown (build-docs hashes the SOURCE documents).
 python3 docs/design/scripts/build-docs.py >/dev/null
 

@@ -19,8 +19,13 @@ Given a `ci` run id whose event is `merge_group` and whose conclusion is `failur
     PR's diff touches it, the PR is the likely culprit and is labelled `queue-red` (the janitor
     blocks on that label, so the same head is not re-enqueued); otherwise the PR is told it is a
     victim and gets no label;
- 4. one comment is posted on the PR and one on its linked issue (`Closes #N`), each carrying
-    `<!-- queue-alarm <head sha> -->` so a re-run or a dispatch never double-posts.
+ 4. the failure is attributed to the head the ref names (`pr-<n>-<sha>`, the PR head when the
+    queue composed the group), never to `run.headSha` — that is the synthetic merge-group
+    commit. When the PR's current head differs, the run measured an older head: no label is
+    applied and a stale `queue-red` is removed, because the quarantine is per head (#1421;
+    measured 2026-12-03 on #1413, whose fix preceded the re-label of its older run);
+ 5. one comment is posted on the PR and one on its linked issue (`Closes #N`), each carrying
+    `<!-- queue-alarm <run head sha> -->` so a re-run or a dispatch never double-posts.
 
 A pull-request `synchronize` event removes `queue-red` from the PR (the alarm workflow does it):
 a new head clears the quarantine by itself, exactly like the janitor's own one-retry guard.
@@ -43,7 +48,12 @@ import tomllib
 from pathlib import Path
 
 MARKER = "<!-- queue-alarm {head} -->"
-REF_RE = re.compile(r"gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-")
+# The ref is `gh-readonly-queue/<base>/pr-<n>-<sha>`; `<sha>` is the PR's head when the queue
+# composed the group — the head the run measured. `run.headSha` is the synthetic merge-group
+# commit, so it can never be compared with the PR's current head.
+REF_RE = re.compile(
+    r"gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-(?P<sha>[0-9a-f]{7,40})"
+)
 FAIL_RE = re.compile(
     r"FAIL\s+\[\s*[0-9.]+s\]\s+\([0-9]+/[0-9]+\)\s+"
     r"(?P<crate>[A-Za-z0-9_.\-]+)::(?P<binary>[^\s]+)\s+(?P<test>\S+)"
@@ -118,7 +128,7 @@ def changed_under(files: list[str], directory: str) -> bool:
 
 
 def comment_body(run: dict, pr: int, failed_jobs: list[str], parsed: dict, culprit: bool | None,
-                 repo: str) -> str:
+                 repo: str, enqueued: str, current: str) -> str:
     head = run.get("headSha") or ""
     lines = [MARKER.format(head=head).strip(),
              f"**Merge queue red** — {', '.join(f'`{j}`' for j in failed_jobs) or '`ci`'} failed "
@@ -133,7 +143,13 @@ def comment_body(run: dict, pr: int, failed_jobs: list[str], parsed: dict, culpr
     else:
         lines.append("- the failed log named no test (see the run link above)")
     lines.append("")
-    if culprit is True:
+    if enqueued and current and enqueued.lower() != current.lower():
+        lines.append(
+            f"This run measured head `{enqueued}` — the PR's head when the queue composed the "
+            f"group; the PR's head is now `{current}`. The failure cannot be attributed to the "
+            "current head, so no `queue-red` is applied and a stale `queue-red` is removed "
+            "(the quarantine is per head).")
+    elif culprit is True:
         lines.append(f"This PR's diff touches `{parsed.get('dir', '')}`, so it is the likely cause. "
                      "The `queue-red` label stops the queue re-enqueueing this head; push a fix "
                      "(a new head removes it) and re-enqueue if the janitor does not.")
@@ -155,14 +171,30 @@ def issue_body(run: dict, pr: int, parsed: dict, repo: str) -> str:
             f"Run {run['databaseId']} — `gh run view {run['databaseId']} -R {repo}`")
 
 
-def already_commented(repo: str, kind: str, n: int, marker: str) -> bool:
-    if kind == "pr":
-        data = gh_json(["pr", "view", str(n), "-R", repo, "--json", "comments"])
-        bodies = [c.get("body") or "" for c in data.get("comments") or []]
-    else:
-        data = gh_json(["issue", "view", str(n), "-R", repo, "--json", "comments"])
-        bodies = [c.get("body") or "" for c in data.get("comments") or []]
+def pr_state(repo: str, n: int) -> dict:
+    """One read of the PR: current head, labels, body, comment bodies.
+
+    The comment bodies dedup the alarm; the head and the labels are the #1421 reconcile.
+    Fetching them together means everything the alarm reasons about is one snapshot."""
+    return gh_json(["pr", "view", str(n), "-R", repo,
+                    "--json", "headRefOid,labels,body,comments"])
+
+
+def label_names(state: dict) -> list[str]:
+    return [label.get("name") or "" for label in state.get("labels") or []]
+
+
+def comment_bodies(state: dict) -> list[str]:
+    return [comment.get("body") or "" for comment in state.get("comments") or []]
+
+
+def has_marker(bodies: list[str], marker: str) -> bool:
     return any(marker in body for body in bodies)
+
+
+def issue_comment_bodies(repo: str, n: int) -> list[str]:
+    data = gh_json(["issue", "view", str(n), "-R", repo, "--json", "comments"])
+    return [c.get("body") or "" for c in data.get("comments") or []]
 
 
 def main(argv: list[str]) -> int:
@@ -185,6 +217,19 @@ def main(argv: list[str]) -> int:
               file=sys.stderr)
         return 1
     pr = int(m.group("n"))
+    enqueued = m.group("sha")
+    try:
+        state = pr_state(args.repo, pr)
+    except RuntimeError as exc:
+        print(f"PR #{pr}: cannot read the PR ({exc}); nothing is labelled or posted",
+              file=sys.stderr)
+        return 1
+    current = (state.get("headRefOid") or "").lower()
+    if not current:
+        print(f"PR #{pr}: the PR's head is unreadable; nothing is labelled or posted",
+              file=sys.stderr)
+        return 1
+    stale = enqueued.lower() != current
     failed_jobs = [j.get("name") or "" for j in run.get("jobs") or []
                    if (j.get("conclusion") or "") == "failure"]
     if args.log_file:
@@ -202,10 +247,11 @@ def main(argv: list[str]) -> int:
             parsed["dir"] = directory
             culprit = changed_under(pr_files(args.repo, pr), directory)
 
-    pr_body = comment_body(run, pr, failed_jobs, parsed, culprit, args.repo)
+    pr_body = comment_body(run, pr, failed_jobs, parsed, culprit, args.repo,
+                           enqueued, current)
     marker = MARKER.format(head=run.get("headSha") or "").strip()
     posted = False
-    if already_commented(args.repo, "pr", pr, marker):
+    if has_marker(comment_bodies(state), marker):
         print(f"PR #{pr}: already alarmed for this head")
     elif args.dry_run:
         print(f"--- PR #{pr} comment (dry run) ---\n{pr_body}")
@@ -218,7 +264,22 @@ def main(argv: list[str]) -> int:
         print(f"PR #{pr}: alarm comment posted")
         posted = True
 
-    if posts_label := (culprit is True and not args.dry_run):
+    # The quarantine is per head (#1421). A label from a run measured on an older head must never
+    # block the current head, so a stale one is cleared here — even when the comment is deduped.
+    if stale:
+        if "queue-red" in label_names(state):
+            if args.dry_run:
+                print(f"PR #{pr}: would remove queue-red (the label describes {enqueued})")
+            else:
+                cp = sh(["gh", "pr", "edit", str(pr), "-R", args.repo,
+                         "--remove-label", "queue-red"])
+                print(f"PR #{pr}: queue-red removed"
+                      if cp.returncode == 0
+                      else f"PR #{pr}: queue-red removal failed: {cp.stderr.strip()[:200]}")
+        else:
+            print(f"PR #{pr}: no queue-red label to clear "
+                  f"(run head {enqueued} != PR head {current})")
+    elif culprit is True and not args.dry_run:
         sh(["gh", "label", "create", "queue-red", "-R", args.repo, "--color", "B60205",
             "--description", "merge-group build failed at this head; not re-enqueued until a fix"],
            timeout=60)
@@ -231,11 +292,10 @@ def main(argv: list[str]) -> int:
     if not posted:
         return 0
     issue = None
-    pr_json = gh_json(["pr", "view", str(pr), "-R", args.repo, "--json", "body"])
-    hit = CLOSES_RE.search(pr_json.get("body") or "")
+    hit = CLOSES_RE.search(state.get("body") or "")
     if hit:
         issue = int(hit.group("n"))
-        if already_commented(args.repo, "issue", issue, marker):
+        if has_marker(issue_comment_bodies(args.repo, issue), marker):
             print(f"issue #{issue}: already alarmed for this head")
         elif args.dry_run:
             print(f"--- issue #{issue} comment (dry run) ---\n{issue_body(run, pr, parsed, args.repo)}")
