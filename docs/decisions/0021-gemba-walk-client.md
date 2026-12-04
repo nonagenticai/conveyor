@@ -3,7 +3,7 @@
 Status: Accepted · Date: 2026-11-26 · Approved: 2026-11-26, rule decision under the published
 delegation of 2026-11-22 (expiry 2027-02-18) — a delegated approval, not a human signature · Owner
 direction: 2026-11-26 · Spec: SPEC_V2 §10.5.11, §15.1 D67
-Supersedes in part: ADR 0013 decision 1 and its rejected "second frontend" alternative; D64
+Supersedes in part: ADR 0013 decision 1 and its rejected "second frontend" alternative
 
 ## Context
 
@@ -19,7 +19,8 @@ direction is incompatible with two current rulings if read literally:
 - ADR 0013, decision 1: *"The app is the UI. Every V2 destination is a route in `apps/web`, one
   Leptos Router, one binary, port 8930."* Its alternatives list rejects *"SSR or a second
   frontend… a second application doubles the auth flow, the shell and the test harness."*
-- D64: *"Every V2 destination is a route in `apps/web` … not a page in the design pack."*
+- The app-only rule (ADR 0013): *"Every V2 destination is a route in `apps/web` … not a page in
+  the design pack."*
 
 The existing rulings exist to prevent a second **operator console** built beside the app, and a mock
 mistaken for an implementation. They do not settle whether a second **client** may exist when the
@@ -61,8 +62,8 @@ decision open until it can be measured.
    navigation link and the old-route redirect map restores the app with no data loss. Retirement of
    `apps/web` is a separate, later decision taken after a stabilisation period.
 9. **The governing spec records the exception.** SPEC_V2 gains §10.5.11 (the client's boundary) and
-   D67 (the owner ruling, the gate and the reversal path). The V2 coverage record (D65) is unchanged
-   and continues to measure `apps/web`.
+   D67 (the owner ruling, the gate and the reversal path). The V2 coverage record (ADR 0013) is
+   unchanged and continues to measure `apps/web`.
 
 ## Why
 
@@ -124,7 +125,7 @@ decision open until it can be measured.
 
 ## Links
 
-ADR 0001 (CSR by measurement) · ADR 0013 and D64 (the app is the UI) · SPEC_V2 §10.5, §10.5.11,
+ADR 0001 (CSR by measurement) · ADR 0013 (the app is the UI) · SPEC_V2 §10.5, §10.5.11,
 §15.1 D66/D67 · `docs/design/GEMBA-WALK-SPEC.md` · `docs/plans/GEMBA-WALK.md` ·
 `docs/plans/inception/GEMBA-WALK/` (the published inception set) · accepted 2026-11-26; the
 inception unit #792 publishes the set and the build issues are created after it.
