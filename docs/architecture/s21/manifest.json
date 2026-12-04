@@ -34,11 +34,11 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The compile pipeline (select → fetch → render → budget → hash → audit) is an automated application pipeline; the handover decision it mentions is the delivery-unit approval gate already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e.",
+      "reason": "The compile pipeline (select → fetch → render → budget → hash → audit) is an automated application pipeline; the handover decision it mentions is the delivery-unit approval gate already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2.",
       "sources": [
         "docs/plans/slices/S21-message-construction.md § 4 — the compile pipeline",
         "docs/plans/slices/S21-message-construction.md § 16 — the handover, decision and resume",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }
