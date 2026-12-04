@@ -5957,6 +5957,7 @@
       "mandatory": false,
       "spec": "§8.1",
       "document_category": "project-dossier",
+      "due": false,
       "sources": {
         "Why": [
           {
@@ -6023,6 +6024,7 @@
       "mandatory": false,
       "spec": "§8.1",
       "document_category": "tranche-summary",
+      "due": false,
       "sources": {
         "Decisions": [
           {
