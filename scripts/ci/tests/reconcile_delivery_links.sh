@@ -284,11 +284,11 @@ else
 fi
 
 # DL.4 — the merge commit is not in the runs-list window. The exact all-events head_sha query
-# finds a green push run for PR 703 and a green `merge_group` run for PR 706 (a merge-queue merge
-# carries its run at the same sha under a different event); PR 705's exact query observes no ci
-# run at all, so it is missing/unverifiable with the exact-query reason, and can never be green.
-# A successful non-`ci` run at PR 705's sha proves the fixture list applies the same `ci` filter
-# as the live list sweep.
+# resolves a push run (703), a merge_group-only queue merge (704), a post-merge push FAILURE that
+# outranks a green merge_group run at the same sha (706), a cancelled push superseded by the next
+# merge's run (707), and observes no ci run for 705 (missing/unverifiable, never green). PR 708's
+# push success is 707's superseding evidence. A successful non-`ci` run at PR 705's sha proves the
+# fixture list applies the same `ci` filter as the live list sweep.
 # @verify=DL.4
 D4="$tmp/dl4"
 new_fixtures "$D4"
@@ -313,11 +313,35 @@ cat >"$D4/pulls.json" <<'EOF'
   },
   {
     "number": 706,
-    "title": "the merge-queue merge with its run at the merge sha",
+    "title": "the merge whose post-merge push failed after a green merge_group run",
     "mergedAt": "2026-12-02T02:00:00Z",
     "mergeCommit": {"oid": "8888888888888888888888888888888888888888"},
     "body": "",
     "headRefName": "issue/706"
+  },
+  {
+    "number": 704,
+    "title": "the merge-queue merge carrying only its merge_group run",
+    "mergedAt": "2026-12-02T02:30:00Z",
+    "mergeCommit": {"oid": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+    "body": "",
+    "headRefName": "issue/704"
+  },
+  {
+    "number": 707,
+    "title": "the merge whose push run was superseded while merge_group passed",
+    "mergedAt": "2026-12-02T03:00:00Z",
+    "mergeCommit": {"oid": "9999999999999999999999999999999999999999"},
+    "body": "",
+    "headRefName": "issue/707"
+  },
+  {
+    "number": 708,
+    "title": "the later merge whose push run superseded 707's",
+    "mergedAt": "2026-12-02T04:00:00Z",
+    "mergeCommit": {"oid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "body": "",
+    "headRefName": "issue/708"
   }
 ]
 EOF
@@ -379,6 +403,54 @@ cat >"$D4/runs_by_sha.json" <<'EOF'
         "html_url": "https://example.invalid/5009"
       }
     ]
+  },
+  "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+    "workflow_runs": [
+      {
+        "id": 5015,
+        "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "conclusion": "success",
+        "name": "ci",
+        "event": "merge_group",
+        "created_at": "2026-12-02T02:40:00Z",
+        "html_url": "https://example.invalid/5015"
+      }
+    ]
+  },
+  "9999999999999999999999999999999999999999": {
+    "workflow_runs": [
+      {
+        "id": 5011,
+        "head_sha": "9999999999999999999999999999999999999999",
+        "conclusion": "success",
+        "name": "ci",
+        "event": "merge_group",
+        "created_at": "2026-12-02T03:10:00Z",
+        "html_url": "https://example.invalid/5011"
+      },
+      {
+        "id": 5012,
+        "head_sha": "9999999999999999999999999999999999999999",
+        "conclusion": "cancelled",
+        "name": "ci",
+        "event": "push",
+        "created_at": "2026-12-02T03:20:00Z",
+        "html_url": "https://example.invalid/5012"
+      }
+    ]
+  },
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+    "workflow_runs": [
+      {
+        "id": 5014,
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "conclusion": "success",
+        "name": "ci",
+        "event": "push",
+        "created_at": "2026-12-02T04:10:00Z",
+        "html_url": "https://example.invalid/5014"
+      }
+    ]
   }
 }
 EOF
@@ -406,17 +478,33 @@ assert missing["reason"] == (
     "no ci run exists for merge commit 7777777777777777777777777777777777777777 "
     "(queried by head_sha, all events); GitHub retains workflow runs 90 days"
 ), missing["reason"]
-merge_group = entries[706]
+# A post-merge push failure is a red merge even though a merge_group run at the same sha passed
+# before the merge: the post-merge run decides whenever one exists.
+post_merge = entries[706]
+assert post_merge["verdict"] == "red", post_merge
+assert post_merge["run"] == 5009, post_merge
+assert post_merge["run_event"] == "push", post_merge
+# A queue merge that carries only its merge_group run is green on that run.
+merge_group = entries[704]
 assert merge_group["verdict"] == "green", merge_group
 assert merge_group["class"] == "verified", merge_group
-assert merge_group["run"] == 5008, merge_group
+assert merge_group["run"] == 5015, merge_group
 assert merge_group["run_event"] == "merge_group", merge_group
-assert record["summary"]["prs_merged"] == 3, record["summary"]
-assert record["summary"]["prs_green"] == 2, record["summary"]
-assert record["summary"]["prs_red"] == 0, record["summary"]
-assert record["summary"]["prs_superseded"] == 0, record["summary"]
+# A cancelled push is superseded, and the next merge's earlier-created green run is named.
+superseded = entries[707]
+assert superseded["verdict"] == "superseded", superseded
+assert superseded["run"] == 5012, superseded
+assert superseded["run_event"] == "push", superseded
+assert "5014" in superseded["reason"], superseded["reason"]
+later = entries[708]
+assert later["verdict"] == "green", later
+assert later["run"] == 5014, later
+assert record["summary"]["prs_merged"] == 6, record["summary"]
+assert record["summary"]["prs_green"] == 3, record["summary"]
+assert record["summary"]["prs_red"] == 1, record["summary"]
+assert record["summary"]["prs_superseded"] == 1, record["summary"]
 assert record["summary"]["prs_unverifiable"] == 1, record["summary"]
-assert "3 exact lookups" in record["method"], record["method"]
+assert "6 exact lookups" in record["method"], record["method"]
 PY
   then
     ok "DL.4 the exact head_sha lookup is green, and an observed absence is unverifiable"

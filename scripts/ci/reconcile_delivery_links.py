@@ -354,17 +354,21 @@ def load_fixtures(
 
 
 def gh_json(args: list[str]) -> Any:
-    """Run `gh api` and parse JSON; retry a transient server error (the live sweep is ~500 calls)."""
+    """Run `gh api` and parse JSON; retry a transient server error (the live sweep is ~500 calls).
+
+    A 502 on one endpoint aborts the whole audit, so the retry budget is five attempts with a
+    growing pause: measured 2026-12-04, a `runs/{id}/jobs` call returned 502 three times in a row.
+    """
     result = None
-    for attempt in range(1, 4):
+    for attempt in range(1, 6):
         result = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
         if result.returncode == 0:
             break
         transient = re.search(
             r"HTTP 5\d\d|Server Error|timed out|connection reset", result.stderr, re.IGNORECASE
         )
-        if attempt < 3 and transient:
-            time.sleep(2 * attempt)
+        if attempt < 5 and transient:
+            time.sleep(min(2 * attempt, 10))
             continue
         raise SystemExit(f"reconcile_delivery_links: gh {' '.join(args)}: {result.stderr.strip()}")
     try:
@@ -669,10 +673,13 @@ def classify_merges(
     head_sha lookup over ALL events used for a merge the window does not reach. `cancelled` is
     never red: it is a push superseded by the next main push.
 
-    Selection order when several `ci` runs share the merge-commit sha, deterministic and stated
-    here: the EARLIEST successful run wins; otherwise the EARLIEST failed run; otherwise the
-    earliest cancelled run; otherwise the earliest in-progress run. Each group is ordered by
-    `(created_at, id)`.
+    Selection when several `ci` runs share the merge-commit sha, deterministic and stated here:
+    the POST-MERGE `push` run decides the verdict whenever one exists — a push failure is a red
+    merge even when a `merge_group` run at the same sha passed before the merge. Only a sha with
+    no push run falls back to its other-event runs (a merge-queue merge can carry only a
+    `merge_group` run). Within the chosen group: the EARLIEST successful run; otherwise the
+    EARLIEST failed run; otherwise the earliest cancelled run; otherwise the earliest in-progress
+    run. Each group is ordered by `(created_at, id)`.
     """
     by_sha: dict[str, list[dict]] = {}
     for run in runs:
@@ -737,23 +744,27 @@ def classify_merges(
             entries.append(entry)
             continue
 
-        # The stated selection order: success first, then the earliest failure, then the earliest
-        # cancellation, then an in-progress run. Each group is ordered by (created_at, id), so a
-        # sha carrying both a merge_group and a push run resolves deterministically.
+        # The post-merge run is the delivery evidence: a `push` run at the sha decides whenever
+        # one exists, even if a `merge_group` run at the same sha passed before the merge (a push
+        # failure is a red merge). Only a sha with no push run falls back to its other-event run.
+        # Within the chosen group: success, then the earliest failure, then the earliest
+        # cancellation, then an in-progress run; each ordered by (created_at, id).
+        push_runs = [run for run in candidates if run["event"] == "push"]
+        selected = push_runs or candidates
         success = sorted(
-            (run for run in candidates if run["conclusion"] == "success"),
+            (run for run in selected if run["conclusion"] == "success"),
             key=_run_order,
         )
         failed = sorted(
-            (run for run in candidates if run["conclusion"] in RED_CONCLUSIONS),
+            (run for run in selected if run["conclusion"] in RED_CONCLUSIONS),
             key=_run_order,
         )
         cancelled = sorted(
-            (run for run in candidates if run["conclusion"] == "cancelled"),
+            (run for run in selected if run["conclusion"] == "cancelled"),
             key=_run_order,
         )
         in_progress = sorted(
-            (run for run in candidates if run["conclusion"] is None),
+            (run for run in selected if run["conclusion"] is None),
             key=_run_order,
         )
 
