@@ -47,6 +47,10 @@ def seed_adr_module() -> Any:
         if spec is None or spec.loader is None:
             raise ImportError(f"cannot load {path}")
         module = importlib.util.module_from_spec(spec)
+        # Python 3.14's dataclass processing resolves the defining module through
+        # sys.modules; an unregistered exec dies with AttributeError: 'NoneType' object
+        # has no attribute '__dict__'.  Register before exec (the canonical recipe).
+        sys.modules[spec.name] = module
         spec.loader.exec_module(module)
         _SEED_ADR_MODULE = module
     return _SEED_ADR_MODULE
