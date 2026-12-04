@@ -41,7 +41,7 @@
       "keys": [
         "process_flow"
       ],
-      "reason": "The design names an ordered, role-executed cycle of its own: a PI boundary drafts cards by WSJF within WIP, a person approves the plan before materialisation, the system demo refuses a deliverable without typed evidence, inspect & adapt must turn every finding into a lesson, and the end-of-tranche review continues, pauses or stops on baselines, benefit status and risk. No approved process_flow recorded it; processes/programme_cadence_lifecycle.json now does.",
+      "reason": "The design names an ordered, role-executed cycle of its own: a PI boundary drafts cards by WSJF within WIP, a person approves the plan before materialisation, the system demo refuses a deliverable without typed evidence, inspect & adapt must turn every finding into a lesson, and the end-of-tranche review continues, pauses, stops or closes (close only on the last tranche) on baselines, benefit status and risk. No approved process_flow recorded it; processes/programme_cadence_lifecycle.json now does.",
       "sources": [
         "docs/SPEC_V2.md § 8.2 — 'a person approves the plan'; 'System demo — a cadence event requiring each completed deliverable to exhibit its evidence; no demo, no credit'; 'Inspect & adapt — a retro card producing lessons and kata candidates; owned by the coach'",
         "docs/SPEC_V2.md § 8.3 — 'the review is an approval (gate=’tranche_review’) with the sponsoring group as approver'; 'Benefits realization is a procedure after delivery'",

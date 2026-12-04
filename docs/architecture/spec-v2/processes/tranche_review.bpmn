@@ -19,10 +19,10 @@
     <exclusiveGateway id="exit_set_met" name="Exit set met?"/>
     <userTask id="prepare_the_review_document" name="Prepare the review document with the decision blank"/>
     <userTask id="hand_the_review_to_the_sponsoring_group" name="Hand the review to the sponsoring group"/>
-    <userTask id="record_the_review_decision" name="Record continue, pause or stop"/>
+    <userTask id="record_the_review_decision" name="Record continue, pause, stop or close"/>
     <exclusiveGateway id="decision_is_continue" name="Continue?"/>
     <userTask id="authorise_the_next_tranche" name="Authorise the next tranche"/>
-    <userTask id="record_the_pause_or_stop" name="Record the pause or stop"/>
+    <userTask id="record_the_pause_or_stop" name="Record the pause, stop or close (close only on the last tranche)"/>
     <exclusiveGateway id="baseline_change_needed" name="A baseline change is needed?"/>
     <userTask id="raise_the_change_request" name="Raise the change request through change control"/>
     <endEvent id="review_closed" name="Review closed"/>

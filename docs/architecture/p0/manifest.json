@@ -43,7 +43,7 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The one multi-step process the design names — the end-of-tranche review with its continue, pause or stop decision on evidence (P0 § 7) — is already modelled as SPEC-V2's process_flow artefact 01a237aa-c726-7601-b4dd-f9aeb1faad0e (delivery unit #1312). It is cited and linked, not duplicated on P0.",
+      "reason": "The one multi-step process the design names — the end-of-tranche review with its continue, pause, stop or close decision on evidence (close only on the last tranche; P0 § 7) — is already modelled as SPEC-V2's process_flow artefact 01a237aa-c726-7601-b4dd-f9aeb1faad0e (delivery unit #1312). It is cited and linked, not duplicated on P0.",
       "sources": [
         "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
         "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts",

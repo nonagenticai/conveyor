@@ -13,7 +13,7 @@
       "key": "ba-sponsor",
       "kind": "business_actor",
       "name": "The sponsoring group",
-      "documentation": "Approves the mandate and decides continue, pause or stop at each tranche review on evidence (P0 § 3 item 8, § 7; the record's project-context entry)."
+      "documentation": "Approves the mandate and decides continue, pause, stop or close at each tranche review (close only on the last tranche) on evidence (P0 § 3 item 8, § 7; the record's project-context entry)."
     },
     {
       "key": "ba-office",
@@ -43,7 +43,7 @@
       "key": "bs-govern",
       "kind": "business_service",
       "name": "Tranche governance",
-      "documentation": "Tranche entry and exit criteria, review dates and the continue, pause or stop decision on evidence (P0 § 7; the record's capability entry)."
+      "documentation": "Tranche entry and exit criteria, review dates and the continue, pause, stop or close decision (close only on the last tranche) on evidence (P0 § 7; the record's capability entry)."
     },
     {
       "key": "bs-assure",
