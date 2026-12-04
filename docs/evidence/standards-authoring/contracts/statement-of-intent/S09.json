@@ -1,0 +1,14 @@
+{
+  "subject": "S09",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S09",
+  "body": {
+    "Intended use": "S09 ships four tables and a boundary: bytes in MinIO behind an authorized stream, write-only secrets, repositories as references, and nine adjacent services reached only as declared actions with timeout and breaker — never a second worker manager, billing engine or KAG. Documents, repositories, secrets and the read-only workers/reports/billing displays are the admin surface.",
+    "Ownership": "S09 is the owning programme project and a fresh session is its executor. The conveyor is the sole authorizer of bytes (no presigned URLs); there is no secret reveal action; every external call is a declared action; reports are live queries plus a document row.",
+    "Measures of effectiveness": "`docs/plans/slices/S09-documents-integrations.md` §7: a 1 MiB upload→list→download round-trips with SHA-256 equal to `content_hash`, delete returns 404 and the object key is gone (`object_store::head` → NotFound); a 10 MiB upload is 413 and 10 MiB−1 accepted; a rotated secret returns no plaintext and the row is write-only; workers render live rows and a stopped service shows a banner; each report number equals its SQL count; every external has `timeout_ms` and `python3 scripts/check-egress.py --check` passes (40 declared transports over 767 source files); billing has no write action. Targets: `documents_roundtrip`, `documents_limits`, `documents_ingest`, `secrets_never_revealed`, `externals_declared`, `reports_match_sql`, `repositories_crud`, `s07_requests`."
+  },
+  "sources": [
+    "docs/plans/slices/S09-documents-integrations.md"
+  ]
+}
