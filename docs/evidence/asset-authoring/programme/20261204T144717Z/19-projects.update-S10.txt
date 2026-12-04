@@ -1,0 +1,186 @@
+# projects.update — S10
+
+at: 2026-12-04T14:47:32.385597+00:00
+if-match: 11
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:40:22.847811+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cfe-150f-732c-8205-c21c9478ed9a",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:43:25.726628+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f94-1eb2-73d2-8cdf-d0089b6d3462",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S10"
+    },
+    {
+     "approved_at": "2026-12-03T17:40:03.245184+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a22869-94c4-7c47-9aa3-31df56ac1c45",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:45:37.726998+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-889f-7442-8156-094dca681384",
+     "kind": "document",
+     "title": "Evidence \u2014 S10 Copilot / AG-UI \u2014 one action surface, proposals, conversations"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S10 (Copilot / AG-UI \u2014 one action surface, proposals, conversations) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfe-150f-732c-8205-c21c9478ed9a`, `01a23f94-1eb2-73d2-8cdf-d0089b6d3462`, `01a23cfd-c927-7269-9aea-afb1873dacb1`; Phase-G review(s): `01a22869-94c4-7c47-9aa3-31df56ac1c45` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-6bc4-7ec0-a6f2-89d3fd08a160",
+   "name": "Board",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S10-copilot-ag-ui.md",
+  "id": "01a1d039-0d2d-787e-853e-fef542ec8815",
+  "key": "S10",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 6 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:40:22.847811+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cfe-150f-732c-8205-c21c9478ed9a",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:43:25.726628+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f94-1eb2-73d2-8cdf-d0089b6d3462",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S10"
+     },
+     {
+      "approved_at": "2026-12-03T17:40:03.245184+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S10 Copilot / AG-UI (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a22869-94c4-7c47-9aa3-31df56ac1c45",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:45:37.726998+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-889f-7442-8156-094dca681384",
+      "kind": "document",
+      "title": "Evidence \u2014 S10 Copilot / AG-UI \u2014 one action surface, proposals, conversations"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S10 (Copilot / AG-UI \u2014 one action surface, proposals, conversations) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfe-150f-732c-8205-c21c9478ed9a`, `01a23f94-1eb2-73d2-8cdf-d0089b6d3462`, `01a23cfd-c927-7269-9aea-afb1873dacb1`; Phase-G review(s): `01a22869-94c4-7c47-9aa3-31df56ac1c45` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S02"
+    },
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S10-copilot-ag-ui.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "reopened_at": "2026-11-29T17:42:33.799055+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 6,
+   "viability": "rework"
+  },
+  "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 12
+ }
+}
+```

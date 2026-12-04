@@ -56,7 +56,19 @@
     <sequenceFlow id="flow_21" sourceRef="enqueue_the_merge" targetRef="merge_landed"/>
     <sequenceFlow id="flow_22" sourceRef="merge_landed" targetRef="record_the_blocker_and_handoff"/>
     <sequenceFlow id="flow_23" sourceRef="merge_landed" targetRef="deploy_the_merge"/>
-    <sequenceFlow id="flow_24" sourceRef="deploy_the_merge" targetRef="prove_the_live_acceptance"/>
-    <sequenceFlow id="flow_25" sourceRef="prove_the_live_acceptance" targetRef="unit_closed"/>
+    <sequenceFlow id="flow_24" sourceRef="deploy_the_merge" targetRef="deployment_valid"/>
+    <sequenceFlow id="flow_25" sourceRef="prove_the_live_acceptance" targetRef="live_acceptance_passed"/>
+    <exclusiveGateway id="deployment_valid" name="Deployment valid?"/>
+    <userTask id="refuse_the_deployment_and_restore" name="Refuse the deployment and restore the previous revision"/>
+    <endEvent id="deployment_refused" name="Deployment refused"/>
+    <exclusiveGateway id="live_acceptance_passed" name="Live acceptance passed?"/>
+    <userTask id="roll_back_the_deployment" name="Roll back the deployment to the previous revision"/>
+    <endEvent id="unit_rolled_back" name="Unit rolled back"/>
+    <sequenceFlow id="flow_26" sourceRef="deployment_valid" targetRef="refuse_the_deployment_and_restore"/>
+    <sequenceFlow id="flow_27" sourceRef="refuse_the_deployment_and_restore" targetRef="deployment_refused"/>
+    <sequenceFlow id="flow_28" sourceRef="deployment_valid" targetRef="prove_the_live_acceptance"/>
+    <sequenceFlow id="flow_29" sourceRef="live_acceptance_passed" targetRef="unit_closed"/>
+    <sequenceFlow id="flow_30" sourceRef="live_acceptance_passed" targetRef="roll_back_the_deployment"/>
+    <sequenceFlow id="flow_31" sourceRef="roll_back_the_deployment" targetRef="unit_rolled_back"/>
   </process>
 </definitions>

@@ -1,0 +1,14 @@
+{
+  "subject": "S10",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S10",
+  "body": {
+    "Intended use": "S10 lets an agent operate the app through the S04 registry: the tool list is a projection of `ActionSpec`s filtered by the caller's scopes, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream. fr's 46-file AG-UI surface becomes a query, a proposal shape and a turn runner, not a second action system.",
+    "Ownership": "S10 is the owning programme project and a fresh session is its executor. Channels are equivalent: a decision over Telegram, web or MCP closes the identical approval row and unlocks the identical execution job; there is one MCP surface, and the copilot never writes the database directly.",
+    "Measures of effectiveness": "`docs/plans/slices/S10-copilot-agui.md` §7: a scripted session produces a proposal frame and a pending approval with zero `action_invocation`; approval executes exactly one invocation and the turn completes with `tool_calls[0].invocation_id`; a second decide is a no-op/409 and the invocation count stays 1; a reconnect with `Last-Event-ID` receives the turn once with no duplicate `seq` or invocation; a scope-absent tool is omitted from both `/api/copilot/actions` and `/mcp tools/list` and calling it is `403 action-forbidden`; an inference outage is 503 with zero tool calls; every mutating UI operation maps to an action or the declared chat-transport exemption. Targets: `copilot_session`, `copilot_surface`, `copilot_replay`, `copilot_turn`, `copilot_proposal`, `copilot_approve`, `copilot_reap`, `agui_parity`, `copilot_coverage`."
+  },
+  "sources": [
+    "docs/plans/slices/S10-copilot-agui.md"
+  ]
+}

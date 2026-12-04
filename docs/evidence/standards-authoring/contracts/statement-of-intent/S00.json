@@ -1,0 +1,14 @@
+{
+  "subject": "S00",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S00",
+  "body": {
+    "Intended use": "S00 measures from durable and sampled evidence which fr, RM, Planka and n8n operations are actually used, then publishes one signed `parity/parity.yaml` that every slice consumes as `parity_ids` and S14 gates on. Zero-usage surface is dropped, not ported, so the inventory is the single feature list for the rebuild.",
+    "Ownership": "S00 is the owning programme project and a fresh session is its executor. The reviewer (programme owner) signs `parity/SUMMARY.md`, which records `signed_off: <reviewer> <date> <sha256 parity.yaml>` and attests that every `used` id will be built and every `dropped` id will not.",
+    "Measures of effectiveness": "`docs/plans/slices/S00-usage-inventory.md` §7 gate G1–G7 plus `check-jsonschema`: ids are unique and match `^P-[0-9]{4}$`; every `used` row carries an acceptance of `test:`, `e2e:` or `probe:`; every surface appears exactly once and the count reconciles; B-only `used` rows have two Loki samples; every `dropped` row starts `evidence` with `decision:` or `replacement:`. The two Loki samples, `matched.tsv`, per-area counts, evidence classes A–E and the signed `SUMMARY.md` hash are the evidence set."
+  },
+  "sources": [
+    "docs/plans/slices/S00-usage-inventory.md"
+  ]
+}

@@ -18,10 +18,21 @@
     <bpmn:sequenceFlow id="flow-3" sourceRef="task-wbs" targetRef="task-baseline"/>
     <bpmn:sequenceFlow id="flow-4" sourceRef="task-baseline" targetRef="gate-change"/>
     <bpmn:sequenceFlow id="flow-5" sourceRef="gate-change" targetRef="task-change" name="change requested"/>
-    <bpmn:sequenceFlow id="flow-6" sourceRef="task-change" targetRef="task-baseline"/>
+    <bpmn:sequenceFlow id="flow-6" sourceRef="task-change" targetRef="change_approved"/>
     <bpmn:sequenceFlow id="flow-to-staffing" sourceRef="gate-change" targetRef="task-staffing" name="baseline frozen"/>
     <bpmn:sequenceFlow id="flow-8" sourceRef="task-staffing" targetRef="task-gate"/>
-    <bpmn:sequenceFlow id="flow-9" sourceRef="task-gate" targetRef="task-close"/>
+    <bpmn:sequenceFlow id="flow-9" sourceRef="task-gate" targetRef="gate_approved"/>
     <bpmn:sequenceFlow id="flow-10" sourceRef="task-close" targetRef="end-closed"/>
+    <bpmn:exclusiveGateway id="change_approved" name="Change approved?"/>
+    <bpmn:userTask id="task-rollback" name="Roll back to the approved baseline and re-plan"/>
+    <bpmn:exclusiveGateway id="gate_approved" name="Gate approved?"/>
+    <bpmn:userTask id="task-refuse" name="Refuse the gate and record the reason"/>
+    <bpmn:endEvent id="end-refused" name="Gate refused"/>
+    <bpmn:sequenceFlow id="flow-11" sourceRef="change_approved" targetRef="task-staffing" name="change approved"/>
+    <bpmn:sequenceFlow id="flow-12" sourceRef="change_approved" targetRef="task-rollback" name="roll back the baseline"/>
+    <bpmn:sequenceFlow id="flow-13" sourceRef="task-rollback" targetRef="task-baseline"/>
+    <bpmn:sequenceFlow id="flow-14" sourceRef="gate_approved" targetRef="task-close" name="gate approved"/>
+    <bpmn:sequenceFlow id="flow-15" sourceRef="gate_approved" targetRef="task-refuse" name="gate refused"/>
+    <bpmn:sequenceFlow id="flow-16" sourceRef="task-refuse" targetRef="end-refused"/>
   </bpmn:process>
 </bpmn:definitions>

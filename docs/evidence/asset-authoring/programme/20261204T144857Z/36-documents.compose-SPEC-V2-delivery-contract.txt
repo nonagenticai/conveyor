@@ -1,0 +1,56 @@
+# documents.compose — SPEC-V2-delivery-contract
+
+at: 2026-12-04T14:49:28.522474+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 SPEC-V2\n## Commitments\n\nThe live delivery contract(s): `01a23d05-95e0-7ddc-8a7d-ee113a8f850e` ('Delivery contract \u2014 SPEC-V2 (retrospective, 2026-11-26)', approved 2026-12-03T17:48:34.5609+00:00). They commit SPEC-V2 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a227a7-0bad-70a5-ad73-598281215356` outcome None level 'compliant'; `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` outcome None level 'compliant'.\n\n## Approval\n\n`01a23d05-95e0-7ddc-8a7d-ee113a8f850e` approved at 2026-12-03T17:48:34.5609+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 SPEC-V2\n## Commitments\n\nThe live delivery contract(s): `01a23d05-95e0-7ddc-8a7d-ee113a8f850e` ('Delivery contract \u2014 SPEC-V2 (retrospective, 2026-11-26)', approved 2026-12-03T17:48:34.5609+00:00). They commit SPEC-V2 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a227a7-0bad-70a5-ad73-598281215356` outcome None level 'compliant'; `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` outcome None level 'compliant'.\n\n## Approval\n\n`01a23d05-95e0-7ddc-8a7d-ee113a8f850e` approved at 2026-12-03T17:48:34.5609+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "594da81b9edd9b5422b94f26b5f0252425a58805e530ccc8ed4bdf83721ba9c4",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:28.506973Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-1abe-75bf-b7c8-ee0202abfff1",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "594da81b9edd9b5422b94f26b5f0252425a58805e530ccc8ed4bdf83721ba9c4",
+  "size_bytes": 640,
+  "unit": "SPEC-V2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:28.506973Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 640,
+ "status": "active",
+ "title": "Delivery Contract \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2",
+ "updated_at": "2026-12-04T14:49:28.506973Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

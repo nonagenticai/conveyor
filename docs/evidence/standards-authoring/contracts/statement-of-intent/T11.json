@@ -1,0 +1,14 @@
+{
+  "subject": "T11",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T11",
+  "body": {
+    "Intended use": "T11 builds metrics, metering and maturity: flow, quality, cost, governance and knowledge metrics computed from rows; C0–C5 thresholds calibrated from real run and approval data and stored as configuration; and metering roll-ups at tenant, department, programme, project and job with drill-down to run, step and call. It also reconciles with `billing_service` and flags never-refused gates.",
+    "Ownership": "T11 is the owning V2 delivery project; metrics are computed read models, never stored opinions (D37), `billing_service` remains the charging system, and a divergence opens an incident rather than a silent difference.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T11 gate: every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0–C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}
