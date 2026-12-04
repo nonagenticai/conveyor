@@ -32,6 +32,10 @@ test("the admin tab renders the tenant and its settings write", async ({ page })
   await expect(page.getByTestId("settings-tenant")).toContainText("Non-Agentic AI");
   await expect(page.getByTestId("settings-tenant")).toContainText("nonagentic");
   await expect(page.getByRole("button", { name: "Update settings" })).toBeVisible();
+  // #1457 P2: the admin panels §4.2 names are named affordances.
+  for (const label of ["Audit log", "Licence", "Billing summary", "Billing rollup"]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
 });
 
 test("the members tab renders each member and one write opens its sheet", async ({ page }) => {
@@ -43,6 +47,10 @@ test("the members tab renders each member and one write opens its sheet", async 
   const dialog = page.getByRole("dialog", { name: "Change role" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Submit" })).toBeVisible();
+  // #1457 P2: the invite lifecycle is a named affordance on the members tab.
+  for (const label of ["Invite a member", "Invitations", "Revoke an invitation"]) {
+    await expect(page.getByRole("button", { name: label })).toBeVisible();
+  }
 });
 
 test("the roles tab renders the channel policy", async ({ page }) => {
@@ -50,6 +58,8 @@ test("the roles tab renders the channel policy", async ({ page }) => {
   await page.goto("/settings/roles");
   await expect(page.getByTestId("settings-roles")).toContainText("cards.list");
   await expect(page.getByRole("button", { name: "Set the policy" })).toBeVisible();
+  // #1457 P2: the role-policy reset is a named affordance.
+  await expect(page.getByRole("button", { name: "Reset the policy" })).toBeVisible();
 });
 
 // #1051: a missing grant is named, not a 403 problem panel.

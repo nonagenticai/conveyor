@@ -51,6 +51,14 @@ test("the detail's cases tab renders and a case write opens its sheet", async ({
   await page.goto(`/evals/${EVAL.id}`);
   await expect(page.getByRole("heading", { name: "Door decisions" })).toBeVisible();
   await expect(page.getByTestId("eval-cases")).toContainText("the door case");
+  // #1457 P1: the eval lifecycle is a set of named controls, pre-bound to this eval.
+  for (const label of ["New version", "Draw split", "Start a climb", "Request sign-off", "Retire"]) {
+    await expect(page.getByTestId("eval-lifecycle").getByRole("button", { name: label })).toBeVisible();
+  }
+  // The case writes are per-row controls; Import is the version-level write.
+  await expect(page.getByRole("button", { name: "Import cases" })).toBeVisible();
+  await expect(page.getByTestId("eval-cases").getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(page.getByTestId("eval-cases").getByRole("button", { name: "Delete" })).toBeVisible();
   await page.getByRole("button", { name: "New case" }).click();
   const dialog = page.getByRole("dialog", { name: "New case" });
   await expect(dialog).toBeVisible();
@@ -64,6 +72,10 @@ test("the runs tab renders the eval's runs and the run write opens its sheet", a
   await expect(page.getByTestId("eval-runs")).toContainText("succeeded");
   // #1051: the fixture carries the fields the table reads, and the assertion names one.
   await expect(page.getByTestId("eval-runs")).toContainText("full");
+  // #1457 P1: the run lifecycle writes are per-row named controls.
+  for (const label of ["Cancel", "Regrade", "Export", "Report"]) {
+    await expect(page.getByTestId("eval-runs").getByRole("button", { name: label })).toBeVisible();
+  }
   await page.getByRole("button", { name: "Start a run" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a run" });
   await expect(dialog).toBeVisible();

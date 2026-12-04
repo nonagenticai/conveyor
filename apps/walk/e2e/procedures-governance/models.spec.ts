@@ -117,6 +117,34 @@ test("the detail renders the model and its views", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
 });
 
+// #1457 P3: the model's traceability is one control away, on the existing trace read.
+test("the detail renders the model's trace links", async ({ page }) => {
+  await page.route("**/api/actions/models.get/invocations", (route: any) => json(route, MODEL));
+  await page.route("**/api/actions/model_views.list/invocations", (route: any) => json(route, { items: [] }));
+  const linkBodies: any[] = [];
+  await page.route("**/api/actions/trace_links.list/invocations", (route: any) => {
+    linkBodies.push(route.request().postDataJSON());
+    return json(route, {
+      items: [
+        {
+          id: "00000000-0000-4000-8000-000000000803",
+          from_type: "artefact",
+          from_id: MODEL.id,
+          to_type: "card",
+          to_id: "00000000-0000-4000-8000-000000000804",
+          kind: "traces",
+          created_at: "2026-11-02T09:00:00Z",
+        },
+      ],
+    });
+  });
+  await page.goto(`/design/models/${MODEL.id}`);
+  await expect(page.getByTestId("models-trace")).toContainText("traces");
+  // Both ends are asked for, so the model's own links are never off page one.
+  expect(linkBodies.some((body) => body?.input?.from_id === MODEL.id)).toBe(true);
+  expect(linkBodies.some((body) => body?.input?.to_id === MODEL.id)).toBe(true);
+});
+
 test("an edit carries the row's version as If-Match", async ({ page }) => {
   await page.route("**/api/actions/models.get/invocations", (route: any) => json(route, MODEL));
   await page.route("**/api/actions/model_views.list/invocations", (route: any) => json(route, { items: [] }));

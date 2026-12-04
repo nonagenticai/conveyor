@@ -215,6 +215,31 @@ async function detail(ctx, id) {
           el("dt", { text: "Updated" }), el("dd", { text: text(evalRow, "updated_at") }),
         ),
       );
+      // #1457 P1: the eval lifecycle is a set of named controls, each opening the schema sheet
+      // pre-bound to this eval. Stop/round act on a climb, named in the sheet.
+      const lifecycle = el("div", { class: "destination-actions", "data-testid": "eval-lifecycle" });
+      /** @param {string} name @param {string} label @param {Record<string, unknown>} [initial] */
+      const lifecycleButton = (name, label, initial = {}) => {
+        if (!ctx.hasAction(name)) return;
+        lifecycle.append(
+          el("button", {
+            class: "button",
+            type: "button",
+            text: label,
+            onClick: () =>
+              ctx.shell.openAction(name, { title: label, initial, onDone: load }),
+          }),
+        );
+      };
+      lifecycleButton("eval_versions.create", "New version", { eval_id: evalRow.id });
+      lifecycleButton("evals.draw_split", "Draw split", { eval_id: evalRow.id });
+      lifecycleButton("eval_climbs.start", "Start a climb", { eval_id: evalRow.id });
+      lifecycleButton("eval_climbs.round", "Climb round");
+      lifecycleButton("eval_climbs.stop", "Stop a climb");
+      lifecycleButton("eval_signoffs.request", "Request sign-off", { eval_id: evalRow.id });
+      lifecycleButton("eval_signoffs.decide", "Decide sign-off");
+      lifecycleButton("evals.retire", "Retire", { id: evalRow.id });
+      if (lifecycle.childElementCount > 0) section.append(lifecycle);
       const tabs = el("nav", { class: "destination-actions", "aria-label": "Eval tabs" });
       for (const [name, label] of [["cases", "Cases"], ["runs", "Runs"], ["audits", "Audits"]]) {
         tabs.append(
@@ -287,9 +312,10 @@ async function casesTab(host, ctx, evalRow, reload) {
   clear(host);
   const versionId =
     typeof evalRow?.current_version_id === "string" ? evalRow.current_version_id : null;
-  if (versionId !== null && ctx.hasAction("eval_cases.create")) {
-    host.append(
-      el("div", { class: "destination-actions" },
+  if (versionId !== null && (ctx.hasAction("eval_cases.create") || ctx.hasAction("eval_cases.import"))) {
+    const caseActions = el("div", { class: "destination-actions" });
+    if (ctx.hasAction("eval_cases.create")) {
+      caseActions.append(
         el("button", {
           class: "button",
           type: "button",
@@ -301,8 +327,25 @@ async function casesTab(host, ctx, evalRow, reload) {
               onDone: reload,
             }),
         }),
-      ),
-    );
+      );
+    }
+    // #1457 P1: the version's cases are imported as one pre-bound write.
+    if (ctx.hasAction("eval_cases.import")) {
+      caseActions.append(
+        el("button", {
+          class: "button",
+          type: "button",
+          text: "Import cases",
+          onClick: () =>
+            ctx.shell.openAction("eval_cases.import", {
+              title: "Import cases into this version",
+              initial: { version_id: versionId },
+              onDone: reload,
+            }),
+        }),
+      );
+    }
+    host.append(caseActions);
   }
   if (versionId === null) {
     host.append(
@@ -319,7 +362,7 @@ async function casesTab(host, ctx, evalRow, reload) {
     { version_id: versionId, limit: 100 },
     "This version has no cases.",
     "Cases",
-    ["#", "Case", "Tags", "Split", "Source", "Gold"],
+    ["#", "Case", "Tags", "Split", "Source", "Gold", ""],
     (item) => [
       typeof item?.ordinal === "number" ? String(item.ordinal + 1) : "—",
       excerpt(item?.input, 90),
@@ -327,6 +370,34 @@ async function casesTab(host, ctx, evalRow, reload) {
       text(item, "split"),
       text(item, "source"),
       text(item, "gold_provenance"),
+      el("span", {},
+        ctx.hasAction("eval_cases.update")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Edit",
+              onClick: () =>
+                ctx.shell.openAction("eval_cases.update", {
+                  title: `Update case ${shortId(item?.id)}`,
+                  initial: { id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+        ctx.hasAction("eval_cases.delete")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Delete",
+              onClick: () =>
+                ctx.shell.openAction("eval_cases.delete", {
+                  title: `Delete case ${shortId(item?.id)}`,
+                  initial: { version_id: versionId, id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+      ),
     ],
     "eval-cases",
   );
@@ -369,7 +440,7 @@ async function runsTab(host, ctx, evalRow, reload) {
     { eval_id: evalRow.id, limit: 100 },
     "No run yet. A run needs both sign-offs and a locked split (see the Sign-off tab).",
     "Runs",
-    ["Variant", "Mode", "Status", "Round", "Cases", "Reps", "Started"],
+    ["Variant", "Mode", "Status", "Round", "Cases", "Reps", "Started", ""],
     (item) => [
       text(item, "variant"),
       text(item, "mode"),
@@ -378,6 +449,61 @@ async function runsTab(host, ctx, evalRow, reload) {
       num(item, "case_count"),
       num(item, "reps"),
       text(item, "started_at"),
+      // #1457 P1: the run lifecycle writes are named controls, pre-bound to the run's id.
+      el("span", {},
+        ctx.hasAction("eval_runs.cancel")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Cancel",
+              onClick: () =>
+                ctx.shell.openAction("eval_runs.cancel", {
+                  title: `Cancel run ${shortId(item?.id)}`,
+                  initial: { id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+        ctx.hasAction("eval_runs.regrade")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Regrade",
+              onClick: () =>
+                ctx.shell.openAction("eval_runs.regrade", {
+                  title: `Regrade run ${shortId(item?.id)}`,
+                  initial: { source_run_id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+        ctx.hasAction("eval_runs.export")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Export",
+              onClick: () =>
+                ctx.shell.openAction("eval_runs.export", {
+                  title: `Export run ${shortId(item?.id)}`,
+                  initial: { id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+        ctx.hasAction("eval_runs.report")
+          ? el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Report",
+              onClick: () =>
+                ctx.shell.openAction("eval_runs.report", {
+                  title: `Report on run ${shortId(item?.id)}`,
+                  initial: { run_id: item.id },
+                  onDone: reload,
+                }),
+            })
+          : "",
+      ),
     ],
     "eval-runs",
   );
