@@ -688,7 +688,7 @@ fn parse_meminfo(text: &str) -> Result<MemoryMetrics, Refusal> {
             Some(pair) => pair,
             None => continue,
         };
-        let value = value.trim().split_whitespace().next().unwrap_or_default();
+        let value = value.split_whitespace().next().unwrap_or_default();
         match key.trim() {
             "MemTotal" => total = value.parse::<u64>().ok(),
             "MemAvailable" => available = value.parse::<u64>().ok(),
