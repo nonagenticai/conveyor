@@ -36,7 +36,8 @@ to freeze or retire `apps/web` under a gate that no longer means that.
    adapter and a Bevy-render wasm on the nine-floor scene.
 5. **The shared contract is the maintenance rule.** A change to a route, action, schema or header
    updates both clients; the walk's parity instrument (`docs/evidence/walk-coverage.json`) stays the
-   measure of the game's coverage, and D65 keeps measuring `apps/web`.
+   measure of the game's coverage, and ADR 0013's V2 coverage decision keeps measuring
+   `apps/web`.
 
 ## Why
 
