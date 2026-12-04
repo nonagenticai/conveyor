@@ -98,6 +98,9 @@ pub fn RecipesScreen() -> impl IntoView {
     let selected = RwSignal::new(Option::<(String, i32)>::None);
     let data = load(ctx, selected);
     let retry = Callback::new(move |_| data.refetch());
+    // The notice lives above the resource: a mutation sets it and then refetches, and a refetch
+    // rebuilds the body, so a notice owned by the body would vanish before the operator reads it.
+    let notice = RwSignal::new(Option::<String>::None);
 
     view! {
         <section class="screen measure">
@@ -127,7 +130,7 @@ pub fn RecipesScreen() -> impl IntoView {
                             <ErrorPanel error=error on_retry=retry/>
                         }.into_any(),
                         Some(Ok(body)) => view! {
-                            <RecipeBody data=body selected=selected refresh=retry/>
+                            <RecipeBody data=body selected=selected refresh=retry notice=notice/>
                         }.into_any(),
                     }}
                 }
@@ -158,8 +161,8 @@ fn RecipeBody(
     data: RecipeData,
     selected: RwSignal<Option<(String, i32)>>,
     refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
 ) -> impl IntoView {
-    let notice = RwSignal::new(Option::<String>::None);
     let rows = data.rows.clone();
     let has_more = data.next_cursor.is_some();
     let shown = data
