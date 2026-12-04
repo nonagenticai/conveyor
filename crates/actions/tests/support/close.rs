@@ -437,7 +437,7 @@ pub async fn publish_output(running: &super::Running, project: &str, category: &
 
 /// Compose an output as `compose_login` and publish it as the fixture admin. The author
 /// (`created_by`) is the composer, so this is how a fixture gives the closure an independent
-/// document (SPEC_V2 §8.3's independent acceptance; conveyor#1460 CR.3).
+/// document (SPEC_V2 §8.3's independent acceptance; conveyor#1460).
 pub async fn publish_output_as(
     running: &super::Running,
     project: &str,

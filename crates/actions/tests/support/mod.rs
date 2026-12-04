@@ -626,7 +626,7 @@ pub async fn approved_gate(
 
 /// A published `tranche-review` document attached to a project in `programme`.
 ///
-/// The review's document is required (SPEC_V2 §8.3, conveyor#1460 CR.2): the row must be
+/// The review's document is required (SPEC_V2 §8.3, conveyor#1460): the row must be
 /// active, published and of the `tranche-review` category, and a project-scoped document must
 /// belong to the reviewed tranche's programme. The fixture creates that project and publishes
 /// the standard's template through the real document actions.
