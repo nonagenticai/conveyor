@@ -80,6 +80,8 @@ pub struct Art {
     pub led_amber: Handle<StandardMaterial>,
     /// The look surface's textured-material count.
     pub textured: usize,
+    /// Materials carrying a normal map (LOOK-2's P3).
+    pub normal_mapped: usize,
     /// The generated image count (the look surface's second number).
     pub images: usize,
 }
@@ -199,18 +201,83 @@ impl Art {
         images: &mut Assets<Image>,
     ) -> Self {
         let size = art::TEX;
-        let floor_tex = images.add(image(size, size, art::terrazzo(size), true, true));
+        // Every map is generated at boot from the same noise fields, so a surface's albedo and
+        // its relief describe the same material and the wasm carries none of it.
+        let floor_tex = images.add(image(size, size, art::stone_slabs(size), true, true));
         let floor_rough = images.add(image(
             size,
             size,
-            art::roughness_map(size, 0.12, 0.22, 3),
+            art::roughness_map(size, 0.14, 0.34, 3),
+            false,
+            true,
+        ));
+        let floor_normal = images.add(image(
+            size,
+            size,
+            art::normal_map(size, art::stone_height, 7.0),
             false,
             true,
         ));
         let carpet_tex = images.add(image(size, size, art::carpet(size), true, true));
+        let carpet_rough = images.add(image(
+            size,
+            size,
+            art::roughness_map(size, 0.97, 0.10, 23),
+            false,
+            true,
+        ));
+        let carpet_normal = images.add(image(
+            size,
+            size,
+            art::normal_map(size, art::carpet_height, 2.4),
+            false,
+            true,
+        ));
         let wood_tex = images.add(image(size, size, art::wood(size), true, true));
+        let wood_rough = images.add(image(
+            size,
+            size,
+            art::roughness_map(size, 0.42, 0.30, 33),
+            false,
+            true,
+        ));
+        let wood_normal = images.add(image(
+            size,
+            size,
+            art::normal_map(size, art::wood_height, 3.0),
+            false,
+            true,
+        ));
         let brushed_tex = images.add(image(size, size, art::brushed(size), true, true));
+        let brushed_rough = images.add(image(
+            size,
+            size,
+            art::roughness_map(size, 0.30, 0.26, 43),
+            false,
+            true,
+        ));
+        let brushed_normal = images.add(image(
+            size,
+            size,
+            art::normal_map(size, art::brushed_height, 1.6),
+            false,
+            true,
+        ));
         let plaster_tex = images.add(image(size, size, art::plaster(size), true, true));
+        let plaster_rough = images.add(image(
+            size,
+            size,
+            art::roughness_map(size, 0.86, 0.14, 53),
+            false,
+            true,
+        ));
+        let plaster_normal = images.add(image(
+            size,
+            size,
+            art::normal_map(size, art::plaster_height, 2.2),
+            false,
+            true,
+        ));
         let city_tex = images.add(image(
             art::BACKDROP_W,
             art::BACKDROP_H,
@@ -218,12 +285,15 @@ impl Art {
             true,
             false,
         ));
-        let image_count = 7;
+        let image_count = 16;
 
+        // A warm, honed stone: the texture carries the slabs and the joints, so the tint is the
+        // stone's own colour at mostly full strength rather than a grey multiplied down.
         let floor = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.60, 0.58, 0.55),
+            base_color: Color::srgb(0.80, 0.75, 0.68),
             base_color_texture: Some(floor_tex),
             metallic_roughness_texture: Some(floor_rough),
+            normal_map_texture: Some(floor_normal),
             perceptual_roughness: 1.0,
             metallic: 0.05,
             reflectance: 0.55,
@@ -231,22 +301,27 @@ impl Art {
             ..default()
         });
         let wall = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.86, 0.84, 0.80),
+            base_color: Color::srgb(0.88, 0.86, 0.82),
             base_color_texture: Some(plaster_tex.clone()),
-            perceptual_roughness: 0.88,
+            metallic_roughness_texture: Some(plaster_rough.clone()),
+            normal_map_texture: Some(plaster_normal.clone()),
+            perceptual_roughness: 1.0,
             uv_transform: Affine2::from_scale(Vec2::new(3.0, 1.5)),
             ..default()
         });
         let concrete = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.55, 0.54, 0.51),
+            base_color: Color::srgb(0.58, 0.57, 0.55),
             base_color_texture: Some(plaster_tex.clone()),
-            perceptual_roughness: 0.8,
+            metallic_roughness_texture: Some(plaster_rough.clone()),
+            normal_map_texture: Some(plaster_normal.clone()),
+            perceptual_roughness: 0.85,
             uv_transform: Affine2::from_scale(Vec2::new(2.0, 3.0)),
             ..default()
         });
         let ceiling = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.88, 0.87, 0.84),
+            base_color: Color::srgb(0.90, 0.89, 0.87),
             base_color_texture: Some(plaster_tex),
+            metallic_roughness_texture: Some(plaster_rough),
             perceptual_roughness: 0.95,
             uv_transform: Affine2::from_scale(Vec2::new(4.0, 3.0)),
             ..default()
@@ -258,47 +333,59 @@ impl Art {
             ..default()
         });
         let wainscot = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.34, 0.29, 0.24),
+            base_color: Color::srgb(0.40, 0.33, 0.26),
             base_color_texture: Some(wood_tex.clone()),
-            perceptual_roughness: 0.48,
+            metallic_roughness_texture: Some(wood_rough.clone()),
+            normal_map_texture: Some(wood_normal.clone()),
+            perceptual_roughness: 0.9,
             uv_transform: Affine2::from_scale(Vec2::new(3.0, 1.0)),
             ..default()
         });
         let wood = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.82, 0.63, 0.42),
+            base_color: Color::srgb(0.86, 0.66, 0.45),
             base_color_texture: Some(wood_tex.clone()),
-            perceptual_roughness: 0.42,
+            metallic_roughness_texture: Some(wood_rough.clone()),
+            normal_map_texture: Some(wood_normal.clone()),
+            perceptual_roughness: 1.0,
             reflectance: 0.45,
             uv_transform: Affine2::from_scale(Vec2::new(1.5, 1.0)),
             ..default()
         });
         let wood_dark = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.34, 0.27, 0.21),
+            base_color: Color::srgb(0.38, 0.30, 0.24),
             base_color_texture: Some(wood_tex),
-            perceptual_roughness: 0.55,
+            metallic_roughness_texture: Some(wood_rough),
+            normal_map_texture: Some(wood_normal),
+            perceptual_roughness: 1.0,
             uv_transform: Affine2::from_scale(Vec2::new(1.5, 1.0)),
             ..default()
         });
         let metal = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.74, 0.77, 0.79),
+            base_color: Color::srgb(0.78, 0.80, 0.82),
             base_color_texture: Some(brushed_tex.clone()),
+            metallic_roughness_texture: Some(brushed_rough.clone()),
+            normal_map_texture: Some(brushed_normal.clone()),
             metallic: 1.0,
-            perceptual_roughness: 0.32,
+            perceptual_roughness: 1.0,
             uv_transform: Affine2::from_scale(Vec2::new(1.0, 3.0)),
             ..default()
         });
         let dark_metal = materials.add(StandardMaterial {
-            base_color: Color::srgb(0.22, 0.26, 0.29),
+            base_color: Color::srgb(0.24, 0.27, 0.30),
             base_color_texture: Some(brushed_tex),
+            metallic_roughness_texture: Some(brushed_rough),
+            normal_map_texture: Some(brushed_normal),
             metallic: 0.9,
-            perceptual_roughness: 0.45,
+            perceptual_roughness: 0.85,
             uv_transform: Affine2::from_scale(Vec2::new(1.0, 3.0)),
             ..default()
         });
         let fabric = materials.add(StandardMaterial {
             base_color: Color::srgb(0.30, 0.33, 0.37),
             base_color_texture: Some(carpet_tex.clone()),
-            perceptual_roughness: 0.95,
+            metallic_roughness_texture: Some(carpet_rough.clone()),
+            normal_map_texture: Some(carpet_normal.clone()),
+            perceptual_roughness: 1.0,
             uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
             ..default()
         });
@@ -374,6 +461,7 @@ impl Art {
         let trousers = materials.add(StandardMaterial {
             base_color: Color::srgb(0.13, 0.15, 0.18),
             base_color_texture: Some(carpet_tex.clone()),
+            normal_map_texture: Some(carpet_normal.clone()),
             perceptual_roughness: 0.9,
             uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
             ..default()
@@ -400,7 +488,9 @@ impl Art {
             let handle = materials.add(StandardMaterial {
                 base_color: carpet_tint(&zone.base),
                 base_color_texture: Some(carpet_tex.clone()),
-                perceptual_roughness: 0.97,
+                metallic_roughness_texture: Some(carpet_rough.clone()),
+                normal_map_texture: Some(carpet_normal.clone()),
+                perceptual_roughness: 1.0,
                 uv_transform: Affine2::from_scale(Vec2::new(2.0, 1.0)),
                 ..default()
             });
@@ -414,6 +504,7 @@ impl Art {
                 materials.add(StandardMaterial {
                     base_color: Color::srgb(r, g, b),
                     base_color_texture: Some(carpet_tex.clone()),
+                    normal_map_texture: Some(carpet_normal.clone()),
                     perceptual_roughness: 0.9,
                     uv_transform: Affine2::from_scale(Vec2::new(2.0, 2.0)),
                     ..default()
@@ -431,6 +522,24 @@ impl Art {
             &dark_metal,
             &fabric,
             &city,
+        ]
+        .len()
+            + carpets.len()
+            + tints.len();
+
+        // The surfaces whose relief the lights actually show: the city plate is a flat backdrop
+        // and the painted ceiling and the glass carry no normal map.
+        let normal_mapped = [
+            &floor,
+            &wall,
+            &concrete,
+            &wainscot,
+            &wood,
+            &wood_dark,
+            &metal,
+            &dark_metal,
+            &fabric,
+            &trousers,
         ]
         .len()
             + carpets.len()
@@ -466,6 +575,7 @@ impl Art {
             led_green,
             led_amber,
             textured,
+            normal_mapped,
             images: image_count,
         }
     }

@@ -665,7 +665,8 @@
         "review_at": "2026-12-15",
         "response": "Apply this content pack through the rework batch, regenerate the acceptance record on a fresh snapshot and re-close only on a green manifest at the published SHA; do not waive the red or edit the record by hand.",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -674,7 +675,8 @@
             "acceptance/programme/T0.toml"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "code": "T0-R2",
@@ -687,7 +689,8 @@
         "review_at": "2026-12-15",
         "response": "Keep the provenance statement in the charter, the review and the evidence output; cite the evidence document and the git history as the contemporaneous record, and retain the retrospective date on every record this pack authors.",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -696,7 +699,8 @@
             "Evidence — T0 Model and contracts, document 01a1e688-678d-76fd-8ae7-6ca2712b64c2"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [
