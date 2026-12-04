@@ -303,6 +303,41 @@
       "expires": "2027-03-04"
     },
     {
+      "surface": "prompt_recipes.activate",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.create",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.get",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.list",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.retire",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "tool_bindings.create",
       "disposition": "plan",
       "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-04",
-    "git_sha": "251640e2b1fb2d305a77cf7ae8b42c212e86633c",
+    "git_sha": "0d47122d66446b649d119a1a83c6a29e2584f4d9",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 59,
+    "routes": 60,
     "actions": 687,
     "attrs": 659,
     "manual": 28
   },
   "provenance": {
-    "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "d366a00ffe3ce8050ba72a9b8ddaa741f36488e703cdfb310352a17d8f236a40",
+    "app_sha256": "9e29a50b56a073a5f5c6cdf05ff8bffdad84b227e2efde39bc5e407a44862711",
+    "actions_sha256": "00f5077fbd9e2d34d2ad51e23cfd308e63580cd579fc833388773603105faf7c",
     "actions_json_sha256": "9e173e6b4236f402dfa61dacd8fda6849f9eb42415a7c00e8077e88a390b7b37",
     "scope_map_entries": 80
   },
@@ -470,6 +470,15 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/project-types.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/recipes",
+      "walk": "/recipes",
+      "view": "RecipesScreen",
+      "room": "measure",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/recipes.spec.ts",
       "status": "absent"
     },
     {
