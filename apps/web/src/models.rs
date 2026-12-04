@@ -818,6 +818,51 @@ pub struct CheckFinding {
     pub replacement: Option<String>,
 }
 
+// ── prompt recipes (S21) ────────────────────────────────────────────────────────────────
+
+/// `prompt_recipes.list` — one catalogue row.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipeSummary {
+    pub key: String,
+    pub version: i32,
+    #[serde(default)]
+    pub title: String,
+    pub status: String,
+    #[serde(default)]
+    pub created_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// One section of a recipe version.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipeSection {
+    pub position: i32,
+    pub source_kind: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default)]
+    pub template: String,
+    #[serde(default)]
+    pub selector: Value,
+    #[serde(default)]
+    pub budget_chars: Option<u32>,
+}
+
+/// `prompt_recipes.create|get|activate|retire` — one recipe version.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipe {
+    pub key: String,
+    pub version: i32,
+    pub status: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub sections: Vec<PromptRecipeSection>,
+    #[serde(default)]
+    pub budget_chars: Option<u32>,
+}
+
 // ── benchmarks (S17) ─────────────────────────────────────────────────────────────────────
 
 /// `benchmark_suites.list` — one suite.

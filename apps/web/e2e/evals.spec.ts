@@ -453,3 +453,40 @@ test("results page past one page and the whole-run score does not change", async
   await expect(page.locator(".tile", { hasText: /^Results/ }).locator(".tv")).toHaveText("56");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+// `eval_cases.list` returns 200 rows per page and a `next_cursor`. The screen followed no
+// cursor: case 201 of a 201-case version did not exist as far as the operator could tell. The
+// import cap is 200 per call, so this seeds 200 + 1 — the second page carries exactly one row,
+// which makes a screen that shows only the first page indistinguishable from an empty tail.
+test("the_case_list_pages_past_two_hundred", async ({ page, request }) => {
+  test.skip(
+    !isDevAuth(),
+    "the deployed suite does not author tenant content; this is the dev suite's proof",
+  );
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const created = await invoke<{ id: string }>(request, "evals.create", {
+    name: `e2e case paging ${stamp}`,
+    subject_kind: "completions",
+    entry_action: "inference.chat",
+  });
+  const version = await invoke<{ id: string }>(request, "eval_versions.create", {
+    eval_id: created.id,
+  });
+  const first = Array.from({ length: 200 }, (_, i) => ({
+    input: `e2e case paging ${stamp} #${i}`,
+  }));
+  await invoke(request, "eval_cases.import", { version_id: version.id, cases: first });
+  await invoke(request, "eval_cases.import", {
+    version_id: version.id,
+    cases: [{ input: `e2e case paging ${stamp} #200` }],
+  });
+
+  await page.goto(`/evals/${created.id}/cases`);
+  const rows = page.locator("table.wtbl tbody tr");
+  await expect(rows).toHaveCount(201);
+  // The header states the whole count, not the size of the page the screen happened to read.
+  await expect(page.getByText(new RegExp(`201 on this version`))).toBeVisible();
+  await expect(rows.last()).toContainText(`e2e case paging ${stamp} #200`);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

@@ -45,6 +45,7 @@ use crate::screens::process_map::{ProcessMapDetail, ProcessMapList};
 use crate::screens::processes::{ProcessDetail, ProcessesScreen};
 use crate::screens::project_types::ProjectTypesScreen;
 use crate::screens::prompt_audit::PromptAuditScreen;
+use crate::screens::recipes::RecipesScreen;
 use crate::screens::requirements::{RequirementDetail, RequirementsScreen};
 use crate::screens::roles::Roles;
 use crate::screens::run_detail::RunDetail;
@@ -178,6 +179,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/search") view=SearchScreen/>
                             <Route path=path!("/measure/usage") view=Usage/>
                             <Route path=path!("/measure/prompt-audit") view=PromptAuditScreen/>
+                            <Route path=path!("/recipes") view=RecipesScreen/>
                             <Route path=path!("/evals/benchmarks") view=Benchmarks/>
                             <Route path=path!("/evals/benchmarks/run/:run_id") view=BenchmarkRunDetail/>
                             <Route path=path!("/evals/improvement") view=Improvement/>
@@ -442,6 +444,9 @@ fn Sidebar() -> impl IntoView {
                 })}
                 {move || ctx.has_action("prompt_audits.list").then(|| view! {
                     <li><A href="/measure/prompt-audit"><span class="nav-item">"Prompt audit"</span></A></li>
+                })}
+                {move || ctx.has_action("prompt_recipes.list").then(|| view! {
+                    <li><A href="/recipes"><span class="nav-item">"Prompt recipes"</span></A></li>
                 })}
                 {move || ctx.has_action("benchmark_suites.list").then(|| view! {
                     <li><A href="/evals/benchmarks"><span class="nav-item">"Benchmarks"</span></A></li>
