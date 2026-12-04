@@ -1,0 +1,192 @@
+# projects.update — S06
+
+at: 2026-12-04T14:47:26.122686+00:00
+if-match: 12
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:35:26.537592+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf9-8be4-75d1-a738-a3c29038b0ca",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:42:24.657279+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f93-2fea-7f71-ad44-9d9bba6fe912",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S06"
+    },
+    {
+     "approved_at": "2026-12-03T17:35:06.073543+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf9-3ffb-70dc-9a98-3386d161aacc",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 S06 Control Plane (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a23fc4-9a2f-7c64-b914-4ccc67a98247",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:36:18.846879+00:00"
+    },
+    {
+     "id": "01a2282e-403b-75ff-acbe-1a1a270bc583",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T16:40:49.00621+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-0674-7371-902f-58c7376b113f",
+     "kind": "document",
+     "title": "Evidence \u2014 S06 Control plane \u2014 claims, runs, approvals, andon, comms and notifications"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S06 (Control plane \u2014 claims, runs, approvals, andon, comms and notifications) is closed. The recorded close reason: S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23cf9-8be4-75d1-a738-a3c29038b0ca`, `01a23f93-2fea-7f71-ad44-9d9bba6fe912`, `01a23cf9-3ffb-70dc-9a98-3386d161aacc`; Phase-G review(s): `01a23fc4-9a2f-7c64-b914-4ccc67a98247` (compliant), `01a2282e-403b-75ff-acbe-1a1a270bc583` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-572f-756a-98ea-35c53c40bd64",
+   "name": "Board",
+   "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S06-control-plane.md",
+  "id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+  "key": "S06",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:35:26.537592+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf9-8be4-75d1-a738-a3c29038b0ca",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S06 Control Plane (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:42:24.657279+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f93-2fea-7f71-ad44-9d9bba6fe912",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S06"
+     },
+     {
+      "approved_at": "2026-12-03T17:35:06.073543+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf9-3ffb-70dc-9a98-3386d161aacc",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 S06 Control Plane (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a23fc4-9a2f-7c64-b914-4ccc67a98247",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:36:18.846879+00:00"
+     },
+     {
+      "id": "01a2282e-403b-75ff-acbe-1a1a270bc583",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T16:40:49.00621+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-0674-7371-902f-58c7376b113f",
+      "kind": "document",
+      "title": "Evidence \u2014 S06 Control plane \u2014 claims, runs, approvals, andon, comms and notifications"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S06 (Control plane \u2014 claims, runs, approvals, andon, comms and notifications) is closed. The recorded close reason: S06 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23cf9-8be4-75d1-a738-a3c29038b0ca`, `01a23f93-2fea-7f71-ad44-9d9bba6fe912`, `01a23cf9-3ffb-70dc-9a98-3386d161aacc`; Phase-G review(s): `01a23fc4-9a2f-7c64-b914-4ccc67a98247` (compliant), `01a2282e-403b-75ff-acbe-1a1a270bc583` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S05"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    4,
+    604
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S06-control-plane.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 5,
+   "viability": "rework"
+  },
+  "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 13
+ }
+}
+```

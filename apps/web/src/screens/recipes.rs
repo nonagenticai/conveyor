@@ -1,0 +1,650 @@
+//! Prompt recipes — the tenant authors the prompt sections its surfaces compile.
+//!
+//! A recipe version is immutable and its lifecycle is the gate: `create` always lands a
+//! `draft`, `activate` retires the key's current active row and activates the target in one
+//! transaction, and `retire` stops new runs pinning the version without deleting its history.
+//! The screen therefore offers exactly those three transitions on the selected version and
+//! shows the status the server reports; it never edits a version in place, because the server
+//! has no such action.
+//!
+//! Every mutation is audited by the ordinary `action_invocation` row, so the screen shows the
+//! ordinary trail and adds none of its own. The version list is capped by the action's page
+//! envelope; when a cursor is outstanding the panel says so rather than implying a total.
+
+use leptos::prelude::*;
+use serde_json::{Value, json};
+use wasm_bindgen::JsCast;
+
+use crate::api::{ApiError, InvokeOptions, Page};
+use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::models::{PromptRecipe, PromptRecipeSummary};
+use crate::state::AppCtx;
+
+/// The section source kinds the action's schema accepts (`crates/actions/src/prompt/recipes.rs`).
+const SOURCE_KINDS: [(&str, &str); 7] = [
+    ("system", "System instructions"),
+    ("process", "Process"),
+    ("capability", "Capability"),
+    ("role", "Role"),
+    ("knowledge", "Knowledge selection"),
+    ("memory", "Memory selection"),
+    ("project_card", "Project card"),
+];
+
+/// The version statuses the list can be filtered by.
+const STATUSES: [&str; 3] = ["draft", "active", "retired"];
+
+fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
+    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("{what}: {error}")))
+}
+
+#[derive(Clone, Debug)]
+struct RecipeData {
+    rows: Vec<PromptRecipeSummary>,
+    next_cursor: Option<String>,
+    detail: Option<PromptRecipe>,
+}
+
+fn load(
+    ctx: AppCtx,
+    selected: RwSignal<Option<(String, i32)>>,
+) -> LocalResource<Result<RecipeData, ApiError>> {
+    LocalResource::new(move || async move {
+        // Every reactive input is read before the first await.
+        let _tenant = ctx.tenant.get();
+        let chosen = selected.get();
+        let client = ctx.client();
+
+        let page: Page<PromptRecipeSummary> = parse(
+            client
+                .invoke(
+                    "prompt_recipes.list",
+                    json!({"limit": 50}),
+                    InvokeOptions::default(),
+                )
+                .await?
+                .output,
+            "prompt recipes",
+        )?;
+        // The newest row drives the detail until the operator picks another; a freshly created
+        // draft is worth showing, but not worth hiding the catalogue behind.
+        let target =
+            chosen.or_else(|| page.items.first().map(|row| (row.key.clone(), row.version)));
+        let detail = match target {
+            Some((key, version)) => Some(parse::<PromptRecipe>(
+                client
+                    .invoke(
+                        "prompt_recipes.get",
+                        json!({"key": key, "version": version}),
+                        InvokeOptions::default(),
+                    )
+                    .await?
+                    .output,
+                "prompt recipe",
+            )?),
+            None => None,
+        };
+        Ok(RecipeData {
+            next_cursor: page.next_cursor,
+            rows: page.items,
+            detail,
+        })
+    })
+}
+
+#[component]
+pub fn RecipesScreen() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let selected = RwSignal::new(Option::<(String, i32)>::None);
+    let data = load(ctx, selected);
+    let retry = Callback::new(move |_| data.refetch());
+
+    view! {
+        <section class="screen measure">
+            {move || {
+                if !ctx.has_action("prompt_recipes.list") {
+                    return view! {
+                        <Planned
+                            title="Prompt recipes are planned".to_owned()
+                            detail="prompt_recipes.list is not in this role's manifest. The screen appears when the action lands, not before.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                view! {
+                    <header class="screen-head">
+                        <div>
+                            <h1>"Prompt recipes"</h1>
+                            <p class="muted">{move || subtitle(&data)}</p>
+                        </div>
+                        <div class="filterbar">
+                            <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
+                        </div>
+                    </header>
+                    {move || match data.get() {
+                        None => view! { <p class="muted">"Reading the recipes…"</p> }.into_any(),
+                        Some(Err(error)) => view! {
+                            <ErrorPanel error=error on_retry=retry/>
+                        }.into_any(),
+                        Some(Ok(body)) => view! {
+                            <RecipeBody data=body selected=selected refresh=retry/>
+                        }.into_any(),
+                    }}
+                }
+                .into_any()
+            }}
+        </section>
+    }
+}
+
+fn subtitle(data: &LocalResource<Result<RecipeData, ApiError>>) -> String {
+    let Some(Ok(body)) = data.get() else {
+        return "the sections a prompt compiles".to_owned();
+    };
+    match &body.detail {
+        Some(detail) => format!(
+            "{} v{} · {} · {} sections",
+            detail.key,
+            detail.version,
+            detail.status,
+            detail.sections.len()
+        ),
+        None => "No recipe yet — create the first version.".to_owned(),
+    }
+}
+
+#[component]
+fn RecipeBody(
+    data: RecipeData,
+    selected: RwSignal<Option<(String, i32)>>,
+    refresh: Callback<()>,
+) -> impl IntoView {
+    let notice = RwSignal::new(Option::<String>::None);
+    let rows = data.rows.clone();
+    let has_more = data.next_cursor.is_some();
+    let shown = data
+        .detail
+        .as_ref()
+        .map(|detail| (detail.key.clone(), detail.version));
+
+    view! {
+        {move || notice.get().map(|message| view! {
+            <div class="callout warn" role="status"><p>{message}</p></div>
+        })}
+        <div class="split">
+            <div>
+                {match data.detail.clone() {
+                    None => view! {
+                        <div class="panel" role="status">
+                            <h2>"No recipe yet"</h2>
+                            <p class="muted">
+                                "A recipe holds the sections one prompt compiles: system text, and the knowledge or memory selections it may draw on. Create a draft, then activate it."
+                            </p>
+                        </div>
+                    }.into_any(),
+                    Some(detail) => view! {
+                        <RecipeDetail detail=detail refresh=refresh notice=notice/>
+                    }.into_any(),
+                }}
+            </div>
+            <div>
+                <CreateForm refresh=refresh selected=selected notice=notice/>
+                <section class="panel" style="margin-top:12px">
+                    <div class="ph">
+                        <span>"Versions"</span>
+                        <span class="muted">{format!("{}", rows.len())}</span>
+                    </div>
+                    {if rows.is_empty() {
+                        view! { <Empty message="No recipe has been created in this tenant yet.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <table class="wtbl">
+                                <thead><tr>
+                                    <th>"Recipe"</th><th class="n">"Ver"</th><th>"Title"</th>
+                                    <th>"Status"</th><th>"Updated"</th>
+                                </tr></thead>
+                                <tbody>
+                                    {rows.iter().map(|row| {
+                                        let key = row.key.clone();
+                                        let version = row.version;
+                                        let pick = (key.clone(), version);
+                                        let is_shown = shown == Some(pick.clone());
+                                        view! {
+                                            <tr
+                                                class={if is_shown { "sel" } else { "" }}
+                                                style="cursor:pointer"
+                                                on:click=move |_| selected.set(Some(pick.clone()))
+                                            >
+                                                <td class="mono">{key.clone()}</td>
+                                                <td class="n">{version}</td>
+                                                <td>{row.title.clone()}</td>
+                                                <td><StatusPill status=row.status.clone()/></td>
+                                                <td>{age(row.updated_at)}</td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                            {has_more.then(|| view! {
+                                <p class="muted">"Newest 50 shown — older versions exist."</p>
+                            })}
+                        }.into_any()
+                    }}
+                </section>
+                <p class="hint adv blk" style="margin-top:12px">
+                    "prompt_recipes.create · prompt_recipes.get · prompt_recipes.list · prompt_recipes.activate · prompt_recipes.retire"
+                </p>
+            </div>
+        </div>
+    }
+}
+
+#[component]
+fn RecipeDetail(
+    detail: PromptRecipe,
+    refresh: Callback<()>,
+    notice: RwSignal<Option<String>>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let key = detail.key.clone();
+    let version = detail.version;
+    let status = detail.status.clone();
+    let can_activate = status != "active" && status != "retired";
+    let can_retire = status != "retired";
+    let activate_key = key.clone();
+    let retire_key = key.clone();
+
+    let activate = move |_| {
+        let ctx = ctx;
+        let key = activate_key.clone();
+        let refresh = refresh;
+        let notice = notice;
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(
+                    "prompt_recipes.activate",
+                    json!({"key": key, "version": version}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    notice.set(Some(format!("v{version} activated.")));
+                    refresh.run(());
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+    let retire = move |_| {
+        let ctx = ctx;
+        let key = retire_key.clone();
+        let refresh = refresh;
+        let notice = notice;
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke(
+                    "prompt_recipes.retire",
+                    json!({"key": key, "version": version}),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(_) => {
+                    notice.set(Some(format!("v{version} retired; history is kept.")));
+                    refresh.run(());
+                }
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+        });
+    };
+
+    view! {
+        <section class="panel">
+            <div class="ph">
+                <span class="mono">{format!("{key} v{version}")}</span>
+                <span class="filterbar">
+                    <StatusPill status=status.clone()/>
+                    {can_activate.then(|| view! {
+                        <button class="btn small pri" on:click=activate>"Activate"</button>
+                    })}
+                    {can_retire.then(|| view! {
+                        <button class="btn small" on:click=retire>"Retire"</button>
+                    })}
+                </span>
+            </div>
+            <p class="muted" style="font-size:11.5px">
+                {format!(
+                    "{} · {} section(s){}{}",
+                    detail.title,
+                    detail.sections.len(),
+                    detail.budget_chars.map(|budget| format!(" · {budget} character ceiling")).unwrap_or_default(),
+                    if status == "active" {
+                        " · new runs pin this version".to_owned()
+                    } else {
+                        String::new()
+                    },
+                )}
+            </p>
+            <table class="wtbl" style="margin-top:8px">
+                <thead><tr><th class="n">"#"</th><th>"Source"</th><th>"Required"</th><th>"Content"</th></tr></thead>
+                <tbody>
+                    {detail.sections.iter().map(|section| {
+                        let content = if !section.template.is_empty() {
+                            section.template.clone()
+                        } else if !section.selector.is_null() {
+                            section.selector.to_string()
+                        } else {
+                            "—".to_owned()
+                        };
+                        view! {
+                            <tr>
+                                <td class="n">{section.position}</td>
+                                <td class="mono">{section.source_kind.clone()}</td>
+                                <td>{if section.required { "yes" } else { "no" }}</td>
+                                <td class="mono" style="white-space:pre-wrap">{content}</td>
+                            </tr>
+                        }
+                    }).collect_view()}
+                </tbody>
+            </table>
+            <p class="muted" style="font-size:10.5px;margin-top:6px">
+                {format!("version {}", short_id(Some(&format!("{key}:{version}"))))}
+            </p>
+        </section>
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct SectionDraft {
+    source_kind: String,
+    required: bool,
+    template: String,
+    selector: String,
+    budget: String,
+}
+
+impl Default for SectionDraft {
+    fn default() -> Self {
+        Self {
+            source_kind: "system".to_owned(),
+            required: true,
+            template: String::new(),
+            selector: String::new(),
+            budget: String::new(),
+        }
+    }
+}
+
+#[component]
+fn CreateForm(
+    refresh: Callback<()>,
+    selected: RwSignal<Option<(String, i32)>>,
+    notice: RwSignal<Option<String>>,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let key = RwSignal::new(String::new());
+    let title = RwSignal::new(String::new());
+    let budget = RwSignal::new(String::new());
+    let sections = RwSignal::new(vec![SectionDraft::default()]);
+    let busy = RwSignal::new(false);
+    let open = RwSignal::new(false);
+
+    let on_submit = move |event: web_sys::SubmitEvent| {
+        event.prevent_default();
+        let key_value = key.get_untracked().trim().to_owned();
+        let title_value = title.get_untracked().trim().to_owned();
+        if key_value.is_empty() {
+            notice.set(Some(
+                "A recipe needs a key (lower-case letters, digits, underscores).".into(),
+            ));
+            return;
+        }
+        if title_value.is_empty() {
+            notice.set(Some("A recipe needs a human title.".into()));
+            return;
+        }
+        let drafts = sections.get_untracked();
+        if drafts.is_empty() {
+            notice.set(Some("A recipe needs at least one section.".into()));
+            return;
+        }
+        let mut out = Vec::with_capacity(drafts.len());
+        for (index, draft) in drafts.iter().enumerate() {
+            if draft.source_kind == "system" && draft.template.trim().is_empty() {
+                notice.set(Some(format!(
+                    "Section {} is system text with no text.",
+                    index + 1
+                )));
+                return;
+            }
+            let mut section = json!({
+                "position": index as i64 + 1,
+                "source_kind": draft.source_kind,
+                "required": draft.required,
+            });
+            if draft.source_kind == "system" {
+                section["template"] = json!(draft.template);
+            }
+            if draft.source_kind == "knowledge" || draft.source_kind == "memory" {
+                match serde_json::from_str::<Value>(draft.selector.trim()) {
+                    Ok(selector) => section["selector"] = selector,
+                    Err(error) => {
+                        notice.set(Some(format!(
+                            "Section {} selector is not JSON: {error}",
+                            index + 1
+                        )));
+                        return;
+                    }
+                }
+            }
+            let budget_raw = draft.budget.trim();
+            if !budget_raw.is_empty() {
+                match budget_raw.parse::<u32>() {
+                    Ok(value) if value > 0 => section["budget_chars"] = json!(value),
+                    _ => {
+                        notice.set(Some(format!(
+                            "Section {} ceiling must be a positive whole number.",
+                            index + 1
+                        )));
+                        return;
+                    }
+                }
+            }
+            out.push(section);
+        }
+        let mut input = json!({"key": key_value, "title": title_value, "sections": out});
+        let budget_raw = budget.get_untracked().trim().to_owned();
+        if !budget_raw.is_empty() {
+            match budget_raw.parse::<u32>() {
+                Ok(value) if value > 0 => input["budget_chars"] = json!(value),
+                _ => {
+                    notice.set(Some(
+                        "The character ceiling must be a positive whole number.".into(),
+                    ));
+                    return;
+                }
+            }
+        }
+        let ctx = ctx;
+        busy.set(true);
+        leptos::task::spawn_local(async move {
+            match ctx
+                .invoke("prompt_recipes.create", input, InvokeOptions::default())
+                .await
+            {
+                Ok(invocation) => match serde_json::from_value::<PromptRecipe>(invocation.output) {
+                    Ok(created) => {
+                        selected.set(Some((created.key.clone(), created.version)));
+                        notice.set(Some(format!(
+                            "{} v{} created as a draft.",
+                            created.key, created.version
+                        )));
+                        refresh.run(());
+                    }
+                    Err(error) => notice.set(Some(format!("created, but unreadable: {error}"))),
+                },
+                Err(error) => notice.set(Some(error.to_string())),
+            }
+            busy.set(false);
+        });
+    };
+
+    view! {
+        <section class="panel">
+            <div class="ph">
+                <span>"New recipe"</span>
+                <button class="btn small pri" on:click=move |_| open.update(|value| *value = !*value)>
+                    {move || if open.get() { "Close" } else { "Create" }}
+                </button>
+            </div>
+            {move || open.get().then(|| view! {
+                <form on:submit=on_submit>
+                    <label class="filter">
+                        <span>"Key"</span>
+                        <input
+                            type="text"
+                            aria-label="Recipe key"
+                            placeholder="e.g. copilot_support"
+                            prop:value=move || key.get()
+                            on:input=move |event| key.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label class="filter" style="margin-top:6px">
+                        <span>"Title"</span>
+                        <input
+                            type="text"
+                            aria-label="Recipe title"
+                            placeholder="Human-readable name"
+                            prop:value=move || title.get()
+                            on:input=move |event| title.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label class="filter" style="margin-top:6px">
+                        <span>"Whole-prompt ceiling"</span>
+                        <input
+                            type="number"
+                            min="1"
+                            aria-label="Recipe character ceiling"
+                            placeholder="optional"
+                            prop:value=move || budget.get()
+                            on:input=move |event| budget.set(event_target_value(&event))
+                        />
+                    </label>
+                    <div style="margin-top:8px">
+                        <div class="ph">
+                            <span>"Sections"</span>
+                            <button
+                                class="btn small"
+                                type="button"
+                                on:click=move |_| sections.update(|rows| rows.push(SectionDraft::default()))
+                            >"Add section"</button>
+                        </div>
+                        {move || sections.get().into_iter().enumerate().map(|(index, draft)| {
+                            let kind = draft.source_kind.clone();
+                            let needs_selector = kind == "knowledge" || kind == "memory";
+                            let is_system = kind == "system";
+                            view! {
+                                <div class="panel" style="margin-top:6px">
+                                    <div class="ph">
+                                        <span>{format!("Section {}", index + 1)}</span>
+                                        {(sections.get().len() > 1).then(|| view! {
+                                            <button
+                                                class="btn small danger"
+                                                type="button"
+                                                on:click=move |_| sections.update(|rows| { if rows.len() > 1 { rows.remove(index); } })
+                                            >"Remove"</button>
+                                        })}
+                                    </div>
+                                    <label class="filter" style="margin-top:4px">
+                                        <span>"Source"</span>
+                                        <select
+                                            aria-label="Section source kind"
+                                            on:change=move |event| {
+                                                let value = event_target_value(&event);
+                                                sections.update(|rows| { if let Some(row) = rows.get_mut(index) { row.source_kind = value; } });
+                                            }
+                                        >
+                                            {SOURCE_KINDS.iter().map(|(value, label)| {
+                                                let value = *value;
+                                                let selected_kind = kind.clone();
+                                                view! {
+                                                    <option value=value selected=move || selected_kind == value>{*label}</option>
+                                                }
+                                            }).collect_view()}
+                                        </select>
+                                    </label>
+                                    <label class="filter" style="margin-top:4px">
+                                        <input
+                                            type="checkbox"
+                                            prop:checked=move || draft.required
+                                            on:change=move |event| {
+                                                let required = event.target()
+                                                    .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                                                    .map(|input| input.checked())
+                                                    .unwrap_or(false);
+                                                sections.update(|rows| { if let Some(row) = rows.get_mut(index) { row.required = required; } });
+                                            }
+                                        />
+                                        <span>"Required (a compile with no source refuses by name)"</span>
+                                    </label>
+                                    {is_system.then(|| view! {
+                                        <label class="filter" style="margin-top:4px">
+                                            <span>"System text"</span>
+                                            <textarea
+                                                rows="3"
+                                                aria-label="Section system text"
+                                                prop:value=move || draft.template.clone()
+                                                on:input=move |event| {
+                                                    let value = event_target_value(&event);
+                                                    sections.update(|rows| { if let Some(row) = rows.get_mut(index) { row.template = value; } });
+                                                }
+                                            ></textarea>
+                                        </label>
+                                    })}
+                                    {needs_selector.then(|| view! {
+                                        <label class="filter" style="margin-top:4px">
+                                            <span>"Selector (JSON)"</span>
+                                            <input
+                                                type="text"
+                                                aria-label="Section selector"
+                                                placeholder=r#"{"kinds":["doc"],"limit":4}"#
+                                                prop:value=move || draft.selector.clone()
+                                                on:input=move |event| {
+                                                    let value = event_target_value(&event);
+                                                    sections.update(|rows| { if let Some(row) = rows.get_mut(index) { row.selector = value; } });
+                                                }
+                                            />
+                                        </label>
+                                    })}
+                                    <label class="filter" style="margin-top:4px">
+                                        <span>"Section ceiling"</span>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            aria-label="Section character ceiling"
+                                            placeholder="optional"
+                                            prop:value=move || draft.budget.clone()
+                                            on:input=move |event| {
+                                                let value = event_target_value(&event);
+                                                sections.update(|rows| { if let Some(row) = rows.get_mut(index) { row.budget = value; } });
+                                            }
+                                        />
+                                    </label>
+                                </div>
+                            }
+                        }).collect_view()}
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+                        <button class="btn pri small" type="submit" disabled=move || busy.get()>
+                            {move || if busy.get() { "Creating…" } else { "Create draft" }}
+                        </button>
+                        <span class="muted" style="font-size:10.5px">
+                            "A version is immutable; activating it is a separate, audited step."
+                        </span>
+                    </div>
+                </form>
+            })}
+        </section>
+    }
+}

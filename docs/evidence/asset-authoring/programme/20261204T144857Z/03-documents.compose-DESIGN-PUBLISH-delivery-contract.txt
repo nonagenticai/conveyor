@@ -1,0 +1,56 @@
+# documents.compose — DESIGN-PUBLISH-delivery-contract
+
+at: 2026-12-04T14:49:00.533462+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 DESIGN-PUBLISH\n## Commitments\n\nThe live delivery contract(s): `01a23cf3-58d8-7a01-a1f6-870ebf5da705` ('Delivery contract \u2014 DESIGN-PUBLISH (retrospective, 2026-11-26)', approved 2026-12-03T17:28:39.707231+00:00). They commit DESIGN-PUBLISH to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a22793-6885-771d-9be3-22fe3ccddd55` outcome None level 'compliant'; `01a1ff3f-2d51-7091-bacb-e7a5cb7b016c` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf3-58d8-7a01-a1f6-870ebf5da705` approved at 2026-12-03T17:28:39.707231+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 DESIGN-PUBLISH\n## Commitments\n\nThe live delivery contract(s): `01a23cf3-58d8-7a01-a1f6-870ebf5da705` ('Delivery contract \u2014 DESIGN-PUBLISH (retrospective, 2026-11-26)', approved 2026-12-03T17:28:39.707231+00:00). They commit DESIGN-PUBLISH to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a22793-6885-771d-9be3-22fe3ccddd55` outcome None level 'compliant'; `01a1ff3f-2d51-7091-bacb-e7a5cb7b016c` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf3-58d8-7a01-a1f6-870ebf5da705` approved at 2026-12-03T17:28:39.707231+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "9ce0100a1e6b9af1063d2cc5e7776dea40b4a7745bf14f5edacdc9eaebe1a7f5",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:00.518740Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-ad6a-7765-80f9-b53b95fe2198",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "9ce0100a1e6b9af1063d2cc5e7776dea40b4a7745bf14f5edacdc9eaebe1a7f5",
+  "size_bytes": 665,
+  "unit": "DESIGN-PUBLISH"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:00.518740Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 665,
+ "status": "active",
+ "title": "Delivery Contract \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH",
+ "updated_at": "2026-12-04T14:49:00.518740Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -740,10 +740,13 @@ jobs:
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
-  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The
-  # required context stays `checks`; this job is one of its needs. It runs on `pull_request`
-  # only: a merge-group ref has no PR body of its own, so there the job is `skipped` and the
-  # aggregator treats that as not applicable rather than a failure.
+  # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
+  # is read from the API at job time, never from the frozen event payload: a body edit fires
+  # `edited` (not this job's event) and a rerun replays the old payload, so the intended
+  # remedy — edit the PR, rerun — could never turn the check green (#1434). The required
+  # context stays `checks`; this job is one of its needs. It runs on `pull_request` only: a
+  # merge-group ref has no PR body of its own, so there the job is `skipped` and the aggregator
+  # treats that as not applicable rather than a failure.
   pr-contract:
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
@@ -763,12 +766,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pr-contract"
           mkdir -p "$work"
-          printf '%s' "$PR_BODY" > "$work/pr.md"
+          # The event payload's body is captured when the event fires and a rerun replays it.
+          # Read the current body instead, so an edited PR satisfies the contract on a rerun
+          # without a code push (#1434).
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
           # The contract is the unit issue named by the PR's closing reference. A small fix
           # names none and is not applicable: the template allows that, and the parser says so.
           issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)

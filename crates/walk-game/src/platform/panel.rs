@@ -71,19 +71,26 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, asset_server: &AssetServer) {
             _ => match rt.status {
                 Status::Booting => "Booting…".to_string(),
                 Status::SignedOut => "Not signed in".to_string(),
+                Status::TenantRequired => "Choose a tenant".to_string(),
                 Status::SignedIn => "Signed in".to_string(),
                 Status::Error => "Bridge error".to_string(),
             },
         };
-        let subtitle = if rt.tenant_slug.is_empty() {
-            format!("{} · {} actions", rt.auth_mode, rt.manifest.len())
-        } else {
-            format!(
+        let subtitle = match (rt.status, rt.tenant_slug.is_empty()) {
+            (Status::TenantRequired, true) => {
+                format!(
+                    "{} · choose one of {} tenants",
+                    rt.auth_mode,
+                    rt.memberships.len()
+                )
+            }
+            (_, true) => format!("{} · {} actions", rt.auth_mode, rt.manifest.len()),
+            (_, false) => format!(
                 "{} · tenant {} · {} actions",
                 rt.auth_mode,
                 rt.tenant_slug,
                 rt.manifest.len()
-            )
+            ),
         };
         (rt.status, title, subtitle)
     });
@@ -169,6 +176,33 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, asset_server: &AssetServer) {
             commands
                 .entity(sign_in)
                 .observe(|_: On<Activate>| runtime::sign_in());
+        }
+        Status::TenantRequired => {
+            // One button per membership the server named; the rule re-checks the id, so the
+            // click can only ever select a real row (#1546).
+            let memberships = runtime::with(|rt| rt.memberships.clone());
+            for membership in memberships {
+                let label = if membership.name.is_empty() {
+                    membership.slug.clone()
+                } else {
+                    membership.name.clone()
+                };
+                let key = format!("platform.tenant.{}", membership.slug);
+                let id = membership.id.clone();
+                let choose = button::spawn_button(
+                    commands,
+                    row,
+                    tokens,
+                    &ButtonSpec {
+                        key,
+                        label,
+                        kind: ButtonKind::Primary,
+                    },
+                );
+                commands
+                    .entity(choose)
+                    .observe(move |_: On<Activate>| runtime::choose_tenant(&id));
+            }
         }
         Status::SignedIn => {
             let create = button::spawn_button(

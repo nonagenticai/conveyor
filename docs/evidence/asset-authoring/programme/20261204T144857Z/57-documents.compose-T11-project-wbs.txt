@@ -1,0 +1,56 @@
+# documents.compose — T11-project-wbs
+
+at: 2026-12-04T14:49:47.087603+00:00
+
+## input
+
+```json
+{
+ "body": "# Project WBS \u2014 T11\n## Work packages\n\n`01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20` 'The T11 read models \u2014 eight metrics actions, eight metering levels, C0\u2013C5 threshold configuration and the billing reconciliation' (kind deliverable, status accepted, WSJF 1.625)\n\n## Acceptance\n\n`01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20`: acceptance/programme/T11.toml, docs/evidence/rework/T11.json, docs/evidence/rework/T11/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "category": "project-wbs",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Project WBS \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project WBS \u2014 T11\n## Work packages\n\n`01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20` 'The T11 read models \u2014 eight metrics actions, eight metering levels, C0\u2013C5 threshold configuration and the billing reconciliation' (kind deliverable, status accepted, WSJF 1.625)\n\n## Acceptance\n\n`01a1ff8f-46f3-7d8c-bac2-ee1ec2d1ac20`: acceptance/programme/T11.toml, docs/evidence/rework/T11.json, docs/evidence/rework/T11/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "card_id": null,
+ "category": "project-wbs",
+ "content_hash": "0c20fb14e730ee62f562fd535609ab913b887481a0369220dfbfcf1b6e769db8",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:47.074034Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-6345-77de-a41e-3ba979708c68",
+ "kind": "document",
+ "meta": {
+  "category": "project-wbs",
+  "content_type": "text/markdown",
+  "sha256": "0c20fb14e730ee62f562fd535609ab913b887481a0369220dfbfcf1b6e769db8",
+  "size_bytes": 462,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:47.074034Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 462,
+ "status": "active",
+ "title": "Project WBS \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:47.074034Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

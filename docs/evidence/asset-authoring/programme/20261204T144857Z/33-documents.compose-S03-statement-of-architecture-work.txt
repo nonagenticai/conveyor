@@ -1,0 +1,56 @@
+# documents.compose — S03-statement-of-architecture-work
+
+at: 2026-12-04T14:49:25.985041+00:00
+
+## input
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 S03\n## Assignment\n\nThe Phase A contract `01a23cf7-af02-707d-a640-03a588d3e851` ('Statement of Architecture Work \u2014 S03 Domain and schema (retrospective, 2026-11-21)', approved 2026-12-03T17:33:23.272081+00:00) assigns this work: Domain and schema \u2014 aggregates, state machines, baseline domain migration.\n\n## Scope\n\nS03 \u2014 Domain and schema \u2014 aggregates, state machines, baseline domain migration. Tranche 2, ADM phase G, plateau delivery. Plan: docs/plans/slices/S03-domain-schema.md\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23cf7-af02-707d-a640-03a588d3e851`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a20066-3107-7b16-8835-6b6cd2aa8c84` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23cf7-af02-707d-a640-03a588d3e851', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 S03 Domain and schema (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T17:33:23.272081+00:00'\n",
+ "category": "statement-of-architecture-work",
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publishable": true,
+ "title": "Statement of Architecture Work \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 S03\n## Assignment\n\nThe Phase A contract `01a23cf7-af02-707d-a640-03a588d3e851` ('Statement of Architecture Work \u2014 S03 Domain and schema (retrospective, 2026-11-21)', approved 2026-12-03T17:33:23.272081+00:00) assigns this work: Domain and schema \u2014 aggregates, state machines, baseline domain migration.\n\n## Scope\n\nS03 \u2014 Domain and schema \u2014 aggregates, state machines, baseline domain migration. Tranche 2, ADM phase G, plateau delivery. Plan: docs/plans/slices/S03-domain-schema.md\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23cf7-af02-707d-a640-03a588d3e851`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a20066-3107-7b16-8835-6b6cd2aa8c84` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23cf7-af02-707d-a640-03a588d3e851', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 S03 Domain and schema (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T17:33:23.272081+00:00'\n",
+ "card_id": null,
+ "category": "statement-of-architecture-work",
+ "content_hash": "2c26ff6ad00eb797f71b7f90fe37029d6c5f55f08422188d9a6ca50d13d4e366",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:25.967975Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-10d4-7525-a972-39d02a7c74fa",
+ "kind": "document",
+ "meta": {
+  "category": "statement-of-architecture-work",
+  "content_type": "text/markdown",
+  "sha256": "2c26ff6ad00eb797f71b7f90fe37029d6c5f55f08422188d9a6ca50d13d4e366",
+  "size_bytes": 1112,
+  "unit": "S03"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:25.967975Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1112,
+ "status": "active",
+ "title": "Statement of Architecture Work \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03",
+ "updated_at": "2026-12-04T14:49:25.967975Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

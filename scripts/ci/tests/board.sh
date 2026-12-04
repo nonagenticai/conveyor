@@ -138,4 +138,16 @@ else
   bad "the pull_request event does not pin the default branch"
 fi
 
+# 10. #1535: the repair must complete under the merge queue's create-event burst. A serialized
+#     group keeps the running push/issues run and coalesces only the pending slot; cancelling let
+#     the newest throwaway-branch create kill the in-flight repair (measured 2026-12-04
+#     14:38-14:50Z: 37 create runs, 2 issues runs and 1 push run, zero board jobs completed).
+#     @verify=board-run-P1.1
+#     @verify=board-run-P1.2
+if grep -qE '^  group: board$' "$wf" && grep -qE '^  cancel-in-progress: false$' "$wf"; then
+  ok "the board concurrency serializes instead of cancelling its own run"
+else
+  bad "the board concurrency still cancels the in-flight repair"
+fi
+
 exit "$fail"

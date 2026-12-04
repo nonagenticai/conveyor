@@ -110,6 +110,13 @@ export default [
     load: () => import("../../destinations/usage.js"),
   },
   {
+    walk: "/recipes",
+    app: "/recipes",
+    room: "measure",
+    spec: "e2e/measure-operations-utilities/recipes.spec.ts",
+    load: () => import("../../destinations/recipes.js"),
+  },
+  {
     walk: "/metering",
     app: "/metering",
     room: "measure",
