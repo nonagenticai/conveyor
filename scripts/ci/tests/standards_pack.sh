@@ -107,6 +107,22 @@ for artefact in unresolved:
     assert artefact.get("package_key") in set(keys), (
         f"{artefact['id']}: {artefact.get('package_key')} is not in the register")
 
+# @verify=docs-standards-P1.3: the Documents library indexes this record directly, so every row it
+# renders must carry the three fields it renders — title, category and the published document path.
+# The library's count is therefore the record's own count (summary["artefacts"] == len(artefacts),
+# asserted above), never a second hand-kept number.
+for artefact in artefacts:
+    assert str(artefact.get("title") or "").strip(), f"{artefact.get('id')}: no title"
+    assert str(artefact.get("category") or "").strip(), f"{artefact.get('id')}: no category"
+    path = str((artefact.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and path.endswith(".html"), (
+        f"{artefact.get('id')}: no published document path")
+print(
+    "docs library source: "
+    f"{len(artefacts)} artefact rows with title, category and document.path "
+    "— the Documents group indexes every one"
+)
+
 print(
     "standards_pack: "
     f"{summary['artefacts']} artefacts "

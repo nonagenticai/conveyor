@@ -383,6 +383,74 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         railStamp.length > 0 && railStamp === pageStamp,
         "the rail and the destination share one stamp",
       );
+
+      // 3e. Every standards rail count is a destination (#1522 P2). The Scheduled chip names the
+      // filtered route that lists exactly its rows, and the project rollup's remainder carries the
+      // remaining projects' keys so its destination is the project-filtered record, never the
+      // unfiltered one. Both are asserted by following the chip, not by re-deriving its count.
+      // The @verify binding is scripts/ci/tests/documents_library.sh.
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const scheduledChip = livePage.locator("#main .rail-chip", { hasText: "Scheduled" }).first();
+      const scheduledTag = await scheduledChip.evaluate((node) => node.tagName);
+      const scheduledHref = await scheduledChip.getAttribute("href");
+      check(
+        scheduledTag === "A" && /^#standards\/all\/all\/scheduled\//.test(scheduledHref || ""),
+        "the Scheduled chip is an anchor into its filtered destination",
+      );
+      const scheduledCount = await livePage.evaluate(
+        () =>
+          ((window.CONVEYOR_STANDARDS || {}).artefacts || []).filter(
+            (artefact) => (artefact.due_state || "due") === "scheduled",
+          ).length,
+      );
+      await livePage.goto(`${base}${scheduledHref}`);
+      await livePage.waitForSelector("#main table.e-table");
+      const scheduledShown = await livePage.locator("#main table.e-table tbody tr").count();
+      check(
+        scheduledCount > 0 && scheduledShown === scheduledCount,
+        `the Scheduled chip opens exactly the rows it counts (${scheduledShown} of ${scheduledCount})`,
+      );
+
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const programmeHref = await livePage.evaluate(() => {
+        const link = document.querySelector('#main a[href^="#portfolio/"]');
+        return link ? link.getAttribute("href") : "";
+      });
+      check(Boolean(programmeHref), "the portfolio links a programme with its artefact rollup");
+      if (programmeHref) {
+        await livePage.goto(`${base}${programmeHref}`);
+        await livePage.waitForSelector("#main .std-rail");
+        const rollup = livePage
+          .locator("#main .rail-chip", { hasText: "projects · filtered artefact record" })
+          .first();
+        const rollupTag = (await rollup.count())
+          ? await rollup.evaluate((node) => node.tagName)
+          : "";
+        const rollupHref = (await rollup.count()) ? await rollup.getAttribute("href") : "";
+        check(
+          rollupTag === "A" && /^#standards\/all\/all\/all\/all\/./.test(rollupHref || ""),
+          "the project rollup remainder is an anchor into a project-filtered destination",
+        );
+        if (rollupTag === "A") {
+          const keys = decodeURIComponent(String(rollupHref).split("/")[5] || "").split(",");
+          const expected = await livePage.evaluate(
+            (wanted) =>
+              ((window.CONVEYOR_STANDARDS || {}).artefacts || []).filter((artefact) =>
+                wanted.includes((artefact.subject || {}).project_key),
+              ).length,
+            keys,
+          );
+          await livePage.goto(`${base}${rollupHref}`);
+          await livePage.waitForSelector("#main table.e-table");
+          const rendered = await livePage.locator("#main table.e-table tbody tr").count();
+          check(
+            expected > 0 && rendered === expected,
+            `the project-filtered destination lists every row it names (${rendered} of ${expected})`,
+          );
+        }
+      }
     } finally {
       await liveContext.close();
     }
@@ -656,6 +724,67 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       (await page.locator('a[href="docs/output-o-1.html"]').count()) === 1,
       "the published output links its standalone page",
     );
+
+    // 7a. The Documents library indexes the standards record (#1522 P1): one row per artefact,
+    // each linking its published page, and the toolbar total counts them. The counts are read from
+    // the same globals the page reads, so the assertion follows the record rather than a copy.
+    // The @verify binding is scripts/ci/tests/documents_library.sh.
+    const library = await page.evaluate(() => {
+      const docs = (window.CONVEYOR_DOCUMENTS || {}).documents;
+      const outputs = (window.CONVEYOR_OUTPUTS || {}).outputs;
+      const record = window.CONVEYOR_STANDARDS || {};
+      const artefacts = Array.isArray(record.artefacts) ? record.artefacts : [];
+      return {
+        docs: Array.isArray(docs) ? docs.length : 0,
+        outputs: Array.isArray(outputs) ? outputs.length : 0,
+        standards: artefacts.length,
+        paths: artefacts.filter((artefact) => artefact.document && artefact.document.path).length,
+      };
+    });
+    check(library.standards > 0, "the pack publishes the standards record the library indexes");
+    const standardRows = await page.locator("#docs-standards .docs-item").count();
+    check(
+      standardRows === library.standards,
+      `the Documents Standards group lists every artefact (${standardRows} of ${library.standards})`,
+    );
+    check(
+      Number(await page.locator("#docs-standards .docs-count").innerText()) === library.standards,
+      "the Standards group header carries the record's count",
+    );
+    check(
+      (await page.locator("#docs-standards .docs-item a").count()) === library.paths,
+      "every standards row links its published page",
+    );
+    const toolbarTotal = Number(
+      ((await page.locator("#docs-shown").innerText()) || "").match(/^\d+/)?.[0],
+    );
+    check(
+      toolbarTotal === library.docs + library.outputs + library.standards,
+      `the Documents toolbar total includes the standards rows (${toolbarTotal})`,
+    );
+
+    await page.evaluate(() => {
+      window.__standardsSaved = window.CONVEYOR_STANDARDS;
+      window.CONVEYOR_STANDARDS = null;
+    });
+    await page.locator('#sidebar [data-page="documents"]').first().click();
+    await page.waitForTimeout(200);
+    check(
+      (await content()).includes("index absent"),
+      "an absent standards record says index absent",
+    );
+    check(
+      (await page.locator("#docs-standards").count()) === 0,
+      "an absent standards record renders no standards group",
+    );
+    check(
+      (await page.locator(".docs-item").count()) === library.docs + library.outputs,
+      "the tracked and output groups still render without the standards record",
+    );
+    await page.evaluate(() => {
+      window.CONVEYOR_STANDARDS = window.__standardsSaved;
+    });
+
     await page.locator('#sidebar [data-page="outputs"]').first().click();
     await page.waitForTimeout(200);
     check(
