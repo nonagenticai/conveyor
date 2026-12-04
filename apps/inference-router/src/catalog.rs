@@ -401,10 +401,10 @@ default_chain: [pgx-local, deepseek]
     /// single enabled eligible owner fails closed (selection then fails open to today's chain).
     #[test]
     fn the_hint_eligibility_lookup_reads_only_an_enabled_eligible_owner() {
-        let catalog = catalog(BASE).expect("valid");
-        assert!(catalog.alias_owner_is_customer_eligible("local-llm"));
-        assert!(catalog.alias_owner_is_customer_eligible("tier-high"));
-        assert!(!catalog.alias_owner_is_customer_eligible("unknown-alias"));
+        let base = catalog(BASE).expect("valid");
+        assert!(base.alias_owner_is_customer_eligible("local-llm"));
+        assert!(base.alias_owner_is_customer_eligible("tier-high"));
+        assert!(!base.alias_owner_is_customer_eligible("unknown-alias"));
 
         let yaml = r#"
 providers:
@@ -430,11 +430,11 @@ providers:
       tier-off: m
 default_chain: [primary]
 "#;
-        let catalog = catalog(yaml).expect("valid");
+        let ineligible = catalog(yaml).expect("valid");
         // Enabled but not customer-eligible.
-        assert!(!catalog.alias_owner_is_customer_eligible("tier-low"));
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-low"));
         // Declared only by a disabled provider.
-        assert!(!catalog.alias_owner_is_customer_eligible("tier-off"));
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-off"));
 
         let shared = r#"
 providers:
@@ -457,9 +457,9 @@ providers:
 default_chain: [a]
 shared_aliases: [tier-low]
 "#;
-        let catalog = catalog(shared).expect("deliberate sharing");
+        let shared_catalog = catalog(shared).expect("deliberate sharing");
         // Shared aliases have no single owner, so they cannot carry a hint.
-        assert!(!catalog.alias_owner_is_customer_eligible("tier-low"));
+        assert!(!shared_catalog.alias_owner_is_customer_eligible("tier-low"));
     }
 
     #[test]
