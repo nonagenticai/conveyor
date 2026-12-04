@@ -540,6 +540,10 @@ mod tests {
                 // conveyor#1495: a terminal run's stored counters reclassify its cases
                 // (0131_benchmark_run_counts_backfill.sql).
                 (131, "benchmark run counts backfill".to_owned()),
+                // #1460 (CR.2): the review's published document link
+                // (0132_tranche_review_document.sql, renumbered above conveyor#1495's 0131 at
+                // this integration merge).
+                (132, "tranche review document".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
