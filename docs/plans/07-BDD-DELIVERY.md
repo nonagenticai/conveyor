@@ -1,11 +1,13 @@
 # BDD delivery at the work package — the standard, the app, the public record and the skills
 
-**Status:** delivered. D0–D4 (#933–#937), F6 (#1047), F7 (#1073) and phase 2's units A–E
-(#1096→#1100, #1097→#1124, #1098→#1131, #1099→#1134, nonagentic_homepage#156→#157) are merged, and
-the deployed record was measured on 2026-12-01 (see Phase 3's acceptance). The owner's 2026-11-30
-review found F8–F13 unbuilt; phase 2 closed them. The owner's 2026-12-01 review then found one
-residual defect — the work-package page borrowing a same-rule register package of another subject —
-carried by #1160.
+**Status:** delivered. D0–D4 (#933–#937), F6 (#1047), F7 (#1073), phase 2's units A–E
+(#1096→#1100, #1097→#1124, #1098→#1131, #1099→#1134, nonagentic_homepage#156→#157) and phase 3's
+units U1–U6 (#1127→#1128, #1098→#1131, #1099→#1134, #1129→#1146, #1160→#1161, #1191→#1202) are
+merged, and the deployed record was measured on 2026-12-03 (see Phase 3's acceptance). The
+studio's last review-surface gap, the terminal close (#1391→#1397), is delivered beside them. The
+owner's 2026-11-30 review found F8–F13 unbuilt; phase 2 closed them. The owner's 2026-12-01 review
+then found one residual defect — the work-package page borrowing a same-rule register package of
+another subject — carried by #1160 and fixed by #1161.
 **Programme project:** `SPEC-V2` (the V2 operating model). This is a cross-cutting plan, not a §12
 slice.
 
@@ -238,7 +240,7 @@ The remaining work after C, with the same standard: one issue, one branch, one P
 | U3 | #1099 | runs and steps carry the scenario keys they execute and verify | merged (#1134, `6043705ba`) |
 | U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | merged (#1146, `934628f27`) |
 | U5 | #1160 | a work-package page resolves only its own register package (the materialiser's key, never rule equality) | merged (#1161, `811b15874`) |
-| U6 | #1191 | the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs | in flight |
+| U6 | #1191 | the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs | merged (#1202, `1dac61756`) |
 
 **Live acceptance, measured 2026-12-01** against the deployed snapshot (`git_sha 9c3298876`,
 `deployed_at 2026-12-01T12:34Z`):
@@ -253,6 +255,22 @@ The remaining work after C, with the same standard: one issue, one branch, one P
   carries the full `Work package spec · SPEC_V2 §5.8`.
 - Live `work.runs` carry `scenario_keys` and `work_package_spec_version` (empty until a spec-bound
   run).
+
+**Live acceptance, measured 2026-12-03** against the served pack (`generated_at
+2026-12-03T13:17:47Z`) and live `main@d6d7c9ce2`:
+
+- The served `work.cards` carry four work-package specs — CI and runners available (`@verify`
+  CI.1–2), Registry and ingress available (REG.1–3), Postgres primary, backups and restore
+  (PG.1–3) and Shared workflows and archetypes (ARCH.1–2) — ten scenarios, each work package's
+  six INVEST rows met with its own evidence, and a per-scenario DoD (unverified until a card is
+  done, as the gate requires).
+- The served `standards.json` carries four `work-package-spec` rows at `work_package`, all
+  `evidenced`, beside the four Delivery categories (`user-stories`, `acceptance-criteria`,
+  `definition-of-ready`, `definition-of-done`).
+- The newest seven unit issues pass `board.py --dor`, and `checks` is a required main-ruleset
+  context, so the issue and PR contracts are enforced.
+- The game's Work-packages room and the studio's work-package, delivery and standards routes
+  render the same record; the studio's `v2.js` offers the terminal close on the last tranche.
 
 **Residual — the fourth round.** `#1160` fixed the work-package resolver matching a register
 package by rule rather than by the materialiser's key (observed live: the `[programme]` card

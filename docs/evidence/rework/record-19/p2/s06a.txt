@@ -1,0 +1,115 @@
+# P2 — S06a: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 8; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-59ac-7b2d-99c9-6353cab5bf9a",
+      "name": "Board",
+      "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06a-mcp-server-channel.md",
+    "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+    "key": "S06a",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief"
+      ],
+      "issues": [],
+      "measured_status": "archived",
+      "plan": "docs/plans/slices/S06a-mcp-server-channel.md",
+      "plan_status": "superseded",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 6,
+      "viability": "fold"
+    },
+    "name": "mcp_server signed channel \u2014 both directions",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "archived",
+    "version": 9
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-59ac-7b2d-99c9-6353cab5bf9a",
+      "name": "Board",
+      "project_id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S06a-mcp-server-channel.md",
+    "id": "01a1d039-0d2a-779c-8d89-3bc79003b513",
+    "key": "S06a",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S05"
+        },
+        {
+          "kind": "needs",
+          "to": "S06"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief"
+      ],
+      "issues": [],
+      "measured_status": "archived",
+      "plan": "docs/plans/slices/S06a-mcp-server-channel.md",
+      "plan_status": "superseded",
+      "plateau": "delivery",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 6,
+      "viability": "fold"
+    },
+    "name": "mcp_server signed channel \u2014 both directions",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "archived",
+    "version": 9
+  }
+}
