@@ -10,7 +10,7 @@
 
 mod support;
 
-use serde_json::{Value, json};
+use serde_json::json;
 use uuid::Uuid;
 
 use support::close::*;
