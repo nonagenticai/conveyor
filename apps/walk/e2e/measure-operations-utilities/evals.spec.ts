@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 // Evals: the plan gate, the list, the detail's three tabs (cases, runs, audits) and a write's
 // sheet, the empty list and a read failure.
+//
+// @verify=walk-parity.1 — the eval lifecycle writes are named controls; the whole
+// measure-operations-utilities directory is the scenario's Verify command.
 
 test.describe.configure({ mode: "serial" });
 

@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 // Models: the plan gate, the list, the detail with its views, an edit carrying If-Match, the
 // empty repository and a read failure.
+//
+// @verify=walk-parity.3 — the model trace affordance on trace_links.list and the compare
+// affordance; the whole procedures-governance directory is the scenario's Verify command.
 
 test.describe.configure({ mode: "serial" });
 
