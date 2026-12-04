@@ -548,6 +548,53 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .map(|_| ())
 }
 
+/// One Laya shadow observation, shaped for `inference_laya_shadow` (migration 0018).
+///
+/// `laya_error` XOR `laya_level` (the table's CHECK): a row is either an answer or a recorded
+/// failure. It is written by a detached task, after the request it observed was answered, and
+/// nothing reads it in the request path.
+#[derive(Debug, Clone)]
+pub struct ShadowRow {
+    /// The ledger's canonical request fingerprint — the join key to `inference_call`.
+    pub request_sha256: String,
+    /// The effective tenant, when the caller had one.
+    pub tenant_id: Option<Uuid>,
+    /// The deterministic hint recorded on the ledger row beside it.
+    pub route_hint: Option<String>,
+    pub route_hint_reason: Option<String>,
+    pub laya_level: Option<i16>,
+    pub laya_probabilities: Option<Value>,
+    pub laya_confidence: Option<f64>,
+    pub laya_latency_ms: i32,
+    pub laya_error: Option<String>,
+    pub laya_model: String,
+}
+
+/// Insert one shadow row. Unlike the ledger, there is no idempotency key: a duplicate observation
+/// is two observations, and a write failure is logged by the caller, never surfaced.
+pub async fn insert_shadow(pool: &PgPool, row: &ShadowRow) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO inference_laya_shadow (
+            request_sha256, tenant_id, route_hint, route_hint_reason,
+            laya_level, laya_probabilities, laya_confidence,
+            laya_latency_ms, laya_error, laya_model
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+    )
+    .bind(&row.request_sha256)
+    .bind(row.tenant_id)
+    .bind(&row.route_hint)
+    .bind(&row.route_hint_reason)
+    .bind(row.laya_level)
+    .bind(&row.laya_probabilities)
+    .bind(row.laya_confidence)
+    .bind(row.laya_latency_ms)
+    .bind(&row.laya_error)
+    .bind(&row.laya_model)
+    .execute(pool)
+    .await
+    .map(|_| ())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

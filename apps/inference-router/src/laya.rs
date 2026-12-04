@@ -1,0 +1,461 @@
+//! The Laya (Jev) shadow classifier: a detached observation of the tool-free requests the router
+//! would route, recorded beside the deterministic route hint.
+//!
+//! SHADOW ONLY. The handler never awaits this module: [`record_shadow`] decides synchronously
+//! (mode, token, tools, sample, a free permit) and then spawns one task that calls Laya and
+//! INSERTs one `inference_laya_shadow` row. Nothing in `routing.rs` reads it, and there is no
+//! `enforce` path — a failure, a timeout or a saturated permit can only lose an observation, never
+//! change or delay a completion. Tool-bearing requests are never classified: the deterministic
+//! tools rule owns them, so a future enforcement pass can never misroute one on this signal.
+//!
+//! The endpoint is the licence-gated gateway (`https://api.nonagentic.ai/laya`, app `laya`),
+//! the same path the agent API uses — no pod can dial the pgx bridge directly. The request is the
+//! Jev System-1 contract: `POST /v1/systemone` with `model`, `state` (the last user message) and
+//! one fixed `score` question.
+
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+use tokio::sync::Semaphore;
+use uuid::Uuid;
+
+use crate::config::LicenceToken;
+use crate::contract::schemas::{ChatCompletionRequest, Role};
+use crate::ledger::{self, ShadowRow};
+use crate::route_hint::RouteHint;
+use crate::state::AppState;
+
+/// The fixed question id, mirrored in every stored `laya_probabilities` map.
+const QUESTION_ID: &str = "complexity";
+
+/// The five-word shape of the answer: how much answer the request needs. Level 1 is the class
+/// the deterministic hint would send to the small tier; levels 2 and 3 are the primary engine.
+const INSTRUCTIONS: &str = "How much work does answering this request require?";
+const CRITERIA: [&str; 3] = [
+    "a short, simple answer from general knowledge",
+    "careful multi-step reasoning, with no external data",
+    "external lookup, current facts, or tool use",
+];
+
+/// The Jev endpoint below the configured base URL.
+pub const SYSTEMONE_PATH: &str = "/v1/systemone";
+
+/// One accepted answer. `level` is 1-based (Jev's `score` is 0-based).
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayaAnswer {
+    pub level: i16,
+    pub probabilities: Value,
+    pub confidence: f64,
+    /// The model Laya routed to, as the bridge reported it.
+    pub model: String,
+}
+
+/// Why an observation produced no answer. `describe` is the only form a row or a log ever sees;
+/// it never carries the URL, the token, the state or an upstream body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LayaError {
+    /// The mode is shadow but no licence token is configured.
+    NoToken,
+    /// The call exceeded `INFERENCE_ROUTER_LAYA_TIMEOUT_MS`.
+    Timeout,
+    /// DNS/connection/TLS failure.
+    Connect,
+    /// A non-2xx status (number only).
+    Http(u16),
+    /// A 2xx body that is not the Jev answer shape.
+    InvalidBody,
+    /// A `score` outside the three declared levels.
+    InvalidLevel,
+}
+
+impl LayaError {
+    /// The stored/logged form: a short enum-shaped token, never free text from the response.
+    pub fn describe(&self) -> String {
+        match self {
+            Self::NoToken => "no_token".to_owned(),
+            Self::Timeout => "timeout".to_owned(),
+            Self::Connect => "connect".to_owned(),
+            Self::Http(code) => format!("http_{code}"),
+            Self::InvalidBody => "invalid_body".to_owned(),
+            Self::InvalidLevel => "invalid_level".to_owned(),
+        }
+    }
+}
+
+/// The one client per process. Built once at boot so reqwest's connection pool keeps the warm
+/// path (measured: cold TLS ~1.2–1.5 s through the gateway, warm ~0.2 s).
+pub struct LayaClient {
+    http: reqwest::Client,
+    url: String,
+    model: String,
+    max_state_chars: usize,
+    token: Option<LicenceToken>,
+    permits: Arc<Semaphore>,
+}
+
+impl LayaClient {
+    /// The real client from the parsed config.
+    pub fn from_config(config: &crate::config::Config) -> Self {
+        Self::new(
+            config.laya_url.clone(),
+            config.laya_model.clone(),
+            config.laya_timeout_ms,
+            config.laya_max_concurrency,
+            config.laya_max_state_chars,
+            config.laya_licence_token.clone(),
+        )
+    }
+
+    /// Explicit constructor (tests point it at a stub).
+    pub fn new(
+        base_url: String,
+        model: String,
+        timeout_ms: u64,
+        max_concurrency: usize,
+        max_state_chars: usize,
+        token: Option<LicenceToken>,
+    ) -> Self {
+        let http = reqwest::Client::builder()
+            // The gateway route must not redirect; following one would leave the licensed path.
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_millis(timeout_ms))
+            .build()
+            .expect("the Laya HTTP client builds");
+        Self {
+            http,
+            url: format!("{}{SYSTEMONE_PATH}", base_url.trim_end_matches('/')),
+            model,
+            max_state_chars,
+            token,
+            permits: Arc::new(Semaphore::new(max_concurrency.max(1))),
+        }
+    }
+
+    /// The disabled client used by `AppDeps::default` (unit tests, health tests).
+    pub fn disabled() -> Self {
+        Self::new(
+            "https://api.nonagentic.ai/laya".to_owned(),
+            "jev-latest".to_owned(),
+            3000,
+            1,
+            4000,
+            None,
+        )
+    }
+
+    /// Whether an observation can be made at all (a token is the only hard requirement).
+    pub fn enabled(&self) -> bool {
+        self.token.is_some()
+    }
+
+    pub fn max_state_chars(&self) -> usize {
+        self.max_state_chars
+    }
+
+    /// One classify call. The caller holds a permit; every failure maps to [`LayaError`].
+    pub async fn classify(&self, state: &str) -> Result<LayaAnswer, LayaError> {
+        let Some(token) = self.token.as_ref() else {
+            return Err(LayaError::NoToken);
+        };
+        let body = request_body(&self.model, state);
+        let response = self
+            .http
+            .post(&self.url)
+            .bearer_auth(token.expose())
+            .json(&body)
+            .send()
+            .await
+            .map_err(|error| {
+                if error.is_timeout() {
+                    LayaError::Timeout
+                } else {
+                    LayaError::Connect
+                }
+            })?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(LayaError::Http(status.as_u16()));
+        }
+        let value: Value = response.json().await.map_err(|_| LayaError::InvalidBody)?;
+        let mut answer = parse_answer(&value)?;
+        if answer.model.is_empty() {
+            answer.model = self.model.clone();
+        }
+        Ok(answer)
+    }
+}
+
+/// The Jev request body: one score question with the three declared levels.
+pub fn request_body(model: &str, state: &str) -> Value {
+    json!({
+        "model": model,
+        "state": state,
+        "questions": {
+            QUESTION_ID: {
+                "type": "score",
+                "instructions": INSTRUCTIONS,
+                "criteria": CRITERIA,
+            }
+        }
+    })
+}
+
+/// Parse the bridge's projected answer. `score` is 0-based over the three criteria.
+pub fn parse_answer(value: &Value) -> Result<LayaAnswer, LayaError> {
+    let answer = value
+        .get("answers")
+        .and_then(|answers| answers.get(QUESTION_ID))
+        .ok_or(LayaError::InvalidBody)?;
+    if answer.get("type").and_then(Value::as_str) != Some("score") {
+        return Err(LayaError::InvalidBody);
+    }
+    let score = answer
+        .get("score")
+        .and_then(Value::as_i64)
+        .ok_or(LayaError::InvalidBody)?;
+    if !(0..=2).contains(&score) {
+        return Err(LayaError::InvalidLevel);
+    }
+    let confidence = answer
+        .get("confidence")
+        .and_then(Value::as_f64)
+        .ok_or(LayaError::InvalidBody)?;
+    Ok(LayaAnswer {
+        level: (score + 1) as i16,
+        probabilities: answer.get("probabilities").cloned().unwrap_or(Value::Null),
+        confidence,
+        model: value
+            .get("model")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    })
+}
+
+/// The last user message's text, whitespace-trimmed and truncated to `max_chars` (by chars, so
+/// a multi-byte request is never cut mid-scalar). `None` when no user text exists.
+pub fn state_text(request: &ChatCompletionRequest, max_chars: usize) -> Option<String> {
+    for message in request.messages.iter().rev() {
+        if message.role != Role::User {
+            continue;
+        }
+        let text = match &message.content {
+            Value::String(text) => text.clone(),
+            Value::Array(parts) => parts
+                .iter()
+                .filter_map(|part| part.get("text").and_then(Value::as_str))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => continue,
+        };
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        return Some(trimmed.chars().take(max_chars).collect());
+    }
+    None
+}
+
+/// The ledger's own canonical request fingerprint, so a shadow row joins its `inference_call`.
+fn request_sha(request: &ChatCompletionRequest) -> String {
+    ledger::sha256_hex(&ledger::canonical_json(&ledger::request_fingerprint(
+        request,
+    )))
+}
+
+/// Observe `request` if the shadow is armed and this request is in the population.
+///
+/// Synchronous and cheap: every skip (mode off, no token, tools, no user text, outside the
+/// sample, no free permit) returns before anything is spawned. The detached task owns its permit
+/// and can only write a row.
+pub fn record_shadow(
+    state: &AppState,
+    tenant_id: Option<&str>,
+    request: &ChatCompletionRequest,
+    hint: Option<RouteHint>,
+) {
+    if !state.config().laya_mode.shadowing() {
+        return;
+    }
+    let client = Arc::clone(&state.deps().laya);
+    if !client.enabled() {
+        return;
+    }
+    // The deterministic tools rule owns every tool-bearing request; classifying one could only
+    // tempt a future enforcement pass. They are structurally out of the population.
+    if request
+        .tools
+        .as_ref()
+        .is_some_and(|tools| !tools.is_empty())
+    {
+        return;
+    }
+    let Some(text) = state_text(request, client.max_state_chars()) else {
+        return;
+    };
+    let sha = request_sha(request);
+    let bucket = u16::from_str_radix(sha.get(..4).unwrap_or("0"), 16).unwrap_or(0) % 100;
+    if u32::from(bucket) >= u32::from(state.config().laya_sample_percent) {
+        return;
+    }
+    let Ok(permit) = Arc::clone(&client.permits).try_acquire_owned() else {
+        // Saturated: losing the observation is the bound, and adding a row here would add load
+        // exactly when the pod is already busy.
+        return;
+    };
+    let Some(pool) = state.deps().ledger.clone() else {
+        return;
+    };
+    let tenant = tenant_id.and_then(|value| Uuid::parse_str(value.trim()).ok());
+    let route_hint = hint.map(|hint| hint.tier.to_owned());
+    let route_hint_reason = hint.map(|hint| hint.reason.to_owned());
+    tokio::spawn(async move {
+        let _permit = permit;
+        let started = Instant::now();
+        let result = client.classify(&text).await;
+        let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
+        let row = match result {
+            Ok(answer) => ShadowRow {
+                request_sha256: sha,
+                tenant_id: tenant,
+                route_hint,
+                route_hint_reason,
+                laya_level: Some(answer.level),
+                laya_probabilities: Some(answer.probabilities),
+                laya_confidence: Some(answer.confidence),
+                laya_latency_ms: latency_ms,
+                laya_error: None,
+                laya_model: answer.model,
+            },
+            Err(error) => ShadowRow {
+                request_sha256: sha,
+                tenant_id: tenant,
+                route_hint,
+                route_hint_reason,
+                laya_level: None,
+                laya_probabilities: None,
+                laya_confidence: None,
+                laya_latency_ms: latency_ms,
+                laya_error: Some(error.describe()),
+                laya_model: client.model.clone(),
+            },
+        };
+        if let Err(error) = ledger::insert_shadow(&pool, &row).await {
+            // The observation is optional; the request it observed is already answered.
+            tracing::warn!(%error, "laya shadow row write failed");
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn request(value: Value) -> ChatCompletionRequest {
+        serde_json::from_value(value).expect("a request")
+    }
+
+    #[test]
+    fn the_body_carries_the_fixed_score_question() {
+        let body = request_body("jev-latest", "hello");
+        assert_eq!(body["model"], "jev-latest");
+        assert_eq!(body["state"], "hello");
+        assert_eq!(body["questions"][QUESTION_ID]["type"], "score");
+        assert_eq!(
+            body["questions"][QUESTION_ID]["criteria"]
+                .as_array()
+                .expect("criteria")
+                .len(),
+            3
+        );
+    }
+
+    #[test]
+    fn a_score_answer_becomes_a_one_based_level() {
+        let answer = parse_answer(&json!({
+            "model": "laya-english-0.4.2",
+            "answers": {
+                "complexity": {
+                    "type": "score",
+                    "score": 0,
+                    "probabilities": {"0": 0.9, "1": 0.05, "2": 0.05},
+                    "confidence": 0.9
+                }
+            }
+        }))
+        .expect("parses");
+        assert_eq!(answer.level, 1);
+        assert_eq!(answer.confidence, 0.9);
+        assert_eq!(answer.model, "laya-english-0.4.2");
+        assert_eq!(answer.probabilities["0"], 0.9);
+    }
+
+    #[test]
+    fn an_out_of_range_score_and_a_broken_body_are_distinct_errors() {
+        let out_of_range = parse_answer(&json!({
+            "answers": {"complexity": {"type": "score", "score": 3, "confidence": 0.5}}
+        }));
+        assert_eq!(out_of_range, Err(LayaError::InvalidLevel));
+        assert_eq!(
+            parse_answer(&json!({"answers": {}})),
+            Err(LayaError::InvalidBody)
+        );
+        assert_eq!(
+            parse_answer(&json!({
+                "answers": {"complexity": {"type": "choice", "score": 1, "confidence": 0.5}}
+            })),
+            Err(LayaError::InvalidBody)
+        );
+    }
+
+    #[test]
+    fn describe_never_carries_anything_but_the_classification() {
+        assert_eq!(LayaError::Timeout.describe(), "timeout");
+        assert_eq!(LayaError::Http(503).describe(), "http_503");
+        assert_eq!(LayaError::Connect.describe(), "connect");
+        assert_eq!(LayaError::NoToken.describe(), "no_token");
+        assert_eq!(LayaError::InvalidBody.describe(), "invalid_body");
+    }
+
+    #[test]
+    fn the_state_is_the_last_user_message() {
+        let request = request(json!({
+            "messages": [
+                {"role": "system", "content": "be brief"},
+                {"role": "user", "content": "first"},
+                {"role": "assistant", "content": "ok"},
+                {"role": "user", "content": "  second  "}
+            ]
+        }));
+        assert_eq!(state_text(&request, 4000).as_deref(), Some("second"));
+    }
+
+    #[test]
+    fn content_parts_are_joined_and_truncated_by_chars() {
+        let request = request(json!({
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": "héllo"},
+                {"type": "image_url", "image_url": {"url": "data:…"}},
+                {"type": "text", "text": "wörld"}
+            ]}]
+        }));
+        assert_eq!(state_text(&request, 4000).as_deref(), Some("héllo\nwörld"));
+        assert_eq!(state_text(&request, 5).as_deref(), Some("héllo"));
+    }
+
+    #[test]
+    fn no_user_text_is_no_observation() {
+        let system_only = request(json!({
+            "messages": [{"role": "system", "content": "only a system prompt"}]
+        }));
+        assert_eq!(state_text(&system_only, 4000), None);
+        let blank = request(json!({
+            "messages": [{"role": "user", "content": "   "}]
+        }));
+        assert_eq!(state_text(&blank, 4000), None);
+    }
+}
