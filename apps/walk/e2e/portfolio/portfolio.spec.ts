@@ -17,7 +17,10 @@ test("the Portfolio read renders with its empty or populated state", async ({ pa
   if ((await empty.count()) > 0 && (await empty.first().isVisible())) {
     await expect(empty.first()).toBeVisible();
   } else {
-    await expect(page.getByRole("table")).toBeVisible();
+    // #1539. The populated room renders the Programmes table and the Solo projects table
+    // (portfolio.js), so the role resolves two legitimate tables; the read asserts a visible
+    // table, not exactly one.
+    await expect(page.getByRole("table").first()).toBeVisible();
   }
 });
 

@@ -82,16 +82,18 @@ test("the palette is reachable by keyboard and closes on Escape", async ({ page 
   await page.goto("/");
   await settle(page);
   const palette = page.getByRole("button", { name: "Palette" });
-  await palette.focus();
-  await page.keyboard.press("Enter");
+  // #1539. `press` resolves and focuses the live node at action time: the shell rebuilds the map
+  // while the world settles, and focus-then-global-press can address a detached button (the same
+  // flake the keyboard spec hardened against).
+  await palette.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Palette" });
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((node: HTMLElement) => node.contains(document.activeElement))).toBe(
-    true,
-  );
+  // openPalette focuses the query box after the list is drawn; the auto-retrying matcher waits
+  // for that focus instead of one raw evaluate that can run before the re-render lands.
+  await expect(dialog.getByRole("searchbox", { name: "Search" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  expect(await palette.evaluate((node: HTMLElement) => node === document.activeElement)).toBe(true);
+  await expect(palette).toBeFocused();
 });
 
 test("at 390 px there is no horizontal scroll and the controls meet 44 px", async ({ page }) => {
