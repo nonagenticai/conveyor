@@ -93,7 +93,7 @@ Command: `npx playwright test` in `crates/walk-game/e2e`, against a real conveyo
 (Postgres 18 + Redis containers, the published image migrated with `--dev-seed`, the game host
 configured so `/config.json` answers `conveyor-game`).
 
-<!-- e2e-result -->
+`npx playwright test` in `crates/walk-game/e2e` on the merged tree (`origin/main` at 231cf9942): **25 passed, 0 failed**. The suite runs in no CI job, so this local run is its gate. It covers `look`, `world`, `building`, `ui`, `platform`, `destinations` and `verify`.
 
 The `@verify` scenarios this unit added: `LOOK.1.1`, `LOOK.1.2`, `LOOK.2.1`, `LOOK.3.1`,
 `LOOK.4.1`. `LOOK.2.2` (a captured frame showing the sun's shadows) is recorded by the frames in
