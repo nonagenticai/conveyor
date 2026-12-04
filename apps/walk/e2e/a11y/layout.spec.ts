@@ -78,20 +78,24 @@ test("the canvas is an image and is not in the tab order", async ({ page }) => {
   expect(await canvas.evaluate((node: HTMLElement) => node.tabIndex)).toBeLessThan(0);
 });
 
+// @verify=walk-e2e-stable.2 — the palette opens through the live node, the query box takes
+// focus, and Escape returns focus to the opener; a late route render leaves an open sheet alone.
 test("the palette is reachable by keyboard and closes on Escape", async ({ page }) => {
   await page.goto("/");
   await settle(page);
   const palette = page.getByRole("button", { name: "Palette" });
-  await palette.focus();
-  await page.keyboard.press("Enter");
+  // #1539. `press` resolves and focuses the live node at action time: the shell rebuilds the map
+  // while the world settles, and focus-then-global-press can address a detached button (the same
+  // flake the keyboard spec hardened against).
+  await palette.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Palette" });
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((node: HTMLElement) => node.contains(document.activeElement))).toBe(
-    true,
-  );
+  // openPalette focuses the query box after the list is drawn; the auto-retrying matcher waits
+  // for that focus instead of one raw evaluate that can run before the re-render lands.
+  await expect(dialog.getByRole("searchbox", { name: "Search" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  expect(await palette.evaluate((node: HTMLElement) => node === document.activeElement)).toBe(true);
+  await expect(palette).toBeFocused();
 });
 
 test("at 390 px there is no horizontal scroll and the controls meet 44 px", async ({ page }) => {

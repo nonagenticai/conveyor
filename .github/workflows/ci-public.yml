@@ -232,6 +232,12 @@ jobs:
       - name: delivery-link reconciliation fixtures
         run: bash scripts/ci/tests/reconcile_delivery_links.sh
 
+      - name: BDD population backfill fixtures
+        run: bash scripts/ci/tests/bdd_backfill.sh
+
+      - name: BDD population checker fixtures
+        run: bash scripts/ci/tests/bdd_population_check.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail

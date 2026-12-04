@@ -166,6 +166,9 @@ pub async fn create_chat_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     // Policy routing is resolved AFTER the tenant is final and BEFORE anything can spend.
     let decision =
@@ -777,6 +780,9 @@ async fn stream_completion(
         &request,
         state.config().route_hint_small_max_tokens,
     );
+    // The Laya shadow is spawned, never awaited: a missing or failing classifier can only lose
+    // an observation row, never change or delay this request.
+    crate::laya::record_shadow(&state, effective.tenant_id.as_deref(), &request, hint);
     let hinted_alias = hinted_alias_for(&state, &identity, &effective, hint);
     let decision = match tenant_policy(
         &state,

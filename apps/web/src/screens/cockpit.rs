@@ -15,6 +15,7 @@ use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age};
 use crate::models::{ApprovalOut, CardView, RunOut};
 use crate::screens::work_package::WorkPackagePanel;
+use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -280,36 +281,57 @@ fn CockpitBody(
 
     view! {
         <section class="screen cockpit">
-            <header class="screen-head">
-                <div>
-                    <p class="muted"><A href="/boards">"Board"</A>" / card"</p>
-                    <h1>{move || data.get().card.card.name.clone()}</h1>
-                    <p class="muted">
-                        {move || data.get().card.card.card_type_code.clone()}
-                        " · list " {move || short(&data.get().card.card.list_id)}
-                        " · updated " {move || age(data.get().card.card.updated_at)}
-                    </p>
-                </div>
-                <div class="actions">
-                    {can_edit.then(|| view! {
-                        <button class="btn" on:click=toggle_edit>
-                            {move || if editing.get() { "Cancel" } else { "Edit" }}
-                        </button>
-                    })}
-                    {move || {
-                        let card = data.get().card.card;
-                        let mine = card.assignee_id.is_some() && card.assignee_id == me;
-                        if mine {
-                            view! { <button class="btn" on:click=release.clone()>"Release"</button> }
-                                .into_any()
-                        } else {
-                            view! { <button class="btn" on:click=claim.clone()>"Claim"</button> }
-                                .into_any()
-                        }
-                    }}
-                    <button class="btn primary" on:click=new_run>"New run"</button>
-                </div>
-            </header>
+            <RecordSheet
+                kind="card".to_owned()
+                title=Signal::derive(move || data.get().card.card.name.clone())
+                headline=Signal::derive(move || {
+                    let card = data.get().card.card;
+                    format!(
+                        "Board / card · {} · list {} · updated {}",
+                        card.card_type_code,
+                        short(&card.list_id),
+                        age(card.updated_at)
+                    )
+                })
+                version=Signal::derive(move || Some(data.get().card.card.version))
+                record=RecordBinding {
+                    fields: vec![
+                        ("id".to_owned(), data.get_untracked().card.card.id.clone()),
+                        ("card_id".to_owned(), data.get_untracked().card.card.id.clone()),
+                    ],
+                    version: Signal::derive(move || Some(data.get().card.card.version)),
+                }
+                actions=manifest_actions(
+                    &ctx,
+                    &[
+                        "cards.update",
+                        "cards.claim",
+                        "cards.release",
+                        "cards.move",
+                        "runs.create",
+                    ],
+                )
+                on_refresh=Callback::new(move |_| resource.refetch())
+            />
+            <div class="actions">
+                {can_edit.then(|| view! {
+                    <button class="btn" on:click=toggle_edit>
+                        {move || if editing.get() { "Cancel" } else { "Edit" }}
+                    </button>
+                })}
+                {move || {
+                    let card = data.get().card.card;
+                    let mine = card.assignee_id.is_some() && card.assignee_id == me;
+                    if mine {
+                        view! { <button class="btn" on:click=release.clone()>"Release"</button> }
+                            .into_any()
+                    } else {
+                        view! { <button class="btn" on:click=claim.clone()>"Claim"</button> }
+                            .into_any()
+                    }
+                }}
+                <button class="btn primary" on:click=new_run>"New run"</button>
+            </div>
 
             <div class="grid-2">
                 <section class="panel">
