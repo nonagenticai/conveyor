@@ -51,6 +51,11 @@ class SeedError(RuntimeError):
 class PodTransport:
     def __init__(self, host: str, ssh_key: str, namespace: str, deployment: str, tenant: str,
                  kubeconfig: str) -> None:
+        if not host or not ssh_key:
+            raise SeedError(
+                "the pod transport needs a host and a key: set CONVEYOR_LIVE_SSH_HOST and "
+                "CONVEYOR_LIVE_SSH_KEY (or --host/--ssh-key)"
+            )
         self.host = host
         self.ssh_key = os.path.expanduser(ssh_key)
         self.namespace = namespace
@@ -411,8 +416,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="HTTP base URL for the approver route (with --token-file)")
     parser.add_argument("--token-file", default=None,
                         help="0600 file holding the conveyor-approver user token")
-    parser.add_argument("--host", default="admin@100.81.177.99")
-    parser.add_argument("--ssh-key", default="~/.ssh/strato-vps")
+    # The live transport's host and key are private; they are never tracked. The session
+    # names them through the environment.
+    parser.add_argument("--host", default=os.environ.get("CONVEYOR_LIVE_SSH_HOST"))
+    parser.add_argument("--ssh-key", default=os.environ.get("CONVEYOR_LIVE_SSH_KEY"))
     parser.add_argument("--namespace", default="conveyor")
     parser.add_argument("--deployment", default="conveyor")
     parser.add_argument("--tenant", default="nonagentic")
