@@ -75,6 +75,8 @@ test("the detail renders the requirement and its trace links", async ({ page }) 
   expect(linkBodies.some((body) => body?.input?.from_id === REQUIREMENT.id)).toBe(true);
   expect(linkBodies.some((body) => body?.input?.to_id === REQUIREMENT.id)).toBe(true);
   await expect(page.getByRole("button", { name: "Transition" })).toBeVisible();
+  // #1457 P3: a compare affordance sits on the requirement in front of the player.
+  await expect(page.getByRole("button", { name: "Compare revisions" })).toBeVisible();
 });
 
 test("an edit carries the row's version as If-Match", async ({ page }) => {

@@ -73,6 +73,16 @@ EXPECTED_ADR_AMENDS = {
 }
 EXPECTED_SUPERSESSION_NOTES = {"0002-editor": 6}
 
+# The declared ADR supersession edges (Supersedes in part: ADR NNNN).  Like the amendment
+# tables, keyed by filename stem and asserted on every build so a declaration cannot vanish
+# silently from a source edit.
+EXPECTED_ADR_SUPERSEDES = {
+    "0021-gemba-walk-client": {13},
+    "0024-gemba-walk-host-and-identity": {21},
+    "0025-two-client-uis": {21},
+    "0026-nine-floor-renderer": {23},
+}
+
 STATUS_MAP = {
     "accepted": "approved",
     "approved": "approved",
@@ -87,7 +97,17 @@ ADR_NAME_RE = re.compile(r"^(\d{4})-([a-z0-9][a-z0-9.-]*)\.md$")
 DREF_RE = re.compile(r"\bD(\d{1,3})\b")
 DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 ADR_NUMBER_RE = re.compile(r"^(\d{4})\s*[—–-]\s*(.+)$")
-STATUS_LINE_RE = re.compile(r"^Status:\s*(.+)$")
+# The status header appears plain (`Status: Accepted · …`) and bold
+# (`**Status:** Accepted · …`); the bold form puts its colon inside the markers.
+STATUS_LINE_RE = re.compile(r"^\*{0,2}Status:\*{0,2}\s*(.+)$")
+# A supersession is a header declaration on its own line, or a top blockquote.  Anchored to
+# the line start so a prose mention ("the scene is superseded in part by ADR 0026") is not an
+# edge; a supersession is a different relation from an amendment, not a fork of it.
+SUPERSEDES_RE = re.compile(r"^[>\s*]*Supersedes(?: in part)?:\**\s*ADR\s+(\d{4})", re.MULTILINE)
+SUPERSEDED_BY_RE = re.compile(
+    r"^[>\s*]*Superseded(?: in part)?\b[^\n]{0,40}?\bby\s+ADR\s+(\d{4})",
+    re.MULTILINE | re.IGNORECASE,
+)
 TABLE_ESCAPED_PIPE_RE = re.compile(r"(?<!\\)\|")
 
 
@@ -185,6 +205,11 @@ def last_date(text: str) -> str:
     return matches[-1] if matches else ""
 
 
+def first_date(text: str) -> str:
+    match = DATE_RE.search(text)
+    return match.group(0) if match else ""
+
+
 def expand_refs(cell: str) -> list[int]:
     refs: set[int] = set()
     for match in re.finditer(r"D(\d+)(?:\s*[–—-]\s*D(\d+))?", cell):
@@ -254,10 +279,14 @@ def parse_adr(path: Path, root: Path) -> Row:
             break
         status_parts.append(stripped)
     status_line = " ".join(status_parts)
-    status_token = status_parts[0].split("·")[0][len("Status:") :].strip()
+    status_match = STATUS_LINE_RE.match(status_parts[0])
+    assert status_match is not None  # the line was selected by this very pattern
+    status_token = status_match.group(1).split("·")[0].strip()
     status = normalise_status(status_token)
     date_match = re.search(r"Date:\s*(20\d{2}-\d{2}-\d{2})", status_line)
-    date = date_match.group(1) if date_match else last_date(status_line)
+    # A bold status header (0023, 0024) carries no `Date:` field: the first date on the status
+    # line is the decision date.  `last_date` would return the delegation/expiry date instead.
+    date = date_match.group(1) if date_match else first_date(status_parts[0])
 
     relative = str(path.relative_to(root))
     meta = {
@@ -305,6 +334,18 @@ def derive_adr_edges(row: Row, text: str) -> tuple[set[int], set[int], set[int]]
         for match in re.finditer(pattern, text, re.IGNORECASE):
             notes.add(int(match.group(1)[1:]))
     return outgoing, incoming, notes
+
+
+def derive_adr_supersessions(text: str) -> tuple[set[int], set[int]]:
+    """Return (this file supersedes, this file is superseded by).
+
+    A supersession replaces part of a decision and is a different relation from an amendment,
+    which changes one in place.  Only a declared header form counts; a prose mention is a
+    reference, and recording it as an edge would invent a relation the source does not declare.
+    """
+    supersedes = {int(match.group(1)) for match in SUPERSEDES_RE.finditer(text)}
+    superseded_by = {int(match.group(1)) for match in SUPERSEDED_BY_RE.finditer(text)}
+    return supersedes, superseded_by
 
 
 # ── SPEC_V2 parsing ─────────────────────────────────────────────────────────────────────
@@ -536,18 +577,33 @@ def build_register(root: Path = REPO_ROOT) -> Register:
     mapped: dict[int, str] = {}
     for row in adr_rows:
         outgoing, incoming, notes = derive_adr_edges(row, row.body)
+        supersedes, superseded_by = derive_adr_supersessions(row.body)
         if outgoing:
             row.meta["amends"] = sorted(f"{number:04d}" for number in outgoing)
         if incoming:
             row.meta["amended_by"] = sorted(f"{number:04d}" for number in incoming)
-        expected = EXPECTED_ADR_AMENDS.get(row.key)
+        if supersedes:
+            row.meta["supersedes"] = sorted(f"{number:04d}" for number in supersedes)
+        if superseded_by:
+            row.meta["superseded_by_adr"] = sorted(f"{number:04d}" for number in superseded_by)
+        # The EXPECTED tables are keyed by filename stem; `row.key` (adr-0005) never matched
+        # them, so the liveness assertions were dead.  Key on the source stem.
+        stem = Path(row.source).stem
+        expected = EXPECTED_ADR_AMENDS.get(stem)
         if expected is not None and not expected.issubset(outgoing):
             errors.append(
                 f"{row.source}: the declared amendment edge "
                 f"{', '.join(f'{row.adr_number:04d}→{n:04d}' for n in sorted(expected))} "
                 "is no longer present in the source text"
             )
-        expected_note = EXPECTED_SUPERSESSION_NOTES.get(row.key)
+        expected_supersedes = EXPECTED_ADR_SUPERSEDES.get(stem)
+        if expected_supersedes is not None and not expected_supersedes.issubset(supersedes):
+            errors.append(
+                f"{row.source}: the declared supersession edge "
+                f"{', '.join(f'{row.adr_number:04d}→{n:04d}' for n in sorted(expected_supersedes))}"
+                " is no longer present in the source text"
+            )
+        expected_note = EXPECTED_SUPERSESSION_NOTES.get(stem)
         if expected_note is not None and expected_note not in notes:
             errors.append(
                 f"{row.source}: the declared supersession note "
@@ -598,6 +654,30 @@ def build_register(root: Path = REPO_ROOT) -> Register:
                 amends = set(source_row.meta.get("amends", []))
                 amends.add(f"{row.adr_number:04d}")
                 source_row.meta["amends"] = sorted(amends)
+        # The two directions of a supersession are one fact, and several ADRs may supersede
+        # different parts of the same decision (0024 and 0025 both supersede 0021): no fork
+        # rule here, unlike an amendment.
+        for target in row.meta.get("supersedes", []):
+            target_row = adr_by_number.get(int(target))
+            if target_row is not None:
+                superseded_by = set(target_row.meta.get("superseded_by_adr", []))
+                superseded_by.add(f"{row.adr_number:04d}")
+                target_row.meta["superseded_by_adr"] = sorted(superseded_by)
+        for source in row.meta.get("superseded_by_adr", []):
+            source_row = adr_by_number.get(int(source))
+            if source_row is not None:
+                supersedes = set(source_row.meta.get("supersedes", []))
+                supersedes.add(f"{row.adr_number:04d}")
+                source_row.meta["supersedes"] = sorted(supersedes)
+
+    # Supersession edges: every named ADR exists.  Multiple supersessions are legitimate.
+    for row in adr_rows:
+        for relation, key in (("supersedes", "supersedes"), ("is superseded by", "superseded_by_adr")):
+            for target in row.meta.get(key, []):
+                if int(target) not in adr_by_number:
+                    errors.append(
+                        f"{row.source}: {relation} ADR {target} which does not exist"
+                    )
 
     # Amendment edges: every target exists, no self-edge, no fork, no cycle.
     incoming_count: dict[int, int] = {}
@@ -734,6 +814,7 @@ def summary_lines(register: Register) -> list[str]:
     for row in register.rows:
         statuses[row.status] = statuses.get(row.status, 0) + 1
     amendments = sum(len(row.meta.get("amends", [])) for row in adr_rows)
+    supersessions = sum(len(row.meta.get("supersedes", [])) for row in adr_rows)
     notes = sum(1 for row in adr_rows if row.meta.get("superseded_by"))
     table_edges = sum(1 for row in register.rows if row.superseded_by_key)
     numbers = sorted(row.adr_number for row in adr_rows)
@@ -749,8 +830,8 @@ def summary_lines(register: Register) -> list[str]:
         "dispositions: "
         + ", ".join(f"{status}={statuses.get(status, 0)}" for status in
                     ("approved", "draft", "in_review", "superseded", "archived")),
-        f"edges: {amendments} amendment(s), {notes} meta supersession note(s), "
-        f"{table_edges} same-table supersession(s)",
+        f"edges: {amendments} amendment(s), {supersessions} ADR supersession(s), "
+        f"{notes} meta supersession note(s), {table_edges} same-table supersession(s)",
     ]
 
 
@@ -1333,6 +1414,69 @@ def run_self_test() -> None:
             assert "not JSON" in str(error), error
         else:
             raise AssertionError("non-JSON local binary output must raise SeedError")
+        checks += 1
+
+        # 14. A bold status header parses with the first date, not the delegation/expiry date.
+        root = base / "bold-status"
+        write_fixture(root)
+        (root / ADR_DIR / "0001-first.md").write_text(
+            "# 0001 — First\n\n**Status:** Accepted · 2026-01-01 · **Approved:** delegated\n"
+            "decision of 2025-12-30 (expiry 2027-02-18) · **Owner direction:** 2025-12-29\n",
+            encoding="utf-8",
+        )
+        register = build_register(root)
+        assert not register.errors, register.errors
+        first = next(row for row in register.rows if row.key == "adr-0001")
+        assert first.status == "approved", first.status
+        assert first.meta["date"] == "2026-01-01", first.meta["date"]
+        checks += 1
+
+        # 15. A declared supersession is an edge in both directions (bold colon form).
+        root = base / "supersedes"
+        write_fixture(root)
+        (root / ADR_DIR / "0003-third.md").write_text(
+            "# 0003 — Third\n\nStatus: Accepted · Date: 2026-01-03\n\n"
+            "**Supersedes in part:** ADR 0002 (the second decision)\n\n## Decision\n\nThird.\n",
+            encoding="utf-8",
+        )
+        register = build_register(root)
+        assert not register.errors, register.errors
+        third = next(row for row in register.rows if row.key == "adr-0003")
+        second = next(row for row in register.rows if row.key == "adr-0002")
+        assert third.meta["supersedes"] == ["0002"], third.meta
+        assert second.meta["superseded_by_adr"] == ["0003"], second.meta
+        checks += 1
+
+        # 16. A prose mention is not an edge: only a header declaration records a relation.
+        root = base / "prose-edges"
+        write_fixture(root)
+        (root / ADR_DIR / "0003-third.md").write_text(
+            "# 0003 — Third\n\nStatus: Accepted · Date: 2026-01-03\n\n"
+            "The scene is superseded in part by ADR 0002 in the narrative, and the old rule is\n"
+            "as amended by ADR 0001 only in prose.\n",
+            encoding="utf-8",
+        )
+        register = build_register(root)
+        assert not register.errors, register.errors
+        third = next(row for row in register.rows if row.key == "adr-0003")
+        assert (
+            "supersedes" not in third.meta and "superseded_by_adr" not in third.meta
+        ), third.meta
+        checks += 1
+
+        # 17. The EXPECTED tables are live: a missing declared edge refuses (the lookup was
+        # keyed on `row.key` and never fired; this fixture proves it fires).
+        root = base / "expected-edge"
+        write_fixture(root)
+        (root / ADR_DIR / "0005-absorption-sequence-and-repo-scope.md").write_text(
+            "# 0005 — Absorption\n\nStatus: Accepted · Date: 2026-01-05\n\nNo edge here.\n",
+            encoding="utf-8",
+        )
+        expect_error(
+            "expected edge",
+            build_register(root),
+            "the declared amendment edge 0005→0004 is no longer present",
+        )
         checks += 1
 
     print(f"self-test: {checks} checks passed")

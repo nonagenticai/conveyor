@@ -60,7 +60,10 @@ DATA=(
   "python3 -I scripts/check-v2-gap-ledger.py"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
+  "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
+  "bash scripts/ci/tests/design_pack_guard.sh"
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
@@ -114,6 +117,8 @@ DATA=(
   # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
   # an older head never labels and clears a stale queue-red, and a current head still labels.
   "bash scripts/ci/tests/queue_alarm_test.sh"
+  # #1470: the decision register's seed, its live rows and its published register are checked here.
+  "bash scripts/ci/tests/seed_adr_register.sh"
 )
 
 SURFACES=(

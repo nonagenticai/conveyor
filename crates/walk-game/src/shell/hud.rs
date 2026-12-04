@@ -7,9 +7,12 @@
 
 use bevy::input_focus::tab_navigation::TabGroup;
 use bevy::prelude::*;
-use bevy::ui::GlobalZIndex;
+use bevy::ui::{
+    BackgroundGradient, ColorStop, GlobalZIndex, Gradient, InterpolationColorSpace, LinearGradient,
+};
 use bevy::ui_widgets::Activate;
 
+use crate::look::DisplayFont;
 use crate::model::building::Building;
 use crate::ui::render::style::{self, TextRole, ascii};
 use crate::ui::render::widgets::HudMarker;
@@ -61,7 +64,20 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
                 border: UiRect::bottom(Val::Px(2.0)),
                 ..default()
             },
+            // A dusk gradient instead of the flat bar: near-black at the ends, the room's
+            // pink glow through the middle. The 2 px pink rule stays as a border.
+            // The gradient paints; the solid stays so the contrast toggle and `ui_json`'s
+            // `hudBackground` keep a token colour to compare.
             BackgroundColor(style::color(tokens.wood_dark)),
+            BackgroundGradient(vec![Gradient::Linear(LinearGradient {
+                color_space: InterpolationColorSpace::Srgba,
+                angle: LinearGradient::TO_RIGHT,
+                stops: vec![
+                    ColorStop::new(style::color(tokens.wood_dark), Val::Percent(0.0)),
+                    ColorStop::new(Color::srgba(0.10, 0.03, 0.07, 0.96), Val::Percent(52.0)),
+                    ColorStop::new(style::color(tokens.wood), Val::Percent(100.0)),
+                ],
+            })]),
             BorderColor::all(style::color(tokens.accent)),
         ))
         .id();
@@ -80,9 +96,14 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
     let brand = commands
         .spawn((
             Text::new(ascii("◆ Gemba Walk")),
-            TextFont::from_font_size(tokens.font_subtitle),
+            TextFont::from_font_size(18.0),
             TextColor(style::color(tokens.parchment)),
             TextLayout::default(),
+            DisplayFont,
+            TextShadow {
+                offset: Vec2::new(0.0, 2.0),
+                color: Color::srgba(0.0, 0.0, 0.0, 0.65),
+            },
         ))
         .id();
     commands.entity(bar).add_child(brand);
@@ -112,6 +133,26 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
     );
     style::spawn_line(commands, identity, tokens, TextRole::Hint, name.to_string());
     commands.entity(bar).add_child(identity);
+
+    // The GTA-style location plate: the glass tower is in Vice City, and the frame is golden
+    // hour. It is decoration, so every e2e label keeps its original string.
+    let place = commands
+        .spawn((
+            Text::new(ascii("VICE CITY · 18:42")),
+            TextFont::from_font_size(tokens.font_hint),
+            TextColor(style::color(tokens.accent_secondary)),
+            TextLayout::default(),
+            TextShadow {
+                offset: Vec2::new(0.0, 1.0),
+                color: Color::srgba(0.0, 0.0, 0.0, 0.6),
+            },
+            Node {
+                margin: UiRect::left(Val::Px(tokens.space[4])),
+                ..default()
+            },
+        ))
+        .id();
+    commands.entity(bar).add_child(place);
 
     let spacer = commands.spawn(style::spacer()).id();
     commands.entity(bar).add_child(spacer);
