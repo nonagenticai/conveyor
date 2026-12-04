@@ -1,0 +1,56 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 42 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.1"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 32 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.2"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 27 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.3"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 10 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.4"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 2 test file(s), not one, and no test name matches the scenario",
+          "tag": "P1.5"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 30 test file(s), not one, and no test name matches the scenario",
+          "tag": "P2.1"
+        },
+        {
+          "reason": "the evidence tree at 8086719ee42bf08310ffeb00cbe97e1d3a470d00 carries the tag in 27 test file(s), not one, and no test name matches the scenario",
+          "tag": "P3.1"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "P1.1",
+        "P1.2",
+        "P1.3",
+        "P1.4",
+        "P1.5",
+        "P2.1",
+        "P3.1"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1119
+}
