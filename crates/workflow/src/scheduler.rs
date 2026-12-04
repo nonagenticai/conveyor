@@ -19,7 +19,8 @@ use uuid::Uuid;
 
 use crate::definition::{Definition, Node, NodeKindTag};
 use crate::engine::{
-    Engine, EngineError, NodeOutcome, NodeStatus, RecordedStatus, RecordedStep, RunStatus, Step,
+    Engine, EngineError, NodeOutcome, NodeStatus, REFUSED_PREFIX, RecordedStatus, RecordedStep,
+    RunStatus, Step,
 };
 use crate::nodes::{self, NodeError};
 
@@ -108,6 +109,12 @@ pub enum HostStatus {
         /// The S13 error class (`timeout`, the problem code, …).
         error_class: String,
     },
+    /// A typed refusal that no retry policy may override. The attempt is recorded failed and the
+    /// run ends; the node's `on_error` is not consulted (the procedure nesting limit).
+    Refused {
+        /// The refusal's named class (`workflow.nesting`).
+        error_class: String,
+    },
     /// Not finished yet (a procedure child is still running, or the action returned 5xx and the
     /// job must retry without consuming a node attempt).
     Deferred,
@@ -138,6 +145,17 @@ impl HostResult {
     pub fn failed(error_class: impl Into<String>) -> Self {
         Self {
             status: HostStatus::Failed {
+                error_class: error_class.into(),
+            },
+            output: Value::Null,
+            duration_ms: 0,
+        }
+    }
+
+    /// A typed refusal: recorded failed, and no `on_error` policy may retry it.
+    pub fn refused(error_class: impl Into<String>) -> Self {
+        Self {
+            status: HostStatus::Refused {
                 error_class: error_class.into(),
             },
             output: Value::Null,
@@ -344,6 +362,19 @@ pub fn apply(
             // visible on the step that produced it, or the trace cannot explain the run.
             let mut recorded = row(request, status, result.output, result.duration_ms);
             recorded.error = Some(error_class);
+            Ok(recorded)
+        }
+        HostStatus::Refused { error_class } => {
+            // A refusal is not an attempt: no retry policy can schedule another one. The prefix
+            // lets `Engine::resume` replay it as the refusal it was, not as a retryable failure.
+            engine.refused(definition, &request.node_id, &error_class)?;
+            let mut recorded = row(
+                request,
+                RecordedStatus::Failed,
+                result.output,
+                result.duration_ms,
+            );
+            recorded.error = Some(format!("{REFUSED_PREFIX}{error_class}"));
             Ok(recorded)
         }
     }

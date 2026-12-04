@@ -383,6 +383,29 @@ impl Engine {
         Ok(())
     }
 
+    /// Report a typed refusal that no retry policy may override (the procedure nesting limit).
+    ///
+    /// `failed` consults the node's `on_error`; this does not. The node is recorded failed and an
+    /// `on_error: retry` node cannot schedule a second attempt against a limit already reached.
+    pub fn refused(
+        &mut self,
+        definition: &Definition,
+        node_id: &str,
+        _error_class: &str,
+    ) -> Result<(), EngineError> {
+        let _node = definition
+            .node(node_id)
+            .ok_or_else(|| EngineError::UnknownNode {
+                node: node_id.to_owned(),
+            })?;
+        self.expect_running(node_id)?;
+        if let Some(state) = self.nodes.get_mut(node_id) {
+            state.status = NodeStatus::Failed;
+        }
+        self.status = RunStatus::Failed;
+        Ok(())
+    }
+
     /// Decide a waiting gate. A refusal fails the run; a gate is not retried.
     pub fn gate_decided(
         &mut self,
@@ -712,6 +735,13 @@ pub enum RecordedStatus {
     Skipped,
 }
 
+/// The recorded-error prefix that marks an attempt no retry policy may override.
+///
+/// A refusal is persisted as `run_step.status = 'failed'` (the column's vocabulary) with this
+/// prefix on its error, so [`Engine::resume`] can replay it as a refusal instead of feeding it
+/// back through `on_error` — which would schedule the very retry the refusal forbids.
+pub const REFUSED_PREFIX: &str = "refused:";
+
 impl Engine {
     /// Rebuild a run's engine by replaying its recorded trace.
     ///
@@ -771,7 +801,18 @@ impl Engine {
                     engine.succeeded(definition, &row.node_id, outcome)?;
                 }
                 RecordedStatus::Failed | RecordedStatus::Skipped => {
-                    engine.failed(definition, &row.node_id, "recorded")?;
+                    // A refusal is replayed as one: `failed` would consult `on_error` and, for a
+                    // retrying node, schedule the attempt the refusal already forbade.
+                    if row.status == RecordedStatus::Failed
+                        && row
+                            .error
+                            .as_deref()
+                            .is_some_and(|error| error.starts_with(REFUSED_PREFIX))
+                    {
+                        engine.refused(definition, &row.node_id, "recorded")?;
+                    } else {
+                        engine.failed(definition, &row.node_id, "recorded")?;
+                    }
                 }
             }
         }
