@@ -43,6 +43,9 @@ DATA=(
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
+  # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
+  # GEMBA-WALK archives, witnessed from the committed receipts.
+  "bash scripts/ci/tests/rework_record_packages.sh"
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"

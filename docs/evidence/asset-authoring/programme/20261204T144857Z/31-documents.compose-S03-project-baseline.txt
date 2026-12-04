@@ -1,0 +1,56 @@
+# documents.compose — S03-project-baseline
+
+at: 2026-12-04T14:49:24.238131+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 S03\n## Scope\n\n`01a20063-7af8-727b-b092-24de3821d204` taken 2026-11-21T23:14:08.772733Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a20063-7af8-727b-b092-24de3821d204` taken 2026-11-21T23:14:08.772733Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publishable": true,
+ "title": "Project Baseline \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 S03\n## Scope\n\n`01a20063-7af8-727b-b092-24de3821d204` taken 2026-11-21T23:14:08.772733Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a20063-7af8-727b-b092-24de3821d204` taken 2026-11-21T23:14:08.772733Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S03 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "e204db7a12d0dbc3c8fbe26a52570ae0a9b970d6dd4ea97f879d0b71110e1aaa",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:24.218167Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-09fe-733f-afea-eb42846c13e2",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "e204db7a12d0dbc3c8fbe26a52570ae0a9b970d6dd4ea97f879d0b71110e1aaa",
+  "size_bytes": 900,
+  "unit": "S03"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:24.218167Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 900,
+ "status": "active",
+ "title": "Project Baseline \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03",
+ "updated_at": "2026-12-04T14:49:24.218167Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -1,0 +1,56 @@
+# documents.compose — SPEC-V2-compliance-review
+
+at: 2026-12-04T14:49:27.730930+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 SPEC-V2\n## Relationship\n\n`compliant`. Review `01a227a7-0bad-70a5-ad73-598281215356` (reviewed 2026-11-29T14:13:08.624381+00:00) records the Phase-G relationship of SPEC-V2's delivery to its governing contract `01a227a6-206e-76d8-a3d6-dc82b8930582`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` is compliant against the delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`, and no active waiver exists. The scope baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and taken by `01a1e607-17d9-77d3-98d3-a43a87c4633d`; the seven A\u2013D artefacts are approved rows; and `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, with no P0/P1 entry on the strict audit. The finding is that the definition set is published and its governance record is sound, while two honest limits remain: D61, D62 and D63 are proposed rather than accepted, and D64 to D66 were ruled on 2026-11-22, after the 2026-11-21 record this review rests on. The review therefore assesses the plan as it stands on 2026-11-26 and does not back-date the later rulings. It also records that who closed the project on 2026-11-17 and why is not recoverable, and that the contemporaneous WS\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a227a7-0bad-70a5-ad73-598281215356`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publishable": true,
+ "title": "Compliance Review \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 SPEC-V2\n## Relationship\n\n`compliant`. Review `01a227a7-0bad-70a5-ad73-598281215356` (reviewed 2026-11-29T14:13:08.624381+00:00) records the Phase-G relationship of SPEC-V2's delivery to its governing contract `01a227a6-206e-76d8-a3d6-dc82b8930582`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` is compliant against the delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`, and no active waiver exists. The scope baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and taken by `01a1e607-17d9-77d3-98d3-a43a87c4633d`; the seven A\u2013D artefacts are approved rows; and `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, with no P0/P1 entry on the strict audit. The finding is that the definition set is published and its governance record is sound, while two honest limits remain: D61, D62 and D63 are proposed rather than accepted, and D64 to D66 were ruled on 2026-11-22, after the 2026-11-21 record this review rests on. The review therefore assesses the plan as it stands on 2026-11-26 and does not back-date the later rulings. It also records that who closed the project on 2026-11-17 and why is not recoverable, and that the contemporaneous WS\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a227a7-0bad-70a5-ad73-598281215356`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "9bae09b3c1e30b91c62f22147b6197a1a98e1fe2feece822c4d416215c30c9af",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:27.711867Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-17a4-77e5-8c0d-161769239a4c",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "9bae09b3c1e30b91c62f22147b6197a1a98e1fe2feece822c4d416215c30c9af",
+  "size_bytes": 1674,
+  "unit": "SPEC-V2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:27.711867Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1674,
+ "status": "active",
+ "title": "Compliance Review \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2",
+ "updated_at": "2026-12-04T14:49:27.711867Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```
