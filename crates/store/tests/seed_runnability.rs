@@ -102,9 +102,9 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
     let first = seed_programme(&db.super_pool, Some("run-prog"))
         .await
         .expect("the programme seeds");
-    assert_eq!(first[0].1.created, 54, "the programme and its 53 projects");
+    assert_eq!(first[0].1.created, 55, "the programme and its 54 projects");
     assert_eq!(
-        first[0].1.boards_created, 52,
+        first[0].1.boards_created, 53,
         "every non-archived project gets a board; `S06a` is archived and stays board-less"
     );
 
@@ -113,7 +113,7 @@ async fn the_programme_seed_gives_every_active_project_a_board() {
         .fetch_one(&db.super_pool)
         .await
         .expect("count projects");
-    assert_eq!(projects, 53);
+    assert_eq!(projects, 54);
 
     let boardless: Vec<String> = sqlx::query_scalar(
         "SELECT p.key FROM project p

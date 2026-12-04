@@ -3154,6 +3154,49 @@
         "adm_phase": "Preliminary",
         "plateau": "definition"
       }
+    },
+    {
+      "key": "M0",
+      "name": "Programme registration — merqi consolidation increment",
+      "description": "Programme-level unit (plan: docs/plans/merqi/M0-programme-registration.md)",
+      "status": "active",
+      "repo_url": "https://github.com/nonagenticai/conveyor",
+      "meta": {
+        "plan": "docs/plans/merqi/M0-programme-registration.md",
+        "track": "merqi",
+        "issues": [
+          1513
+        ],
+        "depends_on": [],
+        "plan_status": "active",
+        "status_source": "github issue state > measured coverage > plan frontmatter",
+        "measured_status": "proposed",
+        "tranche": 14,
+        "expected_outputs": [
+          "blueprint",
+          "projects-dossier",
+          "programme-plan",
+          "tranche-plan",
+          "tranche-review",
+          "governance",
+          "reuse-map",
+          "brief-template",
+          "stakeholder-profiles",
+          "benefits-strategy",
+          "realization-plan",
+          "benefit-profile",
+          "benefits-map",
+          "project-brief",
+          "inception-analysis"
+        ],
+        "closure_outputs": [
+          "evidence",
+          "closure-review"
+        ],
+        "adm_phase": "Preliminary",
+        "plateau": "definition",
+        "gate": "the definition set is published and adopted at the tranche-14 review; no M1–M7 unit is claimed before it"
+      }
     }
   ]
 }
