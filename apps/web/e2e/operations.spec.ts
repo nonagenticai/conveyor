@@ -1,6 +1,11 @@
 import { expect, test, type APIRequestContext, type Page } from "./fixture";
 
-import { answerWaiverPrompt, FIXTURE_EVIDENCE_WAIVER, invoke } from "./helpers";
+import {
+  answerWaiverPrompt,
+  createBoardCard,
+  FIXTURE_EVIDENCE_WAIVER,
+  invoke,
+} from "./helpers";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:8931";
 
@@ -179,5 +184,95 @@ test("a refused cluster read shows the server's own problem panel", async ({ pag
   // [internal_action]`, and the detail is the refusal's own.
   await expect(panel).toContainText(
     "not permitted: ops.pods is a cluster operation dispatched through tools.call",
+  );
+});
+
+// #1388 (U9) P3.1/P3.3 — the incident desk: the tenant queue lists across boards, the
+// published runbook set reads, the filters run inside the action, and a tenant whose role has
+// no `ops:read`/`processes:read` names the missing read instead of inventing a queue.
+test("the incident queue and the runbook set render", async ({ page, request }) => {
+  // The dev seed carries only the light card types; import the shipped catalogue once so the
+  // `incident` type exists (idempotent, and only when it is actually missing).
+  const types = await invoke<{ items: { code: string }[] }>(request, "catalogues.list", {
+    kind: "card_type",
+    include_inactive: true,
+  });
+  if (!types.items.some((row) => row.code === "incident")) {
+    await invoke(request, "catalogues.import", {});
+  }
+
+  const title = `Incident desk ${Date.now()}`;
+  const board = await createBoardCard(request, title);
+  await invoke(request, "ops.incident", {
+    board_id: board.boardId,
+    list_id: board.active.id,
+    service: title,
+    severity: "sev2",
+  });
+
+  const runbookKey = `runbook.e2e.${Date.now()}`;
+  const procedure = await invoke<{ id: string }>(request, "procedures.create", {
+    key: runbookKey,
+    title: `Runbook ${title}`,
+    acceptance_criteria: ["the result is non-empty"],
+    inspection: { kind: "checker", rule: "non_empty" },
+    outputs: ["result"],
+  });
+  await invoke(request, "procedures.publish", { procedure_id: procedure.id });
+  await invoke(request, "runbooks.mark", { procedure_id: procedure.id, runbook: true });
+
+  await page.goto("/operations");
+  const queue = page.getByTestId("operations-incident-queue");
+  await expect(queue.getByTestId("incident-queue-table")).toContainText(title);
+  await expect(queue.getByTestId("incident-queue-table")).toContainText("sev2");
+  const runbooks = page.getByTestId("operations-runbooks");
+  await expect(runbooks.getByTestId("runbook-table")).toContainText(runbookKey);
+
+  // The filter is the action's own: a severity that matches nothing renders the empty
+  // sentence, not a blank table.
+  await queue.getByLabel("Incident severity filter").selectOption("sev4");
+  await expect(
+    queue.getByText("No incident matches this filter: the tenant's boards carry none."),
+  ).toBeVisible();
+});
+
+// The queue's own failure is a panel, not a blank screen, and it never takes its siblings with
+// it: the server's problem is rendered beside the healthy reads.
+test("a failed queue read shows its own panel", async ({ page }) => {
+  await page.route("**/api/actions/incidents.list/invocations", (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        title: "Internal Server Error",
+        status: 500,
+        detail: "the incident queue failed",
+      }),
+    }),
+  );
+  await page.goto("/operations");
+  const queue = page.getByTestId("operations-incident-queue");
+  await expect(queue.getByTestId("incident-queue-error")).toContainText(
+    "the incident queue failed",
+  );
+  await expect(page.getByTestId("operations-runbooks")).toBeVisible();
+});
+
+test("without ops:read the queue and the runbooks name the missing read", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) =>
+        !["incidents.list", "runbooks.list"].includes(entry.name),
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations");
+  await expect(page.getByTestId("incident-queue-gate")).toContainText(
+    "incidents.list is not in this role's manifest",
+  );
+  await expect(page.getByTestId("runbooks-gate")).toContainText(
+    "runbooks.list is not in this role's manifest",
   );
 });

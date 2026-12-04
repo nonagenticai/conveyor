@@ -110,6 +110,23 @@ pub struct ProcedureIdIn {
     pub procedure_id: Uuid,
 }
 
+/// `runbooks.mark` input: set or clear one version's runbook marker (#1388).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunbookMarkIn {
+    /// The procedure version to mark.
+    pub procedure_id: Uuid,
+    /// `true` marks it a runbook; `false` clears the marker.
+    pub runbook: bool,
+}
+
+/// `runbooks.list` input: the shared pagination envelope (published runbooks only).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct RunbookListIn {
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
 /// A procedure version as every read returns it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProcedureOut {
@@ -123,6 +140,8 @@ pub struct ProcedureOut {
     pub description: String,
     /// `draft | published | retired`.
     pub status: String,
+    /// Whether this version is a runbook the incident triage may select (SPEC_V2 §9.2, #1388).
+    pub runbook: bool,
     /// The version within the family (never the `ETag`).
     pub version: i64,
     /// The optimistic-concurrency counter the `ETag` carries.
