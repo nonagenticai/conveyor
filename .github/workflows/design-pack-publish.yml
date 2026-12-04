@@ -43,8 +43,6 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq pandoc
           fi
-      - name: the pack's data checks (the one list CI runs)
-        run: bash scripts/ci/design-pack.sh --data
       - name: one atomic ref update, never a pull request
         env:
           GIT_AUTHOR_NAME: design pack publisher
@@ -55,9 +53,25 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
-          # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
-          # and a failed generation above never reaches this step, so the previous ref stands.
-          git push --force \
-            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "$commit:refs/heads/design-pack-live"
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Two writers move this ref: this job and docs/design/scripts/publish-data.sh. Every
+          # attempt leases the push on the value read immediately before the rebuild, so a writer
+          # that moved the ref in between is never clobbered: fetch-design-pack.sh reads the ref
+          # at build start, so the rebuilt commit carries exactly the base the lease names. A
+          # rejected lease means the other writer moved it; rebuild on the new base and retry.
+          for attempt in 1 2 3; do
+            current=$(git ls-remote origin refs/heads/design-pack-live | cut -f1)
+            bash scripts/ci/design-pack.sh --data
+            commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
+            # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
+            # and a failed generation above never reaches this step, so the previous ref stands.
+            if git push \
+              --force-with-lease="refs/heads/design-pack-live:${current}" \
+              "$remote" "$commit:refs/heads/design-pack-live"; then
+              echo "design-pack-live: published $commit (attempt $attempt)"
+              exit 0
+            fi
+            echo "design-pack-live: lease refused; rebuilding on the new base (attempt $attempt)" >&2
+          done
+          echo "design-pack-live: 3 attempts lost the lease; another writer holds the ref" >&2
+          exit 1
