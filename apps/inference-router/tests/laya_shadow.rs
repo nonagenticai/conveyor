@@ -4,6 +4,11 @@
 //!
 //! The Laya endpoint is an axum stub here (the same pattern as `write_path.rs`'s provider stub);
 //! nothing in these tests reaches the network.
+//!
+//! The one scenario this file cannot run is `@verify=LS-7`: the live probe against the deployed
+//! router (a short `model:"default"` request from the strata-rag tenant, then its
+//! `inference_laya_calibration` row). It runs after the gitops lane deploys the image, and its
+//! evidence is recorded on conveyor#1534 — the live half of the AC, not a unit-test substitute.
 
 mod common;
 
