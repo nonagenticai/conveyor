@@ -9,6 +9,9 @@
 #
 # Run after scripts/ci/build-design-pack.sh (design-pack.sh --data builds the pack first):
 #   bash scripts/ci/tests/design_pack_guard.sh
+#
+# Binds #1494-P1.1 (the fixture consumes the pack build-design-pack.sh produces) and
+# #1494-P3.1 (the outrun register is refused by name).
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

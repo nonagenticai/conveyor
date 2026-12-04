@@ -335,7 +335,8 @@ python3 "$tmp/scripts/audit-programme-conformance.py" --snapshot "$tmp/docs/desi
 }
 
 # P2 (#1494): the snapshot's git_sha must be a commit on origin/main. A publish staged from a
-# branch worktree is refused before the snapshot is taken; one from main proceeds.
+# branch worktree is refused before the snapshot is taken; one from main proceeds. Binds
+# #1494-P2.1.
 git -C "$tmp" update-ref refs/remotes/origin/main "$(git -C "$tmp" rev-parse HEAD)"
 git -C "$tmp" -c user.name=test -c user.email=test@dev.invalid -c core.hooksPath=/dev/null \
   commit --allow-empty -q -m "a branch claim"
