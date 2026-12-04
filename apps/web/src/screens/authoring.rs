@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions};
-use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, fmt_int, short_id};
+use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int, short_id};
 use crate::screens::v2_data::{int, read_rows, text};
 use crate::state::AppCtx;
 
@@ -443,10 +443,12 @@ pub fn Authoring() -> impl IntoView {
             {move || {
                 if !ctx.has_action("authoring.assets") {
                     return view! {
-                        <Planned
-                            title="Authoring is planned".to_owned()
-                            detail="authoring.assets is not in this role's manifest; the screen appears when it lands.".to_owned()
-                        />
+                        <div class="panel" data-testid="permission-absent">
+                            <h2>"Authoring"</h2>
+                            <p class="muted" role="note">
+                                "authoring.assets is not in this role's manifest, so the intake and asset surface is unavailable to your role."
+                            </p>
+                        </div>
                     }
                     .into_any();
                 }
@@ -465,6 +467,13 @@ pub fn Authoring() -> impl IntoView {
                     {move || notice.get().map(|message| view! {
                         <p class="notice" role="alert">{message}</p>
                     })}
+                    {if !ctx.has_action("authoring.publish") {
+                        Some(view! {
+                            <p class="muted" role="note" data-testid="permission-absent">
+                                "authoring.publish is not in this role's manifest; the publish control is unavailable to your role."
+                            </p>
+                        })
+                    } else { None }}
                     <div class="filterbar" role="tablist">
                         {TABS.into_iter().map(|(entry, label)| view! {
                             <button
