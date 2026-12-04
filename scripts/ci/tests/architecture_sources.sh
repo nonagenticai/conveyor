@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# @verify=ARCSRC.1 — the citation check reports 0 unresolved path-like sources across the manifests.
+# @verify=ARCSRC.2 — a rewritten citation still names its subject: the manifest still passes
+#   `python3 scripts/model-artefacts.py --check --project <key>` (run in the unit's evidence).
+#
 # Every repository path a model manifest's `sources` entry names must resolve at HEAD.
 #
 # A model manifest's `sources` arrays (top-level, and the `notation.uml`/`notation.bpmn`
