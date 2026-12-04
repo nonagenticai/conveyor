@@ -1,0 +1,24 @@
+{
+ "duration_ms": 773,
+ "output": {
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-04T19:54:52.979829Z",
+  "decisions": [],
+  "description": "Publish the corrected procedure 'organisation_loop' (#1543)",
+  "expires_at": null,
+  "gate": "procedures.publish",
+  "id": "01a2429f-b7c5-78a8-aa19-3318a99e1c30",
+  "kind": "action",
+  "project_id": null,
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "01a2429f-9dcc-7329-acbc-131a7762aac8",
+  "version": 2
+ },
+ "request_id": "ea5e2ff7-f3be-45db-86ec-a8396a7f35bd"
+}

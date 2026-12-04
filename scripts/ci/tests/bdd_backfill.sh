@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
-# Fixture matrix for the BDD population backfill (conveyor#1486). Five claims, offline:
+# Fixture matrix for the BDD population backfill (conveyor#1486) and the Parts repair
+# (conveyor#1564). Offline:
+#
+# @verify=BDBF.1 — a backfilled body carries exactly one Parts section after the repair (bf.6,
+#                  bf.8), and the collector's `contract_verify` passes on it.
+# @verify=BDBF.2 — every part of the kept section carries a `Verify:` line: the original's line
+#                  where the heading maps (bf.6), the block's own bound command otherwise (bf.7,
+#                  bf.8); the repaired body passes the four contract parsers.
+# @verify=BDBF.3 — a second backfill/repair run is byte-identical (bf.5, bf.8).
+#
+# Five historical claims, offline:
 #   1. a repairable unit with a merged PR and a unique test symbol is authored from that evidence,
 #      and the authored block satisfies the four contract parsers;
 #   2. a repairable unit with no test evidence is authored with an unbound id and a binding waiver;
@@ -166,6 +176,102 @@ then
   ok "bf.5 a re-run replaces the marked block in place"
 else
   bad "bf.5 the block was duplicated on a re-run"
+fi
+
+# ── bf.6 — the original part's Verify line merges into the block; the section is removed ──
+if python3 -I - "$plan" <<'PY'
+import importlib.util, json, sys
+sys.path.insert(0, "scripts/ci")
+import issue_contract as contract
+spec = importlib.util.spec_from_file_location("bf", "scripts/ci/bdd-backfill.py")
+bf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bf)
+plans = {row["unit"]: row for row in json.load(open(sys.argv[1]))["plans"]}
+block = plans[900]["block"]
+body = (
+    "## Goal\nKeep this goal.\n\n"
+    "## Parts and acceptance criteria\n\n"
+    "### P1 — the widget\n"
+    "Requirement: a widget round-trips.\n"
+    "  Verify: `cargo test -p conveyor-widget --test widget_exact`\n"
+)
+new = bf.insert_block(body, block, 900)
+sections = bf.parts_sections(new)
+assert len(sections) == 1, sections
+assert "Keep this goal." in new
+parts = bf.split_parts(sections[0][2])
+assert parts and bf.verify_lines(parts[0][1]) == [
+    "`cargo test -p conveyor-widget --test widget_exact`"
+], bf.verify_lines(parts[0][1])
+gaps = (
+    contract.story_gaps(new) + contract.scenario_gaps(new)
+    + contract.invest_gaps(new) + contract.dod_gaps(new)
+)
+assert not gaps, gaps
+PY
+then
+  ok "BDBF.1/BDBF.2 bf.6 the original Verify line merges into the block; the section is removed"
+else
+  bad "bf.6 the merge or removal failed"
+fi
+
+# ── bf.7 — a part with no original counterpart keeps the block's own bound command ────────
+if python3 -I - "$plan" <<'PY'
+import importlib.util, json, sys
+sys.path.insert(0, "scripts/ci")
+spec = importlib.util.spec_from_file_location("bf", "scripts/ci/bdd-backfill.py")
+bf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bf)
+plans = {row["unit"]: row for row in json.load(open(sys.argv[1]))["plans"]}
+block = plans[900]["block"]
+body = (
+    "## Parts and acceptance criteria\n\n"
+    "### A — one\n  Verify: `cargo test -p conveyor-widget --test a`\n\n"
+    "### B — two\n  Verify: `cargo test -p conveyor-widget --test b`\n"
+)
+new = bf.insert_block(body, block, 900)
+sections = bf.parts_sections(new)
+assert len(sections) == 1, sections
+part = bf.split_parts(sections[0][2])[0][1]
+block_part = bf.split_parts(bf.parts_sections(block)[0][2])[0][1]
+assert bf.verify_lines(part) == bf.verify_lines(block_part), (
+    bf.verify_lines(part), bf.verify_lines(block_part)
+)
+assert bf.verify_lines(part), "the kept part has no Verify line"
+PY
+then
+  ok "BDBF.2 bf.7 an unmappable part keeps the block's own bound command"
+else
+  bad "bf.7 the fallback was not used"
+fi
+
+# ── bf.8 — an old block gets its Verify line; the collector passes; a second repair is a no-op
+if python3 -I - "$plan" <<'PY'
+import importlib.util, json, sys
+sys.path.insert(0, "scripts/ci")
+spec = importlib.util.spec_from_file_location("bf", "scripts/ci/bdd-backfill.py")
+bf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bf)
+spec2 = importlib.util.spec_from_file_location("cu", "scripts/proof/collect_units.py")
+cu = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(cu)
+plans = {row["unit"]: row for row in json.load(open(sys.argv[1]))["plans"]}
+block = plans[900]["block"]
+old = "\n".join(line for line in block.splitlines() if not bf.contract.VERIFY_RE.match(line))
+body = "## Goal\nKeep it.\n\n" + old + "\n## Dependencies\n| x | y |\n"
+new, note = bf.repair_body(body, 900)
+assert note["status"] == "repaired", note
+assert len(bf.parts_sections(new)) == 1, bf.parts_sections(new)
+part = bf.split_parts(bf.parts_sections(new)[0][2])[0][1]
+assert bf.verify_lines(part), "the old block still has no Verify line"
+assert cu.contract_verify(new), "the collector still refuses the repaired body"
+again, note2 = bf.repair_body(new, 900)
+assert again == new and note2["status"] == "skip", note2
+PY
+then
+  ok "BDBF.1/BDBF.2/BDBF.3 bf.8 an old block gets its Verify line; the collector passes; a re-run is a no-op"
+else
+  bad "bf.8 the old-block repair failed"
 fi
 
 if [ "$fail" -ne 0 ]; then

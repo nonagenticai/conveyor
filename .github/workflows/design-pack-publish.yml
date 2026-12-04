@@ -30,6 +30,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      # The control snapshot (#1568) reads the queue truthfully: pull requests, their check runs
+      # and commit statuses, units and the merge queue. An unreadable section is recorded as
+      # unknown, never invented.
+      checks: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -68,6 +74,14 @@ jobs:
             else
               bash scripts/ci/design-pack.sh --data
             fi
+            # #1568: the mock's Build Control page reads this snapshot. It is measured at
+            # publish time from the authenticated Actions token; every unreadable field is
+            # recorded as unknown and named in the snapshot's errors, never fabricated. A failed
+            # run halts before the push, so the previous ref (with its older reading) stands and
+            # the page labels it stale.
+            GH_TOKEN="${GITHUB_TOKEN}" GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
+              SOURCE_SHA="${GITHUB_SHA}" \
+              python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
             commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
             # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
             # and a failed generation above never reaches this step, so the previous ref stands.

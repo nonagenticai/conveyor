@@ -5,7 +5,7 @@
   "order": 8,
   "sources": [
     "docs/plans/slices/S17-benchmark-harness.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D24, § 5.1, § 5.2, § 5.7, § 6, § 8 S17"
   ],
   "models": [

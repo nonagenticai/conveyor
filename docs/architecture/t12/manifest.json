@@ -8,7 +8,7 @@
     "docs/plans/T12/evidence.md § Evidence and § Gap — apps/server/tests/organisation_loop.rs (12 scenarios), PR #670, the open acceptance and the observed budget refusal",
     "docs/SPEC_V2.md § 12 — the T12 row (one tenant runs the whole loop, audited, within budget, one benefit baselined before and measured after) and the § 12 dependency and close sentences",
     "docs/plans/00-INDEX.md — T12 (#88) unblocked by #74; the project closes after T12",
-    "docs/plans/asset-authoring.md — the register row 39 (the project id and the two approved diagram keys)",
+    "the live register's row 39 (the project id and the two approved diagram keys)",
     "the record's solution_concept row 01a22d27-c42e-7e65-addd-ada9dc5b17c2 (Phase A, six entries)",
     "the record's business_capability_map row 01a22d27-f7d9-7587-acf5-3d78d8ceaf4a (Phase B, seven entries)"
   ],

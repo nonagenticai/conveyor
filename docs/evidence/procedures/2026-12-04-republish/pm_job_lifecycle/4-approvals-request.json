@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:52:32.265767Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'pm_job_lifecycle' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429d-91f6-79ce-95f2-1f774c5820bd",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429c-0d6e-778d-a54c-ebb708a522d2",
+ "version": 1
+}
