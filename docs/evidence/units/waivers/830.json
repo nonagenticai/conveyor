@@ -1,0 +1,18 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "unverifiable",
+  "gaps": [
+    {
+      "kind": "unit",
+      "reason": "no merged pull request and no Verify path: the census classes the unit unverifiable; there is no evidence to author an acceptance set from",
+      "tags": []
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 830
+}

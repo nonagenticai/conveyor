@@ -1,0 +1,56 @@
+# documents.compose — T1-change-control
+
+at: 2026-12-04T14:49:38.039540+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 T1\n## Change requests\n\n`U5-CHG-T1` 'Retrospective MSP/TOGAF/SAFe rework of T1 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T1's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T1` cites baseline `01a1ff8a-b4f0-7e6e-9cc7-4231076e1039` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publishable": true,
+ "title": "Change Control \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 T1\n## Change requests\n\n`U5-CHG-T1` 'Retrospective MSP/TOGAF/SAFe rework of T1 under the #526 scope change' (status accepted)\n\n## Impact\n\nChange request: rebuild T1's record under the owner's 2026-11-21 scope change (#526). The missing MSP, TOGAF and SAFe artefacts are provided retroactively, the\n\n## Decisions\n\n`U5-CHG-T1` cites baseline `01a1ff8a-b4f0-7e6e-9cc7-4231076e1039` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "607c925060eab9b19fae96725d1a762aebd6c6dcdc385dd81fc5ca624d60b2da",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:38.020407Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-3fe8-73a5-ac49-264c10526593",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "607c925060eab9b19fae96725d1a762aebd6c6dcdc385dd81fc5ca624d60b2da",
+  "size_bytes": 415,
+  "unit": "T1"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7c81-8365-371217d16ef7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:38.020407Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 415,
+ "status": "active",
+ "title": "Change Control \u2014 T1 (Plan spine) (retrospective, issue #1468)",
+ "unit": "T1",
+ "updated_at": "2026-12-04T14:49:38.020407Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

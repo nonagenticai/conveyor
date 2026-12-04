@@ -1,0 +1,63 @@
+# architecture.reviews_record — 01a23d01-f3cf-7000-a761-5bd967c4914e
+
+at: 2026-12-04T17:16:02.036416+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "manifest": "acceptance/programme/S16.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d01-f3cf-7000-a761-5bd967c4914e; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22918-c94c-7482-8b30-7d76830d5037",
+   "source_review_id": "01a2291a-0ac1-7df8-b98e-d1ae634e9c88",
+   "source_reviewed_at": "2026-11-29T20:58:22.253147+00:00"
+  },
+  "receipt": "docs/evidence/rework/S16.json",
+  "resolver_suite": "crates/store/tests/inference_cache.rs",
+  "sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+  "start_suite": "crates/actions/tests/inference_live.rs",
+  "suite": "crates/actions/tests/inference_capture.rs"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The 2026-11-09 build was measured and re-read at the 2026-11-28 snapshot: the three tables exist with row-level security forced, the capture is the engine's single seam, the audit is a bounded procedure and the report groups by prompt sha. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item rather than as non-conformance, because the pack supplies the set and the receipt is green on the fixed checks. The live-router rehearsal remains unproved and is recorded as deferred, not as met.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+ "evidence": {
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "manifest": "acceptance/programme/S16.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d01-f3cf-7000-a761-5bd967c4914e; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22918-c94c-7482-8b30-7d76830d5037",
+   "source_review_id": "01a2291a-0ac1-7df8-b98e-d1ae634e9c88",
+   "source_reviewed_at": "2026-11-29T20:58:22.253147+00:00"
+  },
+  "receipt": "docs/evidence/rework/S16.json",
+  "resolver_suite": "crates/store/tests/inference_cache.rs",
+  "sha": "cda09a8c6ea20ce44ced0b4a9795394df91a7c72",
+  "start_suite": "crates/actions/tests/inference_live.rs",
+  "suite": "crates/actions/tests/inference_capture.rs"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14. The 2026-11-09 build was measured and re-read at the 2026-11-28 snapshot: the three tables exist with row-level security forced, the capture is the engine's single seam, the audit is a bounded procedure and the report groups by prompt sha. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item rather than as non-conformance, because the pack supplies the set and the receipt is green on the fixed checks. The live-router rehearsal remains unproved and is recorded as deferred, not as met.",
+ "id": "01a2420e-483b-759b-98d1-4f239422b004",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+ "reviewed_at": "2026-12-04T17:16:01.802545Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

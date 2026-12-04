@@ -1,0 +1,56 @@
+# documents.compose — S01-project-wbs
+
+at: 2026-12-04T14:49:14.844607+00:00
+
+## input
+
+```json
+{
+ "body": "# Project WBS \u2014 S01\n## Work packages\n\n`01a1ff31-7218-73b4-ae18-fa34f76167c0` 'The UI-stack decision record' (kind deliverable, status accepted, WSJF 0.8461538461538461)\n\n## Acceptance\n\n`01a1ff31-7218-73b4-ae18-fa34f76167c0`: acceptance/programme/S01.toml, docs/evidence/rework/S01.json, docs/evidence/rework/tranche-0/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "category": "project-wbs",
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publishable": true,
+ "title": "Project WBS \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project WBS \u2014 S01\n## Work packages\n\n`01a1ff31-7218-73b4-ae18-fa34f76167c0` 'The UI-stack decision record' (kind deliverable, status accepted, WSJF 0.8461538461538461)\n\n## Acceptance\n\n`01a1ff31-7218-73b4-ae18-fa34f76167c0`: acceptance/programme/S01.toml, docs/evidence/rework/S01.json, docs/evidence/rework/tranche-0/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "card_id": null,
+ "category": "project-wbs",
+ "content_hash": "fb01cd001e088096df2577e8622ffe96db791a5b4c786e859093ddde66b2e2ab",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:14.812947Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-e543-72b9-b2f3-c2ed7e4f10f1",
+ "kind": "document",
+ "meta": {
+  "category": "project-wbs",
+  "content_type": "text/markdown",
+  "sha256": "fb01cd001e088096df2577e8622ffe96db791a5b4c786e859093ddde66b2e2ab",
+  "size_bytes": 377,
+  "unit": "S01"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:14.812947Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 377,
+ "status": "active",
+ "title": "Project WBS \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01",
+ "updated_at": "2026-12-04T14:49:14.812947Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

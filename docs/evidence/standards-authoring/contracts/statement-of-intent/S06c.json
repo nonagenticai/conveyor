@@ -1,0 +1,14 @@
+{
+  "subject": "S06c",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S06c",
+  "body": {
+    "Intended use": "S06c adds the MCP tasks extension (SEP-2663) to the existing `/mcp` surface, so a long-running project can return a durable task, wait on a human approval and be answered with `tasks/update`. The task id is the run id; the input request is the pending approval; there is no new table.",
+    "Ownership": "S06c is the owning programme project and was built 2026-11-09. The task lifecycle is the run state machine, the answer is `approvals.decide`, and `projects.execute` is the only task-capable action; `mcp_server` keeps its own task runtime for other backends.",
+    "Measures of effectiveness": "`docs/plans/slices/S06c-mcp-tasks.md` §7: the extension is advertised at `initialize`; `projects.execute` returns `resultType:\"task\"`; a pending approval appears as `inputRequests`; `tasks/update` decides it; terminal status maps with `isError` on failure; the same update twice writes one `approval_decision`; a blank-reason reject leaves the input open; `tasks/cancel` voids pending approvals; cross-tenant ids are `-32602`; a restart mid-wait still answers; a one-hour wait leases no job. Targets: `mcp_tasks_contract`, `mcp_tasks`, `approval_dual`, `parity_http_mcp`, `only_projects_execute_is_task_capable`, `--check-lock`."
+  },
+  "sources": [
+    "docs/plans/slices/S06c-mcp-tasks.md"
+  ]
+}

@@ -270,6 +270,20 @@ pub fn ProceduresScreen() -> impl IntoView {
             {move || notice.get().map(|message| view! {
                 <p class="notice" role="alert">{message}</p>
             })}
+            {if !ctx.has_action("procedures.publish") {
+                Some(view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "procedures.publish is not in this role's manifest; the procedure publish control is unavailable to your role."
+                    </p>
+                })
+            } else { None }}
+            {if !ctx.has_action("processes.publish") {
+                Some(view! {
+                    <p class="muted" role="note" data-testid="permission-absent">
+                        "processes.publish is not in this role's manifest; the process publish control is unavailable to your role."
+                    </p>
+                })
+            } else { None }}
             {move || match data.get() {
                 None => view! { <p class="muted">"Reading the tenant's procedures…"</p> }.into_any(),
                 Some(Err(error)) => view! {
@@ -570,7 +584,9 @@ fn ProceduresBody(
                                 <span>"Procedures"</span>
                                 <span class="muted">{format!("{} rows", procedures.len())}</span>
                             </div>
-                            {if procedures.is_empty() {
+                            {if !ctx.has_action("procedures.list") {
+                                view! { <p class="muted" role="note" data-testid="permission-absent">"procedures.list is not in this role's manifest, so the procedures are unavailable to your role."</p> }.into_any()
+                            } else if procedures.is_empty() {
                                 view! { <Empty message="No procedure in this tenant yet; an intake or a hand-authored draft creates one.".to_owned()/> }.into_any()
                             } else {
                                 view! {
@@ -613,7 +629,9 @@ fn ProceduresBody(
                                 <span>"Processes"</span>
                                 <span class="muted">{format!("{} rows", processes.len())}</span>
                             </div>
-                            {if processes.is_empty() {
+                            {if !ctx.has_action("processes.list") {
+                                view! { <p class="muted" role="note" data-testid="permission-absent">"processes.list is not in this role's manifest, so the processes are unavailable to your role."</p> }.into_any()
+                            } else if processes.is_empty() {
                                 view! { <Empty message="No process in this tenant yet; an intake or a draft creates one.".to_owned()/> }.into_any()
                             } else {
                                 view! {

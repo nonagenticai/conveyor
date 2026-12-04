@@ -288,7 +288,7 @@
       "key": "S06",
       "name": "Control plane — claims, runs, approvals, andon, comms and notifications",
       "description": "Plan: docs/plans/slices/S06-control-plane.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S06-control-plane.md",
@@ -1012,7 +1012,7 @@
       "key": "S14",
       "name": "Cutover — deploy, seed, rehearse, decommission fr / RM / Planka",
       "description": "Plan: docs/plans/slices/S14-cutover.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S14-cutover.md",
@@ -1073,7 +1073,7 @@
       "key": "S15",
       "name": "Capability, knowledge and memory",
       "description": "Plan: docs/plans/slices/S15-capability-knowledge-memory.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S15-capability-knowledge-memory.md",
@@ -1315,7 +1315,7 @@
       "key": "S19",
       "name": "Eval builder",
       "description": "Plan: docs/plans/slices/S19-eval-builder.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/slices/S19-eval-builder.md",
@@ -2607,7 +2607,7 @@
       "key": "T18",
       "name": "The real V2 UI",
       "description": "SPEC_V2 slice T18 (docs/SPEC_V2.md §12)",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/SPEC_V2.md#12",
@@ -2741,7 +2741,7 @@
       "key": "T19F",
       "name": "Decision-forum governance (follow-on)",
       "description": "Follow-on: docs/plans/T19F-meeting-bindings.md",
-      "status": "active",
+      "status": "closed",
       "repo_url": "https://github.com/nonagenticai/conveyor",
       "meta": {
         "plan": "docs/plans/T19F-meeting-bindings.md",
