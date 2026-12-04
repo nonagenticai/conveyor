@@ -223,6 +223,9 @@ jobs:
       - name: BDD-gap census fixtures
         run: bash scripts/ci/tests/classify_bdd_gaps.sh
 
+      - name: merge verdict fixtures
+        run: bash scripts/ci/tests/merge_verdict.sh
+
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
           set -euo pipefail
@@ -734,6 +737,8 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
+      # A `Recorded run:` citation resolves through the runs API (#1475).
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -758,11 +763,15 @@ jobs:
           fi
           gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
           created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
+          # The tree is the PR's checked-out code: every @verify id must bind a test in it, and
+          # every DoD row must name the command, a passing result and this head SHA (#1475).
           python3 scripts/ci/pr_contract.py \
             --pr-body "$work/pr.md" \
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
-            --issue-created "$created"
+            --issue-created "$created" \
+            --tree "$GITHUB_WORKSPACE" \
+            --head-sha "${{ github.event.pull_request.head.sha }}"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
@@ -891,6 +900,32 @@ jobs:
               echo "| wall time so far | unreadable (created_at empty) |"
             fi
           } >> "${GITHUB_STEP_SUMMARY}"
+
+  # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
+  # The aggregate `checks` can be green because a test job was skipped (the pull-request path
+  # skips the shards by design); this job reads the shards themselves and refuses a skipped,
+  # failed or missing one, naming it and the run. `always()` so a red run still carries the
+  # named verdict. A docs-only push legitimately runs no test job and is stated, not reddened.
+  # This job is not part of the required `checks` context.
+  merge-verdict:
+    needs: [classify, checks-shard]
+    if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: the merged change's verdict is this run's checks-shard jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
+        run: python3 scripts/ci/merge_verdict.py --repo "$REPO" --run-id "$RUN_ID" --docs-only "$DOCS_ONLY"
 
   # The image that deploys. On a PR this is a build+smoke check only (fork tokens are read-only).
   # On main it also pushes to ghcr.io with the automatic token — no stored credential.
