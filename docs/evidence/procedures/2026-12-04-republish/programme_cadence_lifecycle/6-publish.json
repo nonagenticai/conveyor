@@ -1,0 +1,76 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Refine and score the backlog: the four WSJF inputs on each deliverable` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Draft cards in computed-score order within the WIP slots` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Request the PI-plan approval` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Plan approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Revise the plan; nothing materialises` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Materialise one card per drafted deliverable` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Run the system demo: each completed deliverable exhibits typed evidence` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Typed evidence exhibited?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Withhold the demo credit and return the deliverable` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Run inspect and adapt; every finding becomes a lesson before close` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Prepare the end-of-tranche review with baselines, benefit status and risk evidence` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Baselines, benefit status and risk evidence present?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Refuse the review and collect the missing evidence` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `The sponsoring group decides continue, pause or stop` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Measure the baseline, enact the transition and measure the post-transition` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `tranche_reviewed_and_benefit_measured` (The tranche is reviewed and the benefit is measured) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_05` is named `rejected`; flow names are not modelled",
+   "sequence flow `flow_07` is named `approved (a person)`; flow names are not modelled",
+   "sequence flow `flow_10` is named `no typed evidence`; flow names are not modelled",
+   "sequence flow `flow_12` is named `typed evidence credited`; flow names are not modelled",
+   "sequence flow `flow_15` is named `evidence missing`; flow names are not modelled",
+   "sequence flow `flow_17` is named `evidence present`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429f-5ab2-7fa2-b2f2-a90fba5af701 by bpmn@1.",
+ "id": "01a2429f-5b61-7071-80d5-1846c758b819",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "programme_cadence_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429f-5ab2-7fa2-b2f2-a90fba5af701",
+ "status": "published",
+ "title": "T10 — Programme cadence and tranche-review lifecycle",
+ "version": 2
+}
