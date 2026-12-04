@@ -916,6 +916,7 @@ def main() -> int:
         snapshot, Path(args.repo_root), only=set(args.only) if args.only else None
     )
     if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(human(report), file=sys.stderr)
     print(json.dumps(report, indent=2))

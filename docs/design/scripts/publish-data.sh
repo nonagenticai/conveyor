@@ -56,6 +56,14 @@ if [ -n "${GENERATED_AT:-}" ]; then
 fi
 "$conveyor" "${snapshot_args[@]}"
 
+# 2b. The register checker runs on the draft, and its counts are ratcheted against the committed
+#     high-water mark: the register gap may shrink, never grow (#1442). The audit below converts
+#     the report into rework packages, so the same findings are visible in one ledger.
+python3 "$root/scripts/check-registers.py" --snapshot "$tmp/data" \
+  --out "$tmp/conformance/registers.json"
+python3 "$root/scripts/check-evidence-ratchet.py" \
+  --registers "$tmp/conformance/registers.json"
+
 # 2a. The audit evaluates the coverage the pack ships. A temp snapshot carries no `coverage.json`,
 #     so `status_source_drift` would never fire on the live record even though the committed pack,
 #     which ships `data/coverage.json`, reports the same drift — the live register and the
@@ -108,6 +116,7 @@ python3 "$root/scripts/audit-programme-conformance.py" "${audit_args[@]}" \
   --deep-review "$root/docs/evidence/record-w3/deep-review-findings.json" \
   --deep-review "$root/docs/evidence/record-w4/deep-review-findings.json" \
   --deep-review "$root/docs/evidence/record-w5/deep-review-findings.json" \
+  --registers "$tmp/conformance/registers.json" \
   --report --rework-out "$tmp/conformance/rework.json"
 test -f "$tmp/conformance/rework.json" || {
   echo "publish-data: the audit produced no rework register" >&2
