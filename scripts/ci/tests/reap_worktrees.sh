@@ -9,10 +9,16 @@ cd "$(git rev-parse --show-toplevel)"
 
 python3 scripts/ci/reap-worktrees.py --self-test
 
+# A PR checkout is shallow and carries no `origin/main`, while a full checkout does. The
+# schema is what this fixture checks, so report against the main ref the checkout actually
+# has: origin/main where it exists, HEAD (the PR merge commit) in a shallow CI checkout.
+main_ref=origin/main
+git rev-parse --verify --quiet "$main_ref" >/dev/null || main_ref=HEAD
+
 out="$(mktemp "${TMPDIR:-/tmp}/reap-json.XXXXXX")"
 trap 'rm -f "$out"' EXIT
 set +e
-python3 scripts/ci/reap-worktrees.py --repo . --json > "$out"
+python3 scripts/ci/reap-worktrees.py --repo . --main-ref "$main_ref" --json > "$out"
 code=$?
 set -e
 case "$code" in
