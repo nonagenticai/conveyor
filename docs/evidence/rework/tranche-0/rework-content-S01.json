@@ -659,7 +659,8 @@
         "review_at": "2026-12-15",
         "response": "Keep the not-recoverable note in the ADR and in every output that cites the table; never present metrics 5–7 as measured.",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -668,7 +669,8 @@
             "acceptance/programme/S01.toml"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "code": "S01-R2",
@@ -681,7 +683,8 @@
         "review_at": "2026-12-15",
         "response": "Carry the 95% frame target into S12's acceptance for the board and measure it on the production component tree.",
         "meta": {
-          "owner": "the programme architect under the #526 rework delegation"
+          "owner": "the programme architect under the #526 rework delegation",
+          "owner_basis": "meta.owner 'the programme architect under the #526 rework delegation' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -690,7 +693,8 @@
             "docs/plans/slices/S01-ui-spike.md §7"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

@@ -1326,9 +1326,11 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                     .get("retired_at")
                     .is_some_and(|value| !value.is_null())
             };
-            let state = if rows.iter().any(retired) {
-                "retired"
-            } else if rows.iter().any(|transition| {
+            // A post reading is the realisation. `retired_at` records the legacy practice's
+            // retirement, not the benefit's: a benefit whose old practice is retired and whose
+            // post reading exists is realised, and the retired state is reserved for a benefit
+            // retired without a realised reading.
+            let realised = rows.iter().any(|transition| {
                 transition
                     .get("post_measured_at")
                     .is_some_and(|value| !value.is_null())
@@ -1337,8 +1339,11 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                         .and_then(|evidence| evidence.get("post_value"))
                         .and_then(Value::as_f64)
                         .is_some()
-            }) {
+            });
+            let state = if realised {
                 "realised"
+            } else if rows.iter().any(retired) {
+                "retired"
             } else if rows.iter().any(enacted) {
                 "transitioned"
             } else if baseline_value.is_some() {
