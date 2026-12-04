@@ -56,7 +56,7 @@ API), give every interactive node a `UiKey`, and return the entities the caller 
 
 | module | frozen surface |
 |---|---|
-| `panel` | `PanelSpec { eyebrow, title, subtitle }`, `spawn_panel(..) -> Entity` |
+| `panel` | `PanelSpec { eyebrow, title, subtitle, header }` (LOOK-3 adds the optional image header), `spawn_panel(..) -> Entity` |
 | `button` | `ButtonSpec { key, label, kind }` (`ButtonKind::{Default, Primary, Ghost, Danger}`), `spawn_button(..) -> Entity`; emits `bevy_ui_widgets::Activate` |
 | `tabs` | `TabItem { key, label }`, `spawn_tabs(..) -> (Entity, Vec<Entity>)`, `TabKey`, `selected_key(..)`; selection is the list's `SelectedTab` |
 | `list` | `ListRowSpec { title, subtitle }`, `ListSpec { key, rows, active, max_height }`, `spawn_list(..) -> (Entity, Vec<Entity>)`, `RowKey`, `select_row(..)`, `key_rows(..)`; emits `ValueChange<Entity>` / `ReselectListRow` |

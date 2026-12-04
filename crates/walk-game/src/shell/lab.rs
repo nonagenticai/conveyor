@@ -132,6 +132,7 @@ pub(crate) fn sync(
             eyebrow: Some("UI lab".to_string()),
             title: Some(title.to_string()),
             subtitle: None,
+            header: None,
         },
     );
     state.content = Some(content);
