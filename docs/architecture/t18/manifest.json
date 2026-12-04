@@ -38,7 +38,7 @@
       "reason": "The UI renders existing processes; the design names no new multi-step role-executed process of its own. The delivery-unit lifecycle and tranche review it surfaces are recorded on SPEC-V2's process flows.",
       "sources": [
         "docs/plans/T18-real-v2-ui.md § 5–§ 9 — the UI's scope",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }

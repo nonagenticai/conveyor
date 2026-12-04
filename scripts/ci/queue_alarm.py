@@ -55,7 +55,10 @@ REF_RE = re.compile(
     r"gh-readonly-queue/(?P<base>[^/]+)/pr-(?P<n>[0-9]+)-(?P<sha>[0-9a-f]{7,40})"
 )
 FAIL_RE = re.compile(
-    r"FAIL\s+\[\s*[0-9.]+s\]\s+\([0-9]+/[0-9]+\)\s+"
+    # nextest right-aligns the running count to the total's width, so a red on a small shard
+    # renders `( 192/1521)` (#1490, run 47272169340). The spaces are part of the production
+    # shape; without them the alarm fell back to the first ##[error] and named no test.
+    r"FAIL\s+\[\s*[0-9.]+s\]\s+\(\s*[0-9]+\s*/\s*[0-9]+\s*\)\s+"
     r"(?P<crate>[A-Za-z0-9_.\-]+)::(?P<binary>[^\s]+)\s+(?P<test>\S+)"
 )
 PANIC_RE = re.compile(r"panicked at (?P<path>[^\s:]+):(?P<line>[0-9]+)")
