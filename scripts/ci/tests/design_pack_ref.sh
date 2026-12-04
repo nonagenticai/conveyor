@@ -82,6 +82,9 @@ echo "design_pack_ref: the ref carries the pack, never the source"
 # 3. A stale lease never clobbers the ref (#1446). The rolling ref has two writers — the
 #    main-push workflow and publish-data.sh — so each push leases the value its pack was built
 #    on. A ref moved after that read must be refused, and the mover's content must survive.
+#
+# @verify=P1510.1 — the seed is a root commit, not HEAD, so this passes in the publish
+# workflow's shallow checkout (fetch-depth: 2); a shallow HEAD is refused on push.
 bare="$tmp/remote.git"
 pref=refs/heads/design-pack-live
 # Pushes here target a throwaway bare repo, never a forge: the repository's pre-push hook is not
@@ -104,6 +107,7 @@ b="$(git commit-tree "$tree_b" -p "$a" -m "test: the concurrent writer moved the
 git -c core.hooksPath="$tmp/no-hooks" push -q "$bare" "$b:$pref"
 
 # The pack built on A, pushed with a lease on A: B owns the ref now, so it is refused.
+# @verify=P1510.2 — the shallow-safe seed did not weaken the refusal.
 blob_stale="$(printf 'writer-a\n' | git hash-object -w --stdin)"
 tree_stale="$(printf '100644 blob %s\tmarker.txt\n' "$blob_stale" | git mktree)"
 stale="$(git commit-tree "$tree_stale" -p "$a" -m "test: stale-lease attempt")"
