@@ -696,8 +696,14 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--self-test", action="store_true", help="run the offline fixture tests")
     mode.add_argument("--apply", action="store_true", help="compose and publish the missing outputs")
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
-    parser.add_argument("--ssh-host", default=os.environ.get("CONVEYOR_SSH_HOST", "admin@100.81.177.99"))
-    parser.add_argument("--ssh-key", default=os.environ.get("CONVEYOR_SSH_KEY", "~/.ssh/strato-vps"))
+    parser.add_argument(
+        "--ssh-host", default=os.environ.get("CONVEYOR_SSH_HOST"),
+        help="the ssh host that runs kubectl (env CONVEYOR_SSH_HOST)",
+    )
+    parser.add_argument(
+        "--ssh-key", default=os.environ.get("CONVEYOR_SSH_KEY"),
+        help="the ssh identity (env CONVEYOR_SSH_KEY)",
+    )
     parser.add_argument("--namespace", default="conveyor")
     parser.add_argument("--deployment", default="conveyor")
     parser.add_argument("--tenant", default="nonagentic")
@@ -708,6 +714,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.self_test:
         return self_test()
+    if not args.ssh_host or not args.ssh_key:
+        parser.error("--ssh-host and --ssh-key (or CONVEYOR_SSH_HOST and CONVEYOR_SSH_KEY) are required")
 
     transport = PodTransport(args.ssh_host, args.ssh_key, args.namespace, args.deployment,
                              args.tenant, args.kubeconfig)
