@@ -37,9 +37,15 @@ if (!fs.existsSync(gamePath)) {
 }
 
 const game = fs.readFileSync(gamePath, "utf8");
+const scriptPath = path.join(root, "game.js");
+const script = fs.readFileSync(scriptPath, "utf8");
+// The markup and the page code are checked together: the code is a same-origin asset under the
+// enforced CSP, so a marker may live in either half. `page` is the concatenation for text checks.
+const page = game + "\n" + script;
 const bytes = Buffer.byteLength(game);
-// The nine-floor page is ~1.7 MB: the panorama, the census, the wasm engine and the page code.
-// The retired single-floor archive alone was 6.25 MB, so an upper bound catches a re-embed.
+// The nine-floor page is ~1.37 MB after the page code moved to game.js: the panorama, the census
+// and the wasm engine remain inline. The retired single-floor archive alone was 6.25 MB, so a
+// lower and an upper bound catch a re-embed; game.js is checked separately by its own parse.
 if (bytes > 1_000_000 && bytes < 2_500_000) ok(`game.html is ${bytes} bytes`);
 else bad(`game.html is ${bytes} bytes (expected 1.0–2.5 MB)`);
 
@@ -82,12 +88,12 @@ for (const marker of [
   "Interruption queue",
   "Experiment bench",
 ]) {
-  if (game.includes(marker)) ok(`carries ${marker}`);
+  if (page.includes(marker)) ok(`carries ${marker}`);
   else bad(`missing ${marker}`);
 }
 
 // The embedded census is the frozen 56-route census.
-const patterns = (game.match(/"pattern":/g) || []).length;
+const patterns = (page.match(/"pattern":/g) || []).length;
 if (patterns >= 56) ok(`embeds the census (${patterns} route patterns)`);
 else bad(`embeds only ${patterns} census route patterns; the frozen census has 56`);
 
@@ -103,13 +109,13 @@ for (const retired of [
   'data-do="archive"',
   "srcdoc",
 ]) {
-  if (!game.includes(retired)) ok(`retired ${retired}`);
+  if (!page.includes(retired)) ok(`retired ${retired}`);
   else bad(`still carries ${retired}`);
 }
 
 // The engine is the one remaining octet-stream: it must still gunzip to a wasm module. This is
 // the guard against a giant-line splice taking engineData with the retired archive.
-const engine = /<script type="application\/octet-stream" id="engineData">([^<]*)<\/script>/.exec(game);
+const engine = /<script type="application\/octet-stream" id="engineData">([^<]*)<\/script>/i.exec(game);
 if (!engine) bad("missing the engineData wasm blob");
 else {
   try {
@@ -122,18 +128,20 @@ else {
   }
 }
 
-// The page is one executable inline script. Parse it here so a wall edit cannot ship a syntax
-// error that only a browser would otherwise find.
-const inline = [...game.matchAll(/<script(?![^>]*application\/octet-stream)[^>]*>([\s\S]*?)<\/script>/g)];
-if (inline.length === 1) ok("one executable inline script");
-else bad(`found ${inline.length} executable inline scripts; expected one`);
-if (inline.length === 1) {
-  try {
-    new vm.Script(inline[0][1], { filename: "game.html" });
-    ok("the inline script parses");
-  } catch (error) {
-    bad(`the inline script does not parse: ${error.message}`);
-  }
+// The enforcing CSP has no 'unsafe-inline': the page code is one same-origin asset. Parse game.js
+// here so a wall edit cannot ship a syntax error that only a browser would otherwise find.
+const tags = [...game.matchAll(/<script([^>]*)>/gi)];
+const executable = tags.filter((tag) => !/application\/octet-stream/i.test(tag[1]));
+if (executable.length === 1 && /^\s*src="game\.js"\s*$/i.test(executable[0][1]))
+  ok("one executable script, sourced from game.js");
+else bad(`expected one <script src="game.js">, found ${executable.length} executable script tags`);
+if (!/<script>/i.test(game)) ok("no executable inline script remains");
+else bad("an executable inline script remains");
+try {
+  new vm.Script(script, { filename: "game.js" });
+  ok("game.js parses");
+} catch (error) {
+  bad(`game.js does not parse: ${error.message}`);
 }
 
 const external = [
@@ -143,7 +151,7 @@ const external = [
   [/\bimport\s*\(\s*["']https?:/i, "import"],
 ];
 for (const [pattern, what] of external) {
-  if (pattern.test(game)) bad(`loads an external ${what}`);
+  if (pattern.test(page)) bad(`loads an external ${what}`);
   else ok(`loads no external ${what}`);
 }
 

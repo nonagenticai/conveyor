@@ -13,6 +13,8 @@ pub mod registry;
 pub mod screens;
 
 #[cfg(target_arch = "wasm32")]
+pub mod board;
+#[cfg(target_arch = "wasm32")]
 pub mod bridge;
 #[cfg(target_arch = "wasm32")]
 pub mod plugin;
