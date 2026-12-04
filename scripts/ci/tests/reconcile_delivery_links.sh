@@ -3,7 +3,8 @@
 #   DL.1 a closed unit with no Closes-linked PR is classified WITH its evidence;
 #   DL.2 an unclassifiable unit is unknown AND names the searches performed;
 #   DL.3 a failed run at the merge commit is red, naming the job; a cancelled run is superseded;
-#   DL.4 a window absence is queried exactly by head_sha: a run is green, no run is unverifiable.
+#   DL.4 a window absence is queried exactly by head_sha over ALL events: a run (including a
+#        merge_group run at the merge commit) is green, no run is unverifiable.
 # No network, no clock: the exact lookup is a fixture (`runs_by_sha.json`); the live half is the
 # reconciler run that writes the committed record.
 set -euo pipefail
@@ -80,6 +81,7 @@ cat >"$D1/runs.json" <<'EOF'
     "head_sha": "1111111111111111111111111111111111111111",
     "conclusion": "success",
     "name": "ci",
+    "event": "push",
     "created_at": "2026-12-01T00:10:00Z",
     "html_url": "https://example.invalid/5001"
   }
@@ -209,6 +211,7 @@ cat >"$D3/runs.json" <<'EOF'
     "head_sha": "2222222222222222222222222222222222222222",
     "conclusion": "failure",
     "name": "ci",
+    "event": "push",
     "created_at": "2026-12-02T00:10:00Z",
     "html_url": "https://example.invalid/5002"
   },
@@ -217,6 +220,7 @@ cat >"$D3/runs.json" <<'EOF'
     "head_sha": "6666666666666666666666666666666666666666",
     "conclusion": "cancelled",
     "name": "ci",
+    "event": "push",
     "created_at": "2026-12-02T12:10:00Z",
     "html_url": "https://example.invalid/5006"
   },
@@ -225,6 +229,7 @@ cat >"$D3/runs.json" <<'EOF'
     "head_sha": "3333333333333333333333333333333333333333",
     "conclusion": "success",
     "name": "ci",
+    "event": "push",
     "created_at": "2026-12-03T00:10:00Z",
     "html_url": "https://example.invalid/5003"
   }
@@ -248,13 +253,16 @@ assert red["verdict"] == "red", red
 assert red["run"] == 5002, red
 assert red["merge_commit"] == "2222222222222222222222222222222222222222", red
 assert red["class"] == "fixed-later", red
-assert "green run 5003 at 3333333333333333333333333333333333333333" in red["reason"], red["reason"]
+assert "green ci run 5003 at 3333333333333333333333333333333333333333" in red["reason"], red["reason"]
+assert "not proof that the failed job itself was fixed" in red["reason"], red["reason"]
+assert red["run_event"] == "push", red
 assert red["failed_jobs"] == [{"name": "checks-shard (2)", "conclusion": "failure"}], red["failed_jobs"]
 cancelled = entries[704]
 assert cancelled["verdict"] == "superseded", cancelled
 assert cancelled["verdict"] != "red", cancelled
 assert cancelled["class"] == "superseded", cancelled
 assert cancelled["run"] == 5006, cancelled
+assert cancelled["run_event"] == "push", cancelled
 assert cancelled["failed_jobs"] == [], cancelled
 assert cancelled["reason"].startswith("superseded"), cancelled["reason"]
 assert "5003" in cancelled["reason"], cancelled["reason"]
@@ -275,9 +283,12 @@ else
   bad "DL.3 the reconciler did not write a record"
 fi
 
-# DL.4 — the merge commit is not in the runs-list window. The exact head_sha query finds a green
-# run for PR 703 (green); PR 705's exact query observes no ci run, so it is missing/unverifiable
-# with the exact-query reason, and can never be green.
+# DL.4 — the merge commit is not in the runs-list window. The exact all-events head_sha query
+# finds a green push run for PR 703 and a green `merge_group` run for PR 706 (a merge-queue merge
+# carries its run at the same sha under a different event); PR 705's exact query observes no ci
+# run at all, so it is missing/unverifiable with the exact-query reason, and can never be green.
+# A successful non-`ci` run at PR 705's sha proves the fixture list applies the same `ci` filter
+# as the live list sweep.
 # @verify=DL.4
 D4="$tmp/dl4"
 new_fixtures "$D4"
@@ -299,6 +310,14 @@ cat >"$D4/pulls.json" <<'EOF'
     "mergeCommit": {"oid": "7777777777777777777777777777777777777777"},
     "body": "",
     "headRefName": "issue/705"
+  },
+  {
+    "number": 706,
+    "title": "the merge-queue merge with its run at the merge sha",
+    "mergedAt": "2026-12-02T02:00:00Z",
+    "mergeCommit": {"oid": "8888888888888888888888888888888888888888"},
+    "body": "",
+    "headRefName": "issue/706"
   }
 ]
 EOF
@@ -309,8 +328,18 @@ cat >"$D4/runs.json" <<'EOF'
     "head_sha": "5555555555555555555555555555555555555555",
     "conclusion": "success",
     "name": "ci",
+    "event": "push",
     "created_at": "2026-12-02T00:10:00Z",
     "html_url": "https://example.invalid/5004"
+  },
+  {
+    "id": 5010,
+    "head_sha": "7777777777777777777777777777777777777777",
+    "conclusion": "success",
+    "name": "design-pack",
+    "event": "push",
+    "created_at": "2026-12-02T01:10:00Z",
+    "html_url": "https://example.invalid/5010"
   }
 ]
 EOF
@@ -323,8 +352,31 @@ cat >"$D4/runs_by_sha.json" <<'EOF'
         "head_sha": "4444444444444444444444444444444444444444",
         "conclusion": "success",
         "name": "ci",
+        "event": "push",
         "created_at": "2026-12-02T00:20:00Z",
         "html_url": "https://example.invalid/5007"
+      }
+    ]
+  },
+  "8888888888888888888888888888888888888888": {
+    "workflow_runs": [
+      {
+        "id": 5008,
+        "head_sha": "8888888888888888888888888888888888888888",
+        "conclusion": "success",
+        "name": "ci",
+        "event": "merge_group",
+        "created_at": "2026-12-02T02:20:00Z",
+        "html_url": "https://example.invalid/5008"
+      },
+      {
+        "id": 5009,
+        "head_sha": "8888888888888888888888888888888888888888",
+        "conclusion": "failure",
+        "name": "ci",
+        "event": "push",
+        "created_at": "2026-12-02T02:30:00Z",
+        "html_url": "https://example.invalid/5009"
       }
     ]
   }
@@ -341,24 +393,30 @@ green = entries[703]
 assert green["verdict"] == "green", green
 assert green["class"] == "verified", green
 assert green["run"] == 5007, green
+assert green["run_event"] == "push", green
 assert green["run"] is not None, green
 missing = entries[705]
 assert missing["verdict"] == "missing", missing
 assert missing["verdict"] != "green", missing
 assert missing["class"] == "unverifiable", missing
 assert missing["run"] is None, missing
+assert missing["run_event"] is None, missing
 assert missing["failed_jobs"] == [], missing
 assert missing["reason"] == (
     "no ci run exists for merge commit 7777777777777777777777777777777777777777 "
-    "(queried by head_sha 7777777777777777777777777777777777777777); "
-    "GitHub retains workflow runs 90 days"
+    "(queried by head_sha, all events); GitHub retains workflow runs 90 days"
 ), missing["reason"]
-assert record["summary"]["prs_merged"] == 2, record["summary"]
-assert record["summary"]["prs_green"] == 1, record["summary"]
+merge_group = entries[706]
+assert merge_group["verdict"] == "green", merge_group
+assert merge_group["class"] == "verified", merge_group
+assert merge_group["run"] == 5008, merge_group
+assert merge_group["run_event"] == "merge_group", merge_group
+assert record["summary"]["prs_merged"] == 3, record["summary"]
+assert record["summary"]["prs_green"] == 2, record["summary"]
 assert record["summary"]["prs_red"] == 0, record["summary"]
 assert record["summary"]["prs_superseded"] == 0, record["summary"]
 assert record["summary"]["prs_unverifiable"] == 1, record["summary"]
-assert "2 exact lookups" in record["method"], record["method"]
+assert "3 exact lookups" in record["method"], record["method"]
 PY
   then
     ok "DL.4 the exact head_sha lookup is green, and an observed absence is unverifiable"

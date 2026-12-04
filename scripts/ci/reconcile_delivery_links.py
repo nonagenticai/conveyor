@@ -41,21 +41,29 @@ The merge commit of a squash merge is the squashed commit on main; the PR head S
 The run is joined by exact `mergeCommit.oid == run.head_sha`. The branch runs list is only a
 window over the newest runs (the endpoint exposes at most 1,000), so every merge with no candidate
 run from the list sweep is queried exactly:
-`/actions/runs?head_sha=<merge_sha>&event=push`, keeping the `ci` workflow.
+`/actions/runs?head_sha=<merge_sha>` over ALL events, keeping the `ci` workflow. A merge-queue
+merge carries its `ci` run with `event=merge_group` at the same merge-commit sha, so a push-only
+query reports a run that exists as missing. When several `ci` runs share the merge-commit sha the
+selection order is deterministic: the earliest successful run, else the earliest failed run, else
+the earliest cancelled run, else the earliest in-progress run.
 
 - `green`     — a `ci` run at the merge commit concluded `success`.
 - `red`       — a `ci` run at the merge commit concluded `failure`, `timed_out` or
                 `startup_failure`; `failed_jobs` names the non-success jobs (jobs are fetched only
                 here). Class `fixed-later` when a later green `ci` run on main exists — its id and
-                sha are the fix evidence — else `unverifiable` with the reason that no later green
-                run evidences a fix. A `cancelled` run is NEVER red.
+                sha are the evidence that the pipeline recovered, not proof the failed job itself
+                was fixed — else `unverifiable` with the reason that no later green run evidences
+                a recovery. A `cancelled` run is NEVER red.
 - `superseded`— the only runs at the merge commit concluded `cancelled`: the push was superseded
                 by the next main push, not failed. The reason names the later `ci` run (id + sha)
                 that superseded it; `failed_jobs` is empty.
-- `missing`   — the exact head_sha query returned no `ci` run. ALWAYS class `unverifiable`, never
-                green; the reason states the exact query and GitHub's retention limit — never a
-                statement about the runs-list window.
+- `missing`   — the all-events exact head_sha query returned no `ci` run. ALWAYS class
+                `unverifiable`, never green; the reason states the exact all-events query and
+                GitHub's retention limit — never a statement about the runs-list window.
 - `unverifiable` — a run exists at the merge commit but had no conclusion at audit time.
+
+Every entry with a joined run records `run_event`: the GitHub event that produced it (`push`,
+`merge_group`, ...), so the evidence names how the run came to exist.
 
 `method` reports how many exact head_sha lookups ran.
 
@@ -102,19 +110,20 @@ METHOD_TEMPLATE = (
     "graphql repository.issues(labels:[unit], states:[CLOSED]) and "
     "repository.pullRequests(baseRefName:main, states:[MERGED]); rest "
     "/actions/runs?branch=main&event=push keeping the `ci` workflow; exact join "
-    "mergeCommit.oid == run.head_sha; an exact /actions/runs?head_sha=<merge_sha>&event=push "
-    "lookup for every merge with no candidate run from the list sweep "
-    "({exact_lookups} exact lookups); jobs fetched only for a failure/timed_out/startup_failure "
-    "run; a run concluded `cancelled` is a superseded main push, never red; classes from "
-    "title/body/closing comments, GitHub stateReason and scripts/proof/adopted.json"
+    "mergeCommit.oid == run.head_sha; an exact /actions/runs?head_sha=<merge_sha> lookup over "
+    "ALL events for every merge with no candidate run from the list sweep "
+    "({exact_lookups} exact lookups); the joined run's event is recorded as run_event; jobs "
+    "fetched only for a failure/timed_out/startup_failure run; a run concluded `cancelled` is a "
+    "superseded main push, never red; classes from title/body/closing comments, GitHub "
+    "stateReason and scripts/proof/adopted.json"
 )
 
 
 def missing_reason(sha: str) -> str:
-    """The exact-query reason: an observed absence, never a statement about a list window."""
+    """The all-events exact-query reason: an observed absence, never a list-window statement."""
     return (
-        f"no ci run exists for merge commit {sha} (queried by head_sha {sha}); "
-        "GitHub retains workflow runs 90 days"
+        f"no ci run exists for merge commit {sha} "
+        "(queried by head_sha, all events); GitHub retains workflow runs 90 days"
     )
 
 SEARCHES = [
@@ -238,6 +247,7 @@ def normalise_run(node: dict) -> dict:
         "head_sha": str(node.get("head_sha") or node.get("headSha") or ""),
         "conclusion": node.get("conclusion"),
         "name": str(node.get("name") or ""),
+        "event": str(node.get("event") or ""),
         "created_at": str(node.get("created_at") or node.get("createdAt") or ""),
         "html_url": str(node.get("html_url") or node.get("htmlUrl") or ""),
     }
@@ -306,7 +316,9 @@ def load_fixtures(
 
     issues = [normalise_issue(node) for node in _nodes(read("issues.json"), "issues", "nodes")]
     pulls = [normalise_pull(node) for node in _nodes(read("pulls.json"), "pull_requests", "nodes")]
-    runs = [normalise_run(node) for node in _nodes(read("runs.json"), "workflow_runs", "runs")]
+    # The same `ci` filter the live list sweep applies: a fixture run that is not the `ci`
+    # workflow is not joinable evidence, exactly as on the live path.
+    runs = _ci_runs(_nodes(read("runs.json"), "workflow_runs", "runs"))
     raw_jobs = read("jobs.json")
     jobs: dict[int, list] = {}
     if isinstance(raw_jobs, dict):
@@ -455,11 +467,15 @@ def fetch_live(
         return jobs[run_id]
 
     def runs_for_sha(sha: str) -> list[dict]:
-        """The exact lookup for a merge commit the runs-list window does not expose."""
+        """The exact lookup for a merge commit the runs-list window does not expose.
+
+        All events, never `event=push`: a merge-queue merge carries its `ci` run with
+        `event=merge_group` at the same merge-commit sha, and that run is the evidence.
+        """
         answered = gh_json(
             [
                 "api",
-                f"repos/{repo}/actions/runs?head_sha={sha}&event=push&per_page=100",
+                f"repos/{repo}/actions/runs?head_sha={sha}&per_page=100",
                 "--paginate",
                 "--slurp",
             ]
@@ -650,8 +666,13 @@ def classify_merges(
     """One record entry per merged PR, joined to the `ci` run at its exact merge commit.
 
     `runs` is the branch list sweep (a window over the newest runs); `runs_for_sha` is the exact
-    head_sha lookup used for a merge the window does not reach. `cancelled` is never red: it is a
-    push superseded by the next main push.
+    head_sha lookup over ALL events used for a merge the window does not reach. `cancelled` is
+    never red: it is a push superseded by the next main push.
+
+    Selection order when several `ci` runs share the merge-commit sha, deterministic and stated
+    here: the EARLIEST successful run wins; otherwise the EARLIEST failed run; otherwise the
+    earliest cancelled run; otherwise the earliest in-progress run. Each group is ordered by
+    `(created_at, id)`.
     """
     by_sha: dict[str, list[dict]] = {}
     for run in runs:
@@ -697,6 +718,7 @@ def classify_merges(
             "merged_at": pull["merged_at"],
             "merge_commit": sha,
             "run": None,
+            "run_event": None,
             "verdict": "unverifiable",
             "class": "unverifiable",
             "failed_jobs": [],
@@ -715,6 +737,9 @@ def classify_merges(
             entries.append(entry)
             continue
 
+        # The stated selection order: success first, then the earliest failure, then the earliest
+        # cancellation, then an in-progress run. Each group is ordered by (created_at, id), so a
+        # sha carrying both a merge_group and a push run resolves deterministically.
         success = sorted(
             (run for run in candidates if run["conclusion"] == "success"),
             key=_run_order,
@@ -735,6 +760,7 @@ def classify_merges(
         if success:
             run = success[0]
             entry["run"] = run["id"]
+            entry["run_event"] = run["event"]
             entry["verdict"] = "green"
             entry["class"] = "verified"
             entries.append(entry)
@@ -749,6 +775,7 @@ def classify_merges(
             ]
             failed_jobs.sort(key=lambda job: (job["name"], str(job["conclusion"])))
             entry["run"] = run["id"]
+            entry["run_event"] = run["event"]
             entry["verdict"] = "red"
             entry["failed_jobs"] = failed_jobs
             later_green = next(
@@ -763,15 +790,16 @@ def classify_merges(
             if later_green:
                 entry["class"] = "fixed-later"
                 entry["reason"] = (
-                    f"fixed later: run {run['id']} concluded {run['conclusion']!r}; green run "
-                    f"{later_green['id']} at {later_green['head_sha']} created "
-                    f"{later_green['created_at']} evidences the fix"
+                    f"fixed later: run {run['id']} concluded {run['conclusion']!r}; the pipeline "
+                    f"recovered on the later green ci run {later_green['id']} at "
+                    f"{later_green['head_sha']} created {later_green['created_at']} (recovery "
+                    "evidence, not proof that the failed job itself was fixed)"
                 )
             else:
                 entry["class"] = "unverifiable"
                 entry["reason"] = (
                     f"run {run['id']} concluded {run['conclusion']!r}; no later green ci run "
-                    "on main evidences a fix at audit time"
+                    "on main evidences a recovery at audit time"
                 )
             entries.append(entry)
             continue
@@ -779,6 +807,7 @@ def classify_merges(
         if cancelled:
             run = cancelled[0]
             entry["run"] = run["id"]
+            entry["run_event"] = run["event"]
             entry["verdict"] = "superseded"
             later = later_superseding_run(run, pull)
             if later:
@@ -800,6 +829,7 @@ def classify_merges(
         if in_progress:
             run = in_progress[0]
             entry["run"] = run["id"]
+            entry["run_event"] = run["event"]
             entry["reason"] = "the run at the merge commit had not completed at audit time"
             entries.append(entry)
             continue
@@ -916,12 +946,15 @@ def _self_test() -> int:
     )[1]
     assert "Closes #10" in closes_evidence[0], closes_evidence
 
-    def run(run_id: int, sha: str, conclusion: str | None, created: str) -> dict:
+    def run(
+        run_id: int, sha: str, conclusion: str | None, created: str, event: str = "push"
+    ) -> dict:
         return {
             "id": run_id,
             "head_sha": sha,
             "conclusion": conclusion,
             "name": "ci",
+            "event": event,
             "created_at": created,
             "html_url": "",
         }
@@ -943,8 +976,14 @@ def _self_test() -> int:
         run(4, "d" * 40, "success", "2026-01-04T00:00:00Z"),
         run(5, "e" * 40, None, "2026-01-05T00:00:00Z"),
     ]
-    # The exact head_sha answer for a merge the runs list window does not reach.
-    exact_runs = {"f" * 40: [run(6, "f" * 40, "success", "2026-01-06T00:00:00Z")]}
+    # The exact head_sha answer for a merge the runs list window does not reach: an all-events
+    # query can return a merge_group run at the same sha, and the record names that event.
+    exact_runs = {
+        "f" * 40: [run(6, "f" * 40, "success", "2026-01-06T00:00:00Z")],
+        "h" * 40: [
+            run(7, "h" * 40, "success", "2026-01-08T00:00:00Z", event="merge_group")
+        ],
+    }
     pulls = [
         pull(10, "a" * 40, "2026-01-01T01:00:00Z"),
         pull(11, "b" * 40, "2026-01-02T01:00:00Z"),
@@ -953,6 +992,7 @@ def _self_test() -> int:
         pull(14, "e" * 40, "2026-01-05T01:00:00Z"),
         pull(15, "f" * 40, "2026-01-06T01:00:00Z"),
         pull(16, "g" * 40, "2026-01-07T01:00:00Z"),
+        pull(17, "h" * 40, "2026-01-08T01:00:00Z"),
     ]
     jobs = {2: [{"name": "checks-shard (2)", "conclusion": "failure"}]}
     entries = {
@@ -962,29 +1002,44 @@ def _self_test() -> int:
         )
     }
     assert entries[10]["verdict"] == "green", entries[10]
-    # DL.3 — a failed job is red and named; the later green run is the fix evidence.
+    assert entries[10]["run_event"] == "push", entries[10]
+    # DL.3 — a failed job is red and named; the later green run is the recovery evidence, not
+    # proof that the failed shard itself was fixed.
     assert entries[11]["verdict"] == "red", entries[11]
     assert entries[11]["failed_jobs"] == [{"name": "checks-shard (2)", "conclusion": "failure"}]
     assert entries[11]["class"] == "fixed-later", entries[11]
-    assert f"green run 4 at {'d' * 40}" in entries[11]["reason"], entries[11]["reason"]
+    assert f"green ci run 4 at {'d' * 40}" in entries[11]["reason"], entries[11]["reason"]
+    assert "not proof that the failed job itself was fixed" in entries[11]["reason"], (
+        entries[11]["reason"]
+    )
     # DL.3 — a cancelled run is a superseded push, never red, and names the later run.
     assert entries[12]["verdict"] == "superseded", entries[12]
     assert entries[12]["verdict"] != "red", entries[12]
     assert entries[12]["class"] == "superseded", entries[12]
     assert entries[12]["failed_jobs"] == [], entries[12]
+    assert entries[12]["run_event"] == "push", entries[12]
     assert f"run 4 at {'d' * 40}" in entries[12]["reason"], entries[12]["reason"]
     assert entries[13]["verdict"] == "green", entries[13]
     assert entries[14]["verdict"] == "unverifiable", entries[14]
     assert entries[14]["run"] == 5 and entries[14]["class"] == "unverifiable", entries[14]
+    assert entries[14]["run_event"] == "push", entries[14]
     # DL.4 — the exact lookup turns a window absence into the observed green run.
     assert entries[15]["verdict"] == "green", entries[15]
     assert entries[15]["run"] == 6 and entries[15]["class"] == "verified", entries[15]
-    # DL.4 — an exact query that observed nothing is missing, with the exact-query reason.
+    assert entries[15]["run_event"] == "push", entries[15]
+    # DL.4 — an exact all-events query that observed nothing is missing, with the exact reason.
     assert entries[16]["verdict"] == "missing", entries[16]
     assert entries[16]["verdict"] != "green" and entries[16]["run"] is None, entries[16]
+    assert entries[16]["run_event"] is None, entries[16]
     assert entries[16]["class"] == "unverifiable", entries[16]
     assert entries[16]["reason"] == missing_reason("g" * 40), entries[16]
-    assert "queried by head_sha" in entries[16]["reason"] and "90 days" in entries[16]["reason"]
+    assert "queried by head_sha, all events" in entries[16]["reason"], entries[16]["reason"]
+    assert "90 days" in entries[16]["reason"], entries[16]["reason"]
+    # DL.4 — a merge_queue merge carries its ci run as `event=merge_group` at the same sha; the
+    # all-events exact lookup joins it, and the record names how the run was produced.
+    assert entries[17]["verdict"] == "green", entries[17]
+    assert entries[17]["run"] == 7 and entries[17]["class"] == "verified", entries[17]
+    assert entries[17]["run_event"] == "merge_group", entries[17]
 
     record = build_record(
         [issue(20, "unit", comments=[{"body": "Superseded by #21."}])],
@@ -1003,15 +1058,17 @@ def _self_test() -> int:
     assert record["summary"] == {
         "units_closed": 1,
         "units_unlinked": 1,
-        "prs_merged": 7,
-        "prs_green": 3,
+        "prs_merged": 8,
+        "prs_green": 4,
         "prs_red": 1,
         "prs_superseded": 1,
         "prs_unverifiable": 2,
     }, record["summary"]
-    assert [entry["pr"] for entry in record["post_merge_runs"]] == [10, 11, 12, 13, 14, 15, 16]
+    assert [entry["pr"] for entry in record["post_merge_runs"]] == [
+        10, 11, 12, 13, 14, 15, 16, 17
+    ]
     assert [entry["issue"] for entry in record["unlinked_units"]] == [20]
-    assert "2 exact lookups" in record["method"], record["method"]
+    assert "3 exact lookups" in record["method"], record["method"]
     assert json.dumps(record, indent=2).endswith("}")
     assert private_refs.redact(record) == record, "clean text must pass through unchanged"
     print("reconcile_delivery_links: self-test passed")
