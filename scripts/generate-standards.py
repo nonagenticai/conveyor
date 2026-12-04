@@ -14,6 +14,11 @@ An absent or partial mandatory artefact becomes a finding in the v1 findings sch
 rework register turns it into a work package. Nothing here invents prose: a section renders
 the rows it resolved, or the fixed line naming the record that would satisfy it.
 
+An artefact outside the standard's declared scope (`scope.through_tranche`) is `scheduled`
+rather than `due`; every scheduled artefact carries `scheduled_for`, the ISO review date of
+its tranche, and generation refuses a scheduled artefact that names no date. A scheduled
+absence that names no date is invisible to every finding rule and hides a real artefact.
+
 Usage:
     python3 scripts/generate-standards.py --check            # verify the committed record
     python3 scripts/generate-standards.py --check-category KEY  # verify one category (repeatable)
@@ -2054,6 +2059,43 @@ def class_map(standard: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, d
     }
 
 
+def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
+    """The ISO date of a tranche's review, the date its artefacts became due (#1492).
+
+    A scheduled artefact is one whose project sits beyond the standard's declared scope. The
+    scope is a declaration, not a schedule: without a date the absence is invisible to every
+    finding rule. The tranche's own review date is the recorded date on which its artefacts
+    were due to be examined, so it is the honest `scheduled_for`.
+    """
+    if not isinstance(tranche, int):
+        return None
+    for row in (snapshot.get("msp") or {}).get("tranches") or []:
+        if not isinstance(row, dict) or row.get("number") != tranche:
+            continue
+        stamp = row.get("review_at") or row.get("authorised_at")
+        if stamp:
+            return str(stamp)[:10]
+    return None
+
+
+def check_scheduled_dates(instances: list[dict[str, Any]]) -> None:
+    """Refuse a scheduled artefact that names no date (#1492).
+
+    `due_state` keeps a scheduled artefact out of the finding queue; an undated one hides a real
+    artefact indefinitely. Every scheduled instance must carry `scheduled_for`.
+    """
+    undated = sorted(
+        str(item.get("id")) for item in instances
+        if item.get("due_state") == "scheduled" and not item.get("scheduled_for")
+    )
+    if undated:
+        raise GenerationError(
+            "scheduled artefacts carry no scheduled_for date (name the tranche's review date): "
+            + ", ".join(undated[:5])
+            + (f" (+{len(undated) - 5} more)" if len(undated) > 5 else "")
+        )
+
+
 def due_state(subject: dict[str, Any], through_tranche: int) -> str:
     """`due`, `scheduled` or `excluded` for one subject.
 
@@ -2298,6 +2340,11 @@ def build_instances(
                 owner = owner_of(template, subject)
                 scope = owner if owner in project_keys else "programme"
                 package_key = f"{identifier}:{scope}"
+                state = due_state(subject, through_tranche)
+                scheduled_for = (
+                    tranche_review_at(snapshot, (subject.get("meta") or {}).get("tranche"))
+                    if state == "scheduled" else None
+                )
                 instances.append({
                     "id": identifier,
                     "standard": str(template["standard"]),
@@ -2313,7 +2360,8 @@ def build_instances(
                         "project_key": subject.get("project_key", ""),
                     },
                     "status": status,
-                    "due_state": due_state(subject, through_tranche),
+                    "due_state": state,
+                    "scheduled_for": scheduled_for,
                     "sections": sections,
                     "gate": gate_state(template, category, subject, snapshot),
                     "package_key": package_key,
@@ -2321,6 +2369,7 @@ def build_instances(
                     "owner_project": owner,
                 })
     instances.sort(key=lambda item: (item["standard"], item["level"], item["category"], item["id"]))
+    check_scheduled_dates(instances)
     return instances, subjects
 
 
@@ -3962,6 +4011,18 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     (outputs / "output-d8.html").write_text(
         "<h1>A brief with no required heading</h1>", encoding="utf-8"
     )
+    # #1492: a scheduled artefact whose tranche carries no review date is refused — an undated
+    # scheduled absence hides a real artefact from every finding rule.
+    try:
+        generate(std, fixture, outputs, covered_keys=set())
+    except GenerationError as exc:
+        assert "scheduled_for" in str(exc), exc
+    else:
+        raise AssertionError("an undated scheduled artefact must be refused")
+    fixture["msp"]["tranches"].append({
+        "id": "t9", "number": 9, "programme_id": "pg1", "state": "planned",
+        "review_at": "2026-11-30T00:00:00+00:00",
+    })
     document, findings = generate(std, fixture, outputs, covered_keys=set())
     rows = document["artefacts"]
 
@@ -3984,6 +4045,9 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     scheduled = [row for row in rows if row["subject"]["key"] == "T99"]
     assert scheduled and all(row["due_state"] == "scheduled" for row in scheduled), (
         "a project past the declared tranche scope is scheduled"
+    )
+    assert all(row.get("scheduled_for") == "2026-11-30" for row in scheduled), (
+        "every scheduled artefact names its tranche's review date"
     )
     scheduled_ids = {row["id"] for row in scheduled}
     assert not any(finding["id"] in scheduled_ids for finding in findings["findings"]), (
