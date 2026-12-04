@@ -1,0 +1,12 @@
+{
+  "subject": "GEMBA-WALK",
+  "kind": "statement_of_intent",
+  "phase_code": "a",
+  "title": "Statement of Intent — GEMBA-WALK",
+  "body": {
+    "Intended use": "A second, game-style client of the conveyor at https://game.nonagentic.ai/, at the host root, with every read and write through the existing action registry, so the owner can decide whether it becomes the primary UI while apps/web stays normative until that decision.",
+    "Ownership": "Owner direction 2026-11-26, amended 2026-11-27, recorded in ADR 0021 (accepted 2026-11-26 as a delegated rule decision) and ADR 0024 (accepted 2026-11-27, superseding 0021 decisions 1 and 4 in part); the GEMBA-WALK project owns the delivery and the owner signs the primacy decision.",
+    "Measures of effectiveness": "The P6 gate in docs/plans/GEMBA-WALK.md §1: every §10.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; the accessibility and performance budgets are met; the owner signs the primacy decision."
+  },
+  "sources": ["docs/plans/GEMBA-WALK.md", "docs/decisions/0021-gemba-walk-client.md", "docs/decisions/0024-gemba-walk-host-and-identity.md"]
+}

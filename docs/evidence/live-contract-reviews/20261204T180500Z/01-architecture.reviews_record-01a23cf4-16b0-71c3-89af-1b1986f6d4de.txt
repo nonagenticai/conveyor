@@ -1,0 +1,69 @@
+# architecture.reviews_record — 01a23cf4-16b0-71c3-89af-1b1986f6d4de
+
+at: 2026-12-04T17:15:41.230826+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/P0.toml",
+  "acceptance_record": "docs/evidence/rework/P0.json \u2014 the 2026-11-25 acceptance record",
+  "closure_gate": "01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "delivery_contract": "01a1fdd4-ab0f-7802-b7a7-2541a2902e6b",
+  "live_review": "01a1fdd7-8227-7441-8f43-385bd3e186fa",
+  "manifest": "acceptance/programme/P0.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf4-16b0-71c3-89af-1b1986f6d4de; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a2279c-2263-7c4b-89ff-96a524410ba0",
+   "source_review_id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d",
+   "source_reviewed_at": "2026-11-29T14:04:22.799091+00:00"
+  },
+  "rework_note": "docs/evidence/rework/P0.md",
+  "scope_baseline": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract `01a1fdd4-ab0f-7802-b7a7-2541a2902e6b` was approved by board decision `01a1fdd4-cac3-7767-9b0f-4c15d064d6f6` with an approver distinct from its requester, the scope baseline `01a1fbb1-b05c-76b6-a5ac-7186fb859dcc` is approved, and the prior review `01a1fdd7-8227-7441-8f43-385bd3e186fa` is compliant and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`. Against that, the 2026-11-25 acceptance record is red on the artefact standard: closure outputs are undeclared and the E\u2013H artefacts are absent. The finding is that the governance record is sound while the artefact set is incomplete; this pack authors the missing bodies and the delivery records, and it does not claim the red cleared until the batch re-runs.",
+ "level": "compliant",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/P0.toml",
+  "acceptance_record": "docs/evidence/rework/P0.json \u2014 the 2026-11-25 acceptance record",
+  "closure_gate": "01a1fdd5-b773-78c3-87d1-8f3c5ae9eeda",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "delivery_contract": "01a1fdd4-ab0f-7802-b7a7-2541a2902e6b",
+  "live_review": "01a1fdd7-8227-7441-8f43-385bd3e186fa",
+  "manifest": "acceptance/programme/P0.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf4-16b0-71c3-89af-1b1986f6d4de; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a2279c-2263-7c4b-89ff-96a524410ba0",
+   "source_review_id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d",
+   "source_reviewed_at": "2026-11-29T14:04:22.799091+00:00"
+  },
+  "rework_note": "docs/evidence/rework/P0.md",
+  "scope_baseline": "01a1fbb1-b05c-76b6-a5ac-7186fb859dcc",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract `01a1fdd4-ab0f-7802-b7a7-2541a2902e6b` was approved by board decision `01a1fdd4-cac3-7767-9b0f-4c15d064d6f6` with an approver distinct from its requester, the scope baseline `01a1fbb1-b05c-76b6-a5ac-7186fb859dcc` is approved, and the prior review `01a1fdd7-8227-7441-8f43-385bd3e186fa` is compliant and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`. Against that, the 2026-11-25 acceptance record is red on the artefact standard: closure outputs are undeclared and the E\u2013H artefacts are absent. The finding is that the governance record is sound while the artefact set is incomplete; this pack authors the missing bodies and the delivery records, and it does not claim the red cleared until the batch re-runs.",
+ "id": "01a2420d-f6ef-7a68-89b3-0c9a5a393121",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "reviewed_at": "2026-12-04T17:15:40.880214Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

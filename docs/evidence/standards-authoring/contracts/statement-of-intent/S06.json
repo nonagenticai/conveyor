@@ -1,0 +1,14 @@
+{
+  "subject": "S06",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S06",
+  "body": {
+    "Intended use": "S06 turns claims, runs, approvals, andon and notifications into one durable control plane: one conditional `UPDATE` per claim, one `job` row per period, one `message` plus N `delivery` rows per notification, and Telegram as the first channel.",
+    "Ownership": "S06 is the owning programme project (issues #14). The claim stays on the card row with `claim_fence` as the ABA witness; the andon state is a row and only a person releases it; every cadence is a `schedule` row rather than a timer.",
+    "Measures of effectiveness": "`docs/plans/slices/S06-control-plane.md` §7: `golden_path` proves card→claim→run→gate→decide→done with one run, one approval and one `audit_event`/`action_invocation`/`event` each; `approval_dual` proves required_decisions=2 with a refused same-approver repeat; `run_retry` proves `kill -9` → reaped `crashed` → attempt 2 with never two live; `andon` proves 409 and a 60 s park; `delivery_retry` proves `attempts=5`, `state='failed'`; `rg 'setInterval' crates apps` is empty; `decided_by_kind` distinguishes human and agent. Gate targets include `claim_race`, `notifications`, `sse_control`, `channel_inbound`, `approval_expire`."
+  },
+  "sources": [
+    "docs/plans/slices/S06-control-plane.md"
+  ]
+}

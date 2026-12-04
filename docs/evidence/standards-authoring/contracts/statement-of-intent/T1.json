@@ -1,0 +1,14 @@
+{
+  "subject": "T1",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T1",
+  "body": {
+    "Intended use": "T1 builds the plan spine: `wbs_node`, `project_baseline`, `project_register_item`, `project_dependency`, programme `shared_config` and cadence, plus `programme_tranche`, `benefit_profile`, `benefit_link`, the programme-definition kinds, project types and the DoD. It turns the work hierarchy into typed rows.",
+    "Ownership": "T1 is the owning V2 delivery project; the PM job owns project creation, baselines and gates, the BCM owns each benefit and the SRO is accountable for the coherent capability and its benefits, and the programme board is the SRO's decision forum.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T1 gate: one project with a baseline, a change request and a refused self-approval; WSJF recomputes from its four typed inputs; the portfolio view lists the in-flight set; a dependency cycle is refused; a benefit profile without baseline, target, method or owner is refused; a benefit-map edge names all five levels (output → capability → operational outcome → benefit/disbenefit → strategic objective)."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

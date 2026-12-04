@@ -33,6 +33,7 @@ pub mod process_map;
 pub mod processes;
 pub mod project_types;
 pub mod prompt_audit;
+pub mod recipes;
 pub mod requirements;
 pub mod roles;
 pub mod run_detail;

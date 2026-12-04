@@ -1,0 +1,14 @@
+{
+  "subject": "T9",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T9",
+  "body": {
+    "Intended use": "T9 builds the TOGAF ADM capability: the Preliminary phase (principles, tailored ADM, the artefact standard and repository, the Architecture Board, governance, maturity and skills), the architecture project type, phases A–H with typed artefacts and contracts, and delivery-project compliance and waivers. The ADM is a capability before it is a project.",
+    "Ownership": "T9 is the owning V2 delivery project; the Architecture Board is the capability's position set with charter and decision limits, and it approves the principles, profile and charter. A delivery project cannot pass design without the live contract that governs it, and a compliance review records one level per delivery.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T9 gate: an architecture project passes Preliminary and A–F with each phase's mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is refused; a delivery project without a live contract is refused at design; a compliance review records one level and a waiver names its owner and review date; an H review produces exactly one change or kata. The `statement_of_intent` contract kind is the completion contract with Intended use, Ownership and Measures of effectiveness (§8.1)."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

@@ -1,0 +1,168 @@
+{
+ "live_delivery_contracts": 51,
+ "measured_at": "2026-12-04",
+ "missing": [
+  {
+   "contract_id": "01a23cf3-58d8-7a01-a1f6-870ebf5da705",
+   "prior_contract_id": "01a22792-3fbd-7f23-878d-77f87b8386c8",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22793-6885-771d-9be3-22fe3ccddd55",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1"
+  },
+  {
+   "contract_id": "01a23cf4-16b0-71c3-89af-1b1986f6d4de",
+   "prior_contract_id": "01a2279c-2263-7c4b-89ff-96a524410ba0",
+   "prior_level": "compliant",
+   "prior_review_id": "01a2279f-05bd-7bde-9c11-5c4493ffa98d",
+   "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc"
+  },
+  {
+   "contract_id": "01a23cf4-b40f-7e24-a4da-a3cb34106abe",
+   "prior_contract_id": "01a227ad-703f-77a7-b4cc-8593de6d5b45",
+   "prior_level": "compliant",
+   "prior_review_id": "01a227b1-55a7-7d58-b965-daf37d8d1a7d",
+   "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "contract_id": "01a23cf5-4f03-7353-919f-c40666d0f5c2",
+   "prior_contract_id": "01a22778-0093-7dad-90db-b62ca6f69c0c",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22779-2c40-7d2b-a4ae-c860bb5e8472",
+   "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003"
+  },
+  {
+   "contract_id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+   "prior_contract_id": "01a1ff31-30fe-7003-8d62-59278699d128",
+   "prior_level": "compliant",
+   "prior_review_id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef",
+   "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1"
+  },
+  {
+   "contract_id": "01a23cf6-c36c-7eb8-b9c1-81c8613ef477",
+   "prior_contract_id": "01a1ff85-bda3-7671-a5b1-42eae3b0e6ee",
+   "prior_level": "compliant",
+   "prior_review_id": "01a1ff87-19a4-783f-85c5-033d5f38cedf",
+   "project_id": "01a1d039-0d27-7b45-abb5-bf851a4c3d4a"
+  },
+  {
+   "contract_id": "01a23cf7-5fa4-7649-8306-211723d37c98",
+   "prior_contract_id": "01a20063-3a7d-7e67-a437-2e0884f6c46a",
+   "prior_level": "compliant",
+   "prior_review_id": "01a20066-3107-7b16-8835-6b6cd2aa8c84",
+   "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1"
+  },
+  {
+   "contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+   "prior_contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+   "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c"
+  },
+  {
+   "contract_id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+   "prior_contract_id": "01a22863-daff-7ed1-a59b-4be788536d23",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22864-de60-7671-adf7-74263cbb2872",
+   "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd"
+  },
+  {
+   "contract_id": "01a23cfa-b9d0-753c-9d99-8ae8559b2a0d",
+   "prior_contract_id": "01a2290c-a76d-75e9-9c66-058739285e47",
+   "prior_level": "compliant",
+   "prior_review_id": "01a2290d-e824-78d5-852d-5a99e17bcaff",
+   "project_id": "01a1d039-0d2b-7542-9574-e961ffd1b597"
+  },
+  {
+   "contract_id": "01a23cfb-5f9c-75f7-907e-dba45699ef32",
+   "prior_contract_id": "01a2292f-381b-78ab-8da2-53c67441b256",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22930-66be-7a47-a273-f6fa6d503d5b",
+   "project_id": "01a1d039-0d2b-7b80-93fe-c1daf60c5c1f"
+  },
+  {
+   "contract_id": "01a23cfb-f940-73c7-9db6-bd7ad47bcba1",
+   "prior_contract_id": "01a223ec-7d3f-74fe-8dbe-92b8606d44bc",
+   "prior_level": "consistent",
+   "prior_review_id": "01a223ed-4823-714c-ae31-d4561bba2a83",
+   "project_id": "01a1d039-0d2c-7322-b2f9-4dd041153894"
+  },
+  {
+   "contract_id": "01a23cfc-8ef4-78b0-a063-6e56451c0703",
+   "prior_contract_id": "01a22836-603a-79a0-987c-f348cc2f8e77",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22837-b6af-7ff1-aae2-0757be930d2c",
+   "project_id": "01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2"
+  },
+  {
+   "contract_id": "01a23cfd-29af-785f-b782-be939267b2e6",
+   "prior_contract_id": "01a223f2-74eb-7be6-9482-fc9b7a210c68",
+   "prior_level": "consistent",
+   "prior_review_id": "01a223f3-489c-7ee9-9453-0240acde63fa",
+   "project_id": "01a1d039-0d2d-71f1-a403-c9abe52c1888"
+  },
+  {
+   "contract_id": "01a23cfd-c927-7269-9aea-afb1873dacb1",
+   "prior_contract_id": "01a22868-54d9-7c47-be1a-588ebd312a1e",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22869-94c4-7c47-9aa3-31df56ac1c45",
+   "project_id": "01a1d039-0d2d-787e-853e-fef542ec8815"
+  },
+  {
+   "contract_id": "01a23cfe-6194-71c5-8340-25d90466aeec",
+   "prior_contract_id": "01a2286d-5ec4-760d-8820-487fef3e84af",
+   "prior_level": "compliant",
+   "prior_review_id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4"
+  },
+  {
+   "contract_id": "01a23cfe-f8a2-72ae-99da-dafce8b273ec",
+   "prior_contract_id": "01a22b5a-934e-7e56-b818-034eb537bd5d",
+   "prior_level": "consistent",
+   "prior_review_id": "01a22b5c-66cd-7d6c-a741-e4f9339e9778",
+   "project_id": "01a1d039-0d2e-7585-8cb4-ab197d2e6dab"
+  },
+  {
+   "contract_id": "01a23cff-9b47-7943-96d3-81d5f0019b16",
+   "prior_contract_id": "01a22938-6c71-770e-93c7-2ac3aba71dcf",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22939-a6bd-7ead-bcad-ff1cad4e15ae",
+   "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e"
+  },
+  {
+   "contract_id": "01a23d01-f3cf-7000-a761-5bd967c4914e",
+   "prior_contract_id": "01a22918-c94c-7482-8b30-7d76830d5037",
+   "prior_level": "compliant",
+   "prior_review_id": "01a2291a-0ac1-7df8-b98e-d1ae634e9c88",
+   "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf"
+  },
+  {
+   "contract_id": "01a23d03-271b-7424-9b7e-27c87ae9e65b",
+   "prior_contract_id": "01a22b24-5c2c-7948-bfe0-3e96c100f704",
+   "prior_level": "consistent",
+   "prior_review_id": "01a22b26-7378-7328-81cf-de2f8c8a629f",
+   "project_id": "01a1d039-0d30-7f95-9d93-30eaabfec6da"
+  },
+  {
+   "contract_id": "01a23d04-62da-79ed-ab8a-92413f2bb1cd",
+   "prior_contract_id": "01a22b2e-a47f-71c3-b45b-f838dcd92240",
+   "prior_level": "compliant",
+   "prior_review_id": "01a22b30-cf89-7a71-95c0-617d3cae2afe",
+   "project_id": "01a1d039-0d31-7d0f-ab1f-16240952e223"
+  },
+  {
+   "contract_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+   "prior_contract_id": "01a227a6-206e-76d8-a3d6-dc82b8930582",
+   "prior_level": "compliant",
+   "prior_review_id": "01a227a7-0bad-70a5-ad73-598281215356",
+   "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+  },
+  {
+   "contract_id": "01a23d06-3046-70df-8be3-371709edc644",
+   "prior_contract_id": "01a1ff47-1159-707b-a737-582f894cc956",
+   "prior_level": "compliant",
+   "prior_review_id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7"
+  }
+ ],
+ "pack": "design-pack-live@b5e409b0d (data generated 2026-12-04T11:43:47Z)"
+}
