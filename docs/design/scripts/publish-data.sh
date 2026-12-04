@@ -242,6 +242,14 @@ target.write_text(
     encoding="utf-8",
 )
 PY
+# The asset-authoring register (#1451) is a build output of the pack installed above, never a
+# branch artefact: seed the tracked template's prose, then generate the table. Generated before
+# build-docs so the page is rendered from — and the index hashed against — the installed record,
+# exactly as the Markdown pages above are.
+mkdir -p "$root/docs/plans"
+cp "$root/scripts/templates/asset-authoring-register.md" "$root/docs/plans/asset-authoring.md"
+python3 -I "$root/scripts/model-artefacts.py" --coverage --report --format md \
+  --out "$root/docs/plans/asset-authoring.md" >/dev/null
 python3 "$pack/scripts/build-docs.py"
 rsync -a --delete "$tmp/docs/standards/" "$pack/docs/standards/"
 # The platform output pages are the snapshot's projection of the record: a page this record no
