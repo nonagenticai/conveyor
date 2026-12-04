@@ -534,6 +534,7 @@ mod tests {
                 // #1313's 0127 at this integration merge).
                 (128, "run nudge".to_owned()),
                 (129, "card hot index archive exclusion".to_owned()),
+                (130, "tranche review document".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

@@ -28,6 +28,7 @@ struct Fixture {
     baseline: Uuid,
     benefit: Uuid,
     risk: Uuid,
+    contract: Uuid,
     change: Uuid,
 }
 
@@ -36,6 +37,7 @@ fn evidence(f: &Fixture) -> serde_json::Value {
         "baselines": [f.baseline],
         "benefit_status": [f.benefit],
         "risk_register": [f.risk],
+        "blueprint_alignment": [f.contract],
     })
 }
 
@@ -138,6 +140,18 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the risk register item");
+    // Blueprint alignment cites a live delivery contract of a project in the programme.
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'g', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
     // #797 (v1-w2c-3): the rebaseline guard reads the change gate's approved row, not the
     // register row's status. The row above is written `approved` on purpose — that status is
     // not the authority — so this gate is what authorises the new baseline.
@@ -161,6 +175,7 @@ async fn fixture(db: &support::TestDb) -> Fixture {
         baseline,
         benefit,
         risk,
+        contract,
         change,
     }
 }
@@ -178,6 +193,7 @@ async fn review(
         tranche,
         decision,
         &evidence(f),
+        None,
         f.reviewer,
     )
     .await
@@ -279,6 +295,7 @@ async fn a_review_without_evidence_is_refused() {
         f.tranche0,
         "continue",
         &json!({ "baselines": {} }),
+        None,
         f.reviewer,
     )
     .await;
@@ -659,7 +676,7 @@ async fn a_review_refuses_evidence_ids_that_do_not_resolve() {
         cited[class] = json!([Uuid::now_v7()]);
         let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
         let refused = spine::review_tranche_tx(
-            &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+            &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
         )
         .await;
         tx.rollback().await.expect("rollback");
@@ -699,7 +716,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([unapproved]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");
@@ -734,7 +751,7 @@ async fn a_review_refuses_an_unapproved_or_wrong_kind_baseline() {
     cited["baselines"] = json!([foreign]);
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
     let refused = spine::review_tranche_tx(
-        &mut tx, f.tenant, f.tranche0, "continue", &cited, f.reviewer,
+        &mut tx, f.tenant, f.tranche0, "continue", &cited, None, f.reviewer,
     )
     .await;
     tx.rollback().await.expect("rollback");

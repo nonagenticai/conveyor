@@ -170,7 +170,8 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
         PlanStoreError::Illegal(PlanError::TrancheReviewEvidenceMissing) => invalid(
             "evidence",
             "tranche_evidence_missing",
-            "a tranche review needs baselines, benefit status and the risk register",
+            "a tranche review needs baselines, benefit status, the risk register and blueprint \
+             alignment",
         ),
         PlanStoreError::Illegal(PlanError::TrancheReviewEvidenceUnresolved { class }) => invalid(
             "evidence",
@@ -214,6 +215,11 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             409,
             "tranche_close_not_terminal",
             "the tranche has a later tranche; only the last tranche can close terminally",
+        ),
+        PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet { criterion }) => invalid(
+            "evidence",
+            "tranche_exit_set_unmet",
+            format!("the tranche exit criterion {criterion:?} is not assessed met"),
         ),
         PlanStoreError::Illegal(PlanError::BenefitBaselineMissing) => invalid(
             "baseline",
@@ -975,8 +981,10 @@ pub struct TrancheReviewIn {
     pub id: Uuid,
     /// `continue | pause | stop | close`.
     pub decision: String,
-    /// The evidence: baselines, benefit status and the risk register.
+    /// The evidence: baselines, benefit status, the risk register and blueprint alignment.
     pub evidence: Value,
+    /// The published `tranche-review` document the decision is recorded against.
+    pub document_id: Uuid,
     /// The published P0 standing-delegation decision output the reviewer acts under.
     pub delegation_ref: Uuid,
 }
@@ -1022,6 +1030,8 @@ pub struct TrancheReviewOut {
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
+    /// The published review document, when one is linked.
+    pub document_id: Option<String>,
     /// The acting user.
     pub reviewed_by: String,
     /// When the review was recorded.
@@ -1036,6 +1046,7 @@ fn tranche_review_out(record: &TrancheReviewRecord) -> TrancheReviewOut {
         tranche_id: record.tranche_id.to_string(),
         decision: record.decision.clone(),
         evidence: record.evidence.clone(),
+        document_id: record.document_id.map(|id| id.to_string()),
         reviewed_by: record.reviewed_by.to_string(),
         reviewed_at: record.reviewed_at,
         version: record.version,
@@ -2745,6 +2756,56 @@ async fn tranches_review(
     )
     .await?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, input.delegation_ref).await?;
+    // SPEC_V2 §8.3 and the programme-manager procedure: a review row without its document is
+    // incomplete. The document must be an active, published `tranche-review` output, and when it
+    // belongs to a project that project must be in the reviewed tranche's programme.
+    let tranche = store::spine::get_tranche_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| spine_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("tranche"))?;
+    let document = store::document::get_document_tx(&mut *tx, ctx.tenant, input.document_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "tranches.review: read the review document");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            invalid(
+                "document_id",
+                "tranche_review_document_missing",
+                "the review document does not exist in this tenant",
+            )
+        })?;
+    if document.status != "active"
+        || document.published_at.is_none()
+        || document.category.as_deref() != Some("tranche-review")
+    {
+        return Err(invalid(
+            "document_id",
+            "tranche_review_document_not_published",
+            "the review document must be an active, published `tranche-review` output",
+        ));
+    }
+    if let Some(project_id) = document.project_id {
+        let programme: Option<Uuid> =
+            sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+                .bind(ctx.tenant.as_uuid())
+                .bind(project_id)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "tranches.review: read the document's project");
+                    ActionError::internal()
+                })?;
+        if programme != Some(tranche.programme_id) {
+            return Err(invalid(
+                "document_id",
+                "tranche_review_document_not_in_programme",
+                "the review document belongs to a project outside the reviewed tranche's \
+                 programme",
+            ));
+        }
+    }
     let reviewer = store::approval::deciding_approver_tx(&mut *tx, ctx.tenant, approval_id)
         .await
         .map_err(|error| store_error(error, ctx.action))?
@@ -2803,6 +2864,7 @@ async fn tranches_review(
         input.id,
         input.decision.trim(),
         &evidence,
+        Some(input.document_id),
         reviewer,
     )
     .await

@@ -123,10 +123,20 @@ async fn review_tranche(
             .await;
     // v1-tr2-2: the review names the snapshot it judged.
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
+    let programme: Uuid = sqlx::query_scalar(
+        "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tranche's programme");
+    let document = support::tranche_review_document(running, TOKEN, &programme.to_string()).await;
     let input = json!({
         "id": tranche,
         "decision": decision,
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(running, TOKEN, &input).await;
