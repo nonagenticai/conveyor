@@ -15,6 +15,8 @@ allowed-actions:
   - architecture.profile_get
   - documents.compose
   - documents.request_publish
+  - documents.publish
+  - architecture.artifacts_get
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -84,6 +86,15 @@ Out of the reader's scope: data objects, lanes and pools as separate steps, mess
 compensations, boundary events and any executable semantics. A document with no process, no
 start event or no step is refused by the ingest, not repaired by you.
 
+### Seeded keys
+
+The standard's BPMN diagram type (the checker requires every seeded diagram key to have exactly
+one owning skill):
+
+| Diagram key | Notation |
+|---|---|
+| `process_flow` | BPMN 2.0 process |
+
 ## Procedure
 
 1. **Resolve the artefact demand.** `architecture.profile_get`; look for a `standard[]` row for
@@ -119,9 +130,9 @@ start event or no step is refused by the ingest, not repaired by you.
 7. **Bridge to the standard (conditional).** When step 1 found a process-flow diagram key:
    `documents.compose` a Markdown step table — one row per returned step, in order: ordinal, the
    step's `action_text` (the element's name), and its kind (`computed` or `gate`) — with
-   `category="architecture-artifact-instance"` and the project; then
-   `documents.request_publish`. The table is text-bodied, so an admin can publish it; you never
-   call `documents.publish`.
+   `category="architecture-artifact-instance"` and the project; then publish it with
+   `documents.request_publish` and `documents.publish` (If-Match each version). The table is a
+   text-bodied document; the pack lists it and serves `attachment-<id>`.
 8. **Create the artefact (conditional).** `architecture.artifacts_create` with the standard row's
    ids, `artifact_kind="diagram"`, `document_id`, and `meta={building_block:"BPMN 2.0",
    viewpoint:"process flow", renderer:"none", process_id, source_asset_id, converter_version,
@@ -146,7 +157,7 @@ under `docs/architecture/<project>/` and drive the set with
 | Review | `procedures.review_source` — the designated approver seat's `approve`/`reject` with a note |
 | Publication gate | `approvals.request` (gate `procedures.publish`) → the approver's `approvals.decide` over the user-token route |
 | Published procedure | `procedures.publish` with the approved `--approval-id` |
-| Document | `documents.compose` → `documents.request_publish` → an admin's publish (the step table is text) |
+| Document | `documents.compose` → `documents.request_publish` → `documents.publish` (the step table), served as `attachment-<id>` |
 | Artefact | `architecture.artifacts_create` (then `artifacts_get`) with step entries and links |
 | Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
 
