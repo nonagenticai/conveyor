@@ -2354,7 +2354,21 @@ async fn architecture_board_decide(
     // A delegated decision cites the owner's published standing delegation. The reference is
     // validated against the real P0 decision document and copied into the decision's evidence,
     // so `contracts_approve` can prove the board acted under the same delegation it names.
+    //
+    // The delegation is an ACTION INPUT, never only evidence. A caller that puts
+    // `delegation_ref` in `evidence` but not in the action input gets no `approval_decision` row
+    // (the store writes one only for an input-bound delegation), which is the missing-decision
+    // defect #1385 measured on 66 live contracts. Refuse that call shape instead of writing a
+    // decision that silently loses its authority.
     let mut evidence = input.evidence;
+    if input.delegation_ref.is_none() && evidence.get("delegation_ref").is_some() {
+        return Err(ActionError::new(
+            409,
+            "delegation_ref_not_input",
+            "evidence names a delegation the action input does not; pass delegation_ref as the \
+             action input so the decision records the authority it cites",
+        ));
+    }
     if let Some(delegation_ref) = input.delegation_ref {
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, delegation_ref).await?;
         let cited = evidence

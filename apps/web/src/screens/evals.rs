@@ -123,6 +123,12 @@ impl std::ops::Deref for CaseRow {
 /// action's own `next_cursor`; this is a page size, never a cap the screen treats as a total.
 const RESULTS_PAGE: i64 = 50;
 
+/// `eval_cases.list`'s page size (the action's maximum) and the most pages this screen walks
+/// before it stops and states the cap. The case list is a table the operator scans, so it pages
+/// to the end; the guard bounds a pathological version at 5,000 rows and the header says so.
+const CASE_PAGE: u32 = 200;
+const CASE_MAX_PAGES: usize = 25;
+
 /// `eval_results.list` — one result row plus the person's score.
 ///
 /// `human_score` is a decimal **string** in the action's output (`"0.75"`), while the shared
@@ -569,9 +575,15 @@ struct EvalData {
     version: Option<EvalVersion>,
     metrics: Vec<MetricRow>,
     cases: Vec<CaseRow>,
+    /// True when the case list hit [`CASE_MAX_PAGES`] with a cursor still outstanding: the
+    /// header then names the cap instead of implying the version has only these rows.
+    cases_capped: bool,
     runs: Vec<EvalRun>,
+    runs_capped: bool,
     gates: Vec<ApprovalOut>,
+    gates_capped: bool,
     climbs: Vec<EvalClimb>,
+    climbs_capped: bool,
     report_run: Option<EvalRun>,
     report: Option<ReportOut>,
     results: Vec<ResultRowOut>,
@@ -649,24 +661,37 @@ where
                 ),
                 None => (None, Vec::new()),
             };
-            let cases: Vec<CaseRow> = match &version_id {
+            // The case list pages to the end: a version's cases are what the operator scans,
+            // and a silent 200-row cut would hide case 201. The loop is bounded so a
+            // pathological version costs at most CASE_MAX_PAGES requests; a still-outstanding
+            // cursor is carried to the view, which states the cap rather than implying a total.
+            let (cases, cases_capped): (Vec<CaseRow>, bool) = match &version_id {
                 Some(id) => {
-                    let page: Page<CaseRow> = parse(
-                        client
-                            .invoke(
-                                "eval_cases.list",
-                                json!({"version_id": id, "limit": 200}),
-                                InvokeOptions::default(),
-                            )
-                            .await?
-                            .output,
-                        "eval cases",
-                    )?;
-                    page.items
+                    let mut items = Vec::new();
+                    let mut cursor: Option<String> = None;
+                    for _ in 0..CASE_MAX_PAGES {
+                        let mut input = json!({"version_id": id, "limit": CASE_PAGE});
+                        if let Some(next) = &cursor {
+                            input["cursor"] = json!(next);
+                        }
+                        let page: Page<CaseRow> = parse(
+                            client
+                                .invoke("eval_cases.list", input, InvokeOptions::default())
+                                .await?
+                                .output,
+                            "eval cases",
+                        )?;
+                        items.extend(page.items);
+                        cursor = page.next_cursor;
+                        if cursor.is_none() {
+                            break;
+                        }
+                    }
+                    (items, cursor.is_some())
                 }
-                None => Vec::new(),
+                None => (Vec::new(), false),
             };
-            let runs: Vec<EvalRun> = parse::<Page<EvalRun>>(
+            let runs_page: Page<EvalRun> = parse(
                 client
                     .invoke(
                         "eval_runs.list",
@@ -676,10 +701,11 @@ where
                     .await?
                     .output,
                 "eval runs",
-            )?
-            .items;
-            let gates: Vec<ApprovalOut> = if ctx.has_action("approvals.list") {
-                parse::<Page<ApprovalOut>>(
+            )?;
+            let runs_capped = runs_page.next_cursor.is_some();
+            let runs = runs_page.items;
+            let gates_page: Option<Page<ApprovalOut>> = if ctx.has_action("approvals.list") {
+                Some(parse(
                     client
                         .invoke(
                             "approvals.list",
@@ -689,13 +715,17 @@ where
                         .await?
                         .output,
                     "eval gates",
-                )?
-                .items
+                )?)
             } else {
-                Vec::new()
+                None
             };
-            let climbs: Vec<EvalClimb> = if ctx.has_action("eval_climbs.list") {
-                parse::<Page<EvalClimb>>(
+            let gates_capped = gates_page
+                .as_ref()
+                .map(|page| page.next_cursor.is_some())
+                .unwrap_or(false);
+            let gates = gates_page.map(|page| page.items).unwrap_or_default();
+            let climbs_page: Option<Page<EvalClimb>> = if ctx.has_action("eval_climbs.list") {
+                Some(parse(
                     client
                         .invoke(
                             "eval_climbs.list",
@@ -705,11 +735,15 @@ where
                         .await?
                         .output,
                     "eval climbs",
-                )?
-                .items
+                )?)
             } else {
-                Vec::new()
+                None
             };
+            let climbs_capped = climbs_page
+                .as_ref()
+                .map(|page| page.next_cursor.is_some())
+                .unwrap_or(false);
+            let climbs = climbs_page.map(|page| page.items).unwrap_or_default();
             let report = chosen_run.or_else(|| runs.first().map(|row| row.id.clone()));
             let report_run = runs
                 .iter()
@@ -762,9 +796,13 @@ where
                 version,
                 metrics,
                 cases,
+                cases_capped,
                 runs,
+                runs_capped,
                 gates,
+                gates_capped,
                 climbs,
+                climbs_capped,
                 report_run,
                 report: report_out,
                 results,
@@ -1157,6 +1195,7 @@ fn CasesTab(
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let cases = data.cases.clone();
+    let cases_capped = data.cases_capped;
     let metrics = data.metrics.clone();
     let versions = data.versions.clone();
     let locked = data
@@ -1538,7 +1577,16 @@ fn CasesTab(
             <div class="ph">
                 <span>"Cases"</span>
                 <span class="muted">
-                    {format!("{} on this version · {}", cases.len(), if locked { "split locked" } else { "split open" })}
+                    {format!(
+                        "{} on this version · {}{}",
+                        cases.len(),
+                        if locked { "split locked" } else { "split open" },
+                        if cases_capped {
+                            format!(" · showing the first {} — more exist", cases.len())
+                        } else {
+                            String::new()
+                        },
+                    )}
                 </span>
             </div>
             {if versions.len() > 1 {
@@ -2011,6 +2059,7 @@ fn RunsTab(
     let eval_id = data.eval.id.clone();
     let eval_id_for_rows = data.eval.id.clone();
     let runs = data.runs.clone();
+    let runs_capped = data.runs_capped;
     let reps = RwSignal::new("1".to_owned());
     let mode = RwSignal::new("full".to_owned());
     let can_start = move || ctx.has_action("eval_runs.start");
@@ -2137,6 +2186,9 @@ fn RunsTab(
                             }).collect_view()}
                         </tbody>
                     </table>
+                    {runs_capped.then(|| view! {
+                        <p class="muted">"Newest 50 shown — older runs exist."</p>
+                    })}
                 }.into_any()
             }}
             {move || open_run.get().map(|run_id| {
@@ -2738,6 +2790,7 @@ fn SignoffTab(
     let ctx = expect_context::<AppCtx>();
     let eval_id = data.eval.id.clone();
     let gates = data.gates.clone();
+    let gates_capped = data.gates_capped;
     let ask = RwSignal::new(String::new());
     // The caller's own principal id: a person must not approve the gate they requested.
     let me = ctx.me.get().map(|me| me.principal.id);
@@ -2748,6 +2801,9 @@ fn SignoffTab(
             <p class="muted" style="font-size:11px">
                 "Two gates pause the instrument: inputs and grading. Editing any case changes the instrument digest and voids both — re-sign after an edit. Only a person may decide (a machine principal is refused 403 signoff_requires_human)."
             </p>
+            {gates_capped.then(|| view! {
+                <p class="muted" style="font-size:11px">"Newest 20 approval rows shown."</p>
+            })}
             <table class="wtbl">
                 <thead><tr><th>"Gate"</th><th>"Status"</th><th class="n">"Decisions"</th><th>"Requested"</th><th></th></tr></thead>
                 <tbody>
@@ -2907,6 +2963,7 @@ fn ClimbTab(
 ) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let climbs = data.climbs.clone();
+    let climbs_capped = data.climbs_capped;
     let runs = data.runs.clone();
     let eval_id = data.eval.id.clone();
     let target = RwSignal::new(
@@ -3180,6 +3237,9 @@ fn ClimbTab(
                             }).collect_view()}
                         </tbody>
                     </table>
+                    {climbs_capped.then(|| view! {
+                        <p class="muted">"Newest 20 shown — older climbs exist."</p>
+                    })}
                 }.into_any()
             }}
             {can_start().then(|| view! {

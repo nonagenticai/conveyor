@@ -1,0 +1,59 @@
+# architecture.reviews_record — 01a23cf9-db75-7c6c-b419-ce8c818a7211
+
+at: 2026-12-04T17:15:50.526600+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "manifest": "acceptance/programme/S06b.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf9-db75-7c6c-b419-ce8c818a7211; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22863-daff-7ed1-a59b-4be788536d23",
+   "source_review_id": "01a22864-de60-7671-adf7-74263cbb2872",
+   "source_reviewed_at": "2026-11-29T17:40:28.881129+00:00"
+  },
+  "sha": "980975503e399146d3a3b608d6f51592cc332189",
+  "suite": "crates/api/tests/mcp_agent.rs",
+  "tool_key_suite": "crates/actions/tests/mcp_meta.rs"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the tool key is on every tool, the machine principal is resolved from a licence bearer with the fail-closed cache, `approvals.request` opens a standalone approval, and the three attribution sites read the principal. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item rather than as non-conformance, because the pack supplies the set and the receipt is green on the fixed checks. The deployed agent-app task and the agent's own importer remain S14's gate and are recorded as deferred.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf9-db75-7c6c-b419-ce8c818a7211",
+ "evidence": {
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "manifest": "acceptance/programme/S06b.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf9-db75-7c6c-b419-ce8c818a7211; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22863-daff-7ed1-a59b-4be788536d23",
+   "source_review_id": "01a22864-de60-7671-adf7-74263cbb2872",
+   "source_reviewed_at": "2026-11-29T17:40:28.881129+00:00"
+  },
+  "sha": "980975503e399146d3a3b608d6f51592cc332189",
+  "suite": "crates/api/tests/mcp_agent.rs",
+  "tool_key_suite": "crates/actions/tests/mcp_meta.rs"
+ },
+ "findings": "This retrospective Phase-G review records the level compliant for the record set it assesses under the standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3. The 2026-11-09 build was measured and re-read at the 2026-11-27 snapshot: the tool key is on every tool, the machine principal is resolved from a licence bearer with the fail-closed cache, `approvals.request` opens a standalone approval, and the three attribution sites read the principal. No contemporaneous lifecycle review or contract exists, and that absence is carried as the project's open record item rather than as non-conformance, because the pack supplies the set and the receipt is green on the fixed checks. The deployed agent-app task and the agent's own importer remain S14's gate and are recorded as deferred.",
+ "id": "01a2420e-1b06-7a95-b498-07b8c3f9cc87",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d2a-7ea9-b809-929452f221fd",
+ "reviewed_at": "2026-12-04T17:15:50.093437Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

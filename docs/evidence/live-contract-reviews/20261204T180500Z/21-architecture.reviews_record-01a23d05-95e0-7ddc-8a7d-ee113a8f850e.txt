@@ -1,0 +1,65 @@
+# architecture.reviews_record — 01a23d05-95e0-7ddc-8a7d-ee113a8f850e
+
+at: 2026-12-04T17:16:05.762917+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/SPEC-V2.toml",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "delivery_contract": "01a1ff42-7bd0-7d9e-883a-1059368cd356",
+  "live_review": "01a1ff43-a1bc-758d-89dc-c97d0fb0265a",
+  "manifest": "acceptance/programme/SPEC-V2.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d05-95e0-7ddc-8a7d-ee113a8f850e; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a227a6-206e-76d8-a3d6-dc82b8930582",
+   "source_review_id": "01a227a7-0bad-70a5-ad73-598281215356",
+   "source_reviewed_at": "2026-11-29T14:13:08.624381+00:00"
+  },
+  "rework_note": "docs/evidence/rework/SPEC-V2.md",
+  "scope_baseline": "01a1ff42-ba64-7670-b694-99bb4b1354e5",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` is compliant against the delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`, and no active waiver exists. The scope baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and taken by `01a1e607-17d9-77d3-98d3-a43a87c4633d`; the seven A\u2013D artefacts are approved rows; and `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, with no P0/P1 entry on the strict audit. The finding is that the definition set is published and its governance record is sound, while two honest limits remain: D61, D62 and D63 are proposed rather than accepted, and D64 to D66 were ruled on 2026-11-22, after the 2026-11-21 record this review rests on. The review therefore assesses the plan as it stands on 2026-11-26 and does not back-date the later rulings. It also records that who closed the project on 2026-11-17 and why is not recoverable, and that the contemporaneous WSJF inputs and B1's baseline value are not recoverable; neither gap is repaired by assertion.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23d05-95e0-7ddc-8a7d-ee113a8f850e",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/SPEC-V2.toml",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "delivery_contract": "01a1ff42-7bd0-7d9e-883a-1059368cd356",
+  "live_review": "01a1ff43-a1bc-758d-89dc-c97d0fb0265a",
+  "manifest": "acceptance/programme/SPEC-V2.toml",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23d05-95e0-7ddc-8a7d-ee113a8f850e; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a227a6-206e-76d8-a3d6-dc82b8930582",
+   "source_review_id": "01a227a7-0bad-70a5-ad73-598281215356",
+   "source_reviewed_at": "2026-11-29T14:13:08.624381+00:00"
+  },
+  "rework_note": "docs/evidence/rework/SPEC-V2.md",
+  "scope_baseline": "01a1ff42-ba64-7670-b694-99bb4b1354e5",
+  "sha": "367cf5d427358ae975efebbe1c41e666c77e9412"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live review `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` is compliant against the delivery contract `01a1ff42-7bd0-7d9e-883a-1059368cd356` and cites the standing delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14`, and no active waiver exists. The scope baseline `01a1ff42-ba64-7670-b694-99bb4b1354e5` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545` and taken by `01a1e607-17d9-77d3-98d3-a43a87c4633d`; the seven A\u2013D artefacts are approved rows; and `python3 scripts/verify-project.py --project SPEC-V2 --snapshot <fresh>` is green with 11 checks and 0 failures at `d7293f96`, with no P0/P1 entry on the strict audit. The finding is that the definition set is published and its governance record is sound, while two honest limits remain: D61, D62 and D63 are proposed rather than accepted, and D64 to D66 were ruled on 2026-11-22, after the 2026-11-21 record this review rests on. The review therefore assesses the plan as it stands on 2026-11-26 and does not back-date the later rulings. It also records that who closed the project on 2026-11-17 and why is not recoverable, and that the contemporaneous WSJF inputs and B1's baseline value are not recoverable; neither gap is repaired by assertion.",
+ "id": "01a2420e-56c3-7ed9-8dda-3d5b44926043",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "reviewed_at": "2026-12-04T17:16:05.450285Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

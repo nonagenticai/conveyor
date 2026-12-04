@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "docs/evidence/walk-census.json (the 59 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
+  "source": "docs/evidence/walk-census.json (the 60 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
   "screens": [
     {
       "path": "/",
@@ -326,7 +326,11 @@
           "empty_lane": "No card in this lane.",
           "live": {
             "topic": "board:$board_id",
-            "events": ["resync", "card.", "list."]
+            "events": [
+              "resync",
+              "card.",
+              "list."
+            ]
           }
         }
       ],
@@ -1634,6 +1638,48 @@
       }
     },
     {
+      "path": "/recipes",
+      "title": "Prompt recipes",
+      "lede": "A recipe holds the sections one prompt compiles; a version is immutable and its lifecycle is create, activate, retire.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "prompt_recipes.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Versions",
+          "columns": [
+            {
+              "label": "Recipe",
+              "key": "key"
+            },
+            {
+              "label": "Ver",
+              "key": "version"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "prompt_recipes.create",
+        "label": "New recipe",
+        "destructive": false
+      }
+    },
+    {
       "path": "/measure/usage",
       "title": "Usage",
       "lede": "The tenant's metering and the conveyor's own ledger figure over the last 30 days. Each source reports its own availability; a failed read is never a zero.",
@@ -2155,7 +2201,7 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments — and the action console, where every manifest action is describable and invocable.",
+      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {
