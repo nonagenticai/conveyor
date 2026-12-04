@@ -62,6 +62,7 @@ async fn pin_run(pool: &sqlx::PgPool, tenant: Uuid, run: Uuid, status: &str, ver
     .expect("pin the run");
 }
 
+/// DG.3: only a completed attempt verifies a scenario — a queued or failed run or step does not.
 #[tokio::test]
 async fn evidence_from_a_queued_or_failed_run_is_refused() {
     let db = support::TestDb::fresh().await;
