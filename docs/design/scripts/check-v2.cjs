@@ -25,11 +25,14 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
 const controlFixture = (() => {
   const sha = (letter) => letter.repeat(40);
   const at = new Date().toISOString();
+  // Five minutes old: the ribbon must name the age ("5 min ago"), not the "just now" edge, so the
+  // explicit-age assertion below is deterministic rather than dependent on how fast the check runs.
+  const measuredAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const pass = { name: "checks", kind: "check", status: "completed", conclusion: "success", bucket: "success", completed_at: at, id: 1 };
   const counts = (extra) => ({ failure: 0, cancelled: 0, "in-progress": 0, skipped: 0, success: 1, unknown: 0, ...extra });
   return {
     schema: "conveyor-control/v1",
-    measured_at: at,
+    measured_at: measuredAt,
     stale_after_seconds: 21600,
     source_sha: sha("c"),
     wip: {
