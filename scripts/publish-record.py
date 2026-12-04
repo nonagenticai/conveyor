@@ -12,6 +12,7 @@ check names.
 
 Usage:
     scripts/publish-record.py --out DIR [--root ROOT] [--snapshot DIR] [--outputs-dir DIR]
+                              [--html-out DIR]
     scripts/publish-record.py --self-test
 
 The record derives from `--snapshot` (default `ROOT/docs/design/data`) and `--outputs-dir`
@@ -172,6 +173,10 @@ def main() -> int:
     parser.add_argument("--snapshot", type=pathlib.Path, default=None)
     parser.add_argument("--outputs-dir", type=pathlib.Path, default=None)
     parser.add_argument("--out", type=pathlib.Path, default=None)
+    # #1567: the directory the record's own artefact pages render into. The record worker
+    # stores those bytes with the version and the route serves them; the static export needs
+    # no pages, so the flag is optional.
+    parser.add_argument("--html-out", type=pathlib.Path, default=None)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -197,6 +202,8 @@ def main() -> int:
         "--data-out",
         str(out),
     ]
+    if args.html_out is not None:
+        command += ["--html-out", str(args.html_out)]
     generated = subprocess.run(command, cwd=root, capture_output=True, text=True)
     if generated.returncode != 0:
         print(generated.stdout, file=sys.stderr)

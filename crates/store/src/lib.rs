@@ -51,6 +51,12 @@
 //! sign-off gates are ordinary `approval` rows carrying `eval_id`, so [`approval`] changes by one
 //! nullable column and the readiness predicate lives in [`eval::evals`].
 
+// The shared integration-test harness (`apps/server/tests/common/mod.rs`, included by path in
+// the `record_page` unit test) names this crate by its public name. Production builds never
+// need the alias; test builds do, because a unit test is compiled INSIDE the crate.
+#[cfg(test)]
+extern crate self as conveyor_store;
+
 pub mod actions;
 pub mod andon;
 pub mod approval;

@@ -537,6 +537,9 @@ mod tests {
                 // #1388 (U9 P2, SPEC_V2 §9.2): the marker that makes a published procedure a
                 // runbook (0130_runbook_marker.sql).
                 (130, "runbook marker".to_owned()),
+                // #1567 (T13): the rendered standards pages of a record version, stored by the
+                // record worker and served before the baked pack (0131_record_page.sql).
+                (131, "record page".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
