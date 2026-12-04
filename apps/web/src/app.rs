@@ -319,7 +319,7 @@ fn TopBar(nav_open: RwSignal<bool>) -> impl IntoView {
             <div class="top-actions">
                 <button
                     class="search-button"
-                    aria-label="Open the command palette"
+                    aria-label="Search screens, objects and actions"
                     on:click=move |_| ctx.palette_open.set(true)
                 >
                     "Search workspace " <kbd>"⌘ K"</kbd>

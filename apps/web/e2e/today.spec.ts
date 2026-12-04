@@ -1,4 +1,8 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page } from "./fixture";
+import { repoRoot } from "./helpers";
 
 // Today is the reference page of the studio design-system migration: the root carries
 // `data-ds="studio"` and the page follows the pack's `.page` / `.page-head` / `.metrics` /
@@ -15,6 +19,9 @@ async function as(page: Page, login: string) {
   ]);
 }
 
+// @verify=1441-P3.1 — Today renders the studio page idiom (with the panel test below): main's
+// .page carries data-ds="studio", a .page-head with .eyebrow + h1 + subtitle, a .metrics strip,
+// and both panels are .panel with a .panel-head.
 test("the page head carries the studio scaffold", async ({ page }) => {
   await page.goto("/");
 
@@ -66,6 +73,8 @@ test("the approvals and runs panels use the panel idiom", async ({ page }) => {
   }
 });
 
+// @verify=1441-P3.2 — an empty read renders .empty with its message in each panel, draws no
+// invented row, and each panel's badge counts exactly its rows.
 test("an empty read renders the honest empty state and no invented row", async ({ page }) => {
   await as(page, "bob"); // dev-b: the second seeded tenant, not the primary fixture tenant
   await page.goto("/");
@@ -107,4 +116,43 @@ test("Refresh refetches and the decisions metric matches the panel", async ({ pa
     has: page.locator(".label", { hasText: "Decisions waiting" }),
   });
   await expect(decisions.locator(".metric-number")).toHaveText(badge);
+});
+
+// @verify=1441-P3.3 — the suite-level verdict, as measured: the whole directory passes with
+// exactly two skips, both named — operations.spec.ts's Andon tab (the dev seed carries no
+// programme) and presence.spec.ts's live-run HUD (E2E_PRESENCE_CLAIM is unset in the local
+// harness). This test pins that skip surface, so a third silent skip fails the suite instead of
+// disappearing into the count.
+test("the suite's only skips are the two named ones", () => {
+  const dir = join(repoRoot(), "apps/web", "e2e");
+  const skips: { file: string; text: string }[] = [];
+  // A skip SITE is a call at the start of a line (leading whitespace only), never the literal
+  // this test writes inside its own source.
+  const skipCall = /^[ \t]*test\.skip\(/gm;
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".spec.ts")).sort()) {
+    const text = readFileSync(join(dir, file), "utf8");
+    for (const match of text.matchAll(skipCall)) {
+      const at = match.index ?? 0;
+      skips.push({ file, text: text.slice(at, at + 320) });
+    }
+  }
+
+  // The two named skips fire on the dev harness; under the deployed (OIDC) suite the presence
+  // spec still skips, and the dev-principal conditionals below join it — never silently.
+  const andon = skips.filter((skip) => skip.text.includes("programmes.items.length === 0"));
+  const presence = skips.filter((skip) => skip.text.includes("claimEnabled"));
+  expect(andon.map((skip) => skip.file), "the Andon tab's dev-seed skip").toEqual([
+    "operations.spec.ts",
+  ]);
+  expect(presence.map((skip) => skip.file), "the presence HUD's claim-fixture skip").toEqual([
+    "presence.spec.ts",
+  ]);
+
+  // Every other skip site is the deployed-principal conditional (isDevAuth): the OIDC harness
+  // has one principal, so a spec needing a second one can only run on the dev transport.
+  const others = skips.filter(
+    (skip) =>
+      !skip.text.includes("isDevAuth()") && !andon.includes(skip) && !presence.includes(skip),
+  );
+  expect(others.map((skip) => `${skip.file}: ${skip.text.slice(0, 120)}`)).toEqual([]);
 });
