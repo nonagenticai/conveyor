@@ -1,21 +1,24 @@
 //! Every handler's `json!` response field carries the spec's vocabulary, not an internal policy key.
 //!
 //! The measured gap (#1493): the earned auto-merge and auto-publication policy documents are
-//! stored as an approval decision's `via` and echo the internal gate constant
+//! stored as an approval decision's `via` and carry the internal gate name
 //! (`development_projects.merge_gate`, `tool_authoring.publish`) as their `action`. The spec's
 //! development vocabulary is `review` / `merge` / `deploy` (SPEC_V2 §10.4, §12 T6/D34); the
 //! `dev.*` gate responses that restore it are response-vocab.1's subject. This file is the guard:
 //!
 //! - scan every `json!({ ... })` object under `crates/actions/src`;
-//! - resolve a value that names a same-file (or uniquely named crate-wide) `*_GATE` constant;
-//! - fail when the resolved value is an internal policy key (a `development_projects.`,
+//! - for each field, scan its whole value expression, so a bare string literal, `&CONST`,
+//!   `String::from(CONST)` and a nested expression are all seen;
+//! - resolve a `*_GATE` identifier through the same file's constants, or through the crate-wide
+//!   names whose every declared value is an internal key (`PUBLISH_GATE` is ambiguous between
+//!   `tool_authoring.` and `processes.`, and both are policy keys, so the name still resolves);
+//! - fail when a field's value contains an internal policy key (a `development_projects.`,
 //!   `tool_authoring.` or `processes.` dotted name);
 //! - every exception is an allowlist entry with its reason and its expected site count, so a new
 //!   echo in the same file cannot hide behind a stale entry.
 //!
-//! The rule is deliberately narrow: action names (`cards.move`, `registered_by:
-//! "tool_authoring.publish"`), evaluation gate names (`gate.precheck`) and other dotted data are
-//! the spec's own vocabulary, not internal policy keys. A bare-dotted rule would flag them all.
+//! The rule is deliberately narrow: a dotted value outside the internal prefixes (an action
+//! name, `gate.precheck`, a filename) is the spec's own vocabulary, not an internal policy key.
 
 use std::collections::HashMap;
 use std::fs;
@@ -26,24 +29,31 @@ use regex::Regex;
 /// The internal policy-key prefixes the specification's response vocabulary replaces.
 const INTERNAL_PREFIXES: [&str; 3] = ["development_projects.", "tool_authoring.", "processes."];
 
-/// The measured exceptions, each with the reason it stays and the number of sites in its file.
-/// The approvals screen renders `via.action` as the recorded gate (#285); changing the stored
-/// policy document's vocabulary would rewrite the audit record. These are audit echoes, not the
-/// `dev.*` gate response response-vocab.1 owns.
-const ALLOWED: [(&str, &str, &str, usize, &str); 2] = [
+/// The measured exceptions: (file, field, key, expected sites, reason). `key` is the constant
+/// name, or `literal:<value>` for a bare string. The two policy documents are the audit record of
+/// the gate a rule resolved; the approvals screen reads `via.channel` (#285), not `via.action` as
+/// the spec vocabulary. `registered_by` records the action's own name.
+const ALLOWED: [(&str, &str, &str, usize, &str); 3] = [
     (
         "development.rs",
         "action",
         "MERGE_GATE",
         1,
-        "the earned auto-merge decision's `via.action` is the recorded gate the approvals screen renders (#285); it is an audit record, not the dev.* gate response",
+        "the earned auto-merge decision stores the gate the rule resolved in `via.action`; `via` is the audit record and the approvals screen reads `via.channel` (#285), not this field as the spec vocabulary",
     ),
     (
         "tool_authoring.rs",
         "action",
         "PUBLISH_GATE",
         1,
-        "the earned auto-publication decision's `via.action` is the recorded gate the approvals screen renders (#285); it is an audit record, not a spec-vocabulary response field",
+        "the earned auto-publication decision stores the gate the rule resolved in `via.action`; `via` is the audit record and the approvals screen reads `via.channel` (#285), not this field as the spec vocabulary",
+    ),
+    (
+        "tool_authoring.rs",
+        "registered_by",
+        "literal:tool_authoring.publish",
+        1,
+        "the tool draft's `meta.registered_by` records the action's own registered name, not a gate policy key",
     ),
 ];
 
@@ -52,13 +62,14 @@ struct Hit {
     file: String,
     line: usize,
     field: String,
-    constant: String,
+    key: String,
     value: String,
 }
 
-enum Raw<'a> {
-    Literal,
-    Ident(&'a str),
+fn internal(value: &str) -> bool {
+    INTERNAL_PREFIXES
+        .iter()
+        .any(|prefix| value.starts_with(prefix))
 }
 
 fn source_root() -> PathBuf {
@@ -144,21 +155,153 @@ fn json_objects(text: &str) -> Vec<(usize, String)> {
     out
 }
 
-/// `"field": VALUE` entries in a `json!` object. Only a string literal or an identifier path is
-/// returned: a method call or a computed expression is not a constant echo.
-fn entries(block: &str) -> Vec<(String, Raw<'_>)> {
-    let re = Regex::new(r#""([A-Za-z_][A-Za-z0-9_.]*)"\s*:\s*([A-Za-z_][A-Za-z0-9_:]*|"[^"]*")"#)
-        .expect("the entries pattern");
-    re.captures_iter(block)
-        .map(|capture| {
-            let field = capture[1].to_owned();
-            let raw = capture.get(2).expect("the value capture").as_str();
-            if raw.starts_with('"') {
-                (field, Raw::Literal)
-            } else {
-                (field, Raw::Ident(raw))
+/// A string literal starting at `start`, as (content, index after the closing quote).
+fn string_at(text: &str, start: usize) -> Option<(&str, usize)> {
+    let bytes = text.as_bytes();
+    if bytes.get(start) != Some(&b'"') {
+        return None;
+    }
+    let mut index = start + 1;
+    let mut escaped = false;
+    while index < bytes.len() {
+        if escaped {
+            escaped = false;
+        } else if bytes[index] == b'\\' {
+            escaped = true;
+        } else if bytes[index] == b'"' {
+            return Some((&text[start + 1..index], index + 1));
+        }
+        index += 1;
+    }
+    None
+}
+
+/// The end of a field's value expression: the next top-level comma or the object's closing brace.
+fn value_end(block: &str, start: usize) -> usize {
+    let bytes = block.as_bytes();
+    let mut index = start;
+    let mut depth = 0i32;
+    let mut in_string = false;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
             }
-        })
+        } else if byte == b'"' {
+            in_string = true;
+        } else if matches!(byte, b'{' | b'[' | b'(') {
+            depth += 1;
+        } else if matches!(byte, b'}' | b']' | b')') {
+            if depth == 0 {
+                return index;
+            }
+            depth -= 1;
+        } else if byte == b',' && depth == 0 {
+            return index;
+        }
+        index += 1;
+    }
+    bytes.len()
+}
+
+/// The top-level fields of a `json!` object: (key, value expression, key offset in the block).
+fn entries(block: &str) -> Vec<(String, String, usize)> {
+    let bytes = block.as_bytes();
+    let Some(open) = block.find('{') else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut index = open + 1;
+    let mut depth = 0i32;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'{' | b'[' | b'(' => {
+                depth += 1;
+                index += 1;
+            }
+            b'}' | b']' | b')' => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+                index += 1;
+            }
+            b'"' => {
+                let Some((content, after)) = string_at(block, index) else {
+                    index += 1;
+                    continue;
+                };
+                if depth == 0 {
+                    let mut colon = after;
+                    while colon < bytes.len() && bytes[colon].is_ascii_whitespace() {
+                        colon += 1;
+                    }
+                    if bytes.get(colon) == Some(&b':') {
+                        let start = colon + 1;
+                        let end = value_end(block, start);
+                        out.push((
+                            content.to_owned(),
+                            block[start..end].trim().to_owned(),
+                            index,
+                        ));
+                        index = end;
+                        continue;
+                    }
+                }
+                index = after;
+            }
+            _ => index += 1,
+        }
+    }
+    out
+}
+
+/// The string literals in a value expression, unescaped by the source's own `\` rule.
+fn literals(expression: &str) -> Vec<&str> {
+    let re = Regex::new(r#""((?:[^"\\]|\\.)*)""#).expect("the literal pattern");
+    re.captures_iter(expression)
+        .map(|capture| capture.get(1).expect("the literal capture").as_str())
+        .collect()
+}
+
+/// The identifier paths in a value expression, with string literals blanked so a value string
+/// cannot be read as a name. The byte offsets still address the original expression.
+fn identifiers(expression: &str) -> Vec<&str> {
+    let bytes = expression.as_bytes();
+    let mut masked = bytes.to_vec();
+    let mut index = 0;
+    let mut in_string = false;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if in_string {
+            if escaped {
+                masked[index] = b' ';
+                escaped = false;
+            } else if byte == b'\\' {
+                masked[index] = b' ';
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            } else {
+                masked[index] = b' ';
+            }
+        } else if byte == b'"' {
+            in_string = true;
+        }
+        index += 1;
+    }
+    let masked = String::from_utf8(masked).expect("the mask keeps valid UTF-8");
+    let re = Regex::new(r"[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*")
+        .expect("the identifier pattern");
+    re.find_iter(&masked)
+        .map(|found| &expression[found.start()..found.end()])
         .collect()
 }
 
@@ -166,52 +309,103 @@ fn const_name(path: &str) -> &str {
     path.rsplit("::").next().unwrap_or(path)
 }
 
-fn resolve<'a>(
-    name: &str,
-    file_consts: &'a HashMap<String, String>,
-    crate_consts: &'a HashMap<String, Option<String>>,
-) -> Option<&'a str> {
-    let name = const_name(name);
-    if let Some(value) = file_consts.get(name) {
-        return Some(value);
+/// Per file, its `&str` constants; and crate-wide, the `*_GATE` names whose every declared value
+/// is an internal key. `None` marks an ambiguous name (`PUBLISH_GATE` names two gate prefixes).
+fn const_index(
+    sources: &[(String, String)],
+) -> (
+    HashMap<String, HashMap<String, String>>,
+    HashMap<String, Option<String>>,
+) {
+    let mut by_file = HashMap::new();
+    let mut values: HashMap<String, Vec<String>> = HashMap::new();
+    for (file, text) in sources {
+        let consts = constants(text);
+        for (name, value) in &consts {
+            values.entry(name.clone()).or_default().push(value.clone());
+        }
+        by_file.insert(file.clone(), consts);
     }
-    match crate_consts.get(name) {
-        Some(Some(value)) => Some(value),
-        _ => None,
+    let mut policy = HashMap::new();
+    for (name, declared) in values {
+        if !name.ends_with("_GATE") || !declared.iter().all(|value| internal(value)) {
+            continue;
+        }
+        let first = declared.first().cloned();
+        let unique = declared
+            .iter()
+            .all(|value| Some(value) == first.as_ref())
+            .then_some(first)
+            .flatten();
+        policy.insert(name, unique);
     }
+    (by_file, policy)
 }
 
-fn is_internal_policy_key(name: &str, value: &str) -> bool {
-    const_name(name).ends_with("_GATE")
-        && INTERNAL_PREFIXES
-            .iter()
-            .any(|prefix| value.starts_with(prefix))
+fn hit_in_field(
+    file: &str,
+    field: &str,
+    expression: &str,
+    line: usize,
+    file_consts: &HashMap<String, String>,
+    policy: &HashMap<String, Option<String>>,
+) -> Option<Hit> {
+    for literal in literals(expression) {
+        if internal(literal) {
+            return Some(Hit {
+                file: file.to_owned(),
+                line,
+                field: field.to_owned(),
+                key: format!("literal:{literal}"),
+                value: literal.to_owned(),
+            });
+        }
+    }
+    for identifier in identifiers(expression) {
+        let name = const_name(identifier);
+        if let Some(value) = file_consts.get(name) {
+            if name.ends_with("_GATE") && internal(value) {
+                return Some(Hit {
+                    file: file.to_owned(),
+                    line,
+                    field: field.to_owned(),
+                    key: name.to_owned(),
+                    value: value.clone(),
+                });
+            }
+            continue;
+        }
+        if let Some(value) = policy.get(name) {
+            return Some(Hit {
+                file: file.to_owned(),
+                line,
+                field: field.to_owned(),
+                key: name.to_owned(),
+                value: value
+                    .clone()
+                    .unwrap_or_else(|| "<ambiguous internal gate>".to_owned()),
+            });
+        }
+    }
+    None
 }
 
 fn scan_text(
     file: &str,
     text: &str,
     file_consts: &HashMap<String, String>,
-    crate_consts: &HashMap<String, Option<String>>,
+    policy: &HashMap<String, Option<String>>,
 ) -> Vec<Hit> {
     let mut hits = Vec::new();
     for (start, block) in json_objects(text) {
-        let line = text[..start].bytes().filter(|byte| *byte == b'\n').count() + 1;
-        for (field, raw) in entries(&block) {
-            let Raw::Ident(name) = raw else {
-                continue;
-            };
-            let Some(value) = resolve(name, file_consts, crate_consts) else {
-                continue;
-            };
-            if is_internal_policy_key(name, value) {
-                hits.push(Hit {
-                    file: file.to_owned(),
-                    line,
-                    field,
-                    constant: const_name(name).to_owned(),
-                    value: value.to_owned(),
-                });
+        for (field, expression, offset) in entries(&block) {
+            let line = text[..start + offset]
+                .bytes()
+                .filter(|byte| *byte == b'\n')
+                .count()
+                + 1;
+            if let Some(hit) = hit_in_field(file, &field, &expression, line, file_consts, policy) {
+                hits.push(hit);
             }
         }
     }
@@ -232,82 +426,56 @@ fn scan_crate() -> Vec<Hit> {
             (file, text)
         })
         .collect();
-
-    let mut by_file: HashMap<String, HashMap<String, String>> = HashMap::new();
-    let mut crate_consts: HashMap<String, Option<String>> = HashMap::new();
-    for (file, text) in &sources {
-        let consts = constants(text);
-        for (name, value) in &consts {
-            match crate_consts.get(name) {
-                None => {
-                    crate_consts.insert(name.clone(), Some(value.clone()));
-                }
-                Some(Some(existing)) if existing == value => {}
-                Some(_) => {
-                    crate_consts.insert(name.clone(), None);
-                }
-            }
-        }
-        by_file.insert(file.clone(), consts);
-    }
-
+    let (by_file, policy) = const_index(&sources);
     sources
         .iter()
-        .flat_map(|(file, text)| scan_text(file, text, &by_file[file], &crate_consts))
+        .flat_map(|(file, text)| scan_text(file, text, &by_file[file], &policy))
         .collect()
 }
 
 fn scan_fixture(text: &str) -> Vec<Hit> {
-    let consts = constants(text);
-    let crate_consts = consts
-        .iter()
-        .map(|(name, value)| (name.clone(), Some(value.clone())))
-        .collect();
-    scan_text("fixture.rs", text, &consts, &crate_consts)
+    let sources = vec![("fixture.rs".to_owned(), text.to_owned())];
+    let (by_file, policy) = const_index(&sources);
+    scan_text("fixture.rs", text, &by_file["fixture.rs"], &policy)
 }
 
-fn unallowlisted<'a>(hits: &'a [Hit], allowed: &[(&str, &str, &str, usize)]) -> Vec<&'a Hit> {
-    hits.iter()
-        .filter(|hit| {
-            !allowed.iter().any(|(file, field, constant, _)| {
-                *file == hit.file && *field == hit.field && *constant == hit.constant
-            })
-        })
-        .collect()
+/// The allowlist as a verdict: an unlisted hit, a site-count mismatch, or an empty reason.
+fn allowlist_problems(hits: &[Hit], allowed: &[(&str, &str, &str, usize, &str)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for hit in hits {
+        let listed = allowed.iter().any(|(file, field, key, _, _)| {
+            *file == hit.file && *field == hit.field && *key == hit.key
+        });
+        if !listed {
+            problems.push(format!(
+                "{}:{} field `{}` carries `{}` ({}) — map it to the spec's vocabulary or add an \
+                 allowlist entry with a reason",
+                hit.file, hit.line, hit.field, hit.key, hit.value
+            ));
+        }
+    }
+    for (file, field, key, expected, reason) in allowed {
+        let observed = hits
+            .iter()
+            .filter(|hit| hit.file == *file && hit.field == *field && hit.key == *key)
+            .count();
+        if observed != *expected {
+            problems.push(format!(
+                "allowlist entry {file} `{field}` {key}: expected {expected} site(s), found \
+                 {observed}"
+            ));
+        }
+        if reason.trim().is_empty() {
+            problems.push(format!("allowlist entry {file} `{field}` {key}: no reason"));
+        }
+    }
+    problems
 }
 
 // @verify=response-vocab.2
 #[test]
 fn every_handler_field_carries_the_spec_vocabulary() {
-    let hits = scan_crate();
-    let mut problems = Vec::new();
-    for hit in unallowlisted(
-        &hits,
-        &ALLOWED.map(|(file, field, constant, count, _)| (file, field, constant, count)),
-    ) {
-        problems.push(format!(
-            "{}:{} field `{}` carries `{}` ({}) — map it to the spec's vocabulary or add an \
-             allowlist entry with a reason",
-            hit.file, hit.line, hit.field, hit.constant, hit.value
-        ));
-    }
-    for (file, field, constant, expected, reason) in ALLOWED {
-        let observed = hits
-            .iter()
-            .filter(|hit| hit.file == file && hit.field == field && hit.constant == constant)
-            .count();
-        if observed != expected {
-            problems.push(format!(
-                "allowlist entry {file} `{field}` {constant}: expected {expected} site(s), found \
-                 {observed}"
-            ));
-        }
-        if reason.trim().is_empty() {
-            problems.push(format!(
-                "allowlist entry {file} `{field}` {constant}: no reason"
-            ));
-        }
-    }
+    let problems = allowlist_problems(&scan_crate(), &ALLOWED);
     assert!(
         problems.is_empty(),
         "no handler response may echo an internal policy key:\n{}",
@@ -321,48 +489,128 @@ fn a_planted_gate_echo_is_caught_and_the_allowlist_excuses_it() {
     let fixture = r#"
         const FAKE_GATE: &str = "development_projects.review";
         fn response() {
-            let doc = json!({ "action": FAKE_GATE, "approver_kind": "rule" });
+            let doc = json!({
+                "action": &FAKE_GATE,
+                "literal": "processes.some_gate",
+                "nested": String::from(FAKE_GATE),
+                "approver_kind": "rule",
+            });
         }
     "#;
     let hits = scan_fixture(fixture);
-    assert_eq!(hits.len(), 1, "the planted echo is not caught: {hits:?}");
-    assert_eq!(hits[0].field, "action");
-    assert_eq!(hits[0].constant, "FAKE_GATE");
+    let fields: Vec<(&str, &str)> = hits
+        .iter()
+        .map(|hit| (hit.field.as_str(), hit.key.as_str()))
+        .collect();
     assert_eq!(
-        unallowlisted(&hits, &[]).len(),
-        1,
-        "an unallowlisted echo must fail the check"
+        fields,
+        vec![
+            ("action", "FAKE_GATE"),
+            ("literal", "literal:processes.some_gate"),
+            ("nested", "FAKE_GATE"),
+        ],
+        "the literal, the &CONST and the call-wrapped constant are all caught: {hits:?}"
     );
     assert!(
-        unallowlisted(&hits, &[("fixture.rs", "action", "FAKE_GATE", 1)]).is_empty(),
-        "the allowlist must excuse exactly the planted echo"
+        !allowlist_problems(&hits, &[]).is_empty(),
+        "an unallowlisted echo must fail the check"
     );
+    let allowed = [
+        ("fixture.rs", "action", "FAKE_GATE", 1, "audit record"),
+        (
+            "fixture.rs",
+            "literal",
+            "literal:processes.some_gate",
+            1,
+            "audit record",
+        ),
+        ("fixture.rs", "nested", "FAKE_GATE", 1, "audit record"),
+    ];
+    assert!(
+        allowlist_problems(&hits, &allowed).is_empty(),
+        "the allowlist must excuse exactly the planted echoes"
+    );
+}
+
+// @verify=response-vocab.2
+#[test]
+fn a_stale_allowlist_count_is_a_failure() {
+    let fixture = r#"
+        const FAKE_GATE: &str = "development_projects.review";
+        fn response() { let doc = json!({ "action": FAKE_GATE }); }
+    "#;
+    let hits = scan_fixture(fixture);
+    let problems = allowlist_problems(&hits, &[("fixture.rs", "action", "FAKE_GATE", 2, "reason")]);
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("expected 2 site(s), found 1")),
+        "a site-count mismatch must fail: {problems:?}"
+    );
+}
+
+// @verify=response-vocab.2
+#[test]
+fn an_ambiguous_policy_name_still_resolves() {
+    let sources = vec![
+        (
+            "tool.rs".to_owned(),
+            r#"const PUBLISH_GATE: &str = "tool_authoring.publish";"#.to_owned(),
+        ),
+        (
+            "processes.rs".to_owned(),
+            r#"const PUBLISH_GATE: &str = "processes.publish";"#.to_owned(),
+        ),
+    ];
+    let (_by_file, policy) = const_index(&sources);
+    assert_eq!(
+        policy.get("PUBLISH_GATE"),
+        Some(&None),
+        "two internal values make the name ambiguous, not irrelevant"
+    );
+    let empty = HashMap::new();
+    let hit = hit_in_field(
+        "elsewhere.rs",
+        "action",
+        "crate::tool::PUBLISH_GATE",
+        1,
+        &empty,
+        &policy,
+    )
+    .expect("the cross-file ambiguous name resolves");
+    assert_eq!(hit.key, "PUBLISH_GATE");
+    assert_eq!(hit.value, "<ambiguous internal gate>");
 }
 
 // @verify=response-vocab.3
 #[test]
 fn the_measured_policy_echoes_are_allowlisted_with_a_reason() {
     let hits = scan_crate();
-    for (file, field, constant, expected, reason) in ALLOWED {
-        assert!(!reason.trim().is_empty(), "{file} {constant}: no reason");
+    for (file, field, key, expected, reason) in ALLOWED {
+        assert!(!reason.trim().is_empty(), "{file} {key}: no reason");
         let observed = hits
             .iter()
-            .filter(|hit| hit.file == file && hit.field == field && hit.constant == constant)
+            .filter(|hit| hit.file == file && hit.field == field && hit.key == key)
             .count();
         assert_eq!(
             observed, expected,
-            "{file} `{field}` {constant}: the allowlist entry no longer matches a live hit"
+            "{file} `{field}` {key}: the allowlist entry no longer matches a live hit"
         );
     }
     let measured: Vec<(&str, &str, &str)> = hits
         .iter()
-        .map(|hit| (hit.file.as_str(), hit.field.as_str(), hit.constant.as_str()))
+        .map(|hit| (hit.file.as_str(), hit.field.as_str(), hit.key.as_str()))
         .collect();
     assert_eq!(
         measured,
         vec![
             ("development.rs", "action", "MERGE_GATE"),
             ("tool_authoring.rs", "action", "PUBLISH_GATE"),
+            (
+                "tool_authoring.rs",
+                "registered_by",
+                "literal:tool_authoring.publish"
+            ),
         ],
         "the measured class changed; re-measure and update the allowlist with a reason"
     );
