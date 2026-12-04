@@ -53,12 +53,12 @@ shafts would need a WebGPU path; they are out of scope and recorded as such.
 
 | Item | Value |
 |---|---|
-| wasm (raw, name section stripped) | 60,134,779 B |
+| wasm (raw, name section stripped) | 60,139,815 B |
 | glue `walk_game.js` | 106,812 B |
-| wasm gzip (level 9) | 12,370,681 B |
-| **transfer measured (gzip wasm + glue)** | **12,477,493 B** |
+| wasm gzip (level 9) | 12,367,426 B |
+| **transfer measured (gzip wasm + glue)** | **12,474,238 B** |
 | CR-WALK-004's proposed ceiling | 12,582,912 B |
-| head-room | 105,419 B (0.8 %) |
+| head-room | 108,674 B (0.9 %) |
 | character model | 280,740 B (was 438,044 B) |
 
 The unit *added* features and still came in under the ceiling because two dead weights were
