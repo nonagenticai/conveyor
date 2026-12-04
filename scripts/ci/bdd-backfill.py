@@ -50,6 +50,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -363,16 +364,30 @@ def role_for(paths: list[str]) -> str:
     return "the programme's delivery owner"
 
 
+def first_paragraph(text: str) -> str:
+    paragraph = re.split(r"\n\s*\n", text.strip())[0] if text.strip() else ""
+    return re.sub(r"\s+", " ", paragraph).strip()
+
+
+def existing_story(body: str) -> str:
+    """The first paragraph of the `## User story` section that is a whole three-clause story."""
+    section = section_text(body, "User story")
+    for paragraph in re.split(r"\n\s*\n", section):
+        candidate = re.sub(r"\s+", " ", paragraph).strip()
+        if candidate and contract.STORY_RE.search(candidate) and len(candidate.split()) <= 80:
+            return candidate if candidate.endswith(".") else candidate + "."
+    return ""
+
+
 def story_for(unit_title: str, issue_body: str, pr: dict[str, Any]) -> str:
-    body = pr.get("body") or ""
-    match = contract.STORY_RE.search(body) or contract.STORY_RE.search(issue_body)
-    if match:
-        sentence = re.sub(r"\s+", " ", match.group(0)).strip()
-        return sentence if sentence.endswith(".") else sentence + "."
+    for source in (pr.get("body") or "", issue_body):
+        found = existing_story(source)
+        if found:
+            return found
     capability = (
         clean_title(unit_title) or clean_title(pr.get("title") or "") or "the delivered change"
     )
-    value = first_sentence(section_text(body, "Why", "Why / source", "What"))
+    value = first_sentence(section_text(pr.get("body") or "", "Why", "Why / source", "What"))
     if not value:
         value = first_sentence(section_text(issue_body, "Goal"))
     if not value:
@@ -397,14 +412,21 @@ def parts_of(body: str, unit_title: str) -> list[dict[str, Any]]:
             if re.match(r"^#{2,3}\s+", following):
                 break
             block.append(following)
-        requirement = next(
-            (
-                re.sub(r"^\s*[*_`]*requirement[*_`]*:\s*", "", line, flags=re.I).strip()
-                for line in block
-                if re.match(r"^\s*[*_`]*requirement[*_`]*:", line, re.I)
-            ),
-            "",
-        )
+        requirement = ""
+        for position, line in enumerate(block):
+            if not re.match(r"^\s*[*_`]*requirement[*_`]*:", line, re.I):
+                continue
+            words = [re.sub(r"^\s*[*_`]*requirement[*_`]*:\s*", "", line, flags=re.I).strip()]
+            for following in block[position + 1 :]:
+                stripped = following.strip()
+                if (
+                    not stripped
+                    or stripped.startswith(("-", "*", "Verify:", "@verify", "Scenario:"))
+                ):
+                    break
+                words.append(stripped)
+            requirement = re.sub(r"\s+", " ", " ".join(words)).strip()
+            break
         paths: list[str] = []
         for verify_line in block:
             if not contract.VERIFY_RE.match(verify_line):
@@ -496,20 +518,35 @@ def render_block(
     ]
     for scenario in scenarios:
         title = scenario["title"]
-        evidence = scenario["symbol"] or "the named evidence"
         requirement = scenario.get("requirement") or "the delivered change is proved by its test"
-        lines.extend(
-            [
-                f"### {scenario['part']} — {title}",
-                f"Requirement: {requirement}",
-                f"@verify={scenario['id']}",
-                f"Scenario: {title} is proved by {evidence}",
-                "  Given the unit's merged change and its tree",
-                f"  When `{scenario['command'] or 'the named evidence'}` runs",
-                f"  Then {evidence} passes, which proves the part: {title}",
-                "",
-            ]
-        )
+        if scenario["symbol"]:
+            lines.extend(
+                [
+                    f"### {scenario['part']} — {title}",
+                    f"Requirement: {requirement}",
+                    f"@verify={scenario['id']}",
+                    f"Scenario: {title} is proved by {scenario['symbol']}",
+                    "  Given the unit's merged change and its tree",
+                    f"  When `{scenario['command']}` runs",
+                    f"  Then {scenario['symbol']} passes, which proves the part: {title}",
+                    "",
+                ]
+            )
+        else:
+            claim = requirement[0].lower() + requirement[1:] if requirement else title
+            lines.extend(
+                [
+                    f"### {scenario['part']} — {title}",
+                    f"Requirement: {requirement}",
+                    f"@verify={scenario['id']}",
+                    f"Scenario: {title} holds in the delivered change",
+                    "  Given the unit's delivered change and its recorded evidence",
+                    "  When the part's flow is exercised",
+                    f"  Then {claim.strip().rstrip('.')}",
+                    "  And the build record names this scenario as unbound (waiver)",
+                    "",
+                ]
+            )
     lines.extend(["## Definition of ready", *invest, "", "## Definition of done"])
     lines.append("| Scenario | Evidence at completion | Verify: |")
     lines.append("|---|---|---|")
@@ -518,22 +555,56 @@ def render_block(
     return "\n".join(lines) + "\n"
 
 
+def strip_blocks(body: str) -> str:
+    """Remove every marked block, pairing each start with the last end before the next start.
+
+    A block's own text can quote a marker (a story that swallowed a previous block); pairing on
+    the last end before the next start removes the whole region rather than half of it.
+    """
+    starts = [match.start() for match in re.finditer(re.escape(BLOCK_START), body)]
+    ends = [match.start() for match in re.finditer(re.escape(BLOCK_END), body)]
+    if not starts:
+        return body
+    regions: list[tuple[int, int]] = []
+    index = 0
+    while index < len(starts):
+        start = starts[index]
+        limit = starts[index + 1] if index + 1 < len(starts) else len(body)
+        candidates = [end for end in ends if start <= end < limit]
+        if candidates:
+            regions.append((start, max(candidates) + len(BLOCK_END)))
+            index += 1
+            continue
+        # An unmatched start (a run that left a marker without its end) merges into the next
+        # start's region, so the stray marker is removed with the block it belongs to.
+        merged = False
+        for later in range(index + 1, len(starts)):
+            later_limit = starts[later + 1] if later + 1 < len(starts) else len(body)
+            later_ends = [end for end in ends if starts[later] <= end < later_limit]
+            if later_ends:
+                regions.append((start, max(later_ends) + len(BLOCK_END)))
+                index = later + 1
+                merged = True
+                break
+        if not merged:
+            index += 1
+    for start, end in reversed(regions):
+        body = body[:start] + body[end:].lstrip("\n")
+    return body
+
+
 def insert_block(body: str, block: str) -> str:
-    start, end = body.find(BLOCK_START), body.find(BLOCK_END)
-    if start != -1 and end != -1 and end > start:
-        rest = body[end + len(BLOCK_END) :].lstrip("\n")
-        head = body[:start] + block
-        return head + "\n" + rest if rest else head
-    markers = (
-        "## User story",
-        "## Parts and acceptance criteria",
-        "## Definition of ready",
-        "## Definition of done",
-    )
-    indexes = [body.find(marker) for marker in markers if body.find(marker) != -1]
-    if indexes:
-        index = min(indexes)
-        return body[:index] + block + "\n" + body[index:]
+    body = strip_blocks(body)
+    wanted = {
+        "user story",
+        "parts and acceptance criteria",
+        "definition of ready",
+        "definition of done",
+    }
+    for match in re.finditer(r"(?m)^##\s+(.+?)\s*$", body):
+        if contract.canonical_heading(match.group(1)) in wanted:
+            index = match.start()
+            return body[:index] + block + "\n" + body[index:]
     return body.rstrip("\n") + "\n\n" + block
 
 
@@ -591,13 +662,14 @@ def plan_tags(
 ) -> dict[str, Any]:
     """Resolve every existing scenario tag: bound, repaired, or waived."""
     scenarios = contract.readiness_detail(body).get("scenarios") or []
-    ids: list[str] = []
-    names: dict[str, str] = {}
-    for scenario in scenarios:
-        key = scenario.get("key") or ""
-        if key and key not in ids:
-            ids.append(key)
-            names[key] = scenario.get("name") or key
+    names: dict[str, str] = {
+        scenario["key"]: scenario.get("name") or scenario["key"]
+        for scenario in scenarios
+        if scenario.get("key")
+    }
+    # Every tag the parts carry is a key the checker will bind; a tag the scenario parser cannot
+    # key is still a recorded id and must be resolved or waived.
+    ids = contract.scenario_verify_ids(body)
     bound: list[str] = []
     repairs: list[dict[str, str]] = []
     waived: list[dict[str, str]] = []
@@ -635,7 +707,8 @@ def plan_unit(
     number = int(census_row["number"])
     cls = census_row["class"]
     issue = facts.issues().get(number) or {"body": "", "title": "", "pulls": []}
-    body = issue.get("body") or ""
+    # Derive from the original body: a previous run's block is replaced, never re-read.
+    body = strip_blocks(issue.get("body") or "")
     pulls = [int(p) for p in census_row.get("evidence", {}).get("pull_requests") or []]
     paths = list(census_row.get("evidence", {}).get("verify_paths") or [])
     plan: dict[str, Any] = {
@@ -660,7 +733,7 @@ def plan_unit(
         plan["action"] = "waive"
         plan["waivers"].append(
             {
-                "kind": "unit", "tags": [],
+                "kind": "unit", "tags": contract.scenario_verify_ids(body),
                 "reason": "no merged pull request and no Verify path: the census classes the "
                 "unit unverifiable; there is no evidence to author an acceptance set from",
             }
@@ -672,7 +745,7 @@ def plan_unit(
         plan["action"] = "waive"
         plan["waivers"].append(
             {
-                "kind": "unit", "tags": [],
+                "kind": "unit", "tags": contract.scenario_verify_ids(body),
                 "reason": f"the certified proof model refuses this unit ({rules}); repair or "
                 "waiver is owned by #1472",
             }
@@ -697,7 +770,7 @@ def plan_unit(
         f"Source: PR #{pulls[0]} merged at {merge_sha}" if merge_sha and pulls
         else f"Source: the Verify path(s) at main {main_sha}"
     )
-    unbound = [s["id"] for s in scenarios if not s["symbol"]]
+    unbound = list(dict.fromkeys(s["id"] for s in scenarios if not s["symbol"]))
     if unbound:
         plan["waivers"].append(
             {
@@ -706,12 +779,21 @@ def plan_unit(
             }
         )
     if not merge_sha or verdict not in {"green", "success"}:
+        if not merge_sha:
+            reason = (
+                "no delivering merge is recorded for this unit; the tests' execution is "
+                "unproven (the red or missing run is classified by #1477)"
+            )
+        else:
+            reason = (
+                f"the delivering push run at {merge_sha} is {verdict}; the tests' execution is "
+                "unproven (the red or missing run is classified by #1477)"
+            )
         plan["waivers"].append(
             {
                 "kind": "execution",
-                "tags": [s["id"] for s in scenarios],
-                "reason": f"the delivering push run at {merge_sha or 'no merge'} is {verdict}; "
-                "the tests' execution is unproven (the red or missing run is classified by #1477)",
+                "tags": list(dict.fromkeys(s["id"] for s in scenarios)),
+                "reason": reason,
             }
         )
     story = story_for(
@@ -826,6 +908,7 @@ def main(argv: list[str] | None = None) -> int:
             for plan in saved.get("plans") or []
             if only is None or int(plan["unit"]) in only
         ]
+        plans = plans[args.offset :]
         if args.limit:
             plans = plans[: args.limit]
         for plan in plans:
@@ -837,18 +920,27 @@ def main(argv: list[str] | None = None) -> int:
             else run(["git", "-C", args.root, "rev-parse", "origin/main"]).strip()
         )
         plans = []
-        ordered = [
-            number for number in sorted(census_rows) if only is None or number in only
-        ]
+        rows = list(census_rows.values())
+        # A unit closed after the census snapshot is drift; it is classified by the same rules
+        # so the population is accounted for, and the reconciliation names it.
+        if fixture is None:
+            live = facts.issues()
+            census_mod = load_census_module()
+            refused, _refs, _certified = census_mod.certified_refused(Path(args.root))
+            for number in sorted(set(live) - set(census_rows)):
+                rows.append(census_mod.classify(live[number], refused, Path(args.root)))
+        rows.sort(key=lambda row: row["number"])
+        ordered = [row["number"] for row in rows if only is None or row["number"] in only]
         ordered = ordered[args.offset :]
+        by_number = {row["number"]: row for row in rows}
         for number in ordered:
             try:
-                plan = plan_unit(facts, census_rows[number], audit.get(number, {}), ci_by_pr, main_sha)
+                plan = plan_unit(facts, by_number[number], audit.get(number, {}), ci_by_pr, main_sha)
             except SystemExit as error:
                 # One unreadable fact must not stop the population; the plan records why.
                 plan = {
                     "unit": number,
-                    "class": census_rows[number]["class"],
+                    "class": by_number[number]["class"],
                     "action": "waive",
                     "authored": False,
                     "block": "",
@@ -930,7 +1022,13 @@ def main(argv: list[str] | None = None) -> int:
                 stdin=new_body,
             )
             written += 1
+            time.sleep(0.3)  # stay gentle with the secondary rate limit on ~500 edits
         waivers = list(plan["waivers"])
+        for gap in waivers:
+            gap["tags"] = list(dict.fromkeys(gap.get("tags") or []))
+            gap["reason"] = gap.get("reason", "").replace(
+                "at no merge is missing", "has no delivering merge"
+            )
         if plan["tags"] and plan["tags"]["waived"]:
             waivers.append(
                 {

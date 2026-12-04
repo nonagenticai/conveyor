@@ -266,6 +266,16 @@ def build_record(
                 "approved_at": waiver.get("approved_at") if waiver else None,
                 "approval_url": waiver.get("approval_url") if waiver else None,
                 "tags": sorted(waived),
+                # Only a `tags` gap claims that a tag binds nothing; a binding/execution/unit
+                # gap lists ids whose *execution* is unproven and that may legitimately bind.
+                "tag_claims": sorted(
+                    {
+                        str(tag)
+                        for gap in (waiver or {}).get("gaps") or []
+                        if gap.get("kind") == "tags"
+                        for tag in gap.get("tags") or []
+                    }
+                ),
             }
             if waiver
             else {"present": False}
@@ -326,7 +336,7 @@ def evaluate(args: argparse.Namespace) -> tuple[list[dict[str, Any]], str]:
         audit = {int(k): v for k, v in (fixture.get("units") or {}).items()}
         main_sha = fixture.get("main_sha") or "fixture"
     else:
-        audit = {int(row["issue"]): row for row in read_json(Path(args.audit))}
+        audit = {int(row["issue"]): row for row in read_json(Path(args.units))}
         main_sha = args.main or run(["git", "-C", args.root, "rev-parse", "origin/main"]).strip()
     repairs_path = Path(args.repairs)
     repairs: dict[int, list[dict[str, Any]]] = {}
@@ -336,7 +346,10 @@ def evaluate(args: argparse.Namespace) -> tuple[list[dict[str, Any]], str]:
     records: list[dict[str, Any]] = []
     live = facts.issues()
     census_rows = {int(row["number"]): row for row in census.get("units") or []}
-    for number in sorted(live):
+    ordered = sorted(live)[args.offset :]
+    if args.limit:
+        ordered = ordered[: args.limit]
+    for number in ordered:
         row = census_rows.get(number)
         if row is None:
             # Drift: a unit closed after the census snapshot is classified with the same rules.
@@ -372,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check-waivers", action="store_true")
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--report", metavar="PATH")
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args(argv)
     if not any((args.class_name, args.check_resolution, args.check_waivers, args.audit, args.report)):
         parser.error("choose --class, --check-resolution, --check-waivers, --audit or --report")
@@ -434,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
             if not waiver_signed(record):
                 errors.append(f"#{record['unit']} waiver is unsigned")
             bound = {tag["id"] for tag in record["tags"] if tag["state"] == "bound"}
-            covered = set(record["waiver"].get("tags") or []) & bound
+            covered = set(record["waiver"].get("tag_claims") or []) & bound
             if covered:
                 errors.append(f"#{record['unit']} waives a tag that binds: {sorted(covered)[:3]}")
         for error in errors[:20]:
