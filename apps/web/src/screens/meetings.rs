@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill};
+use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
@@ -329,20 +330,37 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                         let set_notice_defer = set_notice;
                         let set_notice_position = set_notice;
                         view! {
-                            <header class="screen-head">
-                                <h1>{meeting.card_name.clone()}</h1>
-                                <p class="muted">
-                                    {format!(
-                                        "{} · {} v{} · {} · {}",
-                                        meeting.meeting_type_name,
-                                        meeting.meeting_type,
-                                        meeting.meeting_type_version,
-                                        meeting.decision_rule,
-                                        meeting.status
-                                    )}
-                                </p>
-                            </header>
-                            {(!notice.get().is_empty()).then(move || view! { <p class="notice">{notice.get()}</p> })}
+                            <RecordSheet
+                                title=meeting.card_name.clone()
+                                headline=format!(
+                                    "{} · {} v{} · {} · {}",
+                                    meeting.meeting_type_name,
+                                    meeting.meeting_type,
+                                    meeting.meeting_type_version,
+                                    meeting.decision_rule,
+                                    meeting.status
+                                )
+                                record=RecordBinding {
+                                    fields: vec![
+                                        ("id".to_owned(), id.clone()),
+                                        ("meeting_id".to_owned(), id.clone()),
+                                    ],
+                                    version: Signal::stored(None),
+                                }
+                                actions=manifest_actions(
+                                    &ctx,
+                                    &[
+                                        "meetings.open",
+                                        "meetings.close",
+                                        "meetings.close_item",
+                                        "meetings.defer",
+                                        "meetings.position",
+                                    ],
+                                )
+                                pending=Signal::derive(move || {
+                                    (!notice.get().is_empty()).then(|| notice.get())
+                                })
+                            />
                             <div class="toolbar">
                                 {scheduled.then(move || view! {
                                     <button class="btn" disabled=!can_open on:click=move |_| {

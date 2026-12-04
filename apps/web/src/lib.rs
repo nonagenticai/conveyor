@@ -26,6 +26,7 @@ mod models;
 mod palette;
 #[cfg(target_arch = "wasm32")]
 mod screens;
+mod sheet;
 #[cfg(target_arch = "wasm32")]
 mod sse;
 #[cfg(target_arch = "wasm32")]

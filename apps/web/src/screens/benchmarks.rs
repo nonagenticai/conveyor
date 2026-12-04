@@ -21,6 +21,7 @@ use wasm_bindgen::JsCast;
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, Tile, age, fmt_int, short_id};
 use crate::models::{BenchmarkCase, BenchmarkCompare, BenchmarkRun, BenchmarkSuite};
+use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(
@@ -758,34 +759,41 @@ fn RunDetailBody(
     };
 
     view! {
-        <header class="screen-head">
-            <div>
-                <h1>{format!("{} · {}", suite_label, run.label)}</h1>
-                <p class="muted">
-                    {data.suite.as_ref().map(|suite| format!(
-                        "{} @{} · seed {} · {} instances · {}/{}",
-                        suite.dataset,
-                        short_id(Some(&suite.dataset_revision)),
-                        short_id(Some(&suite.seed_sha256)),
-                        suite.instance_count,
-                        run.arm,
-                        run.subject_kind,
-                    )).unwrap_or_else(|| run.label.clone())}
-                </p>
-            </div>
-            <div class="filterbar">
-                <StatusPill status=run.status.clone()/>
-                <A href="/evals/benchmarks"><span class="btn small">"All runs"</span></A>
-                {can_cancel().then(|| view! {
-                    <button class="btn small danger" on:click=on_cancel>"Cancel"</button>
-                })}
-                <button class="btn small" on:click=move |_| refresh.run(())>"Refresh"</button>
-            </div>
-        </header>
-
-        {run.error.clone().map(|error| view! {
-            <div class="callout bad"><p>{error}</p></div>
-        })}
+        {
+            let headline = data.suite.as_ref().map(|suite| format!(
+                "{} @{} · seed {} · {} instances · {}/{}",
+                suite.dataset,
+                short_id(Some(&suite.dataset_revision)),
+                short_id(Some(&suite.seed_sha256)),
+                suite.instance_count,
+                run.arm,
+                run.subject_kind,
+            )).unwrap_or_else(|| run.label.clone());
+            let record = RecordBinding {
+                fields: vec![("id".to_owned(), run.id.clone())],
+                version: Signal::stored(None),
+            };
+            let run_error = run.error.clone();
+            view! {
+                <RecordSheet
+                    title=format!("{} · {}", suite_label, run.label)
+                    headline=headline
+                    record=record
+                    actions=manifest_actions(&ctx, &["benchmark_runs.cancel", "benchmark_runs.promote"])
+                    pending=Signal::derive(move || notice.get())
+                    problem=Signal::derive(move || run_error.clone())
+                    on_refresh=refresh
+                />
+                <div class="filterbar">
+                    <StatusPill status=run.status.clone()/>
+                    <A href="/evals/benchmarks"><span class="btn small">"All runs"</span></A>
+                    {can_cancel().then(|| view! {
+                        <button class="btn small danger" on:click=on_cancel>"Cancel"</button>
+                    })}
+                    <button class="btn small" on:click=move |_| refresh.run(())>"Refresh"</button>
+                </div>
+            }.into_any()
+        }
 
         <div class="tiles">
             <Tile

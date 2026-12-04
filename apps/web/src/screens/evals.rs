@@ -26,6 +26,7 @@ use crate::models::{
     ApprovalOut, ClimbRound, EvalCase, EvalClimb, EvalResult, EvalResultDetail, EvalRun,
     EvalSummary, EvalVersion,
 };
+use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 const TABS: [(&str, &str); 7] = [
@@ -975,14 +976,22 @@ fn EvalHeader(
     });
 
     view! {
-        <header class="screen-head">
-            <div>
-                <h1>{format!("{} · v{}", eval.name, version.as_ref().map(|row| row.version).unwrap_or(0))}</h1>
-                <p class="muted">
-                    {format!("Digest {digest} · {cases} cases · {versions} version(s) · {split_state}")}
-                </p>
-            </div>
-            <div class="filterbar">
+        <RecordSheet
+            title=format!("{} · v{}", eval.name, version.as_ref().map(|row| row.version).unwrap_or(0))
+            headline=format!("Digest {digest} · {cases} cases · {versions} version(s) · {split_state}")
+            version=version.as_ref().map(|row| i64::from(row.version))
+            record=RecordBinding {
+                fields: vec![
+                    ("id".to_owned(), eval.id.clone()),
+                    ("eval_id".to_owned(), eval.id.clone()),
+                ],
+                version: Signal::stored(None),
+            }
+            actions=manifest_actions(&ctx, &["eval_versions.create", "evals.update", "evals.retire"])
+            pending=Signal::derive(move || notice.get())
+            on_refresh=refresh
+        />
+        <div class="filterbar">
                 <StatusPill status=eval.status.clone()/>
                 {move || ctx.has_action("eval_versions.create").then(|| view! {
                     <button
@@ -1012,7 +1021,6 @@ fn EvalHeader(
                 })}
                 <A href="/evals"><span class="btn small">"All evals"</span></A>
             </div>
-        </header>
         <nav class="tabs" aria-label="Eval tabs">
             {TABS.into_iter().map(|(key, label)| {
                 let href = format!("/evals/{eval_id}/{key}");

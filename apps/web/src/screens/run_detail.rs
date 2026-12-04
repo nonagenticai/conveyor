@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, age, short_id};
 use crate::models::{CardView, PresenceItem, RunGet};
+use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
 use crate::sse;
 use crate::state::AppCtx;
 
@@ -351,42 +352,48 @@ fn RunBody(data: Detail, refresh: Callback<()>, notice: RwSignal<Option<String>>
     );
 
     view! {
-        <header class="screen-head">
-            <div>
-                <h1>{header_title}</h1>
-                <p class="muted">
-                    {format!(
-                        "{} · attempt {} · {} · {}",
-                        run.project_id.clone().unwrap_or_else(|| "no project".to_owned()),
-                        run.attempt,
-                        process
-                            .as_ref()
-                            .map(|row| format!("{}@{}", row.title, row.version))
-                            .unwrap_or_else(|| "no process".to_owned()),
-                        elapsed
-                    )}
-                </p>
-            </div>
-            <div class="filterbar">
-                <StatusPill status=run.status.clone()/>
-                {(!positions.is_empty()).then(|| view! {
-                    <span class="pill run">{format!("step {current} of {total}")}</span>
-                })}
-                {card_id.clone().map(|id| view! {
-                    <A href=format!("/card/{id}")><span class="btn small">"Card"</span></A>
-                })}
-                {can_cancel().then(|| view! {
-                    <button class="btn small danger" on:click=on_cancel>"Cancel"</button>
-                })}
-                {can_nudge().then(|| view! {
-                    <button
-                        class="btn small"
-                        on:click=move |_| nudge_open.update(|open| *open = !*open)
-                    >"Nudge"</button>
-                })}
-                <button class="btn small" on:click=move |_| refresh.run(())>"Refresh"</button>
-            </div>
-        </header>
+        <RecordSheet
+            title=header_title
+            headline=format!(
+                "{} · attempt {} · {} · {}",
+                run.project_id.clone().unwrap_or_else(|| "no project".to_owned()),
+                run.attempt,
+                process
+                    .as_ref()
+                    .map(|row| format!("{}@{}", row.title, row.version))
+                    .unwrap_or_else(|| "no process".to_owned()),
+                elapsed
+            )
+            record=RecordBinding {
+                fields: vec![
+                    ("id".to_owned(), run.id.clone()),
+                    ("run_id".to_owned(), run.id.clone()),
+                ],
+                version: Signal::stored(None),
+            }
+            actions=manifest_actions(&ctx, &["runs.nudge", "runs.cancel"])
+            pending=Signal::derive(move || notice.get())
+            on_refresh=refresh
+        />
+        <div class="filterbar">
+            <StatusPill status=run.status.clone()/>
+            {(!positions.is_empty()).then(|| view! {
+                <span class="pill run">{format!("step {current} of {total}")}</span>
+            })}
+            {card_id.clone().map(|id| view! {
+                <A href=format!("/card/{id}")><span class="btn small">"Card"</span></A>
+            })}
+            {can_cancel().then(|| view! {
+                <button class="btn small danger" on:click=on_cancel>"Cancel"</button>
+            })}
+            {can_nudge().then(|| view! {
+                <button
+                    class="btn small"
+                    on:click=move |_| nudge_open.update(|open| *open = !*open)
+                >"Nudge"</button>
+            })}
+            <button class="btn small" on:click=move |_| refresh.run(())>"Refresh"</button>
+        </div>
 
         {presence_view}
 

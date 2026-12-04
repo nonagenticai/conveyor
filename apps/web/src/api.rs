@@ -39,6 +39,11 @@ pub struct Problem {
     pub request_id: Option<String>,
     #[serde(default)]
     pub errors: Vec<FieldError>,
+    /// On a `412`, the version or tag the object now carries (the action engine's `current`).
+    /// The precondition problem is the only one that carries it, and a screen that refetches
+    /// shows both the sent and the current version rather than guessing.
+    #[serde(default)]
+    pub current: Option<Value>,
 }
 
 #[allow(dead_code)]
@@ -59,8 +64,12 @@ pub enum ApiError {
     Forbidden(String),
     NotFound(String),
     Conflict(String),
-    /// 412: the object moved. The screen refetches rather than guessing a new version.
-    Precondition(String),
+    /// 412: the object moved. The screen refetches rather than guessing a new version; the
+    /// `current` is the version or tag the server holds now, when the problem named one.
+    Precondition {
+        detail: String,
+        current: Option<Value>,
+    },
     Invalid {
         detail: String,
         errors: Vec<FieldError>,
@@ -80,7 +89,7 @@ impl std::fmt::Display for ApiError {
             Self::Forbidden(detail) => write!(f, "not permitted: {detail}"),
             Self::NotFound(detail) => write!(f, "not found: {detail}"),
             Self::Conflict(detail) => write!(f, "conflict: {detail}"),
-            Self::Precondition(detail) => write!(f, "the object changed: {detail}"),
+            Self::Precondition { detail, .. } => write!(f, "the object changed: {detail}"),
             Self::Invalid { detail, errors } => {
                 write!(f, "{detail}")?;
                 for error in errors {
@@ -152,6 +161,40 @@ pub struct ActionEntry {
     pub timeout_ms: u32,
 }
 
+/// `actions.describe` — the full contract, including the request schema the sheet renders and
+/// the effect/confirm a destructive control states at the point of use.
+#[allow(dead_code)]
+#[derive(Clone, Debug, Deserialize)]
+pub struct ActionSpec {
+    pub name: String,
+    #[serde(default)]
+    pub version: u32,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub scopes: Vec<String>,
+    #[serde(default)]
+    pub idempotent: bool,
+    #[serde(default)]
+    pub timeout_ms: u32,
+    /// `read | write | destructive`.
+    #[serde(default)]
+    pub effect: String,
+    /// `none | card | card-typed`.
+    #[serde(default)]
+    pub confirm: String,
+    /// `self | tenant | project | platform`.
+    #[serde(default)]
+    pub tenancy: String,
+    #[serde(default)]
+    pub spec_hash: String,
+    /// The request schema (JSON Schema: `type`, `properties`, `required`, `enum`, `format`).
+    #[serde(default)]
+    pub input: Value,
+    #[serde(default)]
+    pub output: Value,
+}
+
 #[allow(dead_code)]
 #[derive(Clone, Debug, Deserialize)]
 pub struct Page<T> {
@@ -206,6 +249,20 @@ impl Client {
         }
         serde_json::from_str(&raw.text)
             .map_err(|error| ApiError::Network(format!("manifest: {error}")))
+    }
+
+    /// `actions.describe` — one action's full contract. Describe is itself an action, so it
+    /// travels the invocation route and carries the same role filter as the manifest.
+    pub async fn describe(&self, name: &str) -> Result<ActionSpec, ApiError> {
+        let invocation = self
+            .invoke(
+                "actions.describe",
+                serde_json::json!({ "name": name }),
+                InvokeOptions::default(),
+            )
+            .await?;
+        serde_json::from_value(invocation.output)
+            .map_err(|error| ApiError::Network(format!("describe: {error}")))
     }
 
     /// `POST /api/actions/{name}/invocations`.
@@ -329,7 +386,10 @@ pub fn problem(status: u16, text: &str) -> ApiError {
             };
             ApiError::Conflict(detail)
         }
-        412 => ApiError::Precondition(detail),
+        412 => ApiError::Precondition {
+            detail,
+            current: problem.current,
+        },
         422 => ApiError::Invalid {
             detail,
             errors: problem.errors,
