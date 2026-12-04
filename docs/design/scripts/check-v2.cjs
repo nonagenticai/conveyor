@@ -17,6 +17,112 @@ const { pathToFileURL } = require("node:url");
 const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
 const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), name);
 
+// #1568: the Build Control page's publish-time snapshot. It is stubbed here because the page is
+// opened over file:// (fetch of a local file is refused) — the same pattern the Standards live
+// record uses. The fixture carries one REAL failure, one cancelled-only pull request, one
+// still-running one, a clean one and a hold; the stale fixture marks the queue and units
+// unreadable so "unknown" handling is exercised too.
+const controlFixture = (() => {
+  const sha = (letter) => letter.repeat(40);
+  const at = new Date().toISOString();
+  const pass = { name: "checks", kind: "check", status: "completed", conclusion: "success", bucket: "success", completed_at: at, id: 1 };
+  const counts = (extra) => ({ failure: 0, cancelled: 0, "in-progress": 0, skipped: 0, success: 1, unknown: 0, ...extra });
+  return {
+    schema: "conveyor-control/v1",
+    measured_at: at,
+    stale_after_seconds: 21600,
+    source_sha: sha("c"),
+    wip: {
+      open_pull_requests: 5,
+      holds: 1,
+      open_units: 3,
+      claim_branches: 2,
+      queue_entries: 2,
+      failing_pull_requests: 1,
+      cancelled_only_pull_requests: 1,
+    },
+    check_counts: { failure: 1, cancelled: 1, "in-progress": 1, skipped: 0, success: 4, unknown: 0 },
+    pull_requests: [
+      {
+        number: 900, title: "the real red", head: "issue/900-real-red", head_sha: sha("a"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "checks", kind: "check", status: "completed", conclusion: "failure", bucket: "failure", completed_at: at, id: 2 }, pass],
+        counts: counts({ failure: 1 }), state: "failure",
+      },
+      {
+        number: 901, title: "the cancelled run", head: "issue/901-cancelled", head_sha: sha("b"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "label-contract", kind: "check", status: "completed", conclusion: "cancelled", bucket: "cancelled", completed_at: at, id: 3 }, pass],
+        counts: counts({ cancelled: 1 }), state: "cancelled",
+      },
+      {
+        number: 902, title: "the running check", head: "issue/902-running", head_sha: sha("d"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "walk", kind: "check", status: "in_progress", conclusion: null, bucket: "in-progress", started_at: at, id: 4 }, pass],
+        counts: counts({ "in-progress": 1 }), state: "in-progress",
+      },
+      {
+        number: 903, title: "the clean pull request", head: "issue/903-clean", head_sha: sha("e"),
+        draft: false, labels: [], hold: false, checks: [pass], counts: counts({}), state: "success",
+      },
+      {
+        number: 904, title: "the hold", head: "issue/904-hold", head_sha: sha("f"),
+        draft: false, labels: ["hold"], hold: true, checks: [pass], counts: counts({}), state: "success",
+      },
+    ],
+    holds: [{ number: 904, title: "the hold", labels: ["hold"], head: "issue/904-hold", head_sha: sha("f") }],
+    units: {
+      open: 3,
+      by_status: { "status:claimed": 2, "status:ready": 1 },
+      items: [
+        { number: 1568, title: "the control page", labels: ["unit", "status:claimed"], status: "status:claimed" },
+        { number: 1569, title: "the reaper", labels: ["unit", "status:claimed"], status: "status:claimed" },
+        { number: 1570, title: "the next unit", labels: ["unit", "status:ready"], status: "status:ready" },
+      ],
+    },
+    claims: {
+      branch_count: 2,
+      branches: [
+        { ref: "issue/1568-control-page", head_sha: sha("c"), issue: 1568 },
+        { ref: "issue/900-real-red", head_sha: sha("a"), issue: 900 },
+      ],
+    },
+    merge_queue: {
+      count: 2,
+      entries: [
+        { position: 1, state: "AWAITING_CHECKS", number: 1552, title: "queued one", head: "issue/1552", enqueued_at: at, wait_seconds: 1200 },
+        { position: 2, state: "UNMERGEABLE", number: 1560, title: "queued two", head: "issue/1560", enqueued_at: at, wait_seconds: 600 },
+      ],
+    },
+    merge_latency: { sample_size: 30, median_open_to_merge_seconds: 7200, source: "stub" },
+    errors: [],
+  };
+})();
+
+const controlStaleFixture = {
+  schema: "conveyor-control/v1",
+  measured_at: "2020-01-01T00:00:00Z",
+  stale_after_seconds: 21600,
+  source_sha: "d".repeat(40),
+  wip: {
+    open_pull_requests: 1,
+    holds: null,
+    open_units: null,
+    claim_branches: null,
+    queue_entries: null,
+    failing_pull_requests: 0,
+    cancelled_only_pull_requests: 0,
+  },
+  check_counts: { failure: 0, cancelled: 1, "in-progress": 0, skipped: 0, success: 1, unknown: 0 },
+  pull_requests: controlFixture.pull_requests.filter((pr) => pr.number === 901),
+  holds: null,
+  units: null,
+  claims: null,
+  merge_queue: null,
+  merge_latency: null,
+  errors: ["merge queue: the queue could not be read", "units: the unit list could not be read"],
+};
+
 (async () => {
   const browser = await chromium.launch({
     executablePath:
@@ -34,6 +140,24 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     await page.addInitScript(() => {
       window.CONVEYOR_QA_NO_SNAPSHOT = true;
     });
+    // #1568: serve the control snapshot to the page. Registered before the Standards stub so a
+    // later wrapper delegates to this one; a test can replace the payload by setting
+    // window.__CONTROL_FIXTURE__ in a later init script.
+    await page.addInitScript((fixture) => {
+      const realFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (String(url).includes("control.json")) {
+          const body = window.__CONTROL_FIXTURE__ || fixture;
+          return Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+      };
+    }, controlFixture);
     const errors = [],
       failed = [],
       external = [];
@@ -101,6 +225,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
@@ -141,6 +266,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       ["standards", "Standards"],
       ["procedures", "Procedures"],
       ["execution", "Execution room"],
+      ["control", "Build control"],
       ["documents", "Documents"],
       ["contribute", "Contribute"],
       ["architecture", "System architecture"],
@@ -676,6 +802,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
@@ -798,6 +925,95 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "the public Outputs page links the output's page",
     );
 
+    // 7b. Build Control (#1568) reads the publish-time snapshot: open pull requests grouped by
+    // terminal state, with a cancelled run kept out of the failure group, holds, units by status,
+    // claims and the queue; a stale snapshot is named and an unread field is unknown, never zero.
+    await nav("control");
+    await page.waitForFunction(
+      () => (document.querySelector("#control-body")?.innerText || "").includes("Cancelled"),
+      null,
+      { timeout: 10000 },
+    );
+    check((await page.locator("h1").innerText()) === "Build control", "control renders its title");
+    const controlText = await content();
+    check(
+      (await page.locator("#control-group-cancelled").count()) === 1,
+      "control renders the cancelled group",
+    );
+    check(
+      (await page.locator("#control-group-cancelled").innerText()).includes("#901"),
+      "a cancelled-only pull request is in the cancelled group",
+    );
+    check(
+      !(await page.locator("#control-group-failure").innerText()).includes("#901"),
+      "a cancelled-only pull request is not in the failure group",
+    );
+    check(
+      (await page.locator("#control-group-failure").innerText()).includes("#900"),
+      "a real failing check is in the failure group",
+    );
+    check(
+      (await page.locator("#control-group-in-progress").innerText()).includes("#902"),
+      "a still-running pull request is in the in-progress group",
+    );
+    check(
+      (await page.locator("#control-group-success").innerText()).includes("#903"),
+      "a green pull request is in the success group",
+    );
+    check(controlText.includes("hold"), "the hold label is shown");
+    check(
+      controlText.includes("status:claimed") && controlText.includes("status:ready"),
+      "units are grouped by status",
+    );
+    check(controlText.includes("issue/1568-control-page"), "claim branches name their heads");
+    check(
+      controlText.includes("AWAITING_CHECKS") && controlText.includes("#1552"),
+      "merge-queue entries are shown",
+    );
+    check(controlText.includes("2.0 h"), "merge latency is rendered");
+    check(
+      (await page.locator("#control-state").innerText()) === "MEASURED",
+      "a fresh snapshot is marked measured",
+    );
+    check(
+      (await page.locator("#control-age").innerText()).includes("ago"),
+      "the snapshot age is explicit",
+    );
+
+    // 7b-1. Phone width: the control page must not scroll horizontally at 390 px.
+    await page.setViewportSize({ width: 390, height: 1060 });
+    await nav("control");
+    await page.waitForFunction(
+      () => (document.querySelector("#control-body")?.innerText || "").includes("Cancelled"),
+      null,
+      { timeout: 10000 },
+    );
+    check(!(await overflow()), "control has no page overflow at 390px");
+    await page.screenshot({ path: shot("conveyor-v2-control-390.png") });
+    await page.setViewportSize({ width: 1440, height: 1060 });
+
+    // 7b-2. A stale snapshot is named; an unread section is unknown, never a fabricated zero.
+    await page.addInitScript((fixture) => {
+      window.__CONTROL_FIXTURE__ = fixture;
+    }, controlStaleFixture);
+    await nav("control");
+    await page.waitForSelector("#control-stale");
+    const staleText = await content();
+    check(
+      (await page.locator("#control-state").innerText()) === "STALE",
+      "a stale snapshot is marked STALE",
+    );
+    check(
+      staleText.includes("STALE READING") && staleText.includes("older than"),
+      "a stale reading is named, not presented as current",
+    );
+    check(staleText.includes("2020-01-01T00:00:00Z"), "the stale snapshot states its measurement time");
+    check(
+      (await page.locator("#control-body").innerText()).includes("unknown — could not be read"),
+      "an unread section is unknown, never zero",
+    );
+    check(staleText.includes("KNOWN UNKNOWN"), "the unread fields are listed");
+
     // 8. Responsive: every public destination at 1440, 1024 and 390.
     const destinations = [
       "portfolio",
@@ -808,6 +1024,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
