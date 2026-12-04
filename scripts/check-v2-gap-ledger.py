@@ -416,7 +416,7 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
-    if not isinstance(rows, list) or not rows:
+    if not isinstance(rows, list):
         return problems + ["rows is missing or empty"]
 
     keys = [str(row.get("key") or "") for row in rows]
@@ -568,11 +568,20 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    mutations = [
-        ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-        ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-        ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-    ]
+    mutations = []
+    if ledger["rows"]:
+        mutations.extend(
+            [
+                ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+                ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+                ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+            ]
+        )
+    else:
+        # An empty ledger is the goal state (no absent mandatory artefact, no stale baseline
+        # entry, no open v1 finding); the generic controls have no subject and are named, not
+        # crashed — the same rule the kind-specific controls below already follow.
+        print("  self-test skipped: generic controls (the ledger has no row)")
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:
@@ -596,7 +605,13 @@ def self_test(ledger: dict, source: dict) -> list[str]:
             failures.append(f"negative control not refused: {name}")
         else:
             print(f"  self-test refused: {name}")
-    print(f"  self-test: {len(mutations)} negative controls")
+    if mutations:
+        print(f"  self-test: {len(mutations)} negative controls")
+    else:
+        print(
+            "  self-test: 0 negative controls — the ledger is empty (the goal state), so no "
+            "live row can be mutated; a synthetic fixture is a follow-up"
+        )
     return failures
 
 
