@@ -534,6 +534,7 @@ async fn legacy_contract_requester_flagged() {
                 "body_id": board,
                 "decision": "approved",
                 "evidence": {"legacy": "no recorded requester", "delegation_ref": delegation},
+                "delegation_ref": delegation,
                 "subject_kind": "contract",
                 "subject_id": contract["id"]
             }),
@@ -811,6 +812,7 @@ async fn contract_approval_links_the_board_decision() {
                 "body_id": board,
                 "decision": "approved",
                 "evidence": {"contract": contract_id, "delegation_ref": delegation},
+                "delegation_ref": delegation,
                 "subject_kind": "contract",
                 "subject_id": contract_id
             }),
