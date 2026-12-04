@@ -1,5 +1,5 @@
 {
-  "compliant": 218,
+  "compliant": 221,
   "compliant_units": [
     9,
     755,
@@ -210,23 +210,26 @@
     1384,
     1386,
     1387,
+    1388,
     1389,
     1391,
     1396,
     1405,
+    1415,
     1416,
     1417,
     1422,
     1424,
-    1425
+    1425,
+    1448
   ],
   "gaps": {
     "proof-refused": 44,
     "repairable": 313,
     "unverifiable": 33
   },
-  "measured_at": "2026-12-04T08:21:36Z",
+  "measured_at": "2026-12-04T09:16:16Z",
   "schema": "conveyor.bdd-gap-review/1",
   "source_report": "docs/evidence/units/bdd-gap.json",
-  "total": 608
+  "total": 611
 }

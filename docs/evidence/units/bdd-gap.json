@@ -26,15 +26,15 @@
     "refused_total": 49
   },
   "counts": {
-    "compliant": 218,
+    "compliant": 221,
     "proof-refused": 44,
     "repairable": 313,
     "unverifiable": 33
   },
-  "measured_at": "2026-12-04T08:21:36Z",
+  "measured_at": "2026-12-04T09:16:16Z",
   "population": {
-    "count": 608,
-    "digest": "sha256:4ac9cd3ab30eff44b91254ec7e27e15734a94b67898b428b35da449a5bf4b3e3"
+    "count": 611,
+    "digest": "sha256:8e80481f6e4ebd57138f82efa9af5149933b941946af07434c9f688d02b9422f"
   },
   "repo": "nonagenticai/conveyor",
   "schema": "conveyor.bdd-gap/1",
@@ -10765,6 +10765,23 @@
       "class": "compliant",
       "evidence": {
         "pull_requests": [
+          1437
+        ],
+        "verify_paths": [
+          "crates/actions/tests/incidents_queue.rs",
+          "crates/actions/tests/runbooks.rs"
+        ]
+      },
+      "missing": [],
+      "number": 1388,
+      "scenario": true,
+      "story": true,
+      "verify": true
+    },
+    {
+      "class": "compliant",
+      "evidence": {
+        "pull_requests": [
           1413
         ],
         "verify_paths": []
@@ -10813,6 +10830,20 @@
       },
       "missing": [],
       "number": 1405,
+      "scenario": true,
+      "story": true,
+      "verify": true
+    },
+    {
+      "class": "compliant",
+      "evidence": {
+        "pull_requests": [
+          1427
+        ],
+        "verify_paths": []
+      },
+      "missing": [],
+      "number": 1415,
       "scenario": true,
       "story": true,
       "verify": true
@@ -10887,6 +10918,20 @@
       },
       "missing": [],
       "number": 1425,
+      "scenario": true,
+      "story": true,
+      "verify": true
+    },
+    {
+      "class": "compliant",
+      "evidence": {
+        "pull_requests": [],
+        "verify_paths": [
+          "scripts/ci/tests/gap_ledger_group_test.sh"
+        ]
+      },
+      "missing": [],
+      "number": 1448,
       "scenario": true,
       "story": true,
       "verify": true
