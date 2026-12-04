@@ -586,19 +586,12 @@ def check_benefits(
                 )
             )
 
-    if profiles and not any(
-        "token" in json.dumps(profile).lower()
-        and "deliverable" in json.dumps(profile).lower()
-        for profile in profiles
-    ):
-        out.append(
-            finding(
-                "benefit_kpi_unrecorded",
-                "P1",
-                "B7",
-                "no benefit profile records tokens per accepted deliverable",
-            )
-        )
+    # The owner's 2026-11-26 decision retires the token-spend KPI (recorded on #853 and in
+    # docs/evidence/v1-conformance-findings.json: the "Programme appraisal" ADR records
+    # quality-with-least-rework as the programme measure and B7's target is the meetings
+    # benefit). The register therefore no longer demands a profile carrying "tokens per accepted
+    # deliverable": `profile_groups`' performance group already requires a non-empty `kpis`
+    # field, so dropping the retired demand loses no completeness check.
     return out
 
 
@@ -780,6 +773,28 @@ def self_test() -> int:
                            {"reference": "B7", "state": "on_track"}])
         report = run_checks(snapshot, root, today)
         expect(not checks(report), "the good fixture passes")
+
+        # The owner's 2026-11-26 decision retires the token-spend KPI (#853). A B7 profile that
+        # records another measure instead is complete, and the retired token-spend expectation
+        # must never re-enter the rule: this case fails if the old "token"+"deliverable" demand
+        # is restored, because it carries neither word.
+        retired_kpi_profile = {
+            **good_kpi,
+            "description": "The meetings benefit",
+            "objectives": ["hold every planned tranche review"],
+            "observable_outcome": "every planned tranche review is held",
+            "baseline": "10 reviews",
+            "target": "every planned review",
+            "measurement_method": "count of held reviews",
+        }
+        write(profiles=[good_profile, retired_kpi_profile],
+              links=[good_link, good_kpi_link],
+              measures=[good_measure, good_kpi_measure],
+              realisation=[{"reference": "B1", "state": "on_track"},
+                           {"reference": "B7", "state": "on_track"}])
+        report = run_checks(snapshot, root, today)
+        expect("benefit_kpi_unrecorded" not in checks(report),
+               "the retired token-spend KPI is not demanded (owner decision 2026-11-26, #853)")
 
         write(risks=[{**good_risk, "owner_job_id": None}])
         report = run_checks(snapshot, root, today)
