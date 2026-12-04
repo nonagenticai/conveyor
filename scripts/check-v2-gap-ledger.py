@@ -416,7 +416,12 @@ def check(ledger: dict, source: dict) -> list[str]:
     if not ledger.get("lane_pin"):
         problems.append("lane_pin is missing")
     rows = ledger.get("rows")
-    if not isinstance(rows, list) or not rows:
+    # An empty ledger is valid only when the source expects nothing of any kind: the key-set
+    # comparison below then holds (`[] == []`). The register reaches zero when every finding is
+    # resolved, which is its own goal, so refusing the empty shape forever would make the
+    # achieved state permanently red. A branch that loses its rows while findings exist still
+    # fails the per-kind set comparison.
+    if not isinstance(rows, list):
         return problems + ["rows is missing or empty"]
 
     keys = [str(row.get("key") or "") for row in rows]
@@ -568,11 +573,18 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         row["fix_card"] = "no-such-package:nowhere"
         row["fix_card_resolution"] = "published_package"
 
-    mutations = [
-        ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
-        ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
-        ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
-    ]
+    mutations = []
+    if not ledger["rows"]:
+        # The register legitimately reaches zero rows when every finding is resolved (its own
+        # goal), and these three controls mutate the first row to prove the field rules. Named
+        # and skipped, never crashed: the per-kind controls below say the same for one kind.
+        print("  self-test skipped: duplicate key and required fields (the ledger has no row)")
+    else:
+        mutations.extend([
+            ("duplicate key", lambda doc: doc["rows"].append(copy.deepcopy(doc["rows"][0]))),
+            ("missing owner", lambda doc: doc["rows"][0].update(owner="")),
+            ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
+        ])
     if row_of(ledger, "ledger") is None:
         print("  self-test skipped: missing open finding (the ledger has no ledger row)")
     else:
