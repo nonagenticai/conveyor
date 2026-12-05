@@ -1369,10 +1369,11 @@ async fn a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unava
 
 /// #1613 — the step judge must see what the agent step triaged.
 ///
-/// @verify=AGCTX.2 The triage class, confidence and narrative are committed to
-/// `coach_interruption` by `coach.triage`, and the step output is only the `AgentRunOut`
+/// This is the helper's own fixture: the triage class, confidence and narrative are committed
+/// to `coach_interruption` by `coach.triage`, and the step output is only the `AgentRunOut`
 /// envelope. The judge's case input must therefore carry the interruption row, the coach and
-/// interrupted cards, and the failed run's failed step and error.
+/// interrupted cards, and the failed run's failed step and error. The delivered
+/// `laya_verdict` path is bound by the coach integration test in `coach.rs`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_case_input_carries_the_triage_evidence() {
     let pg = support::Pg::fresh().await;
@@ -1387,7 +1388,7 @@ async fn the_case_input_carries_the_triage_evidence() {
     let project = conveyor_store::project::insert_project_tx(
         &mut tx,
         seeded.tenant,
-        &conveyor_store::project::NewProject::new("AGCTX", "Judge evidence fixture"),
+        &conveyor_store::project::NewProject::new("CASEIN", "Judge evidence fixture"),
     )
     .await
     .expect("the project");
@@ -1422,18 +1423,18 @@ async fn the_case_input_carries_the_triage_evidence() {
         .bind(card_type)
         .bind(name.to_owned())
     };
-    let coach_card: Uuid = card("AGCTX.2 the coach card")
+    let coach_card: Uuid = card("the coach card")
         .fetch_one(&mut *tx)
         .await
         .expect("the coach card");
-    let interrupted_card: Uuid = card("AGCTX.2 the interrupted card")
+    let interrupted_card: Uuid = card("the interrupted card")
         .fetch_one(&mut *tx)
         .await
         .expect("the interrupted card");
     let run: Uuid = sqlx::query_scalar(
         "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, error_class,
                           error_message)
-         VALUES ($1, $2, $3, 'failed', 1, 'action_failed', 'AGCTX.2 the agent step failed')
+         VALUES ($1, $2, $3, 'failed', 1, 'action_failed', 'the agent step failed')
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -1446,7 +1447,7 @@ async fn the_case_input_carries_the_triage_evidence() {
         "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, input,
                                output, error)
          VALUES ($1, $2, 2, 1, 'agent.run', 'failed', '{}'::jsonb, 'null'::jsonb,
-                 'AGCTX.2 the agent step failed')",
+                 'the agent step failed')",
     )
     .bind(seeded.tenant_id)
     .bind(run)
@@ -1461,7 +1462,7 @@ async fn the_case_input_carries_the_triage_evidence() {
             interrupted_card_id: interrupted_card,
             failed_run_id: Some(run),
             trigger_kind: "failed_run".to_owned(),
-            signature: "AGCTX.2|action_failed|coach-triage|1".to_owned(),
+            signature: "case-input|action_failed|coach-triage|1".to_owned(),
             signature_parts: json!({"card": interrupted_card, "step": 2}),
             window_ends_at: chrono::Utc::now() + chrono::Duration::hours(24),
         },
@@ -1474,7 +1475,7 @@ async fn the_case_input_carries_the_triage_evidence() {
         interruption.id,
         "conveyor_defect",
         Decimal::new(86, 2),
-        "AGCTX.2 the triage narrative",
+        "the triage narrative",
     )
     .await
     .expect("the triage");
@@ -1488,7 +1489,7 @@ async fn the_case_input_carries_the_triage_evidence() {
     let input = json!({
         "interruption_id": interruption.id.to_string(),
         "interrupted_card_id": interrupted_card.to_string(),
-        "interrupted_card_name": "AGCTX.2 the interrupted card",
+        "interrupted_card_name": "the interrupted card",
     });
     let case_input = conveyor_actions::process::step::judge_case_input(
         &pg.owner,
@@ -1503,23 +1504,20 @@ async fn the_case_input_carries_the_triage_evidence() {
     // The triage committed by the agent step, read from the interruption row.
     assert_eq!(case_input["triage"]["class"], "conveyor_defect");
     assert_eq!(case_input["triage"]["confidence"], json!(0.86));
-    assert_eq!(
-        case_input["triage"]["narrative"],
-        "AGCTX.2 the triage narrative"
-    );
+    assert_eq!(case_input["triage"]["narrative"], "the triage narrative");
     assert_eq!(case_input["triage"]["trigger_kind"], "failed_run");
     // Both cards and the failed run behind them.
-    assert_eq!(case_input["coach_card"]["name"], "AGCTX.2 the coach card");
+    assert_eq!(case_input["coach_card"]["name"], "the coach card");
     assert_eq!(
         case_input["interrupted_card"]["name"],
-        "AGCTX.2 the interrupted card"
+        "the interrupted card"
     );
     assert_eq!(case_input["failed_run"]["run_id"], json!(run));
     assert_eq!(case_input["failed_run"]["failed_step_position"], json!(2));
     assert_eq!(case_input["failed_run"]["error_class"], "action_failed");
     assert_eq!(
         case_input["failed_run"]["error_message"],
-        "AGCTX.2 the agent step failed"
+        "the agent step failed"
     );
     // The Request document the prompt saw is still there, so L1 and L2 read one Request.
     assert_eq!(case_input["action"], "agent.run");
@@ -1534,7 +1532,7 @@ async fn the_case_input_carries_the_triage_evidence() {
     );
     let state = judged["state"].as_str().expect("the judge state");
     assert!(
-        state.contains("AGCTX.2 the triage narrative"),
+        state.contains("the triage narrative"),
         "the judge state must carry the narrative: {state}"
     );
     assert!(state.contains("conveyor_defect"), "and the class: {state}");
