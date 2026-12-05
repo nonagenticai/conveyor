@@ -922,9 +922,8 @@ pub struct TrancheOut {
     pub programme_id: String,
     /// The tranche number.
     pub number: i32,
-    /// The ART's name/topic; absent is the store's `Tranche <number>`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
+    /// The ART's name/topic (#1595 P2).
+    pub name: String,
     /// The state.
     pub state: String,
     /// Entry criteria.
