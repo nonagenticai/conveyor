@@ -57,7 +57,7 @@ async function walkUntil(page: Page, key: string, reached: (state: WalkState) =>
   }
 }
 
-test("the published game walks down the stairwell and physically rides the lift back", async ({ page }, testInfo) => {
+test("@verify=WALK-DEMO.2 the published game walks down the stairwell and physically rides the lift back", async ({ page }, testInfo) => {
   test.setTimeout(85_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -110,7 +110,7 @@ test("the published game walks down the stairwell and physically rides the lift 
   expect(errors).toEqual([]);
 });
 
-test("a colleague stops the avatar, opens their workstation and supports both camera views", async ({ page }, testInfo) => {
+test("@verify=WALK-DEMO.1 a colleague stops the avatar, opens their workstation and supports both camera views", async ({ page }, testInfo) => {
   test.setTimeout(55_000);
   const apiRequests: string[] = [];
   page.on("request", request => {
