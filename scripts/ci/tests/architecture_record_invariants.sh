@@ -10,7 +10,7 @@
 #   - an approved artefact with no standard type;
 #   - an approved artefact sitting on a superseded contract;
 #   - a superseded contract with a known successor but no `superseded_by_id`;
-#   - a superseded contract with no successor and no `body.terminal_reason`.
+#   - a superseded contract with no successor and no `terminal_reason`.
 #
 # Run: bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set
 #      bash scripts/ci/tests/architecture_record_invariants.sh all [pack.json]
@@ -24,6 +24,9 @@
 # @verify=arch-supersession.1 the named supersession defects are repaired
 # @verify=arch-supersession.2 every superseded contract names a successor or a terminal reason
 # @verify=arch-live-invariants.1 the live record satisfies the invariants
+# @verify=arch-declared-set.2 the T9 plan declares every registered architecture.* action
+# @verify=arch-invariant-selftest.1 the self-test refuses a successor without a pointer
+# @verify=arch-live-join.1 a fresh post-deploy snapshot evidences G from the delivery contract
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -174,6 +177,10 @@ violated = {
     "contracts": [
         {"id": "c-old", "status": "superseded", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
+        {"id": "c-prev", "status": "superseded", "superseded_by_id": None,
+         "supersedes_id": None, "body": {}},
+        {"id": "c-next", "status": "live", "superseded_by_id": None,
+         "supersedes_id": "c-prev", "body": {}},
         {"id": "c-live", "status": "live", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
     ],
@@ -193,6 +200,10 @@ repaired = {
         {"id": "c-old", "status": "superseded", "superseded_by_id": None,
          "supersedes_id": None, "terminal_reason": "terminal before the requirement",
          "body": {}},
+        {"id": "c-prev", "status": "superseded", "superseded_by_id": "c-next",
+         "supersedes_id": None, "body": {}},
+        {"id": "c-next", "status": "live", "superseded_by_id": None,
+         "supersedes_id": "c-prev", "body": {}},
         {"id": "c-live", "status": "live", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
     ],
