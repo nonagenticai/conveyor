@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CR-WALK-005 — the LOOK-3 transfer ceiling · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="cr-walk-005--the-look-3-transfer-ceiling">CR-WALK-005 — the LOOK-3 transfer ceiling</h1>
+<p>Status: <strong>Accepted — owner decision 2026-12-04.</strong> The owner was asked: "The new Vice City look adds about 80 KB to the game's download (12.66 MB instead of the current 12.58 MB limit). That extra 80 KB is what lets the game load the real photo textures and lighting. Which do you want?" and chose <strong>Approve bigger download</strong>. This record carries that decision; no session signs for the owner.</p>
+<p>CR-WALK-004 (Proposed) set the wasm + glue transfer row at 12 582 912 B (12.0 MB). CR-004 itself says an increase above 12.0 MB is a new change request; this is that request.</p>
+<h2 id="the-row">The row</h2>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Before</th>
+<th>Measured at the LOOK-3 head</th>
+<th>New ceiling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wasm + glue bytes, gzip (world + UI)</td>
+<td>≤ 12 582 912 B (CR-004, Proposed)</td>
+<td><strong>12 661 565 B</strong> (wasm 12 646 158 + glue 15 407)</td>
+<td><strong>≤ 12 727 101 B</strong> (measured + 64 KiB)</td>
+</tr>
+</tbody>
+</table>
+<p>Headroom: 65 536 B. The six runtime rows in CR-004 are unchanged.</p>
+<h2 id="why-the-increase">Why the increase</h2>
+<p>LOOK-3 (#1505, PR #1506) replaces the generated placeholder art with real, licensed assets:</p>
+<ul>
+<li>the <code>jpeg</code> decoder is what loads the photographic surface maps (the decoder alone was measured at ~174 KB gzip when LOOK-2 removed it);</li>
+<li>the custom <code>.walkcube</code> sky loader and the look's adoption code;</li>
+<li>the licensed fonts are assets, not wasm, so they do not count here.</li>
+</ul>
+<p>The alternatives the owner declined: keep 12.0 MB and revert to generated surfaces (the room loses the GTA reference read), or keep 12.0 MB with lower-resolution textures and fewer camera effects (a weaker middle ground).</p>
+<h2 id="what-is-not-in-this-row">What is not in this row</h2>
+<p>The look assets themselves — 1 049 423 B in 21 files under <code>web/assets/look</code> — are served as assets outside the wasm+glue row and are fetched progressively after boot, so the 60 s Slow-4G readiness row is not blocked.</p>
+<h2 id="evidence">Evidence</h2>
+<p><code>docs/evidence/walk-look2.md</code> §LOOK-3: the sources and licences, the measured bytes, the look surface values and the frames. The committed bake is verified offline by <code>scripts/walk-game/look-assets.py verify</code> in <code>bevy.yml</code> and by <code>crates/walk-game/tests/look_assets.rs</code>.</p>
+<h2 id="recording">Recording</h2>
+<ul>
+<li>Decision: owner, 2026-12-04, via the session question ("Approve bigger download").</li>
+<li>Arithmetic: 12 646 158 + 15 407 = 12 661 565 B; + 65 536 B margin = 12 727 101 B.</li>
+<li>Scope: the transfer row only; runtime and accessibility rows are untouched.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

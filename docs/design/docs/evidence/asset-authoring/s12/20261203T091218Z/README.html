@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S12 — the UI build-out's two diagrams, live · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/s12/20261203T091218Z/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s12--the-ui-build-outs-two-diagrams-live">S12 — the UI build-out's two diagrams, live</h1>
+<p>Unit: conveyor#1327 · branch <code>issue/1327-retrofit-sweep</code> · slice P15 (register row 30) Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact</th>
+<th>Document</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a23b2f-90a6-742a-a934-63717b983b19</code> (approved)</td>
+<td><code>01a23b2f-70b0-7261-a445-1ee5f530ec42</code> (published)</td>
+<td><code>models/a_psa.archimate.json</code> / <code>view-solution-concept</code></td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a23b30-7ce3-73ee-a0e0-655ca91dcf77</code> (approved)</td>
+<td><code>01a23b30-5f8f-7533-805a-8ae42287a4c3</code> (published)</td>
+<td><code>models/b_hld.archimate.json</code> / <code>view-capability-map</code></td>
+</tr>
+</tbody>
+</table>
+<p>Both rows supersede the approved prose rows they replace. The capability map carries a <code>derivation</code> link to the solution concept (<code>01a23b30-97f3-7f98-8dc2-a99ce0c543c8</code>).</p>
+<p>Models: <code>s12-archimate-a-psa-v1</code> <code>01a23b2d-1e8e-7b43-9bc9-818c1799eb41</code> (graph <code>21f934bcb5ebdeafd1bec7b5948e99f2b2d11df567994bd3ec0d03130857ba25</code>, render <code>d35c88a3d7ea1e74ebafe1e7529fa5031785ab700be9c59bec39699e635614d2</code>); <code>s12-archimate-b-hld-v1</code> <code>01a23b2f-a4b8-7e10-b294-e51a561d8103</code> (graph <code>23bd98f33a4ffdef60507ac57ce4d18562960b08c892f8bfd97e826aae236caf</code>, render <code>99ad51ae2b29593538d70f908fd9351629385a226c775589048773532a9f5183</code>).</p>
+<h2 id="acts-and-verification">Acts and verification</h2>
+<p><code>models.create</code> → elements/relationships → views → <code>models.validate</code> → <code>models.publish</code> → <code>models.render</code> → <code>documents.create</code> → <strong><code>documents.publish</code></strong> → <code>artifacts_supersede</code> → <code>artifacts_update</code> → <code>artifacts_link</code> → <code>artifacts_approve</code>. First apply <code>writes=107 reads=34</code> (run 20261203T091218Z, exit 0). <code>--verify --project S12</code>: OK ×2, <code>verify S12: ok</code>. Second apply <code>writes=0</code> (run 20261203T091645Z).</p>
+<h2 id="discrepancies-named-not-repaired">Discrepancies named (not repaired)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> The register's <code>backed</code> column follows the committed pack; <code>--verify</code> is the truth until the pack lane refreshes.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/s12/20261203T091218Z/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

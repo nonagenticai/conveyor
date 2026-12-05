@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Statement of Architecture Work — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/v4/soaw-T16.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="statement-of-architecture-work--t16-sop-rdfowl-and-process-document-ingestion-retrospective-2026-11-28">Statement of Architecture Work — T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-28)</h1>
+<h2 id="assignment">Assignment</h2>
+<p>Under the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, the retrospective completes T16's governance record against acceptance/programme/T16.toml for the procedure-ingestion slice of SPEC_V2 §12. The assignment is record completion, not rework of the built capability: author the charter, the Phase A–D artefact set, this Statement of Architecture Work, the delivery contract, the Phase-G review and the published project brief and evidence, and leave the project active for a separate close decision.</p>
+<h2 id="scope">Scope</h2>
+<p>In scope: SOP intake; RDF/OWL/Turtle as a strata knowledge pack bound by knowledge_pack_ref; BPMN, Visio and draw.io into PDDL procedure drafts; capability, agent and job design from an SOP; the source-review and human publication gates; re-ingest versioning; bound PDDL execution; and the governance records named in the assignment. Out of scope: any runtime RDF store, graph store or reasoner (decision D53, owner 2026-11-19), T17's tenant-wide generalisation, T19's meetings records, the /procedures destination work of issue #448, and new ingestion scope.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<p>The programme architect authors the record under the delegation; the Architecture Board reviews contract and Phase-G conformance; procedure owners and publishers own the sources and the publication decision; delivery teams consume the ingestion and PDDL surface; tenants own their rows and sources; the programme owner owns the outcome and any close decision. scripts/rework-project.py performs the live writes, and scripts/rework-content-check.py refuses this pack before any write if it is structurally wrong or cites an identifier absent from the snapshot.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<p>The pack passes <code>python3 scripts/rework-content-check.py --project T16 --content docs/evidence/rework/tranche-4/rework-content-T16.json --snapshot /tmp/conv526-w1-snap/data --wsjf 10,8,7,8 --closes false</code> with exit 0; every cited identifier exists in the snapshot; the seven artefacts carry the existing titles, phase, plateau and kind in the required order; each artefact body carries Metadata, Entries, Links and Document as authored prose; the project brief and evidence carry their template sections with substance; and no closure key appears. The project's own gate remains acceptance/programme/T16.toml, and this review's verdict is consistent.</p>
+<h2 id="contract">Contract</h2>
+<p>The delivery contract for T16 is the live row this rework requests and the Board approves (kind <code>delivery_contract</code>, phase F); its Phase-G review is recorded against that contract at level <code>consistent</code>. The record is approved through the charter and closure gates; at the snapshot the charter approval, baseline approval and closure approval are approved, and the close action is recorded. This retrospective review is the Phase-G decision; no closure is made by this pack, and a future close must still pass the manifest and a distinct approver.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/v4/soaw-T16.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

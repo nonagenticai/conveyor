@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T14 — the live execution of the v4 artefact set (slice of #854) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-4/T14-live-execution.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t14--the-live-execution-of-the-v4-artefact-set-slice-of-854">T14 — the live execution of the v4 artefact set (slice of #854)</h1>
+<p>The rehearsal (<code>T14-v4-readiness.md</code>) was restore-side. This is the <strong>live</strong> run: same pack, same sequence, against the deployed record through the pod's own binary. It minted its own ids; the restore ids in the readiness doc are not these.</p>
+<h2 id="deployed-identity">Deployed identity</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor:latest@sha256:e80061ebf67ff8e53426cfe72a3f752747b25bf5b58b1a73ad4c32cd19ac36b9</code></td>
+</tr>
+<tr>
+<td><code>CONVEYOR_GIT_SHA</code></td>
+<td><code>9ef678e0f5da0c23f0b6abb3dffb1d67b474913b</code> (descends from the v4 merge <code>232c0339d</code>)</td>
+</tr>
+<tr>
+<td>Pre-write dump</td>
+<td><code>/tmp/conveyor-pre-t14-20261128T1917Z.dump</code>, 15.7 MB, sha256 <code>7982a0aa1cc373e3d8a5868da6fb7574926c718943e2e333ac6953849114bc85</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-run-2026-11-28-19191937z">The run (2026-11-28, 19:19–19:37Z)</h2>
+<p>Transports: the deployed pod's binary, both directly (<code>ssh → kubectl exec deploy/conveyor</code>) and copied to strato for <code>snapshot</code> (<code>/tmp/conveyor-pod-new</code> read against the primary on <code>127.0.0.1:5432</code>; the <code>--database-url</code> argument is dropped by the shim). No branch binary was ever pointed at the primary.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Factory run 1</td>
+<td><strong>139 acts</strong>; <code>projects.close</code> refused <code>409 … mandatory artefacts (missing: project-registers, project-wbs)</code> — the designed intermediate state</td>
+</tr>
+<tr>
+<td>Body publisher</td>
+<td><strong>5 applied</strong> (change-control, delivery-contract, project-baseline, project-registers, project-wbs); <strong>3 refused <code>EMPTY_POINTER</code></strong> (compliance-review on the empty Waivers heading, statement-of-intent with no contract row, waiver with no row); 10 authored and 1 stale (the authored SoAW) left in place</td>
+</tr>
+<tr>
+<td>Factory run 2</td>
+<td><strong>11 acts</strong>; <code>projects.close ok</code> — T14 closed at <strong>version 15</strong></td>
+</tr>
+</tbody>
+</table>
+<p>No waiver was invented. The closure's <code>scientific_processor</code> clause remains <strong>open item 1</strong>, as the live 2026-11-27 closure review records it.</p>
+<h2 id="live-documents-25-published-for-t14-after-the-run">Live documents (25 published for T14 after the run)</h2>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Document id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-stories / acceptance-criteria / definition-of-ready / definition-of-done</td>
+<td><code>01a2239e-0b66-7310-8600-9747c653b49d</code> / <code>01a2239e-33de-77be-a5f2-3dacd1fedd8e</code> / <code>01a2239e-5b5c-74a6-af74-5766cfa17341</code> / <code>01a2239e-8015-70eb-94b2-58792a71a9b6</code></td>
+</tr>
+<tr>
+<td>inception-analysis / architecture-analysis / architecture-design</td>
+<td><code>01a1ee39-76f7-7594-9bb1-7eae815558ad</code> / <code>01a2239e-d1a6-74f4-9f48-88406a6f65ae</code> / <code>01a1ee39-807e-71ba-949d-51617afd49e6</code></td>
+</tr>
+<tr>
+<td>statement-of-architecture-work / architecture-artifact</td>
+<td><code>01a2239f-1ffa-7127-b801-b678f7bb5b36</code> / <code>01a2239d-e4ed-75dd-aa66-ba9fcd614394</code></td>
+</tr>
+<tr>
+<td>project-brief / evidence</td>
+<td><code>01a223a0-d61f-7738-bd7f-3c9891ff25b0</code> / <code>01a223a0-f6aa-765e-b734-7c274cb3f059</code></td>
+</tr>
+<tr>
+<td>closure-review (retrospective)</td>
+<td><code>01a223a0-ae4b-7140-9d46-346e4d071d1b</code> (the 2026-11-27 review <code>01a21ca3…</code> stays published)</td>
+</tr>
+<tr>
+<td>change-control / delivery-contract / project-baseline / project-registers / project-wbs</td>
+<td><code>01a223a6-7c3a-7587-a26f-bc0ccd1c69eb</code> / <code>01a223a6-8e2d-7637-bff4-59a3f89ec10d</code> / <code>01a223a6-a119-74ed-a411-b29f278d23be</code> / <code>01a223a6-b55d-776a-9262-91854ea3fcc8</code> / <code>01a223a6-c852-7442-836d-69507dcd992c</code></td>
+</tr>
+</tbody>
+</table>
+<p>Record rows: scope baseline <code>01a223a0-5853-792f-9e03-8f713960a806</code> (approved by <code>01a1e8a7…</code>, taken by <code>01a1e607…</code>), Statement of Architecture Work <code>01a2239b-652b-76c8-bfbc-c75eed25c9fd</code>, delivery contract <code>01a2239f-6915-717e-9a8e-37d19014feed</code> with Board decision <code>01a2239b-7489-78c6-9939-07b4263864a5</code>, Phase-G review <code>01a223a1-31bc-7792-8cb2-b6e6f29ee4df</code> at level <code>consistent</code> citing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2 id="proof-at-the-live-head">Proof at the live head</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Receipt</td>
+<td><code>verify-project.py --project T14 --snapshot /tmp/t14-live/post2/data</code></td>
+<td><strong>green — 16 checks, 0 failures</strong> (exit 0); snapshot <code>git_sha 3002465df…</code>, <code>generated_at 2026-11-28T19:34:24Z</code></td>
+</tr>
+<tr>
+<td>Content</td>
+<td><code>rework-content-check.py … --wsjf 10,9,10,8 --closes true</code></td>
+<td>exit 0 — "T14 content is consistent with the facts"</td>
+</tr>
+<tr>
+<td>Audit</td>
+<td>fixpoint at the post snapshot with <strong>regenerated</strong> findings (<code>audit → generate-standards.py → audit</code>, <code>--out /tmp/t14-live/*</code>)</td>
+<td><strong>0 T14 packages</strong> (from 14); programme-wide <strong>614</strong>. The committed <code>standards-findings.json</code> still carries the 11 pre-run rows; the tranche publish re-pins it (slice D), so the zero becomes reproducible from the committed instruments only at that publish</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td><code>build-docs.py --check</code>, <code>check-docs.cjs</code>, <code>check-data.cjs</code>, <code>check-standards.cjs</code></td>
+<td>all exit 0</td>
+</tr>
+<tr>
+<td>Record</td>
+<td><code>promote-record.py --check</code></td>
+<td>exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>Pre-state (same instruments, before the writes): T14 closed v13, 1 published document, exactly the 14 packages the readiness doc names; tranche 4 <code>authorised</code>, tranche 5 <code>planned</code>.</p>
+<h2 id="limits-and-deferred-acts">Limits and deferred acts</h2>
+<ul>
+<li><strong>Three <code>EMPTY_POINTER</code> refusals are standards defects, not T14 gaps</strong>: the compliance-review template requires a <code>Waivers</code> row, statement-of-intent requires a contract <em>document</em> row, and waiver requires a waiver. The live record has none by decision; <code>generate-standards</code> reports no T14 finding for them and the audit is clean. Fixing the template is not this lane.</li>
+<li><strong><code>publish-artefact-bodies.py --dry-run</code> has a defect</strong> on stale rows (<code>KeyError: '_summary'</code>, later a missing <code>_summary</code> guard); <code>--apply</code> is the proven path and was used. Not fixed here.</li>
+<li><strong>The committed public pack is not regenerated by this run.</strong> <code>publish-data.sh</code> publishes the whole tranche's pack and belongs to the zero state before the tranche review (slice D).</li>
+<li><strong>Promotion-journal entries</strong> for these acts are deferred to the review slice (slice D); the live acts here are evidenced by the factory transcript, the publisher journal (<code>/tmp/t14-live/publish-replay.jsonl</code>) and the receipt.</li>
+</ul>
+<h2 id="audit-reconciliation-2026-11-28t2033z">Audit reconciliation (2026-11-28T20:33Z)</h2>
+<p>An independent read-only audit on #854 returned <strong>NO on one gate</strong> and two secondary discrepancies; all three are accepted here:</p>
+<ul>
+<li><strong>The zero was derived from regenerated findings that were not committed.</strong> The committed <code>docs/evidence/standards-findings.json</code> still carries 11 T14 rows with <code>resolved_by: null</code>, so a reader running the committed instruments derives 11 packages, not zero. The claim above now names the instrument state; the tranche publish (<code>publish-data.sh</code> + <code>publish-standards.sh</code>, slice D) re-pins the ledger against the live record and makes the zero reproducible.</li>
+<li><strong>The contract id named the Statement of Architecture Work.</strong> It was <code>01a2239b-652b</code>; the delivery contract is <code>01a2239f-6915-717e-9a8e-37d19014feed</code>. Corrected above.</li>
+<li><strong>The verifier accepted any live contract as the delivery contract.</strong> <code>check_contract</code> (<code>scripts/verify-project.py</code>) now filters <code>kind = delivery_contract</code> (the kind is manifest-overridable); re-running the ten members' receipts with the filter keeps them green and names the true contract ids.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-4/T14-live-execution.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

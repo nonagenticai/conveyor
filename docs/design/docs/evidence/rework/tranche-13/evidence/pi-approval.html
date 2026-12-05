@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PI plan approval — tranche 13 · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/pi-approval.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="pi-plan-approval--tranche-13">PI plan approval — tranche 13</h1>
+<ul>
+<li>Action: <code>cadences.approve_plan</code></li>
+<li>Input: <code>docs/evidence/record/inputs/tr13/pi-plan_tranche-13.json</code></li>
+<li>Approval id: <code>01a22320-dc2b-70b7-a106-36f1d7970918</code></li>
+<li>Status: <code>approved</code> · decision <code>approve</code> · decided by the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code></li>
+<li>Read-back: <code>approvals.list</code> filtered <code>status=approved</code>, matched on <code>gate=cadences.approve_plan</code></li>
+</ul>
+<p>The cadence state is <code>awaiting_approval</code>: the plan is approved and no card has been drafted, which is the correct state before the factory run. The approval satisfies the <code>pi_plan_human_approval_tx</code> predicate for <code>tranche-13</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/evidence/pi-approval.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
