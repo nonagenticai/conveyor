@@ -126,7 +126,7 @@ names its accepting owner and its review date.
 The **programme stage a project sits in** (`project.programme_stage`: definition, capability or
 delivery) is a separate, CHECK-constrained field from the **architecture plateau an artefact
 targets** (`psa`, `hld`, `sd`); the free-text `meta.plateau` that carried both meanings is retired
-(0140). An **architecture iteration** records one `core`, `light` or `informal` focus per artefact
+(0141). An **architecture iteration** records one `core`, `light` or `informal` focus per artefact
 type (`architecture_iteration`, `architecture_iteration_focus`, #1593): a mandatory type cannot be
 `informal`, and the focus is an additional tailoring layer over the mandatory-set phase gate,
 never a substitute for it.
@@ -146,7 +146,7 @@ digests and the sha256 of the four source projections are committed in
 
 - **The programme carries 52 projects**: 48 closed, 3 active and 1 archived. 47 are declared at
   ADM phase G and 5 at Preliminary. The programme stage still lives in the legacy `meta.plateau`
-  at this measurement — delivery 26, capability 21, definition 5; migration 0140 moves the same
+  at this measurement — delivery 26, capability 21, definition 5; migration 0141 moves the same
   values to the CHECK-constrained `project.programme_stage` on deploy.
 - **P0's definition set is published** — all **21** declared outputs, plus its `closure-review`.
   The earlier 27-of-27 figure was the pre-2026-12 record; the live declaration is 21, and 1,740 of
@@ -173,7 +173,7 @@ digests and the sha256 of the four source projections are committed in
   this merge; the plan carries no binding rows until the programme office binds it, and the
   approval gate is forward-only — it refuses a **new** approval, never backfills history.
 - **Streams and iterations are write paths, not backfilled data.** `programme_stream` and the
-  stream × tranche matrix (0139) and the architecture iterations (0140) have no live rows at this
+  stream × tranche matrix (0140) and the architecture iterations (0141) have no live rows at this
   measurement; `programmes.stream_matrix` reports every project unassigned until the
   programme-manager data act, which is the unit's stated scope.
 
@@ -231,9 +231,9 @@ slide groups are the guide's own.
 | Plan → profile binding (41) | `governed_asset_benefit_binding`; `governed_assets.bind_benefit\|unbind_benefit`; approval refuses an unbound realization plan | 0136 (#1591) |
 | Benefit → benefit dependency (37–38) | `benefit_dependency`; `benefits.dependency_add\|dependency_list`, with the transactional cycle check | 0136 (#1591) |
 | Risk and issue registers (43–44) | `project_register_item`; the risk/issue assurance fields; `registers.*` | 0044, 0135 (#1590) |
-| Workstreams × tranches (21) | `programme_stream`, `project_stream_membership`, `project_tranche_membership`; `programmes.stream_*`, `programmes.project_assign\|project_unassign`, `programmes.stream_matrix` | 0139 (#1592) |
-| Project stage vs artefact plateau (21–22) | `project.programme_stage` (definition, capability, delivery) vs `artifact_type.plateau` and `architecture_artifact.plateau` (psa, hld, sd) | 0140 (#1593) |
-| Architecture iterations (22) | `architecture_iteration`, `architecture_iteration_focus`; `architecture.iterations_*`; a mandatory type cannot be `informal` | 0140 (#1593) |
+| Workstreams × tranches (21) | `programme_stream`, `project_stream_membership`, `project_tranche_membership`; `programmes.stream_*`, `programmes.project_assign\|project_unassign`, `programmes.stream_matrix` | 0140 (#1592) |
+| Project stage vs artefact plateau (21–22) | `project.programme_stage` (definition, capability, delivery) vs `artifact_type.plateau` and `architecture_artifact.plateau` (psa, hld, sd) | 0141 (#1593) |
+| Architecture iterations (22) | `architecture_iteration`, `architecture_iteration_focus`; `architecture.iterations_*`; a mandatory type cannot be `informal` | 0141 (#1593) |
 | Manage a tranche (52) | `programme_tranche`, `programme_tranche_review`; `tranches.review\|authorise` | 0044, 0051 |
 | Deliver the capability (53–54) | `architecture_contract`, `architecture_compliance_review`; `architecture.contracts_*`, `architecture.phases_advance` | 0054 |
 | Realize benefits in operations (55–56) | `benefit_transition`, `benefit_measurement`; `benefits.measure\|transition_upsert\|retire` | 0089, 0092 |
