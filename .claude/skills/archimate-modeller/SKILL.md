@@ -44,8 +44,7 @@ full ArchiMate 3.2 conformance (SPEC_V2 §8.6).
 
 One profile-legal model, one validated and published revision, one rendered document, one typed
 diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, `meta.view_id`,
-`meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse
-links. The distinct approver signs; you prepare.
+`meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse links.
 
 ## Authority (read first)
 
@@ -73,8 +72,6 @@ links. The distinct approver signs; you prepare.
 
 ### Element kinds
 
-The profile accepts these **30** kinds and refuses everything else at the door with a 422.
-
 | Layer | Kinds |
 |---|---|
 | Business (6) | `business_actor`, `business_role`, `business_process`, `business_function`, `business_service`, `business_object` |
@@ -95,12 +92,8 @@ The profile accepts these **30** kinds and refuses everything else at the door w
 A same-layer relationship whose ends sit on different layers is a validation finding, not an
 acceptable shortcut.
 
-**Direction is the edge's meaning.** A relationship is drawn `source -[kind]-> target` and points
-from the realizing, concrete or influencing element to the element it realizes or influences. Its
-direction is the same in every view that draws it; a view's left-to-right order is layout, never direction.
-
-A `principle` or `requirement` element carries `meta.governed_asset_id` only when the record reports a governed asset;
-the validator resolves a present id in-tenant with the same title, and its absence is valid.
+**Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction.
+A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
 
 ### Viewpoints
 
@@ -124,17 +117,14 @@ unless the adopted profile names another subject:
 `business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
 subject; hand those keys to their skills rather than drawing them here.
 
-The motivation keys draw these edges; the kinds are the profile's and the direction is semantic:
+The motivation keys draw these edges; kinds are the profile's, direction semantic:
 
 | Diagram key | Edges (source -[kind]-> target) |
 |---|---|
 | `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
 | `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
 | `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
-
-`project_context_diagram` draws the `work_package` and `deliverable`s against the organisations,
-systems and technology they touch (`composition` in the Implementation layer; `triggering` inbound,
-`serving`/`flow` outward).
+| `project_context_diagram` | `work_package`/`deliverable` against the organisations, systems and technology they touch: `composition` in the Implementation layer, `triggering` inbound, `serving`/`flow` outward |
 
 ### Deferred
 
@@ -156,8 +146,7 @@ as a free text kind.
 3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
    and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
    only. Name each element by its business name; put the long description in `documentation`;
-   link a principle/requirement through `meta.governed_asset_id` only when the record reports a
-   governed asset (its absence is valid).
+   link a principle/requirement through `meta.governed_asset_id` when the record reports one.
 4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and
    `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint
    places its subset with `view_objects.create` (`{view_id, element_id, bounds, position,
@@ -196,11 +185,11 @@ binding per key; aliases only — a private hostname reds `no-private-refs`) and
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
 new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,
-document and artefact edits carry `If-Match`; a `412` means re-read and retry once, never overwrite.
+document and artefact edits carry `If-Match`; a `412` means re-read and retry once.
 
-**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft** revision, never a publication.
-Compare it with `models.compare` against the published revision, validate the graph, and publish
-only after review. `models.export_xmi` is the interchange path back to a modelling tool.
+**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft**, never a publication; compare with
+`models.compare`, validate, and publish only after review. `models.export_xmi` is the interchange
+path back to a modelling tool.
 
 ## Record
 
@@ -209,8 +198,7 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 | Model, revision and validation | `models.create`/`publish`; `models.validate` → `models.get.latest_validation_run` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
 | Document | `documents.create` → `documents.request_publish` → `documents.publish` — the published byte-backed render, served as `attachment-<id>` |
-| Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
-| Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
+| Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links; the distinct approver approves, never you |
 
 ## Refusals
 
@@ -227,9 +215,8 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
   model changed after publish.**
 - **Refused: the artefact type is not in this tenant's `profile_get` standard, or its
   phase/plateau is not the project's; never invent `artifact_type_id`.**
-- **Refused: self-approval; the author prepares and the distinct approver signs.**
-- Never claim a live ArchiMate metamodel, full 3.2 conformance, or a renderer that derives a
-  diagram from a model other than the published `ModelSnapshot`.
+- **Refused: self-approval; the author prepares and the distinct approver signs.** Never claim a
+  live ArchiMate metamodel, full 3.2 conformance, or a diagram from anything but the published `ModelSnapshot`.
 
 ## Handoffs
 
@@ -244,12 +231,10 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 ## Verify
 
 ```bash
-test -f .claude/skills/archimate-modeller/SKILL.md
 python3 -I scripts/ci/check-modelling-skills.py --skill archimate
 python3 -I scripts/ci/check-modelling-skills.py --actions archimate
 # with CONVEYOR_SSH_KEY and CONVEYOR_HOST in the environment:
 python3 scripts/programme-record.py --action architecture.profile_get --input '{}'
 ```
 
-The last line is the operator path the skill uses. A `403` there is the seat's or a gate's
-refusal, never a missing channel grant — the machine channel is not this route.
+A `403` there is the seat's or a gate's refusal, never a missing channel grant (see Authority).
