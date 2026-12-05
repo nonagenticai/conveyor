@@ -190,6 +190,10 @@ async fn bytes_that_are_not_the_declared_type_are_refused() {
 
 const TWO_SCENARIOS: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n\n  @verify=V2\n  Scenario: the second part\n    Given a work package\n    When the second part is executed\n    Then the second scenario passes\n";
 
+/// A §5.8-valid spec whose scenario is an outline: the domain validator accepts it and expands
+/// the example rows, but the CDP executor's closed grammar refuses `Scenario Outline`.
+const OUTLINE_SPEC: &str = "Feature: the outlined work package\n\n  @verify=O1\n  Scenario Outline: the page has a heading\n    Given I open \"<path>\"\n    When I wait 10 milliseconds\n    Then I expect to see \"<text>\"\n\n    Examples:\n      | path        | text    |\n      | /tmp/a.html | hello   |\n      | /tmp/b.html | goodbye |\n";
+
 fn ready_dor() -> Value {
     json!({
         "independent": {"met": true, "evidence": "no blocked-by link"},
@@ -204,6 +208,11 @@ fn ready_dor() -> Value {
 /// A card with a stored two-scenario spec. `cards.spec_put` serves any card, so the default
 /// project's `feature` card is enough; the action reads only the spec.
 async fn project_card_and_spec(running: &support::Running) -> String {
+    project_card_with_spec(running, TWO_SCENARIOS).await
+}
+
+/// The same project-and-card fixture over an arbitrary stored feature.
+async fn project_card_with_spec(running: &support::Running, feature: &str) -> String {
     let (status, created) = running
         .invoke(
             "projects.create",
@@ -275,7 +284,7 @@ async fn project_card_and_spec(running: &support::Running) -> String {
                 "story_persona": "a delivery team",
                 "story_action": "the executor to run the card's own scenario",
                 "story_benefit": "the job is bound to the card's spec",
-                "feature": TWO_SCENARIOS,
+                "feature": feature,
                 "dor": ready_dor(),
             }),
             None,
@@ -328,6 +337,15 @@ async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
             .contains("@verify=V1"),
         "the card's own feature is what the job carries: {payload}"
     );
+    let feature = params["feature"].as_str().unwrap_or_default();
+    assert!(
+        feature.contains("Scenario: the first part"),
+        "the selected scenario is sent as its own document: {payload}"
+    );
+    assert!(
+        !feature.contains("the second part"),
+        "the unselected scenario is not in the job: {payload}"
+    );
     assert!(
         params.get("card_id").is_none(),
         "the card id is input-only: {payload}"
@@ -340,6 +358,69 @@ async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
     assert_eq!(
         payload["outputs"][0]["content_type"],
         json!("application/json")
+    );
+}
+
+/// An outline is accepted by the domain validator and expanded; card mode must send the selected
+/// example row as a plain scenario the executor can parse, never the `Scenario Outline` document
+/// (the executor's closed grammar refuses the outline keyword by name).
+#[tokio::test]
+async fn run_gherkin_card_mode_expands_the_selected_outline_row() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_with_spec(&running, OUTLINE_SPEC).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "O1",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    let feature = params["feature"].as_str().expect("the resolved feature");
+    assert_eq!(
+        params["scenario"],
+        json!("the page has a heading [/tmp/a.html, hello]"),
+        "the first example row is the resolved scenario: {payload}"
+    );
+    assert!(
+        feature.contains("Scenario: the page has a heading [/tmp/a.html, hello]"),
+        "the row is sent as a plain scenario: {payload}"
+    );
+    assert!(
+        feature.contains("Given I open \"/tmp/a.html\""),
+        "the placeholder is substituted: {payload}"
+    );
+    assert!(
+        feature.contains("Then I expect to see \"hello\""),
+        "the Then step carries the example cell: {payload}"
+    );
+    assert!(
+        feature.contains("@verify=O1"),
+        "the citation survives for a reader: {payload}"
+    );
+    assert!(
+        !feature.contains("Scenario Outline") && !feature.contains("<path>"),
+        "the executor never sees the outline document: {payload}"
+    );
+    assert!(
+        !feature.contains("/tmp/b.html") && !feature.contains("goodbye"),
+        "only the selected row is in the job: {payload}"
     );
 }
 
