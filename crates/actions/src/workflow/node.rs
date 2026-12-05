@@ -77,12 +77,13 @@ fn retryable(error: impl std::fmt::Display) -> NodeFailure {
 }
 
 /// A step write that retrying cannot fix is permanent: an out-of-plan scenario key is a property
-/// of the definition and the run's recorded plan, not a transient database fault. A doctored or
-/// stale plan must fail the run rather than retry forever; every other store failure stays
-/// retryable.
+/// of the definition and the run's recorded plan, and a CHECK violation (`Invalid`) is a property
+/// of the row itself — the same insert fails identically on every retry. A doctored or stale plan
+/// must fail the run rather than retry forever; every other store failure stays retryable.
 fn step_write_failure(error: store::workflow::WorkflowStoreError) -> NodeFailure {
     match error {
-        store::workflow::WorkflowStoreError::ScenarioKeyOutsidePlan { .. } => {
+        store::workflow::WorkflowStoreError::ScenarioKeyOutsidePlan { .. }
+        | store::workflow::WorkflowStoreError::Invalid { .. } => {
             NodeFailure::permanent(format!("run_step: {error}"))
         }
         other => NodeFailure::retryable(format!("run_step: {other}")),

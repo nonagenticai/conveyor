@@ -404,6 +404,82 @@ async fn a_key_outside_the_plan_is_refused_at_run_creation() {
     assert_eq!(step_count(&pg, &seeded).await, 0, "a refusal wrote no step");
 }
 
+/// A repeated key within one node's declaration: the database CHECK would refuse the step row,
+/// and retrying can never fix it, so run creation refuses it by name first.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repeated_declaration_key_is_refused_at_run_creation() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (project, board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let card = create_delivery_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card).await;
+    let workflow = published_workflow(
+        &pg,
+        &seeded,
+        json!([{
+            "id": "read",
+            "kind": "action",
+            "action": "cards.get",
+            "input_template": {"id": "{{card.id}}"},
+            "scenario_keys": ["the-first-part", "the-first-part"]
+        }]),
+    )
+    .await;
+
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "workflow_runs.start",
+            json!({"workflow_id": workflow, "project_id": project, "card_id": card}),
+        ),
+    )
+    .await
+    .expect_err("a repeated declaration key cannot start");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_scenario_invalid");
+    assert_eq!(run_count(&pg, &seeded).await, 0, "a refusal wrote no run");
+}
+
+/// A blank key is not a scenario; the declaration is refused before the run exists rather than
+/// at the step write, where the database CHECK would surface as a retryable fault.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_blank_declaration_key_is_refused_at_run_creation() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (project, board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let card = create_delivery_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card).await;
+    let workflow = published_workflow(
+        &pg,
+        &seeded,
+        json!([{
+            "id": "read",
+            "kind": "action",
+            "action": "cards.get",
+            "input_template": {"id": "{{card.id}}"},
+            "scenario_keys": ["the-first-part", "   "]
+        }]),
+    )
+    .await;
+
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "workflow_runs.start",
+            json!({"workflow_id": workflow, "project_id": project, "card_id": card}),
+        ),
+    )
+    .await
+    .expect_err("a blank declaration key cannot start");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_scenario_invalid");
+    assert_eq!(run_count(&pg, &seeded).await, 0, "a refusal wrote no run");
+}
+
 /// @verify=bdd-decl-outside-plan — the store guard refuses a doctored plan before the INSERT.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_doctored_plan_refuses_the_step_before_the_insert() {
@@ -449,6 +525,64 @@ async fn a_doctored_plan_refuses_the_step_before_the_insert() {
     assert!(!failure.retryable, "an out-of-plan key is permanent");
     assert!(
         failure.message.contains("outside the run's plan"),
+        "{}",
+        failure.message
+    );
+    assert!(
+        step_rows(&pg, &seeded, &run).await.is_empty(),
+        "a refused step writes no row"
+    );
+}
+
+/// A CHECK violation on the step row is deterministic. A definition doctored after run creation
+/// (the engine re-reads the workflow row on every tick) reaches the database's second door, and
+/// the refusal must be permanent rather than an endless retry.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_repeated_key_that_reaches_the_check_is_permanent() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (project, board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let card = create_delivery_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card).await;
+    let workflow = published_workflow(
+        &pg,
+        &seeded,
+        json!([{
+            "id": "read",
+            "kind": "action",
+            "action": "cards.get",
+            "input_template": {"id": "{{card.id}}"},
+            "scenario_keys": ["the-first-part"]
+        }]),
+    )
+    .await;
+    let run = start_run(&pg, &seeded, &workflow, &project, &card).await;
+
+    // Doctor the definition AFTER creation, so the duplicate is exactly what run creation now
+    // refuses: only the database CHECK remains between the row and the executor.
+    sqlx::query(
+        "UPDATE workflow
+            SET definition = jsonb_set(definition, '{nodes,0,scenario_keys}',
+                                       '[\"the-first-part\",\"the-first-part\"]'::jsonb)
+          WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&workflow)
+    .execute(&pg.super_pool)
+    .await
+    .expect("doctor the definition");
+
+    let failure = conveyor_actions::workflow::node::execute_node(
+        &pg.runtime,
+        seeded.tenant,
+        "dev",
+        Uuid::parse_str(&run).expect("run id"),
+    )
+    .await
+    .expect_err("the duplicate key reaches the database CHECK");
+    assert!(!failure.retryable, "a CHECK violation is permanent");
+    assert!(
+        failure.message.contains("run_step_scenario_keys_unique"),
         "{}",
         failure.message
     );

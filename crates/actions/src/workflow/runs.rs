@@ -147,6 +147,11 @@ pub async fn start_published_tx(
             ),
         ));
     }
+    // §5.8 (conveyor#1589): a declaration names each scenario once and never blank — the shape
+    // the database CHECKs enforce at the step write. Run creation is the first door and the only
+    // one that can answer with a typed 4xx before a run exists. Gate nodes declare nothing and
+    // are skipped; a document that does not decode is left to the executor's own refusal.
+    assert_declarations_well_formed(&workflow.definition)?;
 
     let card = match card_id {
         Some(card_id) => {
@@ -397,6 +402,49 @@ fn assert_declarations_in_plan(definition: &Value, plan: &[String]) -> Result<()
                     node.id
                 ),
             ));
+        }
+    }
+    Ok(())
+}
+
+/// Refuse a declaration that is not a scenario key at all.
+///
+/// The database refuses a blank or repeated `run_step.scenario_keys` entry (migration 0120), but
+/// a CHECK violation reaches the executor only after a run exists and is recorded as a fault. A
+/// malformed document is a caller error and is refused here, by name, before anything is written;
+/// it does not depend on the card's plan, so it runs for a project-scoped run and a child too. A
+/// gate declares nothing it verifies and is skipped; a document that does not decode is left to
+/// the executor's existing refusal.
+fn assert_declarations_well_formed(definition: &Value) -> Result<(), ActionError> {
+    let Ok(bytes) = serde_json::to_vec(definition) else {
+        return Ok(());
+    };
+    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+        return Ok(());
+    };
+    for node in &document.nodes {
+        if node.kind == conveyor_workflow::NodeKindTag::Gate {
+            continue;
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for key in &node.scenario_keys {
+            if key.trim().is_empty() {
+                return Err(ActionError::new(
+                    422,
+                    "work_package_scenario_invalid",
+                    format!("workflow node {:?} declares a blank scenario key", node.id),
+                ));
+            }
+            if !seen.insert(key.as_str()) {
+                return Err(ActionError::new(
+                    422,
+                    "work_package_scenario_invalid",
+                    format!(
+                        "workflow node {:?} declares scenario key {key:?} more than once",
+                        node.id
+                    ),
+                ));
+            }
         }
     }
     Ok(())
