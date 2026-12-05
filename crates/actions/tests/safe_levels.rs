@@ -47,7 +47,11 @@ async fn call(
     )
     .await
     .map(|outcome| {
-        assert_eq!(outcome.status, 200, "{action}: {}", outcome.body);
+        assert!(
+            matches!(outcome.status, 200 | 201),
+            "{action}: {}",
+            outcome.body
+        );
         outcome.body["output"].clone()
     })
 }

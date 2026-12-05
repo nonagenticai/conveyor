@@ -1244,8 +1244,11 @@ async fn ensure_in_tenant_tx(
         [
             "department",
             "portfolio",
+            "value_stream",
             "programme",
+            "programme_tranche",
             "project",
+            "team",
             "capability",
             "job_catalogue",
             "job_binding"
