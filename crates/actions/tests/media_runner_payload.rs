@@ -425,6 +425,71 @@ async fn run_gherkin_card_mode_expands_the_selected_outline_row() {
 }
 
 /// @verify=bdd-exec-unknown-key — a key the card does not declare is refused before any job.
+/// A spec row written before the validator refused a `Background` cannot run in card mode: the
+/// stored feature is re-validated when the card is read, the refusal is typed, and no job is
+/// enqueued — the background steps can never be silently dropped.
+#[tokio::test]
+async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    // Replace the stored feature with a Rule-scoped Background document, as a row written
+    // before the validator refused it (`cards.spec_put` now refuses to write one).
+    let legacy = "Feature: a rule background\n  Rule: a rule\n    Background:\n      Given a shared precondition\n    @verify=P2-rb\n    Scenario: one scenario\n      Given a card\n      When the spec is written\n      Then one row exists\n";
+    sqlx::query(
+        "UPDATE work_package_spec SET feature = $1
+          WHERE tenant_id = $2 AND card_id = $3::uuid",
+    )
+    .bind(legacy)
+    .bind(seeded.tenant_id)
+    .bind(&card)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the legacy spec row");
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "the-first-part",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("work_package_scenarios_missing"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("Background"),
+        "the refusal names the Background: {body}"
+    );
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.run_gherkin'")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(jobs, 0, "a refused card mode enqueues nothing");
+}
+
 #[tokio::test]
 async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
     let pg = support::Pg::fresh().await;
