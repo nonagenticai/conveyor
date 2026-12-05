@@ -743,8 +743,8 @@ async fn a_tranche_with_a_closed_project_and_no_review_is_flagged() {
 async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
-    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
-        .bind(serde_json::json!({"adm_phase": "b", "plateau": "hld"}))
+    sqlx::query("UPDATE project SET meta = $1, programme_stage = 'capability' WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "b"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
@@ -793,7 +793,7 @@ async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
         .find(|row| row["project"] == "MSP")
         .expect("the declaring project");
     assert_eq!(row["declared"]["adm_phase"], "b");
-    assert_eq!(row["declared"]["plateau"], "hld");
+    assert_eq!(row["declared"]["programme_stage"], "capability");
     let phases = row["phases"].as_array().expect("phases");
     assert_eq!(phases.len(), 8, "a..h; preliminary is not declared");
     assert_eq!(phases[0]["phase"], "a");

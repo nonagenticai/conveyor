@@ -38,7 +38,7 @@ use crate::tenants;
 pub const PROGRAMME_EXPORT: &str = include_str!("../../../seed/programme.json");
 
 /// The buildout's own MSP definition: the seven benefit profiles, their map, the fourteen tranches
-/// and every project's ADM phase/plateau (`scripts/check-programme-definition.py` validates it).
+/// and every project's ADM phase/programme stage (`scripts/check-programme-definition.py` validates it).
 pub const PROGRAMME_DEFINITION_EXPORT: &str =
     include_str!("../../../seed/programme-definition.json");
 
@@ -76,6 +76,10 @@ pub struct ProjectSeed {
     /// The source repository, when the project has one.
     #[serde(default)]
     pub repo_url: Option<String>,
+    /// The programme stage: `definition`, `capability` or `delivery` (0137). It is a column,
+    /// not a meta key: the stage and the architecture plateau are different vocabularies.
+    #[serde(default)]
+    pub programme_stage: Option<String>,
     /// The project's configuration: `plan`, `track`, `issues`, `depends_on`, …
     pub meta: Value,
 }
@@ -97,7 +101,8 @@ pub struct DefinitionExport {
     pub links: Vec<LinkDefinition>,
     /// The tranches, numbered contiguously from 0.
     pub tranches: Vec<TrancheDefinition>,
-    /// Each project's ADM phase and plateau (merged into the generated project meta).
+    /// Each project's ADM phase and programme stage (the definition mirror; the stage is a
+    /// project column, not a meta key).
     #[serde(default)]
     pub projects: std::collections::BTreeMap<String, ProjectDefinition>,
 }
@@ -163,7 +168,8 @@ pub struct TrancheDefinition {
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
     pub adm_phase: String,
-    pub plateau: String,
+    /// The programme stage (0137's `project.programme_stage`), not the artefact plateau.
+    pub programme_stage: String,
 }
 
 /// What one seed run did in one tenant.
@@ -564,6 +570,7 @@ struct ExistingProject {
     status: String,
     programme_id: Option<Uuid>,
     repo_url: Option<String>,
+    programme_stage: Option<String>,
     meta: Value,
 }
 
@@ -579,7 +586,7 @@ async fn upsert_project(
     counts: &mut ProgrammeCounts,
 ) -> Result<Uuid, SeedError> {
     let existing: Option<ExistingProject> = sqlx::query_as(
-        "SELECT id, name, description, status, programme_id, repo_url, meta
+        "SELECT id, name, description, status, programme_id, repo_url, programme_stage, meta
            FROM project
           WHERE tenant_id = $1 AND key = $2",
     )
@@ -596,6 +603,7 @@ async fn upsert_project(
                 && row.status == seed.status
                 && row.programme_id == Some(programme_id)
                 && row.repo_url == seed.repo_url
+                && row.programme_stage == seed.programme_stage
                 && row.meta == merged;
             if unchanged {
                 counts.skipped += 1;
@@ -604,7 +612,8 @@ async fn upsert_project(
             sqlx::query(
                 "UPDATE project
                     SET name = $3, description = $4, status = $5, programme_id = $6,
-                        repo_url = $7, meta = $8, version = version + 1, updated_at = now()
+                        repo_url = $7, programme_stage = $8, meta = $9,
+                        version = version + 1, updated_at = now()
                   WHERE tenant_id = $1 AND id = $2",
             )
             .bind(tenant_id)
@@ -614,6 +623,7 @@ async fn upsert_project(
             .bind(&seed.status)
             .bind(programme_id)
             .bind(&seed.repo_url)
+            .bind(&seed.programme_stage)
             .bind(&merged)
             .execute(&mut *conn)
             .await?;
@@ -623,8 +633,9 @@ async fn upsert_project(
         None => {
             let id: Uuid = sqlx::query_scalar(
                 "INSERT INTO project
-                    (tenant_id, key, name, description, status, programme_id, repo_url, meta)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                    (tenant_id, key, name, description, status, programme_id, repo_url,
+                     programme_stage, meta)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
                  RETURNING id",
             )
             .bind(tenant_id)
@@ -634,6 +645,7 @@ async fn upsert_project(
             .bind(&seed.status)
             .bind(programme_id)
             .bind(&seed.repo_url)
+            .bind(&seed.programme_stage)
             .bind(&seed.meta)
             .fetch_one(&mut *conn)
             .await?;

@@ -557,6 +557,9 @@ mod tests {
                 // #1592 (T10, MSP U3): programme streams and the project stream/tranche
                 // membership history (0136_programme_streams.sql).
                 (136, "programme streams".to_owned()),
+                // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
+                // focus matrix (0137_project_stage_iterations.sql).
+                (137, "project stage iterations".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

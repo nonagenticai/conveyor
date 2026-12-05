@@ -8109,6 +8109,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 200)
         },
+        // #1593's iteration family: the empty body is the deterministic schema boundary.
+        expecting(
+            plain("architecture.iterations_create", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_clear", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_set", json!({}), None),
+            422,
+        ),
+        expecting(plain("architecture.iterations_get", json!({}), None), 422),
+        expecting(plain("architecture.iterations_list", json!({}), None), 422),
         {
             let mut sample = plain("architecture.board_open", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {

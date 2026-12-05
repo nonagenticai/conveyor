@@ -81,8 +81,8 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key), '[]'::jsonb) FROM (
              SELECT p.id, p.key, p.name, p.description, p.status, p.programme_id,
-                    p.project_type_code, p.phase_code, p.repo_url, p.meta, p.version,
-                    p.created_at, p.updated_at,
+                    p.project_type_code, p.phase_code, p.repo_url, p.programme_stage, p.meta,
+                    p.version, p.created_at, p.updated_at,
                     (SELECT count(*) FROM board b WHERE b.project_id = p.id) AS board_count,
                     (SELECT count(*) FROM board b JOIN card c ON c.board_id = b.id
                       WHERE b.project_id = p.id) AS card_count
@@ -1947,9 +1947,8 @@ fn phase_progress(
             .map(|phase| {
                 json!({
                     "adm_phase": phase,
-                    "plateau": project
-                        .get("meta")
-                        .and_then(|meta| meta.get("plateau"))
+                    "programme_stage": project
+                        .get("programme_stage")
                         .cloned()
                         .unwrap_or(Value::Null),
                 })

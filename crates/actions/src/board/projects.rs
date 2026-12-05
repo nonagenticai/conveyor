@@ -841,6 +841,9 @@ async fn projects_reopen(
 
 /// The `meta` keys the programme owns: the seed writes them, every gate reads them, and only a
 /// programme-level action may change them.
+///
+/// `plateau` is retired (0137): the programme stage is the `project.programme_stage` column. It
+/// stays listed so a general `meta` edit cannot resurrect the key after the migration removed it.
 const PROGRAMME_META_KEYS: [&str; 13] = [
     "tranche",
     "adm_phase",
@@ -1109,6 +1112,9 @@ async fn projects_update(
     if input.repo_url.is_some() {
         changed.push("repo_url");
     }
+    if input.programme_stage.is_some() {
+        changed.push("programme_stage");
+    }
     if input.meta.is_some() {
         changed.push("meta");
     }
@@ -1116,7 +1122,19 @@ async fn projects_update(
         return Err(invalid(
             "name",
             "invalid_value",
-            "nothing to update: supply name, description, project_type_code, repo_url or meta",
+            "nothing to update: supply name, description, project_type_code, repo_url, \
+             programme_stage or meta",
+        ));
+    }
+    // The stage vocabulary is closed (0137): a value outside it would fail the column CHECK as
+    // a 500, so it is a named 422 here.
+    if let Some(stage) = input.programme_stage.as_deref()
+        && !matches!(stage, "definition" | "capability" | "delivery")
+    {
+        return Err(invalid(
+            "programme_stage",
+            "unknown_stage",
+            "programme_stage must be definition, capability or delivery",
         ));
     }
     // Metadata is merged, not replaced: the seed owns keys this action does not (`issues`,
@@ -1139,6 +1157,7 @@ async fn projects_update(
         status: None,
         project_type_code: input.project_type_code,
         repo_url: input.repo_url,
+        programme_stage: input.programme_stage,
         meta,
     };
     let updated = store::project::update_project_tx(
@@ -1212,6 +1231,14 @@ async fn projects_programme_meta(
             "supply at least one programme-owned key",
         ));
     }
+    if extra.contains_key("plateau") {
+        return Err(invalid(
+            "plateau",
+            "meta_key_retired",
+            "the programme stage is the project.programme_stage column; meta.plateau was \
+             removed in 0137",
+        ));
+    }
     if let Some(key) = extra.keys().find(|key| !is_programme_meta(key)) {
         return Err(invalid(
             "meta",
@@ -1240,6 +1267,7 @@ async fn projects_programme_meta(
         status: None,
         project_type_code: None,
         repo_url: None,
+        programme_stage: None,
         meta: Some(merged),
     };
     let updated = store::project::update_project_tx(
