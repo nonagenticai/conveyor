@@ -146,10 +146,10 @@ async fn value_stream_budgets_update(
     let action = ctx.action;
     let before = read_value_stream_budget(&mut *tx, &ctx, input.id).await?;
     let expected = require_precondition_with(&ctx, action, value_stream_budget_json(&before))?;
-    if let Some(amount) = input.amount_cents {
-        if amount < 0 {
-            return Err(invalid("amount_cents", "invalid_value", "must be >= 0"));
-        }
+    if let Some(amount) = input.amount_cents
+        && amount < 0
+    {
+        return Err(invalid("amount_cents", "invalid_value", "must be >= 0"));
     }
     let patch = ValueStreamBudgetPatch {
         label: input.label,

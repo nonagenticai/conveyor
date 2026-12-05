@@ -266,10 +266,10 @@ async fn epics_update(
     if let Some(state) = input.funding_state.as_deref() {
         validate_funding_state(state)?;
     }
-    if let Some(amount) = input.funded_cents {
-        if amount < 0 {
-            return Err(invalid("funded_cents", "invalid_value", "must be >= 0"));
-        }
+    if let Some(amount) = input.funded_cents
+        && amount < 0
+    {
+        return Err(invalid("funded_cents", "invalid_value", "must be >= 0"));
     }
     let patch = EpicPatch {
         name,
