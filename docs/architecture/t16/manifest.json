@@ -20,7 +20,8 @@
     "artefacts/business_capability_map.json"
   ],
   "processes": [
-    "processes/procedure_ingestion_lifecycle.json"
+    "processes/procedure_ingestion_lifecycle.json",
+    "models/procedure_lifecycle.json"
   ],
   "notation": {
     "uml": {
