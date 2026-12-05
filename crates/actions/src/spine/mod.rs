@@ -149,6 +149,21 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "self_dependency",
             "a project cannot depend on itself",
         ),
+        PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
+            "benefit_id",
+            "benefit_dependency_cycle",
+            format!("{from} -> {to} would close a benefit dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitNotInProgramme { benefit_id }) => invalid(
+            "benefit_id",
+            "benefit_not_in_programme",
+            format!("benefit {benefit_id} is not in the programme"),
+        ),
+        PlanStoreError::Illegal(PlanError::SelfBenefitDependency) => invalid(
+            "depends_on_id",
+            "self_dependency",
+            "a benefit cannot depend on itself",
+        ),
         PlanStoreError::Illegal(PlanError::ChangeImpactMissing) => invalid(
             "impact",
             "change_impact_missing",
@@ -1396,6 +1411,40 @@ pub struct BenefitLinkOut {
     pub version: i64,
 }
 
+/// `benefits.dependency_add` — record that one benefit depends on another.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyIn {
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+/// `benefits.dependency_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyListIn {
+    /// The programme whose dependencies are read.
+    pub programme_id: Uuid,
+    /// Narrow to the edges either end of which is this profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benefit_id: Option<Uuid>,
+}
+
+/// One benefit-on-benefit dependency edge.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The programme both profiles belong to.
+    pub programme_id: String,
+    /// The dependent benefit.
+    pub benefit_id: String,
+    /// The benefit it depends on.
+    pub depends_on_id: String,
+}
+
 /// `benefits.list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitListIn {
@@ -1599,6 +1648,15 @@ fn benefit_link_out(record: &BenefitLinkRecord) -> BenefitLinkOut {
         strategic_objective: record.strategic_objective.clone(),
         kind: record.kind.clone(),
         version: record.version,
+    }
+}
+
+fn benefit_dependency_out(record: &store::spine::BenefitDependencyRecord) -> BenefitDependencyOut {
+    BenefitDependencyOut {
+        id: record.id.to_string(),
+        programme_id: record.programme_id.to_string(),
+        benefit_id: record.benefit_id.to_string(),
+        depends_on_id: record.depends_on_id.to_string(),
     }
 }
 
@@ -3980,6 +4038,67 @@ async fn benefits_link_list(
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(Page {
         items: records.iter().map(benefit_link_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Record that one benefit depends on another; a cycle is refused in the same transaction.
+#[crate::action(
+    name = "benefits.dependency_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyIn,
+) -> Result<HandlerOutput<BenefitDependencyOut>, ActionError> {
+    let record = store::spine::insert_benefit_dependency_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+        input.depends_on_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "benefit_dependency", record.id, "created").await?;
+    Ok(HandlerOutput::created(benefit_dependency_out(&record)))
+}
+
+/// List a programme's benefit-on-benefit dependencies.
+#[crate::action(
+    name = "benefits.dependency_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyListIn,
+) -> Result<Page<BenefitDependencyOut>, ActionError> {
+    let records = store::spine::list_benefit_dependencies_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(benefit_dependency_out).collect(),
         next_cursor: None,
     })
 }

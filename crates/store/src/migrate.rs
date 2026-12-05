@@ -551,6 +551,9 @@ mod tests {
                 // #1590 (T10, MSP U1): the guide's risk/issue assurance fields on the one
                 // register (0134_register_msp_depth.sql).
                 (134, "register msp depth".to_owned()),
+                // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
+                // benefit-on-benefit dependency edge (0135_benefit_plan_structures.sql).
+                (135, "benefit plan structures".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

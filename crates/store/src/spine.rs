@@ -3349,6 +3349,137 @@ pub async fn insert_benefit_link_tx(
     Ok(row)
 }
 
+/// One benefit-on-benefit dependency edge: `benefit_id` depends on `depends_on_id`.
+#[derive(Clone, Debug, PartialEq, sqlx::FromRow)]
+pub struct BenefitDependencyRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+const BENEFIT_DEPENDENCY_COLUMNS: &str = "id, programme_id, benefit_id, depends_on_id";
+
+/// Insert `benefit_id depends on depends_on_id`, refusing a cycle in the same transaction.
+///
+/// The project-dependency rule (D-T1-6) applies to the benefits map too: both profiles must be
+/// in the edge's programme, a self-edge is refused, and the graph is serialised per programme so
+/// two concurrent inserts cannot each see an acyclic graph and commit a cycle.
+pub async fn insert_benefit_dependency_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Uuid,
+    depends_on_id: Uuid,
+) -> Result<BenefitDependencyRecord, PlanStoreError> {
+    if benefit_id == depends_on_id {
+        return Err(PlanStoreError::Illegal(PlanError::SelfBenefitDependency));
+    }
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id)
+        .await
+        .map_err(PlanStoreError::Parent)?;
+    for candidate in [benefit_id, depends_on_id] {
+        let found: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1 FROM benefit_profile
+                  WHERE tenant_id = $1 AND programme_id = $2 AND id = $3
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(candidate)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !found {
+            return Err(PlanStoreError::Illegal(PlanError::BenefitNotInProgramme {
+                benefit_id: candidate,
+            }));
+        }
+    }
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(programme_id)
+        .execute(&mut *conn)
+        .await?;
+    // A cycle exists when `depends_on_id` can already reach `benefit_id` by depending on it,
+    // directly or transitively.
+    let reaches: bool = sqlx::query_scalar(
+        "WITH RECURSIVE reach(id) AS (
+             SELECT depends_on_id FROM benefit_dependency
+              WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3
+             UNION
+             SELECT d.depends_on_id FROM benefit_dependency d
+               JOIN reach r ON d.benefit_id = r.id
+              WHERE d.tenant_id = $1 AND d.programme_id = $2
+         )
+         SELECT EXISTS (SELECT 1 FROM reach WHERE id = $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .bind(depends_on_id)
+    .bind(benefit_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if reaches {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitDependencyCycle {
+            from: benefit_id,
+            to: depends_on_id,
+        }));
+    }
+    let sql = format!(
+        "INSERT INTO benefit_dependency (tenant_id, programme_id, benefit_id, depends_on_id)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, programme_id, benefit_id, depends_on_id) DO NOTHING
+         RETURNING {BENEFIT_DEPENDENCY_COLUMNS}"
+    );
+    let inserted: Option<BenefitDependencyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = inserted {
+        return Ok(row);
+    }
+    // The edge already exists: recording it twice is the same fact, not a second row.
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3 AND depends_on_id = $4"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// List a programme's benefit dependencies, optionally narrowed to one profile's edges.
+pub async fn list_benefit_dependencies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Option<Uuid>,
+) -> Result<Vec<BenefitDependencyRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND ($3::uuid IS NULL OR benefit_id = $3 OR depends_on_id = $3)
+          ORDER BY created_at, id"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// Read one benefits-map edge.
 pub async fn get_benefit_link_tx(
     conn: &mut PgConnection,

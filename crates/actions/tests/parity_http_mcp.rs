@@ -5797,6 +5797,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(on_prepared("governed_assets.submit", None), 200),
         expecting(on_prepared("governed_assets.approve", None), 200),
+        // The plan↔profile binding: the empty body is the deterministic schema boundary.
+        expecting(plain("governed_assets.bind_benefit", json!({}), None), 422),
+        expecting(
+            plain("governed_assets.unbind_benefit", json!({}), None),
+            422,
+        ),
         // Deterministic: the tenant's seeded card-type catalogue, read whole.
         plain("card_types.list", json!({}), None),
         plain(
@@ -9220,6 +9226,9 @@ fn spine_samples() -> Vec<Sample> {
             });
             expecting(sample, 422)
         },
+        // The benefit-on-benefit edge: the empty body is the deterministic schema boundary.
+        expecting(plain("benefits.dependency_add", json!({}), None), 422),
+        expecting(plain("benefits.dependency_list", json!({}), None), 422),
         {
             let mut sample = on_prepared("benefits.retire", Some("\"1\""));
             sample.input = Box::new(|ctx: &Ctx| {

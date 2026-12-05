@@ -160,7 +160,7 @@ use serde_json::{Value, json};
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 693] = [
+const EXPECTED: [&str; 697] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -243,6 +243,8 @@ const EXPECTED: [&str; 693] = [
     "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
+    "benefits.dependency_add",
+    "benefits.dependency_list",
     "benefits.get",
     "benefits.link",
     "benefits.link_list",
@@ -421,10 +423,12 @@ const EXPECTED: [&str; 693] = [
     "fixtures.slow",
     "fixtures.timeout",
     "governed_assets.approve",
+    "governed_assets.bind_benefit",
     "governed_assets.compose",
     "governed_assets.get",
     "governed_assets.list",
     "governed_assets.submit",
+    "governed_assets.unbind_benefit",
     "incidents.list",
     "industries.create",
     "industries.get",
@@ -981,7 +985,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
     // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
     // 25 external = 693. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (668, 25));
+    // #1591 (T10, MSP U2) adds four internal actions — `governed_assets.bind_benefit`,
+    // `governed_assets.unbind_benefit`, `benefits.dependency_add` and
+    // `benefits.dependency_list`: 672 internal + 25 external = 697.
+    assert_eq!((internal, external), (672, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
