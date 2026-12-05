@@ -128,8 +128,7 @@ no_terminal = [
     if row.get("status") == "superseded"
     and row.get("superseded_by_id") is None
     and row.get("id") not in successor
-    and not (isinstance(row.get("body"), dict)
-             and str(row.get("body", {}).get("terminal_reason", "")).strip())
+    and not str(row.get("terminal_reason") or "").strip()
 ]
 
 checks = [
@@ -152,15 +151,77 @@ print("supersession: ok")
 PY
 }
 
+self_test() {
+  # Global, not local: the EXIT trap runs after the function's locals are gone.
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/architecture-invariants.XXXXXX")"
+  trap 'rm -rf "$tmp"' EXIT
+  python3 -I - "$tmp" <<'PY'
+import json
+import sys
+
+tmp = sys.argv[1]
+violated = {
+    "contracts": [
+        {"id": "c-old", "status": "superseded", "superseded_by_id": None,
+         "supersedes_id": None, "body": {}},
+        {"id": "c-live", "status": "live", "superseded_by_id": None,
+         "supersedes_id": None, "body": {}},
+    ],
+    "artifacts": [
+        {"id": "a-untyped", "status": "approved", "artifact_type_id": None,
+         "contract_id": None},
+        {"id": "a-super", "status": "approved", "artifact_type_id": "t",
+         "contract_id": "c-old"},
+    ],
+    "phase_progress": [
+        {"project": "p", "phases": [{"phase": "g", "state": "evidenced",
+                                     "compliance": None}]},
+    ],
+}
+repaired = {
+    "contracts": [
+        {"id": "c-old", "status": "superseded", "superseded_by_id": None,
+         "supersedes_id": None, "terminal_reason": "terminal before the requirement",
+         "body": {}},
+        {"id": "c-live", "status": "live", "superseded_by_id": None,
+         "supersedes_id": None, "body": {}},
+    ],
+    "artifacts": [
+        {"id": "a-untyped", "status": "superseded", "artifact_type_id": None,
+         "contract_id": None},
+        {"id": "a-typed", "status": "approved", "artifact_type_id": "t",
+         "contract_id": "c-live"},
+    ],
+    "phase_progress": [
+        {"project": "p", "phases": [{"phase": "g", "state": "not-evidenced",
+                                     "compliance": None}]},
+    ],
+}
+json.dump(violated, open(f"{tmp}/violated.json", "w"))
+json.dump(repaired, open(f"{tmp}/repaired.json", "w"))
+PY
+  local rc_bad=0 rc_good=0
+  ARCH_PACK="$tmp/violated.json" bash "$0" supersession >"$tmp/violated.out" 2>&1 || rc_bad=$?
+  ARCH_PACK="$tmp/repaired.json" bash "$0" supersession >"$tmp/repaired.out" 2>&1 || rc_good=$?
+  if [ "$rc_bad" -ne 0 ] && [ "$rc_good" -eq 0 ]; then
+    echo "self-test: ok (a violated pack is refused; a repaired pack passes)"
+  else
+    echo "self-test: FAIL (violated rc=$rc_bad, repaired rc=$rc_good)"
+    cat "$tmp/violated.out" "$tmp/repaired.out"
+    exit 1
+  fi
+}
+
 case "$mode" in
   declared_action_set) declared_action_set ;;
+  self-test) self_test ;;
   supersession) supersession ;;
   all)
     declared_action_set
     supersession
     ;;
   *)
-    echo "usage: $0 {declared_action_set|supersession|all} [pack.json]" >&2
+    echo "usage: $0 {declared_action_set|self-test|supersession|all} [pack.json]" >&2
     exit 2
     ;;
 esac

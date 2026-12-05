@@ -685,8 +685,9 @@ pub async fn snapshot_tx(
     let mut architecture_contracts = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.phase_code, t.kind, t.created_at, t.id), '[]'::jsonb) FROM (
-             SELECT id, project_id, kind, phase_code, title, body, status, approval_id,
-                    approved_by, requested_by, approved_at, supersedes_id, superseded_by_id,
+             SELECT id, project_id, kind, phase_code, title, body, enacting_actions,
+                    terminal_reason, status, approval_id, approved_by, requested_by, approved_at,
+                    supersedes_id, superseded_by_id,
                     COALESCE(body -> 'links', '{}'::jsonb) AS links,
                     COALESCE(body -> 'meta', '{}'::jsonb) AS meta,
                     version, created_at, updated_at

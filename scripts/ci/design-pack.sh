@@ -41,6 +41,7 @@ DATA=(
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
+  "bash scripts/ci/tests/architecture_record_invariants.sh self-test"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"

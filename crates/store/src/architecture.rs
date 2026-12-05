@@ -325,6 +325,8 @@ pub struct ContractRecord {
     pub body: Value,
     /// The `architecture.*` actions the contract declares it enacts.
     pub enacting_actions: Vec<String>,
+    /// Why a superseded contract has no successor, when it is terminal.
+    pub terminal_reason: Option<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -458,8 +460,8 @@ const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, 
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
     decision_limits, members, meeting_type_key, status, version";
 const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, enacting_actions, \
-    status, approval_id, approved_by, approved_at, requested_by, supersedes_id, superseded_by_id, \
-    version";
+    terminal_reason, status, approval_id, approved_by, approved_at, requested_by, supersedes_id, \
+    superseded_by_id, version";
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
