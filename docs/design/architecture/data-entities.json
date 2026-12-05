@@ -303,6 +303,48 @@
       ]
     },
     {
+      "table": "architecture_iteration",
+      "context": "architecture",
+      "created_in": "0137_project_stage_iterations.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_iteration_focus",
+      "context": "architecture",
+      "created_in": "0137_project_stage_iterations.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "architecture_iteration",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "artifact_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "architecture_maturity",
       "context": "architecture",
       "created_in": "0054_architecture.sql",
@@ -499,6 +541,29 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "benefit_dependency",
+      "context": "benefits",
+      "created_in": "0135_benefit_plan_structures.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "benefit_link",
@@ -1523,6 +1588,29 @@
         },
         {
           "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "governed_asset_benefit_binding",
+      "context": "benefits",
+      "created_in": "0135_benefit_plan_structures.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]
@@ -2671,6 +2759,29 @@
       ]
     },
     {
+      "table": "programme_stream",
+      "context": "delivery",
+      "created_in": "0136_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "programme_tranche",
       "context": "delivery",
       "created_in": "0044_plan_spine.sql",
@@ -2823,6 +2934,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "project_register_item",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
@@ -2877,6 +2992,60 @@
         },
         {
           "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_stream_membership",
+      "context": "delivery",
+      "created_in": "0136_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_stream",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_tranche_membership",
+      "context": "delivery",
+      "created_in": "0136_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

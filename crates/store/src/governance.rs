@@ -108,6 +108,18 @@ pub enum GovernanceStoreError {
     /// this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// The benefit profile a plan would bind does not exist in this tenant.
+    #[error("the benefit profile does not exist in this tenant")]
+    BenefitProfileNotFound,
+    /// The plan's project and the benefit profile belong to different programmes.
+    #[error("the benefit profile belongs to a different programme than the plan's project")]
+    ProgrammeMismatch,
+    /// The plan is already bound to this benefit profile.
+    #[error("the plan is already bound to this benefit profile")]
+    BindingExists,
+    /// The plan is not bound to this benefit profile.
+    #[error("the plan is not bound to this benefit profile")]
+    BindingNotFound,
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -278,6 +290,153 @@ pub async fn get_asset_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(GovernedAsset::try_from).transpose()
+}
+
+// ── plan → benefit-profile bindings (#1591) ──────────────────────────────────────────────
+
+/// One benefit profile a governed asset schedules.
+#[derive(Clone, Debug, PartialEq, sqlx::FromRow)]
+pub struct AssetBenefitBindingRecord {
+    /// The bound profile.
+    pub benefit_profile_id: Uuid,
+    /// The profile's programme-unique reference.
+    pub reference: String,
+}
+
+const BINDING_COLUMNS: &str = "b.benefit_profile_id, p.reference";
+
+/// Bind a governed asset to a benefit profile, inside the caller's transaction.
+///
+/// The asset must exist in the tenant and the profile must exist in the tenant; when the asset
+/// has a project, the profile's programme must be that project's programme. A repeat binding is
+/// [`GovernanceStoreError::BindingExists`] — the edge is a fact, not a counter.
+pub async fn bind_asset_benefit_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+    benefit_profile_id: Uuid,
+) -> Result<AssetBenefitBindingRecord, GovernanceStoreError> {
+    let project_id: Option<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT project_id FROM governed_asset WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(project_id) = project_id else {
+        return Err(GovernanceStoreError::NotFound);
+    };
+    let programme_id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT programme_id FROM benefit_profile WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit_profile_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(programme_id) = programme_id else {
+        return Err(GovernanceStoreError::BenefitProfileNotFound);
+    };
+    if let Some(project_id) = project_id {
+        let project_programme: Option<Uuid> =
+            sqlx::query_scalar("SELECT programme_id FROM project WHERE tenant_id = $1 AND id = $2")
+                .bind(tenant.as_uuid())
+                .bind(project_id)
+                .fetch_optional(&mut *conn)
+                .await?;
+        if project_programme != Some(programme_id) {
+            return Err(GovernanceStoreError::ProgrammeMismatch);
+        }
+    }
+    let inserted: Option<Uuid> = sqlx::query_scalar(
+        "INSERT INTO governed_asset_benefit_binding
+             (tenant_id, governed_asset_id, benefit_profile_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (tenant_id, governed_asset_id, benefit_profile_id) DO NOTHING
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .bind(benefit_profile_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if inserted.is_none() {
+        return Err(GovernanceStoreError::BindingExists);
+    }
+    let reference: String = sqlx::query_scalar(
+        "SELECT reference FROM benefit_profile WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit_profile_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(AssetBenefitBindingRecord {
+        benefit_profile_id,
+        reference,
+    })
+}
+
+/// Remove one binding; a missing row is [`GovernanceStoreError::BindingNotFound`].
+pub async fn unbind_asset_benefit_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+    benefit_profile_id: Uuid,
+) -> Result<(), GovernanceStoreError> {
+    let removed = sqlx::query(
+        "DELETE FROM governed_asset_benefit_binding
+          WHERE tenant_id = $1 AND governed_asset_id = $2 AND benefit_profile_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .bind(benefit_profile_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if removed == 0 {
+        return Err(GovernanceStoreError::BindingNotFound);
+    }
+    Ok(())
+}
+
+/// Every benefit profile a governed asset schedules, in reference order.
+pub async fn list_asset_benefit_bindings_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+) -> Result<Vec<AssetBenefitBindingRecord>, GovernanceStoreError> {
+    let sql = format!(
+        "SELECT {BINDING_COLUMNS}
+           FROM governed_asset_benefit_binding b
+           JOIN benefit_profile p
+             ON p.tenant_id = b.tenant_id AND p.id = b.benefit_profile_id
+          WHERE b.tenant_id = $1 AND b.governed_asset_id = $2
+          ORDER BY p.reference"
+    );
+    let rows: Vec<AssetBenefitBindingRecord> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(asset_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows)
+}
+
+/// `true` when the asset schedules at least one benefit profile.
+pub async fn asset_has_benefit_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+) -> Result<bool, GovernanceStoreError> {
+    let found: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM governed_asset_benefit_binding
+              WHERE tenant_id = $1 AND governed_asset_id = $2
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(found)
 }
 
 // ── the full record, the snapshot and the edit path (S07 §5.3) ──────────────────────────

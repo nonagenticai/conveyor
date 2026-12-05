@@ -548,6 +548,18 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // #1590 (T10, MSP U1): the guide's risk/issue assurance fields on the one
+                // register (0134_register_msp_depth.sql).
+                (134, "register msp depth".to_owned()),
+                // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
+                // benefit-on-benefit dependency edge (0135_benefit_plan_structures.sql).
+                (135, "benefit plan structures".to_owned()),
+                // #1592 (T10, MSP U3): programme streams and the project stream/tranche
+                // membership history (0136_programme_streams.sql).
+                (136, "programme streams".to_owned()),
+                // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
+                // focus matrix (0137_project_stage_iterations.sql).
+                (137, "project stage iterations".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

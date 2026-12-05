@@ -136,6 +136,27 @@ pub enum ArchitectureRule {
     /// The deferral's approval is not an approved decision about this project.
     #[error("the kata deferral {0} is not an approved decision of this project")]
     KataDeferralNotApproved(Uuid),
+    /// An iteration kind outside `development | transition | governance` (0137).
+    #[error("unknown architecture iteration kind {kind:?}")]
+    IterationKindUnknown {
+        /// The caller's value.
+        kind: String,
+    },
+    /// An iteration ordinal below 1.
+    #[error("an architecture iteration ordinal starts at 1")]
+    IterationOrdinalInvalid,
+    /// A focus outside `core | light | informal` (0137).
+    #[error("unknown architecture iteration focus {focus:?}")]
+    FocusUnknown {
+        /// The caller's value.
+        focus: String,
+    },
+    /// A mandatory artefact type cannot be marked `informal`: the focus never weakens the gate.
+    #[error("the mandatory artefact type {artifact_type:?} cannot be informal")]
+    MandatoryFocusInformal {
+        /// The artefact type's stable key.
+        artifact_type: String,
+    },
 }
 
 /// An artefact row.
@@ -868,6 +889,245 @@ pub async fn list_standard_tx(
         .bind(tenant.as_uuid())
         .fetch_all(&mut *conn)
         .await?)
+}
+
+// ── architecture iterations and their focus matrix (#1593) ──────────────────────────────
+
+/// The guide's iteration kinds (slide 22).
+const ITERATION_KINDS: [&str; 3] = ["development", "transition", "governance"];
+/// The guide's per-artefact focus levels.
+const FOCUS_LEVELS: [&str; 3] = ["core", "light", "informal"];
+
+const ITERATION_COLUMNS: &str =
+    "id, project_id, kind, ordinal, title, version, created_at, updated_at";
+
+/// One architecture iteration.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct IterationRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The project the iteration belongs to.
+    pub project_id: Uuid,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number within the kind, from 1.
+    pub ordinal: i32,
+    /// A display title; empty when absent.
+    pub title: String,
+    /// The optimistic-concurrency version.
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The fields a new iteration carries.
+#[derive(Clone, Debug)]
+pub struct NewIteration {
+    /// The project.
+    pub project_id: Uuid,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number, from 1.
+    pub ordinal: i32,
+    /// A display title.
+    pub title: String,
+}
+
+/// Create one iteration; a duplicate (project, kind, ordinal) is the store's `409`.
+pub async fn create_iteration_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewIteration,
+) -> Result<IterationRecord, ArchitectureStoreError> {
+    if !ITERATION_KINDS.contains(&new.kind.as_str()) {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::IterationKindUnknown {
+                kind: new.kind.clone(),
+            },
+        ));
+    }
+    if new.ordinal < 1 {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::IterationOrdinalInvalid,
+        ));
+    }
+    let project_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(new.project_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !project_exists {
+        return Err(ArchitectureStoreError::NotFound("project"));
+    }
+    let sql = format!(
+        "INSERT INTO architecture_iteration (tenant_id, project_id, kind, ordinal, title)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING {ITERATION_COLUMNS}"
+    );
+    let row: IterationRecord = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.project_id)
+        .bind(&new.kind)
+        .bind(new.ordinal)
+        .bind(new.title.trim())
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// List a project's iterations in kind/ordinal order.
+pub async fn list_iterations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<IterationRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {ITERATION_COLUMNS} FROM architecture_iteration
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY kind, ordinal"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// Read one iteration.
+pub async fn get_iteration_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<IterationRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {ITERATION_COLUMNS} FROM architecture_iteration
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// One artefact type of the iteration's focus matrix; `focus` is `None` for a blank cell.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct IterationFocusRecord {
+    /// The artefact type id.
+    pub artifact_type_id: Uuid,
+    /// The artefact type's stable key.
+    pub artifact_type_key: String,
+    /// `core | light | informal`, or `None` when the matrix leaves the cell blank.
+    pub focus: Option<String>,
+    /// Whether the standard marks the artefact type mandatory.
+    pub mandatory: bool,
+}
+
+/// The iteration's focus over every artefact type of the tenant's standard.
+pub async fn list_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+) -> Result<Vec<IterationFocusRecord>, ArchitectureStoreError> {
+    let sql = "SELECT t.id AS artifact_type_id, t.key AS artifact_type_key, t.mandatory, f.focus
+                 FROM artifact_type t
+                 LEFT JOIN architecture_iteration_focus f
+                   ON f.tenant_id = t.tenant_id AND f.artifact_type_id = t.id
+                  AND f.iteration_id = $2
+                WHERE t.tenant_id = $1
+                ORDER BY t.phase_code, t.plateau, t.position, t.key";
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(iteration_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// Set one cell of the focus matrix.
+///
+/// A mandatory artefact type cannot be `informal`: the focus is an additional tailoring layer,
+/// never a way to weaken the phase gate that `mandatory_sets_tx` enforces.
+pub async fn set_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+    artifact_type_id: Uuid,
+    focus: &str,
+) -> Result<(), ArchitectureStoreError> {
+    if !FOCUS_LEVELS.contains(&focus) {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::FocusUnknown {
+                focus: focus.to_owned(),
+            },
+        ));
+    }
+    let iteration_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM architecture_iteration WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !iteration_exists {
+        return Err(ArchitectureStoreError::NotFound("architecture iteration"));
+    }
+    let artifact: Option<(String, bool)> =
+        sqlx::query_as("SELECT key, mandatory FROM artifact_type WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(artifact_type_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((key, mandatory)) = artifact else {
+        return Err(ArchitectureStoreError::NotFound("artifact type"));
+    };
+    if mandatory && focus == "informal" {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::MandatoryFocusInformal { artifact_type: key },
+        ));
+    }
+    sqlx::query(
+        "INSERT INTO architecture_iteration_focus
+             (tenant_id, iteration_id, artifact_type_id, focus)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, iteration_id, artifact_type_id)
+         DO UPDATE SET focus = EXCLUDED.focus,
+                       version = architecture_iteration_focus.version + 1,
+                       updated_at = now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .bind(artifact_type_id)
+    .bind(focus)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Clear one cell of the focus matrix; a missing row is a `404`.
+pub async fn clear_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+    artifact_type_id: Uuid,
+) -> Result<(), ArchitectureStoreError> {
+    let removed = sqlx::query(
+        "DELETE FROM architecture_iteration_focus
+          WHERE tenant_id = $1 AND iteration_id = $2 AND artifact_type_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .bind(artifact_type_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if removed == 0 {
+        return Err(ArchitectureStoreError::NotFound("iteration focus"));
+    }
+    Ok(())
 }
 
 async fn insert_entries_tx(

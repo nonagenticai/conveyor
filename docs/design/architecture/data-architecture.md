@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-188 tables in 13 bounded contexts; 28 core entities.
+195 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -261,6 +261,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_artifact_link` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_compliance_review` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_contract` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
+| `architecture_iteration` | architecture | force | mutable (updated in place) | `0137_project_stage_iterations.sql` |
+| `architecture_iteration_focus` | architecture | force | mutable (updated in place) | `0137_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
@@ -282,10 +284,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benchmark_instance` | benchmark | force | append-only (created, never updated) | `0025_s17_benchmark.sql` |
 | `benchmark_run` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
 | `benchmark_suite` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
+| `benefit_dependency` | benefits | force | append-only (created, never updated) | `0135_benefit_plan_structures.sql` |
 | `benefit_link` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
 | `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
+| `governed_asset_benefit_binding` | benefits | force | append-only (created, never updated) | `0135_benefit_plan_structures.sql` |
 | `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
@@ -295,6 +299,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | mutable | `0056_cadence_tranche.sql` |
+| `programme_stream` | delivery | force | mutable (updated in place) | `0136_programme_streams.sql` |
 | `programme_tranche` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | mutable | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
@@ -304,6 +309,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_repository` | delivery | force | append-only (created, never updated) | `0013_documents.sql` |
 | `project_request` | delivery | force | mutable (updated in place) | `0007_requirements.sql` |
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
+| `project_stream_membership` | delivery | force | mutable (updated in place) | `0136_programme_streams.sql` |
+| `project_tranche_membership` | delivery | force | mutable (updated in place) | `0136_programme_streams.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
 | `record_page` | delivery | force | append-only (created, never updated) | `0133_record_page.sql` |
