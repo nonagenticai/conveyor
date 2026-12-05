@@ -707,3 +707,60 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
         );
     }
 }
+
+/// @verify=bdd-served-executed — the served snapshot's DoD row states how its evidence was
+/// obtained. The action's `DodRowOut.source` is the application projection; this is the record
+/// P4's live probe reads.
+#[tokio::test]
+async fn the_public_dod_row_states_the_evidence_source() {
+    let (db, f) = fixture().await;
+    // A succeeded run of the card verifies the spec's one scenario, and the approved card_done
+    // gate records that the evidence was derived from it.
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, 'succeeded', ARRAY['the-spec-is-published']::text[],
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(f.initiative_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the succeeded run");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(serde_json::json!({
+        "evidence": [{"scenario": "the-spec-is-published", "run_id": run.to_string()}],
+        "evidence_source": "executed",
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("the approved card_done gate");
+
+    let data = snapshot(&db, f.tenant).await;
+    let cards = data.work["cards"].as_array().expect("cards");
+    let card = cards
+        .iter()
+        .find(|row| {
+            row.get("id").and_then(Value::as_str) == Some(f.initiative_card.to_string().as_str())
+        })
+        .expect("the card is public");
+    let dod = card["spec"]["dod"].as_array().expect("the DoD rows");
+    assert_eq!(dod.len(), 1, "{dod:?}");
+    assert_eq!(
+        dod[0]["verified"],
+        serde_json::json!(true),
+        "the succeeded run's evidence verifies the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["source"],
+        serde_json::json!("executed"),
+        "the served DoD row states the evidence was executed: {dod:?}"
+    );
+}

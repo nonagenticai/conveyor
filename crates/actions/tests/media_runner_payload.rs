@@ -192,7 +192,7 @@ const TWO_SCENARIOS: &str = "Feature: the work package\n\n  @verify=V1\n  Scenar
 
 /// A §5.8-valid spec whose scenario is an outline: the domain validator accepts it and expands
 /// the example rows, but the CDP executor's closed grammar refuses `Scenario Outline`.
-const OUTLINE_SPEC: &str = "Feature: the outlined work package\n\n  @verify=O1\n  Scenario Outline: the page has a heading\n    Given I open \"<path>\"\n    When I wait 10 milliseconds\n    Then I expect to see \"<text>\"\n\n    Examples:\n      | path        | text    |\n      | /tmp/a.html | hello   |\n      | /tmp/b.html | goodbye |\n";
+const OUTLINE_SPEC: &str = "Feature: the outlined work package\n\n  @verify=O1\n  Scenario Outline: the page has a heading\n    Given I open \"<path>\"\n    When I scroll down 10\n    Then I expect to see \"<text>\"\n\n    Examples:\n      | path        | text    |\n      | /tmp/a.html | hello   |\n      | /tmp/b.html | goodbye |\n";
 
 fn ready_dor() -> Value {
     json!({

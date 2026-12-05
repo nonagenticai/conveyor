@@ -502,8 +502,9 @@ async fn approval_meta(
 
 /// @verify=bdd-evidence-derived — evidence is derived from the steps that verified the scenarios.
 ///
-/// @verify=bdd-served-executed — the projection the served snapshot reads; the live probe runs after the image
-/// roll (deployment-gated).
+/// The served snapshot's own projection (the record P4 reads) is proven in
+/// `crates/store/tests/snapshot_scope.rs::the_public_dod_row_states_the_evidence_source`; this
+/// action read is the application projection, not the served record.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
     let (pg, seeded) = fixture().await;
