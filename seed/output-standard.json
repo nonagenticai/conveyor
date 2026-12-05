@@ -70,6 +70,33 @@
         }
       },
       {
+        "key": "business_capability",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "business_capability"
+        }
+      },
+      {
+        "key": "epic",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "epic"
+        }
+      },
+      {
+        "key": "feature",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {
+          "table": "feature"
+        }
+      },
+      {
         "key": "system_demo_credit",
         "standard": "SAFe",
         "level": "programme",
@@ -3947,6 +3974,12 @@
           {
             "kind": "computed",
             "name": "programme_summary"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/business_capabilities",
+            "projection": "live"
           }
         ],
         "Strategic themes": [
@@ -4041,6 +4074,18 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/wbs_nodes"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/epics",
+            "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/features",
+            "projection": "live"
           }
         ],
         "Shared configuration": [

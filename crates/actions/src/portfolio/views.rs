@@ -510,3 +510,268 @@ pub struct TrancheTeamMemberOut {
     /// When the team joined the tranche.
     pub created_at: DateTime<Utc>,
 }
+
+// ── business capabilities (#1595 P3) ────────────────────────────────────────────────────
+
+/// `business_capabilities.create` — the fields a new capability may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct BusinessCapabilityCreateIn {
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the capability enables; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The portfolio it belongs to; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// The parent capability, when the capability is decomposed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// `active | retired`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `business_capabilities.update` — the editable fields. `If-Match` is the precondition; `key`
+/// and `portfolio_id` are identity, not editable fields.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct BusinessCapabilityUpdateIn {
+    /// The capability to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<Uuid>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `business_capabilities.list` — the portfolio filter, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct BusinessCapabilityListIn {
+    /// Only capabilities of this portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// One business capability as every `business_capabilities.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BusinessCapabilityOut {
+    /// The capability id.
+    pub id: String,
+    /// The portfolio it belongs to.
+    pub portfolio_id: String,
+    /// The parent capability, when decomposed.
+    pub parent_id: Option<String>,
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the capability enables.
+    pub description: String,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── epics (#1595 P3) ────────────────────────────────────────────────────────────────────
+
+/// `epics.create` — the fields a new epic may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct EpicCreateIn {
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// The hypothesis and its outcome; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The portfolio it belongs to; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// The initial portfolio-kanban state; `funnel` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `epics.update` — the editable fields. `If-Match` is the precondition; the kanban transition
+/// is its own guarded action, so `state` is not edited here.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct EpicUpdateIn {
+    /// The epic to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `epics.list` — the portfolio and state filters, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct EpicListIn {
+    /// Only epics of this portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// Only epics in this portfolio-kanban state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+}
+
+/// One epic as every `epics.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct EpicOut {
+    /// The epic id.
+    pub id: String,
+    /// The portfolio it belongs to.
+    pub portfolio_id: String,
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// The hypothesis and its outcome.
+    pub description: String,
+    /// `funnel | reviewing | analyzing | portfolio_backlog | implementing | done`.
+    pub state: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── features (#1595 P3) ─────────────────────────────────────────────────────────────────
+
+/// `features.create` — the fields a new feature may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct FeatureCreateIn {
+    /// The tranche (the ART) the feature is scoped to.
+    pub tranche_id: Uuid,
+    /// The key, unique within the tranche.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// The epic the feature decomposes, when one is named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub epic_id: Option<Uuid>,
+    /// The team that delivers the feature; it must be a member of the tranche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+    /// What the feature delivers; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// `exploration | architecture | infrastructure | compliance`; absent is a business feature.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabler_kind: Option<String>,
+    /// `active | retired`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `features.update` — the editable fields. `If-Match` is the precondition; `key` and
+/// `tranche_id` are identity, not editable fields.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct FeatureUpdateIn {
+    /// The feature to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new epic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub epic_id: Option<Uuid>,
+    /// The new team; it must be a member of the feature's tranche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new enabler kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabler_kind: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `features.list` — the tranche, epic and team filters, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct FeatureListIn {
+    /// Only features of this tranche (the ART).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tranche_id: Option<Uuid>,
+    /// Only features of this epic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub epic_id: Option<Uuid>,
+    /// Only features delivered by this team.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+}
+
+/// One feature as every `features.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct FeatureOut {
+    /// The feature id.
+    pub id: String,
+    /// The tranche (the ART) it is scoped to.
+    pub tranche_id: String,
+    /// The epic it decomposes, when one is named.
+    pub epic_id: Option<String>,
+    /// The team that delivers it, when one is named.
+    pub team_id: Option<String>,
+    /// The key, unique within the tranche.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the feature delivers.
+    pub description: String,
+    /// `exploration | architecture | infrastructure | compliance`; null is a business feature.
+    pub enabler_kind: Option<String>,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}

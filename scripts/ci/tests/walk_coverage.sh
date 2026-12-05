@@ -41,7 +41,7 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 60 routes, 676 attributes + 28 manual = 704.
+# 3. The frozen census reproduces the measured set: 60 routes, 688 attributes + 28 manual = 716.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -51,23 +51,24 @@ fi
 #    incidents.list, runbooks.mark and runbooks.list, for T20's three organisation routes
 #    (#1182, which add no action), for #1420's six `dev.*` composition actions, for
 #    #1466's console recipes route (the sixtieth route, no new action), for #1452's
-#    actions.available, and for #1595 P2's eleven value_streams/teams/tranche_teams
-#    actions; --freeze is the instrument's own maintenance path, and the drift check fails
-#    P6 until the census and the code agree.
+#    actions.available, for #1595 P2's eleven value_streams/teams/tranche_teams actions,
+#    and for #1595 P3's twelve business_capabilities/epics/features actions; --freeze is
+#    the instrument's own maintenance path, and the drift check fails P6 until the census
+#    and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 60, c
-assert c["actions"] == 704, c
-assert c["attrs"] == 676, c
+assert c["actions"] == 716, c
+assert c["attrs"] == 688, c
 assert c["manual"] == 28, c
 assert len(d["routes"]) == 60, len(d["routes"])
-assert len(d["actions"]) == 704, len(d["actions"])
+assert len(d["actions"]) == 716, len(d["actions"])
 '; then
-  ok "counts are 60 routes / 704 actions (676 attrs + 28 manual)"
+  ok "counts are 60 routes / 716 actions (688 attrs + 28 manual)"
 else
-  bad "counts are not 60 / 704 (676 + 28)"
+  bad "counts are not 60 / 716 (688 + 28)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

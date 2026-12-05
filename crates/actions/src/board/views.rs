@@ -371,6 +371,8 @@ pub struct CardOut {
     pub assignee_id: Option<String>,
     /// The job binding the card is assigned to (SPEC_V2 §4.4; S21 step 6), when one is named.
     pub job_binding_id: Option<String>,
+    /// The SAFe feature the card (story) delivers (#1595 P3), when one is named.
+    pub feature_id: Option<String>,
     /// The lane the card came from.
     pub prev_list_id: Option<String>,
     /// When the card last changed lane.
@@ -911,6 +913,10 @@ pub struct CardCreateIn {
     /// `422 job_binding_unusable`. A run created for the card inherits it (S21 step 6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
+    /// The SAFe feature the card (story) delivers (#1595 P3; SPEC_V2 §8.2). The feature must be
+    /// in the card's project tranche (the ART); a project with no tranche cannot link one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature_id: Option<Uuid>,
     /// Free-form card metadata. Must be a JSON object of at most 16 KiB; this is where a
     /// real intake records its `issue` / `unit_key` / `process_key` / `plan` link.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -959,6 +965,10 @@ pub struct CardUpdateIn {
     /// the assignment unchanged. The same validation as `cards.create` applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
+    /// Link the card to the SAFe feature it delivers (#1595 P3); absent leaves the link
+    /// unchanged. The feature must be in the card's project tranche, as on create.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature_id: Option<Uuid>,
 }
 
 /// `webhooks.create`.
@@ -1178,6 +1188,7 @@ pub fn card_out(record: &CardRecord) -> CardOut {
         archived_at: record.card.archived_at,
         assignee_id: record.card.assignee_id.map(|id| id.to_string()),
         job_binding_id: record.job_binding_id.map(|id| id.to_string()),
+        feature_id: record.feature_id.map(|id| id.to_string()),
         prev_list_id: record.card.prev_list_id.map(|id| id.to_string()),
         list_changed_at: record.card.list_changed_at,
         meta: record.meta.clone(),

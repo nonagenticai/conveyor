@@ -635,6 +635,25 @@
       ]
     },
     {
+      "table": "business_capability",
+      "context": "delivery",
+      "created_in": "0135_safe_work_items.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "business_capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "capability",
       "context": "inference",
       "created_in": "0020_capability.sql",
@@ -712,6 +731,10 @@
         },
         {
           "to": "card_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "feature",
           "kind": "foreign_key"
         },
         {
@@ -1278,6 +1301,21 @@
       ]
     },
     {
+      "table": "epic",
+      "context": "delivery",
+      "created_in": "0135_safe_work_items.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "eval",
       "context": "eval",
       "created_in": "0026_s19_eval.sql",
@@ -1458,6 +1496,29 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "feature",
+      "context": "delivery",
+      "created_in": "0135_safe_work_items.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "epic",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "team",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "feedback",

@@ -43,6 +43,9 @@ use crate::invoke::{ActionError, HandlerCtx};
 
 // 2026-11-08: `capabilities`, `deliverables` and `registers` were deleted with migration 0011 — the S00 usage
 // inventory measured their tables at zero, so their 14 actions went too. Programmes and stakeholders stay.
+pub mod business_capabilities;
+pub mod epics;
+pub mod features;
 pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
@@ -180,7 +183,66 @@ pub fn safe_level_error(
             "invalid_value",
             "the value stream is not in the programme's portfolio",
         ),
+        SafeLevelStoreError::TeamInUseByFeature { .. } => ActionError::new(
+            409,
+            "team_in_use_by_feature",
+            "a feature in the tranche names this team; reassign the feature before removing the \
+             membership",
+        ),
         SafeLevelStoreError::Parent(error) => parent_error(error, action),
         SafeLevelStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// The status vocabulary of the P3 rows (`active | retired`).
+pub fn validate_active_retired(status: &str) -> Result<(), ActionError> {
+    if matches!(status, "active" | "retired") {
+        Ok(())
+    } else {
+        Err(invalid(
+            "status",
+            "unknown_value",
+            "status must be active or retired",
+        ))
+    }
+}
+
+/// A safe-work-items store failure as the status the caller can act on.
+///
+/// A miss is `404`; a stale version is `412` (the update families normally build their own so
+/// the body carries the row); an epic/team/parent that disagrees with the row's portfolio or
+/// tranche is a `422` naming the field the caller can fix.
+pub fn safe_work_item_error(
+    error: conveyor_store::safe_work_items::SafeWorkItemStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_work_items::SafeWorkItemStoreError;
+    match error {
+        SafeWorkItemStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeWorkItemStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeWorkItemStoreError::EpicOutsidePortfolio { .. } => invalid(
+            "epic_id",
+            "invalid_value",
+            "the epic is not in the feature's portfolio (through its tranche's programme)",
+        ),
+        SafeWorkItemStoreError::CapabilityOutsidePortfolio { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is not in the business capability's portfolio",
+        ),
+        SafeWorkItemStoreError::CapabilityCycle { .. } => invalid(
+            "parent_id",
+            "invalid_value",
+            "the parent is a descendant of this business capability",
+        ),
+        SafeWorkItemStoreError::FeatureTeamNotInTranche { .. } => invalid(
+            "team_id",
+            "invalid_value",
+            "the team is not a member of the feature's tranche",
+        ),
+        SafeWorkItemStoreError::Database(error) => store_error(error, action),
     }
 }
