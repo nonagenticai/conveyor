@@ -124,6 +124,7 @@ async fn bound_tools_are_the_runs_grants() {
             run_step_id: None,
             card_id: None,
             job_binding_id: None,
+            capability_agent_id: None,
         },
     )
     .await

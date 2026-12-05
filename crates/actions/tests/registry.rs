@@ -159,8 +159,9 @@ use serde_json::{Value, json};
 /// **#1388 (U9) adds 3 internal**: `incidents.list`, `runbooks.mark` and `runbooks.list`.
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
-/// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 693] = [
+/// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
+/// report. Measured at the merged head: 694 actions, 669 internal + 25 external.
+const EXPECTED: [&str; 694] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -273,6 +274,7 @@ const EXPECTED: [&str; 693] = [
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
+    "capability_agents.usage",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -979,9 +981,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
     // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
     // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
-    // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
-    // 25 external = 693. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (668, 25));
+    // actions, and T13 (#1452) adds the internal `actions.available` read; #1606 adds the
+    // internal `capability_agents.usage` report: 669 internal + 25 external = 694. The action
+    // dump was regenerated from this same registry.
+    assert_eq!((internal, external), (669, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1587,5 +1590,31 @@ fn journal_inputs_match_their_action_schemas() {
         "{} recorded inputs are refused by their action schema:\n{}",
         refused.len(),
         refused.join("\n")
+    );
+}
+
+/// @verify=AGLW.8.2
+///
+/// `capability_agents.usage` is registered once, as the operator read it was specified to be:
+/// internal, effect `read`, scoped `capabilities:read`, idempotent, and NOT in the MCP
+/// connector's default surface. The generated mirrors (EXPECTED, the api count, the parity
+/// sample, the actions dump, the served lock and the walk census) are checked by
+/// `scripts/check-registry-invariants.py` and `scripts/ci/tests/walk_coverage.sh`.
+#[test]
+fn capability_agents_usage_is_registered_everywhere() {
+    let spec = registry()
+        .get("capability_agents.usage")
+        .expect("capability_agents.usage is registered");
+    assert_eq!(spec.kind, ActionKind::Internal);
+    assert_eq!(spec.effect, conveyor_actions::Effect::Read);
+    assert_eq!(spec.scope_names(), vec!["capabilities:read"]);
+    assert!(spec.idempotent, "the report is a read");
+    assert!(
+        !conveyor_actions::channel::MCP_DEFAULT_ACTIONS.contains(&"capability_agents.usage"),
+        "the usage report is an operator surface, not an agent-reachable default"
+    );
+    assert!(
+        EXPECTED.contains(&"capability_agents.usage"),
+        "the EXPECTED mirror names the action"
     );
 }

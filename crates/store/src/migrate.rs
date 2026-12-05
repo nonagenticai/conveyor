@@ -555,6 +555,10 @@ mod tests {
                 // conveyor#1577: a converted BPMN gateway carries the outcomes its model
                 // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
                 (137, "process step routing".to_owned()),
+                // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
+                // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql,
+                // renumbered above main's 0134-0137 at this integration merge).
+                (138, "tool binding agent target".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
