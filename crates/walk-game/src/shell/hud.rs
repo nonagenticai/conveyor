@@ -20,7 +20,7 @@ use crate::ui::render::widgets::button::{self, ButtonKind, ButtonSpec};
 use crate::ui::render::widgets::modal::ModalStack;
 use crate::ui::render::{Theme, UiConfig};
 use crate::ui::tokens::Tokens;
-use crate::world::{ActiveFloor, BuildingData};
+use crate::world::{ActiveFloor, Boom, BuildingData, WorldPrompt};
 
 use super::{directory, lab, palette};
 
@@ -29,7 +29,7 @@ use super::{directory, lab, palette};
 pub struct HudRoot;
 
 /// The bar's own hint line.
-pub(crate) const HINT: &str = "Tab: focus - Up/Down: move - Enter: activate - F3 directory - Ctrl/Cmd+Shift+P palette - F2 UI lab";
+pub(crate) const HINT: &str = "WASD  Walk    Shift  Jog    E  Interact    V  View";
 
 /// Rebuilds the bar when the floor or the tokens changed.
 pub(crate) fn sync(
@@ -95,7 +95,7 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
 
     let brand = commands
         .spawn((
-            Text::new(ascii("◆ Gemba Walk")),
+            Text::new("Gemba Walk"),
             TextFont::from_font_size(18.0),
             TextColor(style::color(tokens.parchment)),
             TextLayout::default(),
@@ -133,26 +133,6 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
     );
     style::spawn_line(commands, identity, tokens, TextRole::Hint, name.to_string());
     commands.entity(bar).add_child(identity);
-
-    // The GTA-style location plate: the glass tower is in Vice City, and the frame is golden
-    // hour. It is decoration, so every e2e label keeps its original string.
-    let place = commands
-        .spawn((
-            Text::new(ascii("VICE CITY · 18:42")),
-            TextFont::from_font_size(tokens.font_hint),
-            TextColor(style::color(tokens.accent_secondary)),
-            TextLayout::default(),
-            TextShadow {
-                offset: Vec2::new(0.0, 1.0),
-                color: Color::srgba(0.0, 0.0, 0.0, 0.6),
-            },
-            Node {
-                margin: UiRect::left(Val::Px(tokens.space[4])),
-                ..default()
-            },
-        ))
-        .id();
-    commands.entity(bar).add_child(place);
 
     let spacer = commands.spawn(style::spacer()).id();
     commands.entity(bar).add_child(spacer);
@@ -212,6 +192,22 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
             );
         },
     );
+
+    let view_button = button::spawn_button(
+        commands,
+        bar,
+        tokens,
+        &ButtonSpec {
+            key: "hud.view".to_string(),
+            label: "View (V)".to_string(),
+            kind: ButtonKind::Ghost,
+        },
+    );
+    commands
+        .entity(view_button)
+        .observe(|_: On<Activate>, mut boom: ResMut<Boom>| {
+            boom.first_person = !boom.first_person;
+        });
 
     let lab_button = button::spawn_button(
         commands,
@@ -279,22 +275,64 @@ fn spawn(commands: &mut Commands, tokens: &Tokens, building: &Building, level: u
         .observe(|_activate: On<Activate>, mut scale: ResMut<UiScale>| {
             scale.0 = (scale.0 + 0.1).clamp(0.7, 1.6);
         });
+}
 
-    let hint = commands
-        .spawn((Node {
-            width: Val::Percent(100.0),
-            padding: UiRect::axes(Val::Px(tokens.space[3]), Val::Px(2.0)),
-            ..default()
-        },))
-        .id();
-    let hint_text = commands
+#[derive(Component)]
+pub(crate) struct PromptHud;
+
+pub(crate) fn sync_prompt(
+    mut commands: Commands,
+    theme: Res<Theme>,
+    prompt: Res<WorldPrompt>,
+    capture: Res<crate::ui::render::KeyboardCapture>,
+    existing: Query<Entity, With<PromptHud>>,
+    mut last: Local<String>,
+) {
+    let line = if capture.0 {
+        String::new()
+    } else if !prompt.dialogue.is_empty() {
+        format!("{}\n{}", prompt.dialogue, prompt.hint)
+    } else if !prompt.hint.is_empty() {
+        prompt.hint.clone()
+    } else {
+        HINT.to_string()
+    };
+    if *last == line && !theme.is_changed() {
+        return;
+    }
+    *last = line.clone();
+    for entity in &existing {
+        commands.entity(entity).despawn();
+    }
+    if line.is_empty() {
+        return;
+    }
+    commands
         .spawn((
-            Text::new(ascii(HINT)),
-            TextFont::from_font_size(tokens.font_hint),
-            TextColor(style::color(tokens.muted)),
-            TextLayout::default(),
+            PromptHud,
+            GlobalZIndex(12),
+            Pickable::IGNORE,
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: Val::Px(24.0),
+                width: Val::Percent(100.0),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
         ))
-        .id();
-    commands.entity(hint).add_child(hint_text);
-    commands.entity(root).add_child(hint);
+        .with_children(|parent| {
+            parent.spawn((
+                Pickable::IGNORE,
+                Node {
+                    padding: UiRect::axes(Val::Px(18.0), Val::Px(9.0)),
+                    border_radius: BorderRadius::all(Val::Px(5.0)),
+                    ..default()
+                },
+                BackgroundColor(style::color(theme.tokens.wood_dark)),
+                Text::new(ascii(&line)),
+                TextFont::from_font_size(theme.tokens.font_body),
+                TextColor(style::color(theme.tokens.parchment)),
+                TextLayout::justify(Justify::Center),
+            ));
+        });
 }
