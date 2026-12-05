@@ -96,6 +96,52 @@ def replacement_for(artefact: dict, type_id: str | None, artefacts: list[dict]) 
     return None
 
 
+def entry_inputs(artefact: dict) -> list[dict]:
+    """The artefact's entries in the update action's input shape.
+
+    `supersede_artifact_tx` copies the row but not its entries, and `approve_artifact_tx`
+    refuses a catalogue/matrix with zero entries. The pack carries the entries; the update
+    re-supplies them (upserted by `(axis_a, axis_b)`) so the new draft can be approved whole.
+    The pack rows carry storage metadata the input schema does not accept; only the four input
+    keys are passed.
+    """
+    rows = artefact.get("entries")
+    if not isinstance(rows, list):
+        return []
+    return [
+        {
+            "axis_a": row.get("axis_a", ""),
+            "axis_b": row.get("axis_b", ""),
+            "value": row.get("value"),
+            "position": row.get("position", 0),
+        }
+        for row in rows
+        if isinstance(row, dict) and row.get("axis_a")
+    ]
+
+
+def completeness_problem(artefact: dict) -> str | None:
+    """Why a new draft of this artefact could not be approved, if it could not.
+
+    The supersede commits the old row as superseded before the approve can refuse, so an
+    incomplete artefact is reported and never planned: stranding the old row is worse than
+    leaving the defect for a human.
+    """
+    kind = artefact.get("artifact_kind")
+    if kind == "diagram":
+        meta = artefact.get("meta") or {}
+        viewpoint = meta.get("viewpoint") if isinstance(meta, dict) else None
+        if not artefact.get("document_id"):
+            return "a diagram with no document_id would be refused at approve"
+        if not (isinstance(viewpoint, str) and viewpoint.strip()):
+            return "a diagram with no meta.viewpoint would be refused at approve"
+        return None
+    if kind in ("catalog", "principles_catalog", "matrix"):
+        if not entry_inputs(artefact):
+            return "a catalogue with no entries would be refused at approve"
+    return None
+
+
 def plan(pack: dict) -> tuple[list[dict], list[str]]:
     """The lawful action sequences the record needs, and the rows that need a human decision."""
     standard = pack.get("standard") or []
@@ -168,7 +214,15 @@ def plan(pack: dict) -> tuple[list[dict], list[str]]:
                 }
             )
             continue
+        incomplete = completeness_problem(artefact)
+        if incomplete is not None:
+            problems.append(
+                f"{artefact.get('id')}: {incomplete}; a supersede would strand the old row"
+            )
+            continue
         # An approved row is immutable: supersede it, update the new draft, approve the draft.
+        # The supersede copies the row but not its entries; the update re-supplies them so the
+        # new draft is complete enough to approve.
         sequences.append(
             {
                 "id": artefact["id"],
@@ -180,7 +234,12 @@ def plan(pack: dict) -> tuple[list[dict], list[str]]:
                         "action": "supersede",
                         "why": "the approved row is immutable; open a new draft",
                     },
-                    {"action": "update", "fields": changes, "why": "; ".join(why)},
+                    {
+                        "action": "update",
+                        "fields": changes,
+                        "entries": entry_inputs(artefact) or None,
+                        "why": "; ".join(why),
+                    },
                     {"action": "approve", "why": "the new version carries the repair"},
                 ],
             }
@@ -245,9 +304,12 @@ def step_command(step: dict, sequence: dict, current_id: str, current_version) -
             read_id_from_output="id",
         )
     if step["action"] == "update":
+        payload = {"id": current_id, **step["fields"]}
+        if step.get("entries"):
+            payload["entries"] = step["entries"]
         return command(
             "architecture.artifacts_update",
-            {"id": current_id, **step["fields"]},
+            payload,
             current_version,
             evidence,
         )
@@ -294,6 +356,8 @@ def describe(sequence: dict) -> None:
             payload = {"id": sequence["id"]}
         elif step["action"] == "update":
             payload = {"id": current_id, **step["fields"]}
+            if step.get("entries"):
+                payload["entries"] = step["entries"]
         elif step["action"] == "approve":
             payload = {"id": current_id}
         else:
@@ -385,6 +449,10 @@ def run_refusal_fixture() -> bool:
                 "version": 1,
                 "status": "approved",
                 "artifact_type_id": None,
+                "artifact_kind": "catalog",
+                "entries": [
+                    {"axis_a": "driver-1", "axis_b": "", "value": "v", "position": 0}
+                ],
                 "title": "Driver / Goal / Objective Catalog — P0",
                 "contract_id": None,
                 "project_id": "p1",
@@ -437,16 +505,34 @@ def self_test() -> int:
         ],
         "artifacts": [
             {"id": "a1", "version": 3, "status": "approved", "artifact_type_id": None,
+             "artifact_kind": "catalog",
+             "entries": [{"axis_a": "driver-1", "axis_b": "", "value": {"name": "x"},
+                          "position": 0}],
              "title": "Driver / Goal / Objective Catalog — P0", "contract_id": None,
              "project_id": "p1"},
             {"id": "a2", "version": 2, "status": "approved", "artifact_type_id": "type-a",
+             "artifact_kind": "catalog",
+             "entries": [{"axis_a": "req-1", "axis_b": "", "value": "v", "position": 0}],
              "title": "Requirements Catalog — P0", "contract_id": "c-old", "project_id": "p1"},
             {"id": "a3", "version": 1, "status": "approved", "artifact_type_id": "type-a",
+             "artifact_kind": "catalog",
+             "entries": [{"axis_a": "req-2", "axis_b": "", "value": "v", "position": 0}],
              "title": "Requirements Catalog — P2", "contract_id": "c-other", "project_id": "p2"},
             {"id": "a4", "version": 4, "status": "approved", "artifact_type_id": None,
+             "artifact_kind": "catalog", "entries": [],
              "title": "Stakeholder Map — P1", "contract_id": "c-live", "project_id": "p1"},
             {"id": "a5", "version": 1, "status": "approved", "artifact_type_id": "type-s",
+             "artifact_kind": "catalog",
+             "entries": [{"axis_a": "stake-1", "axis_b": "", "value": "v", "position": 0}],
              "title": "Stakeholder Map — P1", "contract_id": "c-live", "project_id": "p1"},
+            {"id": "a6", "version": 1, "status": "approved", "artifact_type_id": None,
+             "artifact_kind": "catalog",
+             "entries": [{"axis_a": "m-1", "axis_b": "", "value": "v", "position": 0}],
+             "title": "Mystery Document — P1", "contract_id": "c-live", "project_id": "p1"},
+            {"id": "a7", "version": 1, "status": "approved", "artifact_type_id": None,
+             "artifact_kind": "catalog", "entries": [],
+             "title": "Driver / Goal / Objective Catalog — Empty", "contract_id": "c-live",
+             "project_id": "p1"},
         ],
         "phase_progress": [
             {"project": "p1", "phases": [{"phase": "g", "state": "evidenced",
@@ -458,13 +544,27 @@ def self_test() -> int:
         sequence["id"]: ([step["action"] for step in sequence["steps"]], sequence["fields"])
         for sequence in sequences
     }
+    a1 = next((sequence for sequence in sequences if sequence["id"] == "a1"), None)
+    a1_entries = (
+        next((step.get("entries") for step in a1["steps"] if step["action"] == "update"), None)
+        if a1 is not None
+        else None
+    )
     ok = (
         shape.get("a1") == (["supersede", "update", "approve"], {"artifact_type_id": "type-a"})
         and shape.get("a2") == (["supersede", "update", "approve"], {"contract_id": "c-live"})
         and shape.get("a4") == (["retire"], {"replaced_by_id": "a5"})
         and "a3" not in shape
         and "a5" not in shape
+        and "a6" not in shape
+        and "a7" not in shape
+        # The update re-supplies the pack's entries (stripped to the action's input shape).
+        and bool(a1_entries)
+        and a1_entries[0] == {"axis_a": "driver-1", "axis_b": "", "value": {"name": "x"},
+                              "position": 0}
         and any("a3" in problem and "no live" in problem for problem in problems)
+        and any("a6" in problem and "no standard type" in problem for problem in problems)
+        and any("a7" in problem and "no entries" in problem for problem in problems)
         and any("p1 g" in problem for problem in problems)
         # No sequence updates an approved row: every write sequence opens with supersede.
         and all(
