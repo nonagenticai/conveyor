@@ -8,7 +8,8 @@
 //!
 //! 1. `conveyor snapshot` writes the tenant's data pack from the live store into a private temp
 //!    directory.
-//! 2. `scripts/publish-record.py` derives and stamps the standards record from that data pack.
+//! 2. `scripts/publish-record.py` derives and stamps the standards record from that data pack,
+//!    and renders every artefact page through `generate-standards.py --html-out` (#1567).
 //!
 //! The record's rows come from the fresh data pack, but its document citations are resolved
 //! against the SHIPPED page pack the image serves (`/srv/site/design/docs`, or
@@ -93,8 +94,9 @@ fn generate(
     // the snapshot, and never publish a record that cites a pack the site does not serve.
     let docs_dir = record_docs_dir()?;
     let work = WorkDir::new()?;
+    let pages_dir = work.path.join("pages");
     snapshot(root, database_url, slug, &work.path)?;
-    publish_record(root, &work.path, &docs_dir)?;
+    publish_record(root, &work.path, &docs_dir, &pages_dir)?;
     let path = work.path.join("record/standards.json");
     let bytes = std::fs::read(&path).map_err(|error| {
         format!(
@@ -102,7 +104,12 @@ fn generate(
             path.display()
         )
     })?;
-    parse_record(&bytes)
+    let mut generated = parse_record(&bytes)?;
+    // #1567: the record's pages are stored with its version, so the route serves the exact
+    // bytes `document.sha256` names. A page that disagrees with its artefact fails the pass;
+    // the snapshot (and its pages) are one transaction downstream.
+    generated.pages = rendered_pages(&bytes, &pages_dir)?;
+    Ok(generated)
 }
 
 /// Step 1: the tenant's pack from the live store (`conveyor snapshot`).
@@ -145,8 +152,13 @@ fn snapshot(
 }
 
 /// Step 2: derive and stamp the record from the fresh rows and the shipped pages
-/// (`scripts/publish-record.py`).
-fn publish_record(root: &Path, work: &Path, docs_dir: &Path) -> Result<(), String> {
+/// (`scripts/publish-record.py`), rendering every artefact page into `pages_dir` (#1567).
+fn publish_record(
+    root: &Path,
+    work: &Path,
+    docs_dir: &Path,
+    pages_dir: &Path,
+) -> Result<(), String> {
     let mut command = Command::new(python());
     command.current_dir(root);
     command.args(publish_record_args(
@@ -154,6 +166,7 @@ fn publish_record(root: &Path, work: &Path, docs_dir: &Path) -> Result<(), Strin
         &work.join("data"),
         docs_dir,
         &work.join("record"),
+        pages_dir,
     ));
     // The record names the commit that produced it. A pod has no checkout for the script's
     // `git rev-parse HEAD` fallback, so the deployed image's commit is passed when the caller
@@ -168,9 +181,16 @@ fn publish_record(root: &Path, work: &Path, docs_dir: &Path) -> Result<(), Strin
 
 /// The `publish-record.py` arguments for one pass.
 ///
-/// Pure so the split is testable: the row snapshot stays the private temp data pack, while the
-/// document pages named by `--outputs-dir` are the SHIPPED pack (#1479).
-fn publish_record_args(root: &Path, snapshot: &Path, docs_dir: &Path, out: &Path) -> Vec<PathBuf> {
+/// Pure so the split is testable: the row snapshot stays the private temp data pack, the
+/// document pages named by `--outputs-dir` are the SHIPPED pack (#1479), and `--html-out` names
+/// the private directory the record's own artefact pages are rendered into (#1567).
+fn publish_record_args(
+    root: &Path,
+    snapshot: &Path,
+    docs_dir: &Path,
+    out: &Path,
+    html_out: &Path,
+) -> Vec<PathBuf> {
     vec![
         root.join("scripts/publish-record.py"),
         PathBuf::from("--root"),
@@ -181,7 +201,88 @@ fn publish_record_args(root: &Path, snapshot: &Path, docs_dir: &Path, out: &Path
         docs_dir.to_path_buf(),
         PathBuf::from("--out"),
         out.to_path_buf(),
+        PathBuf::from("--html-out"),
+        html_out.to_path_buf(),
     ]
+}
+
+/// Read and verify the pages the generator rendered for this record version (#1567).
+///
+/// Every artefact must carry a page whose bytes hash to the artefact's `document.sha256`: that
+/// equality is what makes the served page the artefact the record says it is. The page path
+/// must be the route's shape (`docs/standards/<id>.html`, i.e. `/design/docs/standards/…` under
+/// the site), or the stored bytes would be unreachable. The index the generator also renders is
+/// carried beside the artefacts; no record row names it.
+fn rendered_pages(record: &[u8], dir: &Path) -> Result<Vec<record::record_page::NewPage>, String> {
+    if !dir.is_dir() {
+        return Err(format!(
+            "the record's rendered pages are absent at {}; generate-standards must run with \
+             --html-out",
+            dir.display()
+        ));
+    }
+    let document: Value = serde_json::from_slice(record)
+        .map_err(|error| format!("the record's pages cannot be mapped: {error}"))?;
+    let artefacts = document
+        .get("artefacts")
+        .and_then(Value::as_array)
+        .ok_or_else(|| "the record carries no artefacts".to_owned())?;
+    let mut pages = Vec::with_capacity(artefacts.len() + 1);
+    for artefact in artefacts {
+        let id = artefact
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "an artefact carries no id".to_owned())?;
+        let page = artefact
+            .get("document")
+            .and_then(Value::as_object)
+            .ok_or_else(|| format!("the artefact {id} names no page"))?;
+        let path = page
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("the artefact {id}'s page names no path"))?;
+        let expected = page
+            .get("sha256")
+            .and_then(Value::as_str)
+            .ok_or_else(|| format!("the artefact {id}'s page names no sha256"))?;
+        let route_path = format!("docs/standards/{id}.html");
+        if path != route_path {
+            return Err(format!(
+                "the artefact {id}'s page path {path} is not the served route shape {route_path}"
+            ));
+        }
+        let file = dir.join(format!("{id}.html"));
+        let bytes = std::fs::read(&file).map_err(|error| {
+            format!(
+                "the rendered page {} could not be read: {error}",
+                file.display()
+            )
+        })?;
+        let actual = record::record_page::sha256_hex(&bytes);
+        if actual != expected {
+            return Err(format!(
+                "the rendered page {path} hashes {actual}, not the record's {expected}"
+            ));
+        }
+        pages.push(record::record_page::NewPage {
+            path: path.to_owned(),
+            bytes,
+        });
+    }
+    let index = dir.join("index.html");
+    if index.is_file() {
+        let bytes = std::fs::read(&index).map_err(|error| {
+            format!(
+                "the rendered index {} could not be read: {error}",
+                index.display()
+            )
+        })?;
+        pages.push(record::record_page::NewPage {
+            path: "docs/standards/index.html".to_owned(),
+            bytes,
+        });
+    }
+    Ok(pages)
 }
 
 /// `CONVEYOR_GIT_SHA` when it names a real commit (the local build default is `unknown`).
@@ -239,6 +340,9 @@ fn parse_record(bytes: &[u8]) -> Result<record::Generated, String> {
         json,
         source_sha,
         generated_at,
+        // Filled by `generate` from the pages the pipeline rendered (#1567); parsing alone
+        // never invents pages.
+        pages: Vec::new(),
     })
 }
 
@@ -267,12 +371,17 @@ impl Drop for WorkDir {
 mod tests {
     use std::path::{Path, PathBuf};
 
+    use crate::worker::tick_test_db as common;
+
+    use conveyor_store::record;
+
     use super::{
-        DEFAULT_RECORD_DOCS_DIR, docs_dir_from, parse_record, publish_record_args,
+        DEFAULT_RECORD_DOCS_DIR, docs_dir_from, parse_record, publish_record_args, rendered_pages,
         validate_docs_dir,
     };
 
-    /// The rows come from the private snapshot; the pages from the shipped pack (#1479).
+    /// The rows come from the private snapshot; the pages from the shipped pack (#1479), and
+    /// the record's own artefact pages render into the private `--html-out` dir (#1567).
     #[test]
     fn the_shipped_pack_is_the_outputs_dir() {
         fn value<'a>(args: &'a [PathBuf], flag: &str) -> &'a Path {
@@ -287,17 +396,147 @@ mod tests {
         let snapshot = Path::new("/tmp/work/data");
         let docs = Path::new("/srv/site/design/docs");
         let out = Path::new("/tmp/work/record");
-        let args = publish_record_args(root, snapshot, docs, out);
+        let pages = Path::new("/tmp/work/pages");
+        let args = publish_record_args(root, snapshot, docs, out, pages);
         assert_eq!(args[0], root.join("scripts/publish-record.py"));
         assert_eq!(value(&args, "--root"), root);
         assert_eq!(value(&args, "--snapshot"), snapshot);
         assert_eq!(value(&args, "--outputs-dir"), docs);
         assert_eq!(value(&args, "--out"), out);
+        assert_eq!(value(&args, "--html-out"), pages);
         assert_ne!(
             value(&args, "--outputs-dir"),
             Path::new("/tmp/work/docs"),
             "the private temp pages must never be the record's outputs dir"
         );
+        assert_ne!(
+            value(&args, "--html-out"),
+            value(&args, "--outputs-dir"),
+            "the record's rendered pages never overwrite the shipped pack"
+        );
+    }
+
+    /// A temp directory holding the pages one pass rendered.
+    fn pages_dir(label: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("{label}-{}", uuid::Uuid::now_v7().simple()));
+        std::fs::create_dir_all(&dir).expect("the pages temp dir");
+        dir
+    }
+
+    /// A record whose one artefact names the page under `dir`.
+    fn record_with_page(id: &str, page_bytes: &[u8]) -> Vec<u8> {
+        serde_json::json!({
+            "schema": "design-standards/v1",
+            "generated_at": "2026-12-02T09:30:00Z",
+            "git_sha": "4c4e80b1b0b29e8a8f7c0f1b2c3d4e5f60718293",
+            "artefacts": [{
+                "id": id,
+                "document": {
+                    "path": format!("docs/standards/{id}.html"),
+                    "sha256": record::record_page::sha256_hex(page_bytes),
+                },
+            }],
+        })
+        .to_string()
+        .into_bytes()
+    }
+
+    /// P1.1's writer side: the page is collected at the record's own path and its bytes hash
+    /// to `document.sha256`; a page that disagrees fails the pass.
+    #[test]
+    fn a_rendered_page_is_collected_only_when_it_matches_its_document() {
+        let dir = pages_dir("record-worker-pages");
+        let bytes = b"<!doctype html><title>std-x</title>";
+        std::fs::write(dir.join("std-x.html"), bytes).expect("write the page");
+        let record = record_with_page("std-x", bytes);
+
+        let pages = rendered_pages(&record, &dir).expect("the matching page is collected");
+        assert_eq!(pages.len(), 1);
+        assert_eq!(pages[0].path, "docs/standards/std-x.html");
+        assert_eq!(pages[0].bytes, bytes);
+
+        // A page edited after the record was built is corruption, never a served artefact.
+        std::fs::write(
+            dir.join("std-x.html"),
+            b"<!doctype html><title>tampered</title>",
+        )
+        .expect("rewrite the page");
+        let error = rendered_pages(&record, &dir).expect_err("a mismatched page is refused");
+        assert!(error.contains("not the record's"), "{error}");
+
+        // A record naming a page the pass did not render is refused too.
+        std::fs::remove_file(dir.join("std-x.html")).expect("remove the page");
+        let error = rendered_pages(&record, &dir).expect_err("an absent page is refused");
+        assert!(error.contains("could not be read"), "{error}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// record-pages-P1.2 (#1567): re-running the worker's page write for a version that is already stored
+    /// changes no page row, and the stored hashes stay unchanged.
+    #[tokio::test]
+    async fn unchanged_version_is_idempotent() {
+        use conveyor_store::begin_scoped;
+
+        let db = common::TestDb::fresh().await;
+        let tenant: conveyor_domain::TenantId = {
+            let id: uuid::Uuid = sqlx::query_scalar(
+                "INSERT INTO tenant (slug, name) VALUES ('worker-page', 'Worker page') \
+                 RETURNING id",
+            )
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed a tenant");
+            conveyor_domain::TenantId::from_uuid(id).expect("non-nil")
+        };
+        let dir = pages_dir("record-worker-idempotent");
+        let bytes = b"<!doctype html><title>std-idem</title>";
+        std::fs::write(dir.join("std-idem.html"), bytes).expect("write the page");
+        let record = record_with_page("std-idem", bytes);
+        let version = 4;
+
+        let first = rendered_pages(&record, &dir).expect("the first pass renders the page");
+        let mut tx = begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope the first write");
+        let inserted = record::record_page::insert_pages_tx(&mut tx, tenant, version, &first)
+            .await
+            .expect("store the first pass");
+        tx.commit().await.expect("commit");
+        assert_eq!(inserted, 1);
+
+        let before: Vec<(String, String, Vec<u8>, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+            "SELECT path, sha256, content, created_at FROM record_page \
+                 WHERE tenant_id = $1 ORDER BY path",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(&db.super_pool)
+        .await
+        .expect("the stored rows");
+
+        // The worker runs again for the same, unchanged version.
+        let second = rendered_pages(&record, &dir).expect("the second pass renders the page");
+        let mut tx = begin_scoped(&db.runtime, tenant)
+            .await
+            .expect("scope the second write");
+        let rewritten = record::record_page::insert_pages_tx(&mut tx, tenant, version, &second)
+            .await
+            .expect("re-run the page write");
+        tx.commit().await.expect("commit");
+        assert_eq!(rewritten, 0, "an unchanged version rewrites no page row");
+
+        let after: Vec<(String, String, Vec<u8>, chrono::DateTime<chrono::Utc>)> = sqlx::query_as(
+            "SELECT path, sha256, content, created_at FROM record_page \
+                 WHERE tenant_id = $1 ORDER BY path",
+        )
+        .bind(tenant.as_uuid())
+        .fetch_all(&db.super_pool)
+        .await
+        .expect("the stored rows");
+        assert_eq!(
+            after, before,
+            "no page row changes and the hashes are unchanged"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
