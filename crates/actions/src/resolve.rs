@@ -316,6 +316,8 @@ impl ResolvedAction {
                 .collect(),
             idempotent: self.idempotent,
             timeout_ms: self.timeout_ms,
+            effect: self.effect.as_str().to_owned(),
+            confirm: self.confirm.as_str().to_owned(),
         }
     }
 
@@ -334,6 +336,12 @@ impl ResolvedAction {
             timeout_ms: self.timeout_ms,
             effect: self.effect.as_str().to_owned(),
             confirm: self.confirm.as_str().to_owned(),
+            // An imported action carries no compiled approval target: the tenant's approve gate
+            // is its control (see ActionSpec::approval_target), so describe reports no gate.
+            approval: crate::views::ActionApprovalView {
+                gated: false,
+                target: None,
+            },
             tenancy: self.tenancy.as_str().to_owned(),
             spec_hash: self.spec_hash(),
             input: self.input.clone(),

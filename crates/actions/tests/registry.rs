@@ -155,9 +155,13 @@ use serde_json::{Value, json};
 /// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
 /// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
 /// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
-/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
-/// 683 actions, 658 internal + 25 external.
-const EXPECTED: [&str; 692] = [
+/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`).
+/// **#1388 (U9) adds 3 internal**: `incidents.list`, `runbooks.mark` and `runbooks.list`.
+/// **#1420 adds 6 internal**: the `dev.*` composition actions.
+/// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
+/// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
+const EXPECTED: [&str; 693] = [
+    "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -973,10 +977,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
     // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
-    // `runbooks.mark` and `runbooks.list` — and #1420 adds six internal `dev.*` composition
-    // actions: 667 internal + 25 external = 692. The action dump was regenerated from this
-    // same registry.
-    assert_eq!((internal, external), (667, 25));
+    // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
+    // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
+    // 25 external = 693. The action dump was regenerated from this same registry.
+    assert_eq!((internal, external), (668, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

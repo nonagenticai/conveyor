@@ -496,6 +496,9 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
     let approval_target = match &args.approval_target {
         None => quote! { ::core::option::Option::None },
         Some(path) => {
+            // The declared path text, kept on the spec so `actions.describe` can name the gate
+            // target without an invocation input to compute it from.
+            let declared = path.value();
             let path: syn::Path = syn::parse_str(&path.value()).unwrap_or_else(|_| {
                 syn::parse_str("::conveyor_actions::approval::no_target").expect("a valid path")
             });
@@ -509,9 +512,10 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
                                 .map_err(|error| error.to_string())?;
                         #path(&typed)
                     }
-                    ::core::option::Option::Some(
-                        __approval_target as ::conveyor_actions::ApprovalTarget,
-                    )
+                    ::core::option::Option::Some(::conveyor_actions::ApprovalTarget {
+                        name: #declared,
+                        compute: __approval_target,
+                    })
                 }
             }
         }

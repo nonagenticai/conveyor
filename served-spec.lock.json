@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "e357b0cc8a6600e0d7a863e6d475e7629fefc55d5f9a510b290b35d8a4c28347",
+    "GET /api/actions": "3edf961415ab8347becde5c121ed27e81a153a1e12dc1bcc0c5471df119fb644",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -24,8 +24,9 @@
     "GET /health": "a5c3da65771d8c130a626a2b5a564056b744618f65992aad2a5e957ae2ee72b6",
     "GET /health/live": "225981809685ef457b72ae9d7cbf2a197c45a3f18b0d1b5be563c99a167723d3",
     "GET /health/ready": "6af5172f3bd97584b76c92e3a0007e5a6b51dcc605f7136ee2d01daa6f96ff0f",
-    "POST /api/actions/actions.describe/invocations": "2b42cd8f4ff618ee7bf82d6dc93107a80587623839940ad15bcd31eac8d72916",
-    "POST /api/actions/actions.list/invocations": "fbbce32255a060978118c04d258962fbc65d3b0e1d76f222f16d6ce563ca8f41",
+    "POST /api/actions/actions.available/invocations": "d0733983820aa896cc3091b0f01d1aa6582ae20076ce6aefa10bc413dbb4407b",
+    "POST /api/actions/actions.describe/invocations": "72374ae29bff572b287ecd09905c5e5024abd61978c5f69aa2e47d971815cd53",
+    "POST /api/actions/actions.list/invocations": "a33bd00906f5f50099e3cf8e1f2f5ea1856cc8f88332cac187919863f4ab4a0f",
     "POST /api/actions/agent.run/invocations": "6cced65ad5be350a3028e6bad85f6b07b33362667752b6a1e14e3a96e90be932",
     "POST /api/actions/analyse.app/invocations": "3992ddd0300ac47d3defb5664a71e9d046ad9d2dc8624dc1e7b599f276c95168",
     "POST /api/actions/analyse.brand/invocations": "ecc7e7ae2e50cb8ae7628b3b834d1691019aca15615cd68a694a8630a3376e63",
