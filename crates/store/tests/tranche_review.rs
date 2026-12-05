@@ -870,7 +870,10 @@ async fn seeded_non_planned_tranches_carry_a_review() {
             .fetch_one(&db.super_pool)
             .await
             .expect("count the seeded tranches");
-    assert_eq!(total, 17, "the seed inserts the seventeen tranches");
+    // Non-vacuity only: the exact seeded count is the seed's own test
+    // (`seed_programme_definition.rs`). A hardcoded number here breaks every seed change
+    // without proving anything this test is about.
+    assert!(total > 0, "the seed inserts tranches");
     let unbacked: i64 = sqlx::query_scalar(
         "SELECT count(*)
            FROM programme_tranche t
