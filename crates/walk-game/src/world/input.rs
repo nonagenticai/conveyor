@@ -5,125 +5,132 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 
 use crate::building::scene::FigureMarker;
-use crate::model::building::LEVELS;
-use crate::model::collision::{AVATAR_RADIUS, COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
+use crate::model::collision::{COLLEAGUE_RADIUS, CharacterBody, CollisionMap};
 use crate::model::layout::map_floor;
-use crate::model::locomotion::{JOG_SPEED, STAIR_SPEED, WALK_SPEED};
-use crate::model::traversal::{
-    STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, StairFlight, stop_at_lift_door,
-};
+use crate::model::locomotion::{GroundMotion, GroundStep};
+use crate::model::simulation::{Press, PressOutcome, Presses};
+use crate::model::traversal::{STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
+use crate::ui::render::KeyboardCapture;
 
 use super::travel::{LiftPhase, Travel, near_lift};
-use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, Selection};
+use super::{ActiveFloor, Avatar, Boom, BuildingData, PendingFloor, PhysicalArrival, Selection};
 
 /// How close the avatar must stand for E to open a room's sheet.
 const INSPECT_RANGE: f32 = 3.5;
 
 #[derive(Default, Resource)]
 pub(super) struct Motion {
-    velocity: Vec2,
-    pub speed: f32,
-    pub direction: Vec2,
-    pub intent: Vec2,
+    pub ground: GroundMotion,
+    pub distance: f32,
 }
 
-/// WASD moves the avatar relative to the camera's yaw; Shift runs; solids stop and slide it.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn move_avatar(
-    time: Res<Time>,
+#[derive(Default, Resource)]
+pub(super) struct GroundInput {
+    intent: Vec2,
+    running: bool,
+    captured: bool,
+    characters: Vec<CharacterBody>,
+}
+
+#[derive(Default, Resource)]
+pub(super) struct InspectRequests(usize);
+
+/// Sample camera-relative held input and retain discrete edges before the fixed loop.
+pub(super) fn sample_controls(
     keys: Res<ButtonInput<KeyCode>>,
     boom: Res<Boom>,
-    capture: Res<crate::ui::render::KeyboardCapture>,
+    capture: Res<KeyboardCapture>,
+    active: Res<ActiveFloor>,
+    figures: Query<(&Transform, &FigureMarker), Without<Avatar>>,
+    mut input: ResMut<GroundInput>,
+    mut presses: ResMut<Presses>,
+) {
+    input.captured = capture.0;
+    if input.captured {
+        presses.0.clear();
+        return;
+    }
+    let forward = Vec2::new(-boom.yaw.sin(), -boom.yaw.cos());
+    let right = Vec2::new(boom.yaw.cos(), -boom.yaw.sin());
+    let mut intent = Vec2::ZERO;
+    if keys.pressed(KeyCode::KeyW) {
+        intent += forward;
+    }
+    if keys.pressed(KeyCode::KeyS) {
+        intent -= forward;
+    }
+    if keys.pressed(KeyCode::KeyD) {
+        intent += right;
+    }
+    if keys.pressed(KeyCode::KeyA) {
+        intent -= right;
+    }
+    input.intent = intent;
+    input.running = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
+    input.characters.clear();
+    input.characters.extend(
+        figures
+            .iter()
+            .filter(|(_, figure)| figure.level == active.level)
+            .map(|(transform, _)| CharacterBody {
+                x: transform.translation.x,
+                z: transform.translation.z,
+                radius: COLLEAGUE_RADIUS,
+            }),
+    );
+    if keys.just_pressed(KeyCode::PageDown) {
+        presses.0.push_back(Press::Floor(1));
+    } else if keys.just_pressed(KeyCode::PageUp) {
+        presses.0.push_back(Press::Floor(-1));
+    }
+    if keys.just_pressed(KeyCode::KeyE) {
+        presses.0.push_back(Press::Interact);
+    }
+}
+
+/// Move against the active collision map and report a physical stair arrival.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn move_avatar(
+    time: Res<Time<Fixed>>,
+    input: Res<GroundInput>,
     colliders: Res<CollisionMap>,
     active: Res<ActiveFloor>,
     mut travel: ResMut<Travel>,
-    mut pending: ResMut<PendingFloor>,
+    pending: Res<PendingFloor>,
+    mut arrival: ResMut<PhysicalArrival>,
     mut motion: ResMut<Motion>,
-    mut avatar: Query<&mut Transform, (With<Avatar>, Without<FigureMarker>)>,
-    figures: Query<(&Transform, &FigureMarker), Without<Avatar>>,
+    mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
-    if capture.0 || travel.lift_locks_movement() || pending.0.is_some() {
-        *motion = Motion::default();
+    if pending.0.is_some() || arrival.target.is_some() {
+        return;
+    }
+    if input.captured || travel.lift.locks_movement() {
+        motion.ground = GroundMotion::default();
         return;
     }
     let Ok(mut avatar) = avatar.single_mut() else {
         return;
     };
-    let forward = Vec2::new(-boom.yaw.sin(), -boom.yaw.cos());
-    let right = Vec2::new(boom.yaw.cos(), -boom.yaw.sin());
-    let mut direction = Vec2::ZERO;
-    if keys.pressed(KeyCode::KeyW) {
-        direction += forward;
-    }
-    if keys.pressed(KeyCode::KeyS) {
-        direction -= forward;
-    }
-    if keys.pressed(KeyCode::KeyD) {
-        direction += right;
-    }
-    if keys.pressed(KeyCode::KeyA) {
-        direction -= right;
-    }
-    let speed = if travel.stairs.is_some() {
-        STAIR_SPEED
-    } else if keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight) {
-        JOG_SPEED
-    } else {
-        WALK_SPEED
-    };
-    let dt = time.delta_secs().min(0.1);
-    if dt <= 0.0 {
-        return;
-    }
-    let pos = avatar.translation;
-    let intent = direction.normalize_or_zero();
-    let acceleration = if intent == Vec2::ZERO { 12.0 } else { 7.5 };
-    let turn_factor = if motion.velocity.length_squared() > 0.04 {
-        0.45 + 0.55 * ((motion.velocity.normalize().dot(intent) + 1.0) / 2.0)
-    } else {
-        1.0
-    };
-    let desired = intent * speed * turn_factor;
-    let change = (desired - motion.velocity).clamp_length_max(acceleration * dt);
-    motion.velocity += change;
-    let step = motion.velocity * dt;
-    let characters: Vec<_> = figures
-        .iter()
-        .filter(|(_, figure)| figure.level == active.level)
-        .map(|(transform, _)| CharacterBody {
-            x: transform.translation.x,
-            z: transform.translation.z,
-            radius: COLLEAGUE_RADIUS,
-        })
-        .collect();
-    let (mut x, mut z) =
-        colliders.resolve_with_characters(pos.x, pos.z, step.x, step.y, AVATAR_RADIUS, &characters);
-    z = stop_at_lift_door(x, pos.z, z, travel.doors);
-    if travel.stairs.is_none() {
-        travel.stairs = StairFlight::entering(active.level, x, pos.z, z);
-    }
-    if let Some(flight) = travel.stairs {
-        x = x.clamp(STAIR_LEFT + AVATAR_RADIUS, STAIR_RIGHT - AVATAR_RADIUS);
-        avatar.translation.y = flight.support_y(z);
-        if let Some(landing) = flight.landing(z) {
-            travel.stairs = None;
-            if landing != active.level {
-                travel.physical_arrival = true;
-                pending.0 = Some(landing);
-            }
-        }
-    }
-    motion.direction = Vec2::new(x - pos.x, z - pos.z);
-    motion.velocity = motion.direction / dt;
-    motion.speed = motion.velocity.length();
-    motion.intent = intent;
-    avatar.translation.x = x;
-    avatar.translation.z = z;
+    let lift_doors = travel.lift.doors;
+    arrival.target = motion.ground.step(
+        &mut avatar.translation,
+        &mut travel.stairs,
+        GroundStep {
+            colliders: &colliders,
+            characters: &input.characters,
+            floor: active.level,
+            intent: input.intent,
+            running: input.running,
+            lift_doors,
+            dt: time.delta_secs(),
+        },
+    );
+    motion.distance += motion.ground.direction.length();
 }
 
 /// Left-drag orbits the boom; the wheel zooms it; the arrow keys turn it.
 pub(super) fn orbit(
-    time: Res<Time>,
+    time: Res<Time<Virtual>>,
     buttons: Res<ButtonInput<MouseButton>>,
     motion: Res<AccumulatedMouseMotion>,
     scroll: Res<AccumulatedMouseScroll>,
@@ -159,36 +166,40 @@ pub(super) fn orbit(
     }
 }
 
-/// PageDown travels one storey down, PageUp one storey up.
-pub(super) fn floor_keys(
-    keys: Res<ButtonInput<KeyCode>>,
-    active: Res<ActiveFloor>,
-    capture: Res<crate::ui::render::KeyboardCapture>,
+/// Consume each press after movement has resolved the player's position on this tick.
+pub(super) fn apply_presses(
+    mut presses: ResMut<Presses>,
     mut travel: ResMut<Travel>,
-    avatar: Query<&Transform, With<Avatar>>,
+    active: Res<ActiveFloor>,
+    arrival: Res<PhysicalArrival>,
     mut pending: ResMut<PendingFloor>,
+    mut inspect: ResMut<InspectRequests>,
+    avatar: Query<&Transform, With<Avatar>>,
 ) {
-    if capture.0 || pending.0.is_some() || travel.stairs.is_some() || travel.lift_locks_movement() {
+    if presses.0.is_empty() {
         return;
     }
-    let delta = if keys.just_pressed(KeyCode::PageDown) {
-        1
-    } else if keys.just_pressed(KeyCode::PageUp) {
-        -1
-    } else {
+    if pending.0.is_some()
+        || arrival.target.is_some()
+        || travel.stairs.is_some()
+        || travel.lift.locks_movement()
+    {
+        presses.0.clear();
+        return;
+    }
+    let Ok(avatar) = avatar.single() else {
         return;
     };
-    if avatar.single().is_ok_and(|avatar| {
-        let p = avatar.translation;
-        travel.lift_in_use(p.x, p.z)
-    }) {
-        if travel.lift == LiftPhase::Open {
-            travel.choose_floor(active.level, delta);
-        }
-    } else {
-        let level = active.level as i32 + delta;
-        if (0..LEVELS as i32).contains(&level) {
-            pending.0 = Some(level as u32);
+    let p = avatar.translation;
+    while let Some(press) = presses.0.pop_front() {
+        match press.apply(&mut travel.lift, active.level, p.x, p.z) {
+            PressOutcome::Handled => {}
+            PressOutcome::InspectRoom => inspect.0 += 1,
+            PressOutcome::ChangeFloor(target) => {
+                pending.0 = Some(target);
+                presses.0.clear();
+                break;
+            }
         }
     }
 }
@@ -210,10 +221,12 @@ pub(super) fn interact(
     capture: Res<crate::ui::render::KeyboardCapture>,
     avatar: Query<&Transform, With<Avatar>>,
     figures: Query<(Entity, &Transform, &crate::building::scene::FigureMarker), Without<Avatar>>,
-    mut travel: ResMut<Travel>,
+    travel: Res<Travel>,
+    mut inspect: ResMut<InspectRequests>,
     mut prompt: ResMut<WorldPrompt>,
     mut selection: ResMut<Selection>,
 ) {
+    let presses = std::mem::take(&mut inspect.0);
     if capture.0 {
         prompt.set_hint("");
         return;
@@ -230,38 +243,31 @@ pub(super) fn interact(
         return;
     };
     let p = avatar.translation;
-    let pressed = keys.just_pressed(KeyCode::KeyE);
-    if travel.lift_locks_movement() {
+    if travel.lift.locks_movement() {
         prompt.set_hint("Lift in transit");
         return;
     }
-    if travel.lift_in_use(p.x, p.z) {
+    if travel.lift.in_use(p.x, p.z) {
         let code = building
             .0
-            .level(travel.lift_target)
+            .level(travel.lift.target)
             .map_or("—", |floor| floor.code.as_str());
-        match travel.lift {
+        match travel.lift.phase {
             LiftPhase::Open => {
                 prompt.set_hint(&format!(
                     "E  Ride to {code}    Page Up / Down  Select floor"
                 ));
-                if pressed {
-                    travel.use_lift(active.level, p.x, p.z);
-                }
             }
             _ => prompt.set_hint("Lift doors moving"),
         }
         return;
     }
     if near_lift(p.x, p.z) {
-        prompt.set_hint(match travel.lift {
+        prompt.set_hint(match travel.lift.phase {
             LiftPhase::Closed => "E  Call lift",
             LiftPhase::Open => "Walk into the lift",
             _ => "Lift arriving",
         });
-        if pressed {
-            travel.use_lift(active.level, p.x, p.z);
-        }
         return;
     }
     if (STAIR_LEFT..=STAIR_RIGHT).contains(&p.x)
@@ -285,13 +291,15 @@ pub(super) fn interact(
     if let Some((entity, person, _)) = colleague {
         if prompt.speaking == Some(entity) {
             prompt.set_hint("E  Open their workstation    Esc  Leave");
-            if pressed {
+            if presses > 0 {
                 selection.room = Some(person.room.clone());
                 prompt.clear_dialogue();
             }
         } else {
             prompt.set_hint(&format!("E  Talk to {}", person.name));
-            if pressed {
+            if presses > 1 {
+                selection.room = Some(person.room.clone());
+            } else if presses == 1 {
                 prompt.speaking = Some(entity);
                 prompt.dialogue =
                     format!("{} · You can open my workstation from here.", person.name);
@@ -317,7 +325,7 @@ pub(super) fn interact(
             .find(|candidate| candidate.id == room)
             .map_or("workstation", |room| room.label.as_str());
         prompt.set_hint(&format!("E  Open {label}"));
-        if pressed {
+        if presses > 0 {
             selection.room = Some(room);
         }
     } else {
