@@ -1357,7 +1357,7 @@ pub async fn judge_case_input(
         "triage": {
             "interruption_id": interruption.id,
             "class": interruption.triage_class,
-            "confidence": interruption.confidence.and_then(Decimal::to_f64),
+            "confidence": interruption.confidence.and_then(|value| value.to_f64()),
             "narrative": interruption.narrative,
             "trigger_kind": interruption.trigger_kind,
             "signature": interruption.signature,
