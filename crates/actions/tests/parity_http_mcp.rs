@@ -4591,6 +4591,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.get", json!({}), None),
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
+        plain("metrics.predictability", json!({}), None),
         plain("pi_confidence_votes.cast", json!({}), None),
         plain("pi_confidence_votes.list", json!({}), None),
         plain("pi_objectives.create", json!({}), None),

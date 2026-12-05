@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 60,
-    "actions": 737,
-    "attrs": 709,
+    "actions": 738,
+    "attrs": 710,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "8dc84deaef4588dd06f6b15b552399765032b3b7d3f4440f6af9ad8b6f630b8a",
-    "actions_sha256": "ccf3f063b06038bd376f56b4f6f0d9f3e964ea119cf9cdd8a2d62367c9f9d262",
-    "actions_json_sha256": "cc188d15c267b36851961cbd84c7c5d8b01bb09601b0b7c5a567a79741b272e9",
+    "actions_sha256": "b458aff43a6de6e1465072fcf2f3c2fb7f00f387d4d2de2011a4ed27768d4af6",
+    "actions_json_sha256": "1b7659e230fadd1894abd2bbfe90dc3ac34be39302cbefc3a4e6522ce2a707a7",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6356,6 +6356,21 @@
     },
     {
       "name": "metrics.maturity",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "metrics.predictability",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

@@ -161,7 +161,7 @@ use serde_json::{Value, json};
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
 /// report. Measured at the merged head: 694 actions, 669 internal + 25 external.
-const EXPECTED: [&str; 737] = [
+const EXPECTED: [&str; 738] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -550,6 +550,7 @@ const EXPECTED: [&str; 737] = [
     "metrics.flow",
     "metrics.job",
     "metrics.maturity",
+    "metrics.predictability",
     "metrics.programme",
     "metrics.reconcile",
     "metrics.reconciliation",
@@ -1027,7 +1028,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // actions, and T13 (#1452) adds the internal `actions.available` read; #1606 adds the
     // internal `capability_agents.usage` report: 669 internal + 25 external = 694. The action
     // dump was regenerated from this same registry.
-    assert_eq!((internal, external), (712, 25));
+    assert_eq!((internal, external), (713, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
