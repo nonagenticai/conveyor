@@ -608,7 +608,10 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT id, project_id, programme_id, kind, code, title, body, owner_job_id, status,
                     severity, probability, impact, response, review_at, links, baseline_ref, meta,
-                    version, created_at, updated_at
+                    version, created_at, updated_at,
+                    probability_after, impact_after, proximity_on, expected_value,
+                    response_category, residual_note, action_owner_job_id, raised_on,
+                    resolved_on, raised_by_job_id, category, change_item_id, resolution, lessons
                FROM project_register_item WHERE tenant_id = $1
          ) t",
         tenant_id,
