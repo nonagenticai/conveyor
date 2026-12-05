@@ -159,8 +159,11 @@ use serde_json::{Value, json};
 /// **#1388 (U9) adds 3 internal**: `incidents.list`, `runbooks.mark` and `runbooks.list`.
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
-/// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 708] = [
+/// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
+/// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
+/// programme-stream actions and five architecture iteration actions). Measured at the merged
+/// head: 709 actions, 684 internal + 25 external.
+const EXPECTED: [&str; 709] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -280,6 +283,7 @@ const EXPECTED: [&str; 708] = [
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
+    "capability_agents.usage",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -1005,7 +1009,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1593 (T9, MSP U4) adds five internal architecture iteration actions — `iterations_create`,
     // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
     // 683 internal + 25 external = 708.
-    assert_eq!((internal, external), (683, 25));
+    // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
+    assert_eq!((internal, external), (684, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

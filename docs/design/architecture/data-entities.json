@@ -305,7 +305,7 @@
     {
       "table": "architecture_iteration",
       "context": "architecture",
-      "created_in": "0139_project_stage_iterations.sql",
+      "created_in": "0140_project_stage_iterations.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -324,7 +324,7 @@
     {
       "table": "architecture_iteration_focus",
       "context": "architecture",
-      "created_in": "0139_project_stage_iterations.sql",
+      "created_in": "0140_project_stage_iterations.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2761,7 +2761,7 @@
     {
       "table": "programme_stream",
       "context": "delivery",
-      "created_in": "0138_programme_streams.sql",
+      "created_in": "0139_programme_streams.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2999,7 +2999,7 @@
     {
       "table": "project_stream_membership",
       "context": "delivery",
-      "created_in": "0138_programme_streams.sql",
+      "created_in": "0139_programme_streams.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3026,7 +3026,7 @@
     {
       "table": "project_tranche_membership",
       "context": "delivery",
-      "created_in": "0138_programme_streams.sql",
+      "created_in": "0139_programme_streams.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3537,6 +3537,10 @@
       "core": false,
       "notes": "",
       "relationships": [
+        {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
         {
           "to": "job_binding",
           "kind": "foreign_key"

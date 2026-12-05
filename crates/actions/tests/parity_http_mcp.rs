@@ -7309,6 +7309,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"agent_id": ctx.capability_agent_id}));
             sample
         },
+        // #1606 P8: the operator report is a pure read of the ledgers, but its `since` bound is
+        // `now - window_days`, so two independent executions differ by microseconds. Like
+        // `tools.usage`, the sample compares an execution with the replayed response.
+        expecting(
+            plain("capability_agents.usage", json!({"window_days": 30}), None),
+            200,
+        ),
         // ── #139 P3.1: the media toolkit ──────────────────────────────────────────────────
         // Each kind enqueues one job and answers `{job_id, kind}`. The dedupe key is the payload
         // hash, so round B joins round A's still-live job and the two bodies compare; there is no

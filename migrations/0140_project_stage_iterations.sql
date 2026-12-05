@@ -1,4 +1,4 @@
--- 0139_project_stage_iterations.sql — #1593 (T9, MSP/TOGAF deepening U4): one vocabulary for the
+-- 0140_project_stage_iterations.sql — #1593 (T9, MSP/TOGAF deepening U4): one vocabulary for the
 -- programme stage, and architecture iterations whose focus per artefact type can never weaken a
 -- mandatory gate.
 --

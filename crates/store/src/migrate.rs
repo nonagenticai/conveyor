@@ -562,14 +562,17 @@ mod tests {
                 // conveyor#1577: a converted BPMN gateway carries the outcomes its model
                 // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
                 (137, "process step routing".to_owned()),
+                // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
+                // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql).
+                (138, "tool binding agent target".to_owned()),
                 // #1592 (T10, MSP U3): programme streams and the project stream/tranche
-                // membership history (0138_programme_streams.sql, renumbered above
-                // conveyor#1577's 0137 at this integration merge).
-                (138, "programme streams".to_owned()),
+                // membership history (0139_programme_streams.sql, renumbered above main's 0138
+                // at this integration merge).
+                (139, "programme streams".to_owned()),
                 // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
-                // focus matrix (0139_project_stage_iterations.sql, renumbered above
-                // conveyor#1577's 0137 at this integration merge).
-                (139, "project stage iterations".to_owned()),
+                // focus matrix (0140_project_stage_iterations.sql, renumbered above main's 0138
+                // at this integration merge).
+                (140, "project stage iterations".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
