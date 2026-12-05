@@ -40,7 +40,7 @@ pub struct RunToolContext {
     pub card_id: Option<Uuid>,
     /// The durable binding this run pins, if any.
     pub job_binding_id: Option<Uuid>,
-    /// The agent this run executes, if any — the third grant target (0134).
+    /// The agent this run executes, if any — the third grant target (0135).
     pub capability_agent_id: Option<Uuid>,
 }
 

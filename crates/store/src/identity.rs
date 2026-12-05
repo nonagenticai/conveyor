@@ -185,6 +185,7 @@ pub async fn agent_actor(
            FROM capability_agent a
            JOIN app_user u
              ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+            AND u.kind = 'agent'
           WHERE a.tenant_id = $1 AND a.id = $2 AND u.status = 'active'",
     )
     .bind(tenant.as_uuid())

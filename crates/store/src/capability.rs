@@ -143,7 +143,7 @@ pub struct AgentRecord {
     pub allowed_actions: Vec<String>,
     /// The loop's iteration ceiling (`1..=20`).
     pub max_iterations: i32,
-    /// The loop's wall-clock ceiling (`1..=300`).
+    /// The loop's wall-clock ceiling (`1..=1200`; widened by `0114`).
     pub timeout_secs: i32,
     /// The optimistic-concurrency version.
     pub version: i64,
@@ -656,6 +656,90 @@ pub async fn list_agents_after_tx(
         .fetch_all(&mut *conn)
         .await?;
     Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// One agent and its measured use in a window (`capability_agents.usage`, #1606 P8).
+///
+/// Counts are ledger facts, never counters a process keeps: the run outcomes come from `run`
+/// rows that name the agent, the grant counts from the two binding tables. An agent with no run
+/// and no grant is a row of zeros, not an absent row — absence is exactly the state the report
+/// exists to make visible.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct AgentUsageRow {
+    /// The agent row id.
+    pub agent_id: Uuid,
+    /// Tenant-wide unique key.
+    pub key: String,
+    /// `draft | active | retired`.
+    pub status: String,
+    /// Runs that reached `succeeded` in the window.
+    pub succeeded: i64,
+    /// Runs that reached `failed` in the window.
+    pub failed: i64,
+    /// Runs that reached `cancelled` in the window.
+    pub cancelled: i64,
+    /// Runs still live (`queued | running | waiting_approval`) in the window.
+    pub running: i64,
+    /// The newest run in the window, when there is one.
+    pub last_run_at: Option<DateTime<Utc>>,
+    /// The newest run's status in the window, when there is one.
+    pub last_run_status: Option<String>,
+    /// Enabled `tool_binding` grants naming this agent.
+    pub bound_tools: i64,
+    /// `job_binding` rows naming this agent as their executor.
+    pub bound_job_bindings: i64,
+    /// The agent's `app_user` subject, when the principal exists (P6's mint or the 0135 backfill).
+    pub principal_subject: Option<String>,
+}
+
+/// Every agent in the tenant with its run outcomes since `since` and its durable grants.
+///
+/// `app_user` carries no `tenant_id` (`0001_platform.sql:41-44`): the subject itself is the
+/// tenant-scoped identity (`agent:<tenant>:<key>`, `identity::agent_subject`), so the join is on
+/// the subject and on `kind = 'agent'` — a human or service row squatting the reserved prefix is
+/// not the agent's principal. Runs are windowed; the grant counts are not — a grant is a standing
+/// fact, and a zero-use binding is the thing a retirement review needs to see.
+pub async fn agent_usage_since(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    since: DateTime<Utc>,
+) -> Result<Vec<AgentUsageRow>, CapabilityStoreError> {
+    let rows: Vec<AgentUsageRow> = sqlx::query_as(
+        "SELECT a.id AS agent_id, a.key, a.status,
+                count(r.id) FILTER (WHERE r.status = 'succeeded')::bigint AS succeeded,
+                count(r.id) FILTER (WHERE r.status = 'failed')::bigint AS failed,
+                count(r.id) FILTER (WHERE r.status = 'cancelled')::bigint AS cancelled,
+                count(r.id) FILTER (
+                    WHERE r.status IN ('queued', 'running', 'waiting_approval')
+                )::bigint AS running,
+                max(r.created_at) AS last_run_at,
+                (array_agg(r.status ORDER BY r.created_at DESC, r.id DESC)
+                   FILTER (WHERE r.id IS NOT NULL))[1] AS last_run_status,
+                (SELECT count(*) FROM tool_binding b
+                  WHERE b.tenant_id = a.tenant_id
+                    AND b.capability_agent_id = a.id
+                    AND b.enabled)::bigint AS bound_tools,
+                (SELECT count(*) FROM job_binding j
+                  WHERE j.tenant_id = a.tenant_id
+                    AND j.capability_agent_id = a.id)::bigint AS bound_job_bindings,
+                u.oidc_subject AS principal_subject
+           FROM capability_agent a
+           LEFT JOIN run r
+                  ON r.tenant_id = a.tenant_id
+                 AND r.capability_agent_id = a.id
+                 AND r.created_at >= $2
+           LEFT JOIN app_user u
+                  ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+                 AND u.kind = 'agent'
+          WHERE a.tenant_id = $1
+          GROUP BY a.id, a.key, a.status, u.oidc_subject
+          ORDER BY a.key",
+    )
+    .bind(tenant.as_uuid())
+    .bind(since)
+    .fetch_all(conn)
+    .await?;
+    Ok(rows)
 }
 
 /// Update an executor spec with an `If-Match` version. A stale version is a typed conflict; a

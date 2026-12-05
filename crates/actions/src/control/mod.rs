@@ -89,6 +89,18 @@ pub fn run_error(error: store::RunStoreError, action: &str) -> ActionError {
             "conflict",
             format!("{action:?}: the card already has a live run"),
         ),
+        store::RunStoreError::RepeatExhausted {
+            failures,
+            window_secs,
+        } => ActionError::new(
+            409,
+            "run_repeat_exhausted",
+            format!(
+                "{action}: the card already has {failures} terminal failed runs of this process \
+                 in the last {window_secs}s; a repeat is refused until the window closes or a \
+                 different process is named"
+            ),
+        ),
         store::RunStoreError::Illegal(illegal) => run_illegal(illegal),
         store::RunStoreError::UnknownStatus(raw) => {
             tracing::error!(status = %raw, "a stored run.status is outside the six the domain knows");

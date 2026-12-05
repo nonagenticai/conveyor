@@ -1582,14 +1582,14 @@ async fn ensure_agents(
                 .bind(agent.process_key())
                 .fetch_one(&mut *conn)
                 .await?;
-                // The same principal the action path mints: the catalogue is a create path too,
-                // and a principal only the action produced would leave every seeded tenant's
-                // agents acting as the tenant's first admin.
-                crate::identity::ensure_agent_principal_tx(conn, tenant, &agent.key).await?;
                 state.counts.agents += 1;
                 id
             }
         };
+        // Mint on BOTH branches, not only the INSERT: a re-install after an `app_user` deletion
+        // must heal the existing agent's principal, or it silently falls back to the tenant
+        // actor (the 0135 backfill covers the estate once, not every later repair).
+        crate::identity::ensure_agent_principal_tx(conn, tenant, &agent.key).await?;
         state.agents.insert(agent.key.clone(), id);
     }
     Ok(())

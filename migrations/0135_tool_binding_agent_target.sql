@@ -1,4 +1,4 @@
--- 0134 — the agent is a grant target, and the dead per-agent tool slot is dropped.
+-- 0135 — the agent is a grant target, and the dead per-agent tool slot is dropped.
 --
 -- `tool_binding` (0055) named a durable job binding or a single run. The runs that exist name
 -- neither: 663 of 665 live runs are `RunKind::project` with no `job_binding_id`, and a run that

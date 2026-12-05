@@ -599,9 +599,9 @@ capability_agent · S15 · the configured executor of one capability; the ROLE s
   role text nn d='process_agent' check(role in ('process_agent','tool_agent'))   -- 0035
   process_key text null   -- the process/card type a process agent owns (0035)
   model_ref text nn · prompt_ref text null · params jsonb nn d='{}'
-  allowed_actions text[] nn d='{}' · max_iterations int nn d=1 check(max_iterations >= 1)
-  timeout_secs int nn d=600 check(timeout_secs > 0)
-  check(role <> 'process_agent' or process_key is not null)   -- 0035; `toolset` dropped by 0134
+  allowed_actions text[] nn d='{}' · max_iterations int nn d=1 check(max_iterations between 1 and 20)
+  timeout_secs int nn d=300 check(timeout_secs between 1 and 1200)   -- 0114 widened 300 → 1200
+  check(role <> 'process_agent' or process_key is not null)   -- 0035; `toolset` dropped by 0135
   fk capability_id→capability · uq (tenant_id, key) · ix (tenant_id, capability_id, status) · rls YES · ret none
 
 capability_knowledge · S15 · the domain-knowledge binding; pack_key/pack_version pin a strata pack
@@ -1348,7 +1348,7 @@ tenant with `ENABLE`+`FORCE` RLS.
 |---|---|---|
 | `toolkit` | one service's published, versioned bundle (`key`, `version`, `status`, destination) | a credential |
 | `tool` | one callable operation inside a toolkit version: closed `input_schema`, `effect`, `timeout_secs`, `redact`, `handler_action` | a caller URL |
-| `tool_binding` | a tenant-scoped grant of pinned toolkit versions to a job binding, a run OR an agent (`capability_agent_id`, 0134), narrowed by `effect_ceiling`, `rate`, `credential_alias` | an operation list (that is the release's grant) |
+| `tool_binding` | a tenant-scoped grant of pinned toolkit versions to a job binding, a run OR an agent (`capability_agent_id`, 0135), narrowed by `effect_ceiling`, `rate`, `credential_alias` | an operation list (that is the release's grant) |
 | `tool_call` | one audited call: run/step, tool version, input hash, status, latency, bytes, cost | the input body, the credential |
 
 `store::tool::resolve` resolves one `(toolkit, operation)` through the run's binding; `bound_tools`

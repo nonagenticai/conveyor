@@ -832,7 +832,7 @@ async fn bound_tools_reach_the_model() {
 /// @verify=AGLW.1.1
 ///
 /// The grant targets the AGENT, not the run. The run carries no `job_binding_id` — the shape of
-/// 663 of 665 live runs — so before 0134 no grant could reach it and `tools.call` projected an
+/// 663 of 665 live runs — so before 0135 no grant could reach it and `tools.call` projected an
 /// empty surface.
 #[tokio::test]
 async fn an_agent_targeted_binding_reaches_a_project_run() {
@@ -887,6 +887,82 @@ async fn an_agent_targeted_binding_reaches_a_project_run() {
     assert_eq!(rows[0].toolkit_key, "fixtures");
     assert_eq!(rows[0].tool_key, "fixtures.echo");
     assert_eq!(rows[0].status, "ok");
+}
+
+/// A project-kind run — the kind 663 of 665 live runs carry — resolves the same agent grant.
+///
+/// The `@verify=AGLW.1.1` proof above drives a workflow-kind run (the harness that can execute a
+/// step); the broker does not branch on kind, so this pins the project-kind half at the
+/// resolver: the run row itself names the agent, `run_context` reads it, and `bound_tools`
+/// returns the grant on a run that carries no job binding.
+#[tokio::test]
+async fn a_project_kind_run_resolves_the_agent_grant() {
+    let (pg, seeded, running) = fixture().await;
+    let (_capability, agent) = seed_executor_with(&pg, &seeded, &["tools.call"]).await;
+    let project = project(&running).await;
+    seed_agent_bound_tool(
+        &pg,
+        seeded.tenant,
+        agent,
+        "fixtures",
+        "echo",
+        "fixtures.echo",
+        "read",
+        "read",
+        echo_schema(),
+    )
+    .await;
+
+    let run_id = {
+        let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+        let run = conveyor_store::run::insert_run_tx(
+            &mut tx,
+            seeded.tenant,
+            &conveyor_store::run::NewRun {
+                card_id: None,
+                project_id: Uuid::parse_str(&project).expect("project id"),
+                attempt: 1,
+                correlation_id: None,
+                process_id: None,
+                inputs: json!({}),
+                capability_id: None,
+                capability_agent_id: Some(agent),
+                parent_run_id: None,
+                step_id: None,
+                workflow_step_id: None,
+                depth: 0,
+                process_version: 1,
+                kind: conveyor_store::run::RunKind::Project,
+                job_binding_id: None,
+                release_hash: None,
+            },
+        )
+        .await
+        .expect("insert the project-kind run");
+        tx.commit().await.expect("commit");
+        run.id
+    };
+
+    let mut tx = begin_scoped(&pg.owner, seeded.tenant).await.expect("scope");
+    let context = tool::run_context(&mut tx, seeded.tenant, run_id)
+        .await
+        .expect("read the run context")
+        .expect("the run exists");
+    assert_eq!(context.capability_agent_id, Some(agent));
+    assert_eq!(
+        context.job_binding_id, None,
+        "the shape of 663 of 665 live runs"
+    );
+    let tools = tool::bound_tools(&mut tx, seeded.tenant, &context)
+        .await
+        .expect("resolve the agent's tools");
+    tx.commit().await.expect("commit");
+    assert_eq!(tools.len(), 1, "the agent grant reaches a project-kind run");
+    assert_eq!(tools[0].toolkit_key, "fixtures");
+    assert_eq!(
+        tools[0].tool_key, "echo",
+        "the resolved tool is the toolkit's operation key"
+    );
 }
 
 #[tokio::test]
