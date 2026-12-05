@@ -1,0 +1,147 @@
+//! D79 — the SAFe 6.0 conformance pin is machine-checked, not asserted.
+//!
+//! `seed/output-standard.json` declares the edition of every framework the templates name and a
+//! concept→implementation map. This test is the L3 half of §8.2's claim: an `implemented` concept
+//! must resolve to a `CREATE TABLE` in `migrations/` or to an action in the live registry, and an
+//! `excluded` concept must name why. `scripts/check-output-standard.py` checks the shape; this
+//! test checks the claim against the code that actually exists at the head.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+const STANDARD: &str = include_str!("../../../seed/output-standard.json");
+
+fn standard() -> Value {
+    serde_json::from_str(STANDARD).expect("seed/output-standard.json is a JSON document")
+}
+
+/// Every migration's SQL, lowercased and concatenated. The table check is a text search, so the
+/// statements must be written the way the migrations write them (`create table [if not exists] x`).
+fn migrations_sql() -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let directory = root.join("migrations");
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(&directory)
+        .unwrap_or_else(|error| panic!("read {}: {error}", directory.display()))
+        .map(|entry| entry.expect("read a migrations entry").path())
+        .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("sql"))
+        .collect();
+    paths.sort();
+    let mut sql = String::new();
+    for path in paths {
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
+        sql.push_str(&text.to_lowercase());
+        sql.push('\n');
+    }
+    sql
+}
+
+/// P1.1 — every template standard names a declared edition, and every concept claim resolves.
+#[test]
+fn pinned_standards_and_claims_resolve() {
+    let standard = standard();
+    assert_eq!(
+        standard["version"].as_u64(),
+        Some(6),
+        "the standard version carries the D79 pin"
+    );
+
+    let editions = standard["standards"]["editions"]
+        .as_object()
+        .expect("standards.editions is an object");
+    let templates = standard["templates"]
+        .as_object()
+        .expect("templates is an object");
+
+    let mut used: BTreeSet<&str> = BTreeSet::new();
+    for (category, template) in templates {
+        let name = template["standard"]
+            .as_str()
+            .unwrap_or_else(|| panic!("template {category} names no standard"));
+        used.insert(name);
+    }
+    for name in &used {
+        let edition = editions
+            .get(*name)
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("template standard {name} has no declared edition"));
+        assert!(
+            !edition.trim().is_empty(),
+            "template standard {name} declares an empty edition"
+        );
+    }
+
+    let sql = migrations_sql();
+    let concepts = standard["standards"]["concepts"]
+        .as_array()
+        .expect("standards.concepts is an array");
+    assert!(!concepts.is_empty(), "the concept map is not empty");
+
+    let mut keys: BTreeSet<&str> = BTreeSet::new();
+    for concept in concepts {
+        let key = concept["key"]
+            .as_str()
+            .unwrap_or_else(|| panic!("a concept has no key: {concept}"));
+        assert!(keys.insert(key), "concept {key} is duplicated");
+        let framework = concept["standard"]
+            .as_str()
+            .unwrap_or_else(|| panic!("concept {key} names no standard"));
+        assert!(
+            editions.contains_key(framework),
+            "concept {key} names standard {framework}, which has no declared edition"
+        );
+
+        match concept["status"].as_str() {
+            Some("implemented") => {
+                let implementation = concept["implementation"].as_object().unwrap_or_else(|| {
+                    panic!("concept {key} is implemented with no implementation")
+                });
+                let mut claimed = false;
+                if let Some(table) = implementation.get("table") {
+                    let table = table
+                        .as_str()
+                        .unwrap_or_else(|| panic!("concept {key} names a non-string table"))
+                        .to_lowercase();
+                    let plain = format!("create table {table}");
+                    let guarded = format!("create table if not exists {table}");
+                    assert!(
+                        sql.contains(plain.as_str()) || sql.contains(guarded.as_str()),
+                        "concept {key} claims table {table}, which no migration creates"
+                    );
+                    claimed = true;
+                }
+                if let Some(actions) = implementation.get("actions") {
+                    for action in actions
+                        .as_array()
+                        .unwrap_or_else(|| panic!("concept {key} has a non-list actions field"))
+                    {
+                        let action = action
+                            .as_str()
+                            .unwrap_or_else(|| panic!("concept {key} has a non-string action"));
+                        assert!(
+                            conveyor_actions::registry().get(action).is_some(),
+                            "concept {key} claims action {action}, which is not registered"
+                        );
+                        claimed = true;
+                    }
+                }
+                assert!(
+                    claimed,
+                    "concept {key} is implemented but names no table or action"
+                );
+            }
+            Some("excluded") => {
+                let reason = concept["reason"]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("concept {key} is excluded with no reason"));
+                assert!(
+                    !reason.trim().is_empty(),
+                    "concept {key} is excluded with an empty reason"
+                );
+            }
+            other => panic!("concept {key} has status {other:?}, expected implemented or excluded"),
+        }
+    }
+}

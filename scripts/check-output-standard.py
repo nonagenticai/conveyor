@@ -40,6 +40,18 @@ ON_DEMAND = "decision"
 DEFAULT_ON_DEMAND = [ON_DEMAND]
 STANDARDS = {"MSP", "TOGAF", "SAFe", "PMP", "SPEC", "Delivery"}
 LEVELS = {"portfolio", "programme", "project", "work_package"}
+# The concept map's levels are the framework's, not only the template subjects: a concept may be
+# claimed at a level whose typed rows land in a later part of the delivery.
+CONCEPT_LEVELS = {
+    "portfolio",
+    "value_stream",
+    "programme",
+    "art",
+    "team",
+    "project",
+    "work_package",
+    "large_solution",
+}
 SUBJECT_KINDS = {"programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card", "work_package"}
 SOURCE_KINDS = {"rows", "documents", "computed", "register", "absence"}
 # SPEC_V2 §8.1, §8.2 and §8.3 name the artefacts each standard requires. The prose is not a
@@ -164,8 +176,8 @@ def read_json(path: Path) -> dict:
 
 def validate(std: dict) -> list[str]:
     errors: list[str] = []
-    if std.get("version") != 5:
-        errors.append(f"standard version is {std.get('version')!r}, expected 5")
+    if std.get("version") != 6:
+        errors.append(f"standard version is {std.get('version')!r}, expected 6")
 
     categories = std.get("categories")
     if not isinstance(categories, list) or not categories:
@@ -382,6 +394,71 @@ def validate(std: dict) -> list[str]:
         elif category not in templates:
             errors.append(f"new category {category!r} has no template")
 
+    # D79: the pin is only real if every standard used by a template names its edition, and every
+    # concept the standard claims is either a resolvable implementation or an explicit exclusion.
+    # The Rust test `framework_targets` resolves the `implemented` claims against migrations and the
+    # action registry; this file check keeps the shape honest before that runs.
+    standards = std.get("standards")
+    if not isinstance(standards, dict):
+        errors.append("standards must be an object")
+        standards = {}
+    editions = standards.get("editions")
+    if not isinstance(editions, dict) or not editions:
+        errors.append("standards.editions must be a non-empty object")
+        editions = {}
+    for name, edition in editions.items():
+        if not isinstance(edition, str) or not edition.strip():
+            errors.append(f"standard {name!r} has no edition")
+    used = {
+        template.get("standard")
+        for template in templates.values()
+        if isinstance(template, dict) and template.get("standard")
+    }
+    for name in sorted(used - set(editions)):
+        errors.append(f"template standard {name!r} has no declared edition")
+
+    concepts = standards.get("concepts")
+    if not isinstance(concepts, list) or not concepts:
+        errors.append("standards.concepts must be a non-empty list")
+        concepts = []
+    concept_keys: set[str] = set()
+    for concept in concepts:
+        if not isinstance(concept, dict):
+            errors.append("every standard concept must be an object")
+            continue
+        key = concept.get("key")
+        if not isinstance(key, str) or not key.strip():
+            errors.append("a standard concept has no key")
+            continue
+        if key in concept_keys:
+            errors.append(f"standard concept {key!r} is duplicated")
+        concept_keys.add(key)
+        if concept.get("standard") not in editions:
+            errors.append(f"concept {key!r} names a standard with no declared edition")
+        if concept.get("level") not in CONCEPT_LEVELS:
+            errors.append(f"concept {key!r} has no valid level")
+        status = concept.get("status")
+        if status not in {"implemented", "excluded"}:
+            errors.append(f"concept {key!r} has no valid status")
+        elif status == "implemented":
+            implementation = concept.get("implementation")
+            table = implementation.get("table") if isinstance(implementation, dict) else None
+            actions = implementation.get("actions") if isinstance(implementation, dict) else None
+            if not table and not actions:
+                errors.append(f"concept {key!r} is implemented but names no table or action")
+            if table is not None and (not isinstance(table, str) or not table.strip()):
+                errors.append(f"concept {key!r} has an invalid table")
+            if actions is not None and (not isinstance(actions, list) or not actions):
+                errors.append(f"concept {key!r} has an invalid action list")
+            elif isinstance(actions, list) and any(
+                not isinstance(action, str) or not action.strip() for action in actions
+            ):
+                errors.append(f"concept {key!r} has an empty action name")
+        elif status == "excluded":
+            reason = concept.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                errors.append(f"concept {key!r} is excluded without a reason")
+
     return errors
 
 
@@ -432,6 +509,24 @@ def self_test(std: dict) -> int:
     bad = copy.deepcopy(std)
     bad["templates"]["vision"].pop("standard", None)
     cases.append(("a template without a standard", bad))
+
+    bad = copy.deepcopy(std)
+    bad["standards"]["editions"].pop("SAFe", None)
+    cases.append(("a template standard whose edition is not declared", bad))
+
+    bad = copy.deepcopy(std)
+    implemented = next(
+        concept for concept in bad["standards"]["concepts"] if concept["status"] == "implemented"
+    )
+    implemented["implementation"] = {}
+    cases.append(("an implemented concept with no table or action", bad))
+
+    bad = copy.deepcopy(std)
+    excluded = next(
+        concept for concept in bad["standards"]["concepts"] if concept["status"] == "excluded"
+    )
+    excluded.pop("reason", None)
+    cases.append(("an excluded concept without a reason", bad))
 
     bad = copy.deepcopy(std)
     bad["templates"]["vision"]["sources"] = {"Not a required heading": [{"kind": "computed", "name": "x"}]}

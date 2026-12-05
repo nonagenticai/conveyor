@@ -26,7 +26,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 27 "
-printf '%s\n' "$check" | grep -q "rows: 84 (27 adr + 57 spec)"
+printf '%s\n' "$check" | grep -q "rows: 85 (27 adr + 58 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
@@ -51,4 +51,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 84 seed rows, live adr rows >= 84, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 85 seed rows, live adr rows >= 84, no missing/mismatch"

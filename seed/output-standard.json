@@ -1,8 +1,123 @@
 {
-  "version": 5,
+  "version": 6,
   "scope": {
     "through_tranche": 8,
     "note": "Tranches 0-8 are due, including the next two as forward evidence; 9-13 are scheduled and produce no finding."
+  },
+  "standards": {
+    "note": "The editions and concepts the output standard is measured against (D79). An `implemented` concept resolves to a migration table or a registered action; an `excluded` concept names why. Checked by scripts/check-output-standard.py and crates/actions/tests/framework_targets.rs.",
+    "editions": {
+      "SAFe": "6.0",
+      "TOGAF": "10",
+      "MSP": "5th edition",
+      "PMP": "PMBOK Guide 7th edition",
+      "SPEC": "V2",
+      "Delivery": "03-DELIVERY"
+    },
+    "concepts": [
+      {
+        "key": "portfolio",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "portfolio"
+        }
+      },
+      {
+        "key": "programme",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme"
+        }
+      },
+      {
+        "key": "project",
+        "standard": "SAFe",
+        "level": "project",
+        "status": "implemented",
+        "implementation": {
+          "table": "project"
+        }
+      },
+      {
+        "key": "story",
+        "standard": "SAFe",
+        "level": "work_package",
+        "status": "implemented",
+        "implementation": {
+          "table": "card"
+        }
+      },
+      {
+        "key": "cadence",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_cadence"
+        }
+      },
+      {
+        "key": "tranche",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_tranche"
+        }
+      },
+      {
+        "key": "system_demo_credit",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_demo_credit"
+        }
+      },
+      {
+        "key": "approval_gate",
+        "standard": "MSP",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "approval"
+        }
+      },
+      {
+        "key": "traceability",
+        "standard": "Delivery",
+        "level": "work_package",
+        "status": "implemented",
+        "implementation": {
+          "table": "trace_link"
+        }
+      },
+      {
+        "key": "solution_train",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "The Large Solution level is excluded: conveyor runs a single value stream, so no solution train is modelled."
+      },
+      {
+        "key": "solution_intent",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "A solution-intent row belongs to the Large Solution level; a programme-level statement of intent remains an optional governed asset, not a claimed SAFe row."
+      },
+      {
+        "key": "supplier_coordination",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "No supplier or solution-train chain is modelled; the programme supplies its own delivery."
+      }
+    ]
   },
   "categories": [
     "project-brief",
@@ -3854,12 +3969,12 @@
     "safe-art": {
       "required": [
         "ART charter",
-        "Solution intent",
         "Backlog with WSJF",
         "Shared configuration"
       ],
       "optional": [
-        "Links"
+        "Links",
+        "Solution intent"
       ],
       "skeleton": "# Safe Art\n\nOne standards artefact, derived from the record or explicitly absent.\n\n## ART charter\n\nThe record the section derives from, or an explicit absence.\n\n## Solution intent\n\nThe record the section derives from, or an explicit absence.\n\n## Backlog with WSJF\n\nThe record the section derives from, or an explicit absence.\n\n## Shared configuration\n\nThe programme values every project inherits and the keys it locks against override.\n",
       "standard": "SAFe",
