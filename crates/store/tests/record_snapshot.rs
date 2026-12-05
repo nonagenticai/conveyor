@@ -324,9 +324,12 @@ async fn the_snapshot_is_tenant_isolated() {
 /// @verify=rs-bump-not-blocked — the snapshot transaction leaves the tenant version row free.
 ///
 /// The regression for 2026-12-05: `run_once` held `record_state` across the page inserts, so a
-/// concurrent `bump_tx` waited the full 30 s action timeout during a publish burst. The snapshot
-/// transaction here is exactly the worker's (snapshot + a page, uncommitted); the bump on a
-/// second connection carries a short statement_timeout, so a lock wait fails the test.
+/// concurrent `bump_tx` waited the full 30 s action timeout during a publish burst. This fixture
+/// keeps the hard case: the pointer lags a publish (it names v1 while v1 and v2 are stored), so
+/// the pre-fix retention DELETE inside the snapshot transaction prunes the pointed v1 and the
+/// foreign key's `ON DELETE SET NULL` writes `record_state` — the lock. Post-fix the retention
+/// runs in the short completion transaction, and the bump on a second connection (carrying a
+/// short statement_timeout, so a lock wait fails the test) is free.
 #[tokio::test]
 async fn a_bump_completes_while_a_snapshot_transaction_is_open() {
     let db = common::TestDb::fresh().await;
@@ -336,14 +339,30 @@ async fn a_bump_completes_while_a_snapshot_transaction_is_open() {
     assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
     tx.commit().await.expect("commit");
 
-    let mut snapshot = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    let id = record::insert_snapshot_tx(&mut snapshot, tenant, 2, Some("sha-2"), Utc::now(), "{}")
+    // Publish v1 and point at it, then publish v2 without moving the pointer: the lagged state.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v1 = record::insert_snapshot_tx(&mut tx, tenant, 1, None, Utc::now(), "{}")
         .await
-        .expect("snapshot");
+        .expect("snapshot v1");
+    record::set_current_snapshot_tx(&mut tx, tenant, v1)
+        .await
+        .expect("pointer v1");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v2");
+    tx.commit().await.expect("commit");
+
+    // The worker's open snapshot transaction: v3 and a page, uncommitted.
+    let mut snapshot = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v3 = record::insert_snapshot_tx(&mut snapshot, tenant, 3, Some("sha-3"), Utc::now(), "{}")
+        .await
+        .expect("snapshot v3");
     record::record_page::insert_pages_tx(
         &mut snapshot,
         tenant,
-        2,
+        3,
         &[record::record_page::NewPage {
             path: "docs/standards/a.html".to_owned(),
             bytes: b"page".to_vec(),
@@ -364,11 +383,21 @@ async fn a_bump_completes_while_a_snapshot_transaction_is_open() {
     bump.commit().await.expect("commit");
 
     snapshot.commit().await.expect("commit the snapshot");
+
+    // The completion transaction: prune the pointed stale v1, then point at v3.
     let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    record::set_current_snapshot_tx(&mut pointer, tenant, id)
+    record::prune_snapshots_tx(&mut pointer, tenant)
+        .await
+        .expect("prune");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v3)
         .await
         .expect("pointer");
     pointer.commit().await.expect("commit");
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(state.current_snapshot_id, Some(v3));
 }
 
 /// @verify=rs-pointer-after-commit — the pointer moves only on its own commit.

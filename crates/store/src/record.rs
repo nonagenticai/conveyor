@@ -134,13 +134,12 @@ pub async fn latest_snapshot(
 
 /// Write a snapshot at `version`, in the caller's transaction.
 ///
-/// The table retains the newest two versions (#1212): the route serves the newest, the previous
-/// one stays as the rollback and comparison witness, and a mutation per event cannot grow one
-/// full record body per bump forever.
-///
-/// The snapshot becomes *current* only through [`set_current_snapshot_tx`], which the worker
-/// calls after this transaction commits (#1616): the long snapshot + page-insert transaction
-/// must not hold the tenant's `record_state` row, or every other write on the tenant waits on it.
+/// The snapshot becomes *current* only through [`set_current_snapshot_tx`], and old versions are
+/// pruned only through [`prune_snapshots_tx`]; the worker applies both in its short
+/// publish-completion transaction (#1616). Neither belongs in this one: the long snapshot +
+/// page-insert transaction must not touch the tenant's `record_state` row — not even through the
+/// `record_state_snapshot_fk` (`ON DELETE SET NULL`) when retention deletes a pointed snapshot —
+/// or every other write on the tenant waits on it.
 pub async fn insert_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -160,23 +159,15 @@ pub async fn insert_snapshot_tx(
     .bind(json)
     .fetch_one(&mut *tx)
     .await?;
-    sqlx::query(
-        "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
-             SELECT id FROM record_snapshot WHERE tenant_id = $1 \
-             ORDER BY version DESC, id DESC LIMIT 2)",
-    )
-    .bind(tenant.as_uuid())
-    .execute(&mut *tx)
-    .await?;
     Ok(id)
 }
 
 /// Make `snapshot_id` the tenant's current snapshot, in the caller's transaction.
 ///
 /// Called by the worker in its own short transaction *after* the snapshot and its pages have
-/// committed (#1616). Two properties follow: the pointer never names an uncommitted snapshot
-/// (the previous one stays current until this commits), and the page-insert transaction does
-/// not lock `record_state` — the one row every action's [`bump_tx`] upserts.
+/// committed (#1616). The pointer never names an uncommitted snapshot: the route serves the
+/// newest committed snapshot, and this bookkeeping pointer follows it. The page-insert
+/// transaction does not lock `record_state` — the one row every action's [`bump_tx`] upserts.
 pub async fn set_current_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -191,6 +182,28 @@ pub async fn set_current_snapshot_tx(
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+/// Keep only the tenant's newest two snapshots, in the caller's transaction.
+///
+/// The retention rule (#1212): the route serves the newest, the previous one stays as the
+/// rollback and comparison witness. The worker calls this in its short publish-completion
+/// transaction, before [`set_current_snapshot_tx`]: if a lagged pointer names a pruned snapshot,
+/// the foreign key's `ON DELETE SET NULL` lands on `record_state` here — for the length of one
+/// short transaction, never across the page inserts (#1616).
+pub async fn prune_snapshots_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u64, sqlx::Error> {
+    let pruned = sqlx::query(
+        "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
+             SELECT id FROM record_snapshot WHERE tenant_id = $1 \
+             ORDER BY version DESC, id DESC LIMIT 2)",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await?;
+    Ok(pruned.rows_affected())
 }
 
 /// `record_page` — the rendered standards pages of a record version (#1567).
@@ -479,11 +492,14 @@ where
                 .await?;
             complete_refresh_tx(&mut tx, refresh.id, None).await?;
             tx.commit().await?;
-            // #1616: the pointer advances in its own short transaction, after the snapshot and
-            // its pages are durable. Holding `record_state` across the page inserts above would
-            // block every action's `bump_tx` on that one row for the whole publish (measured:
-            // 1,780 pages per burst, 30 s action timeouts on the live primary, 2026-12-05).
+            // #1616: retention and the pointer are applied in one short transaction, after the
+            // snapshot and its pages are durable. Holding `record_state` across the page inserts
+            // above would block every action's `bump_tx` on that one row for the whole publish
+            // (measured: 1,780 pages per burst, 30 s action timeouts, 2026-12-05). Prune first:
+            // a lagged pointer on a pruned snapshot hits the FK's SET NULL here, then the
+            // pointer update below overwrites it.
             let mut pointer = begin_scoped(pool, tenant).await?;
+            prune_snapshots_tx(&mut pointer, tenant).await?;
             set_current_snapshot_tx(&mut pointer, tenant, snapshot_id).await?;
             pointer.commit().await?;
             Ok(Some(RefreshOutcome {
