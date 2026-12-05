@@ -368,8 +368,9 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
   // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
-  // ~1 s/frame (it was still making progress when the old 60-min budget ran out in run
-  // 47428364105). The 90-min budget lets it complete; the dispatch's 240-min cap is the bound.
+  // ~1 s/frame (56 rooms took 60 min in run 47428364105) and missed even a 90-min budget on
+  // the software renderer, so it is in the FRAME_BOUND set and runs only in the `frame`
+  // project (default: false); it passes in ~48 s on GPU Chrome. The enforced budget is below.
   test.setTimeout(t(450_000));
   await openGame(page);
   const start = await state(page);
