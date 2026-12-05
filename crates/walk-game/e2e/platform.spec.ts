@@ -91,16 +91,31 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
 
+/** Waits for the page to render one more animation frame (the game's own loop drives rAF). */
+async function nextFrame(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+}
+
 /** Clicks a keyed control at the rectangle the app publishes for it. */
 async function clickKey(page: Page, key: string): Promise<void> {
-  // The panel rebuilds after every state move, and the LOOK-3 pass makes the rebuild's
-  // layout heavier (a panel header, larger fonts). Wait for the published rectangle to stop
-  // moving before aiming, or the click lands on an entity that is being replaced.
+  // The panel rebuilds after every state move, and a rebuilt entity starts un-hovered: a click
+  // whose move precedes a rebuild never reaches the new button, and a fixed millisecond gap puts
+  // move/down/up inside one frame the hover map never sees. Measured in run 47540069521 (frames
+  // p50 1.14 s): the edit click was swallowed and its 240 s wait timed out. So the gesture is
+  // paced by rendered frames, and a final 1 px re-move forces a PointerMoved onto the current
+  // entity generation immediately before the press.
   let rect = await waitForKey(page, key);
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await nextFrame(page);
     const next = await waitForKey(page, key);
-    if (next[0] === rect[0] && next[1] === rect[1] && next[2] === rect[2] && next[3] === rect[3]) {
+    if (
+      next[0] === rect[0] &&
+      next[1] === rect[1] &&
+      next[2] === rect[2] &&
+      next[3] === rect[3]
+    ) {
       break;
     }
     rect = next;
@@ -108,13 +123,16 @@ async function clickKey(page: Page, key: string): Promise<void> {
   const [x, y, width, height] = rect as Rect;
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
-  // A UI click must span frames: Bevy computes the hover map between events, so a move, a
-  // down and an up in one frame never reach the button (measured in P4's ui spec).
-  await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
-  await page.waitForTimeout(160);
+  const cx = canvas!.x + x + width / 2;
+  const cy = canvas!.y + y + height / 2;
+  await page.mouse.move(cx, cy);
+  await nextFrame(page);
+  await page.mouse.move(cx + 1, cy);
+  await nextFrame(page);
   await page.mouse.down();
-  await page.waitForTimeout(160);
+  await nextFrame(page);
   await page.mouse.up();
+  await nextFrame(page);
 }
 
 /** Signs in through the panel's own button (the dev cookie, then the reload). */
