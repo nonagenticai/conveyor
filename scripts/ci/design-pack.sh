@@ -42,6 +42,9 @@ DATA=(
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
   "bash scripts/ci/tests/architecture_record_invariants.sh self-test"
+  # #1575: the live repair driver's plan (dry-run) and self-test, so the mapping that repairs the
+  # 20 untyped and 14 superseded-contract artefacts cannot rot unnoticed.
+  "python3 -I scripts/repair/architecture_record_invariants.py --self-test"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
