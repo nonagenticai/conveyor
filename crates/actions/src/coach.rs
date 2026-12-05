@@ -1084,6 +1084,11 @@ async fn coach_interrupt(
             process_key: Some(crate::board::pull::COACH_ERROR_PROCESS.to_owned()),
             inputs: json!({
                 "interruption_id": interruption.id,
+                // #1613: the triage run reads the INTERRUPTED card, never the coach card it runs
+                // on. The card id and name travel as run inputs so the step-1 template can put
+                // them in the agent's input; the agent cannot derive either from the coach card.
+                "interrupted_card_id": interrupted_card_id,
+                "interrupted_card_name": card.name.clone(),
                 // One triage turn is the coach's whole spend; declare it, never inherit it.
                 "limits": { "cost_budget_usd": 1.0 },
             }),
