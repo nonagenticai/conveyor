@@ -324,7 +324,7 @@ async fn step_count(pg: &support::Pg, seeded: &support::Seeded) -> i64 {
         .expect("count steps")
 }
 
-/// @verify=P1.1 — a node's declared scenario keys reach the step row.
+/// @verify=bdd-decl-step-row — a node's declared scenario keys reach the step row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_node_declaration_reaches_the_step_row() {
     let (pg, seeded) = fixture().await;
@@ -366,7 +366,7 @@ async fn a_node_declaration_reaches_the_step_row() {
     );
 }
 
-/// @verify=P1.2 — a declaration outside the plan is refused at run creation.
+/// @verify=bdd-decl-outside-plan — a declaration outside the plan is refused at run creation.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_key_outside_the_plan_is_refused_at_run_creation() {
     let (pg, seeded) = fixture().await;
@@ -404,7 +404,7 @@ async fn a_key_outside_the_plan_is_refused_at_run_creation() {
     assert_eq!(step_count(&pg, &seeded).await, 0, "a refusal wrote no step");
 }
 
-/// @verify=P1.2 — the store guard refuses a doctored plan before the INSERT.
+/// @verify=bdd-decl-outside-plan — the store guard refuses a doctored plan before the INSERT.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_doctored_plan_refuses_the_step_before_the_insert() {
     let (pg, seeded) = fixture().await;
@@ -458,7 +458,7 @@ async fn a_doctored_plan_refuses_the_step_before_the_insert() {
     );
 }
 
-/// @verify=P1.3 — a gate row records a decision, not an acceptance.
+/// @verify=bdd-decl-gate-empty — a gate row records a decision, not an acceptance.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_gate_row_verifies_nothing() {
     let (pg, seeded) = fixture().await;

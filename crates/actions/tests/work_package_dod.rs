@@ -500,9 +500,9 @@ async fn approval_meta(
     .expect("the approval meta")
 }
 
-/// @verify=P3.1 — evidence is derived from the steps that verified the scenarios.
+/// @verify=bdd-evidence-derived — evidence is derived from the steps that verified the scenarios.
 ///
-/// @verify=P4.1 — the projection the served snapshot reads; the live probe runs after the image
+/// @verify=bdd-served-executed — the projection the served snapshot reads; the live probe runs after the image
 /// roll (deployment-gated).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
@@ -548,7 +548,7 @@ async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
     assert_eq!(source.as_deref(), Some("executed"));
 }
 
-/// @verify=P3.2 — an unverified scenario blocks the close request by name.
+/// @verify=bdd-evidence-unmet — an unverified scenario blocks the close request by name.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unverified_scenario_blocks_the_request() {
     let (pg, seeded) = fixture().await;
@@ -589,7 +589,7 @@ async fn an_unverified_scenario_blocks_the_request() {
     assert_eq!(approvals, 0, "a refused derivation writes no approval");
 }
 
-/// @verify=P3.3 — a hand-typed citation is accepted and marked asserted.
+/// @verify=bdd-evidence-asserted — a hand-typed citation is accepted and marked asserted.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
     let (pg, seeded) = fixture().await;
@@ -622,7 +622,7 @@ async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
     assert_eq!(source.as_deref(), Some("asserted"));
 }
 
-/// @verify=P3.3 — a waiver is accepted and marked asserted without `require_evidence`.
+/// @verify=bdd-evidence-asserted — a waiver is accepted and marked asserted without `require_evidence`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_is_recorded_and_marked_asserted_without_require_evidence() {
     let (pg, seeded) = fixture().await;

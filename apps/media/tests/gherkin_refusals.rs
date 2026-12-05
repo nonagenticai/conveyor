@@ -1,7 +1,7 @@
 //! `media.run_gherkin`'s closed step table refuses an unsupported step by name — the executor
-//! never imitates or quietly skips it (SPEC_V2 §5.8; conveyor#1589 P2.3).
+//! never imitates or quietly skips it (SPEC_V2 §5.8; conveyor#1589 bdd-exec-unsupported-step).
 //!
-//! @verify=P2.3
+//! @verify=bdd-exec-unsupported-step
 
 use conveyor_media::browser::gherkin;
 use conveyor_media::common::config::Config;
