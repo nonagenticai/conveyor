@@ -1936,6 +1936,45 @@ mod tests {
         }
     }
 
+    /// The selector is the run: the failing scenario in the same feature is never executed, so
+    /// the job succeeds and the report names only the selected scenario (conveyor#1589 P2.1).
+    #[tokio::test]
+    async fn a_named_scenario_is_the_only_one_that_runs() {
+        if chrome_binary().is_none() {
+            return;
+        }
+        let config = scratch("select-one");
+        let page = config.work_dir.join("page.html");
+        std::fs::write(&page, FIXTURE).expect("write the fixture page");
+        let target = format!("file://{}", page.display());
+        let feature = format!(
+            "Feature: the local page\n\n  Scenario: the page loads\n    Given I open \
+             \"{target}\"\n    Then I expect to see \"Hello conveyor\"\n\n  Scenario: a missing \
+             heading\n    When I visit \"{target}\"\n    Then I expect to see \"Goodbye \
+             conveyor\"\n"
+        );
+        let params = json!({
+            "feature": feature,
+            "scenario": "the page loads",
+            "target_url": target,
+            "timeout_per_test_ms": 60000,
+        });
+
+        let report = run(&params, &config)
+            .await
+            .expect("the selected scenario passes");
+
+        assert_eq!(report["passed"], json!(1), "{report}");
+        assert_eq!(report["failed"], json!(0), "{report}");
+        assert_eq!(
+            report["scenarios"].as_array().map(Vec::len),
+            Some(1),
+            "only the named scenario runs: {report}"
+        );
+        assert_eq!(report["scenarios"][0]["name"], json!("the page loads"));
+        assert_eq!(report["scenarios"][0]["status"], json!("passed"));
+    }
+
     #[tokio::test]
     async fn a_failed_scenario_writes_its_trace() {
         if chrome_binary().is_none() {
