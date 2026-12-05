@@ -1,0 +1,3 @@
+# Supersede GEMBA-WALK — Principle derivation
+
+Action `architecture.artifacts_supersede` at If-Match 3.
