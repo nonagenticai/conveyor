@@ -893,7 +893,8 @@ async fn derive_scenario_evidence(
 /// claim and the engine recorded the attempt. The browser executor is the exception — its action
 /// only *enqueues* the media job — so the declaration is checked against the runner attempt: the
 /// job must have succeeded and produced the `report.json` artefact. A failing scenario fails the
-/// job (P2), and a failed job uploads no report, so the artefact is the execution's verdict.
+/// job (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
+/// attempt's status is the verdict — a failed job never proves a scenario, report or no report.
 async fn step_proves_scenario(
     conn: &mut PgConnection,
     tenant: TenantId,
