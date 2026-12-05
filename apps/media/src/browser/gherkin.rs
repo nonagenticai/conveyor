@@ -54,6 +54,7 @@
 //! | field | meaning |
 //! |---|---|
 //! | `feature` | the Gherkin document |
+//! | `scenario` | run only the scenario with this name; absent runs every scenario |
 //! | `target_url` | the page under test: `file://`, or `http(s)://` with `allow_network: true` |
 //! | `timeout_per_test_ms` | 1000–600000, default 30000; bounds each scenario attempt |
 //! | `retries` | 0–10, default 0; re-runs a failed scenario |

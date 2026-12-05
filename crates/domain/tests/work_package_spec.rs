@@ -45,6 +45,23 @@ fn an_verify_id_citation_is_accepted_or_refused() {
 }
 
 #[test]
+fn a_background_is_refused_at_validation() {
+    // Card mode sends one scenario per job; a Background's steps cannot travel with it, and
+    // dropping them would run the scenario without the preconditions its author declared.
+    let refused = validate(&spec(
+        "Feature: a background\n  Background:\n    Given a shared precondition\n  @verify=P2-bg\n  Scenario: one scenario\n    Given a card\n    When the spec is written\n    Then one row exists\n",
+    ))
+    .expect_err("a Background cannot run in the one-scenario executor");
+    match refused {
+        SpecError::ScenarioInvalid(detail) => assert!(
+            detail.contains("Background"),
+            "the refusal names the Background: {detail}"
+        ),
+        other => panic!("expected a scenario refusal, got {other:?}"),
+    }
+}
+
+#[test]
 fn duplicate_verify_ids_are_refused() {
     // Two scenarios, distinct names/keys, one shared @verify id: a citation could not name
     // one of them, so the spec is refused.

@@ -174,6 +174,18 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
             "the document carries more than one Feature".to_owned(),
         ));
     }
+    // A Background cannot be represented in the one-scenario document card mode sends to the
+    // browser executor, and dropping it would run the scenario without the preconditions its
+    // author declared — the executor refuses `Background` by name for a raw feature. Refuse it
+    // where a spec becomes valid, so card mode can never report `executed` for steps that never
+    // ran. Stored specs from before this check fail card mode the same way, typed.
+    if feature.background.is_some() {
+        return Err(SpecError::ScenarioInvalid(
+            "a Background is not supported: the executor runs one scenario per job and would \
+             drop its steps"
+                .to_owned(),
+        ));
+    }
 
     let mut raw: Vec<&gherkin::Scenario> = feature.scenarios.iter().collect();
     for rule in &feature.rules {
