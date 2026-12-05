@@ -1,0 +1,3 @@
+# GEMBA-WALK — Principle realization — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 3. Document 01a245a1-8dec-7314-9b62-5a2e583ee1e0, graph 26ab7deb15df.
