@@ -34,7 +34,7 @@ run() { # run <outfile> <args...>; sets CODE
 # ── bv.1 (P5.1) — a conformant source passes ─────────────────────────────────────────────
 run "$tmp/valid.txt" --source "$F/valid.bpmn"
 if [ "$CODE" -eq 0 ] && grep -q "0 finding(s)" "$tmp/valid.txt"; then
-  ok "P5.1 bv.1 a conformant source passes the official schema and the semantic rules"
+  ok "bpmn-schema-valid bv.1 a conformant source passes the official schema and the semantic rules"
 else
   bad "bv.1 the valid fixture did not pass: $(cat "$tmp/valid.txt")"
 fi
@@ -46,7 +46,7 @@ if [ "$CODE" -ne 0 ] \
   && grep -q "f4" "$tmp/missing.txt" \
   && grep -q "matches no element" "$tmp/missing.txt" \
   && grep -q "existing flow-node id" "$tmp/missing.txt"; then
-  ok "P5.2 bv.2 a missing target is refused, naming the gateway, the outcome and the fix"
+  ok "bpmn-schema-error-named bv.2 a missing target is refused, naming the gateway, the outcome and the fix"
 else
   bad "bv.2 the missing target was not named with gateway, outcome and fix: $(cat "$tmp/missing.txt")"
 fi

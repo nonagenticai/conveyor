@@ -283,7 +283,8 @@ async fn ingest(running: &support::Running, key: &str, diagram: &str) -> (u16, V
         .await
 }
 
-/// P2.1 — the approved outcome routes to its declared target, not the linear next position.
+/// @verify=bpmn-outcome-routes — the approved outcome routes to its declared target, not the
+/// linear next position.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn outcome_routes_to_target() {
     let (pg, running, seeded) = fixture().await;
@@ -383,7 +384,8 @@ async fn outcome_routes_to_target() {
     assert_eq!(run_status(&pg, &seeded, &run).await.0, "running");
 }
 
-/// P2.2 — an outcome that points at no element is refused at conversion, naming the fix.
+/// @verify=bpmn-missing-target-refused — an outcome that points at no element is refused at
+/// conversion, naming the fix.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn outcome_without_target_is_refused() {
     let (_pg, running, _seeded) = fixture().await;

@@ -12,7 +12,7 @@
     "The tenant author (operations / procedure owners)",
     "The procedure publishers"
   ],
-  "review_note": "Every procedure action the registry exposes has a step; the in-place supersede is the default a published version takes and the new-version fork (t16's ingestion model) remains the recorded alternative.",
+  "review_note": "Every procedure action the registry exposes has a step; the supersede decision's yes/no outcomes route the run to the in-place supersede or the new-version fork (t16's ingestion model) as the recorded alternative (#1577).",
   "xml": "models/procedure_lifecycle.bpmn",
   "links": []
 }

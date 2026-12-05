@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# T16's procedure-lifecycle model (conveyor#1577 P4.1). Offline:
+# T16's procedure-lifecycle model (conveyor#1577 @verify=bpmn-lifecycle-modelled). Offline:
 #   1. every procedure action the registry row names has a step in the model;
 #   2. both supersede forms are stated (in place, and the new-version fork t16 records);
 #   3. the model passes the official BPMN 2.0 schema and the semantic rules;

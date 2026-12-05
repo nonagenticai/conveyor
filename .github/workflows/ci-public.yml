@@ -252,6 +252,11 @@ jobs:
       - name: procedure lifecycle model
         run: bash scripts/ci/tests/procedure_lifecycle_modelled.sh
 
+      # conveyor#1577: the owner's executable-semantics decision, its official-validation
+      # enforcement, and the prose-only path it explicitly did not take.
+      - name: BPMN semantics decision
+        run: bash scripts/ci/tests/bpmn_semantics_decision.sh
+
       - name: delivery-link reconciliation fixtures
         run: bash scripts/ci/tests/reconcile_delivery_links.sh
 
