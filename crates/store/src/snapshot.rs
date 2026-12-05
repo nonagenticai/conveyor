@@ -521,8 +521,34 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let tranche_reviews = rows(
+    let programme_streams = rows(
         &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.code), '[]'::jsonb) FROM (
+             SELECT id, programme_id, code, title, owner_job_id, retired_at, version
+               FROM programme_stream WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let project_stream_memberships = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id), '[]'::jsonb) FROM (
+             SELECT project_id, stream_id FROM project_stream_membership
+              WHERE tenant_id = $1 AND effective_to IS NULL
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let project_tranche_memberships = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id), '[]'::jsonb) FROM (
+             SELECT project_id, tranche_id FROM project_tranche_membership
+              WHERE tenant_id = $1 AND effective_to IS NULL
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let tranche_reviews = rows(        &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.reviewed_at, t.id), '[]'::jsonb) FROM (
              SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by,
                     u.display_name AS reviewer_name, r.reviewed_at, r.version
@@ -1099,6 +1125,16 @@ pub async fn snapshot_tx(
     )
     .await?;
 
+    // #1592: the stream × tranche matrix, read from the membership rows the same transaction
+    // just selected. `project.meta.tranche` is deliberately not consulted.
+    let stream_matrix_section = stream_matrix(
+        &programme_streams,
+        &tranches,
+        &projects,
+        &project_stream_memberships,
+        &project_tranche_memberships,
+    );
+
     Ok(SnapshotData {
         programme: json!({
             "programme": programme,
@@ -1152,7 +1188,8 @@ pub async fn snapshot_tx(
             "project_dependencies": project_dependencies,
             "benefit_realisation": benefit_realisation_section,
             "dependencies": dependency_section,
-            "tranche_reconciliation": tranche_reconciliation_section
+            "tranche_reconciliation": tranche_reconciliation_section,
+            "stream_matrix": stream_matrix_section
         }),
         artefacts: json!({"governed_assets": assets, "documents": documents}),
         architecture: json!({
@@ -1573,6 +1610,98 @@ fn dependency_cycles(nodes: &BTreeSet<&str>, edges: &BTreeSet<DependencyEdge>) -
     }
     cycles.sort();
     cycles
+}
+
+/// `msp.stream_matrix`: the streams × tranches cells with their current projects, plus every
+/// project missing an active stream or tranche membership.
+///
+/// The membership rows decide; `project.meta.tranche` is the declared legacy value and is
+/// deliberately never read here. A retired stream keeps its column and its cells are empty
+/// unless a project still holds an active membership on it (which the assignment rules prevent).
+fn stream_matrix(
+    streams: &Value,
+    tranches: &Value,
+    projects: &Value,
+    stream_memberships: &Value,
+    tranche_memberships: &Value,
+) -> Value {
+    fn pairs(value: &Value, column: &str) -> HashMap<String, String> {
+        value
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|row| {
+                let project = row.get("project_id")?.as_str()?;
+                let target = row.get(column)?.as_str()?;
+                Some((project.to_owned(), target.to_owned()))
+            })
+            .collect()
+    }
+    fn project_ref(project: &Value) -> Value {
+        json!({
+            "id": project.get("id").cloned().unwrap_or(Value::Null),
+            "key": project.get("key").cloned().unwrap_or(Value::Null),
+            "name": project.get("name").cloned().unwrap_or(Value::Null),
+            "programme_id": project.get("programme_id").cloned().unwrap_or(Value::Null),
+            "status": project.get("status").cloned().unwrap_or(Value::Null),
+        })
+    }
+    let stream_of = pairs(stream_memberships, "stream_id");
+    let tranche_of = pairs(tranche_memberships, "tranche_id");
+    let streams = streams.as_array().map(Vec::as_slice).unwrap_or_default();
+    let tranches = tranches.as_array().map(Vec::as_slice).unwrap_or_default();
+    let projects = projects.as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut cells: Vec<Value> = Vec::new();
+    for stream in streams {
+        let (Some(stream_id), Some(programme_id)) = (
+            stream.get("id").and_then(Value::as_str),
+            stream.get("programme_id").and_then(Value::as_str),
+        ) else {
+            continue;
+        };
+        for tranche in tranches {
+            if tranche.get("programme_id").and_then(Value::as_str) != Some(programme_id) {
+                continue;
+            }
+            let Some(tranche_id) = tranche.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            let in_cell: Vec<Value> = projects
+                .iter()
+                .filter(|project| {
+                    let Some(id) = project.get("id").and_then(Value::as_str) else {
+                        return false;
+                    };
+                    project.get("programme_id").and_then(Value::as_str) == Some(programme_id)
+                        && stream_of.get(id).map(String::as_str) == Some(stream_id)
+                        && tranche_of.get(id).map(String::as_str) == Some(tranche_id)
+                })
+                .map(project_ref)
+                .collect();
+            cells.push(json!({
+                "stream_id": stream_id,
+                "tranche_id": tranche_id,
+                "projects": in_cell,
+            }));
+        }
+    }
+    let unassigned: Vec<Value> = projects
+        .iter()
+        .filter(|project| {
+            let Some(id) = project.get("id").and_then(Value::as_str) else {
+                return false;
+            };
+            !stream_of.contains_key(id) || !tranche_of.contains_key(id)
+        })
+        .map(project_ref)
+        .collect();
+    json!({
+        "streams": streams,
+        "tranches": tranches,
+        "cells": cells,
+        "unassigned": unassigned,
+    })
 }
 
 /// `msp.tranche_reconciliation`: one entry per tranche, sorted by number. The review is the

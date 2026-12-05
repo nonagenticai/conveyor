@@ -5915,6 +5915,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         plain("programmes.list", json!({"limit": 10}), None),
+        // #1592's stream family: the empty body is the deterministic schema boundary.
+        expecting(plain("programmes.project_assign", json!({}), None), 422),
+        expecting(plain("programmes.project_unassign", json!({}), None), 422),
+        expecting(plain("programmes.stream_create", json!({}), None), 422),
+        expecting(plain("programmes.stream_list", json!({}), None), 422),
+        expecting(plain("programmes.stream_matrix", json!({}), None), 422),
+        expecting(plain("programmes.stream_retire", json!({}), None), 422),
         {
             // The refresh applies the image's seed. The MCP half replays the HTTP half's
             // recorded outcome under the same idempotency key, so the transports compare the

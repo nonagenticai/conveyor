@@ -160,7 +160,7 @@ use serde_json::{Value, json};
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 697] = [
+const EXPECTED: [&str; 703] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -660,7 +660,13 @@ const EXPECTED: [&str; 697] = [
     "programmes.create",
     "programmes.get",
     "programmes.list",
+    "programmes.project_assign",
+    "programmes.project_unassign",
     "programmes.refresh",
+    "programmes.stream_create",
+    "programmes.stream_list",
+    "programmes.stream_matrix",
+    "programmes.stream_retire",
     "programmes.update",
     "project_dependencies.create",
     "project_dependencies.delete",
@@ -988,7 +994,10 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1591 (T10, MSP U2) adds four internal actions — `governed_assets.bind_benefit`,
     // `governed_assets.unbind_benefit`, `benefits.dependency_add` and
     // `benefits.dependency_list`: 672 internal + 25 external = 697.
-    assert_eq!((internal, external), (672, 25));
+    // #1592 (T10, MSP U3) adds six internal programme-stream actions — `stream_create`,
+    // `stream_list`, `stream_retire`, `project_assign`, `project_unassign`, `stream_matrix`:
+    // 678 internal + 25 external = 703.
+    assert_eq!((internal, external), (678, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

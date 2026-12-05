@@ -554,6 +554,9 @@ mod tests {
                 // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
                 // benefit-on-benefit dependency edge (0135_benefit_plan_structures.sql).
                 (135, "benefit plan structures".to_owned()),
+                // #1592 (T10, MSP U3): programme streams and the project stream/tranche
+                // membership history (0136_programme_streams.sql).
+                (136, "programme streams".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
