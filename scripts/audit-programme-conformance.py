@@ -446,10 +446,11 @@ class Dataset:
 
     def phase(self, key: str) -> tuple[str | None, str | None]:
         entry = self.definition.get("projects", {}).get(key) or {}
-        meta = self.by_key.get(key, {}).get("meta", {})
+        project = self.by_key.get(key, {})
+        meta = project.get("meta", {})
         phase = entry.get("adm_phase") or meta.get("adm_phase")
-        plateau = entry.get("plateau") or meta.get("plateau")
-        return (str(phase).lower() if phase else None, plateau)
+        stage = entry.get("programme_stage") or project.get("programme_stage")
+        return (str(phase).lower() if phase else None, stage)
 
     def projection(self, name: str) -> list[dict[str, Any]] | None:
         """A published MSP projection: None when the section is absent, a list otherwise."""

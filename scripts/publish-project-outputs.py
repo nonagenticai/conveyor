@@ -275,7 +275,8 @@ def build_body(category: str, project: dict[str, Any], facts: dict[str, Any]) ->
         )
         scope = (
             f"{key} — {name}. Tranche {meta.get('tranche') or 'unrecorded'}, ADM phase "
-            f"{meta.get('adm_phase') or 'unrecorded'}, plateau {meta.get('plateau') or 'unrecorded'}. "
+            f"{meta.get('adm_phase') or 'unrecorded'}, programme stage "
+            f"{project.get('programme_stage') or 'unrecorded'}. "
             f"{project.get('description') or ''}"
         ).strip()
         responsibilities = (

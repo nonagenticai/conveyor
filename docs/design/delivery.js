@@ -592,7 +592,9 @@ window.CONVEYOR_DELIVERY = (function () {
           ? chip(
               "declared",
               `${row.declared.adm_phase || "—"}${
-                row.declared.plateau ? ` · plateau ${row.declared.plateau}` : ""
+                row.declared.programme_stage
+                  ? ` · stage ${row.declared.programme_stage}`
+                  : ""
               }`,
             )
           : chip("declared", "—");
