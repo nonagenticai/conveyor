@@ -90,7 +90,7 @@ impl Fixture {
         run_id
     }
 
-    /// One active agent row — `tool_binding`'s third target since 0135.
+    /// One active agent row — `tool_binding`'s third target since 0138.
     async fn agent_id(&self) -> Uuid {
         let mut tx = begin_scoped(&self.pg.owner, self.tenant)
             .await

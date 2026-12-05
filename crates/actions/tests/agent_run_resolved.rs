@@ -832,7 +832,7 @@ async fn bound_tools_reach_the_model() {
 /// @verify=AGLW.1.1
 ///
 /// The grant targets the AGENT, not the run. The run carries no `job_binding_id` — the shape of
-/// 663 of 665 live runs — so before 0135 no grant could reach it and `tools.call` projected an
+/// 663 of 665 live runs — so before 0138 no grant could reach it and `tools.call` projected an
 /// empty surface.
 #[tokio::test]
 async fn an_agent_targeted_binding_reaches_a_project_run() {

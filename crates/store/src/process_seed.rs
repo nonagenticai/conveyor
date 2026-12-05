@@ -1588,7 +1588,7 @@ async fn ensure_agents(
         };
         // Mint on BOTH branches, not only the INSERT: a re-install after an `app_user` deletion
         // must heal the existing agent's principal, or it silently falls back to the tenant
-        // actor (the 0135 backfill covers the estate once, not every later repair).
+        // actor (the 0138 backfill covers the estate once, not every later repair).
         crate::identity::ensure_agent_principal_tx(conn, tenant, &agent.key).await?;
         state.agents.insert(agent.key.clone(), id);
     }
@@ -1838,7 +1838,7 @@ async fn apply_process(
         process: process.key.clone(),
         source,
     })?;
-    process::insert_steps_tx(conn, tenant, draft.id, &inputs)
+    process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
         .await
         .map_err(|source| ProcessSeedError::Process {
             file: context.file.to_owned(),

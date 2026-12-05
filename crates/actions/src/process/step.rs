@@ -2046,16 +2046,43 @@ async fn chain_after_record(
         return Ok(());
     }
     match recorded.status.as_str() {
-        "succeeded" | "skipped" => {
-            if let Some(next) = next_position {
-                store::process::enqueue_process_step_tx(conn, tenant, context.id, next, 1)
-                    .await
-                    .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-                Ok(())
-            } else {
-                finish_run_succeeded(conn, tenant, context).await
+        "succeeded" | "skipped" => match routed_target(step, recorded.status.as_str()) {
+            Err(message) => {
+                // The step ran (or was skipped) but the process declares no honest successor:
+                // fail the run with the refusal rather than invent a linear next position.
+                fail_run_with(conn, tenant, context, "process_route_failed", &message).await
             }
-        }
+            Ok(Some(RouteTarget::End(end))) => {
+                finish_run_succeeded(conn, tenant, context, Some(&end)).await
+            }
+            Ok(Some(RouteTarget::Position(target))) => {
+                let bound = step
+                    .routing
+                    .get("max_traversals")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(i64::from(20));
+                if i64::from(recorded.attempt) > bound {
+                    let gateway = step.action_text.as_deref().unwrap_or("(unnamed)");
+                    return fail_run_with(
+                        conn,
+                        tenant,
+                        context,
+                        "process_route_bound",
+                        &format!(
+                            "process.route_bound: gateway `{gateway}` exceeded max_traversals \
+                             {bound} at position {}",
+                            step.position
+                        ),
+                    )
+                    .await;
+                }
+                route_to_position(conn, tenant, context, target).await
+            }
+            Ok(None) => match next_position {
+                Some(next) => route_to_position(conn, tenant, context, next).await,
+                None => finish_run_succeeded(conn, tenant, context, None).await,
+            },
+        },
         "failed" => {
             let cap = step.max_attempts.clamp(1, 10);
             if step.on_result == "retry" && recorded.attempt < cap {
@@ -2080,6 +2107,103 @@ async fn chain_after_record(
             recorded.id
         ))),
     }
+}
+
+/// A routed outcome's target (#1577).
+enum RouteTarget {
+    /// A frozen step position, forward or backward (a loop).
+    Position(i32),
+    /// A named end event: the run succeeds and records which end it reached.
+    End(String),
+}
+
+/// The target the step's routing declares for the recorded status, or `None` for a step that
+/// declares no routing (the linear next position applies).
+fn routed_target(step: &ProcessStepRecord, status: &str) -> Result<Option<RouteTarget>, String> {
+    let Some(routing) = step.routing.as_object() else {
+        return Ok(None);
+    };
+    if routing.is_empty() {
+        return Ok(None);
+    }
+    let decision = match status {
+        "succeeded" => "approved",
+        "skipped" => "rejected",
+        _ => return Ok(None),
+    };
+    let outcomes = routing.get("outcomes").and_then(Value::as_object);
+    let declared: Vec<&str> = outcomes
+        .map(|map| map.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    let mut target = outcomes.and_then(|map| map.get(decision));
+    if target.is_none()
+        && let Some(default) = routing.get("default").and_then(Value::as_str)
+    {
+        target = outcomes.and_then(|map| map.get(default));
+    }
+    let gateway = step.action_text.as_deref().unwrap_or("(unnamed)");
+    let Some(target) = target else {
+        return Err(format!(
+            "process.route_unknown: gateway `{gateway}` at position {} has no route for \
+             \"{decision}\"; declared: {}",
+            step.position,
+            if declared.is_empty() {
+                "(none)".to_owned()
+            } else {
+                declared.join(", ")
+            }
+        ));
+    };
+    if let Some(position) = target.get("position").and_then(Value::as_i64) {
+        let position = i32::try_from(position).map_err(|_| {
+            format!(
+                "process.route_invalid: gateway `{gateway}` at position {} declares an \
+                 out-of-range position",
+                step.position
+            )
+        })?;
+        return Ok(Some(RouteTarget::Position(position)));
+    }
+    if let Some(end) = target.get("end").and_then(Value::as_str) {
+        return Ok(Some(RouteTarget::End(end.to_owned())));
+    }
+    Err(format!(
+        "process.route_invalid: gateway `{gateway}` at position {} declares a target that is \
+         neither a position nor an end",
+        step.position
+    ))
+}
+
+/// Enqueue a target position: attempt 1 when the run has never been there, the next attempt when
+/// it has (a loop re-entry keeps the run/position identity).
+async fn route_to_position(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    context: &RunContext,
+    target: i32,
+) -> Result<(), StepFailure> {
+    let latest = store::process::latest_run_step_at_position_tx(conn, tenant, context.id, target)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    let (position, attempt) = match latest {
+        // Every run materialises one queued row per step at attempt 1, so a target that has not
+        // executed yet already has its row: enqueue that attempt rather than manufacturing a
+        // second. Only a target whose latest row has a recorded outcome is a loop re-entry.
+        Some(row) if row.status == "queued" || row.status == "running" => {
+            (row.position, row.attempt)
+        }
+        Some(row) => {
+            let next = store::process::append_attempt_tx(conn, tenant, row.id)
+                .await
+                .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+            (next.position, next.attempt)
+        }
+        None => (target, 1),
+    };
+    store::process::enqueue_process_step_tx(conn, tenant, context.id, position, attempt)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    Ok(())
 }
 
 /// True while the run is still `running`; a terminal or `waiting_approval` run means the chain
@@ -2371,17 +2495,25 @@ async fn finish_run_succeeded(
     conn: &mut PgConnection,
     tenant: TenantId,
     context: &RunContext,
+    end: Option<&str>,
 ) -> Result<(), StepFailure> {
     match store::run::transition_run_tx(conn, tenant, context.id, RunStatus::Succeeded).await {
         Ok(run) => {
-            emit_run_event(
-                conn,
-                tenant,
-                context,
-                "run.succeeded",
-                json!({ "run_id": run.id, "outcome": "succeeded", "attempt": run.attempt }),
-            )
-            .await
+            // A routed end names which of the model's end events the run reached (#1577).
+            let payload = match end {
+                Some(end) => json!({
+                    "run_id": run.id,
+                    "outcome": "succeeded",
+                    "attempt": run.attempt,
+                    "end": end,
+                }),
+                None => json!({
+                    "run_id": run.id,
+                    "outcome": "succeeded",
+                    "attempt": run.attempt,
+                }),
+            };
+            emit_run_event(conn, tenant, context, "run.succeeded", payload).await
         }
         // Cancelled while the step ran: the cancel owns the terminal state and its event.
         Err(RunStoreError::Illegal(_) | RunStoreError::NotFound) => Ok(()),
@@ -2397,13 +2529,6 @@ async fn fail_run(
     step: &ProcessStepRecord,
     recorded: &RunStepRecord,
 ) -> Result<(), StepFailure> {
-    let skipped = store::process::skip_queued_run_steps_tx(conn, tenant, context.id)
-        .await
-        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-    for row in &skipped {
-        emit_step_changed(conn, tenant, context, row.position, row.attempt, "skipped").await?;
-    }
-
     let message = format!(
         "step {} ({}) failed{}",
         step.position,
@@ -2414,14 +2539,25 @@ async fn fail_run(
             .map(|error| format!(": {error}"))
             .unwrap_or_default()
     );
-    match store::run::fail_run_tx(
-        conn,
-        tenant,
-        context.id,
-        Some("process_step_failed"),
-        Some(&message),
-    )
-    .await
+    fail_run_with(conn, tenant, context, "process_step_failed", &message).await
+}
+
+/// Fail the run with a class and message: skip every queued step, record the failure and emit
+/// both events. Shared by an ordinary step failure and the routed-gate refusals (#1577).
+async fn fail_run_with(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    context: &RunContext,
+    error_class: &str,
+    message: &str,
+) -> Result<(), StepFailure> {
+    let skipped = store::process::skip_queued_run_steps_tx(conn, tenant, context.id)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    for row in &skipped {
+        emit_step_changed(conn, tenant, context, row.position, row.attempt, "skipped").await?;
+    }
+    match store::run::fail_run_tx(conn, tenant, context.id, Some(error_class), Some(message)).await
     {
         Ok(Some(run)) => {
             emit_run_event(
@@ -2431,7 +2567,7 @@ async fn fail_run(
                 "run.failed",
                 json!({
                     "run_id": run.id,
-                    "error_class": "process_step_failed",
+                    "error_class": error_class,
                     "attempt": run.attempt,
                 }),
             )

@@ -688,7 +688,7 @@ pub struct AgentUsageRow {
     pub bound_tools: i64,
     /// `job_binding` rows naming this agent as their executor.
     pub bound_job_bindings: i64,
-    /// The agent's `app_user` subject, when the principal exists (P6's mint or the 0135 backfill).
+    /// The agent's `app_user` subject, when the principal exists (P6's mint or the 0138 backfill).
     pub principal_subject: Option<String>,
 }
 
