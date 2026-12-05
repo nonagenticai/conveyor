@@ -330,24 +330,27 @@ fn stream_label(state: StreamState) -> &'static str {
 #[component]
 pub fn StatusRail() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
-    let refresh = RwSignal::new(0u32);
+    // Two independent refresh clocks: the cord and the queue counts move on andon/approval
+    // events, the presence list moves on presence events. A busy tenant's run transitions then
+    // cost one presence read, never four reads on every frame.
+    let refresh_andon = RwSignal::new(0u32);
+    let refresh_presence = RwSignal::new(0u32);
     let andon = RwSignal::new(None::<AndonState>);
     let presence = RwSignal::new(Vec::<Presence>::new());
     let counts = RwSignal::new(Counts::default());
     let refusal = RwSignal::new(None::<String>);
 
-    // Every read the rail shows. A read the manifest denies is never attempted; a failed read
-    // leaves the previous value and does not blank the rail.
+    // The cord and the queue counts. A read the manifest denies is never attempted; a failed
+    // read leaves the previous value and does not blank the rail.
     Effect::new(move |_| {
         let _ = ctx.tenant.get();
         let _ = ctx.me.get();
-        let _ = refresh.get();
+        let _ = refresh_andon.get();
         let client = ctx.client();
         if client.tenant.is_none() {
             return;
         }
         let read_andon = ctx.has_action("andon.state");
-        let read_presence = ctx.has_action("presence.list");
         let read_approvals = ctx.has_action("approvals.list");
         let read_meetings = ctx.has_action("meetings.list");
         leptos::task::spawn_local(async move {
@@ -357,14 +360,6 @@ pub fn StatusRail() -> impl IntoView {
                     .await
                 {
                     andon.set(Some(parse_andon(&invocation.output)));
-                }
-            }
-            if read_presence {
-                if let Ok(invocation) = client
-                    .invoke("presence.list", json!({}), InvokeOptions::default())
-                    .await
-                {
-                    presence.set(parse_presence(&invocation.output));
                 }
             }
             let mut next = Counts::default();
@@ -402,8 +397,30 @@ pub fn StatusRail() -> impl IntoView {
         });
     });
 
-    // One shell subscription: the tenant-wide topic carries the andon transitions, the presence
-    // topic carries the live-run pointers. Its state is the rail's own, never assumed.
+    // Presence: one read per run transition.
+    Effect::new(move |_| {
+        let _ = ctx.tenant.get();
+        let _ = ctx.me.get();
+        let _ = refresh_presence.get();
+        if !ctx.has_action("presence.list") {
+            return;
+        }
+        let client = ctx.client();
+        if client.tenant.is_none() {
+            return;
+        }
+        leptos::task::spawn_local(async move {
+            if let Ok(invocation) = client
+                .invoke("presence.list", json!({}), InvokeOptions::default())
+                .await
+            {
+                presence.set(parse_presence(&invocation.output));
+            }
+        });
+    });
+
+    // One shell subscription on the topics the manifest grants. A topic the principal cannot
+    // read would fail the whole stream and leave the rail stale, so it is not named.
     let subscription = RwSignal::new(None::<sse::Subscription>);
     Effect::new(move |_| {
         let Some(tenant) = ctx.active_tenant() else {
@@ -414,20 +431,32 @@ pub fn StatusRail() -> impl IntoView {
                 old.abort();
             }
         });
+        let mut topics = vec!["tenant".to_owned()];
+        if ctx.has_action("presence.list") {
+            topics.push(format!("presence:{}", tenant.tenant_id));
+        }
+        if ctx.has_action("approvals.list") {
+            topics.push("approval".to_owned());
+        }
         let stream = ctx.stream;
         let on_frame = move |frame: Result<sse::Frame, crate::api::ApiError>| match frame {
+            Ok(frame) if frame.event == "resync" => {
+                refresh_andon.update(|count| *count += 1);
+                refresh_presence.update(|count| *count += 1);
+            }
             Ok(frame)
-                if frame.event == "resync"
-                    || frame.event.starts_with("andon.")
-                    || frame.event.starts_with("presence") =>
+                if frame.event.starts_with("andon.") || frame.event.starts_with("approval.") =>
             {
-                refresh.update(|count| *count += 1);
+                refresh_andon.update(|count| *count += 1);
+            }
+            Ok(frame) if frame.event.starts_with("presence") => {
+                refresh_presence.update(|count| *count += 1);
             }
             _ => {}
         };
         match sse::subscribe_reported(
             ctx.client(),
-            format!("tenant,presence:{}", tenant.tenant_id),
+            topics.join(","),
             None,
             on_frame,
             move |state| stream.set(state),
@@ -486,7 +515,7 @@ pub fn StatusRail() -> impl IntoView {
                     .then(|| {
                         let ctx = ctx;
                         let refusal = refusal;
-                        let refresh = refresh;
+                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"
@@ -503,7 +532,7 @@ pub fn StatusRail() -> impl IntoView {
                                             )
                                             .await
                                         {
-                                            Ok(_) => refresh.update(|count| *count += 1),
+                                            Ok(_) => refresh_andon.update(|count| *count += 1),
                                             Err(error) => refusal.set(Some(format!("andon.engage refused: {error}"))),
                                         }
                                     });
@@ -520,7 +549,7 @@ pub fn StatusRail() -> impl IntoView {
                     .then(|| {
                         let ctx = ctx;
                         let refusal = refusal;
-                        let refresh = refresh;
+                        let refresh_andon = refresh_andon;
                         view! {
                             <button
                                 class="rail-act"
@@ -533,7 +562,7 @@ pub fn StatusRail() -> impl IntoView {
                                             .invoke("andon.release", json!({}), InvokeOptions::default())
                                             .await
                                         {
-                                            Ok(_) => refresh.update(|count| *count += 1),
+                                            Ok(_) => refresh_andon.update(|count| *count += 1),
                                             Err(error) => refusal.set(Some(format!("andon.release refused: {error}"))),
                                         }
                                     });

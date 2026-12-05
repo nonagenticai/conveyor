@@ -1,9 +1,9 @@
 import { expect, test } from "./fixture";
 
-// #1456 P5 — the destination map. It is an overlay over the same table the sidebar renders, so
-// it adds no route: opening it leaves the location untouched, and the census/walk parity
-// instrument is exactly what it was. A destination whose read action the manifest lacks is shown
-// as unavailable, never hidden.
+// @verify=shell-status.5 — the destination map. It is an overlay over the same table the sidebar
+// renders, so it adds no route: opening it leaves the location untouched, and the census/walk
+// parity instrument is exactly what it was. A destination whose read action the manifest lacks is
+// shown as unavailable, never hidden.
 
 const GROUPS = [
   "Portfolio & plan",
