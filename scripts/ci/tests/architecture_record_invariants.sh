@@ -10,7 +10,7 @@
 #   - an approved artefact with no standard type;
 #   - an approved artefact sitting on a superseded contract;
 #   - a superseded contract with a known successor but no `superseded_by_id`;
-#   - a superseded contract with no successor and no `body.terminal_reason`.
+#   - a superseded contract with no successor and no `terminal_reason`.
 #
 # Run: bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set
 #      bash scripts/ci/tests/architecture_record_invariants.sh all [pack.json]
@@ -174,6 +174,10 @@ violated = {
     "contracts": [
         {"id": "c-old", "status": "superseded", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
+        {"id": "c-prev", "status": "superseded", "superseded_by_id": None,
+         "supersedes_id": None, "body": {}},
+        {"id": "c-next", "status": "live", "superseded_by_id": None,
+         "supersedes_id": "c-prev", "body": {}},
         {"id": "c-live", "status": "live", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
     ],
@@ -193,6 +197,10 @@ repaired = {
         {"id": "c-old", "status": "superseded", "superseded_by_id": None,
          "supersedes_id": None, "terminal_reason": "terminal before the requirement",
          "body": {}},
+        {"id": "c-prev", "status": "superseded", "superseded_by_id": "c-next",
+         "supersedes_id": None, "body": {}},
+        {"id": "c-next", "status": "live", "superseded_by_id": None,
+         "supersedes_id": "c-prev", "body": {}},
         {"id": "c-live", "status": "live", "superseded_by_id": None,
          "supersedes_id": None, "body": {}},
     ],
