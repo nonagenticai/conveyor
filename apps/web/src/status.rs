@@ -1,0 +1,711 @@
+//! The shell's status rail and the destination map (#1456).
+//!
+//! One rail on every screen: the live stream's own state, the tenant andon cord, who is present
+//! and working, and the pending approval and meeting counts — each read through an existing
+//! action and gated by the caller's manifest, never a second fetch path. The map is an overlay
+//! over the same table the sidebar renders, so the two cannot drift; it adds no route.
+
+use leptos::prelude::*;
+use leptos_router::components::A;
+use leptos_router::hooks::use_location;
+use serde_json::{Value, json};
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
+
+use crate::api::{InvokeOptions, Page};
+use crate::sse::{self, StreamState};
+use crate::state::AppCtx;
+
+// ── the one destination table ─────────────────────────────────────────────────────────────────
+
+/// The manifest gate on one destination. A destination whose gate is shut is omitted from the
+/// sidebar and shown as unavailable on the map.
+#[derive(Clone, Copy)]
+pub enum Gate {
+    Always,
+    Action(&'static str),
+    Any(&'static [&'static str]),
+    All(&'static [&'static str]),
+    SuperAdmin,
+}
+
+#[derive(Clone, Copy)]
+pub struct Dest {
+    pub label: &'static str,
+    pub href: &'static str,
+    pub exact: bool,
+    pub gate: Gate,
+}
+
+pub struct Group {
+    pub label: &'static str,
+    pub items: &'static [Dest],
+}
+
+const fn gated(label: &'static str, href: &'static str, gate: Gate) -> Dest {
+    Dest {
+        label,
+        href,
+        exact: false,
+        gate,
+    }
+}
+
+const fn open(label: &'static str, href: &'static str) -> Dest {
+    Dest {
+        label,
+        href,
+        exact: false,
+        gate: Gate::Always,
+    }
+}
+
+/// The seven nav groups, transcribed from the shell's sidebar. The sidebar and the map both
+/// render this table; a destination is added here once, never in two places.
+pub const NAV: &[Group] = &[
+    Group {
+        label: "Portfolio & plan",
+        items: &[
+            Dest {
+                label: "Today",
+                href: "/",
+                exact: true,
+                gate: Gate::Always,
+            },
+            open("Portfolio", "/portfolio"),
+            gated("Programme", "/programme", Gate::Action("programmes.list")),
+            open("Board", "/boards"),
+            open("Runs", "/runs"),
+            gated(
+                "Organisation",
+                "/organisation",
+                Gate::Action("industries.list"),
+            ),
+            gated("Procedures", "/procedures", Gate::Action("procedures.list")),
+            gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
+            gated("Improve", "/improve", Gate::Action("metrics.flow")),
+            gated("Operations", "/operations", Gate::Action("workers.list")),
+            gated("Execution room", "/execution", Gate::Action("runs.list")),
+            gated("Approvals", "/approvals", Gate::Action("approvals.list")),
+            gated("Plan", "/plan", Gate::Action("wbs.list")),
+            gated("Meetings", "/meetings", Gate::Action("meetings.list")),
+        ],
+    },
+    Group {
+        label: "Organisation",
+        items: &[
+            gated("Organisation", "/organisation", Gate::Action("jobs.list")),
+            gated(
+                "Org chart",
+                "/organisation/chart",
+                Gate::Action("positions.chart"),
+            ),
+            gated("RACI", "/organisation/raci", Gate::Action("raci.matrix")),
+            gated("Tools", "/tools", Gate::Action("tools.list")),
+            gated("Members", "/settings/members", Gate::Action("members.list")),
+            gated(
+                "Roles & permissions",
+                "/settings/roles",
+                Gate::Action("roles.policy_get"),
+            ),
+            gated(
+                "Inference endpoint",
+                "/settings/inference",
+                Gate::Action("inference_endpoint.set"),
+            ),
+        ],
+    },
+    Group {
+        label: "Procedures & authoring",
+        items: &[
+            gated("Build", "/build/processes", Gate::Action("processes.list")),
+            gated(
+                "Process map",
+                "/build/process-map",
+                Gate::Action("process_maps.list"),
+            ),
+            gated("Procedures", "/procedures", Gate::Action("procedures.list")),
+            gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
+        ],
+    },
+    Group {
+        label: "Govern & design",
+        items: &[
+            gated(
+                "Requirements",
+                "/design/requirements",
+                Gate::Action("requirements.list"),
+            ),
+            gated(
+                "Architecture",
+                "/design/models",
+                Gate::Action("models.list"),
+            ),
+            gated(
+                "Architecture capability",
+                "/design/adm",
+                Gate::Action("architecture.profile_get"),
+            ),
+            gated(
+                "System architecture",
+                "/architecture",
+                Gate::Action("models.list"),
+            ),
+            gated("Admin", "/settings/admin", Gate::Action("actions.list")),
+        ],
+    },
+    Group {
+        label: "Knowledge & memory",
+        items: &[
+            open("Search", "/search"),
+            gated(
+                "Knowledge design",
+                "/knowledge",
+                Gate::Action("job_catalogue.list"),
+            ),
+            gated(
+                "Sources & retrieval",
+                "/knowledge/sources",
+                Gate::Action("knowledge.query"),
+            ),
+            gated("Memory", "/knowledge/memory", Gate::Action("memory.recall")),
+        ],
+    },
+    Group {
+        label: "Measure & improve",
+        items: &[
+            gated(
+                "Measure",
+                "/measure",
+                Gate::Any(&["metrics.usage", "evals.list", "inference_calls.list"]),
+            ),
+            gated(
+                "Improve",
+                "/improve",
+                Gate::Any(&["coach.triage", "kata.open"]),
+            ),
+            gated("Metering", "/metering", Gate::Action("metrics.usage")),
+            gated(
+                "Usage & cache",
+                "/measure/usage",
+                Gate::All(&["inference_usage.report", "inference_calls.list"]),
+            ),
+            gated(
+                "Prompt audit",
+                "/measure/prompt-audit",
+                Gate::Action("prompt_audits.list"),
+            ),
+            gated(
+                "Prompt recipes",
+                "/recipes",
+                Gate::Action("prompt_recipes.list"),
+            ),
+            gated(
+                "Benchmarks",
+                "/evals/benchmarks",
+                Gate::Action("benchmark_suites.list"),
+            ),
+            gated(
+                "Improvement",
+                "/evals/improvement",
+                Gate::Action("benchmark_runs.trend"),
+            ),
+            gated("Evals", "/evals", Gate::Action("evals.list")),
+            open("Copilot", "/copilot"),
+        ],
+    },
+    Group {
+        label: "Operations",
+        items: &[
+            gated("Operations", "/operations", Gate::Action("ops.incident")),
+            gated("Platform", "/platform", Gate::SuperAdmin),
+            gated("Feedback", "/feedback", Gate::Action("feedback.list")),
+        ],
+    },
+];
+
+/// Whether the manifest shuts this gate. The same function gates the sidebar and the map.
+pub fn permitted(ctx: &AppCtx, gate: Gate) -> bool {
+    match gate {
+        Gate::Always => true,
+        Gate::Action(name) => ctx.has_action(name),
+        Gate::Any(names) => names.iter().any(|name| ctx.has_action(name)),
+        Gate::All(names) => names.iter().all(|name| ctx.has_action(name)),
+        Gate::SuperAdmin => ctx.is_super_admin(),
+    }
+}
+
+fn is_current(path: &str, destination: &Dest) -> bool {
+    if destination.exact || destination.href == "/" {
+        path == destination.href
+    } else {
+        path == destination.href || path.starts_with(&format!("{}/", destination.href))
+    }
+}
+
+// ── the rail's reads ─────────────────────────────────────────────────────────────────────────
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AndonState {
+    pub engaged: bool,
+    pub engaged_by: Option<String>,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Presence {
+    pub run_id: String,
+    pub agent: Option<String>,
+    pub status: String,
+    pub working: bool,
+    pub long_running: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Counts {
+    pub approvals: Option<usize>,
+    pub approvals_more: bool,
+    pub meetings: Option<usize>,
+    pub meetings_more: bool,
+}
+
+fn text_at(value: &Value, key: &str) -> Option<String> {
+    value.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+fn parse_andon(output: &Value) -> AndonState {
+    AndonState {
+        engaged: output
+            .get("engaged")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        engaged_by: text_at(output, "engaged_by"),
+        reason: text_at(output, "reason").unwrap_or_default(),
+    }
+}
+
+fn parse_presence(output: &Value) -> Vec<Presence> {
+    output
+        .get("items")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| {
+                    Some(Presence {
+                        run_id: text_at(item, "run_id")?,
+                        agent: text_at(item, "agent"),
+                        status: text_at(item, "status").unwrap_or_default(),
+                        working: item
+                            .get("working")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        long_running: item
+                            .get("long_running")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn page_count(output: &Value) -> Option<(usize, bool)> {
+    let page: Page<Value> = serde_json::from_value(output.clone()).ok()?;
+    Some((page.items.len(), page.next_cursor.is_some()))
+}
+
+fn stream_label(state: StreamState) -> &'static str {
+    match state {
+        StreamState::Connecting => "connecting",
+        StreamState::Live => "live",
+        StreamState::Stale => "stale",
+    }
+}
+
+// ── the rail ─────────────────────────────────────────────────────────────────────────────────
+
+/// The status rail: one line on every screen, rendered in the shell's statusbar.
+#[component]
+pub fn StatusRail() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0u32);
+    let andon = RwSignal::new(None::<AndonState>);
+    let presence = RwSignal::new(Vec::<Presence>::new());
+    let counts = RwSignal::new(Counts::default());
+    let refusal = RwSignal::new(None::<String>);
+
+    // Every read the rail shows. A read the manifest denies is never attempted; a failed read
+    // leaves the previous value and does not blank the rail.
+    Effect::new(move |_| {
+        let _ = ctx.tenant.get();
+        let _ = ctx.me.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        if client.tenant.is_none() {
+            return;
+        }
+        let read_andon = ctx.has_action("andon.state");
+        let read_presence = ctx.has_action("presence.list");
+        let read_approvals = ctx.has_action("approvals.list");
+        let read_meetings = ctx.has_action("meetings.list");
+        leptos::task::spawn_local(async move {
+            if read_andon {
+                if let Ok(invocation) = client
+                    .invoke("andon.state", json!({}), InvokeOptions::default())
+                    .await
+                {
+                    andon.set(Some(parse_andon(&invocation.output)));
+                }
+            }
+            if read_presence {
+                if let Ok(invocation) = client
+                    .invoke("presence.list", json!({}), InvokeOptions::default())
+                    .await
+                {
+                    presence.set(parse_presence(&invocation.output));
+                }
+            }
+            let mut next = Counts::default();
+            if read_approvals {
+                if let Ok(invocation) = client
+                    .invoke(
+                        "approvals.list",
+                        json!({ "status": "pending", "limit": 50 }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    if let Some((count, more)) = page_count(&invocation.output) {
+                        next.approvals = Some(count);
+                        next.approvals_more = more;
+                    }
+                }
+            }
+            if read_meetings {
+                if let Ok(invocation) = client
+                    .invoke(
+                        "meetings.list",
+                        json!({ "status": "scheduled", "limit": 50 }),
+                        InvokeOptions::default(),
+                    )
+                    .await
+                {
+                    if let Some((count, more)) = page_count(&invocation.output) {
+                        next.meetings = Some(count);
+                        next.meetings_more = more;
+                    }
+                }
+            }
+            counts.set(next);
+        });
+    });
+
+    // One shell subscription: the tenant-wide topic carries the andon transitions, the presence
+    // topic carries the live-run pointers. Its state is the rail's own, never assumed.
+    let subscription = RwSignal::new(None::<sse::Subscription>);
+    Effect::new(move |_| {
+        let Some(tenant) = ctx.active_tenant() else {
+            return;
+        };
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+        let stream = ctx.stream;
+        let on_frame = move |frame: Result<sse::Frame, crate::api::ApiError>| match frame {
+            Ok(frame)
+                if frame.event == "resync"
+                    || frame.event.starts_with("andon.")
+                    || frame.event.starts_with("presence") =>
+            {
+                refresh.update(|count| *count += 1);
+            }
+            _ => {}
+        };
+        match sse::subscribe_reported(
+            ctx.client(),
+            format!("tenant,presence:{}", tenant.tenant_id),
+            None,
+            on_frame,
+            move |state| stream.set(state),
+        ) {
+            Ok(sub) => subscription.set(Some(sub)),
+            Err(error) => ctx.report(&error),
+        }
+    });
+
+    on_cleanup(move || {
+        subscription.update(|slot| {
+            if let Some(old) = slot.take() {
+                old.abort();
+            }
+        });
+    });
+
+    view! {
+        <div class="status-rail" data-testid="status-rail">
+            <span
+                class="rail-stream"
+                data-testid="stream-state"
+                data-stream=move || stream_label(ctx.stream.get())
+                aria-live="polite"
+            >
+                "stream: " {move || stream_label(ctx.stream.get())}
+            </span>
+            <span
+                class="rail-andon"
+                data-testid="andon-state"
+                data-engaged=move || {
+                    andon
+                        .get()
+                        .map(|state| state.engaged.to_string())
+                        .unwrap_or_else(|| "unknown".to_owned())
+                }
+            >
+                {move || match andon.get() {
+                    None => "andon: —".to_owned(),
+                    Some(state) if state.engaged => {
+                        let who = state
+                            .engaged_by
+                            .unwrap_or_else(|| "a principal".to_owned());
+                        if state.reason.is_empty() {
+                            format!("andon: engaged by {who}")
+                        } else {
+                            format!("andon: engaged by {who} — {}", state.reason)
+                        }
+                    }
+                    Some(_) => "andon: clear".to_owned(),
+                }}
+            </span>
+            {move || {
+                (ctx.has_action("andon.engage")
+                    && !andon.get().map(|state| state.engaged).unwrap_or(true))
+                    .then(|| {
+                        let ctx = ctx;
+                        let refusal = refusal;
+                        let refresh = refresh;
+                        view! {
+                            <button
+                                class="rail-act"
+                                data-testid="andon-engage"
+                                on:click=move |_| {
+                                    let client = ctx.client();
+                                    refusal.set(None);
+                                    leptos::task::spawn_local(async move {
+                                        match client
+                                            .invoke(
+                                                "andon.engage",
+                                                json!({ "reason": "pulled from the shell status rail" }),
+                                                InvokeOptions::default(),
+                                            )
+                                            .await
+                                        {
+                                            Ok(_) => refresh.update(|count| *count += 1),
+                                            Err(error) => refusal.set(Some(format!("andon.engage refused: {error}"))),
+                                        }
+                                    });
+                                }
+                            >
+                                "Pull cord"
+                            </button>
+                        }
+                    })
+            }}
+            {move || {
+                (ctx.has_action("andon.release")
+                    && andon.get().map(|state| state.engaged).unwrap_or(false))
+                    .then(|| {
+                        let ctx = ctx;
+                        let refusal = refusal;
+                        let refresh = refresh;
+                        view! {
+                            <button
+                                class="rail-act"
+                                data-testid="andon-release"
+                                on:click=move |_| {
+                                    let client = ctx.client();
+                                    refusal.set(None);
+                                    leptos::task::spawn_local(async move {
+                                        match client
+                                            .invoke("andon.release", json!({}), InvokeOptions::default())
+                                            .await
+                                        {
+                                            Ok(_) => refresh.update(|count| *count += 1),
+                                            Err(error) => refusal.set(Some(format!("andon.release refused: {error}"))),
+                                        }
+                                    });
+                                }
+                            >
+                                "Release"
+                            </button>
+                        }
+                    })
+            }}
+            <span class="rail-presence" data-testid="presence">
+                {move || {
+                    let items = presence.get();
+                    if items.is_empty() {
+                        "presence: none live".to_owned()
+                    } else {
+                        let working = items.iter().filter(|item| item.working).count();
+                        format!("presence: {working} working")
+                    }
+                }}
+                {move || {
+                    presence
+                        .get()
+                        .iter()
+                        .map(|item| {
+                            // Every live run is in the DOM (a spec reads its own run by id); the
+                            // rail's `overflow: hidden` is what keeps the shell from scrolling.
+                            // A run without an agent shows a short id, never a 36-character uuid.
+                            let who = item.agent.clone().unwrap_or_else(|| {
+                                let short: String = item.run_id.chars().take(8).collect();
+                                format!("run {short}")
+                            });
+                            view! {
+                                <span
+                                    class="rail-presence-item"
+                                    data-testid="presence-item"
+                                    data-run-id=item.run_id.clone()
+                                    data-status=item.status.clone()
+                                    data-working=item.working.to_string()
+                                    title=item.run_id.clone()
+                                >
+                                    {format!("{who} · {}", item.status.replace('_', " "))}
+                                </span>
+                            }
+                        })
+                        .collect_view()
+                }}
+            </span>
+            {move || counts.get().approvals.map(|count| {
+                let more = if counts.get().approvals_more { "+" } else { "" };
+                view! {
+                    <span data-testid="approvals-badge">
+                        {format!("approvals: {count}{more}")}
+                    </span>
+                }
+            })}
+            {move || counts.get().meetings.map(|count| {
+                let more = if counts.get().meetings_more { "+" } else { "" };
+                view! {
+                    <span data-testid="meetings-badge">
+                        {format!("meetings: {count}{more}")}
+                    </span>
+                }
+            })}
+            <button
+                class="rail-act"
+                data-testid="map-open"
+                on:click=move |_| ctx.map_open.set(true)
+            >
+                "Map"
+            </button>
+            {move || refusal.get().map(|text| view! {
+                <span class="rail-refusal" role="alert" data-testid="rail-refusal">
+                    {text}
+                </span>
+            })}
+        </div>
+    }
+}
+
+// ── the destination map ─────────────────────────────────────────────────────────────────────
+
+/// The destination map: an overlay over [`NAV`], opened from the rail and the palette. It adds
+/// no route and hides nothing — a destination whose read action the manifest lacks is shown as
+/// unavailable.
+#[component]
+pub fn DestinationMap() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let pathname = use_location().pathname;
+
+    let keydown =
+        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
+            if event.key() == "Escape" && ctx.map_open.get_untracked() {
+                event.prevent_default();
+                ctx.map_open.set(false);
+            }
+        });
+    if let Some(window) = web_sys::window() {
+        let _ =
+            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
+    }
+    // Mounted once for the app's lifetime, exactly like the palette's listener.
+    keydown.forget();
+
+    let close = move |_| ctx.map_open.set(false);
+
+    view! {
+        {move || ctx.map_open.get().then(|| view! {
+            <div class="palette-backdrop" data-testid="destination-map" on:click=close>
+                <div
+                    class="palette"
+                    role="dialog"
+                    aria-label="Destination map"
+                    on:click=move |event| event.stop_propagation()
+                >
+                    <h2>"Destinations"</h2>
+                    {NAV.iter().map(|group| {
+                        let path = pathname.get();
+                        let items: Vec<(Dest, bool, bool)> = group
+                            .items
+                            .iter()
+                            .map(|destination| {
+                                (
+                                    *destination,
+                                    permitted(&ctx, destination.gate),
+                                    is_current(&path, destination),
+                                )
+                            })
+                            .collect();
+                        view! {
+                            <div class="map-group">
+                                <h3 class="nav-label">{group.label}</h3>
+                                <ul class="palette-list">
+                                    {items.into_iter().map(|(destination, available, current)| {
+                                        if available {
+                                            view! {
+                                                <li>
+                                                    <A href=destination.href exact=destination.exact>
+                                                        <span
+                                                            class="palette-item"
+                                                            data-current=current.to_string()
+                                                            on:click=move |_| ctx.map_open.set(false)
+                                                        >
+                                                            <span>{destination.label}</span>
+                                                            <span class="muted mono">
+                                                                {destination.href}
+                                                            </span>
+                                                        </span>
+                                                    </A>
+                                                </li>
+                                            }.into_any()
+                                        } else {
+                                            view! {
+                                                <li>
+                                                    <span
+                                                        class="palette-item unavailable"
+                                                        aria-disabled="true"
+                                                        data-testid="map-unavailable"
+                                                    >
+                                                        <span>{destination.label}</span>
+                                                        <span class="muted mono">"unavailable"</span>
+                                                    </span>
+                                                </li>
+                                            }.into_any()
+                                        }
+                                    }).collect_view()}
+                                </ul>
+                            </div>
+                        }
+                    }).collect_view()}
+                </div>
+            </div>
+        })}
+    }
+}

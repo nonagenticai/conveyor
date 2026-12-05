@@ -597,3 +597,15 @@ body{padding:0}
 .pm-label{font:600 12px var(--sans);fill:var(--ink)}
 .pm-sub{font:10px var(--mono);fill:var(--ink-3)}
 .pm-edge{font:9px var(--mono);fill:var(--ink-3);text-anchor:middle}
+
+/* ── the shell status rail (#1456) ────────────────────────────────────────────
+   One line in the statusbar. It shrinks and clips rather than forcing the page to
+   scroll: the shell's statusbar must never make a screen overflow horizontally. */
+.status-rail{display:flex;align-items:center;gap:6px 10px;flex:1 1 0;min-width:0;overflow:hidden}
+.status-rail > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-rail .rail-presence-item{opacity:.85}
+.status-rail .rail-refusal{color:var(--bad)}
+.status-rail .rail-act{white-space:nowrap;cursor:pointer}
+@media (max-width:760px){
+  .status-rail .rail-presence-item{display:none}
+}
