@@ -100,6 +100,119 @@ fn the_exemplar_type_file_yields_four_processes_and_five_sops() {
     }
 }
 
+/// `@verify=AGCTX.3` — each coach step is judged on what it produces: step 1's SOP carries only
+/// the triage criterion and step 2's only the remedy criterion. The two structural criteria are
+/// engine tests, not judge criteria, and no step points at the retired four-criterion SOP.
+#[test]
+fn the_coach_steps_carry_their_own_sop() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+    let named = catalogue.named.as_ref().expect("named.yaml is embedded");
+    let process = named
+        .processes
+        .iter()
+        .find(|process| process.key == "cap.kanban_coach.handle_error.v2")
+        .expect("the coach v2 process is embedded");
+    let step = |position: i32| {
+        process
+            .steps
+            .iter()
+            .find(|step| step.position == position)
+            .unwrap_or_else(|| panic!("the coach v2 process has a step {position}"))
+    };
+    assert_eq!(
+        step(1).sop,
+        "cap.kanban_coach.handle_error.v2.triage.sop",
+        "step 1 is judged on the triage it produces"
+    );
+    assert_eq!(
+        step(2).sop,
+        "cap.kanban_coach.handle_error.v2.remedy.sop",
+        "step 2 is judged on the remedy it produces"
+    );
+
+    let triage_sop = named
+        .sops
+        .iter()
+        .find(|sop| sop.key == step(1).sop)
+        .expect("step 1's SOP is embedded");
+    let remedy_sop = named
+        .sops
+        .iter()
+        .find(|sop| sop.key == step(2).sop)
+        .expect("step 2's SOP is embedded");
+    let criteria = |sop: &process_seed::SopSpec| -> Vec<String> {
+        sop.acceptance_criteria
+            .as_array()
+            .expect("the criteria are an array")
+            .iter()
+            .filter_map(|criterion| criterion["name"].as_str().map(|name| name.to_owned()))
+            .collect()
+    };
+    assert_eq!(
+        criteria(triage_sop),
+        ["the_triage_names_one_closed_class"],
+        "the triage SOP carries only the triage criterion"
+    );
+    assert_eq!(
+        criteria(remedy_sop),
+        ["the_remedy_comes_from_the_class"],
+        "the remedy SOP carries only the remedy criterion"
+    );
+    let inspection = &remedy_sop.inspection;
+    assert_eq!(
+        inspection["kind"],
+        serde_json::json!("laya"),
+        "{inspection}"
+    );
+    assert_eq!(
+        inspection["threshold"],
+        serde_json::json!(0.7),
+        "{inspection}"
+    );
+    assert_eq!(
+        inspection["max_rejects"],
+        serde_json::json!(2),
+        "{inspection}"
+    );
+
+    // The structural criteria are engine tests: no SOP may carry them as judge criteria.
+    for sop in &named.sops {
+        let names: Vec<&str> = sop
+            .acceptance_criteria
+            .as_array()
+            .map(|criteria| criteria.iter().filter_map(|c| c["name"].as_str()).collect())
+            .unwrap_or_default();
+        for structural in [
+            "one_interruption_one_card",
+            "a_systemic_class_opens_one_kata",
+        ] {
+            assert!(
+                !names.contains(&structural),
+                "{structural} is an engine test, not a criterion on {}",
+                sop.key
+            );
+        }
+    }
+
+    // No step of any named process points at the retired four-criterion SOP.
+    for process in &named.processes {
+        for step in &process.steps {
+            assert_ne!(
+                step.sop, "cap.kanban_coach.handle_error.v2.sop",
+                "{} step {} still points at the four-criterion SOP",
+                process.key, step.position
+            );
+        }
+    }
+    assert!(
+        named
+            .sops
+            .iter()
+            .all(|sop| sop.key != "cap.kanban_coach.handle_error.v2.sop"),
+        "the four-criterion SOP is retired from the file"
+    );
+}
+
 /// The architecture task's READY process composes the draft artefact from the agent's answer:
 /// the live content is seed content too, so the seed must carry the same three steps and the
 /// acceptance that names the answer as the document body (#338).

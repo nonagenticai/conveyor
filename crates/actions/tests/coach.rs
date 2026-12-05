@@ -1420,6 +1420,108 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
     assert_eq!(run_status, "succeeded", "both seeded steps ran");
 }
 
+/// `@verify=AGCTX.1` — the interrupt carries the interrupted card. The v2 run the handler starts
+/// names the interruption and the interrupted card, and the step-1 input the engine resolves from
+/// the shipped template carries all three keys plus a message telling the agent to read that card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_interrupt_carries_the_interrupted_card() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped catalogue");
+    let running = support::Running::start(&pg).await;
+    let inference = inference_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    let laya = laya_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    seal_laya_token(&pg, &seeded).await;
+
+    // Only the interrupted card's process is a stand-in; the coach process is the shipped one.
+    let failing_sop = publish_sop(&running, "coach.test.failing").await;
+    publish_process(
+        &running,
+        FAILING_KEY,
+        "cards.get",
+        &failing_sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let name = "the carried card";
+    let card = create_card(&running, &board, &active, "feature", name).await;
+    let failed = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let outcome = err_card(&pg, &seeded, &failed).await;
+    assert!(!outcome.coach_skipped, "the coach is admitted: {outcome:?}");
+    let coach_run = outcome.coach_run_id.expect("the coach run");
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    // The run the handler started names the interrupted card, not only the interruption.
+    let run_inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(coach_run)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the coach run's inputs");
+    assert_eq!(
+        run_inputs["interruption_id"],
+        json!(interruption),
+        "the run names the interruption: {run_inputs}"
+    );
+    assert_eq!(
+        run_inputs["interrupted_card_id"],
+        json!(card),
+        "the run names the interrupted card: {run_inputs}"
+    );
+    assert_eq!(
+        run_inputs["interrupted_card_name"],
+        json!(name),
+        "the run names the interrupted card's name: {run_inputs}"
+    );
+
+    // Drive step 1 so the engine resolves the shipped template into the input it hands the agent.
+    execute_at(&pg, &seeded, &coach_run.to_string(), 1).await;
+    let step_input: Value = sqlx::query_scalar(
+        "SELECT input FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(coach_run)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step-1 input");
+    assert_eq!(
+        step_input["interruption_id"],
+        json!(interruption),
+        "step 1 carries the interruption id: {step_input}"
+    );
+    assert_eq!(
+        step_input["interrupted_card_id"],
+        json!(card),
+        "step 1 carries the interrupted card id: {step_input}"
+    );
+    assert_eq!(
+        step_input["interrupted_card_name"],
+        json!(name),
+        "step 1 carries the interrupted card name: {step_input}"
+    );
+    let message = step_input["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the step-1 user message is a string: {step_input}"));
+    assert!(
+        message.contains("read") && message.contains("interrupted card") && message.contains(name),
+        "the message tells the agent to read the interrupted card: {message}"
+    );
+}
+
 // ── T4 — the agent principal's refusal, and the explicit escalation ───────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
