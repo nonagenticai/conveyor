@@ -210,20 +210,21 @@ pub fn track_status(
 
 pub(super) fn drive_avatar(
     time: Res<Time>,
-    motion: Res<Motion>,
+    mut motion: ResMut<Motion>,
     travel: Res<Travel>,
     mut walk: ResMut<CharacterWalk>,
     mut players: Query<(&ActorAnimation, &mut AnimationPlayer)>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
+    let distance = std::mem::take(&mut motion.distance);
     let Ok(mut avatar) = avatar.single_mut() else {
         return;
     };
-    let moving = motion.speed > 0.18 && !travel.lift_locks_movement();
+    let moving = motion.ground.speed > 0.18 && !travel.lift.locks_movement();
     let direction = if moving {
-        motion.direction.normalize_or_zero() * 0.8 + motion.intent * 0.2
+        motion.ground.direction.normalize_or_zero() * 0.8 + motion.ground.intent * 0.2
     } else {
-        motion.intent
+        motion.ground.intent
     };
     if direction.length_squared() > 0.01 {
         let facing = direction.x.atan2(direction.y);
@@ -237,8 +238,8 @@ pub(super) fn drive_avatar(
         return;
     };
     walk.gait.advance(
-        motion.speed,
-        motion.direction.length(),
+        motion.ground.speed,
+        distance,
         time.delta_secs().min(0.1),
         durations,
         travel.stairs.is_some(),
