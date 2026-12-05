@@ -404,6 +404,42 @@ async fn a_key_outside_the_plan_is_refused_at_run_creation() {
     assert_eq!(step_count(&pg, &seeded).await, 0, "a refusal wrote no step");
 }
 
+/// A project-scoped run records no plan, so its plan is empty: a declaration is outside it and
+/// the start refuses before a run row exists. Without the fix the run starts and the step write
+/// refuses it later, permanently — fail-closed, but not the typed 422 at creation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_project_scoped_run_refuses_a_declaration_at_creation() {
+    let (pg, seeded) = fixture().await;
+    let (project, _board, _active, _done) = board_and_lanes(&pg, &seeded).await;
+    let workflow = published_workflow(
+        &pg,
+        &seeded,
+        json!([{
+            "id": "read",
+            "kind": "action",
+            "action": "cards.get",
+            "input_template": {},
+            "scenario_keys": ["the-first-part"]
+        }]),
+    )
+    .await;
+
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "workflow_runs.start",
+            json!({"workflow_id": workflow, "project_id": project}),
+        ),
+    )
+    .await
+    .expect_err("a run with no plan cannot declare a scenario");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_scenario_unknown");
+    assert_eq!(run_count(&pg, &seeded).await, 0, "a refusal wrote no run");
+}
+
 /// A repeated key within one node's declaration: the database CHECK would refuse the step row,
 /// and retrying can never fix it, so run creation refuses it by name first.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
