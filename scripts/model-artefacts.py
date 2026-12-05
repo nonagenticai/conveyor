@@ -1043,6 +1043,31 @@ def sync_elements(live: Live, model: dict, model_id: str, profiles: Profiles) ->
     return ids
 
 
+def relationship_update(current: dict, relationship: dict, source_id: str,
+                        target_id: str) -> dict | None:
+    """The update body for one live relationship, or `None` when it already matches.
+
+    `model_relationships.update` used to accept kind/meta only; a source whose direction
+    changed therefore silently kept the live endpoints (conveyor#1587).
+    """
+    payload: dict = {}
+    if current.get("kind") != relationship["kind"]:
+        payload["kind"] = relationship["kind"]
+    if (current.get("meta") or {}) != {"authoring_key": relationship["key"]}:
+        payload["meta"] = {"authoring_key": relationship["key"]}
+    if current.get("source_id") != source_id:
+        payload["source_id"] = source_id
+    if current.get("target_id") != target_id:
+        payload["target_id"] = target_id
+    return {"id": current["id"], **payload} if payload else None
+
+
+def connection_ends(relationship: dict, objects: dict) -> tuple[str, str]:
+    """The object ids a drawn relationship must connect, from its source direction."""
+    return (objects[relationship["source"]]["object_id"],
+            objects[relationship["target"]]["object_id"])
+
+
 def sync_relationships(live: Live, model: dict, model_id: str,
                        element_ids: dict[str, str]) -> dict[str, str]:
     existing = live.read("model_relationships.list", {"model_id": model_id, "limit": 200}).get("items", [])
@@ -1051,13 +1076,14 @@ def sync_relationships(live: Live, model: dict, model_id: str,
     for relationship in model["relationships"]:
         key = relationship["key"]
         wanted = {"authoring_key": key}
+        source_id = element_ids[relationship["source"]]
+        target_id = element_ids[relationship["target"]]
         current = by_key.get(key)
         if current is None:
             written = live.write(
                 "model_relationships.create",
                 {"model_id": model_id, "kind": relationship["kind"],
-                 "source_id": element_ids[relationship["source"]],
-                 "target_id": element_ids[relationship["target"]], "meta": wanted},
+                 "source_id": source_id, "target_id": target_id, "meta": wanted},
                 key=f"{model['authoring_key']}-{key}",
                 header=f"# Relationship {key} ({relationship['kind']})\n\nAction "
                        f"`model_relationships.create` in model {model_id}. Source "
@@ -1066,10 +1092,10 @@ def sync_relationships(live: Live, model: dict, model_id: str,
             ids[key] = written["id"]
         else:
             ids[key] = current["id"]
-            if current.get("kind") != relationship["kind"] or (current.get("meta") or {}) != wanted:
+            payload = relationship_update(current, relationship, source_id, target_id)
+            if payload is not None:
                 live.write(
-                    "model_relationships.update",
-                    {"id": current["id"], "kind": relationship["kind"], "meta": wanted},
+                    "model_relationships.update", payload,
                     key=f"{model['authoring_key']}-{key}",
                     header=f"# Relationship {key}\n\nAction `model_relationships.update` at "
                            f"If-Match {current['version']}.",
@@ -1125,8 +1151,10 @@ def place_view(live: Live, model: dict, model_id: str, view: dict, view_id: str,
             header=f"# {connection_key} on {view['name']}\n\nAction "
                    f"`view_connections.create`{suffix}.",
             read_action="model_views.list", read_input={"model_id": model_id})
-        connections[connection_key] = {"connection_id": drawn["id"],
-                                       "version": drawn.get("version", 1)}
+        connections[connection_key] = {
+            "connection_id": drawn["id"], "version": drawn.get("version", 1),
+            "source_object_id": objects[relationship["source"]]["object_id"],
+            "target_object_id": objects[relationship["target"]]["object_id"]}
 
 
 def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
@@ -1154,11 +1182,53 @@ def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, curr
             "objects": objects, "connections": connections}
 
 
+def sync_connection_ends(live: Live, model: dict, model_id: str, view: dict, record: dict,
+                         relationships_by_key: dict) -> bool:
+    """Re-point a placed view's connectors to the source relationship's current direction.
+
+    The placement sha hashes objects and connection keys, never a relationship's ends, so a
+    flipped source direction is invisible to it. The journal stores the ends it last wrote; an
+    old journal without them is upgraded in one pass, after which a re-apply writes nothing.
+    """
+    objects = record.get("objects") or {}
+    connections = record.get("connections") or {}
+    changed = False
+    for connection_key in view.get("connections") or []:
+        connection = connections.get(connection_key)
+        if connection is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} has no journal record for "
+                          f"connection {connection_key!r}; a partial view needs the resume path")
+        relationship = relationships_by_key.get(connection_key)
+        if relationship is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} draws undeclared "
+                          f"relationship {connection_key!r}")
+        source_id, target_id = connection_ends(relationship, objects)
+        if (connection.get("source_object_id") == source_id
+                and connection.get("target_object_id") == target_id):
+            continue
+        written = live.write(
+            "view_connections.update",
+            {"id": connection["connection_id"], "source_object_id": source_id,
+             "target_object_id": target_id},
+            key=f"{model['authoring_key']}-{view['key']}-{connection_key}",
+            header=f"# {connection_key} on {view['name']}\n\nAction "
+                   f"`view_connections.update` at If-Match {connection['version']} "
+                   "(the source direction).",
+            if_match=connection["version"],
+            read_action="model_views.list", read_input={"model_id": model_id})
+        connection["source_object_id"] = source_id
+        connection["target_object_id"] = target_id
+        connection["version"] = written.get("version", connection.get("version", 1) + 1)
+        changed = True
+    return changed
+
+
 def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, str],
                relationship_ids: dict[str, str], views: dict) -> dict[str, str]:
     existing = live.read("model_views.list", {"model_id": model_id, "limit": 200}).get("items", [])
     by_key = {(v.get("meta") or {}).get("authoring_key"): v for v in existing}
     journal = views.setdefault(model["authoring_key"], {})
+    relationships_by_key = {r["key"]: r for r in model["relationships"]}
     ids: dict[str, str] = {}
     for view in model["views"]:
         key = view["key"]
@@ -1169,6 +1239,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
             ids[key] = current["id"]
             record = journal.get(key) or {}
             if record.get("placement_sha") == placement_sha(view):
+                changed = sync_connection_ends(live, model, model_id, view, record,
+                                               relationships_by_key)
                 if (current.get("name") != view["name"] or (current.get("meta") or {}) != wanted_meta):
                     live.write("model_views.update",
                                {"id": current["id"], "name": view["name"], "meta": wanted_meta},
@@ -1177,6 +1249,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
                                       f"If-Match {current['version']}.",
                                if_match=current["version"],
                                read_action="model_views.list", read_input={"model_id": model_id})
+                if changed:
+                    live.save_views(views)
                 continue
             if record.get("partial") and record.get("view_id") == current["id"]:
                 # conveyor#1384: the journal shows OUR view, partially placed — complete it from
@@ -2743,6 +2817,69 @@ def self_test() -> int:
                              {"solution_concept": {"id": "t-diagram"}}):
             print("FAIL: the type guard accepted a row of a different type", file=sys.stderr)
             return 1
+        # conveyor#1587 EP: a source direction flip is an endpoint update; an unchanged source
+        # produces none, and a placed view's connection follows the relationship.
+        live_relationship = {"id": "r", "kind": "realization", "meta": {"authoring_key": "r01"},
+                             "source_id": "p", "target_id": "c", "version": 3}
+        flipped = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "realization", "source": "c", "target": "p"}, "c", "p")
+        if flipped != {"id": "r", "source_id": "c", "target_id": "p"}:
+            print(f"FAIL: EP.1 a flipped direction did not become an endpoint update: {flipped}",
+                  file=sys.stderr)
+            return 1
+        if relationship_update(
+                live_relationship,
+                {"key": "r01", "kind": "realization", "source": "p", "target": "c"},
+                "p", "c") is not None:
+            print("FAIL: EP.1 an unchanged relationship produced an update", file=sys.stderr)
+            return 1
+        kind_only = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "influence", "source": "p", "target": "c"}, "p", "c")
+        if kind_only != {"id": "r", "kind": "influence"}:
+            print(f"FAIL: EP.1 a kind-only change carried endpoints: {kind_only}", file=sys.stderr)
+            return 1
+        objects = {"p": {"object_id": "obj-p"}, "c": {"object_id": "obj-c"}}
+        if connection_ends({"source": "c", "target": "p"}, objects) != ("obj-c", "obj-p"):
+            print("FAIL: EP.2 the connection ends did not follow the source direction",
+                  file=sys.stderr)
+            return 1
+
+        class StubLive:
+            def __init__(self):
+                self.writes = []
+
+            def write(self, action, payload, **kwargs):
+                self.writes.append((action, payload, kwargs.get("if_match")))
+                return {"version": (kwargs.get("if_match") or 1) + 1}
+
+        relationship = {"key": "r01", "source": "c", "target": "p"}
+        view = {"key": "view", "name": "View", "connections": ["r01"]}
+        stub_model = {"_path": Path("m.json"), "authoring_key": "m",
+                      "relationships": [relationship]}
+        record = {"objects": objects,
+                  "connections": {"r01": {"connection_id": "c01", "version": 2}}}
+        stub = StubLive()
+        changed = sync_connection_ends(stub, stub_model, "m1", view, record,
+                                       {"r01": relationship})
+        if (not changed or len(stub.writes) != 1
+                or stub.writes[0][0] != "view_connections.update"):
+            print(f"FAIL: EP.2 an old journal was not upgraded once: {stub.writes}",
+                  file=sys.stderr)
+            return 1
+        if (record["connections"]["r01"]["source_object_id"] != "obj-c"
+                or record["connections"]["r01"]["target_object_id"] != "obj-p"):
+            print("FAIL: EP.2 the journal did not record the re-pointed ends", file=sys.stderr)
+            return 1
+        second = StubLive()
+        if sync_connection_ends(second, stub_model, "m1", view, record, {"r01": relationship}):
+            print("FAIL: EP.2 a second sync re-pointed an unchanged connection", file=sys.stderr)
+            return 1
+        if second.writes:
+            print(f"FAIL: EP.2 a second sync wrote: {second.writes}", file=sys.stderr)
+            return 1
+        print("  self-test: EP.1/EP.2 a flipped relationship and its connection re-point once")
         # A UML/BPMN binding type that the manifest does not declare is refused, and so is a
         # declared key with no binding. ArchiMate bindings need no declaration.
         class Stub:
