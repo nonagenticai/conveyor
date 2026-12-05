@@ -1,0 +1,165 @@
+{
+  "generated_at": "2026-12-04T11:43:47Z",
+  "inference": {
+    "by_caller": [
+      {
+        "caller_kind": "agent_run",
+        "calls": 780,
+        "total_tokens": 11472277
+      },
+      {
+        "caller_kind": "other",
+        "calls": 19,
+        "total_tokens": 2718
+      }
+    ],
+    "by_card": [
+      {
+        "calls": 7,
+        "card_id": "01a1e24b-3e5c-78f5-8629-d71afa10edee",
+        "completion_tokens": 987,
+        "cost_usd": "0.000616",
+        "priced_calls": 7,
+        "prompt_tokens": 2427,
+        "total_tokens": 3414,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a1e3ed-fe68-78cf-9fc8-fbbf1a6abfa1",
+        "completion_tokens": 53,
+        "cost_usd": "0.000232",
+        "priced_calls": 1,
+        "prompt_tokens": 1551,
+        "total_tokens": 1604,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 0,
+        "card_id": "01a21bab-7756-766b-a55e-4d8059825076",
+        "completion_tokens": 0,
+        "cost_usd": "0",
+        "priced_calls": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 1,
+        "card_id": "01a21d45-03b9-7f59-a878-1ac06399d7d5",
+        "completion_tokens": 0,
+        "cost_usd": "0.000360",
+        "priced_calls": 1,
+        "prompt_tokens": 0,
+        "total_tokens": 0,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "card_id": "01a226cf-c833-7156-84a7-216b4a062c3b",
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
+        "unpriced_calls": 0
+      }
+    ],
+    "by_model": [
+      {
+        "cache_hits": 0,
+        "calls": 1,
+        "completion_tokens": 0,
+        "model": "asr",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 81,
+        "completion_tokens": 9429,
+        "model": "claude-sonnet-5-5",
+        "prompt_tokens": 961089,
+        "total_tokens": 970518
+      },
+      {
+        "cache_hits": 0,
+        "calls": 5,
+        "completion_tokens": 0,
+        "model": "image_gen",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      },
+      {
+        "cache_hits": 0,
+        "calls": 706,
+        "completion_tokens": 676562,
+        "model": "local-llm",
+        "prompt_tokens": 9827454,
+        "total_tokens": 10504016
+      },
+      {
+        "cache_hits": 0,
+        "calls": 1,
+        "completion_tokens": 42,
+        "model": "router/medium",
+        "prompt_tokens": 16,
+        "total_tokens": 58
+      },
+      {
+        "cache_hits": 0,
+        "calls": 2,
+        "completion_tokens": 122,
+        "model": "tier-medium",
+        "prompt_tokens": 281,
+        "total_tokens": 403
+      },
+      {
+        "cache_hits": 0,
+        "calls": 3,
+        "completion_tokens": 0,
+        "model": "tts",
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    ],
+    "by_project": [
+      {
+        "calls": 8,
+        "completion_tokens": 2321,
+        "cost_usd": "0.014420",
+        "priced_calls": 8,
+        "project_id": "01a1d039-0d37-7896-adfb-fa7bd2279dfd",
+        "prompt_tokens": 98355,
+        "total_tokens": 100676,
+        "unpriced_calls": 0
+      },
+      {
+        "calls": 8,
+        "completion_tokens": 1040,
+        "cost_usd": "0.000848",
+        "priced_calls": 8,
+        "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+        "prompt_tokens": 3978,
+        "total_tokens": 5018,
+        "unpriced_calls": 0
+      }
+    ],
+    "totals": {
+      "cache_hit_calls": 0,
+      "cache_miss_calls": 786,
+      "cache_write_calls": 0,
+      "calls": 799,
+      "completion_tokens": 686155,
+      "cost_usd": 1.766086,
+      "non_ok_calls": 0,
+      "prompt_tokens": 10788840,
+      "tool_cost_usd": 0.00036,
+      "total_tokens": 11474995,
+      "unknown_cache_calls": 13,
+      "unpriced_calls": 84
+    }
+  },
+  "note": "tokens are stored; cost is derived by the app from the pinned price version and is not stored in the ledger. `totals`, `by_model` and `by_caller` are tenant-wide; `by_project` and `by_card` cover only the rows this snapshot publishes, so the differences are the boundary, not a missing call",
+  "schema": "design-snapshot/v1"
+}

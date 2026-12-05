@@ -1,0 +1,1202 @@
+{
+  "counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 148,
+    "P3": 0
+  },
+  "excluded_test_projects": [],
+  "gaps": [
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "blueprint_states"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "correction_the_demo_credit_p1_was_resolved_before_the_gemba_walk"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "licensing_frame"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "options_appraisal"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "programme_appraisal"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "reopen_gemba_walk_the_pending_closure_review_and_the_owner_s_dir"
+    },
+    {
+      "detail": "an adr row's key is neither adr-NNNN nor spec-dNN",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "adr_rows_complete",
+      "severity": "P2",
+      "subject": "solution_intent"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:benefits_realization_plan"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:benefits_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:blueprint"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:business_case"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:communications_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:information_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:issue_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:mandate"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:monitoring_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:programme_brief"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:projects_dossier"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:quality_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:refined_vision"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:resource_strategy"
+    },
+    {
+      "detail": "no approved governed_asset of this kind is recorded on the programme project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "msp_assets_typed",
+      "severity": "P2",
+      "subject": "P0:risk_strategy"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PLATFORM:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PLATFORM:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PLATFORM:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PLATFORM:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PLATFORM:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S00:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S00:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S00:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S00:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S01:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S02:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S03:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "S06a:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "SPEC-V2:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T0:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T11:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T13:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T13:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T13:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T1:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "T2:statement-of-architecture-work"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "DESIGN-PUBLISH"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "GEMBA-WALK"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "P0"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "PLATFORM"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S00"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S01"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S02"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S03"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S04"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S05"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S06"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S06a"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S06b"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S06c"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S06d"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S07"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S08"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S09"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S10"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S11"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S12"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S13"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S14"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S15"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S16"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S17"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S18"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S19"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S20"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "S21"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "SPEC-V2"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T0"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T1"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T10"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T11"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T12"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T13"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T14"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T15"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T16"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T17"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T18"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T19"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T19F"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T2"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T3"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T4"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T5"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T6"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T7"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T8"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "T9"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "S06"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "S14"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "S15"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "S19"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "T18"
+    },
+    {
+      "detail": "seed status 'active' != live status 'closed'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "seed_live_drift",
+      "severity": "P2",
+      "subject": "T19F"
+    }
+  ],
+  "snapshot": {
+    "generated_at": "2026-12-04T11:43:47Z",
+    "git_sha": "cdd7d09c48e3055ca91db2e3b4e6d363f0ec24ed",
+    "path": "data",
+    "tenant": "nonagentic"
+  },
+  "version": 1
+}

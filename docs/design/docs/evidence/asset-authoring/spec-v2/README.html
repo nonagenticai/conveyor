@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>SPEC-V2 — the three delivery processes, live · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/spec-v2/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="spec-v2--the-three-delivery-processes-live">SPEC-V2 — the three delivery processes, live</h1>
+<p>Unit: conveyor#1312 · branch <code>issue/1312-spec-v2-delivery-processes</code> Measured 2026-12-02 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Process key</th>
+<th>Source (JSON + XML digest)</th>
+<th>Procedure</th>
+<th>Process</th>
+<th>Source asset</th>
+<th>Typed artefact</th>
+<th>Publish approval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>delivery_unit_lifecycle</code></td>
+<td><code>fb9cf52c3a6e</code></td>
+<td><code>01a237a6-0da7-7ba5-bfa2-9a5080be231b</code></td>
+<td><code>01a237a6-0e14-78b5-a2c6-2f25a4933870</code></td>
+<td><code>01a237a6-0d09-7965-be25-c07630e14dd8</code></td>
+<td><code>01a237aa-0fdc-775c-8a92-2b0eebfda7f2</code></td>
+<td><code>01a237a8-64b2-779c-a994-40764ee959d8</code></td>
+</tr>
+<tr>
+<td><code>tranche_review</code></td>
+<td><code>78da59bde7b0</code></td>
+<td><code>01a237a6-a020-71fd-ae64-ce321b812b00</code></td>
+<td><code>01a237a6-a08c-7495-9f6b-6d060305997e</code></td>
+<td><code>01a237a6-9f80-7c6e-8836-5be6b009aa84</code></td>
+<td><code>01a237aa-c726-7601-b4dd-f9aeb1faad0e</code></td>
+<td><code>01a237a8-7c11-7f55-9597-b74d9aabb9e2</code></td>
+</tr>
+<tr>
+<td><code>close_gate</code></td>
+<td><code>b708d9bfb962</code></td>
+<td><code>01a237a7-1e7e-72d9-a0f0-dc313c979e7d</code></td>
+<td><code>01a237a7-1ee6-7f18-9fef-f3495faf9e01</code></td>
+<td><code>01a237a7-1dd8-72f6-ba21-26c77d917a32</code></td>
+<td><code>01a237ab-c400-70d2-973b-4ac4cde3b687</code></td>
+<td><code>01a237a8-93ef-7524-8ddb-8504dde547f4</code></td>
+</tr>
+</tbody>
+</table>
+<p>The three publish approvals read back <strong>approved</strong> with a decision of kind <strong>human</strong> (the designated <code>conveyor-approver</code> seat; <code>approvals.txt</code>). The builder did not decide its own gate.</p>
+<h2 id="the-acts-in-order">The acts, in order</h2>
+<ul>
+<li><code>20261202T164543Z</code> — the first plan/attempt run directory (no acts beyond the plan).</li>
+<li><code>20261202T164552Z</code>, <code>20261202T164620Z</code>, <code>20261202T164653Z</code> — per process: <code>procedures.ingest_process</code> → <code>procedures.validate</code> (valid) → <code>procedures.review_source</code> (approved by the designated seat under the standing delegation, with the binding's <code>review_note</code>). Publish refused: the human gate was not yet decided; nothing was published.</li>
+<li><code>docs/evidence/asset-authoring/spec-v2/approvals/</code> — the three <code>approvals.request</code> receipts.</li>
+<li><code>20261202T164937Z</code>, <code>20261202T165031Z</code>, <code>20261202T165130Z</code> — per process, with its approval id: <code>procedures.publish</code> → <code>documents.compose</code> (the step table) → <code>documents.request_publish</code> → <code>documents.publish</code> → <code>architecture.artifacts_create</code> (renderer <code>none</code>, process and source ids, one entry per step) → <code>architecture.artifacts_approve</code>. <code>writes=7</code> each.</li>
+<li><code>20261202T165225Z</code>, <code>20261202T165255Z</code>, <code>20261202T165301Z</code>, <code>20261202T165308Z</code>, <code>20261202T165329Z</code>, <code>20261202T170117Z</code> — verify, idempotence and coverage runs; the idempotence logs are copied to <code>idempotence-&lt;process&gt;.txt</code>, each <code>writes=0</code>.</li>
+<li><code>verify-final.txt</code> — <code>OK process_flow</code> ×3, <code>verify SPEC-V2: ok</code>.</li>
+<li><code>coverage-live-spec-v2.txt</code> — <code>--coverage --live</code> reads SPEC-V2 <code>backed: ["process_flow"]</code>.</li>
+</ul>
+<h2 id="discrepancies-found-and-named-not-repaired-outside-this-unit">Discrepancies found and named (not repaired outside this unit)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> The regenerated <code>docs/plans/asset-authoring.md</code> row 34 reports <code>backed 0/4</code> because the pack is a committed snapshot; the live coverage reads <code>process_flow</code> backed. A pack refresh is the separate pack lane, not this unit.</li>
+<li><strong>The register's authored column mixes denominators.</strong> Row 34 reads <code>1/4</code>: the numerator counts the authored <code>process_flow</code> binding while the denominator is the four approved ArchiMate keys. Recorded as an instrument display quirk; not hand-edited.</li>
+<li><strong>No cross-artefact links.</strong> <code>architecture.artifacts_link</code> targets an artefact type in the same manifest; this manifest binds only <code>process_flow</code>, so a link has no legal target. The later SPEC-V2 ArchiMate unit (its four approved keys) adds the links. The three artefact rows carry <code>links: []</code> truthfully; the check does not treat the omission as backing.</li>
+<li><strong>Harness enablers (P6).</strong> <code>scripts/model-artefacts.py</code> assumed one artefact per type per project and one procedure per apply. This unit changes five things: model bindings stay one-per-type while process bindings become instances with unique authoring keys; <code>--apply --process &lt;key&gt;</code> targets one procedure so each takes its own publish approval; the review note is binding-derived (the T19F text was a latent falsehood for any other process); <code>--coverage --live</code> reads <code>architecture.artifacts_entries</code> because the list projection carries none (it previously could never mark a live row backed); and verify ignores sibling harness-authored rows when checking for un-retired prose. <code>--self-test</code> covers the multi-process and duplicate-key rules; <code>--check</code>, <code>--self-test</code>, <code>--coverage --check</code> and <code>build-docs.py --check</code> are green.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/spec-v2/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

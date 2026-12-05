@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>D5 — Marketing and Sales: work and role presets, not line management · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="d5--marketing-and-sales-work-and-role-presets-not-line-management">D5 — Marketing and Sales: work and role presets, not line management</h1>
+<h2 id="context">Context</h2>
+<p>The Gemba Walk names Marketing and Sales as fixed core staff roles and the Go-To-Market room on Strategic 2, but neither department has a room, route or destination (<code>docs/design/GEMBA-WALK-SPEC.md</code> §3, §4.1). D1 (2026-12-04) placed CCO/CMO tactical rooms and Sales/Marketing staff rooms, and made every campaign a regular MSP programme with SAFe projects. The owner then questioned the value of Marketing and Sales as line-management roles in the operations department and did not want the conveyor fabric overcomplicated. The 2026-12-04 interview answered the operating model.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>No line-management structure.</strong> Marketing and Sales do not become departments, jobs, positions, authority/RACI rows or hiring paths in conveyor's organisation model. The organisation model is left as it is. Nothing in this increment requires an org unit.</p>
+<p><strong>Marketing and Sales exist as work and as walk role presets.</strong> A campaign is a programme with projects, WBS nodes, work packages, cards, runs and approvals; the people and agents doing the work are principals assigned to those units. The walk's Marketing and Sales roles are presets that change the avatar's title, default floor and HUD emphasis — never a permission (GEMBA §3). A tenant that wants campaign accountability can use the existing seat-addressed RACI over the programme, project or work package; no new subject kind is required.</p>
+<p><strong>A lead is a typed card with linked contact/company cards.</strong> The card carries typed fields — company, contact, value, stage, source, next action — and links to contact and company cards. The proposal, pricing and contract are documents attached to the card. A pipeline is a board whose columns are the stages. The design must close the gaps this needs: today a card type is seed/import only, custom fields are board-scoped and scalar, a card has one same-board parent or a generic <code>trace_link</code>, and there is no contact or company entity. These are M2 design items, not existing capabilities.</p>
+<p><strong>No Marketing or Sales rooms in the walk.</strong> Campaign, lead and pipeline work rides the existing Portfolio &amp; plan destinations: <code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/boards</code>, <code>/board/:board_id</code>, <code>/card/:card_id</code>. D1's room placement is withdrawn in part; D1's "campaign is an MSP programme with SAFe projects" stands. The Go-To-Market room remains the honest not-yet-live gate for strategy; no strategy read is invented.</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>M2's client-surface work is a reuse map of existing destinations, not a set of new rooms or routes; no GEMBA spec amendment for a CCO/CMO placement is proposed.</li>
+<li>Because a board belongs to a project, a campaign pipeline is a project board under the campaign programme; the design names the project type and board template it uses.</li>
+<li>M2 must design the lead card type, its typed fields and its links inside the existing board model, and decide whether a per-type field schema or board custom fields carry the typed data.</li>
+<li>M3 and M4 acceptance use the existing destinations; no new walk destination family is created.</li>
+<li>The organisation model, departments, jobs, positions and RACI are untouched by this increment.</li>
+</ul>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Owner answers, 2026-12-04 (this session): "Work + role presets only"; "Typed card + links"; "Portfolio &amp; plan only".</li>
+<li><code>docs/design/GEMBA-WALK-SPEC.md</code> §3 (a role is a view preset, not a privilege), §4.1 (no Marketing/Sales room), §14 (do not invent strategy reads).</li>
+<li><code>M0/autonomy-governance-coverage.md</code> §2 — measured card, board, custom-field, link and RACI primitives, and the absent CRM entities.</li>
+<li>Measured action census: <code>card_types.list</code> is the only card-type action; <code>custom_fields.*</code>; <code>cards.create</code> accepts one birth trace edge; <code>trace_links.*</code>; <code>board.project_id NOT NULL</code>.</li>
+</ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong>Departments, no line management</strong> — add Marketing/Sales departments, jobs and positions without hiring. Rejected: no named benefit and it grows the org model.</li>
+<li><strong>Full line management</strong> — departments, positions, authority/RACI, hiring and reporting. Rejected: the owner's concern is exactly this overcomplication.</li>
+<li><strong>New Marketing/Sales walk rooms</strong> — rejected: build cost with no capability that the existing destinations do not carry.</li>
+<li><strong>Plain card and board columns</strong> — rejected in favour of typed fields and linked contact/company cards.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>D1-gemba-marketing-sales-placement.md</code> (amended in part by this record)</li>
+<li><code>D4-fresh-build-posture.md</code></li>
+<li><code>D6-design-first-delivery.md</code></li>
+<li><code>../owner-vision-coverage.md</code></li>
+<li><code>../briefs/M2-target-architecture.md</code>, <code>../briefs/M3-sales-capability.md</code>, <code>../briefs/M4-marketing-capability.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/decisions/D5-marketing-sales-operating-model.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

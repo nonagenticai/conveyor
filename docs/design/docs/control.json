@@ -1,0 +1,1380 @@
+{
+  "branch": "main",
+  "check_counts": {
+    "cancelled": 0,
+    "failure": 1,
+    "in-progress": 16,
+    "skipped": 13,
+    "success": 45,
+    "unknown": 0
+  },
+  "claims": {
+    "branch_count": 21,
+    "branches": [
+      {
+        "head_sha": "194b60cfa72a67fe6becdc79166abf9009d52c11",
+        "issue": 12,
+        "ref": "issue/12-live-improvement"
+      },
+      {
+        "head_sha": "0da158711ecfdd9409f5c736131fde50f29337ec",
+        "issue": 853,
+        "ref": "issue/853-benefits-u6"
+      },
+      {
+        "head_sha": "5215e3473d77940b86fdd861429e92810ddd6b7a",
+        "issue": 996,
+        "ref": "issue/996-v4-backlog-zero"
+      },
+      {
+        "head_sha": "23dcbd694a76406371e21f274bcee2ba6f807a8e",
+        "issue": 1429,
+        "ref": "issue/1429-project-closures"
+      },
+      {
+        "head_sha": "bad3051fe025f64e33047b1ae0be3f884aa53069",
+        "issue": 1442,
+        "ref": "issue/1442-conformance-instrument"
+      },
+      {
+        "head_sha": "ce4dfa479960cb73032b2fca3f58ec9b0d2330d9",
+        "issue": 1444,
+        "ref": "issue/1444-ops-monitoring"
+      },
+      {
+        "head_sha": "92f334cde6f5a7b0adbb5bc39c940986d846812c",
+        "issue": 1449,
+        "ref": "issue/1449-tranche-close-artefacts"
+      },
+      {
+        "head_sha": "7fcff5b6b03ca1c80ed8d0c00fed94bf5068db13",
+        "issue": 1467,
+        "ref": "issue/1467-release-receipt"
+      },
+      {
+        "head_sha": "8d0f9ca1434bf913ef857f7ebb92cffea9d49515",
+        "issue": 1471,
+        "ref": "issue/1471-t12-live-acceptance"
+      },
+      {
+        "head_sha": "c3f9a12c0ef74f2c3ca52495bd69df62cf40749a",
+        "issue": 1478,
+        "ref": "issue/1478-benefit-realisations"
+      },
+      {
+        "head_sha": "2cfe9ae103c611b7e79648db983d1fd0f5a783f1",
+        "issue": 1480,
+        "ref": "issue/1480-closure-receipt-resolves"
+      },
+      {
+        "head_sha": "f99f453f1024347a9d9ff4f3736df011990f61e8",
+        "issue": 1488,
+        "ref": "issue/1488-walk-browser-evidence"
+      },
+      {
+        "head_sha": "936747fa7244e0b99ee19e093b95a75885da5aa8",
+        "issue": 1521,
+        "ref": "issue/1521-proof-waivers"
+      },
+      {
+        "head_sha": "39915b17471f240acbd4031835221a1c93caca09",
+        "issue": 1575,
+        "ref": "issue/1575-architecture-record-invariants"
+      },
+      {
+        "head_sha": "0eee498308dead9b672639ceef3719772271e4f2",
+        "issue": 1581,
+        "ref": "issue/1581-game-e2e-cost"
+      },
+      {
+        "head_sha": "180f22a457cb8889f87dc147d982d3ff32c35817",
+        "issue": 1589,
+        "ref": "issue/1589-scenario-declaration"
+      },
+      {
+        "head_sha": "07b466b92f3e844a6778daa4be53e56686ac2a3b",
+        "issue": 1590,
+        "ref": "issue/1590-registers-msp-assurance"
+      },
+      {
+        "head_sha": "80beb8ffb0f09e72e34ff2d47153ddeec3aa88c2",
+        "issue": 1591,
+        "ref": "issue/1591-plan-profile-bindings"
+      },
+      {
+        "head_sha": "4a0209da91e372713c7cf9ce554f6adc60e2ae49",
+        "issue": 1592,
+        "ref": "issue/1592-programme-streams"
+      },
+      {
+        "head_sha": "7a0eb508728bee2e72e97230426f901298357116",
+        "issue": 1595,
+        "ref": "issue/1595-safe-60-conformance"
+      },
+      {
+        "head_sha": "01e1d490720dac1c2c4d517f18113b439e02b5c4",
+        "issue": 1599,
+        "ref": "issue/1599-gemba-walk-motivation"
+      }
+    ]
+  },
+  "errors": [],
+  "holds": [
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:52Z",
+          "conclusion": "success",
+          "id": 145658013548,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-05T11:31:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:32:19Z",
+          "conclusion": "success",
+          "id": 145658013347,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-05T11:31:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:32:04Z",
+          "conclusion": "success",
+          "id": 145658013594,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-05T11:31:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:14Z",
+          "conclusion": "success",
+          "id": 145658025549,
+          "kind": "check",
+          "name": "Check the label contract",
+          "started_at": "2026-12-05T11:31:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:45Z",
+          "conclusion": "success",
+          "id": 145658208784,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-05T11:31:42Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:12Z",
+          "conclusion": "success",
+          "id": 145658022118,
+          "kind": "check",
+          "name": "alarm",
+          "started_at": "2026-12-05T11:31:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:45Z",
+          "conclusion": "success",
+          "id": 145658173470,
+          "kind": "check",
+          "name": "census",
+          "started_at": "2026-12-05T11:31:35Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:34Z",
+          "conclusion": "success",
+          "id": 145658108497,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-05T11:31:20Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:05Z",
+          "conclusion": "success",
+          "id": 145658022281,
+          "kind": "check",
+          "name": "clear-requests",
+          "started_at": "2026-12-05T11:31:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145658005775,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-05T11:30:58Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:31:00Z",
+          "conclusion": "skipped",
+          "id": 145658023524,
+          "kind": "check",
+          "name": "sweep-parked",
+          "started_at": "2026-12-05T11:31:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145658223515,
+          "kind": "check",
+          "name": "walk",
+          "started_at": "2026-12-05T11:31:46Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:31:19Z",
+          "conclusion": "skipped",
+          "id": 145658108355,
+          "kind": "check",
+          "name": "web",
+          "started_at": "2026-12-05T11:31:19Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:23Z",
+          "conclusion": "success",
+          "id": 145658107572,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-05T11:31:21Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 2,
+        "skipped": 2,
+        "success": 10,
+        "unknown": 0
+      },
+      "created_at": "2026-12-05T09:33:08Z",
+      "draft": false,
+      "head": "issue/1590-registers-msp-assurance",
+      "head_sha": "07b466b92f3e844a6778daa4be53e56686ac2a3b",
+      "hold": true,
+      "labels": [
+        "hold"
+      ],
+      "number": 1596,
+      "state": "in-progress",
+      "title": "#1590 MSP/TOGAF deepening: registers, plans, streams, stage and study"
+    }
+  ],
+  "measured_at": "2026-12-05T11:32:37Z",
+  "merge_latency": {
+    "median_open_to_merge_seconds": 6804,
+    "sample_size": 30,
+    "source": "created_at -> merged_at over the most recently updated merged pull requests"
+  },
+  "merge_queue": {
+    "count": 0,
+    "entries": []
+  },
+  "pull_requests": [
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:50Z",
+          "conclusion": "success",
+          "id": 145657751731,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-05T11:30:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:10Z",
+          "conclusion": "success",
+          "id": 145657751801,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-05T11:30:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:12Z",
+          "conclusion": "success",
+          "id": 145657751536,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-05T11:30:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:45Z",
+          "conclusion": "success",
+          "id": 145657922087,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:14Z",
+          "conclusion": "success",
+          "id": 145657761664,
+          "kind": "check",
+          "name": "alarm",
+          "started_at": "2026-12-05T11:30:07Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:20Z",
+          "conclusion": "skipped",
+          "id": 145657834457,
+          "kind": "check",
+          "name": "census",
+          "started_at": "2026-12-05T11:30:20Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915595,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915591,
+          "kind": "check",
+          "name": "checks-shard (1)",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915616,
+          "kind": "check",
+          "name": "checks-shard (2)",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915578,
+          "kind": "check",
+          "name": "checks-shard (3)",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915585,
+          "kind": "check",
+          "name": "checks-shard (4)",
+          "started_at": "2026-12-05T11:30:39Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:38Z",
+          "conclusion": "success",
+          "id": 145657831926,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-05T11:30:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:09Z",
+          "conclusion": "success",
+          "id": 145657760457,
+          "kind": "check",
+          "name": "clear-requests",
+          "started_at": "2026-12-05T11:30:06Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:34Z",
+          "conclusion": "success",
+          "id": 145657831782,
+          "kind": "check",
+          "name": "dco",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:33Z",
+          "conclusion": "success",
+          "id": 145657831856,
+          "kind": "check",
+          "name": "delivery-governance",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657831812,
+          "kind": "check",
+          "name": "design-pack",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:44Z",
+          "conclusion": "success",
+          "id": 145657831955,
+          "kind": "check",
+          "name": "evidence-ratchet",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:38Z",
+          "conclusion": "skipped",
+          "id": 145657917380,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-05T11:30:38Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:39Z",
+          "conclusion": "success",
+          "id": 145657831607,
+          "kind": "check",
+          "name": "lint",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:36Z",
+          "conclusion": "success",
+          "id": 145657831858,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:34Z",
+          "conclusion": "success",
+          "id": 145657831968,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-05T11:30:22Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657742186,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-05T11:30:02Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:20Z",
+          "conclusion": "skipped",
+          "id": 145657834780,
+          "kind": "check",
+          "name": "publish",
+          "started_at": "2026-12-05T11:30:20Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:38Z",
+          "conclusion": "skipped",
+          "id": 145657917367,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-05T11:30:38Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:31Z",
+          "conclusion": "success",
+          "id": 145657831825,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145657915539,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-05T11:30:40Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:05Z",
+          "conclusion": "skipped",
+          "id": 145657761665,
+          "kind": "check",
+          "name": "sweep-parked",
+          "started_at": "2026-12-05T11:30:05Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:20Z",
+          "conclusion": "skipped",
+          "id": 145657834634,
+          "kind": "check",
+          "name": "walk",
+          "started_at": "2026-12-05T11:30:20Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:24Z",
+          "conclusion": "success",
+          "id": 145657833560,
+          "kind": "check",
+          "name": "walk-gate",
+          "started_at": "2026-12-05T11:30:21Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:30:23Z",
+          "conclusion": "skipped",
+          "id": 145657847654,
+          "kind": "check",
+          "name": "web",
+          "started_at": "2026-12-05T11:30:23Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:30:26Z",
+          "conclusion": "success",
+          "id": 145657846361,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-05T11:30:24Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 8,
+        "skipped": 7,
+        "success": 16,
+        "unknown": 0
+      },
+      "created_at": "2026-12-05T11:23:19Z",
+      "draft": false,
+      "head": "issue/1599-gemba-walk-motivation",
+      "head_sha": "01e1d490720dac1c2c4d517f18113b439e02b5c4",
+      "hold": false,
+      "labels": [],
+      "number": 1605,
+      "state": "in-progress",
+      "title": "#1599 architecture: GEMBA-WALK's principle views follow the canonical motivation edges and the current design"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:22Z",
+          "conclusion": "success",
+          "id": 145656097007,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-05T11:23:42Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:25:01Z",
+          "conclusion": "success",
+          "id": 145656096996,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-05T11:23:42Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:25:00Z",
+          "conclusion": "success",
+          "id": 145656096762,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-05T11:23:47Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:02Z",
+          "conclusion": "success",
+          "id": 145656137255,
+          "kind": "check",
+          "name": "Check the label contract",
+          "started_at": "2026-12-05T11:23:52Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:14Z",
+          "conclusion": "success",
+          "id": 145656237450,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-05T11:24:12Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:23:51Z",
+          "conclusion": "success",
+          "id": 145656102943,
+          "kind": "check",
+          "name": "alarm",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:05Z",
+          "conclusion": "success",
+          "id": 145656155587,
+          "kind": "check",
+          "name": "census",
+          "started_at": "2026-12-05T11:23:55Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:29:12Z",
+          "conclusion": "success",
+          "id": 145656184184,
+          "kind": "check",
+          "name": "checks-fast",
+          "started_at": "2026-12-05T11:24:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656184206,
+          "kind": "check",
+          "name": "checks-shard (1)",
+          "started_at": "2026-12-05T11:24:03Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656184178,
+          "kind": "check",
+          "name": "checks-shard (2)",
+          "started_at": "2026-12-05T11:24:02Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656184214,
+          "kind": "check",
+          "name": "checks-shard (3)",
+          "started_at": "2026-12-05T11:24:02Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656184189,
+          "kind": "check",
+          "name": "checks-shard (4)",
+          "started_at": "2026-12-05T11:24:02Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:00Z",
+          "conclusion": "success",
+          "id": 145656103123,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:23:46Z",
+          "conclusion": "success",
+          "id": 145656102887,
+          "kind": "check",
+          "name": "clear-requests",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:23:59Z",
+          "conclusion": "success",
+          "id": 145656103153,
+          "kind": "check",
+          "name": "dco",
+          "started_at": "2026-12-05T11:23:44Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:23:55Z",
+          "conclusion": "success",
+          "id": 145656103188,
+          "kind": "check",
+          "name": "delivery-governance",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656103148,
+          "kind": "check",
+          "name": "design-pack",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:05Z",
+          "conclusion": "success",
+          "id": 145656103160,
+          "kind": "check",
+          "name": "evidence-ratchet",
+          "started_at": "2026-12-05T11:23:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:24:00Z",
+          "conclusion": "skipped",
+          "id": 145656185127,
+          "kind": "check",
+          "name": "image",
+          "started_at": "2026-12-05T11:24:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:05Z",
+          "conclusion": "success",
+          "id": 145656103175,
+          "kind": "check",
+          "name": "lint",
+          "started_at": "2026-12-05T11:23:48Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:04Z",
+          "conclusion": "success",
+          "id": 145656103138,
+          "kind": "check",
+          "name": "no-private-refs",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "failure",
+          "completed_at": "2026-12-05T11:24:00Z",
+          "conclusion": "failure",
+          "id": 145656103235,
+          "kind": "check",
+          "name": "pr-contract",
+          "started_at": "2026-12-05T11:23:45Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:27:44Z",
+          "conclusion": "success",
+          "id": 145656085661,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-05T11:23:39Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:24:00Z",
+          "conclusion": "skipped",
+          "id": 145656185585,
+          "kind": "check",
+          "name": "publish-service-images",
+          "started_at": "2026-12-05T11:24:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:23:54Z",
+          "conclusion": "success",
+          "id": 145656102947,
+          "kind": "check",
+          "name": "secret-scan",
+          "started_at": "2026-12-05T11:23:43Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:26:10Z",
+          "conclusion": "success",
+          "id": 145656184164,
+          "kind": "check",
+          "name": "service-image",
+          "started_at": "2026-12-05T11:24:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:23:41Z",
+          "conclusion": "skipped",
+          "id": 145656104018,
+          "kind": "check",
+          "name": "sweep-parked",
+          "started_at": "2026-12-05T11:23:42Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145656205237,
+          "kind": "check",
+          "name": "walk",
+          "started_at": "2026-12-05T11:24:07Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:23:57Z",
+          "conclusion": "skipped",
+          "id": 145656169437,
+          "kind": "check",
+          "name": "web",
+          "started_at": "2026-12-05T11:23:57Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:24:01Z",
+          "conclusion": "success",
+          "id": 145656168087,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-05T11:23:58Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 1,
+        "in-progress": 6,
+        "skipped": 4,
+        "success": 19,
+        "unknown": 0
+      },
+      "created_at": "2026-12-05T10:42:27Z",
+      "draft": false,
+      "head": "issue/1575-architecture-record-invariants",
+      "head_sha": "39915b17471f240acbd4031835221a1c93caca09",
+      "hold": false,
+      "labels": [],
+      "number": 1602,
+      "state": "failure",
+      "title": "#1575 architecture: the record gates its phases, artefacts and contracts"
+    },
+    {
+      "checks": [
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:52Z",
+          "conclusion": "success",
+          "id": 145658013548,
+          "kind": "check",
+          "name": "Analyze (actions)",
+          "started_at": "2026-12-05T11:31:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:32:19Z",
+          "conclusion": "success",
+          "id": 145658013347,
+          "kind": "check",
+          "name": "Analyze (javascript-typescript)",
+          "started_at": "2026-12-05T11:31:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:32:04Z",
+          "conclusion": "success",
+          "id": 145658013594,
+          "kind": "check",
+          "name": "Analyze (python)",
+          "started_at": "2026-12-05T11:31:00Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:14Z",
+          "conclusion": "success",
+          "id": 145658025549,
+          "kind": "check",
+          "name": "Check the label contract",
+          "started_at": "2026-12-05T11:31:03Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:45Z",
+          "conclusion": "success",
+          "id": 145658208784,
+          "kind": "check",
+          "name": "CodeQL",
+          "started_at": "2026-12-05T11:31:42Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:12Z",
+          "conclusion": "success",
+          "id": 145658022118,
+          "kind": "check",
+          "name": "alarm",
+          "started_at": "2026-12-05T11:31:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:45Z",
+          "conclusion": "success",
+          "id": 145658173470,
+          "kind": "check",
+          "name": "census",
+          "started_at": "2026-12-05T11:31:35Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:34Z",
+          "conclusion": "success",
+          "id": 145658108497,
+          "kind": "check",
+          "name": "classify",
+          "started_at": "2026-12-05T11:31:20Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:05Z",
+          "conclusion": "success",
+          "id": 145658022281,
+          "kind": "check",
+          "name": "clear-requests",
+          "started_at": "2026-12-05T11:31:02Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145658005775,
+          "kind": "check",
+          "name": "preflight / preflight",
+          "started_at": "2026-12-05T11:30:58Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:31:00Z",
+          "conclusion": "skipped",
+          "id": 145658023524,
+          "kind": "check",
+          "name": "sweep-parked",
+          "started_at": "2026-12-05T11:31:01Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "in-progress",
+          "completed_at": null,
+          "conclusion": null,
+          "id": 145658223515,
+          "kind": "check",
+          "name": "walk",
+          "started_at": "2026-12-05T11:31:46Z",
+          "status": "in_progress"
+        },
+        {
+          "bucket": "skipped",
+          "completed_at": "2026-12-05T11:31:19Z",
+          "conclusion": "skipped",
+          "id": 145658108355,
+          "kind": "check",
+          "name": "web",
+          "started_at": "2026-12-05T11:31:19Z",
+          "status": "completed"
+        },
+        {
+          "bucket": "success",
+          "completed_at": "2026-12-05T11:31:23Z",
+          "conclusion": "success",
+          "id": 145658107572,
+          "kind": "check",
+          "name": "web-gate",
+          "started_at": "2026-12-05T11:31:21Z",
+          "status": "completed"
+        }
+      ],
+      "counts": {
+        "cancelled": 0,
+        "failure": 0,
+        "in-progress": 2,
+        "skipped": 2,
+        "success": 10,
+        "unknown": 0
+      },
+      "created_at": "2026-12-05T09:33:08Z",
+      "draft": false,
+      "head": "issue/1590-registers-msp-assurance",
+      "head_sha": "07b466b92f3e844a6778daa4be53e56686ac2a3b",
+      "hold": true,
+      "labels": [
+        "hold"
+      ],
+      "number": 1596,
+      "state": "in-progress",
+      "title": "#1590 MSP/TOGAF deepening: registers, plans, streams, stage and study"
+    }
+  ],
+  "repo": "nonagenticai/conveyor",
+  "schema": "conveyor-control/v1",
+  "source_sha": "1b2b81d8d7bae64d23d463687a80f2b96b9d1523",
+  "stale_after_seconds": 21600,
+  "units": {
+    "by_status": {
+      "status:blocked": 1,
+      "status:claimed": 21,
+      "status:needs-human": 1,
+      "status:ready": 1
+    },
+    "items": [
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "S18"
+        ],
+        "number": 12,
+        "status": "status:claimed",
+        "title": "S18 — executor-backed producers and the real improvement loop"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "programme"
+        ],
+        "number": 853,
+        "status": "status:claimed",
+        "title": "benefits: the complete profiles, the measured baselines and the first transition (U6)"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "programme"
+        ],
+        "number": 1429,
+        "status": "status:claimed",
+        "title": "programme: the 12 zero-package projects close and T20 enters the register"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "GEMBA-WALK"
+        ],
+        "number": 1444,
+        "status": "status:claimed",
+        "title": "ops: full-stack operations monitoring — the metric family, dependency health and the whole-stack read — U3"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 1449,
+        "status": "status:claimed",
+        "title": "architecture: the tranche-review artefacts name the terminal close the application supports"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "programme"
+        ],
+        "number": 1467,
+        "status": "status:claimed",
+        "title": "rework: one release receipt at one deployed revision — the real agent import, the production UI, and executed test counts"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T12",
+          "programme"
+        ],
+        "number": 1471,
+        "status": "status:claimed",
+        "title": "acceptance: T12's live organisation loop — the P7 live half, the rollback and the benefit delta"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "programme"
+        ],
+        "number": 1478,
+        "status": "status:claimed",
+        "title": "benefits: the remaining realisation acts — B2, B3, B4 and B7 carry a realisation or a decision"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 1480,
+        "status": "status:claimed",
+        "title": "record: a closure receipt resolves its run, merge, digest and live check"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "GEMBA-WALK"
+        ],
+        "number": 1488,
+        "status": "status:claimed",
+        "title": "deliver: every route and action carries executed browser evidence, recorded and published"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 1521,
+        "status": "status:claimed",
+        "title": "proof: the refused units are repaired or waived, and a fresh certified run is proven"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:blocked"
+        ],
+        "number": 1557,
+        "status": "status:blocked",
+        "title": "record: the register gate covers every group — the four-group flip after the benefit findings close"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T9"
+        ],
+        "number": 1575,
+        "status": "status:claimed",
+        "title": "architecture: the contract, artefact and phase record is gated and repaired"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:needs-human",
+          "T9"
+        ],
+        "number": 1577,
+        "status": "status:needs-human",
+        "title": "procedures: the BPMN executable semantics are decided and bound"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:ready",
+          "T0"
+        ],
+        "number": 1579,
+        "status": "status:ready",
+        "title": "record: the delivery record carries the unit corpus and one contract baseline"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "GEMBA-WALK"
+        ],
+        "number": 1581,
+        "status": "status:claimed",
+        "title": "walk: the game e2e interaction specs run green on the software-render runner"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 1589,
+        "status": "status:claimed",
+        "title": "delivery: the step declares its scenarios and the close gate's evidence is executed, not asserted"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T10"
+        ],
+        "number": 1590,
+        "status": "status:claimed",
+        "title": "registers: the risk and issue entries carry the MSP assurance fields"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T10"
+        ],
+        "number": 1591,
+        "status": "status:claimed",
+        "title": "benefits: plans bind to the profiles they schedule, and benefits depend on benefits"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T10"
+        ],
+        "number": 1592,
+        "status": "status:claimed",
+        "title": "programme: streams and the stream × tranche matrix are rows, not prose"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T9"
+        ],
+        "number": 1593,
+        "status": "status:claimed",
+        "title": "architecture: one plateau vocabulary and an iteration focus matrix that cannot weaken the gates"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0"
+        ],
+        "number": 1594,
+        "status": "status:claimed",
+        "title": "study: the programme page is re-measured live and the MSP mapping is stated"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T9",
+          "T10"
+        ],
+        "number": 1595,
+        "status": "status:claimed",
+        "title": "programme: SAFe 6.0 conformance — the levels, the taxonomy, the PI commitments and the gate kinds"
+      },
+      {
+        "labels": [
+          "unit",
+          "status:claimed",
+          "T0",
+          "asset-authoring"
+        ],
+        "number": 1599,
+        "status": "status:claimed",
+        "title": "architecture: GEMBA-WALK's principle views follow the canonical motivation edges and the current design"
+      }
+    ],
+    "open": 24
+  },
+  "wip": {
+    "cancelled_only_pull_requests": 0,
+    "claim_branches": 21,
+    "failing_pull_requests": 1,
+    "holds": 1,
+    "open_pull_requests": 3,
+    "open_units": 24,
+    "queue_entries": 0
+  }
+}

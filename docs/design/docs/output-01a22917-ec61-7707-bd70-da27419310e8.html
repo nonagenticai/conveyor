@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>User stories — S16 Inference Ledger and Prompt Audit (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="user-stories" data-provenance-version="1" data-provenance-hash="54f4def9f0a82135b2873b75de104af00465c5cdecb3c7daf2e9cef78e750c77" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="unrecorded" data-provenance-commit="251640e2b1fb2d305a77cf7ae8b42c212e86633c"><div><dt>Kind</dt><dd>user-stories</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>54f4def9f0a82135b2873b75de104af00465c5cdecb3c7daf2e9cef78e750c77</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>251640e2b1fb2d305a77cf7ae8b42c212e86633c</dd></div></dl><h1>User stories — S16 Inference Ledger and Prompt Audit (retrospective, Phase G)</h1>
+<h2>Personas</h2>
+<p>An operator who must answer what a model call cost and whether it was cached, and an auditor who must prove which prompt produced a call and what the audit found. Both read the conveyor's own database, not a provider dashboard.</p>
+<h2>Stories</h2>
+<ul>
+<li>As an operator, I want every model call to be one durable, tenant-scoped row with token counts and both prompt-cache classes, so that cost is a query rather than a guess.</li>
+<li>As an auditor, I want the row to carry the prompt's identity, so that a cost line can be tied to the prompt version that produced it.</li>
+<li>As a release owner, I want a high prompt-audit finding to block the publish, so that an audited defect cannot ship behind a green build.</li>
+</ul>
+<h2>Scenarios</h2>
+<p>S1 every call writes exactly one row through the engine's single seam; S2 both cache classes are recorded; S3 a high audit finding blocks the publish; S4 the report groups by prompt sha. The gate is the ledger and the blocking audit, not a dashboard.</p>
+<h2>Verify</h2>
+<p><code>python3 scripts/rework-content-check.py --project S16 --content docs/evidence/rework/tranche-7/rework-content-S16.json --snapshot /tmp/snap-7/data --wsjf 9,7,9,8 --closes true</code>, then the factory run and the receipt assertion; the product check reads the ledger and audit groups from the pinned snapshot.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Inference ledger and prompt audit · conveyor output · published 2026-12-04T11:43:47Z · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>Acceptance criteria — T8 Organisational memory (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="acceptance-criteria" data-provenance-version="1" data-provenance-hash="785d54d17ee2b982af81f7eb58377c5daa70e07effe4ffd3275f36d1e2c8b5c5" data-provenance-status="active" data-provenance-owner="conveyor-e2e" data-provenance-gate="unrecorded" data-provenance-commit="251640e2b1fb2d305a77cf7ae8b42c212e86633c"><div><dt>Kind</dt><dd>acceptance-criteria</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>785d54d17ee2b982af81f7eb58377c5daa70e07effe4ffd3275f36d1e2c8b5c5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-e2e</dd></div><div><dt>Gate</dt><dd>unrecorded</dd></div><div><dt>Rendered from</dt><dd>251640e2b1fb2d305a77cf7ae8b42c212e86633c</dd></div></dl><h1>Acceptance criteria — T8 Organisational memory (retrospective, 2026-11-28)</h1>
+<h2>Scenarios</h2>
+<ul>
+<li>AC1: a lesson with one evidence reference is refused, in the action and in the database.</li>
+<li>AC2: two independent references and a human review promote a source draft; a rejection keeps it out of doctrine.</li>
+<li>AC3: a failed run records a lesson that is not doctrine.</li>
+<li>AC4: the delivery is on main and gated, with the merge and the preflight run named.</li>
+</ul>
+<h2>Verify commands</h2>
+<ul>
+<li><code>cargo test -p conveyor-actions --test lessons</code> — AC1 to AC3.</li>
+<li><code>cargo test -p conveyor-store --test lesson</code> — AC1's database constraint.</li>
+<li>The merge <code>57d8ef8fe07de413e6a73430584ddd2cf2d59d7f</code> and preflight run 45393424722 — AC4.</li>
+</ul>
+<h2>Results</h2>
+<p>All four pass. AC1 is proved twice — by the action's refusal and by the database's constraint — so a caller that skips the action cannot write a one-reference lesson. AC2's promotion and rejection are separate scenarios; AC3 records a failed run's lesson as proposed, never promoted.</p>
+<h2>Status</h2>
+<p>Accepted. The project closes through its gate in tranche 11; the closure review records <code>Close</code>, and the incident-reference limitation (a typed 422 until T7's table) is recorded as another project's scope.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Organisational memory · conveyor output · published 2026-12-04T11:43:47Z · conveyor-e2e</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
