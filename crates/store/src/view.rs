@@ -653,6 +653,10 @@ pub struct ConnectionPatch {
     pub bendpoints: Option<Value>,
     /// Replace the presentation.
     pub style: Option<Value>,
+    /// The new source object — re-validated against the connection's view by the action.
+    pub source_object_id: Option<Uuid>,
+    /// The new target object — re-validated against the connection's view by the action.
+    pub target_object_id: Option<Uuid>,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -696,12 +700,12 @@ const CONNECTION_COLUMNS: &str = "id, view_id, relationship_id, source_object_id
 /// the connection's own view. A connector between an object on this view and one on another
 /// would render as a line to nowhere, and no constraint can express the rule because the
 /// endpoints carry no foreign key at all.
-async fn ensure_object_in_view_tx(
+pub async fn object_in_view_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     view_id: Uuid,
     object_id: Uuid,
-) -> Result<(), ModelStoreError> {
+) -> Result<bool, ModelStoreError> {
     let present: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM view_object
                          WHERE tenant_id = $1 AND view_id = $2 AND id = $3)",
@@ -711,7 +715,16 @@ async fn ensure_object_in_view_tx(
     .bind(object_id)
     .fetch_one(&mut *conn)
     .await?;
-    if present {
+    Ok(present)
+}
+
+async fn ensure_object_in_view_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    view_id: Uuid,
+    object_id: Uuid,
+) -> Result<(), ModelStoreError> {
+    if object_in_view_tx(conn, tenant, view_id, object_id).await? {
         Ok(())
     } else {
         Err(ModelStoreError::NotFound)
@@ -807,6 +820,8 @@ pub async fn update_connection_tx(
         "UPDATE view_connection
             SET bendpoints = coalesce($3, bendpoints),
                 style = coalesce($4, style),
+                source_object_id = coalesce($5, source_object_id),
+                target_object_id = coalesce($6, target_object_id),
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -817,6 +832,8 @@ pub async fn update_connection_tx(
         .bind(id)
         .bind(&patch.bendpoints)
         .bind(&patch.style)
+        .bind(patch.source_object_id)
+        .bind(patch.target_object_id)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row.into())
