@@ -1,3 +1,5 @@
+# Verified at 4bf52726a (main includes #1598: entries == drawn objects)
+
 OK     principle_derivation
 OK     principle_realization
 OK     solution_concept
