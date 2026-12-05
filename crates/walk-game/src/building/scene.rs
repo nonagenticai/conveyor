@@ -20,6 +20,7 @@ use crate::model::collision::{
     Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
 };
 use crate::model::layout::map_floor;
+use crate::model::simulation::{Press, Presses};
 use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
@@ -970,11 +971,11 @@ pub(crate) fn animate_lift(
 ) {
     for (part, mut transform, mut visibility) in &mut car {
         transform.translation.y = if part.0 == active.level {
-            travel.car_offset
+            travel.lift.car_offset
         } else {
             0.0
         };
-        *visibility = if part.0 != active.level && travel.lift_locks_movement() {
+        *visibility = if part.0 != active.level && travel.lift.locks_movement() {
             Visibility::Hidden
         } else {
             Visibility::Inherited
@@ -982,7 +983,7 @@ pub(crate) fn animate_lift(
     }
     for (door, mut transform) in &mut doors {
         let open = if door.level == active.level {
-            travel.doors
+            travel.lift.doors
         } else {
             0.0
         };
@@ -1275,15 +1276,7 @@ fn on_room_click(
 }
 
 /// Pointer and keyboard use the same physical call/boarding rules.
-fn on_lift_click(
-    mut click: On<PointerClick>,
-    active: Res<ActiveFloor>,
-    avatar: Query<&Transform, With<Avatar>>,
-    mut travel: ResMut<Travel>,
-) {
-    if let Ok(avatar) = avatar.single() {
-        let position = avatar.translation;
-        travel.use_lift(active.level, position.x, position.z);
-    }
+fn on_lift_click(mut click: On<PointerClick>, mut presses: ResMut<Presses>) {
+    presses.0.push_back(Press::UseLift);
     click.propagate(false);
 }

@@ -231,7 +231,7 @@ pub fn spawn_floor(
 // A Bevy system's parameters are its dependencies; a 10-parameter system is normal here and
 // splitting it would just move the same resources into a SystemParam struct for no benefit.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn apply_floor_change(
+pub(super) fn apply_floor_change(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
@@ -239,22 +239,24 @@ pub(crate) fn apply_floor_change(
     building: Res<BuildingData>,
     mut active: ResMut<ActiveFloor>,
     mut pending: ResMut<PendingFloor>,
+    mut arrival: ResMut<super::PhysicalArrival>,
     mut selection: ResMut<Selection>,
     mut colliders: ResMut<CollisionMap>,
     mut look: ResMut<LookStats>,
     roots: Query<(Entity, &FloorRoot, &FloorCollision)>,
     mut travel: ResMut<Travel>,
+    mut motion: ResMut<super::input::Motion>,
     mut prompt: ResMut<WorldPrompt>,
     mut avatar: Query<&mut Transform, With<Avatar>>,
 ) {
     let levels = crate::model::building::LEVELS;
-    if let Some(target) = pending
-        .0
-        .take()
+    let physical = arrival.target.take();
+    if let Some(target) = physical
+        .or_else(|| pending.0.take())
         .filter(|target| *target < levels && *target != active.level)
     {
-        let physical = std::mem::take(&mut travel.physical_arrival);
-        if !physical {
+        motion.ground = Default::default();
+        if physical.is_none() {
             travel.reset();
         }
         active.level = target;
@@ -281,7 +283,7 @@ pub(crate) fn apply_floor_change(
         look.colliders = colliders.len();
         if let Ok(mut avatar) = avatar.single_mut() {
             avatar.translation.y = floor_base(target);
-            if !physical {
+            if physical.is_none() {
                 let position = avatar.translation;
                 let occupied =
                     crate::building::plan_floor(&building.0, target).is_some_and(|floor| {
@@ -327,11 +329,11 @@ pub(crate) fn apply_floor_change(
             }
         })
         .or_else(|| {
-            (travel.lift == LiftPhase::Riding
+            (travel.lift.phase == LiftPhase::Riding
                 && avatar.single().is_ok_and(|avatar| {
                     (avatar.translation.x - LIFT_X).abs() < 1.4 && avatar.translation.z < LIFT_DOOR
                 }))
-            .then_some(travel.lift_target)
+            .then_some(travel.lift.target)
         });
     for (entity, floor, _) in &roots {
         if floor.level != active.level && Some(floor.level) != preview {
