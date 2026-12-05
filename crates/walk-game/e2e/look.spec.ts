@@ -157,8 +157,34 @@ async function focusCanvas(page: Page): Promise<void> {
 test("@verify=LOOK.1.1 every animated target is driven by a player with a graph", async ({
   page,
 }) => {
-  await page.goto("/");
-  await waitForFrame(page);
+  const expectedModels = [
+    "/assets/models/demo-maya.glb",
+    "/assets/models/demo-monitor.glb",
+    "/assets/models/demo-sam.glb",
+  ];
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  const modelRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/\/assets\/models\/demo-[^/]+\.glb$/.test(path)) {
+      modelRequests.push(`${request.method()} ${path}`);
+    }
+  });
+  const modelResponses = expectedModels.map((path) => page.waitForResponse(
+    (response) => new URL(response.url()).pathname === path,
+  ));
+  const [, ...responses] = await Promise.all([page.goto("/"), ...modelResponses]);
+  for (const response of responses) {
+    expect(response.status()).toBe(200);
+    expect(await response.finished()).toBeNull();
+  }
+  await page.waitForFunction(() => {
+    const game = window.__walkGame;
+    const { frame, look } = game.state();
+    return frame > 10 && look.players === game.inventory().figures + 1
+      && look.targets > 0 && look.targets === look.wired;
+  });
 
   const state = await snapshot(page);
   expect(state.look.gltf).toBe(true);
@@ -175,6 +201,7 @@ test("@verify=LOOK.1.1 every animated target is driven by a player with a graph"
   const before = state.look.elapsed;
   await page.waitForTimeout(500);
   expect((await snapshot(page)).look.elapsed).toBeGreaterThan(before);
+  expect(modelRequests.sort()).toEqual(expectedModels.map((path) => `GET ${path}`));
 });
 
 test("@verify=LOOK.1.2 walking engages the avatar and stopping ends it", async ({ page }) => {
