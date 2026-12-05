@@ -1381,9 +1381,10 @@ fn tranche_evidence_ids(evidence: &Value, class: &str) -> Vec<Uuid> {
 ///
 /// A UUID in the evidence is a citation only when it resolves: a baseline is an approved
 /// management/governance/boundary baseline of the programme, a risk is a `risk` register item
-/// of a project in the programme, and a benefit status is a benefit row of the programme. A
-/// well-formed id that names nothing is an assertion dressed as evidence, which is exactly what
-/// this rule refuses.
+/// of a project in the programme, a benefit status is a benefit row of the programme, and
+/// blueprint alignment is a live `delivery_contract` of a project in the programme
+/// (`programme-manager` SKILL: a missing contract is a finding). A well-formed id that names
+/// nothing is an assertion dressed as evidence, which is exactly what this rule refuses.
 async fn resolve_tranche_review_evidence_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1436,6 +1437,32 @@ async fn resolve_tranche_review_evidence_tx(
             ));
         }
     }
+    // Blueprint alignment cites the programme's live delivery contracts; a project without one
+    // records the missing contract as a finding, never as a prose citation.
+    for id in tranche_evidence_ids(evidence, "blueprint_alignment") {
+        let resolves: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1
+                  FROM architecture_contract c
+                  JOIN project p ON p.tenant_id = c.tenant_id AND p.id = c.project_id
+                 WHERE c.tenant_id = $1 AND c.id = $2
+                   AND c.kind = 'delivery_contract' AND c.status = 'live'
+                   AND p.programme_id = $3
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(programme_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !resolves {
+            return Err(PlanStoreError::Illegal(
+                PlanError::TrancheReviewEvidenceUnresolved {
+                    class: "blueprint_alignment",
+                },
+            ));
+        }
+    }
     let benefits = tranche_evidence_ids(evidence, "benefit_status");
     if !benefits.is_empty() {
         // A measurement row is history behind a profile; a deployment without the measurement
@@ -1483,6 +1510,62 @@ async fn resolve_tranche_review_evidence_tx(
     Ok(())
 }
 
+/// The declared exit criteria as strings: a bare string is one criterion, an array contributes
+/// its string items, and any other shape declares nothing.
+fn exit_criteria_strings(criteria: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    match criteria {
+        Value::String(text) => {
+            let text = text.trim();
+            if !text.is_empty() {
+                out.push(text.to_owned());
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                if let Some(text) = item.as_str() {
+                    let text = text.trim();
+                    if !text.is_empty() {
+                        out.push(text.to_owned());
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Refuse a terminal `close` whose exit set is not fully assessed met.
+///
+/// The review carries `evidence.exit_set`, one `{criterion, met, evidence}` row per declared
+/// criterion (`tranche_review.bpmn`: "check the tranche exit set"). An absent or empty exit set
+/// has nothing to evaluate and passes; only `close` binds, because `continue`/`pause`/`stop`
+/// report on the tranche rather than terminate it.
+fn assert_tranche_exit_set_met(criteria: &Value, evidence: &Value) -> Result<(), PlanStoreError> {
+    let declared = exit_criteria_strings(criteria);
+    if declared.is_empty() {
+        return Ok(());
+    }
+    let assessments = evidence
+        .get("exit_set")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    for criterion in declared {
+        let met = assessments.iter().any(|row| {
+            row.get("criterion").and_then(Value::as_str).map(str::trim) == Some(criterion.as_str())
+                && row.get("met").and_then(Value::as_bool) == Some(true)
+        });
+        if !met {
+            return Err(PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet {
+                criterion,
+            }));
+        }
+    }
+    Ok(())
+}
+
 /// Record a tranche review decision, refusing an evidence-less review (D-T1-10).
 ///
 /// The review is an MSP record, not a status: the decision and the evidence are inserted before
@@ -1497,6 +1580,7 @@ pub async fn review_tranche_tx(
     id: Uuid,
     decision: &str,
     evidence: &Value,
+    document_id: Option<Uuid>,
     reviewed_by: Uuid,
 ) -> Result<TrancheRecord, PlanStoreError> {
     if !tranche_review_has_evidence(evidence) {
@@ -1557,6 +1641,11 @@ pub async fn review_tranche_tx(
     if already {
         return Err(PlanStoreError::Illegal(PlanError::TrancheAlreadyReviewed));
     }
+    // tranche_review.bpmn: a terminal close is taken on the tranche's exit set. Every declared
+    // criterion must be assessed met in the review's evidence.
+    if decision == "close" {
+        assert_tranche_exit_set_met(&reviewed.exit_criteria, evidence)?;
+    }
     // The first tranche starts `planned`: its review is what closes it and authorises the next
     // one, so `planned` is reviewable. A terminal row with no review is not — reviewing it is a
     // second decision over a tranche that is no longer open.
@@ -1616,8 +1705,9 @@ pub async fn review_tranche_tx(
         .await
         .map_err(PlanStoreError::Parent)?;
     let sql = format!(
-        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence, reviewed_by)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO programme_tranche_review
+             (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING {TRANCHE_REVIEW_COLUMNS}"
     );
     let review: TrancheReviewRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -1625,6 +1715,7 @@ pub async fn review_tranche_tx(
         .bind(id)
         .bind(decision)
         .bind(evidence)
+        .bind(document_id)
         .bind(reviewed_by)
         .fetch_one(&mut *conn)
         .await?;
@@ -1811,6 +1902,8 @@ pub struct TrancheReviewRecord {
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
+    /// The published review document the decision is recorded against, when one is linked.
+    pub document_id: Option<Uuid>,
     /// The acting user.
     pub reviewed_by: Uuid,
     /// When the review was recorded.
@@ -1820,7 +1913,7 @@ pub struct TrancheReviewRecord {
 }
 
 const TRANCHE_REVIEW_COLUMNS: &str =
-    "id, tranche_id, decision, evidence, reviewed_by, reviewed_at, version";
+    "id, tranche_id, decision, evidence, document_id, reviewed_by, reviewed_at, version";
 
 /// List a programme's tranche reviews, newest first.
 pub async fn list_tranche_reviews_tx(
@@ -1828,8 +1921,8 @@ pub async fn list_tranche_reviews_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TrancheReviewRecord>, PlanStoreError> {
-    let sql = "SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by, r.reviewed_at,
-                      r.version
+    let sql = "SELECT r.id, r.tranche_id, r.decision, r.evidence, r.document_id, r.reviewed_by,
+                      r.reviewed_at, r.version
                  FROM programme_tranche_review r
                  JOIN programme_tranche t ON t.id = r.tranche_id AND t.tenant_id = r.tenant_id
                 WHERE r.tenant_id = $1 AND t.programme_id = $2

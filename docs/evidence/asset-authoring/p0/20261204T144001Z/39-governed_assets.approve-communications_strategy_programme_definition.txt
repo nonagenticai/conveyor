@@ -1,0 +1,48 @@
+# governed_assets.approve — communications_strategy_programme_definition
+
+at: 2026-12-04T14:40:32.896248+00:00
+
+## input
+
+```json
+{
+ "id": "01a2417f-e7a5-77ac-a222-3fba8fc1b66e"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Communications strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Communications strategy\n\nThe section derives from 6 stakeholder profiles. Three are rated high importance, two medium and one low; two are high influence, three medium and one low; four are high interest and two medium. Support is champion on three profiles, positive on two and neutral on one.\n\n| Stakeholder | Importance | Influence | Interest | Support level | Support trend | Exposure |\n|---|---|---|---|---|---|---|\n| Independent reviewers | high | medium | high | champion | steady | low |\n| Maintainer sessions (AI) | high | high | high | champion | steady | medium |\n| Outside contributors | medium | medium | medium | positive | unknown | low |\n| Sponsor / owner | high | high | high | champion | steady | high |\n| The public reader | low | low | medium | positive | unknown | low |\n| The tenant's jobs (the organisation) | medium | medium | medium | neutral | unknown | medium |\n\n| Stakeholder | Benefits | Concerns | Disbenefits | Engagement target | Sensitivities |\n|---|---|---|---|---|---|\n| Independent reviewers | every decision is auditable; the public collaboration | evidence, not claims; a refusal is honest | the extra cycle | review each unit before publish; return or kata an incomplete output | an overstated completion |\n| Maintainer sessions (AI) | self-development; less bespoke tooling | the code and its gates are correct; the work is evidenced | the human approval step | build under the owner's authority; never self-approve; publish only as the admin decision the owner takes | being asked to approve their own work |\n| Outside contributors | public collaboration | a clear design, a reviewable unit, a fair contribution path | review load | GitHub issues, Discussions and forks; the Contribute page lists the ready units | an unwelcoming or opaque process |\n| Sponsor / owner | auditable decisions; one model; predictable delivery | the programme delivers the benefits it claims; the gates hold | the discipline of the gates slows a shortcut | the definition-set acceptance and each tranche review; owns P0's close | an invented measurement or a self-approved change |\n| The public reader | the public can see and challenge the design | the programme is readable and the outputs are stable | none identified | the public site and each output's discussion link; no account | a broken or missing output page |\n| The tenant's jobs (the organisation) | jobs, not code paths | positions are staffed and bound; the releases are current | the transition from code paths to positions | the organisation seed and the job releases; the roles that own benefits and delivery | a job with no release or a stale binding |\n\n_Source: msp.json#/stakeholder_profiles_\n",
+ "created_at": "2026-12-04T14:40:31.136754Z",
+ "id": "01a2417f-e7a5-77ac-a222-3fba8fc1b66e",
+ "key": "communications_strategy_programme_definition",
+ "kind": "communications_strategy",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Communications strategy \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:32.889323Z",
+ "version": 3
+}
+```

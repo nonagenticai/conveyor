@@ -418,18 +418,43 @@ async fn put_spec(
     .await
 }
 
-/// Start the card's run through `runs.create`.
+/// Start the card's run through `runs.create`, naming the whole plan explicitly on a work
+/// package, and finish it as a succeeded attempt: the DoD accepts only evidence from a
+/// completed run pinned to the current spec version. A plain card has no plan to name.
 async fn create_run(
     pg: &support::Pg,
     seeded: &support::Seeded,
     card: &str,
 ) -> Result<InvokeOutcome, ActionError> {
-    call(
-        pg,
-        seeded,
-        request(seeded.user_id, "runs.create", json!({ "card_id": card })),
-    )
-    .await
+    let card_id = Uuid::parse_str(card).expect("the card id");
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the fixture read");
+    let work_package =
+        conveyor_store::work_package_spec::is_work_package_card_tx(&mut tx, seeded.tenant, card_id)
+            .await
+            .expect("the scope predicate");
+    tx.commit().await.expect("commit the fixture read");
+
+    let input = if work_package {
+        json!({
+            "card_id": card,
+            "scenario_keys": ["the-first-part", "the-second-part"]
+        })
+    } else {
+        json!({ "card_id": card })
+    };
+    let created = call(pg, seeded, request(seeded.user_id, "runs.create", input)).await?;
+    if created.status == 201 {
+        let run = text(output(&created.body), "id");
+        sqlx::query("UPDATE run SET status = 'succeeded' WHERE tenant_id = $1 AND id = $2::uuid")
+            .bind(seeded.tenant_id)
+            .bind(&run)
+            .execute(&pg.super_pool)
+            .await
+            .expect("finish the fixture run");
+    }
+    Ok(created)
 }
 
 /// Read the card's work-package spec (with its derived DoD) through `cards.spec_get`.
@@ -503,8 +528,8 @@ async fn record_run_step_at(
     let run_id = Uuid::parse_str(run).expect("the run id");
     let keys: Vec<String> = scenario.iter().map(|key| (*key).to_owned()).collect();
     let step: Uuid = sqlx::query_scalar(
-        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, scenario_keys)
-         VALUES ($1, $2, $3, $4, 'agent.run', $5) RETURNING id",
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys)
+         VALUES ($1, $2, $3, $4, 'agent.run', 'succeeded', $5) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(run_id)
@@ -1086,6 +1111,12 @@ async fn scenario_evidence_naming_another_cards_run_is_refused_at_request_time()
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
     let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    // The gate card owns a spec, so the citation resolves to one of its scenarios; the refusal
+    // below is then the ownership of the run, which is this test's subject.
+    let spec = put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("the spec write");
+    assert_eq!(spec.status, 200, "{}", spec.body);
 
     let (other, _other_version) = create_card(&pg, &seeded, &board, &active).await;
     let other_run = create_run(&pg, &seeded, &other)

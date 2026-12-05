@@ -274,6 +274,11 @@ async fn cards_assign(
     )
     .await?;
 
+    // A handoff executes the card's whole plan, and the plan is recorded explicitly: an
+    // unnamed plan is empty, so a subset stays `runs.create`'s choice.
+    let (plan, _pinned) =
+        crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, record.card.id, action)
+            .await?;
     let (run_record, run) = create_bound_run_tx(
         &mut *tx,
         &ctx,
@@ -283,9 +288,7 @@ async fn cards_assign(
             correlation_id: input.correlation_id,
             release_hash: None,
             inputs: serde_json::json!({}),
-            // A handoff executes the card's whole plan; an explicit subset is `runs.create`'s
-            // choice, not the assignment's.
-            scenario_keys: None,
+            scenario_keys: Some(plan),
         },
         action,
     )

@@ -133,7 +133,8 @@ pub(crate) struct BoundRun {
     pub release_hash: Option<String>,
     /// The run's own inputs; `limits.cost_budget_usd` is the spend ceiling (D45).
     pub inputs: serde_json::Value,
-    /// The §5.8 scenario plan the caller named; `None` takes every scenario of the card's spec.
+    /// The §5.8 scenario plan the caller named; `None` records an empty plan, so the run
+    /// certifies no scenario by default and the caller must name the keys it executes.
     pub scenario_keys: Option<Vec<String>>,
 }
 
@@ -309,9 +310,12 @@ pub(crate) async fn create_bound_run_tx(
 
 /// The §5.8 plan a run records: the parsed spec's scenario keys and the version they came from.
 ///
-/// `explicit` is what the caller named; `None` means every scenario of the card's spec. A named
-/// key that resolves to no scenario is `422 work_package_scenario_unknown`, and a card that is
-/// not a work package — which has no scenarios — refuses any named key the same way.
+/// `explicit` is what the caller named. `None` records an **empty** plan: a run executes and
+/// certifies only the scenarios its creator named, so an unnamed run cannot verify a scenario
+/// by default. The version is still pinned, because the DoD binds evidence to the spec version
+/// the run started from. A named key that resolves to no scenario is `422
+/// work_package_scenario_unknown`, and a card that is not a work package — which has no
+/// scenarios — refuses any named key the same way.
 async fn work_package_plan_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
@@ -360,24 +364,35 @@ async fn work_package_plan_tx(
             }
             keys.to_vec()
         }
-        None => known,
+        None => Vec::new(),
     };
     Ok((plan, Some(spec.version)))
 }
 
-/// The plan every run on a card records, when the caller names none (conveyor#1099).
+/// The card's whole plan, named explicitly (conveyor#1099).
 ///
-/// `process_runs.start` and `workflow_runs.start` take this after they insert a ROOT run on a
-/// work-package card, so every run path records the same plan and pins the same spec version; a
-/// child run inherits its parent's plan in `insert_child_run_tx`. A card that is not a work
-/// package records an empty plan and no version, which is the honest snapshot.
+/// `process_runs.start` and `workflow_runs.start` execute the card's whole plan, so they take
+/// this after inserting a ROOT run on a work-package card: the helper resolves the stored spec's
+/// keys and hands them to the same validator an explicit caller uses, making the plan a recorded
+/// fact rather than a default. A child run inherits its parent's plan in `insert_child_run_tx`.
+/// A card that is not a work package records an empty plan and no version, the honest snapshot.
 pub(crate) async fn card_plan_tx(
     conn: &mut PgConnection,
     tenant: conveyor_store::TenantId,
     card_id: Uuid,
     action: &str,
 ) -> Result<(Vec<String>, Option<i64>), ActionError> {
-    work_package_plan_tx(conn, tenant, card_id, None, action).await
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| spec_store_error(error, action))?;
+    let known: Vec<String> = match spec {
+        Some(spec) => parse_stored_spec(&spec)?
+            .into_iter()
+            .map(|scenario| scenario.key)
+            .collect(),
+        None => Vec::new(),
+    };
+    work_package_plan_tx(conn, tenant, card_id, Some(&known), action).await
 }
 
 /// Parse a stored spec's scenarios; a spec that no longer validates is an internal error.

@@ -1,11 +1,19 @@
+import { execFileSync } from "node:child_process";
+
 import { expect, test } from "./fixture";
+import { repoRoot } from "./helpers";
 
-// T18-1 P1/P2: the seven nav groups, the V2 routes and the honest gates.
+// T18-1 P1/P2 + #1441 P1: the studio shell. The seven nav groups, the permitted destinations,
+// the design pack's frame (sidebar / top bar / statusbar), the theme switch and the mobile
+// off-canvas navigation. The shell is the one DOM the migration changes wholesale.
 
+// @verify=1441-P1.1 — the signed-in shell is the pack's (with the frame test below): seven nav
+// groups, brand + tenant switch in the sidebar, breadcrumb + search in the top bar, a statusbar,
+// and every destination today's sidebar announces is still a reachable link.
 test("the shell shows the seven nav groups and the permitted destinations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  const groups = page.locator(".rail .grp");
+  const groups = page.locator(".sidebar .nav-label");
   await expect(groups).toHaveText([
     "Portfolio & plan",
     "Organisation",
@@ -20,6 +28,69 @@ test("the shell shows the seven nav groups and the permitted destinations", asyn
   await expect(page.getByRole("link", { name: "Programme" })).toBeVisible();
   // A gated destination (super-admin only) is not announced to this tenant admin.
   await expect(page.getByRole("link", { name: "Platform" })).toHaveCount(0);
+});
+
+test("the shell carries the design pack's frame", async ({ page }) => {
+  await page.goto("/");
+
+  // The brand lives in the sidebar, not the top bar (studio.html's shell).
+  const brand = page.locator(".sidebar .brand");
+  await expect(brand).toBeVisible();
+  await expect(brand.locator(".brand-word")).toHaveText("Conveyor");
+
+  // The tenant switch is the sidebar's, still named for assistive tech.
+  const tenant = page.locator(".sidebar").getByLabel("Active tenant");
+  await expect(tenant).toBeVisible();
+
+  // The top bar is a breadcrumb + actions; the page is the pack's `.page` inside `main`.
+  await expect(page.locator(".topbar .breadcrumb")).toBeVisible();
+  // The palette control's accessible name is the one main's action-sheet spec matches (/^Search/).
+  await expect(page.locator(".topbar").getByRole("button", { name: "Search screens, objects and actions" })).toBeVisible();
+  await expect(page.locator("main.content > .page[data-ds='studio']")).toBeVisible();
+  await expect(page.locator("footer.statusbar")).toBeVisible();
+});
+
+// @verify=1441-P1.2 — the top-bar switch writes data-theme on html and the choice survives a
+// reload (localStorage), while the sidebar keeps its dark nav tokens in both themes.
+test("the theme switch flips the root attribute and survives a reload", async ({ page }) => {
+  await page.goto("/");
+  const root = page.locator("html");
+  const before = (await root.getAttribute("data-theme")) ?? "light";
+  const after = before === "dark" ? "light" : "dark";
+
+  await page.getByRole("button", { name: "Switch color theme" }).click();
+  await expect(root).toHaveAttribute("data-theme", after);
+
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", after);
+});
+
+// @verify=1441-P1.3 — at 390px the sidebar is fully off-canvas, the menu button opens it with a
+// .nav-scrim, and activating the scrim closes it again.
+test("at 390px the sidebar is off-canvas and the menu button opens it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const sidebar = page.locator(".sidebar");
+  const box = async () => (await sidebar.boundingBox())!;
+  // Fully translated off the left edge: nothing of it is on screen.
+  expect((await box()).x + (await box()).width).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: "Toggle navigation" }).click();
+  await expect.poll(async () => (await box()).x).toBe(0);
+  await expect(page.locator(".nav-scrim")).toBeVisible();
+
+  // The open sidebar covers the left 230px; click the scrim beyond it.
+  await page.locator(".nav-scrim").click({ position: { x: 330, y: 420 } });
+  await expect.poll(async () => (await box()).x + (await box()).width).toBeLessThanOrEqual(0);
+});
+
+test("at 1280px the sidebar is the design pack's 214px rail", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const box = await page.locator(".sidebar").boundingBox();
+  expect(box).not.toBeNull();
+  expect(Math.round(box!.width)).toBe(214);
 });
 
 test("a signed-out V2 route gets the sign-in gate", async ({ browser, baseURL }) => {
@@ -42,5 +113,121 @@ test("the last gated V2 destination now renders its real screen", async ({ page 
   for (const path of ["/design/adm", "/architecture", "/knowledge/sources", "/knowledge/memory", "/measure"]) {
     await page.goto(path);
     await expect(page.getByText("Not yet live")).toHaveCount(0);
+  }
+});
+
+// #1441 P1.4 / P2.1: the two generated artefacts are checkable facts, not hand-copied files.
+// Both probes shell the unit's own scripts from the repository root; a non-zero exit throws.
+
+// @verify=1441-P1.4 — the route table still parses: build-v2-coverage.py --check re-derives the
+// record from app.rs and exits 0 only when the committed bytes are identical.
+test("the route table still parses", () => {
+  const out = execFileSync("python3", ["scripts/build-v2-coverage.py", "--check"], {
+    cwd: repoRoot(),
+    encoding: "utf8",
+  });
+  expect(out).toContain("both outputs are current");
+});
+
+// @verify=1441-P2.1 — the component pack is derived, not hand-copied: build-studio-css.py --check
+// re-derives apps/web/public/studio.css from docs/design/studio.css and exits 0 on identical bytes.
+test("the component pack is derived from the design source", () => {
+  const out = execFileSync("python3", ["scripts/build-studio-css.py", "--check"], {
+    cwd: repoRoot(),
+    encoding: "utf8",
+  });
+  expect(out).toContain("studio.css is up to date");
+});
+
+// @verify=1441-P2.2 — an unported screen keeps the legacy panel rule (10px --radius, --rule
+// border, --surface background); the migrated page takes the pack's [data-ds="studio"] .panel
+// (8px radius, --line border, --panel background). The computed style is the proof, not the file.
+test.describe("the legacy and studio panel rules stay separate", () => {
+  test.use({ colorScheme: "light" });
+
+  test("an unported screen keeps the legacy panel rule", async ({ page }) => {
+    await page.goto("/evals");
+    // The create form's panel, so a licence/problem panel can never stand in for it.
+    await expect(page.getByRole("heading", { name: "Evals" })).toBeVisible();
+    await expect(page.locator(".problem")).toHaveCount(0);
+    const panel = page.locator(".panel", { hasText: "New eval" });
+    await expect(panel).toBeVisible();
+    const style = await panel.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        radius: computed.borderTopLeftRadius,
+        border: computed.borderTopColor,
+        background: computed.backgroundColor,
+        surface: computed.getPropertyValue("--surface").trim(),
+        studio: el.closest('[data-ds="studio"]') !== null,
+      };
+    });
+    expect(style.studio).toBe(false);
+    expect(style.radius).toBe("10px"); // legacy --radius
+    expect(style.border).toBe("rgb(215, 223, 223)"); // legacy --rule #d7dfdf
+    expect(style.background).toBe("rgb(255, 255, 255)"); // legacy --surface #ffffff
+    expect(style.surface).toBe("#ffffff");
+  });
+
+  test("the migrated page takes the studio panel rule", async ({ page }) => {
+    await page.goto("/");
+    const panel = page.locator('.page[data-ds="studio"] .panel').first();
+    await expect(panel).toBeVisible();
+    const style = await panel.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        radius: computed.borderTopLeftRadius,
+        border: computed.borderTopColor,
+        background: computed.backgroundColor,
+        panel: computed.getPropertyValue("--panel").trim(),
+        studio: el.closest('[data-ds="studio"]') !== null,
+      };
+    });
+    expect(style.studio).toBe(true);
+    expect(style.radius).toBe("8px"); // the pack's .panel, not the legacy 10px --radius
+    expect(style.border).toBe("rgb(223, 230, 226)"); // the pack's --line #dfe6e2
+    expect(style.background).toBe("rgb(255, 255, 255)"); // the pack's --panel #fff
+    expect(style.panel).toBe("#fff");
+  });
+});
+
+// @verify=1441-P2.3 — the measured truth: the SHELL renders in IBM Plex (sidebar, top bar and the
+// migrated page root under [data-ds="studio"]); body keeps the legacy system stack, which is what
+// leaves an unported screen's layout unchanged. Both font sheets' woff2 files are served 200.
+test("the shell's computed type is IBM Plex and body keeps the legacy stack", async ({ page }) => {
+  await page.goto("/");
+  // The shell and Today mount after hydration; computed style is read only once they are there.
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await expect(page.locator('.page[data-ds="studio"]')).toBeVisible();
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const family = (selector: string) => {
+      const el = document.querySelector(selector);
+      return el ? getComputedStyle(el).fontFamily : "";
+    };
+    return {
+      sidebar: family(".sidebar"),
+      topbar: family(".topbar"),
+      page: family('[data-ds="studio"]'),
+      body: family("body"),
+    };
+  });
+  for (const part of ["sidebar", "topbar", "page"] as const) {
+    expect(fonts[part], `${part}'s computed font-family`).toContain("IBM Plex Sans");
+  }
+  expect(fonts.body).not.toContain("IBM Plex");
+  expect(fonts.body).toContain("-apple-system"); // the legacy --sans list, unchanged
+
+  // Each woff2 the two font sheets request is served by this origin as font/woff2.
+  for (const sheet of ["/assets/plex-sans.css", "/assets/plex-mono.css"]) {
+    const response = await page.request.get(sheet);
+    expect(response.status(), sheet).toBe(200);
+    const urls = [...(await response.text()).matchAll(/url\(([^)]+)\)/g)].map((match) => match[1]);
+    expect(urls.length, `${sheet} requests at least one woff2`).toBeGreaterThan(0);
+    for (const url of urls) {
+      const font = await page.request.get(new URL(url, new URL(sheet, page.url())).toString());
+      expect(font.status(), `${sheet} -> ${url}`).toBe(200);
+      expect(font.headers()["content-type"], url).toContain("font/woff2");
+    }
   }
 });

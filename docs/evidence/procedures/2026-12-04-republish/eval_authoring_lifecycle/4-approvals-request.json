@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:51:35.287744Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'eval_authoring_lifecycle' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429c-b35a-77a4-8cb5-82c077b48de4",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429b-865c-7373-940c-69bdcf14f17d",
+ "version": 1
+}

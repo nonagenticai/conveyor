@@ -5043,6 +5043,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 409)
         },
+        // ── the dev.* composition family (#1420) ────────────────────────────────────────
+        // Each composes a development_projects path under §10.4's names. The empty body is the
+        // deterministic validation boundary (422) on both transports; the composition itself is
+        // covered by `crates/actions/tests/dev_family.rs`.
+        expecting(plain("dev.open", json!({}), None), 422),
+        expecting(plain("dev.implement", json!({}), None), 422),
+        expecting(plain("dev.verify", json!({}), None), 422),
+        expecting(plain("dev.merge", json!({}), None), 422),
+        expecting(plain("dev.release", json!({}), None), 422),
+        expecting(plain("dev.rollback", json!({}), None), 422),
         plain("departments.create", json!({"name": "engineering"}), None),
         plain("audit.list", json!({"limit": 10}), None),
         plain("jobs.list", json!({"limit": 10}), None),

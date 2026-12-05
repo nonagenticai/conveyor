@@ -1,0 +1,68 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Intake the short brief` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Draft the departments and jobs` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Draft the linked procedures and policies` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Check the drafts' references` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Does a draft reference an unpublished asset?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Refuse the dependency and name the unpublished asset` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Submit the catalogue for review` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Is the review decision a person's?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Return the non-human decision: the gate needs a person` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Catalogue approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Return the catalogue with its findings` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Publish the catalogue with its decisions` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `catalogue_published` (The catalogue is published with its decisions) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `authoring_blocked` (Authoring is blocked at its gate) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_06` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_08` is named `no`; flow names are not modelled",
+   "sequence flow `flow_10` is named `no`; flow names are not modelled",
+   "sequence flow `flow_12` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_13` is named `no`; flow names are not modelled",
+   "sequence flow `flow_15` is named `yes`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a242a0-5b53-7dcb-955a-571b7ec0ad0d by bpmn@1.",
+ "id": "01a242a0-5bf6-7628-933c-c8764bd31009",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "asset_authoring_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a242a0-5b53-7dcb-955a-571b7ec0ad0d",
+ "status": "published",
+ "title": "T17 — Tenant asset authoring lifecycle",
+ "version": 2
+}

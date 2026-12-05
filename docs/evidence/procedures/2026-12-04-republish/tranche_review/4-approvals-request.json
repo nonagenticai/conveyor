@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:52:09.685294Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'tranche_review' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429d-39bd-74bb-81c1-a38e5bd397c2",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429b-c8b3-73fb-a6d5-bd66d0abc4d0",
+ "version": 1
+}

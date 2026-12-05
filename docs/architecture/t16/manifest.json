@@ -4,7 +4,7 @@
   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
   "order": 43,
   "sources": [
-    "docs/plans/asset-authoring.md — the T16 row (register order 43; approved keys business_capability_map and solution_concept; project closed)",
+    "the live register's T16 row (order 43; approved keys business_capability_map and solution_concept; project closed)",
     "docs/plans/00-INDEX.md — the S11 procedure row (the SOP `procedure` table) and the S13 procedure→process rename that T16 builds on",
     "docs/SPEC_V2.md § 5.6 — Procedure authoring and SOP ingestion (SOP intake, conversion, ontology ingestion, process documents, design reuse, knowledge pairing, gates)",
     "docs/SPEC_V2.md — the procedures action row (procedures.create|update|publish|retire, ingest_sop|ingest_process|ingest_rdf, validate, review_source) and the screens row naming T16",
