@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-05",
-    "git_sha": "dce4904acf9385907ed08ea0de207c6966fe2917",
+    "git_sha": "5286f0283bbf7533dd91b0761211a7de2c114e9a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 60,
-    "actions": 693,
-    "attrs": 665,
+    "actions": 704,
+    "attrs": 676,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "419a59e25fbb0812845c113bdf777771b8cbdd28dd432265587bdf04748a35db",
-    "actions_sha256": "986aaaf46c39d4ee5b8df75f7c0fd56400c667982165bf2aa5eeb42203d1e661",
-    "actions_json_sha256": "aa009f4d0b0f3a4b355bec2209893d77b11ecc6f9b07364c2a5d9dd7496176fc",
+    "actions_sha256": "bf3b3c80725fb0c61fa512ff0906c28d4011313e165a61aef648f67836d6873a",
+    "actions_json_sha256": "d7e1282d7d76141f4cf4f7a92e5e3013cab74dbbfcb50c2f99237d543fef8ecf",
     "scope_map_entries": 80
   },
   "routes": [
@@ -9784,6 +9784,66 @@
       "status": "absent"
     },
     {
+      "name": "teams.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "teams.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "teams.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "teams.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "tenants.get",
       "source": "attr",
       "kind": "internal",
@@ -10243,6 +10303,51 @@
       "status": "absent"
     },
     {
+      "name": "tranche_teams.add",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tranche_teams.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tranche_teams.remove",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "tranches.authorise",
       "source": "attr",
       "kind": "internal",
@@ -10364,6 +10469,66 @@
     },
     {
       "name": "tranches.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "value_streams.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "value_streams.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "value_streams.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "value_streams.update",
       "source": "attr",
       "kind": "internal",
       "effect": "write",

@@ -954,6 +954,7 @@ async fn development_projects_charter(
             status: Some("active".to_owned()),
             programme_id: None,
             portfolio_id: None,
+            tranche_id: None,
             project_type_code: Some("development".to_owned()),
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),

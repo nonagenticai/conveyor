@@ -317,8 +317,11 @@ async fn positions_create(
             scope_kind: input.scope_kind.trim().to_owned(),
             department_id: scope.department_id,
             portfolio_id: scope.portfolio_id,
+            value_stream_id: scope.value_stream_id,
             programme_id: scope.programme_id,
+            tranche_id: scope.tranche_id,
             project_id: scope.project_id,
+            team_id: scope.team_id,
             work_package_id: scope.work_package_id,
             capability_id: scope.capability_id,
             job_id: input.job_id,
@@ -705,13 +708,16 @@ async fn positions_revoke_delegation(
 
 // ── the wire's mapping ──────────────────────────────────────────────────────────────────
 
-/// The five typed scope columns the wire's `scope_id` maps onto.
+/// The typed scope columns the wire's `scope_id` maps onto.
 #[derive(Clone, Copy, Debug, Default)]
 struct ScopeColumns {
     department_id: Option<Uuid>,
     portfolio_id: Option<Uuid>,
+    value_stream_id: Option<Uuid>,
     programme_id: Option<Uuid>,
+    tranche_id: Option<Uuid>,
     project_id: Option<Uuid>,
+    team_id: Option<Uuid>,
     work_package_id: Option<Uuid>,
     capability_id: Option<Uuid>,
 }
@@ -732,16 +738,19 @@ impl ScopeColumns {
             }
             "department" => columns.department_id = Some(required_scope(scope_id)?),
             "portfolio" => columns.portfolio_id = Some(required_scope(scope_id)?),
+            "value_stream" => columns.value_stream_id = Some(required_scope(scope_id)?),
             "programme" => columns.programme_id = Some(required_scope(scope_id)?),
+            "tranche" => columns.tranche_id = Some(required_scope(scope_id)?),
             "project" => columns.project_id = Some(required_scope(scope_id)?),
+            "team" => columns.team_id = Some(required_scope(scope_id)?),
             "work_package" => columns.work_package_id = Some(required_scope(scope_id)?),
             "capability" => columns.capability_id = Some(required_scope(scope_id)?),
             _ => {
                 return Err(invalid(
                     "scope_kind",
                     "invalid_value",
-                    "must be tenant, department, portfolio, programme, project, work_package or \
-                     capability",
+                    "must be tenant, department, portfolio, value_stream, programme, tranche, \
+                     project, team, work_package or capability",
                 ));
             }
         }

@@ -108,6 +108,10 @@ pub struct ProjectCreateIn {
     /// portfolio and an explicit id that disagrees is refused. Absent means the tenant default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portfolio_id: Option<Uuid>,
+    /// The programme tranche (the ART) the project belongs to. It must be a tranche of the
+    /// named programme.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tranche_id: Option<Uuid>,
     /// An explicit key; absent means derived (`slug(title)`, uppercased, collision-suffixed).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,

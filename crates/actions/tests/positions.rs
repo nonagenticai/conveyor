@@ -1386,3 +1386,97 @@ async fn a_delegated_seat_resolves_for_the_delegate() {
     assert_eq!(refused.status, 403, "{}", refused.detail);
     assert_eq!(refused.code, "authority_withheld");
 }
+
+/// @verify=P2.3 — an RTE seat on the tranche (the ART) is accepted, and a wrongly shaped or
+/// wrongly addressed tranche seat is refused.
+#[tokio::test]
+async fn tranche_scope_roundtrip() {
+    let fx = fixture().await;
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche
+             (tenant_id, programme_id, number, name, entry_criteria, exit_criteria)
+         VALUES ($1, $2, 0, 'T20 ART', '[]'::jsonb, '[]'::jsonb) RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(fx.programme)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("seed the tranche");
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name)
+         VALUES ($1, 't20', 'T20') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("seed the industry");
+    let job: Uuid = sqlx::query_scalar(
+        "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status)
+         VALUES ($1, 'rte', $2, 'release', 'Release Train Engineer', 'active') RETURNING id",
+    )
+    .bind(fx.seeded.tenant_id)
+    .bind(industry)
+    .fetch_one(&fx.pg.super_pool)
+    .await
+    .expect("seed the RTE job");
+
+    let seat = create(
+        &fx,
+        json!({
+            "chain": "change",
+            "scope_kind": "tranche",
+            "scope_id": tranche,
+            "job_id": job,
+            "title": "Release Train Engineer"
+        }),
+    )
+    .await;
+
+    let read = call(&fx, "positions.get", json!({"id": seat}))
+        .await
+        .expect("positions.get");
+    assert_eq!(read["scope_kind"], "tranche");
+    assert_eq!(
+        uuid_of(&read["scope_id"]),
+        tranche,
+        "the seat names the ART"
+    );
+    assert_eq!(uuid_of(&read["job_id"]), job, "the seat is the RTE job");
+
+    let chart = call(
+        &fx,
+        "positions.chart",
+        json!({"scope_kind": "tranche", "scope_id": tranche}),
+    )
+    .await
+    .expect("positions.chart");
+    let ids: Vec<Uuid> = chart["nodes"]
+        .as_array()
+        .expect("chart nodes")
+        .iter()
+        .map(id_of)
+        .collect();
+    assert!(ids.contains(&seat), "the tranche chart carries the seat");
+
+    // A tranche kind with no scope row is refused at the edge; a non-tranche id is a miss.
+    let missing = refuse(
+        &fx,
+        "positions.create",
+        json!({"chain": "change", "scope_kind": "tranche", "title": "No ART"}),
+    )
+    .await;
+    assert_eq!(missing.status, 422, "{}", missing.detail);
+
+    let wrong = refuse(
+        &fx,
+        "positions.create",
+        json!({
+            "chain": "change",
+            "scope_kind": "tranche",
+            "scope_id": fx.programme,
+            "title": "Wrong ART"
+        }),
+    )
+    .await;
+    assert_eq!(wrong.status, 404, "{}", wrong.detail);
+}

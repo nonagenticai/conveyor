@@ -922,6 +922,9 @@ pub struct TrancheOut {
     pub programme_id: String,
     /// The tranche number.
     pub number: i32,
+    /// The ART's name/topic; absent is the store's `Tranche <number>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// The state.
     pub state: String,
     /// Entry criteria.
@@ -947,6 +950,7 @@ fn tranche_out(record: &TrancheRecord) -> TrancheOut {
         id: record.id.to_string(),
         programme_id: record.programme_id.to_string(),
         number: record.number,
+        name: record.name.clone(),
         state: record.state.clone(),
         entry_criteria: record.entry_criteria.clone(),
         exit_criteria: record.exit_criteria.clone(),
@@ -966,6 +970,9 @@ pub struct TrancheCreateIn {
     pub programme_id: Uuid,
     /// The tranche number.
     pub number: i32,
+    /// The ART's name/topic; absent is `Tranche <number>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Entry criteria.
     pub entry_criteria: Option<Value>,
     /// Exit criteria.
@@ -1005,6 +1012,9 @@ fn target_tranches_review(input: &TrancheReviewIn) -> Result<String, String> {
 pub struct TrancheUpdateIn {
     /// The tranche.
     pub id: Uuid,
+    /// The ART's name/topic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Entry criteria.
     pub entry_criteria: Option<Value>,
     /// Exit criteria.
@@ -2697,11 +2707,17 @@ async fn tranches_create(
     ctx: HandlerCtx,
     input: TrancheCreateIn,
 ) -> Result<HandlerOutput<TrancheOut>, ActionError> {
+    let name = input
+        .name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
     let record = store::spine::insert_tranche_tx(
         &mut *tx,
         ctx.tenant,
         input.programme_id,
         input.number,
+        name,
         &input
             .entry_criteria
             .unwrap_or_else(|| serde_json::json!([])),
@@ -3021,12 +3037,23 @@ async fn tranches_update(
         ctx.action,
         serde_json::json!({ "version": current.version }),
     )?;
+    let name = match input.name {
+        Some(name) => {
+            let name = name.trim();
+            if name.is_empty() {
+                return Err(invalid("name", "required", "must not be empty"));
+            }
+            Some(name.to_owned())
+        }
+        None => None,
+    };
     let record = store::spine::update_tranche_tx(
         &mut *tx,
         ctx.tenant,
         input.id,
         i64::try_from(expected.get()).unwrap_or(i64::MAX),
         &TranchePatch {
+            name,
             entry_criteria: input.entry_criteria,
             exit_criteria: input.exit_criteria,
             baseline_ref: input.baseline_ref,

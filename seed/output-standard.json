@@ -3961,6 +3961,12 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/benefit_links"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/value_streams",
+            "projection": "live"
           }
         ]
       },
@@ -3993,6 +3999,18 @@
             "kind": "rows",
             "file": "programme.json",
             "pointer": "/programme"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/tranche_teams",
+            "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/teams",
+            "projection": "live"
           }
         ],
         "Solution intent": [

@@ -46,6 +46,9 @@ use crate::invoke::{ActionError, HandlerCtx};
 pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
+pub mod teams;
+pub mod tranche_teams;
+pub mod value_streams;
 pub mod views;
 
 pub use views::*;
@@ -152,6 +155,32 @@ pub fn portfolio_error(error: PortfolioStoreError, action: &str) -> ActionError 
         ),
         PortfolioStoreError::Parent(error) => parent_error(error, action),
         PortfolioStoreError::Closure(error) => crate::spine::spine_error(error, action),
+        PortfolioStoreError::SafeLevels(error) => safe_level_error(error, action),
         PortfolioStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A safe-levels store failure as the status the caller can act on.
+///
+/// The value-stream/team/membership families share this mapper so a miss and a stale version
+/// refuse exactly like every other portfolio row.
+pub fn safe_level_error(
+    error: conveyor_store::safe_levels::SafeLevelStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_levels::SafeLevelStoreError;
+    match error {
+        SafeLevelStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeLevelStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeLevelStoreError::ValueStreamOutsidePortfolio { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream is not in the programme's portfolio",
+        ),
+        SafeLevelStoreError::Parent(error) => parent_error(error, action),
+        SafeLevelStoreError::Database(error) => store_error(error, action),
     }
 }

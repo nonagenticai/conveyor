@@ -42,6 +42,9 @@ pub struct ProgrammeCreateIn {
     /// The portfolio to place the programme in; absent means the tenant's default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portfolio_id: Option<Uuid>,
+    /// The value stream to place the programme in; absent means the portfolio's `default`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_stream_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -65,6 +68,10 @@ pub struct ProgrammeUpdateIn {
     /// The portfolio to move the programme (and its projects) to; absent leaves it in place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub portfolio_id: Option<Uuid>,
+    /// The value stream to move the programme to; absent leaves it in place (and moves it to
+    /// the new portfolio's `default` when the portfolio changes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_stream_id: Option<Uuid>,
     /// The new shared configuration; absent leaves the column unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_config: Option<Value>,
@@ -85,6 +92,8 @@ pub struct ProgrammeOut {
     pub id: String,
     /// The first-class portfolio this programme belongs to (D78).
     pub portfolio_id: String,
+    /// The value stream this programme belongs to (#1595 P2).
+    pub value_stream_id: String,
     /// The display name.
     pub name: String,
     /// The status.
@@ -314,4 +323,190 @@ pub struct ProgrammeRefreshOut {
     pub skipped: i64,
     /// Boards created for a seeded project that had none.
     pub boards_created: i64,
+}
+
+// ── value streams (#1595 P2) ────────────────────────────────────────────────────────────
+
+/// `value_streams.create` — the fields a new value stream may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamCreateIn {
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name, unique within the portfolio.
+    pub name: String,
+    /// The portfolio it belongs to; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// `active | paused | closed`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The accountable user, resolved under the caller's tenant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `value_streams.update` — the editable fields. `If-Match` is the precondition; `key` and
+/// `portfolio_id` are identity, not editable fields.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamUpdateIn {
+    /// The value stream to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new accountable user.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `value_streams.list` — the portfolio filter, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamListIn {
+    /// Only value streams of this portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// One value stream as every `value_streams.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamOut {
+    /// The value stream id.
+    pub id: String,
+    /// The portfolio it belongs to.
+    pub portfolio_id: String,
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// `active | paused | closed`.
+    pub status: String,
+    /// The accountable user, when one is recorded.
+    pub owner_user_id: Option<String>,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── teams (#1595 P2) ────────────────────────────────────────────────────────────────────
+
+/// `teams.create` — the fields a new team may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct TeamCreateIn {
+    /// The tenant-unique key.
+    pub key: String,
+    /// The display name, unique per tenant.
+    pub name: String,
+    /// `active | paused | closed`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `teams.update` — the editable fields. `If-Match` is the precondition; `key` is identity.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct TeamUpdateIn {
+    /// The team to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `teams.list` — the status filter, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct TeamListIn {
+    /// Only teams in this status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+}
+
+/// One team as every `teams.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TeamOut {
+    /// The team id.
+    pub id: String,
+    /// The tenant-unique key.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// `active | paused | closed`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── the tranche ↔ team membership (#1595 P2) ────────────────────────────────────────────
+
+/// `tranche_teams.add | remove` — one membership key.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheTeamIn {
+    /// The tranche (the ART).
+    pub tranche_id: Uuid,
+    /// The team.
+    pub team_id: Uuid,
+}
+
+/// `tranche_teams.list` — the tranche whose members are read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheTeamListIn {
+    /// The tranche (the ART).
+    pub tranche_id: Uuid,
+}
+
+/// One membership as `tranche_teams.add | remove` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheTeamOut {
+    /// The membership row id.
+    pub id: String,
+    /// The tranche (the ART).
+    pub tranche_id: String,
+    /// The team.
+    pub team_id: String,
+    /// When the team joined the tranche.
+    pub created_at: DateTime<Utc>,
+}
+
+/// One member team of a tranche, with the team's own identity.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheTeamMemberOut {
+    /// The membership row id.
+    pub id: String,
+    /// The tranche (the ART).
+    pub tranche_id: String,
+    /// The team.
+    pub team_id: String,
+    /// The team's key.
+    pub team_key: String,
+    /// The team's display name.
+    pub team_name: String,
+    /// When the team joined the tranche.
+    pub created_at: DateTime<Utc>,
 }
