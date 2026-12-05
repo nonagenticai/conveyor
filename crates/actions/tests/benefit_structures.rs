@@ -233,13 +233,14 @@ async fn plan_benefit_bind() {
     assert_eq!(bindings.len(), 2, "{detail}");
 
     let removed = text(&bindings[0], "id");
+    // #283: the unbind is destructive; the gate names the binding it removes.
     let (status, body) = running
-        .invoke(
+        .invoke_gated(
+            &pg,
+            seeded.tenant,
             "governed_assets.benefit_unbind",
             TOKEN,
             json!({"id": removed}),
-            None,
-            None,
             None,
         )
         .await;

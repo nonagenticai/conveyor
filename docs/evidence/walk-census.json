@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-05",
-    "git_sha": "dce4904acf9385907ed08ea0de207c6966fe2917",
+    "git_sha": "5286f0283bbf7533dd91b0761211a7de2c114e9a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 60,
-    "actions": 693,
-    "attrs": 665,
+    "actions": 697,
+    "attrs": 669,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "419a59e25fbb0812845c113bdf777771b8cbdd28dd432265587bdf04748a35db",
-    "actions_sha256": "986aaaf46c39d4ee5b8df75f7c0fd56400c667982165bf2aa5eeb42203d1e661",
-    "actions_json_sha256": "aa009f4d0b0f3a4b355bec2209893d77b11ecc6f9b07364c2a5d9dd7496176fc",
+    "actions_sha256": "a2a78199093f226b1c0e39d720d9fce570d5a9377ee4e75a975ab007ff259682",
+    "actions_json_sha256": "22ac92f6132112c440d6d3522969c40c42353db8e04e51962da850036b2fdaad",
     "scope_map_entries": 80
   },
   "routes": [
@@ -1790,6 +1790,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benefits.dependency_link",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benefits.dependency_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -4454,6 +4484,36 @@
       "source": "attr",
       "kind": "internal",
       "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "governed_assets.benefit_bind",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "governed_assets.benefit_unbind",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "destructive",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": false,

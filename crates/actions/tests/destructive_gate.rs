@@ -173,6 +173,7 @@ fn declaring_targets() -> Vec<(&'static str, Value)> {
         ("comments.delete", json!({ "id": id })),
         ("custom_fields.delete", json!({ "id": id })),
         ("documents.delete", json!({ "id": id })),
+        ("governed_assets.benefit_unbind", json!({ "id": id })),
         ("labels.delete", json!({ "id": id })),
         ("model_elements.delete", json!({ "id": id })),
         ("model_relationships.delete", json!({ "id": id })),

@@ -1501,6 +1501,11 @@ async fn governed_assets_benefit_bind(
     Ok(HandlerOutput::created(plan_benefit_out(&binding)))
 }
 
+/// `governed_assets.benefit_unbind`'s approval target: the binding it removes.
+fn target_benefits_unbind(input: &IdIn) -> Result<String, String> {
+    Ok(format!("governed_asset_benefit/{}", input.id))
+}
+
 /// Remove one plan↔benefit-profile binding.
 #[crate::action(
     name = "governed_assets.benefit_unbind",
@@ -1511,7 +1516,8 @@ async fn governed_assets_benefit_bind(
     timeout_ms = 30000,
     effect = "destructive",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    approval_target = "target_benefits_unbind"
 )]
 async fn governed_assets_benefit_unbind(
     tx: &mut PgConnection,
