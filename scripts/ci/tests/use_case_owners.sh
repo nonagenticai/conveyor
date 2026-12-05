@@ -7,6 +7,12 @@
 #   data_family_owner P3: the data architecture declares one owner and marks the other form.
 #
 # Run: bash scripts/ci/tests/use_case_owners.sh [use_case_owners|realization_links|data_family_owner]
+#
+# @verify=use-case-owner.1 every use case names a registered action or a recorded descope
+# @verify=use-case-owner.2 the two measured-unowned use cases resolve
+# @verify=use-case-link.1 the decision-forum realization link names the use cases it serves
+# @verify=use-case-link.2 the offline model check still passes
+# @verify=data-family-owner.1 the data family has one declared owner and a marked losing form
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
