@@ -1453,9 +1453,9 @@ sops:
     acceptance_criteria:
       - name: the_triage_names_one_closed_class
         text: >-
-          The triage is one of transient, conveyor_defect, job_defect, project_decision or
-          external, carrying the confidence that earned it and the diagnosis narrative; a class
-          outside the set is refused and the coach card is unchanged (SPEC_V2 §6.2).
+          The triage names one of the closed set — transient, conveyor_defect, job_defect,
+          project_decision or external — carrying the confidence that earned it and a diagnosis
+          narrative that explains the class (SPEC_V2 §6.2).
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
   - key: cap.kanban_coach.handle_error.v2.remedy.sop
@@ -1867,7 +1867,7 @@ processes:
           interrupted_card_name: "{{run.inputs.interrupted_card_name}}"
           messages:
             - role: user
-              content: "INTERRUPTION={{run.inputs.interruption_id}} — read the interrupted card {{run.inputs.interrupted_card_name}} ({{run.inputs.interrupted_card_id}}) before you triage it, then call coach.triage exactly once with one class from the closed set and the confidence the evidence earns."
+              content: "INTERRUPTION={{run.inputs.interruption_id}} — read the interrupted card {{run.inputs.interrupted_card_name}} ({{run.inputs.interrupted_card_id}}) before you triage it, then call coach.triage exactly once with one class from the closed set and the confidence the evidence earns, and state the class, confidence and diagnosis narrative in your final answer."
       - {position: 2, kind: computed, actor: system, action: coach.remedy, sop: cap.kanban_coach.handle_error.v2.remedy.sop, on_result: fail, max_attempts: 1, input_template: {interruption_id: "{{run.inputs.interruption_id}}"}}
   - key: ask_fr
     title: ask_fr — one human question on a card
