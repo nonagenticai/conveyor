@@ -239,6 +239,21 @@ PY
   echo "FAIL: the published register dropped the checked-in v1 findings ledger" >&2
   exit 1
 }
+# CA.1 — the register's acceptance commands are re-executable: they name repository paths, never
+# this run's temp directory. The test publishes from a temp root, so a leaked path is this $tmp.
+python3 - "$tmp/docs/design/data/rework.json" "$tmp" <<'PY' || {
+import json, sys
+register = json.load(open(sys.argv[1], encoding="utf-8"))
+run_root = sys.argv[2]
+commands = [str(package.get("acceptance_command") or "") for package in register.get("packages", [])]
+assert commands, "the fixture register carries no packages"
+leaked = [command for command in commands if run_root in command]
+assert not leaked, leaked[:3]
+assert any("--findings docs/evidence/v1-conformance-findings.json" in command for command in commands), commands[:3]
+PY
+  echo "FAIL: a register acceptance command names the publishing run's temp path (CA.1)" >&2
+  exit 1
+}
 # P1 — the docs index is derived from the INSTALLED conformance.md. The stub build-docs records
 # the hash it read; rendering before the install would leave the pre-publish hash here.
 python3 - "$tmp" <<'PY' || {
@@ -342,5 +357,29 @@ python3 "$tmp/scripts/audit-programme-conformance.py" --snapshot "$tmp/docs/desi
   cat "$tmp/current.log" >&2
   exit 1
 }
+
+# P2 (#1494): the snapshot's git_sha must be a commit on origin/main. A publish staged from a
+# branch worktree is refused before the snapshot is taken; one from main proceeds. Binds
+# #1494-P2.1.
+git -C "$tmp" update-ref refs/remotes/origin/main "$(git -C "$tmp" rev-parse HEAD)"
+git -C "$tmp" -c user.name=test -c user.email=test@dev.invalid -c core.hooksPath=/dev/null \
+  commit --allow-empty -q -m "a branch claim"
+if CONFORMANCE_STRICT=0 "$tmp/docs/design/scripts/publish-data.sh" > "$tmp/provenance.log" 2>&1; then
+  echo "FAIL: a publish from a commit not on origin/main succeeded" >&2
+  cat "$tmp/provenance.log" >&2
+  exit 1
+fi
+grep -q 'is not on origin/main' "$tmp/provenance.log" || {
+  echo "FAIL: the provenance refusal did not name origin/main" >&2
+  cat "$tmp/provenance.log" >&2
+  exit 1
+}
+git -C "$tmp" update-ref refs/remotes/origin/main "$(git -C "$tmp" rev-parse HEAD)"
+CONFORMANCE_STRICT=0 "$tmp/docs/design/scripts/publish-data.sh" > "$tmp/provenance-ok.log" 2>&1 || {
+  echo "FAIL: a publish from a commit on origin/main was refused" >&2
+  cat "$tmp/provenance-ok.log" >&2
+  exit 1
+}
+echo "publish_audit: the provenance guard refuses a branch commit and accepts main"
 
 echo "publish_audit: OK"

@@ -5,9 +5,10 @@ mod common;
 
 use conveyor_inference_router::db;
 
-const TABLES: [&str; 8] = [
+const TABLES: [&str; 9] = [
     "canary_monitor_lease",
     "inference_call",
+    "inference_laya_shadow",
     "policy_epoch",
     "prompt_canary_routing",
     "replay_invocation_log",
@@ -42,7 +43,7 @@ async fn migrate_creates_the_python_schema() {
             "missing {table}: {tables:?}"
         );
     }
-    assert_eq!(applied(&database.pool).await, 17);
+    assert_eq!(applied(&database.pool).await, 18);
 }
 
 #[tokio::test]
@@ -50,7 +51,7 @@ async fn migrate_is_idempotent() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("first migrate");
     db::migrate(&database.pool).await.expect("second migrate");
-    assert_eq!(applied(&database.pool).await, 17);
+    assert_eq!(applied(&database.pool).await, 18);
 }
 
 #[tokio::test]
@@ -100,6 +101,75 @@ async fn the_ledger_keeps_its_constraints() {
     }
     .await;
     assert!(duplicate.is_err(), "request_id must be unique");
+
+    // ── inference_laya_shadow (0018): an answer XOR an error, level 1..=3 ────────────────
+    let answer = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_level, laya_probabilities, laya_confidence, laya_latency_ms, laya_model)
+         VALUES (repeat('e', 64), 2, '{\"1\":0.1,\"2\":0.8,\"3\":0.1}'::jsonb, 0.8, 200, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        answer.is_ok(),
+        "a level answer must be accepted: {answer:?}"
+    );
+
+    let error_only = sqlx::query(
+        "INSERT INTO inference_laya_shadow (request_sha256, laya_error, laya_latency_ms, laya_model)
+         VALUES (repeat('f', 64), 'timeout', 3000, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        error_only.is_ok(),
+        "an error row must be accepted: {error_only:?}"
+    );
+
+    let both = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, laya_level, laya_error, laya_latency_ms, laya_model)
+         VALUES (repeat('a', 64), 1, 'timeout', 10, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(both.is_err(), "a row cannot be both an answer and an error");
+
+    let neither = sqlx::query(
+        "INSERT INTO inference_laya_shadow (request_sha256, laya_latency_ms, laya_model)
+         VALUES (repeat('b', 64), 10, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(neither.is_err(), "a row must be an answer or an error");
+
+    let out_of_range = sqlx::query(
+        "INSERT INTO inference_laya_shadow (request_sha256, laya_level, laya_latency_ms, laya_model)
+         VALUES (repeat('c', 64), 4, 10, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(
+        out_of_range.is_err(),
+        "a level outside 1..=3 must be refused"
+    );
+
+    let bad_hint = sqlx::query(
+        "INSERT INTO inference_laya_shadow
+            (request_sha256, route_hint, laya_level, laya_latency_ms, laya_model)
+         VALUES (repeat('d', 64), 'tier-huge', 1, 10, 'jev-latest')",
+    )
+    .execute(&database.pool)
+    .await;
+    assert!(bad_hint.is_err(), "an unknown route_hint must be refused");
+
+    // The calibration view exists and is queryable (its join is exercised by the write-path
+    // tests; here the schema itself is the subject).
+    let view_rows: i64 = sqlx::query_scalar("SELECT count(*) FROM inference_laya_calibration")
+        .fetch_one(&database.pool)
+        .await
+        .expect("the calibration view queries");
+    assert_eq!(view_rows, 2, "the view sees the two accepted rows");
 }
 
 #[tokio::test]
@@ -149,7 +219,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
         .expect("insert the head");
 
     let stamped = db::baseline(&database.pool).await.expect("baseline");
-    assert_eq!(stamped, 17);
+    assert_eq!(stamped, 18);
     // NOTE: 0017 is Rust-only (post the translated alembic head). baseline stamps it WITHOUT
     // running its DDL, so this synthetic database claims the columns exist when they do not --
     // the reason `migrate --baseline` must never be run on a pre-0017 copy of the Python schema.
@@ -160,7 +230,7 @@ async fn baseline_stamps_the_live_schema_without_running_ddl() {
     db::migrate(&database.pool)
         .await
         .expect("a stamped database is already migrated");
-    assert_eq!(applied(&database.pool).await, 17);
+    assert_eq!(applied(&database.pool).await, 18);
 
     // Baseline ran no DDL: the app tables are still absent (they belong to the live database).
     let tables: Vec<String> = sqlx::query_scalar(

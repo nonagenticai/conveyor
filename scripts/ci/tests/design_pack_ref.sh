@@ -82,6 +82,7 @@ echo "design_pack_ref: the ref carries the pack, never the source"
 # 3. A stale lease never clobbers the ref (#1446). The rolling ref has two writers — the
 #    main-push workflow and publish-data.sh — so each push leases the value its pack was built
 #    on. A ref moved after that read must be refused, and the mover's content must survive.
+#    Binds #1494-P4.1: the test runs in the shallow checkout the publish workflow uses.
 #
 # @verify=P1510.1 — the seed is a root commit, not HEAD, so this passes in the publish
 # workflow's shallow checkout (fetch-depth: 2); a shallow HEAD is refused on push.

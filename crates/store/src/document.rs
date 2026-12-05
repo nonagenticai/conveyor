@@ -432,6 +432,31 @@ pub async fn published_categories_tx(
     Ok(rows)
 }
 
+/// The published documents of one project, as `(category, created_by)` rows.
+///
+/// The close gate reads provenance to refuse a closure whose required documents were all
+/// authored by the builder (SPEC_V2 §8.3's independent acceptance; conveyor#1460 CR.3). The
+/// author is `created_by` — the composer — never `published_by`, which is the admin who
+/// published the row.
+pub async fn published_document_provenance_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<(Option<String>, Option<Uuid>)>, DocumentStoreError> {
+    let rows: Vec<(Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT category, created_by FROM document
+          WHERE tenant_id = $1
+            AND project_id = $2
+            AND published_at IS NOT NULL
+            AND status = 'active'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT

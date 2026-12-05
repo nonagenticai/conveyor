@@ -5,7 +5,7 @@
   "order": 6,
   "sources": [
     "docs/plans/slices/S14-cutover.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D1/D7/D8/D13/D16, § 4.5, § 8 S14"
   ],
   "models": [
@@ -34,11 +34,11 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The workflows S14 requires the new product to support (card intake, process gate) are the delivery-unit lifecycle already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e; the cutover itself is the seven-step acceptance gate in §7, a verification checklist rather than a designed process.",
+      "reason": "The workflows S14 requires the new product to support (card intake, process gate) are the delivery-unit lifecycle already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2; the cutover itself is the seven-step acceptance gate in §7, a verification checklist rather than a designed process.",
       "sources": [
         "docs/plans/slices/S14-cutover.md § 5 — the workflow table",
         "docs/plans/slices/S14-cutover.md § 7 — the gate steps",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }

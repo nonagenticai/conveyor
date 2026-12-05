@@ -14,6 +14,7 @@ pub mod problem;
 pub mod route;
 pub mod session;
 pub mod sse;
+pub mod tenant;
 
 #[cfg(target_arch = "wasm32")]
 pub mod bridge;

@@ -186,3 +186,21 @@ Playwright; U6 records T12's re-run in the tranche review.
 - No replacement of `job_authority`; a position grant is a refinement.
 - No new decision store, no chat, no second frontend.
 - No claim that RACI letters are gates: only an `approval` row decides.
+
+## 12. Model source — the determination
+
+T20 owes model-backed architecture artefacts — its seed row's `expected_outputs` names
+`architecture-artifact` and `architecture-design` — but its live project row does not exist, so the
+register cannot name the approved keys and no `docs/architecture/t20/` manifest can be authored
+honestly yet. The determination is recorded here because an audit of the manifests sees the absent
+directory and cannot tell an omission from a deferral.
+
+- `seed/programme.json` carries T20: `status: active`, `tranche: 10`, `meta.plan` this document,
+  `meta.expected_outputs` including `architecture-artifact` and `architecture-design`
+  (`jq -c '.projects[]|select(.key=="T20")|{status,tranche:.meta.tranche}' seed/programme.json`).
+- The live programme carries 52 projects and none is T20
+  (`git show origin/design-pack-live:docs/design/data/programme.json | jq '[.projects[]|select(.key=="T20")]|length'`
+  → 0); the six registered `seed_live_drift` packages cover closed projects' statuses, not this row.
+- The manifest is created when the live T20 project row exists and `scripts/model-artefacts.py
+  --inventory` names it: the register then supplies the approved keys and
+  `python3 scripts/model-artefacts.py --check --project t20` is the acceptance.

@@ -1,0 +1,14 @@
+{
+  "subject": "T18",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T18",
+  "body": {
+    "Intended use": "T18 builds the real V2 UI: every V2 destination is a route in `apps/web` with its screen module, read/write contract, honest empty, partial, error and denied states and a Playwright spec, under one shell and navigation, including the L1–L4 delivery view. The design pack remains only the public programme site and the reviewed design reference.",
+    "Ownership": "T18 is the owning V2 delivery project; the real UI is the app (D64), no production screen renders a fixture, and the coverage instrument resolves a destination against the real route and its named spec (D65).",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T18 gate: a signed-in tenant drives portfolio → programme → project → work package (with its §5.8 story, scenarios, INVEST and DoD), organisation → release → binding, procedures intake → publish, tools call → ledger, improve → kata → adoption, operations incident → postmortem, and the ADM phase rail; every destination's spec asserts empty, error, happy and one refusal; the V2 coverage record (`scripts/build-v2-coverage.py`) reports `exists` only from a real route plus spec; no production screen renders a fixture."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

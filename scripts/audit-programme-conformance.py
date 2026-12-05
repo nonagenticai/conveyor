@@ -1008,6 +1008,13 @@ class Audit:
             if ADR_ROW_KEY.match(key) or SPEC_ROW_KEY.match(key):
                 valid.add(key)
                 continue
+            # A terminal row is history, not a register entry: `check-registers.py`'s adr group
+            # already drops archived rows for the same reason ("a renumbering, a re-key migration
+            # is kept for the audit trail and never re-checked"). The engine has no re-key action
+            # for a governed asset, so a re-homed narrative row keeps `kind='adr'` and its key for
+            # ever; only a live row's key grammar is a finding (issue #1481, measured on #1442).
+            if row.get("status") in {"superseded", "archived"}:
+                continue
             self.add(
                 "adr_rows_complete",
                 "P2",
@@ -3361,6 +3368,36 @@ def self_test() -> None:
         row["key"] = "not-an-adr"
 
     expect(mis_key_adr_row, "adr_rows_complete", "P2")
+
+    # A re-homed narrative row keeps kind='adr' and its key (the engine has no re-key action):
+    # archived or superseded, it is history and exempt; live, it is still a finding.
+    def live_bad_key_adr_row(data: Dataset) -> None:
+        data.governed_assets.append(
+            {
+                "id": "narrative-live",
+                "kind": "adr",
+                "key": "solution_intent",
+                "status": "approved",
+                "project_id": "p0",
+                "meta": {},
+            }
+        )
+
+    expect(live_bad_key_adr_row, "adr_rows_complete", "P2")
+
+    def terminal_bad_key_adr_row(data: Dataset) -> None:
+        data.governed_assets.append(
+            {
+                "id": "narrative-archived",
+                "kind": "adr",
+                "key": "solution_intent",
+                "status": "archived",
+                "project_id": "p0",
+                "meta": {},
+            }
+        )
+
+    expect_absent(terminal_bad_key_adr_row, "adr_rows_complete")
 
     def drop_spec_row(data: Dataset) -> None:
         spec = next(

@@ -1,0 +1,69 @@
+# architecture.reviews_record — 01a23cf7-fc4b-7846-a361-2438759994b8
+
+at: 2026-12-04T17:15:49.185793+00:00
+
+## input
+
+```json
+{
+ "contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+ "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/S04.toml",
+  "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "delegation_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+  "issue": "https://github.com/nonagenticai/conveyor/issues/3",
+  "manifest": "acceptance/programme/S04.toml",
+  "project": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf7-fc4b-7846-a361-2438759994b8; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+   "source_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+   "source_reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+  },
+  "rework_receipt": "docs/evidence/rework/S04.json",
+  "scope_baseline": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+  "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+  "tranche_review": "the tranche-3 review"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The slice is recorded as built under closed issue #3: the scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved, the closure gate was decided by an approver distinct from its requester, the WBS deliverables carry WSJF 8, 8, 13, 5, both accepted deliverables carry demo credits, and no open P0 product finding remains. The construction itself was delivered twice over: the V1 slice proved the compiled registry and its four projections, and the runtime resolution model merged on main at `6d215982d` (#766) proved an imported approved action resolving through the same surfaces, over HTTP and MCP, across a restart and after revocation, with the path/query bindings and the tenant bearer. The pre-rework receipt `docs/evidence/rework/S04.json` was red: the mandatory delivery-contract artefact was absent and seven standard artefacts were partial. This pack supplies the authored record and the factory writes it as live rows, so the review records compliant on the completed record while keeping the pre-rework gap visible.",
+ "level": "compliant",
+ "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c"
+}
+```
+
+## result
+
+```json
+{
+ "contract_id": "01a23cf7-fc4b-7846-a361-2438759994b8",
+ "evidence": {
+  "acceptance_manifest": "acceptance/programme/S04.toml",
+  "baseline_approver": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+  "delegation_ref": "01a1fb9f-ac2d-732d-b274-1079be3dd2b3",
+  "issue": "https://github.com/nonagenticai/conveyor/issues/3",
+  "manifest": "acceptance/programme/S04.toml",
+  "project": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+  "re_record": {
+   "note": "re-records the prior Phase-G verdict on the live delivery contract 01a23cf7-fc4b-7846-a361-2438759994b8; the reviewed subject is the contract that is live",
+   "reason": "the standards campaign created this live delivery contract and the project's compliance review remained on the superseded predecessor; this row is the same verdict on the live subject",
+   "source_contract_id": "01a22220-3f33-774b-b692-156c4ea05a23",
+   "source_review_id": "01a22221-301c-73a8-a3f4-7b0db1beb62c",
+   "source_reviewed_at": "2026-11-28T12:28:50.056834+00:00"
+  },
+  "rework_receipt": "docs/evidence/rework/S04.json",
+  "scope_baseline": "01a20256-44d0-731d-b345-fffc5f3ac9e8",
+  "sha": "4f771d537181b44a69d4291e239eee2d436b734e",
+  "tranche_review": "the tranche-3 review"
+ },
+ "findings": "This retrospective Phase-G review, dated 2026-11-26, records the level compliant against the delivery contract created from this pack. The slice is recorded as built under closed issue #3: the scope baseline `01a20256-44d0-731d-b345-fffc5f3ac9e8` is approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, the charter gate `01a20255-6578-7a4d-b99b-81d6d03d8880` is approved, the closure gate was decided by an approver distinct from its requester, the WBS deliverables carry WSJF 8, 8, 13, 5, both accepted deliverables carry demo credits, and no open P0 product finding remains. The construction itself was delivered twice over: the V1 slice proved the compiled registry and its four projections, and the runtime resolution model merged on main at `6d215982d` (#766) proved an imported approved action resolving through the same surfaces, over HTTP and MCP, across a restart and after revocation, with the path/query bindings and the tenant bearer. The pre-rework receipt `docs/evidence/rework/S04.json` was red: the mandatory delivery-contract artefact was absent and seven standard artefacts were partial. This pack supplies the authored record and the factory writes it as live rows, so the review records compliant on the completed record while keeping the pre-rework gap visible.",
+ "id": "01a2420e-15f6-75d4-a200-d81cbefe8885",
+ "level": "compliant",
+ "outcome": null,
+ "project_id": "01a1d039-0d28-7eb6-a62a-f420e742595c",
+ "reviewed_at": "2026-12-04T17:15:48.908659Z",
+ "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "version": 1
+}
+```

@@ -58,10 +58,21 @@ mkdir -p "$tmp/data" "$tmp/docs" "$tmp/conformance"
 #    Refresh the registry only.
 "$root/scripts/fetch-issues.sh" "$tmp/data/issues.json"
 
-# 2. The rows come from the live database, not from a fixture.
+# 2. The rows come from the live database, not from a fixture. The snapshot's git_sha names the
+#    commit the record is published from and must be on main (#1494 P2): a publish staged from a
+#    branch worktree must not stamp the record with that branch's claim commit.
+head="$(git -C "$root" rev-parse HEAD)"
+if git -C "$root" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+  if ! git -C "$root" merge-base --is-ancestor "$head" refs/remotes/origin/main; then
+    echo "publish-data: HEAD $head is not on origin/main; publish from main so the record cites main" >&2
+    exit 1
+  fi
+else
+  echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
+fi
 snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" --issues "$tmp/data/issues.json")
 snapshot_args+=(--outputs-dir "$tmp/docs")
-snapshot_args+=(--git-sha "$(git -C "$root" rev-parse HEAD)")
+snapshot_args+=(--git-sha "$head")
 if [ -n "${SNAPSHOT_DATABASE_URL:-}" ]; then
   snapshot_args+=(--database-url "$SNAPSHOT_DATABASE_URL")
 fi
@@ -104,6 +115,13 @@ fi
 # copy: a random /var/folders path would change every run and leak into the public tree.
 audit_args=(--snapshot "$tmp/data" --out "$tmp/conformance" --snapshot-label docs/design/data)
 audit_args+=(--path-label "$tmp/conformance/standards-findings.json=docs/evidence/standards-findings.json")
+# Every other register input is passed by absolute path below; label each one too. A publish run
+# from a worktree or a temp tree otherwise embeds that run's path in every package's acceptance
+# command, and no reader can re-execute it (#1556 CA.1).
+audit_args+=(--path-label "$root/docs/evidence/v1-conformance-findings.json=docs/evidence/v1-conformance-findings.json")
+for n in 3 4 5; do
+  audit_args+=(--path-label "$root/docs/evidence/record-w$n/deep-review-findings.json=docs/evidence/record-w$n/deep-review-findings.json")
+done
 python3 "$root/scripts/audit-programme-conformance.py" "${audit_args[@]}" --report
 test -f "$tmp/conformance/conformance-gap-register.json" || {
   echo "publish-data: the audit produced no gap register" >&2

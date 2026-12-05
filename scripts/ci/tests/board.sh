@@ -111,4 +111,43 @@ else
   bad "the story gate exemption is wrong"
 fi
 
+# 9. #1440-P2.1/#1440-P2.2: the workflow fires on the events that create the drift, not only on a
+#    main push. This is the static trigger contract; the live `create` run after the merge is the
+#    P2.2 gate.
+wf=".github/workflows/board.yml"
+for event in create issues pull_request; do
+  if grep -qE "^  ${event}:" "$wf"; then
+    ok "board.yml triggers on ${event}"
+  else
+    bad "board.yml has no ${event} trigger"
+  fi
+done
+if grep -q "github.event.ref_type == 'branch'" "$wf"; then
+  ok "the create trigger filters to branches"
+else
+  bad "the create trigger does not filter to branches"
+fi
+if grep -q 'gh-readonly-queue/' "$wf"; then
+  ok "the create trigger excludes the merge queue"
+else
+  bad "the create trigger does not exclude the merge queue"
+fi
+if grep -q 'ref: ${{ github.event.repository.default_branch }}' "$wf"; then
+  ok "the pull_request event runs the merged board code"
+else
+  bad "the pull_request event does not pin the default branch"
+fi
+
+# 10. #1535: the repair must complete under the merge queue's create-event burst. A serialized
+#     group keeps the running push/issues run and coalesces only the pending slot; cancelling let
+#     the newest throwaway-branch create kill the in-flight repair (measured 2026-12-04
+#     14:38-14:50Z: 37 create runs, 2 issues runs and 1 push run, zero board jobs completed).
+#     @verify=board-run-P1.1
+#     @verify=board-run-P1.2
+if grep -qE '^  group: board$' "$wf" && grep -qE '^  cancel-in-progress: false$' "$wf"; then
+  ok "the board concurrency serializes instead of cancelling its own run"
+else
+  bad "the board concurrency still cancels the in-flight repair"
+fi
+
 exit "$fail"

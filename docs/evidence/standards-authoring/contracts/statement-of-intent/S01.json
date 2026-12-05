@@ -1,0 +1,14 @@
+{
+  "subject": "S01",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S01",
+  "body": {
+    "Intended use": "S01 decides by measurement whether S12 builds the conveyor UI as Leptos CSR/WASM or Leptos SSR, and records the decision as `docs/decisions/0001-ui-stack.md`. CSR is the prior; SSR is chosen only if throttled TTI exceeds 2 s or the auth flow forces cookie-based SSR.",
+    "Ownership": "S01 is the owning programme project and a fresh session is its executor; the ADR is the only durable artifact and the spike is deleted. The ADR's `## Measured` section absorbs the eight metrics × two stacks before deletion.",
+    "Measures of effectiveness": "`docs/plans/slices/S01-ui-spike.md` §7: the ADR must carry 16 measured rows (8 metrics × 2 stacks), `## Decision` and `## Measured`/`## Consequences`; an SSR decision must quote TTI > 2000 ms under 4× CPU / Slow 4G or the auth forcing condition. Supporting thresholds are 500-card first render p50, ≥95% of drag frames ≤16.7 ms with no task >50 ms, SSE→DOM p95 ≤100 ms, memory under 300 MB and no >3× card nodes, cold build recorded (>10 min is a loop warning), five runs per stack; the spike is gone, `apps/web` is still empty, and ports 8791/8801/8802 are free."
+  },
+  "sources": [
+    "docs/plans/slices/S01-ui-spike.md"
+  ]
+}

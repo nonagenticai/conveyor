@@ -1,0 +1,14 @@
+{
+  "subject": "T2",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T2",
+  "body": {
+    "Intended use": "T2 builds the decision ladder: `decision`/`decision_option`/`decision_policy`/`decision_policy_refinement`, `laya_inference_config`, the laya client, policy evaluation and the generation split. It keeps rule → laya → generation → human, with every decision recorded and reproducible.",
+    "Ownership": "T2 is the owning V2 delivery project. The conveyor owns every decision it evaluates; a generated draft has no path to a card transition; tenant refinements and laya configurations are versioned and gated, and every decision pins the versions it used (D51).",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T2 gate: a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

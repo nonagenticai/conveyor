@@ -12,8 +12,11 @@ test("⌘K finds an action and invokes it", async ({ page }) => {
 
   await page.locator(".palette-input").fill("tenants.get");
   await palette.getByRole("button", { name: "tenants.get" }).click();
-  await expect(palette.locator("textarea")).toBeVisible();
-  await page.getByRole("button", { name: "Invoke" }).click();
+  // The payload textarea is gone: the action opens its describe schema as typed controls.
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "tenants.get" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Invoke" }).click();
   await expect(page.locator(".palette-result")).toContainText("ok");
 
   await page.keyboard.press("Escape");

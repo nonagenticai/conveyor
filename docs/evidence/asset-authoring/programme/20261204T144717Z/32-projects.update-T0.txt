@@ -1,0 +1,172 @@
+# projects.update — T0
+
+at: 2026-12-04T14:47:43.180259+00:00
+if-match: 14
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:49:34.076886+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T0 Model and contracts (retrospective, U5a)"
+    },
+    {
+     "approved_at": "2026-12-04T05:44:36.668552+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f95-33fe-7fad-81fe-a864c8256aae",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T0"
+    },
+    {
+     "approved_at": "2026-12-03T17:49:14.197434+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d06-3046-70df-8be3-371709edc644",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T0 Model and contracts (retrospective, U5a)"
+    },
+    {
+     "id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T18:04:39.175268+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e688-678d-76fd-8ae7-6ca2712b64c2",
+     "kind": "document",
+     "title": "Evidence \u2014 T0 Model and contracts"
+    }
+   ],
+   "reopen_reason": "the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T0 (Model and contracts) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23d06-7e49-7ee0-9b10-e2283af0f106`, `01a23f95-33fe-7fad-81fe-a864c8256aae`, `01a23d06-3046-70df-8be3-371709edc644`; Phase-G review(s): `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-8b22-7c70-af0b-d06d9afc2275",
+   "name": "Board",
+   "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T0 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+  "key": "T0",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 0 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:49:34.076886+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d06-7e49-7ee0-9b10-e2283af0f106",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T0 Model and contracts (retrospective, U5a)"
+     },
+     {
+      "approved_at": "2026-12-04T05:44:36.668552+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f95-33fe-7fad-81fe-a864c8256aae",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T0"
+     },
+     {
+      "approved_at": "2026-12-03T17:49:14.197434+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d06-3046-70df-8be3-371709edc644",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T0 Model and contracts (retrospective, U5a)"
+     },
+     {
+      "id": "01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T18:04:39.175268+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e688-678d-76fd-8ae7-6ca2712b64c2",
+      "kind": "document",
+      "title": "Evidence \u2014 T0 Model and contracts"
+     }
+    ],
+    "reopen_reason": "the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T0 (Model and contracts) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23d06-7e49-7ee0-9b10-e2283af0f106`, `01a23f95-33fe-7fad-81fe-a864c8256aae`, `01a23d06-3046-70df-8be3-371709edc644`; Phase-G review(s): `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
+   "issues": [
+    34
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the merged audit finds open P0 v1-w1a-2 after the retrospective closure; rework (#526)",
+   "reopened_at": "2026-11-21T20:59:32.665347+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "Model and contracts",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 15
+ }
+}
+```

@@ -3,6 +3,10 @@
 //! It composes existing reads only: `approvals.list` (pending, oldest first) and `runs.list`
 //! (failed/running). There is no `andon.get`, no `cards.list` and no expiry sweep: those are
 //! contract gaps recorded in the plan, not things this screen invents.
+//!
+//! It is also the reference page of the studio design-system migration: the root carries
+//! `data-ds="studio"` and the page uses the pack's `.page` / `.page-head` / `.metrics` / `.panel`
+//! idiom. Every number and row still comes from the reads above.
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -119,28 +123,41 @@ pub fn Today() -> impl IntoView {
             .unwrap_or_else(|| "there".to_owned());
         greeting_for(&name)
     };
+    let eyebrow = move || match ctx.active_tenant() {
+        Some(tenant) => format!(
+            "Tenant workspace · tenant {} · role {}",
+            tenant.tenant_id,
+            crate::app::role_label(&tenant.role)
+        ),
+        None => "Tenant workspace · tenant —".to_owned(),
+    };
 
     view! {
-        <section class="screen" aria-labelledby="today-title">
-            <header class="screen-head">
+        <div class="page" data-ds="studio" aria-labelledby="today-title">
+            <div class="page-head">
                 <div>
+                    <span class="eyebrow">{eyebrow}</span>
                     <h1 id="today-title">"Today"</h1>
-                    <p class="muted">{greeting}</p>
+                    <p>{greeting}</p>
                 </div>
-                <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
-            </header>
+                <div class="row">
+                    <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
+                </div>
+            </div>
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                 Some(Ok(data)) => view! { <TodayBody data=data/> }.into_any(),
             }}
-        </section>
+        </div>
     }
 }
 
 #[component]
 fn TodayBody(data: TodayData) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    // The tenant line is Advanced-only, as it was before the studio port: `.adv` is hidden
+    // unless the root carries `data-adv="on"`.
     let tenant_line = move || match ctx.active_tenant() {
         Some(tenant) => format!(
             "tenant {} · role {}",
@@ -151,94 +168,108 @@ fn TodayBody(data: TodayData) -> impl IntoView {
     };
     let approvals = data.approvals;
     let runs = data.runs;
-    let summary = format!(
-        "{} {} need you · {} {} in flight",
-        approvals.len(),
-        if approvals.len() == 1 {
-            "thing"
-        } else {
-            "things"
-        },
-        runs.len(),
-        if runs.len() == 1 { "run" } else { "runs" },
-    );
+    let approvals_count = approvals.len();
+    let runs_count = runs.len();
+    let stopped_count = runs.iter().filter(|run| run.status == "failed").count();
+    let in_flight_count = runs.iter().filter(|run| run.status == "running").count();
 
     view! {
-        <p class="muted summary">{summary}</p>
-        <p class="adv mono">{tenant_line}</p>
+        <p class="adv blk mono">{tenant_line}</p>
+        <div class="metrics metrics-3">
+            <div class="metric">
+                <div class="label"><i class="dot orange"></i>"Decisions waiting"</div>
+                <div class="metric-number">{approvals_count}</div>
+                <small>"Pending human gates in this tenant"</small>
+            </div>
+            <div class="metric">
+                <div class="label"><i class="dot red"></i>"Runs stopped"</div>
+                <div class="metric-number">{stopped_count}</div>
+                <small>"Failed runs that need a look"</small>
+            </div>
+            <div class="metric">
+                <div class="label"><i class="dot green"></i>"Runs in flight"</div>
+                <div class="metric-number">{in_flight_count}</div>
+                <small>"Executing right now"</small>
+            </div>
+        </div>
+
         <div class="grid-2">
             <section class="panel" aria-labelledby="approvals-title">
                 <div class="panel-head">
                     <h2 id="approvals-title">"Waiting on you"</h2>
-                    <span class="count">{approvals.len()}</span>
+                    <span class="badge orange">{approvals_count}</span>
                 </div>
-                {if approvals.is_empty() {
-                    view! { <Empty message="No pending decisions.".to_owned()/> }.into_any()
-                } else {
-                    view! {
-                        <div class="rows">
-                            {approvals.into_iter().map(|approval| view! {
-                                <article class="row-card">
-                                    <div class="row-main">
-                                        <div class="row-title">{approval.gate}</div>
-                                        <div class="row-sub">
-                                            {approval.card_id.clone().map(|id| view! {
-                                                <A href=format!("/card/{id}")>{short(&id)}</A>
-                                            })}
-                                            {approval.run_id.clone().map(|id| view! {
-                                                <span class="mono">{short(&id)}</span>
-                                            })}
-                                            <span class="muted">{approval.kind}</span>
+                <div class="panel-body">
+                    {if approvals.is_empty() {
+                        view! { <Empty message="No pending decisions.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <div class="rows">
+                                {approvals.into_iter().map(|approval| view! {
+                                    <article class="row-card">
+                                        <div class="row-main">
+                                            <div class="row-title">{approval.gate}</div>
+                                            <div class="row-sub">
+                                                {approval.card_id.clone().map(|id| view! {
+                                                    <A href=format!("/card/{id}")>{short(&id)}</A>
+                                                })}
+                                                {approval.run_id.clone().map(|id| view! {
+                                                    <span class="mono">{short(&id)}</span>
+                                                })}
+                                                <span class="muted">{approval.kind}</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div class="row-side">
-                                        <span class="age">{age(approval.created_at)}</span>
-                                        <StatusPill status=approval.status/>
-                                    </div>
-                                </article>
-                            }).collect_view()}
-                        </div>
-                    }.into_any()
-                }}
+                                        <div class="row-side">
+                                            <span class="mono muted">{age(approval.created_at)}</span>
+                                            <StatusPill status=approval.status/>
+                                        </div>
+                                    </article>
+                                }).collect_view()}
+                            </div>
+                        }.into_any()
+                    }}
+                </div>
             </section>
 
             <section class="panel" aria-labelledby="runs-title">
                 <div class="panel-head">
-                    <h2 id="runs-title">"Runs that stopped"</h2>
-                    <span class="count">{runs.len()}</span>
+                    <h2 id="runs-title">"Runs that stopped or are in flight"</h2>
+                    <span class="badge green">{runs_count}</span>
                 </div>
-                {if runs.is_empty() {
-                    view! { <Empty message="Nothing is stuck.".to_owned()/> }.into_any()
-                } else {
-                    view! {
-                        <div class="rows">
-                            {runs.into_iter().map(|run| {
-                                let card = run.card_id.clone();
-                                view! {
-                                    <article class="row-card">
-                                        <div class="row-main">
-                                            <div class="row-title">
-                                                {match card.clone() {
-                                                    Some(id) => view! { <A href=format!("/card/{id}")>{short(&id)}</A> }.into_any(),
-                                                    None => view! { <span class="mono">{short(&run.id)}</span> }.into_any(),
-                                                }}
+                <div class="panel-body">
+                    {if runs.is_empty() {
+                        view! { <Empty message="Nothing is stuck.".to_owned()/> }.into_any()
+                    } else {
+                        view! {
+                            <div class="rows">
+                                {runs.into_iter().map(|run| {
+                                    let card = run.card_id.clone();
+                                    view! {
+                                        <article class="row-card">
+                                            <div class="row-main">
+                                                <div class="row-title">
+                                                    {match card.clone() {
+                                                        Some(id) => view! { <A href=format!("/card/{id}")>{short(&id)}</A> }.into_any(),
+                                                        None => view! { <span class="mono">{short(&run.id)}</span> }.into_any(),
+                                                    }}
+                                                </div>
+                                                <div class="row-sub">
+                                                    <span class="muted">{run.error_class.clone().unwrap_or_default()}</span>
+                                                    {run.started_at.map(|at| view! {
+                                                        <span class="muted">"started " {age(Some(at))} " ago"</span>
+                                                    })}
+                                                </div>
                                             </div>
-                                            <div class="row-sub">
-                                                <span class="muted">{run.error_class.clone().unwrap_or_default()}</span>
-                                                {run.started_at.map(|at| view! {
-                                                    <span class="muted">"started " {age(Some(at))} " ago"</span>
-                                                })}
+                                            <div class="row-side">
+                                                <StatusPill status=run.status/>
                                             </div>
-                                        </div>
-                                        <div class="row-side">
-                                            <StatusPill status=run.status/>
-                                        </div>
-                                    </article>
-                                }
-                            }).collect_view()}
-                        </div>
-                    }.into_any()
-                }}
+                                        </article>
+                                    }
+                                }).collect_view()}
+                            </div>
+                        }.into_any()
+                    }}
+                </div>
             </section>
         </div>
     }

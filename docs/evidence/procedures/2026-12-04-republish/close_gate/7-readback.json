@@ -1,0 +1,85 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Assemble the closure pack` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Check every declared output is published` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Every declared output published?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Block closure and name the next work item` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Check the cost baseline and the four register kinds` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Register set complete?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Record the register gap as the next work item` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Check benefit transitions and realization` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Record retirement evidence with a reason` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Every open transition closed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Hold the retirement until the transition closes` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Dispatch the independent acceptance` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Acceptance passed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Record the acceptance finding` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Prepare the closure decision with its evidence` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Record the owner or SRO decision` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 17 `Closure approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 18 `Record the rejection and its conditions` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 19 `Close the project and update its row` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `project_closed` (Project closed) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `closure_blocked` (Closure blocked) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `retirement_held` (Retirement held) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `closure_deferred` (Closure deferred) is not modelled; it is a traversal anchor only"
+  ]
+ },
+ "description": "Converted from source 01a2429f-1605-7ab9-9dd3-34282ab4c2c2 by bpmn@1.",
+ "id": "01a2429f-16a9-787e-b3f8-a2165abd3bc3",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "close_gate",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429f-1605-7ab9-9dd3-34282ab4c2c2",
+ "status": "published",
+ "title": "SPEC-V2 — Close gate",
+ "version": 2
+}

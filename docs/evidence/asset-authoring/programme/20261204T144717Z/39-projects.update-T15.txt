@@ -1,0 +1,183 @@
+# projects.update — T15
+
+at: 2026-12-04T14:47:49.121525+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 12 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 12 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:19:42.326252+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac5-d458-763b-8c50-5094d0e3d068",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T15 Tool authoring and BYO (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-03T07:20:00.345352+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 T15 Tool authoring and BYO (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:19:51.294118+00:00"
+    },
+    {
+     "id": "01a22c71-361f-7f6e-84b6-6956c609bf6e",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T12:32:26.188739+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a2121b-2e58-7407-84a3-3329dc2c1a8c",
+     "kind": "document",
+     "title": "Closure review \u2014 T15 Tool authoring and BYO"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 12 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T15 (Tool authoring and BYO) is closed. The recorded close reason: the retrospective rework of tranche 12 (#526) The delivery was contracted in `01a23ac5-d458-763b-8c50-5094d0e3d068`, `01a23ac6-0a9a-70a0-87fb-77c7e341e0b3`; Phase-G review(s): `01a23ac6-1c3c-761e-8699-6be9a59c6961` (compliant), `01a22c71-361f-7f6e-84b6-6956c609bf6e` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-b15a-7e06-8bbd-e4767e9646f7",
+   "name": "Board",
+   "project_id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T15 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d37-7f20-9959-979c31daeb5e",
+  "key": "T15",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 12 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 12 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 12 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:19:42.326252+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac5-d458-763b-8c50-5094d0e3d068",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T15 Tool authoring and BYO (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-03T07:20:00.345352+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac6-0a9a-70a0-87fb-77c7e341e0b3",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 T15 Tool authoring and BYO (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23ac6-1c3c-761e-8699-6be9a59c6961",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:19:51.294118+00:00"
+     },
+     {
+      "id": "01a22c71-361f-7f6e-84b6-6956c609bf6e",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T12:32:26.188739+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a2121b-2e58-7407-84a3-3329dc2c1a8c",
+      "kind": "document",
+      "title": "Closure review \u2014 T15 Tool authoring and BYO"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 12 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T15 (Tool authoring and BYO) is closed. The recorded close reason: the retrospective rework of tranche 12 (#526) The delivery was contracted in `01a23ac5-d458-763b-8c50-5094d0e3d068`, `01a23ac6-0a9a-70a0-87fb-77c7e341e0b3`; Phase-G review(s): `01a23ac6-1c3c-761e-8699-6be9a59c6961` (compliant), `01a22c71-361f-7f6e-84b6-6956c609bf6e` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T13"
+    },
+    {
+     "kind": "needs",
+     "to": "T6"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a tool generated from a spec is published and called by a job; publication approval defaults to a human and is tenant-configurable; a BYO MCP server is bound, narrowed and audited; a tenant cannot exceed its effect ceiling",
+   "issues": [
+    86
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 12 (#526)",
+   "reopened_at": "2026-11-30T12:26:15.050978+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 12,
+   "viability": "rework"
+  },
+  "name": "Tool authoring and BYO",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

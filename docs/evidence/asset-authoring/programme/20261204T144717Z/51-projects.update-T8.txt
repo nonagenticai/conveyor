@@ -1,0 +1,179 @@
+# projects.update — T8
+
+at: 2026-12-04T14:47:58.498122+00:00
+if-match: 14
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 11 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:17:39.497434+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac3-f56d-7453-bf25-812875e3a7c2",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T8 Organisational memory (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-03T07:17:57.495082+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac4-2b86-7036-9137-19571e6947a5",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 T8 Organisational memory (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23ac4-3d5a-70d5-81a1-416135d625e9",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:17:48.696621+00:00"
+    },
+    {
+     "id": "01a22bb2-f8c5-70d8-8bcd-a550fecaab08",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T09:04:38.641974+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1f2c9-f334-7703-9ec2-e3aada11a577",
+     "kind": "document",
+     "title": "T8 \u2014 Evidence"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T8 (Organisational memory) is closed. The recorded close reason: the retrospective rework of tranche 11 (#526) The delivery was contracted in `01a23ac3-f56d-7453-bf25-812875e3a7c2`, `01a23ac4-2b86-7036-9137-19571e6947a5`; Phase-G review(s): `01a23ac4-3d5a-70d5-81a1-416135d625e9` (compliant), `01a22bb2-f8c5-70d8-8bcd-a550fecaab08` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-9f52-76e1-96e0-7ac26e885353",
+   "name": "Board",
+   "project_id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T8 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d35-76bb-a22e-be49e3e95d16",
+  "key": "T8",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 11 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 11 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:17:39.497434+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac3-f56d-7453-bf25-812875e3a7c2",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T8 Organisational memory (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-03T07:17:57.495082+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac4-2b86-7036-9137-19571e6947a5",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 T8 Organisational memory (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23ac4-3d5a-70d5-81a1-416135d625e9",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:17:48.696621+00:00"
+     },
+     {
+      "id": "01a22bb2-f8c5-70d8-8bcd-a550fecaab08",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T09:04:38.641974+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1f2c9-f334-7703-9ec2-e3aada11a577",
+      "kind": "document",
+      "title": "T8 \u2014 Evidence"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T8 (Organisational memory) is closed. The recorded close reason: the retrospective rework of tranche 11 (#526) The delivery was contracted in `01a23ac3-f56d-7453-bf25-812875e3a7c2`, `01a23ac4-2b86-7036-9137-19571e6947a5`; Phase-G review(s): `01a23ac4-3d5a-70d5-81a1-416135d625e9` (compliant), `01a22bb2-f8c5-70d8-8bcd-a550fecaab08` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T5"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
+   "issues": [
+    79
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+   "reopened_at": "2026-11-30T08:59:08.999742+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 11,
+   "viability": "rework"
+  },
+  "name": "Organisational memory",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 15
+ }
+}
+```

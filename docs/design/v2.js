@@ -5237,6 +5237,7 @@ window.installV2 = function (api, enterprise) {
     "execution",
     "outputs",
     "documents",
+    "control",
     "contribute",
     "architecture",
     "standards",
@@ -5247,7 +5248,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -8739,8 +8740,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
      artefacts at the 2026-12-01 baseline — but the pack only ever summarised it: the rail counts
      the due rows, collapses the optional tier into one chip and drops the scheduled rows, and the
      one complete enumeration was a generated static index. This destination lists every artefact,
-     filterable by standard, status, due state and required/optional, each row linking its page,
-     and states the record's provenance with the same stamp the rail uses. */
+     filterable by standard, status, due state, required/optional and a project-key set (#1522:
+     the rail's "+N projects" rollup), each row linking its page, and states the record's
+     provenance with the same stamp the rail uses. */
   const STANDARDS_REFRESH_MS = 5 * 60 * 1000;
   let standardsRefreshedAt = 0;
 
@@ -8793,7 +8795,17 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       status: pick(2),
       due: pick(3),
       mandatory: pick(4),
+      // #1522: the fifth segment is a comma-separated set of project keys, so a rail's
+      // "+N projects" rollup opens exactly those projects' artefacts, never the unfiltered
+      // record. An unknown key matches nothing; it never widens the filter.
+      project: pick(5),
     };
+    const projectKeysOf = (value) =>
+      String(value || "")
+        .split(",")
+        .map((key) => key.trim())
+        .filter(Boolean);
+    const projectKeys = projectKeysOf(filters.project);
     // The rail's own definitions (delivery.js `standardsSummary`): a pre-v4 record has no
     // `due_state` and every row is due; `mandatory` is the required/optional split. `dueState`
     // is the one spelling of the field, so the summary and the Due filter cannot disagree.
@@ -8815,9 +8827,13 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     const standards = [...new Set(artefacts.map((artefact) => artefact.standard))].sort();
     const href = (overrides = {}) => {
       const merged = { ...filters, ...overrides };
-      const parts = [merged.standard, merged.status, merged.due, merged.mandatory].map((part) =>
-        encodeURIComponent(part || "all"),
-      );
+      const parts = [
+        merged.standard,
+        merged.status,
+        merged.due,
+        merged.mandatory,
+        merged.project,
+      ].map((part) => encodeURIComponent(part || "all"));
       return `#standards/${parts.join("/")}`;
     };
     // One predicate serves the table and the chip labels: a chip counts exactly the rows its
@@ -8828,6 +8844,8 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       if (active.due && dueState(artefact) !== active.due) return false;
       if (active.mandatory === "required" && !isRequired(artefact)) return false;
       if (active.mandatory === "optional" && isRequired(artefact)) return false;
+      const wanted = projectKeysOf(active.project);
+      if (wanted.length && !wanted.includes((artefact.subject || {}).project_key)) return false;
       return true;
     };
     const countFor = (overrides = {}) =>
@@ -8872,7 +8890,15 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       }</td></tr>`;
     };
     const activeLabel =
-      [filters.standard, filters.status, filters.due, filters.mandatory]
+      [
+        filters.standard,
+        filters.status,
+        filters.due,
+        filters.mandatory,
+        projectKeys.length
+          ? `${projectKeys.length} project${projectKeys.length === 1 ? "" : "s"}`
+          : "",
+      ]
         .filter(Boolean)
         .join(" · ") || "all";
     const filterGroups = [
@@ -8928,10 +8954,10 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
       <div class="rail-chips"><span class="rail-chip">Showing <b>${rows.length}</b> of ${
       all.total
     } artefacts${
-      filters.standard || filters.status || filters.due || filters.mandatory
+      filters.standard || filters.status || filters.due || filters.mandatory || filters.project
         ? ` · filter ${E(activeLabel)}`
         : ""
-    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "" })}">clear</a></span></div>
+    } · <a href="${href({ standard: "", status: "", due: "", mandatory: "", project: "" })}">clear</a></span></div>
       ${
         rows.length
           ? table(
@@ -8983,6 +9009,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     architecture: () => window.ArchitecturePack.page(api),
     // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time.
     documents: () => window.DocsPack.page(api),
+    // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
+    // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
+    control: () => window.ControlPack.page(api),
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
       legacy.overview,
@@ -9036,6 +9065,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     meetings: "Meetings",
     architecture: "System architecture",
     documents: "Documents",
+    control: "Build control",
   };
 
   // Signed out, a design-study destination is not part of the public site — even by direct

@@ -583,11 +583,38 @@ pub async fn list(pool: &PgPool, tenant: TenantId) -> Result<Vec<ResolvedAction>
     Ok(actions)
 }
 
+/// An approved imported row that does not resolve, named so a surface can report it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportProblem {
+    /// The row's action name.
+    pub name: String,
+    /// Why the row cannot resolve.
+    pub detail: String,
+}
+
+/// The tenant's imported actions plus the rows that would be skipped.
+#[derive(Clone, Debug)]
+pub struct ImportReport {
+    /// The rows that resolve, ordered by name.
+    pub actions: Vec<ResolvedAction>,
+    /// The rows that do not resolve, ordered by name. A compiled name is never a problem: it
+    /// resolves compiled-first, so a malformed imported row under it is shadowed.
+    pub problems: Vec<ImportProblem>,
+}
+
 /// The tenant's approved imported actions, ordered by name.
 ///
 /// One malformed row must not empty every surface: it is reported and skipped, and a direct
 /// call to it still fails as malformed through [`get`].
 pub async fn imported(pool: &PgPool, tenant: TenantId) -> Result<Vec<ResolvedAction>, ActionError> {
+    Ok(imported_report(pool, tenant).await?.actions)
+}
+
+/// Resolve the tenant's imported rows and name every row a call would refuse.
+///
+/// Readiness and discovery use this report instead of the actions alone: a skipped row that
+/// appears only in a log line is indistinguishable from a tenant with no imported action.
+pub async fn imported_report(pool: &PgPool, tenant: TenantId) -> Result<ImportReport, ActionError> {
     let mut tx = conveyor_store::begin_scoped(pool, tenant)
         .await
         .map_err(|error| {
@@ -600,14 +627,25 @@ pub async fn imported(pool: &PgPool, tenant: TenantId) -> Result<Vec<ResolvedAct
     })?;
     let _ = tx.rollback().await;
     let mut actions = Vec::with_capacity(rows.len());
+    let mut problems = Vec::new();
     for row in rows {
         match ResolvedAction::from_row(&row) {
             Ok(action) => actions.push(action),
-            Err(error) => tracing::warn!(%error, "resolve: skipping a malformed approved row"),
+            Err(error) => {
+                tracing::warn!(%error, "resolve: skipping a malformed approved row");
+                // A compiled name never fails to resolve: [`get`] answers it compiled-first.
+                if crate::registry::registry().get(&row.name).is_none() {
+                    problems.push(ImportProblem {
+                        name: row.name.clone(),
+                        detail: error.to_string(),
+                    });
+                }
+            }
         }
     }
     actions.sort_by(|left, right| left.name.cmp(&right.name));
-    Ok(actions)
+    problems.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(ImportReport { actions, problems })
 }
 
 /// The authorisation and input checks an invocation runs before any work starts, against a
