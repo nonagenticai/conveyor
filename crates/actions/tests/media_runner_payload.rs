@@ -424,7 +424,6 @@ async fn run_gherkin_card_mode_expands_the_selected_outline_row() {
     );
 }
 
-/// @verify=bdd-exec-unknown-key — a key the card does not declare is refused before any job.
 /// A spec row written before the validator refused a `Background` cannot run in card mode: the
 /// stored feature is re-validated when the card is read, the refusal is typed, and no job is
 /// enqueued — the background steps can never be silently dropped.
@@ -490,6 +489,7 @@ async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
     assert_eq!(jobs, 0, "a refused card mode enqueues nothing");
 }
 
+/// @verify=bdd-exec-unknown-key — a key the card does not declare is refused before any job.
 #[tokio::test]
 async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
     let pg = support::Pg::fresh().await;

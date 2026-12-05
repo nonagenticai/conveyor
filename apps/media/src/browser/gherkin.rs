@@ -220,7 +220,9 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         .map_err(|error| CapabilityError::Failed(format!("cannot write {path:?}: {error}")))?;
 
     // A failed scenario is a permanent verdict, not a transient fault: `Refused` is never
-    // retried, so the job ends failed and the attempt carries no report artefact.
+    // retried, so the job ends failed. The runner still uploads this report on the failure path
+    // (every declared output that exists), so the attempt says what failed — while the
+    // attempt's status, not the report, remains the verdict.
     if failed > 0 {
         return Err(CapabilityError::refused(
             code::SCENARIO_FAILED,
