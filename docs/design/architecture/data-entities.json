@@ -2823,6 +2823,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "project_register_item",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
           "kind": "foreign_key"
         }
