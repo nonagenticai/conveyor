@@ -333,6 +333,13 @@ async fn persist_tick(
         .node(&row.node_id)
         .map(node_action)
         .unwrap_or_else(|| ACTION.to_owned());
+    // §5.8 (conveyor#1589): the node's own declaration reaches the attempt's row. The store
+    // refuses a key outside the run's plan before the INSERT, so an undeclared or unknown key
+    // writes no row rather than writing one the close gate cannot trust.
+    let scenario_keys = definition
+        .node(&row.node_id)
+        .map(|node| node.scenario_keys.clone())
+        .unwrap_or_default();
     start_step_tx(
         &mut tx,
         tenant,
@@ -344,9 +351,7 @@ async fn persist_tick(
             action,
             input: row.input.clone(),
             input_hash: Some(hash_value(&row.input)),
-            // The node declares no scenario keys yet (§5.8's per-step declaration is a later
-            // unit); the run's plan is recorded and the store guard is in place for it.
-            scenario_keys: Vec::new(),
+            scenario_keys,
         },
     )
     .await
@@ -606,9 +611,15 @@ impl Host<'_> {
                 }),
                 input: request.input.clone(),
                 input_hash: Some(hash_value(&request.input)),
-                // No scenario keys are declared by the node yet; the store guard rejects any
-                // key outside the run's plan once a caller names them.
-                scenario_keys: Vec::new(),
+                // §5.8 (conveyor#1589): the attempt carries the node's own declaration. A gate is
+                // excluded by kind, not by hope — `execute` starts the row before it matches on
+                // the kind, so a gate row exists even though the host never runs one, and a gate
+                // records a decision rather than an acceptance. The store still refuses any key
+                // outside the run's plan before the INSERT.
+                scenario_keys: match request.kind {
+                    conveyor_workflow::NodeKindTag::Gate => Vec::new(),
+                    _ => request.scenario_keys.clone(),
+                },
             },
         )
         .await
