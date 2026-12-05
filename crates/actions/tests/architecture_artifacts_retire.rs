@@ -112,6 +112,25 @@ async fn standard_type(f: &arch::Fixture, key: &str) -> Uuid {
         .expect("read the seeded artifact_type")
 }
 
+/// Approve a legacy untyped row directly. The served action and the store both refuse an
+/// untyped artefact since conveyor#1575 P2; a row approved before that gate is exactly the
+/// state `artifacts_retire` exists to close, so the fixture reproduces it with the same UPDATE
+/// `approve_artifact_tx` runs, without the type gate.
+async fn approve_legacy(f: &arch::Fixture, id: Uuid) {
+    sqlx::query(
+        "UPDATE architecture_artifact
+            SET status = 'approved', reviewer_id = $3, reviewed_at = now(),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = 1",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(id)
+    .bind(f.seeded.user_id)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("approve the legacy untyped row");
+}
+
 #[tokio::test]
 async fn a_legacy_row_is_retired_against_its_typed_replacement() {
     let f = arch::fixture().await;
@@ -122,8 +141,10 @@ async fn a_legacy_row_is_retired_against_its_typed_replacement() {
     let target = seed_artifact(&f, project, None, "Legacy untyped").await;
     let replacement = seed_artifact(&f, project, Some(type_id), "Typed replacement").await;
 
-    // Both are approved through the served action; approval moves each row to version 2.
-    arch::approve_artifact(&f.running, &target.to_string()).await;
+    // Both are approved and rest at version 2. The typed replacement goes through the served
+    // gate; the legacy untyped row can only carry an approval from before conveyor#1575 P2, so
+    // its approval is fixture state seeded directly.
+    approve_legacy(&f, target).await;
     arch::approve_artifact(&f.running, &replacement.to_string()).await;
     let replacement_before = artifact_row(&f, replacement).await;
     let count_before = artifact_count(&f).await;
@@ -202,9 +223,11 @@ async fn every_invalid_retirement_is_refused_without_a_write() {
     let foreign = seed_artifact(&f, other_project, Some(type_id), "Foreign typed").await;
     let draft_target = seed_artifact(&f, project, Some(type_id), "Draft target").await;
 
-    arch::approve_artifact(&f.running, &target.to_string()).await;
+    // The untyped rows carry approvals from before conveyor#1575 P2, so those are seeded
+    // directly; the typed rows approve through the served gate.
+    approve_legacy(&f, target).await;
     arch::approve_artifact(&f.running, &typed.to_string()).await;
-    arch::approve_artifact(&f.running, &untyped.to_string()).await;
+    approve_legacy(&f, untyped).await;
     arch::approve_artifact(&f.running, &foreign.to_string()).await;
 
     // The draft replacement and the draft target stay at version 1.
