@@ -538,14 +538,21 @@ the wasm budgets; the JS client is the parity reference until retirement; the Le
 normal web UI and the accessible product; the game's canvas a11y limitation is recorded (ADR 0027).
 
 **The game e2e selection (#1581).** A dispatch runs the interaction project on the test-only low
-render profile and the render project at full quality. Three look scenarios — "a station stops the
-avatar", "a wall slides instead of sticking" and "a floor change rebuilds the collision map" — need a
-GPU: at 1 s/frames under SwiftShader each exceeds its 720 s budget (run 47428364105), so they are
-named in the config's `GPU_BOUND` set, excluded from the default projects by `grepInvert`, and kept
-runnable by name in the `default: false` `gpu` project whose metadata records the budget and the
-evidence in `report.json`. They are part of the GPU-backed acceptance run and visual capture the
-visual plan records against the same candidate build, never silently dropped. The per-push smoke set
-is unchanged, and no spec's assertions are changed by the selection.
+render profile and the render project at full quality, one project per dispatch: with the four
+defect classes fixed the specs run to completion and the full selection costs ~6 h (run 47495091196
+ran 21 of 40 tests in 236 min), so the 240-min job carries the interaction set (22 tests, measured
+~186 min) and the render set (15 tests, measured ~40 min) as separate dispatches
+(`e2e_project=interaction|render`), each report naming its specs. Six scenarios are frame-bound at
+the runner's ~1 s/frame and are named with their budgets instead of leaving the dispatch red: the
+three look movement/collision scenarios ("a station stops the avatar", "a wall slides instead of
+sticking", "a floor change rebuilds the collision map"; 720 s budgets, 12.1 min each in run
+47428364105), the two demo scenarios (`WALK-DEMO.1`/`WALK-DEMO.2`; their own 60/85 s budgets in run
+47495091196, passed in 9.1 s / 43.6 s on GPU Chrome), and the keyboard traversal (`P4.2`; >90 min in
+CI, ~48 s on GPU Chrome). They sit in the config's `grepInvert`-excluded `FRAME_BOUND` set and the
+`default: false` `frame` project, whose metadata records the budgets and the evidence in
+`report.json`; they are part of the GPU-backed acceptance run and visual capture the visual plan
+records against the same candidate build, never silently dropped. The per-push smoke set is
+unchanged, and no spec's assertions are changed by the selection.
 
 **Docs** — `python3 docs/design/scripts/build-docs.py` and `node docs/design/scripts/check-docs.cjs`
 pass whenever a Markdown file changes.

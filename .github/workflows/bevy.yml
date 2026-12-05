@@ -21,6 +21,11 @@ on:
         type: choice
         options: [full, smoke]
         default: full
+      e2e_project:
+        description: "Game e2e: which project a dispatch runs — each half fits the 240-min job; `all` does not (measured ~6 h)"
+        type: choice
+        options: [all, interaction, render]
+        default: all
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -348,6 +353,7 @@ jobs:
           # A push is the smoke profile; a dispatch picks (full by default, smoke for a
           # measurement-only run or triage).
           E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_profile || 'smoke' }}
+          E2E_PROJECT: ${{ inputs.e2e_project }}
           E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
           set -euo pipefail

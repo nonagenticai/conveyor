@@ -198,13 +198,24 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.3" ]; then
   fi
   has "the keeper refreshes the app licence row" "$keeper" "UPDATE app_licence SET checked_at = now()"
   has "the keeper repeats while the suite runs" "$keeper" "while sleep"
-  # The GPU-bound look set is named with its budget, stays runnable by project, and the CI
-  # device scale must not re-enter the doubled coordinate space the traces measured.
-  has "the config names the GPU-bound set" "$(cat "$CFG")" "const GPU_BOUND"
-  has "the render project does not collect the GPU-bound set" "$(cat "$CFG")" "grepInvert: GPU_BOUND"
-  has "the GPU-bound project is off unless selected" "$(cat "$CFG")" "default: false"
-  has "the GPU-bound evidence is recorded" "$(cat "$CFG")" "47428364105"
+  # The frame-bound set (look movement, the demo scenarios, the keyboard traversal) is named
+  # with its budgets, stays runnable by project, and the CI device scale must not re-enter the
+  # doubled coordinate space the traces measured.
+  has "the config names the frame-bound set" "$(cat "$CFG")" "const FRAME_BOUND"
+  has "the projects do not collect the frame-bound set" "$(cat "$CFG")" "grepInvert: FRAME_BOUND"
+  has "the frame-bound project is off unless selected" "$(cat "$CFG")" "default: false"
+  has "the frame-bound evidence is recorded" "$(cat "$CFG")" "47495091196"
+  has "the frame-bound set names the demo scenarios" "$(cat "$CFG")" \
+    "the published game walks down the stairwell"
+  has "the frame-bound set names the keyboard traversal" "$(cat "$CFG")" \
+    "every floor and room is reachable by keyboard"
   has_not "the suite does not sub-scale the CI device" "$(cat "$CFG")" 'process\.env\.CI \? 0\.5'
+  # The suite costs ~6 h together (run 47495091196 ran 21 of 40 tests in 236 min), so a dispatch
+  # selects one project at a time through an env constant — never a CLI flag on the pinned
+  # suite command, and never a raised job bound.
+  has "the dispatch selects one project at a time" "$(cat "$WF")" "e2e_project"
+  has "the project reaches the suite as an env constant" "$job" 'E2E_PROJECT: ${{ inputs.e2e_project }}'
+  has "the config reads the project selector" "$(cat "$CFG")" "process.env.E2E_PROJECT"
 fi
 
 exit "$fail"
