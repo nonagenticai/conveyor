@@ -26,7 +26,9 @@ use crate::tenants;
 #[path = "../../../apps/server/tests/common/mod.rs"]
 mod test_common;
 
-/// The one row per tenant that names the current record version and its served snapshot.
+/// The one row per tenant that names the current record version and the bookkeeping pointer to
+/// the snapshot it was written at. The served snapshot is the newest committed one
+/// (`latest_snapshot`); the pointer can lag it.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct RecordStateRow {
     pub tenant_id: Uuid,
@@ -497,7 +499,9 @@ where
             // above would block every action's `bump_tx` on that one row for the whole publish
             // (measured: 1,780 pages per burst, 30 s action timeouts, 2026-12-05). Prune first:
             // a lagged pointer on a pruned snapshot hits the FK's SET NULL here, then the
-            // pointer update below overwrites it.
+            // pointer update below overwrites it. If a newer snapshot has already superseded
+            // this one, the prune removes it and the FK refuses the pointer: the newer publish
+            // owns the pointer, and the record it serves is unaffected.
             let mut pointer = begin_scoped(pool, tenant).await?;
             prune_snapshots_tx(&mut pointer, tenant).await?;
             set_current_snapshot_tx(&mut pointer, tenant, snapshot_id).await?;
