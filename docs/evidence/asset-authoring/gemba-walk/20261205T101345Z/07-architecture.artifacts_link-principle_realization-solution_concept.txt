@@ -1,0 +1,3 @@
+# principle_realization -realization-> solution_concept
+
+Action `architecture.artifacts_link`.
