@@ -1375,8 +1375,10 @@ async fn predictability_and_team_flow() {
     let art = tranche(&pg, &seeded, programme_id, 1, "ART One").await;
     let stream_a = team(&pg, &seeded, "stream-a", "Stream A").await;
     let stream_b = team(&pg, &seeded, "stream-b", "Stream B").await;
+    let stream_c = team(&pg, &seeded, "stream-c", "Stream C").await;
     join_team(&pg, &seeded, art, stream_a).await;
     join_team(&pg, &seeded, art, stream_b).await;
+    join_team(&pg, &seeded, art, stream_c).await;
 
     let pi_one: Uuid = sqlx::query_scalar(
         "INSERT INTO programme_cadence
@@ -1400,9 +1402,13 @@ async fn predictability_and_team_flow() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("PI 2");
-    for (team_id, key, planned, actual) in
-        [(stream_a, "obj-a", 100, 80), (stream_b, "obj-b", 50, 40)]
-    {
+    // PI 1 carries two measured objectives and one committed but unmeasured one: the
+    // attainment denominator is the MEASURED planned value only (150), never all 250.
+    for (team_id, key, planned, actual) in [
+        (stream_a, "obj-a", 100, Some(80)),
+        (stream_b, "obj-b", 50, Some(40)),
+        (stream_c, "obj-c", 100, None),
+    ] {
         sqlx::query(
             "INSERT INTO pi_objective
                 (tenant_id, cadence_id, team_id, key, name, planned_value, actual_value, status)
@@ -1436,17 +1442,17 @@ async fn predictability_and_team_flow() {
     assert_eq!(pis.len(), 2, "both PIs in the tranche: {out}");
     let first = &pis[0];
     assert_eq!(first["cadence_id"], json!(pi_one.to_string()), "{out}");
-    assert_eq!(first["objective_count"], 2, "{out}");
+    assert_eq!(first["objective_count"], 3, "{out}");
     assert_eq!(first["measured_objective_count"], 2, "{out}");
-    assert_eq!(first["planned_value"], 150, "{out}");
+    assert_eq!(first["planned_value"], 250, "{out}");
     assert_eq!(first["actual_value"], 120, "{out}");
     let attainment = first["attainment"].as_f64().expect("attainment");
     assert!(
         (attainment - 120.0 / 150.0).abs() < 1e-9,
-        "actual over planned: {out}"
+        "actual over the MEASURED planned value (150, not the committed 250): {out}"
     );
     let teams = first["teams"].as_array().expect("teams");
-    assert_eq!(teams.len(), 2, "the two committed teams: {out}");
+    assert_eq!(teams.len(), 3, "the three committed teams: {out}");
     assert_eq!(teams[0]["team_key"], "stream-a", "{out}");
     assert_eq!(teams[0]["planned_value"], 100, "{out}");
     assert_eq!(teams[0]["actual_value"], 80, "{out}");
@@ -1455,6 +1461,16 @@ async fn predictability_and_team_flow() {
     assert!(
         (team_attainment - 0.8).abs() < 1e-9,
         "team actual over planned: {out}"
+    );
+    assert_eq!(teams[2]["team_key"], "stream-c", "{out}");
+    assert_eq!(teams[2]["planned_value"], 100, "{out}");
+    assert!(
+        teams[2]["actual_value"].is_null(),
+        "an unmeasured team has no actual value, never zero: {out}"
+    );
+    assert!(
+        teams[2]["attainment"].is_null(),
+        "an unmeasured team has no denominator, never zero: {out}"
     );
     let second = &pis[1];
     assert_eq!(second["cadence_id"], json!(pi_two.to_string()), "{out}");

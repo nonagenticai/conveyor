@@ -1074,3 +1074,127 @@ async fn a_card_publishes_its_rework_keys_and_absent_meta_is_null() {
     assert!(plain["rule"].is_null(), "{plain}");
     assert!(plain["severity"].is_null(), "{plain}");
 }
+
+/// P7: `msp.predictability` is computed on read from the committed PI rows — actual over
+/// planned across the MEASURED objectives only, and a PI with no objectives reporting nulls,
+/// never zeros.
+#[tokio::test]
+async fn msp_predictability_reports_measured_attainment_and_nulls() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name)
+         VALUES ($1, $2, 1, 'ART One') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tranche");
+    let mut teams = Vec::new();
+    for (key, name) in [("stream-a", "Stream A"), ("stream-b", "Stream B")] {
+        let team: Uuid = sqlx::query_scalar(
+            "INSERT INTO team (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("team");
+        sqlx::query(
+            "INSERT INTO tranche_team (tenant_id, tranche_id, team_id) VALUES ($1, $2, $3)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(tranche)
+        .bind(team)
+        .execute(&db.super_pool)
+        .await
+        .expect("membership");
+        teams.push(team);
+    }
+    let mut pis = Vec::new();
+    for (period, starts_on, ends_on) in [
+        ("PI 1", "2026-01-05", "2026-01-16"),
+        ("PI 2", "2026-01-19", "2026-01-30"),
+    ] {
+        let cadence: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme_cadence
+                (tenant_id, programme_id, kind, period, tranche_id, starts_on, ends_on)
+             VALUES ($1, $2, 'pi', $3, $4, $5, $6) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(period)
+        .bind(tranche)
+        .bind(starts_on.parse::<chrono::NaiveDate>().expect("start"))
+        .bind(ends_on.parse::<chrono::NaiveDate>().expect("end"))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("cadence");
+        pis.push(cadence);
+    }
+    // PI 1: one measured objective (100 planned / 80 actual) and one committed but unmeasured
+    // objective (50 planned, no actual). PI 2 carries no objective at all.
+    for (team_id, key, planned, actual) in [
+        (teams[0], "obj-a", 100, Some(80)),
+        (teams[1], "obj-b", 50, None),
+    ] {
+        sqlx::query(
+            "INSERT INTO pi_objective
+                (tenant_id, cadence_id, team_id, key, name, planned_value, actual_value, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'done')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(pis[0])
+        .bind(team_id)
+        .bind(key)
+        .bind(format!("Objective {key}"))
+        .bind(planned)
+        .bind(actual)
+        .execute(&db.super_pool)
+        .await
+        .expect("objective");
+    }
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.msp["predictability"]
+        .as_array()
+        .expect("predictability is an array");
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert_eq!(rows[0]["period"], "PI 1", "{rows:?}");
+    let first = &rows[0];
+    assert_eq!(first["objective_count"], 2, "{first}");
+    assert_eq!(first["measured_objective_count"], 1, "{first}");
+    assert_eq!(first["planned_value"], 150, "{first}");
+    assert_eq!(first["actual_value"], 80, "{first}");
+    let attainment = first["attainment"].as_f64().expect("attainment");
+    assert!(
+        (attainment - 0.8).abs() < 1e-9,
+        "actual over the MEASURED planned value (100, not the committed 150): {first}"
+    );
+    let team_rows = first["teams"].as_array().expect("teams");
+    assert_eq!(team_rows.len(), 2, "{first}");
+    assert_eq!(team_rows[0]["team_key"], "stream-a");
+    assert!(
+        team_rows[1]["actual_value"].is_null(),
+        "the unmeasured team has no actual value, never zero: {first}"
+    );
+    assert!(
+        team_rows[1]["attainment"].is_null(),
+        "the unmeasured team has no denominator, never zero: {first}"
+    );
+    let second = &rows[1];
+    assert_eq!(second["period"], "PI 2", "{rows:?}");
+    assert!(
+        second["planned_value"].is_null(),
+        "a PI with no objective has no planned total, never zero: {second}"
+    );
+    assert!(
+        second["actual_value"].is_null(),
+        "a PI with no objective has no actual total, never zero: {second}"
+    );
+    assert!(
+        second["attainment"].is_null(),
+        "a PI with no denominator has null attainment, never zero: {second}"
+    );
+}

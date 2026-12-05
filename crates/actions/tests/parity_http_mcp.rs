@@ -3120,7 +3120,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         }
         "cadences.create" => {
             let g = seed_parity_programme(pg, ctx).await;
+            // A PI cadence belongs to a tranche (the ART) since #1595 P4; the sample seeds one.
+            let t = seed_parity_tranche(pg, ctx, g).await;
             ctx.push("cadences.create", g);
+            ctx.push("cadences.create.tranche", t);
         }
         "cadences.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -9352,6 +9355,9 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("cadences.create"),
                     "kind": "pi",
                     "period": format!("PI-{}", Uuid::now_v7().simple()),
+                    "tranche_id": ctx.pop("cadences.create.tranche"),
+                    "starts_on": "2026-01-05",
+                    "ends_on": "2026-01-16",
                 })
             });
             expecting(sample, 201)

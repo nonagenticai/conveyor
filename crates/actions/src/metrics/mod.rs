@@ -709,7 +709,9 @@ fn usage_row_out(row: store::metrics::UsageRow) -> UsageRowOut {
 // ── flow (P1.1/P1.4) ────────────────────────────────────────────────────────────────────
 
 /// `metrics.flow` — the flow family over the board's own rows. The three SAFe filters walk the
-/// chain card → feature → tranche → programme; a named one excludes a card with no feature.
+/// chain card → feature → tranche → programme; a named one excludes a card with no feature and
+/// narrows the card-population figures. The run and knowledge rates stay tenant-wide for the
+/// window: those ledgers carry no card or feature link to walk.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct FlowIn {
     pub project_id: Option<Uuid>,
@@ -738,17 +740,19 @@ pub struct FlowOut {
     pub block_time_seconds: Option<f64>,
     pub flow_efficiency: Option<f64>,
     /// Runs in the window that were rework: a retry (`run.attempt > 1`) or a run an approval
-    /// returned (`approval.status = 'rejected'`).
+    /// returned (`approval.status = 'rejected'`). Tenant-wide: runs carry no card or feature
+    /// link, so the card filters cannot narrow this figure.
     pub rework_count: i64,
-    /// Every run in the window — the ratio's denominator.
+    /// Every run in the window — the ratio's denominator. Tenant-wide, as `rework_count`.
     pub total_count: i64,
-    /// `rework_count / total_count`, null when the window had no runs (never NaN).
+    /// `rework_count / total_count`, null when the window had no runs (never NaN). Tenant-wide.
     pub rework_rate: Option<f64>,
     /// Retrievals with at least one hit / all retrievals in the window (v1-w1c-6). Null when
-    /// the window had no retrievals — a rate with no denominator is never zero.
+    /// the window had no retrievals — a rate with no denominator is never zero. Tenant-wide:
+    /// a retrieval carries no card or feature link.
     pub knowledge_pack_hit_rate: Option<f64>,
     /// Lessons promoted / lessons decided (promoted or rejected) in the window. Null when
-    /// nothing was decided.
+    /// nothing was decided. Tenant-wide, as the other knowledge figures.
     pub knowledge_lesson_promotion_rate: Option<f64>,
     /// Figures still without a source ledger. Both knowledge figures now have one.
     pub unavailable: Vec<UnavailableOut>,
