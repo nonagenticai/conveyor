@@ -122,6 +122,13 @@ pub struct WorkPackageSpecOut {
     /// this field is what tells a reader why the move passed anyway.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub evidence_waiver: Option<String>,
+    /// How the approved gate's scenario evidence was obtained: `executed` when derived from the
+    /// card's succeeded steps, `asserted` when a person supplied it (a hand-typed list or a
+    /// waiver). This is the override metric's readable fact — an `asserted` DoD is a counted
+    /// override, not an execution — and P4's live probe reads it from the served record. Absent
+    /// when there is no approved gate or the gate carried no scenario evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub evidence_source: Option<String>,
 }
 
 /// One card's work-package spec, with its parsed scenarios and the computed DoD.
@@ -152,8 +159,9 @@ pub(crate) async fn cards_spec_get(
     let meta = gate_meta_tx(&mut *tx, ctx.tenant, record.card_id, "cards.spec_get").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *tx, ctx.tenant, record.card_id, &scenarios, &evidence).await?;
-    let out = spec_out(&record, scenarios, rows, waiver);
+    let out = spec_out(&record, scenarios, rows, waiver, source);
     Ok(HandlerOutput::ok(out).with_etag(etag_of(record.version)))
 }
 
@@ -235,8 +243,9 @@ pub(crate) async fn cards_spec_put(
     let meta = gate_meta_tx(&mut *tx, ctx.tenant, saved.card_id, "cards.spec_put").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *tx, ctx.tenant, saved.card_id, &scenarios, &evidence).await?;
-    let out = spec_out(&saved, scenarios, rows, waiver);
+    let out = spec_out(&saved, scenarios, rows, waiver, source);
     Ok(HandlerOutput::ok(out).with_etag(etag_of(saved.version)))
 }
 
@@ -260,8 +269,9 @@ pub(crate) async fn card_spec_out_tx(
     let meta = gate_meta_tx(&mut *conn, tenant, record.card_id, "cards.get").await?;
     let evidence = gate_evidence(meta.as_ref());
     let waiver = gate_waiver(meta.as_ref());
+    let source = gate_source(meta.as_ref());
     let rows = verified_dod_tx(&mut *conn, tenant, record.card_id, &scenarios, &evidence).await?;
-    Ok(Some(spec_out(&record, scenarios, rows, waiver)))
+    Ok(Some(spec_out(&record, scenarios, rows, waiver, source)))
 }
 
 /// The stored spec as the wire document returns it.
@@ -305,12 +315,14 @@ fn spec_out(
     scenarios: Vec<Scenario>,
     rows: Vec<DodRow>,
     evidence_waiver: Option<String>,
+    evidence_source: Option<String>,
 ) -> WorkPackageSpecOut {
     WorkPackageSpecOut {
         spec: spec_view(record),
         scenarios: scenarios.iter().map(scenario_out).collect(),
         dod: rows.iter().map(dod_out).collect(),
         evidence_waiver,
+        evidence_source,
     }
 }
 
@@ -365,6 +377,17 @@ fn gate_waiver(meta: Option<&Value>) -> Option<String> {
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|reason| !reason.is_empty())
+        .map(ToOwned::to_owned)
+}
+
+/// How the gate's scenario evidence was obtained (`meta.evidence_source`): `executed` when the
+/// derivation produced it from succeeded steps, `asserted` when a person supplied it.
+///
+/// The writer sets exactly those two values, so this reads the stored string as-is; a gate with
+/// no scenario evidence carries none and reports `None` rather than a default.
+fn gate_source(meta: Option<&Value>) -> Option<String> {
+    meta.and_then(|meta| meta.get("evidence_source"))
+        .and_then(Value::as_str)
         .map(ToOwned::to_owned)
 }
 

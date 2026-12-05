@@ -546,6 +546,24 @@ async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
     assert_eq!(rows[1]["scenario"], json!("the-second-part"));
     assert_eq!(rows[1]["step_id"], json!(second.to_string()));
     assert_eq!(source.as_deref(), Some("executed"));
+    // The DoD read model is the approved gate's projection, so the gate is decided first.
+    approve(&pg, &seeded, &text(output(&gate.body), "id")).await;
+
+    // The DoD read model (what the served record and the web view read) states the source, so
+    // `executed` is a fact a reader can act on rather than a write-only marker.
+    let read = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "cards.spec_get", json!({"card_id": card})),
+    )
+    .await
+    .expect("read the spec");
+    assert_eq!(read.status, 200, "{}", read.body);
+    assert_eq!(
+        output(&read.body)["evidence_source"],
+        json!("executed"),
+        "the DoD read model states executed evidence"
+    );
 }
 
 /// @verify=bdd-evidence-unmet — an unverified scenario blocks the close request by name.
@@ -620,6 +638,24 @@ async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
     assert_eq!(gate.status, 200, "{}", gate.body);
     let (_, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
     assert_eq!(source.as_deref(), Some("asserted"));
+    // The DoD read model is the approved gate's projection, so the gate is decided first.
+    approve(&pg, &seeded, &text(output(&gate.body), "id")).await;
+
+    // The read model is where the override is counted: a DoD served from hand-typed evidence
+    // says `asserted`, so a reader can tell an override from an execution.
+    let read = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "cards.spec_get", json!({"card_id": card})),
+    )
+    .await
+    .expect("read the spec");
+    assert_eq!(read.status, 200, "{}", read.body);
+    assert_eq!(
+        output(&read.body)["evidence_source"],
+        json!("asserted"),
+        "the DoD read model states asserted evidence"
+    );
 }
 
 /// @verify=bdd-evidence-asserted — a waiver is accepted and marked asserted without `require_evidence`.
