@@ -318,7 +318,10 @@ async fn a_contract_change_reopens_the_gate() {
             "kind": "statement_of_architecture_work",
             "phase_code": "a",
             "title": "Statement of architecture work — A (v2)",
-            "body": { "assignment": "revised" },
+            "body": {
+                "assignment": "revised",
+                "enacting_actions": ["architecture.contracts_approve"],
+            },
             "supersedes_id": contract,
         }),
         None,

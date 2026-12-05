@@ -2774,7 +2774,13 @@ async fn live_contract(
             "kind": kind,
             "phase_code": phase,
             "title": format!("{kind} — {phase}"),
-            "body": {"assignment": "the phase's work", "acceptance": "its evidence"},
+            // conveyor#1575 P3: a contract approves only when it declares the architecture.*
+            // actions it enacts.
+            "body": {
+                "assignment": "the phase's work",
+                "acceptance": "its evidence",
+                "enacting_actions": ["architecture.contracts_approve"],
+            },
         }),
     )
     .await;
