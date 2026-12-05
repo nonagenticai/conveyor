@@ -287,6 +287,7 @@ async fn project_card_and_spec(running: &support::Running) -> String {
     card_id
 }
 
+/// @verify=P2.1 — a card and a scenario key replace the pasted feature.
 #[tokio::test]
 async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
     let pg = support::Pg::fresh().await;
@@ -342,6 +343,7 @@ async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
     );
 }
 
+/// @verify=P2.2 — a key the card does not declare is refused before any job.
 #[tokio::test]
 async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
     let pg = support::Pg::fresh().await;
