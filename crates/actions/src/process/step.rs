@@ -1277,6 +1277,136 @@ async fn read_sop(
     Ok(sop)
 }
 
+/// The judge's case input: the step's Request document plus the coach triage evidence.
+///
+/// A triage step commits its class, confidence and narrative to `coach_interruption` through
+/// `coach.triage`, not to its `AgentRunOut` output — the output carries only the agent's final
+/// text, turns and tool calls. The judge cannot verify the triage criteria against that output
+/// alone, so this loads the interruption row the step's input names, the two cards it binds and
+/// the failed run behind it, and merges them into the Request document the prompt also saw.
+///
+/// The interruption id comes from the step's resolved input (the v2 step-1 input template
+/// carries `interruption_id` as a structured field), with the run's own inputs as the fallback.
+/// A step that names no interruption — every process that is not the coach triage — gets its
+/// Request document unchanged, so an ordinary judge call pays only the two lookup reads.
+pub async fn judge_case_input(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: Value,
+    row_input: &Value,
+    run_id: Uuid,
+) -> Result<Value, StepFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+    let mut interruption_id = interruption_id_of(row_input);
+    if interruption_id.is_none()
+        && let Some(detail) = store::run::get_run_detail_tx(&mut tx, tenant, run_id)
+            .await
+            .map_err(database)?
+    {
+        // A step that ran without the template still names the interruption on its run.
+        interruption_id = interruption_id_of(&detail.inputs);
+    }
+    let Some(interruption_id) = interruption_id else {
+        tx.commit().await.map_err(database)?;
+        return Ok(request);
+    };
+    let Some(interruption) = store::coach::get_interruption_tx(&mut tx, tenant, interruption_id)
+        .await
+        .map_err(database)?
+    else {
+        // The input names an interruption this tenant does not hold. The judge gets the Request
+        // it always got, never an invented row.
+        tx.commit().await.map_err(database)?;
+        return Ok(request);
+    };
+    let coach_card = store::card::get_card_record_tx(&mut tx, tenant, interruption.coach_card_id)
+        .await
+        .map_err(database)?;
+    let interrupted_card =
+        store::card::get_card_record_tx(&mut tx, tenant, interruption.interrupted_card_id)
+            .await
+            .map_err(database)?;
+    let failed_run = match interruption.failed_run_id {
+        Some(failed_run_id) => {
+            let run = store::run::get_run_tx(&mut tx, tenant, failed_run_id)
+                .await
+                .map_err(database)?;
+            let failed_step_position =
+                store::coach::failing_step_position_tx(&mut tx, tenant, failed_run_id)
+                    .await
+                    .map_err(database)?;
+            match run {
+                Some(run) => json!({
+                    "run_id": run.id,
+                    "card_id": run.card_id,
+                    "status": run.status.as_str(),
+                    "error_class": run.error_class,
+                    "error_message": run.error_message,
+                    "failed_step_position": failed_step_position,
+                }),
+                None => json!({
+                    "run_id": failed_run_id,
+                    "failed_step_position": failed_step_position,
+                }),
+            }
+        }
+        None => Value::Null,
+    };
+    tx.commit().await.map_err(database)?;
+    let evidence = json!({
+        "triage": {
+            "interruption_id": interruption.id,
+            "class": interruption.triage_class,
+            "confidence": interruption.confidence.and_then(|value| value.to_f64()),
+            "narrative": interruption.narrative,
+            "trigger_kind": interruption.trigger_kind,
+            "signature": interruption.signature,
+            "signature_parts": interruption.signature_parts,
+            "state": interruption.state,
+        },
+        "coach_card": card_evidence(coach_card),
+        "interrupted_card": card_evidence(interrupted_card),
+        "failed_run": failed_run,
+    });
+    Ok(with_evidence(request, evidence))
+}
+
+/// The interruption a step input names, when it names one.
+fn interruption_id_of(input: &Value) -> Option<Uuid> {
+    input
+        .get("interruption_id")
+        .and_then(Value::as_str)
+        .and_then(|text| Uuid::parse_str(text).ok())
+}
+
+/// One card as the judge reads it: identity and content, never the lifecycle stamps.
+fn card_evidence(card: Option<store::card::CardRecord>) -> Value {
+    match card {
+        Some(record) => json!({
+            "id": record.card.id,
+            "name": record.name,
+            "description": record.description,
+            "card_type_code": record.card_type_code,
+        }),
+        None => Value::Null,
+    }
+}
+
+/// Merge the Request and the evidence into one case-input object.
+///
+/// A Request is always an object (or `null` for a synthetic step); a non-object request keeps the
+/// evidence under its own key rather than dropping either half.
+fn with_evidence(request: Value, evidence: Value) -> Value {
+    let mut merged = match request {
+        Value::Object(object) => object,
+        other => return json!({"request": other, "triage_evidence": evidence}),
+    };
+    if let Value::Object(evidence) = evidence {
+        merged.extend(evidence);
+    }
+    Value::Object(merged)
+}
+
 /// Ask laya to judge one output through the registered `laya.judge` action.
 #[allow(clippy::too_many_arguments)]
 async fn laya_verdict(
@@ -1290,9 +1420,11 @@ async fn laya_verdict(
     acceptance_criteria: &Value,
     threshold: Option<f64>,
 ) -> Result<JudgeCall, StepFailure> {
-    // The judge sees the same Request document the prompt rendered (S21 step 8, CONTRACT §26):
-    // the resolved input, the declared outputs, the action text and the gate. One builder
-    // (`StepFacts::request`) serves the prompt and the judge, so L1 and L2 cannot disagree.
+    // The judge sees the Request document the prompt rendered (S21 step 8, CONTRACT §26) — the
+    // resolved input, the declared outputs, the action text and the gate — plus the coach triage
+    // the step committed (#1613). The triage lives in `coach_interruption`, never in the step
+    // output, so it is loaded and merged into the case input; `StepFacts::request` itself is
+    // unchanged, so L1 and L2 still read one Request.
     let facts = conveyor_domain::prompt::StepFacts {
         position: row.position,
         attempt: row.attempt,
@@ -1305,7 +1437,9 @@ async fn laya_verdict(
         gate: step.gate_kind.clone(),
     };
     let request_document = facts.request().unwrap_or(Value::Null);
-    let request_body = judge::request(None, output, acceptance_criteria, Some(&request_document));
+    let case_input =
+        judge_case_input(pool, tenant, request_document, &row.input, row.run_id).await?;
+    let request_body = judge::request(None, output, acceptance_criteria, Some(&case_input));
     let request = InvokeRequest {
         credential_alias: None,
         action: "laya.judge".to_owned(),
