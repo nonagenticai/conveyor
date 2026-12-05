@@ -981,8 +981,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
     // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
     // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
-    // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
-    // 25 external = 693. The action dump was regenerated from this same registry.
+    // actions, and T13 (#1452) adds the internal `actions.available` read; #1606 adds the
+    // internal `capability_agents.usage` report: 669 internal + 25 external = 694. The action
+    // dump was regenerated from this same registry.
     assert_eq!((internal, external), (669, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
