@@ -1652,7 +1652,7 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
     assert_eq!(case_input["triage"]["confidence"], json!(0.9));
     assert_eq!(
         case_input["triage"]["narrative"],
-        json!("the failing step addresses a card that does not exist")
+        json!("the failing step addressed a card that does not exist")
     );
     assert_eq!(case_input["triage"]["trigger_kind"], json!("failed_run"));
     assert_eq!(case_input["triage"]["state"], json!("open"));
