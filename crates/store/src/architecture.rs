@@ -124,6 +124,14 @@ pub enum ArchitectureRule {
     /// Phase G's live delivery contract has no compliance review.
     #[error("Phase G needs a compliance review of the live delivery contract")]
     ComplianceReviewMissing,
+    /// An artefact cannot be approved without its standard type.
+    #[error("an artefact is approved only when it names its standard type")]
+    ArtifactTypeRequired,
+    /// A contract cannot be approved without a declared enacting action.
+    #[error(
+        "a contract is approved only when it declares at least one architecture.* enacting action"
+    )]
+    EnactingActionRequired,
     /// The Phase-G review is non-conformant and no waiver covers it.
     #[error("a non-conformant Phase-G review needs an active, unexpired waiver")]
     ComplianceWaiverMissing,
@@ -315,6 +323,8 @@ pub struct ContractRecord {
     pub title: String,
     /// The contract body.
     pub body: Value,
+    /// The `architecture.*` actions the contract declares it enacts.
+    pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -432,6 +442,8 @@ pub struct PhaseAdvance {
     pub artifact_ids: Vec<Uuid>,
     /// The live contract that closed it, if one was required.
     pub contract_id: Option<Uuid>,
+    /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
+    pub review_id: Option<Uuid>,
 }
 
 const ARTIFACT_COLUMNS: &str = "id, project_id, artifact_type_id, phase_code, plateau, \
@@ -445,8 +457,9 @@ const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, 
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
     decision_limits, members, meeting_type_key, status, version";
-const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, status, \
-    approval_id, approved_by, approved_at, requested_by, supersedes_id, superseded_by_id, version";
+const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, enacting_actions, \
+    status, approval_id, approved_by, approved_at, requested_by, supersedes_id, superseded_by_id, \
+    version";
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
@@ -1166,6 +1179,13 @@ pub async fn approve_artifact_tx(
     }
     if current.version != expected {
         return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
+    // An approved artefact is a claim about the standard's type; an untyped row cannot say
+    // which mandatory requirement it satisfies (conveyor#1575, P2).
+    if current.artifact_type_id.is_none() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactTypeRequired,
+        ));
     }
     ensure_artifact_complete_tx(&mut *conn, tenant, &current).await?;
     let sql = format!(
@@ -2204,10 +2224,25 @@ pub async fn request_contract_tx(
         .execute(&mut *conn)
         .await?;
     }
+    // The declaration is authored in the contract body; the typed column is the projection the
+    // approve validates, so an untyped JSON blob cannot pass as a declared action set
+    // (conveyor#1575, P3).
+    let enacting_actions: Vec<String> = new
+        .body
+        .get("enacting_actions")
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     let sql = format!(
         "INSERT INTO architecture_contract
-            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by,
+             enacting_actions)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {CONTRACT_COLUMNS}"
     );
     let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -2219,6 +2254,7 @@ pub async fn request_contract_tx(
         .bind(&new.body)
         .bind(new.supersedes_id)
         .bind(new.requested_by)
+        .bind(&enacting_actions)
         .fetch_one(&mut *conn)
         .await
         .map_err(ArchitectureStoreError::Database)?;
@@ -2259,6 +2295,13 @@ pub async fn approve_contract_tx(
             what: "architecture contract",
             why: "only a draft contract can be approved",
         });
+    }
+    // A contract is the vocabulary of the actions it enacts; an approval without one is a
+    // contract that promises nothing (conveyor#1575, P3).
+    if current.enacting_actions.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::EnactingActionRequired,
+        ));
     }
     let live: bool = sqlx::query_scalar(
         "SELECT EXISTS (
@@ -2757,11 +2800,16 @@ pub async fn advance_phase_tx(
             }
         }
     }
+    // The review id the phase's evidence cites; G and H are the review-gated phases.
+    let mut compliance_review_id: Option<Uuid> = None;
     // Phase G is the design gate for every delivery project, whatever its track: a live
     // delivery contract, its one compliance review, and — for a non-conformant verdict — an
     // active waiver. The profile's own contract kind above is additional, never a substitute.
     if requested == "g" {
         let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
+        compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
+            .await?
+            .map(|review| review.id);
         contract_id.get_or_insert(contract.id);
     }
     // Phase H: EXACTLY ONE typed outcome must be recorded, and it must sit on the project's
@@ -2770,8 +2818,8 @@ pub async fn advance_phase_tx(
     // and a second outcome is a conflict rather than a stronger case. The partial unique index
     // `architecture_compliance_review_one_outcome` refuses the second row at the table.
     if requested == "h" {
-        let outcomes: Vec<(String, String)> = sqlx::query_as(
-            "SELECT c.status, c.kind
+        let outcomes: Vec<(Uuid, String, String)> = sqlx::query_as(
+            "SELECT r.id, c.status, c.kind
                FROM architecture_compliance_review r
                JOIN architecture_contract c
                  ON c.tenant_id = r.tenant_id AND c.id = r.contract_id
@@ -2788,8 +2836,11 @@ pub async fn advance_phase_tx(
                     ArchitectureRule::OutcomeRequired,
                 ));
             }
-            [(status, kind)]
-                if status.as_str() == "live" && kind.as_str() == "delivery_contract" => {}
+            [(review_id, status, kind)]
+                if status.as_str() == "live" && kind.as_str() == "delivery_contract" =>
+            {
+                compliance_review_id = Some(*review_id);
+            }
             [_] => {
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::OutcomeNotOnDeliveryContract,
@@ -2806,6 +2857,7 @@ pub async fn advance_phase_tx(
     let evidence = json!({
         "artifacts": artifact_ids.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "contract": contract_id.map(|id| id.to_string()),
+        "compliance_review": compliance_review_id.map(|id| id.to_string()),
     });
     // $3, not $4: three binds are supplied, and Postgres refuses a gap in the parameter list.
     sqlx::query(
@@ -2823,6 +2875,7 @@ pub async fn advance_phase_tx(
         next_phase: vocab::next_phase(requested).map(str::to_owned),
         artifact_ids,
         contract_id,
+        review_id: compliance_review_id,
     })
 }
 

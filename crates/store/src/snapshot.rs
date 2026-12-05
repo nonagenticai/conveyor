@@ -1793,8 +1793,19 @@ fn phase_progress(
                         "reviewed_at": review.get("reviewed_at").cloned().unwrap_or(Value::Null),
                     })
                 });
-            let evidenced =
-                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some();
+            // G and H are review-gated: a live contract alone does not evidence them. G closes
+            // on the delivery contract's compliance review; H on the review's typed outcome.
+            // A–F keep their approved-artefact/live-contract evidence (conveyor#1575).
+            let evidenced = if phase == "g" {
+                compliance.is_some()
+            } else if phase == "h" {
+                compliance
+                    .as_ref()
+                    .and_then(|review| review.get("outcome"))
+                    .is_some_and(|outcome| !outcome.is_null())
+            } else {
+                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some()
+            };
             if !evidenced && next_required.is_null() {
                 next_required = Value::String(phase.to_owned());
             }

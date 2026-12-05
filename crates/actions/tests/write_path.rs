@@ -192,7 +192,10 @@ async fn request_contract(running: &support::Running, project: &str) -> Value {
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
-                "body": {"acceptance_criteria": ["the gate text, executable"]}
+                "body": {
+                    "acceptance_criteria": ["the gate text, executable"],
+                    "enacting_actions": ["architecture.contracts_approve"],
+                }
             }),
             None,
             None,
