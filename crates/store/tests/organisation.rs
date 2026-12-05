@@ -679,7 +679,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .first()
         .map(|(_, counts)| *counts)
         .expect("one tenant");
-    assert_eq!(counts.created, 28, "1 industry + 5 departments + 22 jobs");
+    assert_eq!(counts.created, 37, "1 industry + 5 departments + 31 jobs");
     assert_eq!(counts.releases_published, 5, "the five described jobs");
 
     let second = seed_organisation(&db.super_pool, Some("nonagentic"))
@@ -690,7 +690,7 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
         .map(|(_, counts)| *counts)
         .expect("one tenant");
     assert_eq!(counts.created, 0, "a second run creates nothing");
-    assert_eq!(counts.skipped, 28);
+    assert_eq!(counts.skipped, 37);
     assert_eq!(counts.releases_published, 0);
 
     let anatomy: serde_json::Value = sqlx::query_scalar(
@@ -769,6 +769,59 @@ async fn seed_organisation_is_idempotent_and_the_seeded_anatomy_compiles() {
     .await
     .expect("count draft releases");
     assert_eq!(draft_releases, 0, "a draft row compiles no release");
+}
+
+/// P6.1 — the nine SAFe roles are seeded catalogue rows, not prose: each resolves by key, stays a
+/// draft (no procedure, limits or grants were invented for it), and therefore compiles no release.
+#[tokio::test]
+async fn the_safe_roles_are_seeded_as_draft_jobs() {
+    let db = support::TestDb::fresh().await;
+    let _ = support::seed_tenant(&db.super_pool, "nonagentic").await;
+    seed_organisation(&db.super_pool, Some("nonagentic"))
+        .await
+        .expect("seed nonagentic");
+    let tenant: Uuid = sqlx::query_scalar("SELECT id FROM tenant WHERE slug = 'nonagentic'")
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("tenant id");
+    let roles = [
+        "rte",
+        "product_management",
+        "business_owner",
+        "epic_owner",
+        "system_architect",
+        "lace",
+        "scm_coach",
+        "scrum_master",
+        "team_coach",
+    ];
+    for key in roles {
+        let status: Option<String> = sqlx::query_scalar(
+            "SELECT status FROM job_catalogue WHERE tenant_id = $1 AND job_key = $2",
+        )
+        .bind(tenant)
+        .bind(key)
+        .fetch_optional(&db.super_pool)
+        .await
+        .expect("read the seeded job");
+        assert_eq!(
+            status.as_deref(),
+            Some("draft"),
+            "SAFe role {key} is seeded"
+        );
+        let releases: i64 = sqlx::query_scalar(
+            "SELECT count(*)
+               FROM job_release jr
+               JOIN job_catalogue j ON j.id = jr.job_id AND j.tenant_id = jr.tenant_id
+              WHERE j.tenant_id = $1 AND j.job_key = $2",
+        )
+        .bind(tenant)
+        .bind(key)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("count the role's releases");
+        assert_eq!(releases, 0, "{key} compiles no release while draft");
+    }
 }
 
 #[tokio::test]
