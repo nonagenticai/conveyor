@@ -164,20 +164,54 @@ pub async fn insert_snapshot_tx(
     Ok(id)
 }
 
-/// Make `snapshot_id` the tenant's current snapshot, in the caller's transaction.
+/// Advance the tenant's current snapshot to `snapshot_id`, in the caller's transaction.
 ///
 /// Called by the worker in its own short transaction *after* the snapshot and its pages have
 /// committed (#1616). The pointer never names an uncommitted snapshot: the route serves the
 /// newest committed snapshot, and this bookkeeping pointer follows it. The page-insert
 /// transaction does not lock `record_state` — the one row every action's [`bump_tx`] upserts.
+///
+/// Two properties hold under concurrent publishers, both required by the pointer being purely
+/// bookkeeping (#1616 review):
+///
+/// - *Monotonic*: the pointer moves only to a snapshot newer than the one it currently names. A
+///   completion transaction that lands after a newer one — its snapshot was inserted earlier but
+///   its prune+pointer transaction ran later — must not rewind the pointer to the older version.
+///   Serializing completion transactions alone would not order them by version, because
+///   completion order is not snapshot order.
+/// - *No error after commit*: retention keeps only the newest two snapshots, so a late
+///   completion may find its snapshot already pruned. That is a no-op, never a foreign-key
+///   refusal: the publish itself is durable, and the caller must not see a committed publish as
+///   failed. The `FOR KEY SHARE` lock keeps a concurrent prune from deleting the target between
+///   the existence check and the pointer update's foreign-key check; if the target is already
+///   gone, the pre-check finds no row and the update is skipped.
 pub async fn set_current_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
     snapshot_id: Uuid,
 ) -> Result<(), sqlx::Error> {
+    let target = sqlx::query_scalar::<_, i32>(
+        "SELECT 1 FROM record_snapshot WHERE tenant_id = $1 AND id = $2 FOR KEY SHARE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(snapshot_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if target.is_none() {
+        return Ok(());
+    }
     sqlx::query(
-        "UPDATE record_state SET current_snapshot_id = $2, updated_at = now() \
-         WHERE tenant_id = $1",
+        "UPDATE record_state AS rs \
+         SET current_snapshot_id = s.id, updated_at = now() \
+         FROM record_snapshot AS s \
+         WHERE rs.tenant_id = $1 \
+           AND s.tenant_id = $1 \
+           AND s.id = $2 \
+           AND (rs.current_snapshot_id IS NULL \
+                OR NOT EXISTS ( \
+                    SELECT 1 FROM record_snapshot AS cur \
+                    WHERE cur.id = rs.current_snapshot_id \
+                      AND cur.version >= s.version))",
     )
     .bind(tenant.as_uuid())
     .bind(snapshot_id)
@@ -499,9 +533,10 @@ where
             // above would block every action's `bump_tx` on that one row for the whole publish
             // (measured: 1,780 pages per burst, 30 s action timeouts, 2026-12-05). Prune first:
             // a lagged pointer on a pruned snapshot hits the FK's SET NULL here, then the
-            // pointer update below overwrites it. If a newer snapshot has already superseded
-            // this one, the prune removes it and the FK refuses the pointer: the newer publish
-            // owns the pointer, and the record it serves is unaffected.
+            // monotonic pointer update below advances it. A completion that lands after a newer
+            // one cannot rewind the pointer, and a snapshot retention already pruned is a no-op,
+            // not a foreign-key error: this publish is durable, so its outcome never reports the
+            // pointer race as a failure.
             let mut pointer = begin_scoped(pool, tenant).await?;
             prune_snapshots_tx(&mut pointer, tenant).await?;
             set_current_snapshot_tx(&mut pointer, tenant, snapshot_id).await?;
