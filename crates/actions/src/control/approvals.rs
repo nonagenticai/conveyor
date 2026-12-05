@@ -606,7 +606,11 @@ async fn approvals_request(
     } else {
         Some("asserted")
     };
+    // §5.8 (conveyor#1589): the derivation is for a request that names NO evidence at all.
+    // Typed evidence is the caller's evidence; letting the derivation run over it turned a
+    // supplied-evidence close into a 422 against the card's unverified spec.
     if scenario.is_empty()
+        && input.evidence.is_empty()
         && waiver.is_none()
         && gate == CARD_DONE_GATE
         && let Some(card_id) = input.card_id
@@ -615,7 +619,16 @@ async fn approvals_request(
         scenario = derived;
         evidence_source = Some("executed");
     }
-    if scenario.is_empty() && waiver.is_some() {
+    // A waiver is stored only when the gate can hold one — a gate that requires evidence, or
+    // the close gate's own reason — and nothing else supplies evidence. The source marker is
+    // keyed on that same condition: a reason the gate ignores must not claim the evidence was
+    // asserted, because no evidence was supplied or stored.
+    let scenario_supplied = !scenario.is_empty();
+    let waiver_stored = (require || (gate == CARD_DONE_GATE && input.card_id.is_some()))
+        && !scenario_supplied
+        && input.evidence.is_empty()
+        && waiver.is_some();
+    if waiver_stored {
         evidence_source = Some("asserted");
     }
     // The typed resolution refuses only an empty typed list, so it is asked to require evidence
@@ -634,13 +647,12 @@ async fn approvals_request(
         input.pinned_spec_sha256.as_deref(),
     )
     .await?;
-    let scenario_supplied = !scenario.is_empty();
     evidence.extend(scenario);
     if !evidence.is_empty() {
         meta.insert("evidence".to_owned(), Value::Array(evidence));
     }
     // The override metric reads this marker: `executed` evidence was derived from a run,
-    // `asserted` evidence was supplied by a person (a hand-typed list or a waiver reason).
+    // `asserted` evidence was supplied by a person (a hand-typed list or a stored waiver).
     if let Some(source) = evidence_source {
         meta.insert(
             "evidence_source".to_owned(),
@@ -651,11 +663,7 @@ async fn approvals_request(
     // request asked for evidence, because the done move requires one either way (§5.8). For
     // every other gate `require` remains the condition, so a reason supplied to a gate with
     // nothing to waive is still ignored.
-    if (require || (gate == CARD_DONE_GATE && input.card_id.is_some()))
-        && !scenario_supplied
-        && input.evidence.is_empty()
-        && let Some(reason) = waiver
-    {
+    if waiver_stored && let Some(reason) = waiver {
         meta.insert(
             "evidence_waiver".to_owned(),
             Value::String(reason.to_owned()),
