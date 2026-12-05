@@ -41,6 +41,14 @@ pub enum SafeLevelStoreError {
         /// The portfolio it must belong to.
         portfolio: Uuid,
     },
+    /// A feature in the tranche names the team; the membership cannot be removed first.
+    #[error("team {team} is named by a feature in tranche {tranche}")]
+    TeamInUseByFeature {
+        /// The team the caller tried to remove.
+        team: Uuid,
+        /// The tranche whose feature names it.
+        tranche: Uuid,
+    },
     /// A referenced parent does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
@@ -586,6 +594,23 @@ pub async fn remove_tranche_team_tx(
     tranche_id: Uuid,
     team_id: Uuid,
 ) -> Result<TrancheTeamRecord, SafeLevelStoreError> {
+    // A feature in the tranche names the team; removing the membership first would leave the
+    // feature pointing at a team the ART no longer contains.
+    let used: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM feature
+                         WHERE tenant_id = $1 AND tranche_id = $2 AND team_id = $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(tranche_id)
+    .bind(team_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if used {
+        return Err(SafeLevelStoreError::TeamInUseByFeature {
+            team: team_id,
+            tranche: tranche_id,
+        });
+    }
     let sql = format!(
         "DELETE FROM tranche_team
           WHERE tenant_id = $1 AND tranche_id = $2 AND team_id = $3

@@ -552,6 +552,10 @@ mod tests {
                 // tranche↔team membership, the tranche's name and a project's tranche, plus the
                 // value_stream/tranche/team position scopes (0134_safe_levels.sql).
                 (134, "safe levels".to_owned()),
+                // #1595 P3 (SAFe 6.0, SPEC_V2 §8.2 D79): business capabilities, epics, features,
+                // the story→feature link and the capability disambiguation
+                // (0135_safe_work_items.sql).
+                (135, "safe work items".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

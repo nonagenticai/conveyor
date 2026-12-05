@@ -89,6 +89,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({}),
         },
     )
@@ -162,6 +163,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({
                 "service": "conveyor",
                 "severity": "sev2",

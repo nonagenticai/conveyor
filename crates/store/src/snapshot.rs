@@ -113,7 +113,8 @@ pub async fn snapshot_tx(
     let mut cards = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at, t.id), '[]'::jsonb) FROM (
-             SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.parent_card_id, c.name,
+             SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
+                    c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
                     u.display_name AS assignee_name, c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
@@ -545,6 +546,36 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.team_id, t.id), '[]'::jsonb) FROM (
              SELECT id, tranche_id, team_id, created_at
                FROM tranche_team WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let business_capabilities = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, parent_id, key, name, description, status, meta, version,
+                    created_at, updated_at
+               FROM business_capability WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let epics = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, description, state, meta, version, created_at,
+                    updated_at
+               FROM epic WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let features = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, tranche_id, epic_id, team_id, key, name, description, enabler_kind,
+                    status, meta, version, created_at, updated_at
+               FROM feature WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -1169,6 +1200,9 @@ pub async fn snapshot_tx(
             "value_streams": value_streams,
             "teams": teams,
             "tranche_teams": tranche_teams,
+            "business_capabilities": business_capabilities,
+            "epics": epics,
+            "features": features,
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,
             "cadences": cadences,
