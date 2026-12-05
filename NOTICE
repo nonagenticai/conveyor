@@ -14,3 +14,8 @@ This distribution includes third-party material:
 
 3. Rust crate dependencies. Each crate carries its own license; the resolved
    set is recorded in Cargo.lock and the crates' manifests.
+
+4. The Object Management Group's BPMN 2.0 machine-readable XML schemas
+   (BPMN20.xsd, Semantic.xsd, BPMNDI.xsd, DC.xsd, DI.xsd), copyright Object
+   Management Group, Inc., vendored under vendor/bpmn20/ with the source URLs,
+   retrieval date and SHA-256 recorded in vendor/bpmn20/README.md.

@@ -1832,6 +1832,27 @@ fn row_is_later(candidate: &Value, current: &Value, timestamp: &str) -> bool {
                     .unwrap_or_default())
 }
 
+/// The live delivery contract's own order — `approved_at DESC NULLS LAST, id DESC`, as
+/// `live_delivery_contract_tx` reads it (not `created_at`).
+fn delivery_contract_is_later(candidate: &Value, current: &Value) -> bool {
+    let candidate_at = candidate.get("approved_at").and_then(Value::as_str);
+    let current_at = current.get("approved_at").and_then(Value::as_str);
+    let candidate_id = candidate
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let current_id = current
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match (candidate_at, current_at) {
+        (Some(a), Some(b)) => a > b || (a == b && candidate_id > current_id),
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => candidate_id > current_id,
+    }
+}
+
 /// `architecture.phase_progress`: one entry per project that declares `meta.adm_phase` (or has a
 /// contract), sorted by project key. Phases `a..h` are always listed; `preliminary` is listed only
 /// when declared. A phase is `evidenced` by the same rows the phase gate reads: an APPROVED
@@ -1857,6 +1878,10 @@ fn phase_progress(
         }
     }
     let mut contract_by_phase: HashMap<(String, String), &Value> = HashMap::new();
+    // The Phase-G gate reads the project's live DELIVERY contract, whichever phase that contract
+    // names (`live_delivery_contract_tx`; the live rows name `f`). Keying the review by the
+    // contract's own phase_code left every G/H cell unevidenced (conveyor#1575).
+    let mut delivery_contract_by_project: HashMap<&str, &Value> = HashMap::new();
     // Whether a project is listed at all still reads every contract it has; evidence is the
     // narrower live-only set below.
     let mut projects_with_contracts: HashSet<&str> = HashSet::new();
@@ -1870,6 +1895,14 @@ fn phase_progress(
         projects_with_contracts.insert(project);
         if contract.get("status").and_then(Value::as_str) != Some("live") {
             continue;
+        }
+        if contract.get("kind").and_then(Value::as_str) == Some("delivery_contract") {
+            let replace = delivery_contract_by_project
+                .get(project)
+                .is_none_or(|current| delivery_contract_is_later(contract, current));
+            if replace {
+                delivery_contract_by_project.insert(project, contract);
+            }
         }
         let key = (project.to_owned(), phase.to_owned());
         let replace = contract_by_phase
@@ -1916,7 +1949,13 @@ fn phase_progress(
         let mut next_required = Value::Null;
         for phase in order {
             let phase_key = (id.to_owned(), phase.to_owned());
-            let contract = contract_by_phase.get(&phase_key).copied();
+            // G and H are gated by the live delivery contract and its review; A–F by the
+            // contract the phase itself names.
+            let contract = if phase == "g" || phase == "h" {
+                delivery_contract_by_project.get(id).copied()
+            } else {
+                contract_by_phase.get(&phase_key).copied()
+            };
             let compliance = contract
                 .and_then(|contract| contract.get("id").and_then(Value::as_str))
                 .and_then(|contract_id| review_by_contract.get(contract_id))

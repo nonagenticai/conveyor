@@ -559,12 +559,17 @@ mod tests {
                 // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
                 // benefit-on-benefit dependency edge (0136_benefit_plan_structures.sql).
                 (136, "benefit plan structures".to_owned()),
+                // conveyor#1577: a converted BPMN gateway carries the outcomes its model
+                // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
+                (137, "process step routing".to_owned()),
                 // #1592 (T10, MSP U3): programme streams and the project stream/tranche
-                // membership history (0137_programme_streams.sql).
-                (137, "programme streams".to_owned()),
+                // membership history (0138_programme_streams.sql, renumbered above
+                // conveyor#1577's 0137 at this integration merge).
+                (138, "programme streams".to_owned()),
                 // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
-                // focus matrix (0138_project_stage_iterations.sql).
-                (138, "project stage iterations".to_owned()),
+                // focus matrix (0139_project_stage_iterations.sql, renumbered above
+                // conveyor#1577's 0137 at this integration merge).
+                (139, "project stage iterations".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

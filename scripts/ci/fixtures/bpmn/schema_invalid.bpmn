@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="def-schema_invalid" targetNamespace="http://example.invalid/schema_invalid">
+  <bpmn:process id="schema_invalid_process" name="schema_invalid" isExecutable="false">
+    <bpmn:startEvent id="start">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:bogusElement id="bogus"/>
+    <bpmn:endEvent id="end_ok">
+      <bpmn:incoming>f1</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="end_ok"/>
+  </bpmn:process>
+</bpmn:definitions>

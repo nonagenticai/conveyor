@@ -5,7 +5,7 @@ status: built
 depends_on: [T1, T3, P0]
 spec_sections: ["§8.1", "§8.5", "§10.3", "§10.4", "§10.5", "§12 T9", "D63"]
 adds_tables: [artifact_type, architecture_artifact, architecture_artifact_entry, architecture_artifact_link, adm_profile, architecture_contract, architecture_compliance_review, architecture_waiver, governance_body, architecture_maturity, architecture_skill_assessment]
-adds_actions: [architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries, architecture.artifacts_links, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_approve, architecture.artifacts_supersede, architecture.artifacts_link, architecture.artifacts_retire, architecture.repository_search, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_approve, architecture.contracts_supersede, architecture.phases_advance, architecture.reviews_record, architecture.reviews_waive, architecture.reviews_get, architecture.reviews_list, architecture.waivers_list, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_decide, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.profile_get, architecture.profile_tailor, architecture.iterations_create, architecture.iterations_list, architecture.iterations_get, architecture.iterations_focus_set, architecture.iterations_focus_clear]
+adds_actions: [architecture.artifacts_list, architecture.artifacts_get, architecture.artifacts_entries, architecture.artifacts_links, architecture.artifacts_create, architecture.artifacts_update, architecture.artifacts_approve, architecture.artifacts_supersede, architecture.artifacts_link, architecture.artifacts_retire, architecture.repository_search, architecture.contracts_request, architecture.contracts_get, architecture.contracts_list, architecture.contracts_approve, architecture.contracts_supersede, architecture.phases_advance, architecture.reviews_record, architecture.reviews_waive, architecture.reviews_get, architecture.reviews_list, architecture.waivers_list, architecture.board_open, architecture.board_get, architecture.board_list, architecture.board_decide, architecture.board_sit_open, architecture.board_sit_decide, architecture.maturity_assess, architecture.maturity_plan, architecture.maturity_list, architecture.skills_assess, architecture.skills_list, architecture.profile_get, architecture.profile_tailor, architecture.iterations_create, architecture.iterations_list, architecture.iterations_get, architecture.iterations_focus_set, architecture.iterations_focus_clear]
 adds_events: [architecture_artifact.changed, architecture_phase.closed, compliance_review.recorded, architecture_waiver.granted]
 adds_modules: [architecture]
 parity_ids: []
@@ -104,6 +104,15 @@ reads and hashes the two as one artefact (`Project.processes`); a manifest that 
 ref it names — a build output (`docs/plans/asset-authoring.md`, `docs/design/data/*.json`) is not a
 source and is cited as the live register row or the live record it describes
 (`scripts/ci/tests/architecture_sources.sh`).
+
+**BPMN semantics decision (owner, 2026-12-05; conveyor#1577).** The process models are
+**executable**: a gateway's outgoing flows name the outcomes the run routes on, the conversion
+carries the outcome→target map and refuses a gateway whose outcomes the `bpmn_gateway` approval
+cannot resolve, and the run records which declared end event it reached. Enforcement is
+**official OMG BPMN 2.0 validation** — the schema (vendored under `vendor/bpmn20/xsd/`, validated
+offline with `xmllint --nonet`) plus the semantic rules in `scripts/ci/bpmn-validate.py` — and
+every finding names the element and the fix. The **prose-only declaration is the path not taken**:
+a model that cannot be executed is refused and reported, never relabelled as prose.
 
 ### 4.2 The capability (Preliminary phase)
 
