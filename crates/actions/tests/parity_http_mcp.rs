@@ -2348,7 +2348,12 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
-async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
+async fn seed_arch_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
@@ -2361,7 +2366,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
             ctx.tenant,
             &store::architecture::NewArtifact {
                 project_id: project,
-                artifact_type_id: None,
+                artifact_type_id,
                 phase_code: "preliminary".to_owned(),
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
@@ -2422,16 +2427,36 @@ async fn seed_arch_approved_artifact(
         )
         .await
         .expect("seed an architecture artefact");
-        store::architecture::approve_artifact_tx(
-            conn,
-            ctx.tenant,
-            created.id,
-            created.version,
-            ctx.alice_user,
-        )
-        .await
-        .expect("approve the seeded artefact")
-        .id
+        if artifact_type_id.is_none() {
+            // A legacy untyped approved row predates conveyor#1575 P2: the store approval now
+            // refuses an untyped artefact, so the pre-gate state is seeded with the same UPDATE
+            // `approve_artifact_tx` runs, without the type gate.
+            sqlx::query(
+                "UPDATE architecture_artifact
+                    SET status = 'approved', reviewer_id = $4, reviewed_at = now(),
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2 AND version = $3",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(created.id)
+            .bind(created.version)
+            .bind(ctx.alice_user)
+            .execute(&mut *conn)
+            .await
+            .expect("approve the legacy untyped artefact");
+            created.id
+        } else {
+            store::architecture::approve_artifact_tx(
+                conn,
+                ctx.tenant,
+                created.id,
+                created.version,
+                ctx.alice_user,
+            )
+            .await
+            .expect("approve the seeded artefact")
+            .id
+        }
     })
     .await
 }
@@ -4305,7 +4330,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_update"
         | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
-            let artifact = seed_arch_artifact(pg, ctx, None).await;
+            // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
+            // one fixture, so it names the standard type.
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
             ctx.push(sample.name, artifact);
         }
         "architecture.artifacts_retire" => {
@@ -4323,8 +4351,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.artifacts_link" => {
             // A link joins two artefacts of ONE project (#526).
             let project = seed_parity_project(pg, ctx).await;
-            let from = seed_arch_artifact(pg, ctx, Some(project)).await;
-            let to = seed_arch_artifact(pg, ctx, Some(project)).await;
+            let from = seed_arch_artifact(pg, ctx, Some(project), None).await;
+            let to = seed_arch_artifact(pg, ctx, Some(project), None).await;
             ctx.push("architecture.artifacts_link", from);
             ctx.push("architecture.artifacts_link", to);
         }
