@@ -270,6 +270,12 @@ jobs:
       - name: BDD population checker fixtures
         run: bash scripts/ci/tests/bdd_population_check.sh
 
+      # conveyor#1624: the repair driver plans only the record's lawful artefact actions
+      # (supersede -> update the new draft -> approve, or a retire against a typed replacement),
+      # reads back every write, and names a refused stop. The self-test runs without the estate.
+      - name: architecture repair driver self-test
+        run: bash scripts/ci/tests/architecture_repair_driver.sh
+
       # conveyor#1576: a model manifest must cite sources that resolve at HEAD (no build
       # outputs), a direct .bpmn entry is refused by the model-artefacts self-test, and T20's
       # model-source determination matches the seed/live record.
