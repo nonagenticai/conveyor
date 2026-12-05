@@ -109,6 +109,7 @@ async fn bind(running: &support::Running, asset: &str, profile: &str) -> (u16, V
 }
 
 /// Every `*_plan` kind composes, reads back with its kind, and filters the generic list.
+/// @verify=plan-kinds
 #[tokio::test(flavor = "multi_thread")]
 async fn plan_kinds() {
     let (_pg, running, _seeded) = fixture().await;
@@ -143,6 +144,7 @@ async fn plan_kinds() {
 
 /// The domain vocabulary and the database CHECK carry exactly the same set, and every kind
 /// round-trips through `as_str`/`FromStr`.
+/// @verify=plan-kind-vocabulary
 #[tokio::test(flavor = "multi_thread")]
 async fn plan_kind_vocabulary() {
     let (pg, _running, _seeded) = fixture().await;
@@ -191,6 +193,7 @@ async fn plan_kind_vocabulary() {
 }
 
 /// A plan binds to two profiles, one binding is removed, and `get` returns exactly one.
+/// @verify=plan-benefit-bind
 #[tokio::test(flavor = "multi_thread")]
 async fn plan_benefit_bind() {
     let (pg, running, seeded) = fixture().await;
@@ -261,6 +264,7 @@ async fn plan_benefit_bind() {
 }
 
 /// A realization plan with no bound profile is refused at approval; binding one lets it pass.
+/// @verify=plan-approval-requires-binding
 #[tokio::test(flavor = "multi_thread")]
 async fn plan_approval_requires_binding() {
     let (pg, running, seeded) = fixture().await;
@@ -331,6 +335,7 @@ async fn plan_approval_requires_binding() {
 }
 
 /// A dependency is stored and read; the reverse is not implied.
+/// @verify=benefit-dependency-roundtrip
 #[tokio::test(flavor = "multi_thread")]
 async fn benefit_dependency_roundtrip() {
     let (pg, running, seeded) = fixture().await;
@@ -373,6 +378,7 @@ async fn benefit_dependency_roundtrip() {
 }
 
 /// A cycle is refused with no row written.
+/// @verify=benefit-cycle-refused
 #[tokio::test(flavor = "multi_thread")]
 async fn benefit_cycle_refused() {
     let (pg, running, seeded) = fixture().await;
