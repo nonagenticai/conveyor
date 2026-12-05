@@ -84,7 +84,9 @@
     "acceptance-criteria",
     "definition-of-ready",
     "definition-of-done",
-    "work-package-spec"
+    "work-package-spec",
+    "project-dossier",
+    "tranche-summary"
   ],
   "aliases": {
     "brief": "project-brief",
@@ -5905,6 +5907,138 @@
         ]
       },
       "verifier": "generate-standards.py --check-category work-package-spec"
+    },
+    "project-dossier": {
+      "required": [
+        "Why",
+        "What was delivered",
+        "Outcome",
+        "Links"
+      ],
+      "optional": [],
+      "skeleton": "# Project dossier\n\nOne project's choices, delivery and outcome, read from the record.\n\n## Why\n\nThe decisions and their sources, or an explicit absence of a decision record.\n\n## What was delivered\n\nThe contracts, work packages, documents and artefacts, each citing its row.\n\n## Outcome\n\nThe benefit realisation or the closure evidence, citing its rows.\n\n## Links\n\nThe row ids and paths the sections derive from.\n",
+      "standard": "Delivery",
+      "level": "project",
+      "subject_kind": "project",
+      "mandatory": false,
+      "spec": "§8.1",
+      "document_category": "project-dossier",
+      "due": false,
+      "sources": {
+        "Why": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "What was delivered": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Outcome": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Links": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ]
+      },
+      "document_authored": true,
+      "verifier": "generate-standards.py --check-category project-dossier"
+    },
+    "tranche-summary": {
+      "required": [
+        "Decisions",
+        "Reviews",
+        "Metrics",
+        "Exceptions"
+      ],
+      "optional": [
+        "Links"
+      ],
+      "skeleton": "# Tranche summary\n\nOne tranche's decisions, reviews and gate integrity, read from the record.\n\n## Decisions\n\nThe tranche's decisions, each citing its row.\n\n## Reviews\n\nThe tranche's reviews, verdicts and reviewers.\n\n## Metrics\n\nThe gate metrics, each naming the rows it counts.\n\n## Exceptions\n\nEvery exception, with its disposition or its open gap.\n\n## Links\n\nThe row ids the sections derive from.\n",
+      "standard": "Delivery",
+      "level": "programme",
+      "subject_kind": "tranche",
+      "mandatory": false,
+      "spec": "§8.1",
+      "document_category": "tranche-summary",
+      "due": false,
+      "sources": {
+        "Decisions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Reviews": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Metrics": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Exceptions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ]
+      },
+      "document_authored": true,
+      "verifier": "generate-standards.py --check-category tranche-summary"
     }
   },
   "on_demand": [
@@ -5946,6 +6080,8 @@
     "project-context-diagram",
     "benefits-diagram",
     "gap-analysis",
-    "epic"
+    "epic",
+    "project-dossier",
+    "tranche-summary"
   ]
 }

@@ -2123,6 +2123,11 @@ def applies(
 ) -> bool:
     if template.get("subject_kind") != subject["kind"]:
         return False
+    # An authored on-demand output declares itself not due: it is not a mandated artefact of
+    # the standard's due set, so it never grows the evidence ratchet's absent ledger before the
+    # record carries it (the choice analysis's dossiers and tranche summaries, #1485).
+    if template.get("due") is False:
+        return False
     if subject["kind"] in {"programme", "capability", "tranche", "benefit"}:
         if subject["kind"] == "tranche" and category == "tranche-review":
             # The review is the tranche's closing record, not its opening one: a planned or
