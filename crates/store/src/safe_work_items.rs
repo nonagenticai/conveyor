@@ -66,6 +66,41 @@ pub enum SafeWorkItemStoreError {
         /// The feature's tranche (the ART).
         tranche: Uuid,
     },
+    /// The epic's value stream is not in the epic's portfolio.
+    #[error("value stream {value_stream} is not in portfolio {portfolio}")]
+    ValueStreamOutsidePortfolio {
+        /// The value stream the caller named.
+        value_stream: Uuid,
+        /// The portfolio the epic belongs to.
+        portfolio: Uuid,
+    },
+    /// A funding update names no value stream.
+    #[error("funding an epic requires its value stream")]
+    FundingMissingValueStream,
+    /// A funding update names no amount.
+    #[error("funding an epic requires the funded amount")]
+    FundingMissingAmount,
+    /// A funded amount was supplied while the epic is not funded.
+    #[error("funded_cents requires funding_state = 'funded'")]
+    FundingRequiresState,
+    /// The value stream has no budget row to guard the funding.
+    #[error("value stream {value_stream} has no budget")]
+    BudgetMissing {
+        /// The value stream the caller tried to fund from.
+        value_stream: Uuid,
+    },
+    /// The funding would push the stream's funded total over its budget.
+    #[error(
+        "guardrail {guardrail_cents} cents, already funded {funded_cents}, requested {requested_cents}"
+    )]
+    FundingExceedsGuardrail {
+        /// The budget's guardrail, in whole cents.
+        guardrail_cents: i64,
+        /// What the stream's other funded epics already commit, in whole cents.
+        funded_cents: i64,
+        /// What this epic asks for, in whole cents.
+        requested_cents: i64,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -380,6 +415,16 @@ pub struct EpicRecord {
     pub description: String,
     /// `funnel | reviewing | analyzing | portfolio_backlog | implementing | done`.
     pub state: String,
+    /// The value stream the epic is funded from, when named (P5).
+    pub value_stream_id: Option<Uuid>,
+    /// `now | next | later` — the planning horizon (P5).
+    pub horizon: String,
+    /// The lean business case (P5); empty when absent.
+    pub business_case: String,
+    /// `unfunded | funded | closed` (P5).
+    pub funding_state: String,
+    /// The funded amount in whole cents, when funded (P5).
+    pub funded_cents: Option<i64>,
     /// Free metadata, read and written whole.
     pub meta: Value,
     /// The optimistic-concurrency version (`ETag`).
@@ -403,19 +448,37 @@ pub struct NewEpicRow {
     pub description: String,
     /// The initial kanban state; `funnel` when absent.
     pub state: Option<String>,
+    /// The value stream to fund the epic from, when named (P5).
+    pub value_stream_id: Option<Uuid>,
+    /// `now | next | later`; `now` when absent (P5).
+    pub horizon: Option<String>,
+    /// The lean business case; empty when absent (P5).
+    pub business_case: Option<String>,
     /// Free metadata; `{}` when absent.
     pub meta: Value,
 }
 
 /// The editable fields of an epic. `None` leaves the column unchanged; `key` and `portfolio_id`
-/// are identity. The kanban transition is its own guarded action (P5), so `state` is not a patch
-/// field here — there is one way to move an epic, and it is reviewed.
+/// are identity. The kanban transition is its own guarded action, so `state` is not a patch
+/// field here — there is one way to move an epic, and it is reviewed. `funding_state` and
+/// `funded_cents` carry the P5 funding rule: a funded epic is checked against its value stream's
+/// budget under a row lock, and `unfunded` clears the amount.
 #[derive(Clone, Debug, Default)]
 pub struct EpicPatch {
     /// The new display name.
     pub name: Option<String>,
     /// The new description.
     pub description: Option<String>,
+    /// The value stream the epic is funded from; absent leaves the column unchanged.
+    pub value_stream_id: Option<Uuid>,
+    /// The new planning horizon.
+    pub horizon: Option<String>,
+    /// The new lean business case.
+    pub business_case: Option<String>,
+    /// The new funding state.
+    pub funding_state: Option<String>,
+    /// The new funded amount, in whole cents.
+    pub funded_cents: Option<i64>,
     /// The new metadata.
     pub meta: Option<Value>,
 }
@@ -428,6 +491,11 @@ struct EpicRow {
     name: String,
     description: String,
     state: String,
+    value_stream_id: Option<Uuid>,
+    horizon: String,
+    business_case: String,
+    funding_state: String,
+    funded_cents: Option<i64>,
     meta: Value,
     version: i64,
     created_at: DateTime<Utc>,
@@ -443,6 +511,11 @@ impl From<EpicRow> for EpicRecord {
             name: row.name,
             description: row.description,
             state: row.state,
+            value_stream_id: row.value_stream_id,
+            horizon: row.horizon,
+            business_case: row.business_case,
+            funding_state: row.funding_state,
+            funded_cents: row.funded_cents,
             meta: row.meta,
             version: version_of(row.version),
             created_at: row.created_at,
@@ -451,8 +524,34 @@ impl From<EpicRow> for EpicRecord {
     }
 }
 
-const EPIC_COLUMNS: &str =
-    "id, portfolio_id, key, name, description, state, meta, version, created_at, updated_at";
+const EPIC_COLUMNS: &str = "id, portfolio_id, key, name, description, state, value_stream_id, \
+     horizon, business_case, funding_state, funded_cents, meta, version, created_at, updated_at";
+
+/// The value stream must exist in the tenant and belong to the epic's portfolio.
+async fn ensure_value_stream_in_portfolio_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    value_stream: Uuid,
+    portfolio: Uuid,
+) -> Result<(), SafeWorkItemStoreError> {
+    let row: Option<Uuid> = sqlx::query_scalar(
+        "SELECT portfolio_id FROM value_stream WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(value_stream)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match row {
+        None => Err(SafeWorkItemStoreError::NotFound("value stream")),
+        Some(found) if found != portfolio => {
+            Err(SafeWorkItemStoreError::ValueStreamOutsidePortfolio {
+                value_stream,
+                portfolio,
+            })
+        }
+        Some(_) => Ok(()),
+    }
+}
 
 /// Insert an epic inside the caller's transaction.
 pub async fn create_epic_tx(
@@ -461,18 +560,26 @@ pub async fn create_epic_tx(
     input: &NewEpicRow,
 ) -> Result<EpicRecord, SafeWorkItemStoreError> {
     ensure_exists_tx(conn, tenant, "portfolio", input.portfolio_id, "portfolio").await?;
+    if let Some(stream) = input.value_stream_id {
+        ensure_value_stream_in_portfolio_tx(&mut *conn, tenant, stream, input.portfolio_id).await?;
+    }
     let sql = format!(
-        "INSERT INTO epic (tenant_id, portfolio_id, key, name, description, state, meta)
-         VALUES ($1, $2, $3, $4, $5, coalesce($6, 'funnel'), $7)
+        "INSERT INTO epic (tenant_id, portfolio_id, value_stream_id, key, name, description, state,
+                           horizon, business_case, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, 'funnel'), coalesce($8, 'now'),
+                 coalesce($9, ''), $10)
          RETURNING {EPIC_COLUMNS}"
     );
     let row: EpicRow = sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(input.portfolio_id)
+        .bind(input.value_stream_id)
         .bind(&input.key)
         .bind(&input.name)
         .bind(&input.description)
         .bind(&input.state)
+        .bind(&input.horizon)
+        .bind(&input.business_case)
         .bind(&input.meta)
         .fetch_one(&mut *conn)
         .await?;
@@ -495,6 +602,10 @@ pub async fn get_epic_tx(
 }
 
 /// Apply an edit guarded by `expected_version`, or write nothing.
+///
+/// The P5 funding rule: naming an amount (or moving a funded epic to another stream) re-checks
+/// the value stream's guardrail under a `FOR UPDATE` lock of the budget row, so two concurrent
+/// fundings cannot both pass; any over-allocation is a typed refusal, never a clamp.
 pub async fn update_epic_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -515,11 +626,79 @@ pub async fn update_epic_tx(
             current: current.version,
         });
     }
+
+    if let Some(stream) = patch.value_stream_id {
+        ensure_value_stream_in_portfolio_tx(&mut *conn, tenant, stream, current.portfolio_id)
+            .await?;
+    }
+
+    let funding_state = patch
+        .funding_state
+        .as_deref()
+        .unwrap_or(current.funding_state.as_str());
+    if patch.funded_cents.is_some() && funding_state != "funded" {
+        return Err(SafeWorkItemStoreError::FundingRequiresState);
+    }
+    let mut funded_cents = patch.funded_cents.or(current.funded_cents);
+    let touches_funding = patch.funding_state.is_some()
+        || patch.funded_cents.is_some()
+        || (patch.value_stream_id.is_some() && funding_state == "funded");
+    if touches_funding {
+        match funding_state {
+            "funded" => {
+                let stream = patch
+                    .value_stream_id
+                    .or(current.value_stream_id)
+                    .ok_or(SafeWorkItemStoreError::FundingMissingValueStream)?;
+                let requested = funded_cents.ok_or(SafeWorkItemStoreError::FundingMissingAmount)?;
+                // The budget row is the serialisation point: every funding of this stream locks
+                // it before summing, so two concurrent fundings cannot both pass the guardrail.
+                let guardrail: Option<i64> = sqlx::query_scalar(
+                    "SELECT amount_cents FROM value_stream_budget
+                      WHERE tenant_id = $1 AND value_stream_id = $2 FOR UPDATE",
+                )
+                .bind(tenant.as_uuid())
+                .bind(stream)
+                .fetch_optional(&mut *conn)
+                .await?;
+                let guardrail = guardrail.ok_or(SafeWorkItemStoreError::BudgetMissing {
+                    value_stream: stream,
+                })?;
+                let funded: i64 = sqlx::query_scalar(
+                    "SELECT COALESCE(SUM(funded_cents), 0)::bigint FROM epic
+                      WHERE tenant_id = $1 AND value_stream_id = $2
+                        AND funding_state = 'funded' AND id <> $3",
+                )
+                .bind(tenant.as_uuid())
+                .bind(stream)
+                .bind(id)
+                .fetch_one(&mut *conn)
+                .await?;
+                if funded + requested > guardrail {
+                    return Err(SafeWorkItemStoreError::FundingExceedsGuardrail {
+                        guardrail_cents: guardrail,
+                        funded_cents: funded,
+                        requested_cents: requested,
+                    });
+                }
+                funded_cents = Some(requested);
+            }
+            "unfunded" => funded_cents = None,
+            // `closed` keeps the amount as history.
+            _ => {}
+        }
+    }
+
     let sql = format!(
         "UPDATE epic
             SET name = COALESCE($3, name),
                 description = COALESCE($4, description),
                 meta = COALESCE($5, meta),
+                value_stream_id = COALESCE($6, value_stream_id),
+                horizon = COALESCE($7, horizon),
+                business_case = COALESCE($8, business_case),
+                funding_state = COALESCE($9, funding_state),
+                funded_cents = $10,
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -531,6 +710,49 @@ pub async fn update_epic_tx(
         .bind(patch.name.as_deref())
         .bind(patch.description.as_deref())
         .bind(patch.meta.as_ref())
+        .bind(patch.value_stream_id)
+        .bind(patch.horizon.as_deref())
+        .bind(patch.business_case.as_deref())
+        .bind(patch.funding_state.as_deref())
+        .bind(funded_cents)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.ok_or(SafeWorkItemStoreError::NotFound("epic"))?.into())
+}
+
+/// Move an epic one step along the portfolio kanban, guarded by `expected_version`.
+///
+/// The action layer owns the edge table; this writes the state the action admitted.
+pub async fn transition_epic_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+    to_state: &str,
+) -> Result<EpicRecord, SafeWorkItemStoreError> {
+    let sql =
+        format!("SELECT {EPIC_COLUMNS} FROM epic WHERE tenant_id = $1 AND id = $2 FOR UPDATE");
+    let row: Option<EpicRow> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    let current: EpicRecord = row.ok_or(SafeWorkItemStoreError::NotFound("epic"))?.into();
+    if current.version != expected_version {
+        return Err(SafeWorkItemStoreError::VersionMismatch {
+            current: current.version,
+        });
+    }
+    let sql = format!(
+        "UPDATE epic
+            SET state = $3, version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+         RETURNING {EPIC_COLUMNS}"
+    );
+    let row: Option<EpicRow> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(to_state)
         .fetch_optional(&mut *conn)
         .await?;
     Ok(row.ok_or(SafeWorkItemStoreError::NotFound("epic"))?.into())

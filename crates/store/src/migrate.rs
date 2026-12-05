@@ -568,6 +568,10 @@ mod tests {
                 // release kind; PI objectives, ROAM risks and confidence votes
                 // (0142_safe_cadence.sql).
                 (142, "safe cadence".to_owned()),
+                // #1595 P5 (SAFe 6.0, SPEC_V2 §8.2 D79): strategic themes, value-stream
+                // budgets and the epic's horizon, business case and funding guardrail rows
+                // (0143_safe_portfolio_governance.sql).
+                (143, "safe portfolio governance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

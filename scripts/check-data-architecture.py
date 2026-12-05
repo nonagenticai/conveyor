@@ -82,7 +82,8 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
      r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
      r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
-     r"^pi_objective$|^pi_risk$|^pi_confidence_vote$", "delivery"),
+     r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$",
+     "delivery"),
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
      r"^raci_|^collaboration_|^message_thread$", "organisation"),
     (r"^andon_|^coach_|^feedback$|^metric_", "operations"),

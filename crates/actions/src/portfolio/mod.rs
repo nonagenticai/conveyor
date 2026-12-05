@@ -50,8 +50,10 @@ pub mod pi_commitments;
 pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
+pub mod strategic_themes;
 pub mod teams;
 pub mod tranche_teams;
+pub mod value_stream_budgets;
 pub mod value_streams;
 pub mod views;
 
@@ -244,7 +246,65 @@ pub fn safe_work_item_error(
             "invalid_value",
             "the team is not a member of the feature's tranche",
         ),
+        SafeWorkItemStoreError::ValueStreamOutsidePortfolio { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream is not in the epic's portfolio",
+        ),
+        SafeWorkItemStoreError::FundingMissingValueStream => invalid(
+            "value_stream_id",
+            "required",
+            "funding an epic requires its value stream",
+        ),
+        SafeWorkItemStoreError::FundingMissingAmount => invalid(
+            "funded_cents",
+            "required",
+            "funding an epic requires the funded amount",
+        ),
+        SafeWorkItemStoreError::FundingRequiresState => invalid(
+            "funding_state",
+            "required",
+            "funded_cents is accepted only when the epic is funded",
+        ),
+        SafeWorkItemStoreError::BudgetMissing { .. } => invalid(
+            "value_stream_id",
+            "invalid_value",
+            "the value stream has no budget; create one before funding",
+        ),
+        SafeWorkItemStoreError::FundingExceedsGuardrail {
+            guardrail_cents,
+            funded_cents,
+            requested_cents,
+        } => invalid(
+            "guardrail",
+            "invalid_value",
+            format!(
+                "the funding would exceed the value stream's guardrail: guardrail \
+                 {guardrail_cents} cents, already funded {funded_cents}, requested \
+                 {requested_cents}"
+            ),
+        ),
         SafeWorkItemStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A strategic-theme or value-stream-budget store failure as the status the caller can act on.
+///
+/// A miss is `404`, a stale `If-Match` is `412`; nothing here is a caller-fixable refusal.
+pub fn portfolio_governance_error(
+    error: conveyor_store::portfolio_governance::PortfolioGovernanceStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::portfolio_governance::PortfolioGovernanceStoreError;
+    match error {
+        PortfolioGovernanceStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        PortfolioGovernanceStoreError::VersionMismatch { current } => {
+            ActionError::precondition(format!(
+                "{action}: the row is at version {}, not the version the caller supplied",
+                current.get()
+            ))
+        }
+        PortfolioGovernanceStoreError::Database(error) => store_error(error, action),
     }
 }
 

@@ -41,7 +41,7 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 60 routes, 688 attributes + 28 manual = 716.
+# 3. The frozen census reproduces the measured set: 60 routes, 708 attributes + 28 manual = 736.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -53,7 +53,8 @@ fi
 #    #1466's console recipes route (the sixtieth route, no new action), for #1452's
 #    actions.available, for #1595 P2's eleven value_streams/teams/tranche_teams actions,
 #    for #1595 P3's twelve business_capabilities/epics/features actions, for #1595
-#    P3.4's cards.remove_feature, and for #1595 P4's ten PI-commitment actions; --freeze
+#    P3.4's cards.remove_feature, for #1595 P4's ten PI-commitment actions, and for #1595
+#    P5's nine strategic_themes/value_stream_budgets/epics.transition actions; --freeze
 #    is the instrument's own maintenance path, and the drift check fails P6 until the
 #    census and the code agree.
 if printf '%s' "$a" | python3 -c '
@@ -61,15 +62,15 @@ import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 60, c
-assert c["actions"] == 727, c
-assert c["attrs"] == 699, c
+assert c["actions"] == 736, c
+assert c["attrs"] == 708, c
 assert c["manual"] == 28, c
 assert len(d["routes"]) == 60, len(d["routes"])
-assert len(d["actions"]) == 727, len(d["actions"])
+assert len(d["actions"]) == 736, len(d["actions"])
 '; then
-  ok "counts are 60 routes / 727 actions (699 attrs + 28 manual)"
+  ok "counts are 60 routes / 736 actions (708 attrs + 28 manual)"
 else
-  bad "counts are not 60 / 727 (699 + 28)"
+  bad "counts are not 60 / 736 (708 + 28)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

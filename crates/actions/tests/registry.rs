@@ -160,7 +160,7 @@ use serde_json::{Value, json};
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 727] = [
+const EXPECTED: [&str; 736] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -379,6 +379,7 @@ const EXPECTED: [&str; 727] = [
     "epics.create",
     "epics.get",
     "epics.list",
+    "epics.transition",
     "epics.update",
     "eval_audits.get",
     "eval_audits.list",
@@ -793,6 +794,10 @@ const EXPECTED: [&str; 727] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "strategic_themes.create",
+    "strategic_themes.get",
+    "strategic_themes.list",
+    "strategic_themes.update",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
@@ -847,6 +852,10 @@ const EXPECTED: [&str; 727] = [
     "tranches.review",
     "tranches.review_list",
     "tranches.update",
+    "value_stream_budgets.create",
+    "value_stream_budgets.get",
+    "value_stream_budgets.list",
+    "value_stream_budgets.update",
     "value_streams.create",
     "value_streams.get",
     "value_streams.list",
@@ -1015,7 +1024,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
     // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
     // 25 external = 693. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (702, 25));
+    assert_eq!((internal, external), (711, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

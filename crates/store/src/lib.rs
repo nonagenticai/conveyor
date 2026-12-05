@@ -148,6 +148,9 @@ pub mod parent;
 pub mod platform;
 pub mod pool;
 pub mod portfolio;
+/// The SAFe portfolio governance instruments (#1595 P5): strategic themes and the
+/// value-stream budgets the epic funding guardrail reads.
+pub mod portfolio_governance;
 /// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
 /// with their cadence's ART and the team-membership check.
 pub mod safe_cadence;

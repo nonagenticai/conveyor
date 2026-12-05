@@ -563,9 +563,29 @@ pub async fn snapshot_tx(
     let epics = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
-             SELECT id, portfolio_id, key, name, description, state, meta, version, created_at,
+             SELECT id, portfolio_id, key, name, description, state, value_stream_id, horizon,
+                    business_case, funding_state, funded_cents, meta, version, created_at,
                     updated_at
                FROM epic WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let strategic_themes = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, description, status, meta, version, created_at,
+                    updated_at
+               FROM strategic_theme WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let value_stream_budgets = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.value_stream_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, value_stream_id, label, amount_cents, meta, version, created_at, updated_at
+               FROM value_stream_budget WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -1236,6 +1256,8 @@ pub async fn snapshot_tx(
             "tranche_teams": tranche_teams,
             "business_capabilities": business_capabilities,
             "epics": epics,
+            "strategic_themes": strategic_themes,
+            "value_stream_budgets": value_stream_budgets,
             "features": features,
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,

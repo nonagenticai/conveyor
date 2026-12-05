@@ -3987,6 +3987,13 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/benefit_profiles"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/strategic_themes",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Value streams": [
@@ -4000,6 +4007,13 @@
             "file": "msp.json",
             "pointer": "/value_streams",
             "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/value_stream_budgets",
+            "projection": "live",
+            "optional": true
           }
         ]
       },

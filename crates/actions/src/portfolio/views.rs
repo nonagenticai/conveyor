@@ -613,13 +613,23 @@ pub struct EpicCreateIn {
     /// The initial portfolio-kanban state; `funnel` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
+    /// The value stream the epic is funded from, when named; it must be in the portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_stream_id: Option<Uuid>,
+    /// `now | next | later`; `now` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub horizon: Option<String>,
+    /// The lean business case; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub business_case: Option<String>,
     /// Free metadata; `{}` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
 }
 
 /// `epics.update` — the editable fields. `If-Match` is the precondition; the kanban transition
-/// is its own guarded action, so `state` is not edited here.
+/// is its own guarded action, so `state` is not edited here. A funding change
+/// (`funding_state`/`funded_cents`) is checked against the value stream's guardrail.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
 pub struct EpicUpdateIn {
     /// The epic to edit, resolved under the caller's tenant.
@@ -630,9 +640,33 @@ pub struct EpicUpdateIn {
     /// The new description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The new value stream; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_stream_id: Option<Uuid>,
+    /// The new planning horizon.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub horizon: Option<String>,
+    /// The new lean business case.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub business_case: Option<String>,
+    /// `unfunded | funded | closed`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funding_state: Option<String>,
+    /// The funded amount in whole cents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub funded_cents: Option<i64>,
     /// The new metadata; absent leaves the column unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
+}
+
+/// `epics.transition` — the one guarded way to move an epic along the portfolio kanban.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct EpicTransitionIn {
+    /// The epic to move, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The state the epic moves to; the edge from its current state must be legal.
+    pub state: String,
 }
 
 /// `epics.list` — the portfolio and state filters, if any.
@@ -661,6 +695,155 @@ pub struct EpicOut {
     pub description: String,
     /// `funnel | reviewing | analyzing | portfolio_backlog | implementing | done`.
     pub state: String,
+    /// The value stream the epic is funded from, when named.
+    pub value_stream_id: Option<String>,
+    /// `now | next | later`.
+    pub horizon: String,
+    /// The lean business case.
+    pub business_case: String,
+    /// `unfunded | funded | closed`.
+    pub funding_state: String,
+    /// The funded amount in whole cents, when funded.
+    pub funded_cents: Option<i64>,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── strategic themes (#1595 P5) ────────────────────────────────────────────────────────
+
+/// `strategic_themes.create` — the fields a new theme may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct StrategicThemeCreateIn {
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the theme invests in; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The portfolio it belongs to; absent means the tenant's default portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+    /// `active | retired`; `active` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `strategic_themes.update` — the editable fields. `If-Match` is the precondition; `key` and
+/// `portfolio_id` are identity, not editable fields.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct StrategicThemeUpdateIn {
+    /// The theme to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `strategic_themes.list` — the portfolio filter, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct StrategicThemeListIn {
+    /// Only themes of this portfolio.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
+}
+
+/// One strategic theme as every `strategic_themes.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StrategicThemeOut {
+    /// The theme id.
+    pub id: String,
+    /// The portfolio it belongs to.
+    pub portfolio_id: String,
+    /// The key, unique within the portfolio.
+    pub key: String,
+    /// The display name.
+    pub name: String,
+    /// What the theme invests in.
+    pub description: String,
+    /// `active | retired`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+// ── value-stream budgets (#1595 P5) ────────────────────────────────────────────────────
+
+/// `value_stream_budgets.create` — the fields a new budget may carry.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamBudgetCreateIn {
+    /// The value stream the budget guards.
+    pub value_stream_id: Uuid,
+    /// The budget's display label; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The guardrail, in whole cents.
+    pub amount_cents: i64,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `value_stream_budgets.update` — the editable fields. `If-Match` is the precondition;
+/// `value_stream_id` is identity, not an editable field.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamBudgetUpdateIn {
+    /// The budget to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new display label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// The new guardrail, in whole cents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount_cents: Option<i64>,
+    /// The new metadata; absent leaves the column unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `value_stream_budgets.list` — the value-stream filter, if any.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamBudgetListIn {
+    /// Only the budget of this value stream.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_stream_id: Option<Uuid>,
+}
+
+/// One value-stream budget as every `value_stream_budgets.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ValueStreamBudgetOut {
+    /// The budget id.
+    pub id: String,
+    /// The value stream the budget guards.
+    pub value_stream_id: String,
+    /// The budget's display label.
+    pub label: String,
+    /// The guardrail, in whole cents.
+    pub amount_cents: i64,
     /// Free metadata.
     pub meta: Value,
     /// The row version (`ETag`).
