@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "ambiguous_outcome": 43,
+    "unbounded_loop": 25,
+    "unreachable_node": 3,
+    "xsd": 0
+  },
+  "note": "the finding classes may shrink, never grow; regenerate only in a PR that changes the population",
+  "schema": "conveyor.bpmn-validation-baseline/1",
+  "sources": 15
+}
