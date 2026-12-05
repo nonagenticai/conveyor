@@ -4201,17 +4201,20 @@ async fn cadences_create(
     }
     let meeting_type_key =
         require_meeting_type_key(&mut *tx, ctx.tenant, input.meeting_type_key).await?;
+    let meta = input.meta.unwrap_or_else(|| serde_json::json!({}));
     let record = store::spine::insert_cadence_tx(
         &mut *tx,
         ctx.tenant,
-        input.programme_id,
-        &kind,
-        &period,
-        input.tranche_id,
-        input.starts_on,
-        input.ends_on,
-        &input.meta.unwrap_or_else(|| serde_json::json!({})),
-        meeting_type_key.as_deref(),
+        &store::spine::NewCadenceRow {
+            programme_id: input.programme_id,
+            kind: &kind,
+            period: &period,
+            tranche_id: input.tranche_id,
+            starts_on: input.starts_on,
+            ends_on: input.ends_on,
+            meta: &meta,
+            meeting_type_key: meeting_type_key.as_deref(),
+        },
     )
     .await
     .map_err(|error| spine_error(error, ctx.action))?;

@@ -3872,20 +3872,33 @@ fn cadence_move(from: &str, to: &str) -> Option<CadenceWriter> {
     }
 }
 
+/// A cadence row to insert.
+pub struct NewCadenceRow<'a> {
+    /// The programme.
+    pub programme_id: Uuid,
+    /// `pi | sprint | demo | retro | refinement | release`.
+    pub kind: &'a str,
+    /// The period label.
+    pub period: &'a str,
+    /// The ART (programme tranche) the cadence belongs to, when named.
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start, when the cadence carries one.
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end, when the cadence carries one.
+    pub ends_on: Option<NaiveDate>,
+    /// Free-form metadata.
+    pub meta: &'a Value,
+    /// The forum type the cadence instance materialises.
+    pub meeting_type_key: Option<&'a str>,
+}
+
 /// Insert a cadence row.
 pub async fn insert_cadence_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    programme_id: Uuid,
-    kind: &str,
-    period: &str,
-    tranche_id: Option<Uuid>,
-    starts_on: Option<NaiveDate>,
-    ends_on: Option<NaiveDate>,
-    meta: &Value,
-    meeting_type_key: Option<&str>,
+    input: &NewCadenceRow<'_>,
 ) -> Result<CadenceRecord, PlanStoreError> {
-    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id)
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, input.programme_id)
         .await
         .map_err(PlanStoreError::Parent)?;
     let sql = format!(
@@ -3896,14 +3909,14 @@ pub async fn insert_cadence_tx(
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
-        .bind(programme_id)
-        .bind(kind)
-        .bind(period)
-        .bind(tranche_id)
-        .bind(starts_on)
-        .bind(ends_on)
-        .bind(meta)
-        .bind(meeting_type_key)
+        .bind(input.programme_id)
+        .bind(input.kind)
+        .bind(input.period)
+        .bind(input.tranche_id)
+        .bind(input.starts_on)
+        .bind(input.ends_on)
+        .bind(input.meta)
+        .bind(input.meeting_type_key)
         .fetch_one(&mut *conn)
         .await?)
 }
