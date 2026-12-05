@@ -35,10 +35,12 @@ async fn the_catalogue_seed_imports_every_exported_row_and_is_idempotent() {
     // #1329 adds the `bpmn_gateway` gate a converted BPMN gateway names: 46 -> 47.
     assert_eq!(export.entries.len(), 47, "the export's catalogue entries");
     assert_eq!(export.card_types.len(), 81, "the export's card types");
+    // #1612 adds `improvement` and `operations`, the two capability codes the live role
+    // definitions name: 18 -> 20.
     assert_eq!(
         capabilities.capabilities.len(),
-        18,
-        "the 18 capability rows moved out of the catalogue"
+        20,
+        "the 18 catalogue capability rows plus the 2 organisation extensions added by #1612"
     );
     let exported = (export.entries.len()
         + export.card_types.len()
