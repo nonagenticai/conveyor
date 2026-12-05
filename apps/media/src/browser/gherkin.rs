@@ -1977,6 +1977,63 @@ mod tests {
         assert_eq!(report["scenarios"][0]["status"], json!("passed"));
     }
 
+    /// Card mode's own document executes: the feature is built by the shared domain projection
+    /// from a spec the validator parsed — the exact document the action sends — and the real
+    /// browser runs the selected scenario and reports it passed (conveyor#1589 P2.1).
+    ///
+    /// Ignored by default for the same reason as the selector test: the CI checks shard installs
+    /// no browser. Run explicitly with `--ignored` where Chrome exists.
+    #[ignore = "requires a local Chrome (CHROME_BIN); run explicitly with --ignored"]
+    #[tokio::test]
+    async fn a_card_specs_selected_scenario_runs_from_the_card_mode_document() {
+        let config = scratch("card-mode");
+        let page = config.work_dir.join("page.html");
+        std::fs::write(&page, FIXTURE).expect("write the fixture page");
+        let target = format!("file://{}", page.display());
+
+        // The card's stored feature: two scenarios, one of which the selector names.
+        let spec = conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: "a delivery team".to_owned(),
+            story_action: "the executor to run the card's own scenario".to_owned(),
+            story_benefit: "the job is bound to the card's spec".to_owned(),
+            feature: format!(
+                "Feature: the work package\n\n  @verify=V1\n  Scenario: the page loads\n    \
+                 Given I open \"{target}\"\n    When I scroll down 10\n    Then I expect to see \
+                 \"Hello conveyor\"\n\n  @verify=V2\n  Scenario: a missing heading\n    Given I \
+                 open \"{target}\"\n    When I scroll down 10\n    Then I expect to see \
+                 \"Goodbye conveyor\"\n"
+            ),
+            dor: json!({}),
+        };
+        let scenarios =
+            conveyor_domain::work_package_spec::validate(&spec).expect("the card's spec validates");
+        let selected = scenarios
+            .iter()
+            .find(|scenario| scenario.verify == "V1")
+            .expect("the selected scenario");
+        // The exact document the action sends: the domain projection, not a hand-written one.
+        let feature = conveyor_domain::work_package_spec::selected_scenario_feature(selected);
+
+        let params = json!({
+            "feature": feature,
+            "scenario": selected.name.clone(),
+            "target_url": target,
+            "timeout_per_test_ms": 60000,
+        });
+        let report = run(&params, &config)
+            .await
+            .expect("the card-mode document runs");
+        assert_eq!(report["passed"], json!(1), "{report}");
+        assert_eq!(report["failed"], json!(0), "{report}");
+        assert_eq!(
+            report["scenarios"].as_array().map(Vec::len),
+            Some(1),
+            "the card-mode document carries exactly the selected scenario: {report}"
+        );
+        assert_eq!(report["scenarios"][0]["name"], json!("the page loads"));
+        assert_eq!(report["scenarios"][0]["status"], json!("passed"));
+    }
+
     #[tokio::test]
     async fn a_failed_scenario_writes_its_trace() {
         if chrome_binary().is_none() {

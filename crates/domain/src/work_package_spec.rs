@@ -81,6 +81,29 @@ pub struct DodRow {
     pub evidence: Vec<Value>,
 }
 
+/// The selected scenario as a one-scenario Gherkin document the browser executor can run.
+///
+/// Card mode resolves the scenario after [`validate`] has expanded outlines, so the steps here
+/// are concrete: an example row's placeholders are already substituted. The `@verify` tag is
+/// kept for a reader; the executor skips `@` lines. This is the one projection the action and
+/// the executor's own browser test share (conveyor#1589 P2).
+pub fn selected_scenario_feature(scenario: &Scenario) -> String {
+    let mut document = format!(
+        "Feature: the card's selected scenario\n\n  @verify={}\n  Scenario: {}\n",
+        scenario.verify, scenario.name
+    );
+    for step in &scenario.given {
+        document.push_str(&format!("    Given {step}\n"));
+    }
+    for step in &scenario.when {
+        document.push_str(&format!("    When {step}\n"));
+    }
+    for step in &scenario.then {
+        document.push_str(&format!("    Then {step}\n"));
+    }
+    document
+}
+
 /// Why a work-package spec is refused.
 ///
 /// The actions map these to the typed 422 codes §5.8 names:

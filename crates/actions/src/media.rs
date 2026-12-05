@@ -1212,7 +1212,8 @@ impl RunGherkinIn {
                 // outlines. Send the selected scenario as its own plain document — the expanded
                 // steps, the same name the selector matches, and the @verify tag for provenance —
                 // so a valid §5.8 spec cannot enqueue a job that can never run.
-                self.feature = Some(selected_scenario_feature(resolved));
+                self.feature =
+                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(resolved));
                 self.scenario = Some(resolved.name.clone());
                 Ok(())
             }
@@ -1243,28 +1244,6 @@ impl RunGherkinIn {
         }
         serde_json::to_value(self).map_err(|_| ActionError::internal())
     }
-}
-
-/// The selected scenario as a one-scenario Gherkin document the executor can run.
-///
-/// Card mode resolves the scenario after the domain validator has expanded outlines, so the steps
-/// here are concrete: an example row's placeholders are already substituted. The `@verify` tag is
-/// kept for a reader; the executor skips `@` lines.
-fn selected_scenario_feature(scenario: &conveyor_domain::work_package_spec::Scenario) -> String {
-    let mut document = format!(
-        "Feature: the card's selected scenario\n\n  @verify={}\n  Scenario: {}\n",
-        scenario.verify, scenario.name
-    );
-    for step in &scenario.given {
-        document.push_str(&format!("    Given {step}\n"));
-    }
-    for step in &scenario.when {
-        document.push_str(&format!("    When {step}\n"));
-    }
-    for step in &scenario.then {
-        document.push_str(&format!("    Then {step}\n"));
-    }
-    document
 }
 
 // ── actions ──────────────────────────────────────────────────────────────────────────────
