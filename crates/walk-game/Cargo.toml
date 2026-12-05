@@ -80,6 +80,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
   # is the cost of trading generated 256 px patterns for CC0 photographic PBR. The character's
   # glb still ships no texture (its stripe map stays stripped).
   "jpeg",
+  "png", # Alpha masks on the character hair and detail meshes.
   "bevy_image",
   "bevy_text",
   "bevy_ui",

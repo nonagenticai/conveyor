@@ -3,9 +3,17 @@
 //! The game bar, the palette and the directory are the UI part's (`crate::shell`); this is the
 //! room record the world opens when a desk is picked or the directory chooses a room.
 
+use bevy::input_focus::tab_navigation::TabGroup;
 use bevy::prelude::*;
+use bevy::ui::GlobalZIndex;
+use bevy::ui_widgets::Activate;
 
+use crate::destinations::{plugin::PendingDestination, screens};
 use crate::model::building::{Building, Room, hex_to_srgb};
+use crate::ui::render::{
+    Theme,
+    widgets::button::{self, ButtonKind, ButtonSpec},
+};
 
 use super::{BuildingData, Selection};
 
@@ -73,17 +81,19 @@ fn panel_node() -> Node {
     }
 }
 
-fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room) {
-    commands
+fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room, theme: &Theme) {
+    let panel = commands
         .spawn((
             Node {
                 right: Val::Px(16.0),
                 // Below the game bar (the UI part's HUD): the sheet's title was covered by it.
-                top: Val::Px(96.0),
+                top: Val::Px(195.0),
                 width: Val::Px(320.0),
                 ..panel_node()
             },
             BackgroundColor(panel()),
+            GlobalZIndex(16),
+            TabGroup::new(1),
             SheetRoot,
         ))
         .with_children(|parent| {
@@ -104,7 +114,30 @@ fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room) {
                 muted(),
                 "Click another desk to inspect · Esc closes",
             );
-        });
+        })
+        .id();
+    if room.kind == "desk"
+        && let Some(screen) = screens::load()
+            .into_iter()
+            .find(|screen| screen.level == Some(room.level) && !screen.path.contains(':'))
+    {
+        let open = button::spawn_button(
+            commands,
+            panel,
+            &theme.tokens,
+            &ButtonSpec {
+                key: "world.workstation".to_owned(),
+                label: format!("Open {}", screen.title),
+                kind: ButtonKind::Primary,
+            },
+        );
+        let path = screen.path;
+        commands.entity(open).observe(
+            move |_: On<Activate>, mut pending: ResMut<PendingDestination>| {
+                pending.0 = Some(path.clone());
+            },
+        );
+    }
 }
 
 /// Rebuilds the work sheet when the selection changes.
@@ -112,9 +145,10 @@ pub(super) fn sync_sheet(
     mut commands: Commands,
     building: Res<BuildingData>,
     selection: Res<Selection>,
+    theme: Res<Theme>,
     sheet: Query<Entity, With<SheetRoot>>,
 ) {
-    if !selection.is_changed() {
+    if !selection.is_changed() && !theme.is_changed() {
         return;
     }
     for entity in &sheet {
@@ -126,5 +160,5 @@ pub(super) fn sync_sheet(
     let Some(room) = building.0.rooms.iter().find(|room| room.id == id) else {
         return;
     };
-    spawn_sheet(&mut commands, &building.0, room);
+    spawn_sheet(&mut commands, &building.0, room, &theme);
 }

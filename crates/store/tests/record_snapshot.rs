@@ -105,6 +105,7 @@ async fn run_once_writes_the_snapshot_and_completes_the_outbox() {
             json: "{\"artefacts\":[]}".to_owned(),
             source_sha: "sha-1".to_owned(),
             generated_at: Utc::now(),
+            pages: Vec::new(),
         })
     })
     .await
@@ -210,6 +211,7 @@ async fn two_pending_refreshes_are_processed_one_per_call() {
             json: "{}".to_owned(),
             source_sha: "sha".to_owned(),
             generated_at: Utc::now(),
+            pages: Vec::new(),
         })
     };
 
@@ -262,6 +264,7 @@ async fn the_snapshot_table_retains_the_latest_two_versions() {
             json: "{}".to_owned(),
             source_sha: "sha".to_owned(),
             generated_at: Utc::now(),
+            pages: Vec::new(),
         })
     };
     for _ in 0..3 {

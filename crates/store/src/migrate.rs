@@ -544,6 +544,10 @@ mod tests {
                 // (0132_tranche_review_document.sql, renumbered above conveyor#1495's 0131 at
                 // this integration merge).
                 (132, "tranche review document".to_owned()),
+                // #1567 (T13): the rendered standards pages of a record version, stored by the
+                // record worker and served before the baked pack (0133_record_page.sql,
+                // renumbered above main's 0131/0132 at this integration merge).
+                (133, "record page".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

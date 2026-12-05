@@ -12,9 +12,8 @@ use serde::Serialize;
 use crate::bridge;
 
 use super::{
-    ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection,
-    character::{Character, CharacterWalk},
-    sheet::SheetRoot,
+    ActiveFloor, Avatar, Boom, BuildingData, FloorRoot, LookStats, RoomId, Selection, WorldPrompt,
+    character::CharacterWalk, input::Motion, sheet::SheetRoot, travel::Travel,
 };
 
 /// What the look setup actually built: the browser spec asserts these rather than prose.
@@ -60,7 +59,7 @@ struct Look {
     asset_textures: usize,
     /// How many of the three look fonts are in use.
     fonts: usize,
-    /// Palm scenes outside the glazing on the active floor.
+    /// Palm scenes placed in the building's exterior.
     palms: usize,
     /// Whether the palm glTF parsed.
     palm_model: bool,
@@ -94,6 +93,14 @@ struct Snapshot<'a> {
     floor_base: f32,
     loaded_levels: Vec<u32>,
     avatar: [f32; 2],
+    avatar_y: f32,
+    speed: f32,
+    on_stairs: bool,
+    lift_phase: &'static str,
+    lift_target: u32,
+    first_person: bool,
+    prompt: &'a str,
+    dialogue: &'a str,
     camera: [f32; 3],
     /// The boom's orbit angle: the direction WASD's forward points.
     yaw: f32,
@@ -101,6 +108,30 @@ struct Snapshot<'a> {
     sheet_open: bool,
     look: Look,
     frame: u64,
+}
+
+/// Station picking subjects are axis-aligned cubes in the rendered floor.
+fn station_hit(ray: Ray3d, centre: Vec3, half: Vec3) -> Option<f32> {
+    let mut near = 0.0_f32;
+    let mut far = f32::INFINITY;
+    for axis in 0..3 {
+        let origin = ray.origin[axis] - centre[axis];
+        let direction = ray.direction[axis];
+        if direction.abs() < 1e-5 {
+            if origin.abs() > half[axis] {
+                return None;
+            }
+            continue;
+        }
+        let a = (-half[axis] - origin) / direction;
+        let b = (half[axis] - origin) / direction;
+        near = near.max(a.min(b));
+        far = far.min(a.max(b));
+        if near > far {
+            return None;
+        }
+    }
+    Some(near)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -111,13 +142,15 @@ pub(super) fn publish(
     boom: Res<Boom>,
     look: Res<LookStats>,
     walk: Res<CharacterWalk>,
-    character: Option<Res<Character>>,
+    motion: Res<Motion>,
+    travel: Res<Travel>,
+    prompt: Res<WorldPrompt>,
     status: Res<super::character::CharacterStatus>,
     avatar: Query<&GlobalTransform, With<Avatar>>,
     roots: Query<&FloorRoot>,
     sheet: Query<(), With<SheetRoot>>,
     camera: Query<(&Camera, &GlobalTransform), With<Camera3d>>,
-    rooms: Query<(&RoomId, &GlobalTransform)>,
+    rooms: Query<(&RoomId, &GlobalTransform, &ChildOf)>,
     mut frame: Local<u64>,
 ) {
     *frame = frame.wrapping_add(1);
@@ -130,10 +163,40 @@ pub(super) fn publish(
     let avatar = avatar.single().ok();
 
     let mut screens: BTreeMap<String, [f32; 2]> = BTreeMap::new();
-    if avatar.is_some() {
-        for (id, transform) in &rooms {
-            if let Ok(point) = camera.world_to_viewport(camera_transform, transform.translation()) {
+    let stations: Vec<_> = rooms
+        .iter()
+        .filter(|(_, _, parent)| {
+            roots
+                .get(parent.parent())
+                .is_ok_and(|root| root.level == active.level)
+        })
+        .map(|(id, transform, _)| {
+            let (scale, _, centre) = transform.to_scale_rotation_translation();
+            (id, centre, scale.abs() / 2.0)
+        })
+        .collect();
+    for &(id, centre, half) in &stations {
+        for offset in [
+            Vec3::ZERO,
+            Vec3::new(0.0, half.y * 0.95, 0.0),
+            Vec3::new(-half.x * 0.7, half.y * 0.8, 0.0),
+            Vec3::new(half.x * 0.7, half.y * 0.8, 0.0),
+        ] {
+            let Ok(point) = camera.world_to_viewport(camera_transform, centre + offset) else {
+                continue;
+            };
+            let Ok(ray) = camera.viewport_to_world(camera_transform, point) else {
+                continue;
+            };
+            let front = stations
+                .iter()
+                .filter_map(|(id, centre, half)| {
+                    station_hit(ray, *centre, *half).map(|contact| (*id, contact))
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if front.is_some_and(|(front, _)| front.0 == id.0) {
                 screens.insert(id.0.clone(), [point.x, point.y]);
+                break;
             }
         }
     }
@@ -151,6 +214,14 @@ pub(super) fn publish(
         avatar: avatar
             .map(|avatar| [avatar.translation().x, avatar.translation().z])
             .unwrap_or([0.0, 0.0]),
+        avatar_y: avatar.map_or(0.0, |avatar| avatar.translation().y),
+        speed: motion.speed,
+        on_stairs: travel.stairs.is_some(),
+        lift_phase: travel.lift.label(),
+        lift_target: travel.lift_target,
+        first_person: boom.first_person,
+        prompt: &prompt.hint,
+        dialogue: &prompt.dialogue,
         camera: [camera_position.x, camera_position.y, camera_position.z],
         yaw: boom.yaw,
         selected: selection.room.as_deref(),
@@ -166,7 +237,7 @@ pub(super) fn publish(
             exposure: look.exposure,
             tonemapping: look.tonemapping,
             colliders: look.colliders,
-            character: character.is_some(),
+            character: status.gltf,
             walking: walk.walking,
             graph: status.graph,
             players: status.players,

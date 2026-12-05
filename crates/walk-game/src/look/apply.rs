@@ -27,22 +27,24 @@ pub struct CondensedFont;
 
 /// Marks a palm scene root so its glTF materials can be re-dressed as sunset silhouettes.
 #[derive(Component)]
-pub struct PalmMarker;
+pub(crate) struct PalmMarker(Handle<StandardMaterial>);
 
 /// A palm whose scene has already been re-dressed.
 #[derive(Component)]
 pub(crate) struct PalmsDressed;
 
-/// Where the palms stand outside the glazing: x, local y, z, scale. The crowns rise above the
-/// sill from every floor; the sun behind them makes them silhouettes.
+/// A fixed terrace beyond the curtain wall. The near crowns frame the view while the far
+/// crowns sit in the haze, so both layers move against the skyline at different rates.
+const TERRACE_HEIGHT: f32 = 2.8;
+// World x, depth, scale and rotation about the trunk.
 const PALMS: [(f32, f32, f32, f32); 7] = [
-    (-24.0, -8.0, 22.0, 9.0),
-    (-15.0, -8.0, 28.0, 10.0),
-    (-6.0, -8.0, 20.0, 8.0),
-    (3.0, -8.0, 26.0, 9.0),
-    (12.0, -8.0, 21.0, 8.5),
-    (20.0, -8.0, 30.0, 10.0),
-    (28.0, -8.0, 24.0, 8.0),
+    (-22.0, 27.0, 7.5, 0.3),
+    (-20.0, 48.0, 8.3, 1.8),
+    (-10.0, 37.0, 7.0, 0.9),
+    (1.0, 53.0, 8.7, 2.4),
+    (8.0, 25.0, 8.0, 0.6),
+    (19.0, 43.0, 7.2, 1.5),
+    (27.0, 31.0, 7.7, 2.8),
 ];
 
 /// The back wall's inner face: the wordmark and the neon strips hang here, in the default
@@ -83,8 +85,7 @@ pub fn adopt_sky(
     look.sky_source = "hdri";
 }
 
-/// The real sunset plate replaces the generated backdrop; the material had a black base
-/// colour, which also kept the generated plate dark, so it is set white here either way.
+/// The real sunset plate replaces the generated backdrop once its texture is ready.
 pub fn adopt_backdrop(
     art: Option<Res<Art>>,
     art_images: Option<Res<LookArt>>,
@@ -95,20 +96,14 @@ pub fn adopt_backdrop(
     let (Some(art), Some(art_images)) = (art, art_images) else {
         return;
     };
-    if look.backdrop == "hdri" {
+    if look.backdrop == "hdri" || !images.contains(&art_images.backdrop) {
         return;
     }
     let Some(mut city) = materials.get_mut(&art.city) else {
         return;
     };
-    // The generated material shipped a black base colour under its plate; a black tint
-    // multiplies the plate to black, so the colour is white whether or not the real plate
-    // has landed yet.
-    city.base_color = Color::WHITE;
-    if images.contains(&art_images.backdrop) {
-        city.base_color_texture = Some(art_images.backdrop.clone());
-        look.backdrop = "hdri";
-    }
+    city.base_color_texture = Some(art_images.backdrop.clone());
+    look.backdrop = "hdri";
 }
 
 /// Points the generated materials at the real maps once each set has loaded, and builds the
@@ -264,29 +259,41 @@ pub fn apply_fonts(
     }
 }
 
-/// Re-dresses the palm scene's materials as dark, non-metallic silhouettes: the glTF ships
-/// metallic bark and leaves, which pick up the IBL as pale sheen against the sunset. The
-/// silhouette is what makes the palms read as Vice City at golden hour.
+/// Spawns the exterior palms once so they stay in place while the player changes floors.
+pub(super) fn spawn_palms(
+    commands: &mut Commands,
+    materials: &mut Assets<StandardMaterial>,
+    palm: &Handle<bevy::world_serialization::WorldAsset>,
+) {
+    let silhouette = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.025, 0.045, 0.035),
+        perceptual_roughness: 0.92,
+        metallic: 0.0,
+        ..default()
+    });
+    for (x, z, scale, rotation) in PALMS {
+        commands.spawn((
+            WorldAssetRoot(palm.clone()),
+            Transform::from_xyz(x, TERRACE_HEIGHT, z)
+                .with_rotation(Quat::from_rotation_y(rotation))
+                .with_scale(Vec3::splat(scale)),
+            Visibility::default(),
+            PalmMarker(silhouette.clone()),
+            Pickable::IGNORE,
+        ));
+    }
+}
+
+/// Shares a matte material across the palms. The source glTF's metallic surfaces show
+/// pale reflections against the backlight.
 pub(crate) fn dress_palms(
     mut commands: Commands,
-    roots: Query<Entity, (With<PalmMarker>, Without<PalmsDressed>)>,
+    roots: Query<(Entity, &PalmMarker), Without<PalmsDressed>>,
     children: Query<&Children>,
     mut meshes: Query<&mut MeshMaterial3d<StandardMaterial>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
     mut look: ResMut<LookStats>,
 ) {
-    let mut silhouette: Option<Handle<StandardMaterial>> = None;
-    for root in &roots {
-        let material = silhouette
-            .get_or_insert_with(|| {
-                materials.add(StandardMaterial {
-                    base_color: Color::srgb(0.025, 0.045, 0.035),
-                    perceptual_roughness: 0.92,
-                    metallic: 0.0,
-                    ..default()
-                })
-            })
-            .clone();
+    for (root, PalmMarker(silhouette)) in &roots {
         let mut stack = vec![root];
         let mut dressed = 0;
         while let Some(entity) = stack.pop() {
@@ -294,7 +301,7 @@ pub(crate) fn dress_palms(
                 stack.extend(kids.iter());
             }
             if let Ok(mut material_slot) = meshes.get_mut(entity) {
-                material_slot.0 = material.clone();
+                material_slot.0 = silhouette.clone();
                 dressed += 1;
             }
         }
@@ -305,10 +312,18 @@ pub(crate) fn dress_palms(
     }
 }
 
-/// Publishes the first palm root's world position (the exterior placement, for the spec).
-pub fn track_palms(roots: Query<&GlobalTransform, With<PalmMarker>>, mut look: ResMut<LookStats>) {
-    if let Some(transform) = roots.iter().next() {
-        look.palm_position = transform.translation().to_array();
+/// Publishes the westmost palm's world position and the number of exterior palms.
+pub(super) fn track_palms(
+    roots: Query<&GlobalTransform, With<PalmMarker>>,
+    mut look: ResMut<LookStats>,
+) {
+    look.palms = roots.iter().len();
+    if let Some(position) = roots
+        .iter()
+        .map(GlobalTransform::translation)
+        .min_by(|a, b| a.x.total_cmp(&b.x))
+    {
+        look.palm_position = position.to_array();
     }
 }
 
@@ -323,19 +338,15 @@ pub fn track_models(
         .unwrap_or(false);
 }
 
-/// Stamps the exterior dressing and the neon onto a newly spawned floor.
+/// Stamps the neon onto a newly spawned floor.
 pub fn dress_floors(
     mut commands: Commands,
     floors: Query<Entity, Added<FloorRoot>>,
-    models: Option<Res<LookModels>>,
     art: Option<Res<LookArt>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut look: ResMut<LookStats>,
 ) {
-    let Some(models) = models else {
-        return;
-    };
     for root in &floors {
         let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
         let pink = materials.add(StandardMaterial {
@@ -362,17 +373,6 @@ pub fn dress_floors(
             })
         });
         commands.entity(root).with_children(|parent| {
-            for (x, y, z, scale) in PALMS {
-                parent.spawn((
-                    WorldAssetRoot(models.palm.clone()),
-                    Transform::from_xyz(x, y, z).with_scale(Vec3::splat(scale)),
-                    // The avatar carries this too: the glTF spawner's scene nodes need the
-                    // inherited visibility to draw.
-                    Visibility::default(),
-                    PalmMarker,
-                    Pickable::IGNORE,
-                ));
-            }
             // The back wall's neon: one long pink rail, two cyan uprights, the wordmark.
             parent.spawn((
                 Mesh3d(cube.clone()),
@@ -400,7 +400,6 @@ pub fn dress_floors(
                 ));
             }
         });
-        look.palms = PALMS.len();
         look.neon = true;
     }
 }

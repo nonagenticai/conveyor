@@ -372,10 +372,10 @@ fn every_destructive_action_produces_a_target() {
         let spec = registry()
             .get(action)
             .expect("the sample action is registered");
-        let compute = spec
+        let approval_target = spec
             .approval_target
             .unwrap_or_else(|| panic!("{action} declares no approval target"));
-        let target = compute(&input).unwrap_or_else(|detail| {
+        let target = (approval_target.compute)(&input).unwrap_or_else(|detail| {
             panic!("{action}: the sample input produced no target: {detail}")
         });
         assert!(
@@ -398,8 +398,8 @@ async fn the_target_binds_the_object_not_the_action() {
         let spec = registry()
             .get(action)
             .expect("the sample action is registered");
-        let compute = spec.approval_target.expect("a declared target");
-        let target = compute(&input).expect("the sample input yields a target");
+        let approval_target = spec.approval_target.expect("a declared target");
+        let target = (approval_target.compute)(&input).expect("the sample input yields a target");
         // Approved, opened for the right action, naming a DIFFERENT object.
         let approval_id =
             approved(&pg, seeded.tenant, action, &format!("{target}-elsewhere")).await;
@@ -422,9 +422,9 @@ async fn the_target_binds_the_object_not_the_action() {
 fn the_target_is_deterministic() {
     for (action, input) in declaring_targets() {
         let spec = registry().get(action).expect("the action is registered");
-        let compute = spec.approval_target.expect("a declared target");
-        let first = compute(&input).expect("the sample input yields a target");
-        let second = compute(&input).expect("the same input yields a target");
+        let approval_target = spec.approval_target.expect("a declared target");
+        let first = (approval_target.compute)(&input).expect("the sample input yields a target");
+        let second = (approval_target.compute)(&input).expect("the same input yields a target");
         assert_eq!(first, second, "{action} produced two targets for one input");
         assert!(!first.is_empty(), "{action} produced an empty target");
     }

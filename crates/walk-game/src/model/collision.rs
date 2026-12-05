@@ -12,9 +12,25 @@ use crate::model::layout::{SLAB_D, SLAB_W, SLAB_X, SLAB_Z};
 
 /// The avatar's collision radius in metres (the capsule's half-width plus a little).
 pub const AVATAR_RADIUS: f32 = 0.32;
+pub const COLLEAGUE_RADIUS: f32 = 0.28;
 
 /// The interior wall thickness: the shell's walls are inset by this much from the slab edge.
 pub const WALL_THICKNESS: f32 = 0.3;
+
+/// A character's horizontal footprint on the current storey.
+#[derive(Debug, Clone, Copy)]
+pub struct CharacterBody {
+    pub x: f32,
+    pub z: f32,
+    pub radius: f32,
+}
+
+impl CharacterBody {
+    pub fn overlaps(self, x: f32, z: f32, radius: f32) -> bool {
+        let reach = self.radius + radius;
+        (self.x - x).powi(2) + (self.z - z).powi(2) < reach * reach
+    }
+}
 
 /// An axis-aligned rectangle in the floor's plan (world x and z).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -59,6 +75,31 @@ impl Aabb2 {
     /// Whether a point lies inside the box (edges inclusive).
     pub fn contains(self, x: f32, z: f32) -> bool {
         x >= self.min_x && x <= self.max_x && z >= self.min_z && z <= self.max_z
+    }
+
+    /// First contact along the segment, in units of its length.
+    pub fn segment_entry(self, from: [f32; 2], to: [f32; 2]) -> Option<f32> {
+        let mut enter = 0.0_f32;
+        let mut leave = 1.0_f32;
+        for (start, delta, min, max) in [
+            (from[0], to[0] - from[0], self.min_x, self.max_x),
+            (from[1], to[1] - from[1], self.min_z, self.max_z),
+        ] {
+            if delta.abs() < 1e-5 {
+                if start < min || start > max {
+                    return None;
+                }
+                continue;
+            }
+            let a = (min - start) / delta;
+            let b = (max - start) / delta;
+            enter = enter.max(a.min(b));
+            leave = leave.min(a.max(b));
+            if leave < enter {
+                return None;
+            }
+        }
+        Some(enter)
     }
 }
 
@@ -118,8 +159,22 @@ impl CollisionMap {
     /// overlaps its perpendicular extent, so a wall never stops movement along itself. The result
     /// is then clamped to the walkable bound.
     pub fn resolve(&self, x: f32, z: f32, dx: f32, dz: f32, radius: f32) -> (f32, f32) {
-        let nx = self.sweep_axis(x, z, dx, radius, true);
-        let nz = self.sweep_axis(z, nx, dz, radius, false);
+        self.resolve_with_characters(x, z, dx, dz, radius, &[])
+    }
+
+    /// Sweep round bodies in the same pass as the room solids. Resolving each axis
+    /// lets the player slide around a colleague as well as slide along a wall.
+    pub fn resolve_with_characters(
+        &self,
+        x: f32,
+        z: f32,
+        dx: f32,
+        dz: f32,
+        radius: f32,
+        characters: &[CharacterBody],
+    ) -> (f32, f32) {
+        let nx = self.sweep_axis(x, z, dx, radius, true, characters);
+        let nz = self.sweep_axis(z, nx, dz, radius, false, characters);
         let bounds = self.bounds;
         (
             nx.clamp(bounds.min_x + radius, bounds.max_x - radius),
@@ -129,7 +184,15 @@ impl CollisionMap {
 
     /// One axis of the sweep. `along_x` selects the moving axis; `other` is the perpendicular
     /// coordinate the circle already occupies.
-    fn sweep_axis(&self, pos: f32, other: f32, delta: f32, radius: f32, along_x: bool) -> f32 {
+    fn sweep_axis(
+        &self,
+        pos: f32,
+        other: f32,
+        delta: f32,
+        radius: f32,
+        along_x: bool,
+        characters: &[CharacterBody],
+    ) -> f32 {
         if delta == 0.0 {
             return pos;
         }
@@ -143,12 +206,39 @@ impl CollisionMap {
             if other <= other_min - radius || other >= other_max + radius {
                 continue;
             }
-            let face_min = min - radius;
-            let face_max = max + radius;
+            // The circle reaches less far along this axis as it passes a corner.
+            let corner_offset = (other_min - other).max(other - other_max);
+            let reach = if corner_offset > 0.0 {
+                (radius * radius - corner_offset * corner_offset)
+                    .max(0.0)
+                    .sqrt()
+            } else {
+                radius
+            };
+            let face_min = min - reach;
+            let face_max = max + reach;
             if delta > 0.0 && pos <= face_min && target > face_min {
                 target = target.min(face_min);
             } else if delta < 0.0 && pos >= face_max && target < face_max {
                 target = target.max(face_max);
+            }
+        }
+        for body in characters {
+            let (centre, cross) = if along_x {
+                (body.x, body.z)
+            } else {
+                (body.z, body.x)
+            };
+            let reach = radius + body.radius;
+            let offset = other - cross;
+            if offset.abs() >= reach {
+                continue;
+            }
+            let half = (reach * reach - offset * offset).sqrt();
+            if delta > 0.0 && pos < centre {
+                target = target.min((centre - half).max(pos));
+            } else if delta < 0.0 && pos > centre {
+                target = target.max((centre + half).min(pos));
             }
         }
         target
@@ -162,6 +252,53 @@ mod tests {
     fn desk() -> Aabb2 {
         // A desk at the origin: 1.8 wide, 1.0 deep.
         Aabb2::from_centre(0.0, 0.0, 1.8, 1.0)
+    }
+
+    #[test]
+    fn a_character_stops_an_entire_swept_step() {
+        let map = CollisionMap::default();
+        let colleague = CharacterBody {
+            x: 0.0,
+            z: 0.0,
+            radius: COLLEAGUE_RADIUS,
+        };
+        let (x, z) = map.resolve_with_characters(0.0, 2.0, 0.0, -4.0, AVATAR_RADIUS, &[colleague]);
+        assert_eq!(x, 0.0);
+        assert!((z - AVATAR_RADIUS - COLLEAGUE_RADIUS).abs() < 1e-5);
+    }
+
+    #[test]
+    fn a_character_allows_a_sidestep_and_can_be_passed() {
+        let map = CollisionMap::default();
+        let colleague = CharacterBody {
+            x: 0.0,
+            z: 0.0,
+            radius: COLLEAGUE_RADIUS,
+        };
+        let (x, z) = map.resolve_with_characters(
+            0.0,
+            AVATAR_RADIUS + COLLEAGUE_RADIUS,
+            0.7,
+            -1.5,
+            AVATAR_RADIUS,
+            &[colleague],
+        );
+        assert!((x - 0.7).abs() < 1e-5);
+        assert!(z < -0.8);
+    }
+
+    #[test]
+    fn an_overlapping_spawn_can_walk_away_from_a_character() {
+        let map = CollisionMap::default();
+        let colleague = CharacterBody {
+            x: 0.0,
+            z: 0.0,
+            radius: COLLEAGUE_RADIUS,
+        };
+        let blocked = map.resolve_with_characters(0.0, 0.3, 0.0, -0.2, AVATAR_RADIUS, &[colleague]);
+        let away = map.resolve_with_characters(0.0, 0.3, 0.0, 0.5, AVATAR_RADIUS, &[colleague]);
+        assert!((blocked.1 - 0.3).abs() < 1e-5);
+        assert!((away.1 - 0.8).abs() < 1e-5);
     }
 
     #[test]
@@ -253,6 +390,23 @@ mod tests {
         let (x, z) = map.resolve(0.0, 0.82, 0.4, -0.4, AVATAR_RADIUS);
         assert!(x > 0.3, "the x component still moves: {x}");
         assert!((z - 0.82).abs() < 1e-4, "the z face still holds: {z}");
+    }
+
+    #[test]
+    fn a_desk_corner_contacts_the_circle_at_its_rounded_edge() {
+        let mut map = CollisionMap::default();
+        map.add(desk());
+        let z = 0.5 + 0.24;
+        let (x, stopped_z) = map.resolve(1.3, z, -0.5, 0.0, AVATAR_RADIUS);
+        let corner_distance = (x - 0.9).hypot(stopped_z - 0.5);
+        assert!((corner_distance - AVATAR_RADIUS).abs() < 1e-5);
+        assert!(x < 0.9 + AVATAR_RADIUS - 0.1);
+
+        let (past_x, past_z) = map.resolve(x, stopped_z, -0.1, 0.1, AVATAR_RADIUS);
+        assert_eq!(past_x, x);
+        assert!(past_z > 0.5 + AVATAR_RADIUS);
+        let (clear_x, _) = map.resolve(past_x, past_z, -0.5, 0.0, AVATAR_RADIUS);
+        assert!((clear_x - (past_x - 0.5)).abs() < 1e-5);
     }
 
     #[test]

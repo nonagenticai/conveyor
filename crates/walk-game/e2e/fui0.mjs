@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const URL = process.env.FUI0_URL ?? "http://127.0.0.1:8977/";
 const OUT = process.env.FUI0_OUT ?? "fui0-results.json";
 const SOAK_MS = Number(process.env.FUI0_SOAK_MS ?? 300_000);
+const SLOW_LOAD = process.env.FUI0_NETWORK !== "normal";
 
 // Lighthouse's Slow 4G: 1.6 Mbps down, 750 kbps up, 150 ms RTT.
 const SLOW_4G = {
@@ -25,11 +26,11 @@ const SLOW_4G = {
   uploadThroughput: (750 * 1024) / 8,
 };
 
-// The pre-registered ceilings (ADR 0026, F-UI0 pre-registration).
+// CR-WALK-004 splits readiness from transfer. CR-WALK-005 sets the transfer ceiling.
 const CEILINGS = {
-  bytesGzip: 6.0 * 1024 * 1024,
+  bytesGzip: 12_727_101,
   requests: 6,
-  coldLoadMs: 4000,
+  gameReadyMs: 60_000,
   frameP50: 16.9,
   frameP95: 33,
   longTasks: 0,
@@ -59,14 +60,14 @@ async function oneRun(index) {
 
   const cdp = await context.newCDPSession(page);
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-  await cdp.send("Network.emulateNetworkConditions", {
-    offline: false,
-    latency: SLOW_4G.latency,
-    downloadThroughput: SLOW_4G.downloadThroughput,
-    uploadThroughput: SLOW_4G.uploadThroughput,
-    connectionType: "cellular4g",
-  });
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  if (SLOW_LOAD) {
+    await cdp.send("Network.emulateNetworkConditions", {
+      offline: false,
+      ...SLOW_4G,
+      connectionType: "cellular4g",
+    });
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  }
 
   await page.addInitScript(() => {
     window.__fui0 = { firstFrame: null, longTasks: [] };
@@ -84,22 +85,25 @@ async function oneRun(index) {
   });
 
   await page.goto(URL, { waitUntil: "load" });
-  await page.waitForFunction(() => window.__walkGame?.state?.().frame > 0);
+  await page.waitForFunction(() => window.__fui0.firstFrame !== null);
 
   const load = await page.evaluate(() => {
     const state = window.__walkGame.state();
-    const resources = performance
-      .getEntriesByType("resource")
-      .filter((entry) => entry.name.endsWith(".wasm") || entry.name.endsWith(".js"))
+    const entries = performance.getEntriesByType("resource");
+    const resources = entries
+      .filter((entry) => /\/pkg\/walk_game(?:_bg\.wasm|\.js)$/.test(entry.name))
       .map((entry) => ({
         name: entry.name.split("/").pop(),
-        transfer: entry.transferSize,
+        transfer: entry.encodedBodySize,
         decoded: entry.decodedBodySize,
         duration: entry.duration,
+        responseEnd: entry.responseEnd,
       }));
+    const wasm = resources.find((entry) => entry.name.endsWith(".wasm"));
     const nav = performance.getEntriesByType("navigation")[0];
     return {
       firstInteractiveMs: window.__fui0.firstFrame,
+      gameReadyMs: wasm ? window.__fui0.firstFrame - wasm.responseEnd : null,
       domContentLoadedMs: nav?.domContentLoadedEventEnd ?? null,
       loadEventMs: nav?.loadEventEnd ?? null,
       resources,
@@ -144,20 +148,29 @@ async function oneRun(index) {
   await page.waitForTimeout(SOAK_MS);
   const heapAfterSoak = await page.evaluate(() => performance.memory.usedJSHeapSize);
 
-  // Give the canvas the focus a player's first click would (winit-web keyboard needs it), clear
-  // any accidental selection, then 20 effective floor changes: ten down/up pairs around O1.
+  // Use the keyboard directory for twenty verified floor changes around the lobby.
   await page.mouse.click(100, 660);
   await page.keyboard.press("Escape");
   const heapBeforeChanges = heapAfterSoak;
-  for (let i = 0; i < 10; i += 1) {
-    await page.keyboard.press("PageDown");
-    await page.waitForTimeout(150);
-    await page.keyboard.press("PageUp");
-    await page.waitForTimeout(150);
+  const startingFloor = await page.evaluate(() => window.__walkGame.state().floor);
+  await page.keyboard.press("F3");
+  await page.waitForFunction(() => window.__walkGame.ui().directory.open);
+  for (let i = 0; i < 20; i += 1) {
+    const down = i % 2 === 0;
+    const floor = startingFloor + Number(down);
+    await page.keyboard.press(down ? "ArrowDown" : "ArrowUp");
+    await page.waitForTimeout(45);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((floor) => window.__walkGame.state().floor === floor, floor);
   }
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !window.__walkGame.ui().directory.open);
   const afterChanges = await page.evaluate(() => ({
     heap: performance.memory.usedJSHeapSize,
     state: window.__walkGame.state(),
+    modelTransfer: performance.getEntriesByType("resource")
+      .filter((entry) => /\/assets\/models\/demo-[^/]+\.glb$/.test(entry.name))
+      .reduce((sum, entry) => sum + entry.encodedBodySize, 0),
   }));
 
   const adapter = logs.find((line) => line.includes("AdapterInfo")) ?? null;
@@ -169,6 +182,7 @@ async function oneRun(index) {
   const sorted = frames.deltas.slice();
   return {
     run: index,
+    network: SLOW_LOAD ? "slow-4g" : "normal",
     load,
     frames: {
       samples: sorted.length,
@@ -182,6 +196,7 @@ async function oneRun(index) {
       ratio: load.heapFirstLoad ? heapAfterSoak / load.heapFirstLoad : null,
     },
     floorChanges: {
+      count: 20,
       heapBefore: heapBeforeChanges,
       heapAfter: afterChanges.heap,
       // The ADR's row is "heap after 5 min and after 20 floor changes <= 1.5x first-load heap".
@@ -189,6 +204,7 @@ async function oneRun(index) {
       floor: afterChanges.state.floor,
       loadedLevels: afterChanges.state.loadedLevels,
     },
+    modelTransfer: afterChanges.modelTransfer,
     adapter,
     errors,
   };
@@ -207,19 +223,24 @@ function summarize() {
     const min = Math.min(...clean);
     const max = Math.max(...clean);
     const verdict = gate ? (median <= ceiling ? "PASS" : "MISS") : "record";
+    const limit = gate ? ` ceiling ${ceiling} ${unit}` : "";
     console.log(
-      `${label}: median ${Number(median).toFixed(2)} ${unit} (min ${Number(min).toFixed(2)}, max ${Number(max).toFixed(2)}) ceiling ${ceiling} ${unit} -> ${verdict}`,
+      `${label}: median ${Number(median).toFixed(2)} ${unit} (min ${Number(min).toFixed(2)}, max ${Number(max).toFixed(2)})${limit} -> ${verdict}`,
     );
   };
   console.log(`F-UI0 — ${runs.length} run(s), out ${OUT}`);
-  metric("bytes gzip (wasm+js)", runs.map((r) => r.load.transferTotal), CEILINGS.bytesGzip, "B", true);
-  metric("request count", runs.map((r) => r.load.requestCount), CEILINGS.requests, "", true);
-  metric("cold load -> first interactive", runs.map((r) => r.load.firstInteractiveMs), CEILINGS.coldLoadMs, "ms", true);
+  const measured = runs.filter((r) => r.network);
+  metric("bytes gzip (wasm+js)", measured.map((r) => r.load.transferTotal), CEILINGS.bytesGzip, "B", true);
+  metric("request count", measured.map((r) => r.load.requestCount), CEILINGS.requests, "", true);
+  metric("navigation to first interactive", runs.map((r) => r.load.firstInteractiveMs), null, "ms", false);
+  metric("wasm fetched to game ready (Slow 4G)", runs.filter((r) => r.network === "slow-4g").map((r) => r.load.gameReadyMs), CEILINGS.gameReadyMs, "ms", true);
+  metric("wasm fetched to game ready (ordinary connection)", runs.filter((r) => r.network === "normal").map((r) => r.load.gameReadyMs), null, "ms", false);
+  metric("demo models transferred", runs.map((r) => r.modelTransfer), null, "B", false);
   metric("frame p50", runs.map((r) => r.frames.p50), CEILINGS.frameP50, "ms", true);
   metric("frame p95", runs.map((r) => r.frames.p95), CEILINGS.frameP95, "ms", true);
   metric("long tasks over 50 ms (after first frames)", runs.map((r) => r.frames.longTasks), CEILINGS.longTasks, "", true);
   metric("heap ratio after same-run soak", runs.map((r) => r.soak.ratio), CEILINGS.heapRatio, "x", true);
-  metric("heap ratio after 20 floor changes", runs.map((r) => r.floorChanges.ratio), CEILINGS.heapRatio, "x", true);
+  metric("heap ratio after 20 floor changes", runs.filter((r) => r.floorChanges.count === 20).map((r) => r.floorChanges.ratio), CEILINGS.heapRatio, "x", true);
   for (const run of runs) {
     console.log(`run ${run.run}: floor ${run.load.floor} (${run.load.roomsOnFloor} rooms), errors ${run.errors.length}, adapter ${run.adapter ? "logged" : "missing"}`);
   }

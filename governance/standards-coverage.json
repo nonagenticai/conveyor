@@ -276,6 +276,11 @@
       "spec": "§8.4",
       "standard": "PMP"
     },
+    "project-dossier": {
+      "check": "generate-standards.py --check#project-dossier",
+      "spec": "§8.1",
+      "standard": "Delivery"
+    },
     "projects-dossier": {
       "check": "generate-standards.py --check#projects-dossier",
       "spec": "§8.3",
@@ -360,6 +365,11 @@
       "check": "generate-standards.py --check#tranche-review",
       "spec": "§8.3",
       "standard": "MSP"
+    },
+    "tranche-summary": {
+      "check": "generate-standards.py --check#tranche-summary",
+      "spec": "§8.1",
+      "standard": "Delivery"
     },
     "vision": {
       "check": "generate-standards.py --check#vision",

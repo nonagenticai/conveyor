@@ -4571,6 +4571,16 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(prepared_field("members.remove", "user_id", None), 200),
         plain("actions.list", json!({}), None),
         plain("actions.describe", json!({"name": "me.get"}), None),
+        // The per-record action truth, against the anchor card every board sample shares. A
+        // deterministic read: both transports execute it independently and compare answers.
+        Sample {
+            name: "actions.available",
+            input: Box::new(|ctx: &Ctx| json!({"kind": "card", "id": ctx.anchor_card})),
+            if_match: None,
+            prepare: false,
+            deterministic: true,
+            expect_status: None,
+        },
         plain("me.get", json!({}), None),
         plain("tenants.get", json!({}), None),
         plain(
