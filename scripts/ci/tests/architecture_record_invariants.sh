@@ -14,6 +14,16 @@
 #
 # Run: bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set
 #      bash scripts/ci/tests/architecture_record_invariants.sh all [pack.json]
+#
+# @verify=arch-phase-review.1 the Phase G advance refuses without its compliance review
+# @verify=arch-phase-review.2 the Phase G advance cites its compliance review
+# @verify=arch-artifact-type.1 an untyped artefact is refused at approve
+# @verify=arch-artifact-type.2 a typed artefact approves
+# @verify=arch-declared-set.1 every registered architecture.* action is declared by a plan
+# @verify=arch-contract-vocab.1 a contract with no enacting action is refused
+# @verify=arch-supersession.1 the named supersession defects are repaired
+# @verify=arch-supersession.2 every superseded contract names a successor or a terminal reason
+# @verify=arch-live-invariants.1 the live record satisfies the invariants
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
