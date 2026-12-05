@@ -744,8 +744,9 @@ pub async fn snapshot_tx(
     let mut architecture_contracts = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.phase_code, t.kind, t.created_at, t.id), '[]'::jsonb) FROM (
-             SELECT id, project_id, kind, phase_code, title, body, status, approval_id,
-                    approved_by, requested_by, approved_at, supersedes_id, superseded_by_id,
+             SELECT id, project_id, kind, phase_code, title, body, enacting_actions,
+                    terminal_reason, status, approval_id, approved_by, requested_by, approved_at,
+                    supersedes_id, superseded_by_id,
                     COALESCE(body -> 'links', '{}'::jsonb) AS links,
                     COALESCE(body -> 'meta', '{}'::jsonb) AS meta,
                     version, created_at, updated_at
@@ -1858,8 +1859,19 @@ fn phase_progress(
                         "reviewed_at": review.get("reviewed_at").cloned().unwrap_or(Value::Null),
                     })
                 });
-            let evidenced =
-                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some();
+            // G and H are review-gated: a live contract alone does not evidence them. G closes
+            // on the delivery contract's compliance review; H on the review's typed outcome.
+            // A–F keep their approved-artefact/live-contract evidence (conveyor#1575).
+            let evidenced = if phase == "g" {
+                compliance.is_some()
+            } else if phase == "h" {
+                compliance
+                    .as_ref()
+                    .and_then(|review| review.get("outcome"))
+                    .is_some_and(|outcome| !outcome.is_null())
+            } else {
+                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some()
+            };
             if !evidenced && next_required.is_null() {
                 next_required = Value::String(phase.to_owned());
             }

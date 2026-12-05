@@ -548,6 +548,10 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // conveyor#1575 P3/P4.2: the typed architecture.* actions a contract declares it
+                // enacts, and the terminal reason of a superseded contract with no successor
+                // (0134_architecture_contract_invariants.sql).
+                (134, "architecture contract invariants".to_owned()),
                 // #1595 P2 (SAFe 6.0, SPEC_V2 §8.2 D79): the value stream, persistent team,
                 // tranche↔team membership, the tranche's name and a project's tranche, plus the
                 // value_stream/tranche/team position scopes (0135_safe_levels.sql, renumbered
