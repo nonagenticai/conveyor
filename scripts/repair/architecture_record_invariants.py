@@ -506,8 +506,12 @@ def self_test() -> int:
         "artifacts": [
             {"id": "a1", "version": 3, "status": "approved", "artifact_type_id": None,
              "artifact_kind": "catalog",
+             # The pack's entry rows carry storage metadata the update input does not accept;
+             # the fixture carries it too, so the exact-equality assertion below proves the
+             # driver strips it rather than trusting the shape of a clean fixture.
              "entries": [{"axis_a": "driver-1", "axis_b": "", "value": {"name": "x"},
-                          "position": 0}],
+                          "position": 0, "id": "entry-1", "tenant_id": "tenant-1",
+                          "created_at": "2026-12-05T00:00:00+00:00"}],
              "title": "Driver / Goal / Objective Catalog — P0", "contract_id": None,
              "project_id": "p1"},
             {"id": "a2", "version": 2, "status": "approved", "artifact_type_id": "type-a",
