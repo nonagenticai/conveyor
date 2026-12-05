@@ -17,8 +17,8 @@ fn standard() -> Value {
     serde_json::from_str(STANDARD).expect("seed/output-standard.json is a JSON document")
 }
 
-/// Every migration's SQL, lowercased and concatenated. The table check is a text search, so the
-/// statements must be written the way the migrations write them (`create table [if not exists] x`).
+/// Every migration's SQL, lowercased and concatenated with `--` comments removed. The table check
+/// reads statements the database would actually run, never a comment.
 fn migrations_sql() -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let directory = root.join("migrations");
@@ -32,10 +32,36 @@ fn migrations_sql() -> String {
     for path in paths {
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
-        sql.push_str(&text.to_lowercase());
-        sql.push('\n');
+        for line in text.lines() {
+            let code = line.split("--").next().unwrap_or("");
+            sql.push_str(&code.to_lowercase());
+            sql.push('\n');
+        }
     }
     sql
+}
+
+/// Whether the SQL creates exactly this table. `programme` must not pass on `programme_cadence`,
+/// so the name has to end at a word boundary (`create table` takes no opening quote here).
+fn creates_table(sql: &str, table: &str) -> bool {
+    for statement in [
+        format!("create table {table}"),
+        format!("create table if not exists {table}"),
+    ] {
+        let mut from = 0;
+        while let Some(position) = sql[from..].find(&statement) {
+            let end = from + position + statement.len();
+            let ends_the_name = match sql[end..].chars().next() {
+                None => true,
+                Some(character) => !(character.is_ascii_alphanumeric() || character == '_'),
+            };
+            if ends_the_name {
+                return true;
+            }
+            from = end;
+        }
+    }
+    false
 }
 
 /// P1.1 — every template standard names a declared edition, and every concept claim resolves.
@@ -107,8 +133,9 @@ fn pinned_standards_and_claims_resolve() {
                     let plain = format!("create table {table}");
                     let guarded = format!("create table if not exists {table}");
                     assert!(
-                        sql.contains(plain.as_str()) || sql.contains(guarded.as_str()),
-                        "concept {key} claims table {table}, which no migration creates"
+                        creates_table(&sql, &table),
+                        "concept {key} claims table {table}, which no migration creates \
+                         (searched {plain:?} and {guarded:?})"
                     );
                     claimed = true;
                 }
