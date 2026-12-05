@@ -135,6 +135,23 @@ async function clickKey(page: Page, key: string): Promise<void> {
   await nextFrame(page);
 }
 
+/**
+ * Clicks a keyed control until the invocation it should send has left. The panel rebuilds on
+ * every SSE frame (`touch()`), so a press and a release that straddle a rebuild are lost —
+ * measured in runs 47540069521 and 47557160816 (frames p50 1.1–1.4 s) at the panel's edit
+ * button. `sent` reads the captured requests, so a retry fires only when the previous click
+ * provably sent nothing: it can never double-invoke the write.
+ */
+async function clickKeyUntil(page: Page, key: string, sent: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await clickKey(page, key);
+    for (let wait = 0; wait < 3; wait += 1) {
+      await nextFrame(page);
+      if (sent()) return;
+    }
+  }
+}
+
 /** Signs in through the panel's own button (the dev cookie, then the reload). */
 async function signIn(page: Page): Promise<void> {
   await waitForBridge(page);
@@ -276,8 +293,13 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   expect(created.decisions.some((row) => row.title === input.title)).toBe(true);
   expect(created.selected!.title).toBe(input.title);
 
-  // The If-Match write: the version the read model holds travels as `if-match`.
-  await clickKey(page, "platform.edit");
+  // The If-Match write: the version the read model holds travels as `if-match`. The stream's
+  // replay frame rebuilds the panel, so the click is repeated only while no invocation left.
+  await clickKeyUntil(
+    page,
+    "platform.edit",
+    () => captured.some((request) => request.pathname === "/api/actions/decisions.update/invocations"),
+  );
   await page.waitForFunction(() => window.__walkGame.platform().writes === 2, undefined, {
     timeout: t(20_000),
   });
@@ -306,6 +328,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
 test("P5.3 the stream updates the screen and history restores the room and sheet", async ({
   page,
 }) => {
+  const captured = capture(page);
   await page.goto("/");
   await signIn(page);
 
@@ -326,7 +349,11 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
 
   // The topic updates live: the If-Match write emits governed_asset.updated on the stream.
   const frames = subscribed.sse.frames;
-  await clickKey(page, "platform.edit");
+  await clickKeyUntil(
+    page,
+    "platform.edit",
+    () => captured.some((request) => request.pathname === "/api/actions/decisions.update/invocations"),
+  );
   await page.waitForFunction(
     (count) => {
       const bridge = window.__walkGame.platform();
