@@ -38,6 +38,7 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"

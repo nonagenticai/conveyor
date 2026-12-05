@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Pins the one-source rule of scripts/ci/design-pack.sh (#1086).
 #
+# @verify=endpoint-designpack-mirror — the design-pack data list is the one source for the action-data and index
+#   checks; the workflow copies no command literal of its own.
+#
 # The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
 # declared local gate and each failed `design-pack` in CI, because the local gates did not run
 # the list — `coverage.json` stale, the documents index stale, `check-v2`'s failed asset.
