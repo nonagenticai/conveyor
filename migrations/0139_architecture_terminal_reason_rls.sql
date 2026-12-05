@@ -1,4 +1,4 @@
--- 0138_architecture_terminal_reason_rls.sql — conveyor#1622: the terminal-reason backfill
+-- 0139_architecture_terminal_reason_rls.sql — conveyor#1622: the terminal-reason backfill
 -- applies under FORCE RLS.
 --
 -- 0134 (conveyor#1575 P4.2) added `terminal_reason` and backfilled it, but its UPDATE ran

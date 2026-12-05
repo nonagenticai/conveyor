@@ -2,10 +2,10 @@
 //!
 //! 0134's UPDATE ran without a tenant GUC, and `architecture_contract` is FORCE ROW LEVEL
 //! SECURITY on `app_current_tenant()`: as the non-bypass migrate role the policy matched zero
-//! rows (measured live 2026-12-05 — ledger 134 applied, 0 of 68 rows filled). 0138 repeats the
+//! rows (measured live 2026-12-05 — ledger 134 applied, 0 of 68 rows filled). 0139 repeats the
 //! same condition per tenant inside the migration's own transaction.
 //!
-//! The harness is the prior release's schema (`fresh_at(137)`, so 0138 is not yet applied), the
+//! The harness is the prior release's schema (`fresh_at(137)`, so 0139 is not yet applied), the
 //! fixtures are superuser SQL (the positive control), and the migration SQL runs through
 //! `db.owner` — `conveyor_migrate`, the schema owner, still subject to FORCE RLS.
 //!
@@ -18,7 +18,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 const MIGRATION: &str =
-    include_str!("../../../migrations/0138_architecture_terminal_reason_rls.sql");
+    include_str!("../../../migrations/0139_architecture_terminal_reason_rls.sql");
 const REASON: &str = "superseded without a successor before the terminal-reason requirement; \
                       recorded by the conveyor#1575 repair";
 
@@ -89,7 +89,7 @@ async fn reason_of(pool: &PgPool, id: Uuid) -> Option<String> {
 
 #[tokio::test]
 async fn terminal_reason_backfill_applies_under_rls() {
-    // The prior release's schema: 0134 applied, 0138 not yet.
+    // The prior release's schema: 0134 applied, 0139 not yet.
     let db = support::TestDb::fresh_at(137).await;
     let a = support::seed_tenant(&db.super_pool, "tr-a").await;
     let b = support::seed_tenant(&db.super_pool, "tr-b").await;
@@ -183,7 +183,7 @@ async fn terminal_reason_backfill_applies_under_rls() {
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("apply the 0138 backfill under FORCE RLS");
+        .expect("apply the 0139 backfill under FORCE RLS");
 
     assert_eq!(
         reason_of(&db.super_pool, a_fill).await.as_deref(),
@@ -225,7 +225,7 @@ async fn terminal_reason_backfill_applies_under_rls() {
     sqlx::raw_sql(MIGRATION)
         .execute(&db.owner)
         .await
-        .expect("re-apply the 0138 backfill");
+        .expect("re-apply the 0139 backfill");
     let after: Vec<(Uuid, Option<String>)> =
         sqlx::query_as("SELECT id, terminal_reason FROM architecture_contract ORDER BY id")
             .fetch_all(&db.super_pool)
