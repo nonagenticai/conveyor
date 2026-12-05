@@ -109,7 +109,7 @@ pub struct LookStats {
     pub asset_textures: usize,
     /// Of the three look fonts, how many are parsed and in use.
     pub fonts: usize,
-    /// Palm scenes stamped outside the glazing on the active floor.
+    /// Palm scenes placed in the building's exterior.
     pub palms: usize,
     /// Whether the palm glTF parsed (the roots can exist before the scene does).
     pub palm_model: bool,

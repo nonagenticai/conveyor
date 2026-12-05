@@ -72,6 +72,26 @@ pub const LIFT_X: f32 = 5.85;
 pub const LIFT_BACK: f32 = 1.65;
 pub const LIFT_DOOR: f32 = 4.65;
 pub const LIFT_WIDTH: f32 = 2.8;
+pub const LIFT_LEAF_DEPTH: f32 = 0.08;
+
+/// The leaves slide to the jambs. While their gap is narrower than the body at
+/// `x`, stop the depth sweep at the face of the door and leave side motion free.
+pub fn stop_at_lift_door(x: f32, from_z: f32, to_z: f32, open: f32) -> f32 {
+    let offset = (x - LIFT_X).abs();
+    let half_width = LIFT_WIDTH / 2.0;
+    if offset >= half_width || offset + AVATAR_RADIUS <= half_width * open {
+        return to_z;
+    }
+
+    let clearance = AVATAR_RADIUS + LIFT_LEAF_DEPTH / 2.0;
+    if from_z >= LIFT_DOOR && to_z < from_z {
+        return to_z.max(from_z.min(LIFT_DOOR + clearance));
+    }
+    if from_z < LIFT_DOOR && to_z > from_z {
+        return to_z.min(from_z.max(LIFT_DOOR - clearance));
+    }
+    to_z
+}
 
 pub fn inside_lift(x: f32, z: f32) -> bool {
     (x - LIFT_X).abs() < LIFT_WIDTH / 2.0 - AVATAR_RADIUS
@@ -96,6 +116,43 @@ mod tests {
             assert!((down.support_y(STAIR_TOP) - floor_base(upper)).abs() < 1e-5);
             assert!((down.support_y(STAIR_BOTTOM) - floor_base(upper + 1)).abs() < 1e-5);
         }
+    }
+
+    #[test]
+    fn closed_lift_stops_the_body_at_either_door_face() {
+        let clearance = AVATAR_RADIUS + LIFT_LEAF_DEPTH / 2.0;
+        let lobby_contact = LIFT_DOOR + clearance;
+        let car_contact = LIFT_DOOR - clearance;
+        for start in [lobby_contact + 0.02, lobby_contact + 0.25] {
+            assert_eq!(
+                stop_at_lift_door(LIFT_X, start, LIFT_DOOR - 1.0, 0.0),
+                lobby_contact
+            );
+        }
+        assert_eq!(
+            stop_at_lift_door(LIFT_X, LIFT_DOOR - 1.0, LIFT_DOOR + 1.0, 0.0),
+            car_contact
+        );
+        assert_eq!(
+            stop_at_lift_door(LIFT_X, lobby_contact, lobby_contact + 0.1, 0.0),
+            lobby_contact + 0.1
+        );
+    }
+
+    #[test]
+    fn lift_opening_uses_the_gap_at_the_body_position() {
+        let outside = LIFT_DOOR + 0.5;
+        let inside = LIFT_DOOR - 0.5;
+        assert_eq!(stop_at_lift_door(LIFT_X, outside, inside, 0.5), inside);
+        assert!(stop_at_lift_door(LIFT_X + 0.5, outside, inside, 0.5) > LIFT_DOOR);
+        assert_eq!(
+            stop_at_lift_door(LIFT_X + 0.5, outside, inside, 1.0),
+            inside
+        );
+        assert_eq!(
+            stop_at_lift_door(LIFT_X + LIFT_WIDTH, outside, inside, 0.0),
+            inside
+        );
     }
 
     #[test]

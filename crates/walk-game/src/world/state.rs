@@ -59,7 +59,7 @@ struct Look {
     asset_textures: usize,
     /// How many of the three look fonts are in use.
     fonts: usize,
-    /// Palm scenes outside the glazing on the active floor.
+    /// Palm scenes placed in the building's exterior.
     palms: usize,
     /// Whether the palm glTF parsed.
     palm_model: bool,

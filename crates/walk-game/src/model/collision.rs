@@ -206,8 +206,17 @@ impl CollisionMap {
             if other <= other_min - radius || other >= other_max + radius {
                 continue;
             }
-            let face_min = min - radius;
-            let face_max = max + radius;
+            // The circle reaches less far along this axis as it passes a corner.
+            let corner_offset = (other_min - other).max(other - other_max);
+            let reach = if corner_offset > 0.0 {
+                (radius * radius - corner_offset * corner_offset)
+                    .max(0.0)
+                    .sqrt()
+            } else {
+                radius
+            };
+            let face_min = min - reach;
+            let face_max = max + reach;
             if delta > 0.0 && pos <= face_min && target > face_min {
                 target = target.min(face_min);
             } else if delta < 0.0 && pos >= face_max && target < face_max {
@@ -381,6 +390,23 @@ mod tests {
         let (x, z) = map.resolve(0.0, 0.82, 0.4, -0.4, AVATAR_RADIUS);
         assert!(x > 0.3, "the x component still moves: {x}");
         assert!((z - 0.82).abs() < 1e-4, "the z face still holds: {z}");
+    }
+
+    #[test]
+    fn a_desk_corner_contacts_the_circle_at_its_rounded_edge() {
+        let mut map = CollisionMap::default();
+        map.add(desk());
+        let z = 0.5 + 0.24;
+        let (x, stopped_z) = map.resolve(1.3, z, -0.5, 0.0, AVATAR_RADIUS);
+        let corner_distance = (x - 0.9).hypot(stopped_z - 0.5);
+        assert!((corner_distance - AVATAR_RADIUS).abs() < 1e-5);
+        assert!(x < 0.9 + AVATAR_RADIUS - 0.1);
+
+        let (past_x, past_z) = map.resolve(x, stopped_z, -0.1, 0.1, AVATAR_RADIUS);
+        assert_eq!(past_x, x);
+        assert!(past_z > 0.5 + AVATAR_RADIUS);
+        let (clear_x, _) = map.resolve(past_x, past_z, -0.5, 0.0, AVATAR_RADIUS);
+        assert!((clear_x - (past_x - 0.5)).abs() < 1e-5);
     }
 
     #[test]

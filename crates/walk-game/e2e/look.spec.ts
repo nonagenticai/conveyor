@@ -297,7 +297,7 @@ test("@verify=LOOK.6.2 the three look fonts are parsed", async ({ page }) => {
   expect((await snapshot(page)).look.fonts).toBe(3);
 });
 
-test("@verify=LOOK.6.3 the exterior dressing is on the floor", async ({ page }) => {
+test("@verify=LOOK.6.3 the exterior stays in place across floors", async ({ page }) => {
   await page.goto("/");
   await waitForFrame(page);
   await waitForLookAssets(page);
@@ -310,6 +310,16 @@ test("@verify=LOOK.6.3 the exterior dressing is on the floor", async ({ page }) 
   // The roots stand outside the floor at a real world height, not at the origin.
   expect(look.palmPosition[1]).toBeGreaterThan(0);
   expect(look.neon).toBe(true);
+
+  await focusCanvas(page);
+  await page.keyboard.press("PageDown");
+  await page.waitForFunction(() => window.__walkGame.state().floor === 6);
+  const arrival = await snapshot(page);
+  await waitForFrame(page, arrival.frame + 3);
+
+  const nextLook = (await snapshot(page)).look;
+  expect(nextLook.palmPosition).toEqual(look.palmPosition);
+  expect(nextLook.palms).toBe(look.palms);
 });
 
 test("the look is inspectable: textures, lights, bloom and the filmic curve", async ({ page }) => {

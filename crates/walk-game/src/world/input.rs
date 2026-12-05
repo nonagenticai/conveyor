@@ -10,7 +10,7 @@ use crate::model::collision::{AVATAR_RADIUS, COLLEAGUE_RADIUS, CharacterBody, Co
 use crate::model::layout::map_floor;
 use crate::model::locomotion::{JOG_SPEED, STAIR_SPEED, WALK_SPEED};
 use crate::model::traversal::{
-    LIFT_DOOR, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, StairFlight,
+    STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP, StairFlight, stop_at_lift_door,
 };
 
 use super::travel::{LiftPhase, Travel, near_lift};
@@ -98,13 +98,7 @@ pub(super) fn move_avatar(
         .collect();
     let (mut x, mut z) =
         colliders.resolve_with_characters(pos.x, pos.z, step.x, step.y, AVATAR_RADIUS, &characters);
-    if travel.doors < 0.95
-        && (x - LIFT_X).abs() < LIFT_WIDTH / 2.0
-        && (pos.z - LIFT_DOOR) * (z - LIFT_DOOR) <= 0.0
-    {
-        // Keep the body on its side of the door plane while the leaves are closed.
-        z = pos.z;
-    }
+    z = stop_at_lift_door(x, pos.z, z, travel.doors);
     if travel.stairs.is_none() {
         travel.stairs = StairFlight::entering(active.level, x, pos.z, z);
     }
@@ -174,7 +168,7 @@ pub(super) fn floor_keys(
     avatar: Query<&Transform, With<Avatar>>,
     mut pending: ResMut<PendingFloor>,
 ) {
-    if capture.0 || travel.stairs.is_some() || travel.lift_locks_movement() {
+    if capture.0 || pending.0.is_some() || travel.stairs.is_some() || travel.lift_locks_movement() {
         return;
     }
     let delta = if keys.just_pressed(KeyCode::PageDown) {

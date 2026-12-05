@@ -2,7 +2,8 @@
 
 use bevy::prelude::*;
 
-use crate::model::collision::CollisionMap;
+use crate::model::collision::{AVATAR_RADIUS, CollisionMap};
+use crate::model::locomotion::recover_boom_distance;
 use crate::model::traversal::{LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, floor_base};
 
 use super::{ActiveFloor, Avatar, Boom, travel::Travel};
@@ -10,6 +11,7 @@ use super::{ActiveFloor, Avatar, Boom, travel::Travel};
 const FOCUS_HEIGHT: f32 = 1.45;
 const EYE_HEIGHT: f32 = 1.64;
 const SHOULDER: f32 = 0.38;
+const AVATAR_CLEARANCE: f32 = AVATAR_RADIUS + 0.12;
 
 pub fn boom_transform(avatar: Vec3, boom: &Boom) -> Transform {
     let rotation = Quat::from_euler(EulerRot::YXZ, boom.yaw, -boom.pitch, 0.0);
@@ -25,9 +27,9 @@ pub fn boom_transform(avatar: Vec3, boom: &Boom) -> Transform {
 pub(super) fn follow_camera(
     time: Res<Time>,
     boom: Res<Boom>,
-    active: Res<ActiveFloor>,
-    travel: Res<Travel>,
+    (active, travel): (Res<ActiveFloor>, Res<Travel>),
     colliders: Res<CollisionMap>,
+    mut shown_reach: Local<Option<f32>>,
     mut avatar: Query<(&Transform, &mut Visibility), (With<Avatar>, Without<Camera3d>)>,
     mut camera: Query<&mut Transform, (With<Camera3d>, Without<Avatar>)>,
 ) {
@@ -38,16 +40,9 @@ pub(super) fn follow_camera(
         return;
     };
     let mut desired = boom_transform(avatar.translation, &boom);
-    let next_visibility = if boom.first_person {
-        Visibility::Hidden
-    } else {
-        Visibility::Inherited
-    };
-    let perspective_changed = *visibility != next_visibility;
-    if perspective_changed {
-        *visibility = next_visibility;
-    }
     if boom.first_person {
+        visibility.set_if_neq(Visibility::Hidden);
+        *shown_reach = None;
         *camera = desired;
         return;
     }
@@ -97,17 +92,23 @@ pub(super) fn follow_camera(
             }
         }
     }
-    desired.translation = focus + offset * fraction.clamp(0.08, 1.0);
-    let shoulder = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
-    desired = desired.looking_at(focus + shoulder * fraction.clamp(0.0, 1.0), Vec3::Y);
-    // Retract on the first frame of an obstruction, then ease back out.
-    let retreating =
-        camera.translation.distance_squared(focus) > desired.translation.distance_squared(focus);
-    let smoothing = if retreating || perspective_changed {
-        1.0
+    // Interpolate the reach along the newly checked ray. Interpolating from the old
+    // camera position can cut through a desk or door jamb as the avatar turns or moves.
+    let boom_length = offset.length();
+    let clear_reach = boom_length * fraction.clamp(0.0, 1.0);
+    let reach = recover_boom_distance(
+        shown_reach.unwrap_or(clear_reach),
+        clear_reach,
+        time.delta_secs(),
+    );
+    *shown_reach = Some(reach);
+    visibility.set_if_neq(if reach < AVATAR_CLEARANCE {
+        Visibility::Hidden
     } else {
-        1.0 - (-15.0 * time.delta_secs()).exp()
-    };
-    camera.translation = camera.translation.lerp(desired.translation, smoothing);
-    camera.rotation = camera.rotation.slerp(desired.rotation, smoothing);
+        Visibility::Inherited
+    });
+    desired.translation = focus + offset * (reach / boom_length);
+    let shoulder = Quat::from_rotation_y(boom.yaw) * Vec3::X * SHOULDER;
+    desired.look_to(shoulder - offset, Vec3::Y);
+    *camera = desired;
 }

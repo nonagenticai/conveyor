@@ -7,6 +7,14 @@ pub const STAIR_SPEED: f32 = 0.90;
 // Travel equivalents from the source clips, in idle/relaxed/brisk/jog order.
 const CLIP_SPEEDS: [f32; 4] = [0.0, 1.3, 1.7, 2.8];
 
+/// Stop the shoulder camera at the obstruction this frame and ease out once there is room.
+pub fn recover_boom_distance(previous: f32, clear: f32, dt: f32) -> f32 {
+    if previous >= clear {
+        return clear;
+    }
+    clear + (previous - clear) * (-15.0 * dt).exp()
+}
+
 #[derive(Debug)]
 pub struct Gait {
     pub weights: [f32; 4],
@@ -74,6 +82,17 @@ fn ramp(value: f32, start: f32, end: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_camera_retracts_immediately_and_recovers_at_the_same_rate_across_frame_rates() {
+        assert_eq!(recover_boom_distance(3.0, 0.6, 1.0 / 60.0), 0.6);
+        let at_30_fps = recover_boom_distance(0.6, 3.0, 1.0 / 30.0);
+        let halfway = recover_boom_distance(0.6, 3.0, 1.0 / 60.0);
+        let at_60_fps = recover_boom_distance(halfway, 3.0, 1.0 / 60.0);
+        assert!(0.6 < halfway && halfway < at_60_fps && at_60_fps < 3.0);
+        assert!((at_30_fps - at_60_fps).abs() < 1e-5);
+        assert_eq!(recover_boom_distance(at_60_fps, 0.0, 1.0 / 60.0), 0.0);
+    }
 
     #[test]
     fn stopping_releases_the_gait_and_holds_foot_phase() {

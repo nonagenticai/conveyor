@@ -21,8 +21,8 @@ use crate::model::collision::{
 };
 use crate::model::layout::map_floor;
 use crate::model::traversal::{
-    LIFT_BACK, LIFT_DOOR, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_RISER,
-    STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
+    LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
+    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
 };
 use crate::world::character::{Character, IgnoreScenePicking};
 use crate::world::travel::Travel;
@@ -953,7 +953,7 @@ fn spawn_lift(
                     Mesh3d(cube.clone()),
                     MeshMaterial3d(art.metal.clone()),
                     Transform::from_xyz(LIFT_X + side * half_width / 2.0, 1.3, LIFT_DOOR)
-                        .with_scale(Vec3::new(half_width, 2.59, 0.08)),
+                        .with_scale(Vec3::new(half_width, 2.59, LIFT_LEAF_DEPTH)),
                     LiftDoor { side, level },
                     Pickable::IGNORE,
                 ));
@@ -992,7 +992,7 @@ pub(crate) fn animate_lift(
         } else {
             0.0
         };
-        transform.translation.x = LIFT_X + door.side * (LIFT_WIDTH / 4.0 + 1.22 * open);
+        transform.translation.x = LIFT_X + door.side * (LIFT_WIDTH / 4.0 + LIFT_WIDTH / 2.0 * open);
     }
 }
 
