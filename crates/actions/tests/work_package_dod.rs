@@ -768,6 +768,22 @@ async fn a_browser_step_needs_a_succeeded_attempt_with_the_report() {
         .expect_err("a failed attempt proves nothing");
     assert_eq!(refused.code, "work_package_evidence_unmet");
 
+    // A succeeded attempt with no report is not the verdict either: the artefact is what the
+    // scenario's declaration is checked against, so success alone proves nothing.
+    sqlx::query(
+        "UPDATE runner_run SET status = 'succeeded', result = '{\"artefacts\": []}'::jsonb
+          WHERE tenant_id = $1 AND job_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the succeeded attempt without the report");
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a succeeded attempt without the report proves nothing");
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+
     // Only a succeeded attempt carrying the report is the scenario's verdict.
     sqlx::query(
         "UPDATE runner_run SET status = 'succeeded', result = $3
@@ -790,4 +806,57 @@ async fn a_browser_step_needs_a_succeeded_attempt_with_the_report() {
     assert_eq!(rows[0]["scenario"], json!("one-spec-per-card"));
     assert_eq!(rows[0]["step_id"], json!(step.to_string()));
     assert_eq!(source.as_deref(), Some("executed"));
+}
+
+/// A step that succeeded under an older spec version proves nothing about the current one: the
+/// run pins the version it started from, and moving the spec moves the plan the close gate reads.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stale_spec_version_does_not_prove_a_scenario() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+    let _first = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-first-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+    let _second = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-second-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+
+    // The spec moves after the run pinned version 1: the run's steps are now stale evidence.
+    let bumped = put_spec(
+        &pg,
+        &seeded,
+        &card,
+        TWO_SCENARIOS,
+        Some(Precondition::Version(1)),
+    )
+    .await;
+    assert_eq!(bumped.status, 200, "{}", bumped.body);
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a step under the old spec version proves nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("the-first-part") && refused.detail.contains("the-second-part"),
+        "the refusal names the scenarios: {}",
+        refused.detail
+    );
 }
