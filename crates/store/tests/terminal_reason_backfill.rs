@@ -9,6 +9,10 @@
 //! fixtures are superuser SQL (the positive control), and the migration SQL runs through
 //! `db.owner` — `conveyor_migrate`, the schema owner, still subject to FORCE RLS.
 //!
+//! @verify=arch-rls-backfill.1 — the scenario below proves the fix under FORCE RLS.
+//! @verify=arch-rls-backfill.2 — the live companion is deployment-gated:
+//!   `bash scripts/ci/tests/architecture_record_invariants.sh supersession <fresh pack>`.
+//!
 //! `cargo test -p conveyor-store --test terminal_reason_backfill`.
 
 #[path = "support/mod.rs"]
