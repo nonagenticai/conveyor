@@ -1,0 +1,5 @@
+OK     principle_derivation
+OK     principle_realization
+OK     solution_concept
+OK     business_capability_map
+verify GEMBA-WALK: ok

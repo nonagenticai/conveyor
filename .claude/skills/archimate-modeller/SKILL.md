@@ -93,8 +93,14 @@ The profile accepts these **30** kinds and refuses everything else at the door w
 | Any layer | `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow` |
 
 A same-layer relationship whose ends sit on different layers is a validation finding, not an
-acceptable shortcut. A `principle` or `requirement` element carries `meta.governed_asset_id`; the
-validator resolves it in-tenant with the same title.
+acceptable shortcut.
+
+**Direction is the edge's meaning.** A relationship is drawn `source -[kind]-> target` and points
+from the realizing, concrete or influencing element to the element it realizes or influences. Its
+direction is the same in every view that draws it; a view's left-to-right order is layout, never direction.
+
+A `principle` or `requirement` element carries `meta.governed_asset_id` only when the record reports a governed asset;
+the validator resolves a present id in-tenant with the same title, and its absence is valid.
 
 ### Viewpoints
 
@@ -104,7 +110,7 @@ unless the adopted profile names another subject:
 
 | Diagram key | Viewpoint |
 |---|---|
-| `principle_derivation`, `principle_realization` | Motivation — derivation draws `driver → goal → outcome → principle`; realization draws `principle → requirement → what realizes it`, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
+| `principle_derivation`, `principle_realization` | Motivation — the edges carry the semantics; see the pinned edges below, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
 | `conceptual_data`, `logical_data`, `data_dissemination` | Data |
@@ -118,9 +124,17 @@ unless the adopted profile names another subject:
 `business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
 subject; hand those keys to their skills rather than drawing them here.
 
-`benefits_diagram` draws `driver → goal → outcome` (the measure an `assessment`); `project_context_diagram`
-draws the `work_package` and `deliverable`s against the organisations, systems and technology they
-touch (`composition` in the Implementation layer; `triggering` inbound, `serving`/`flow` outward).
+The motivation keys draw these edges; the kinds are the profile's and the direction is semantic:
+
+| Diagram key | Edges (source -[kind]-> target) |
+|---|---|
+| `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
+| `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
+| `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
+
+`project_context_diagram` draws the `work_package` and `deliverable`s against the organisations,
+systems and technology they touch (`composition` in the Implementation layer; `triggering` inbound,
+`serving`/`flow` outward).
 
 ### Deferred
 
@@ -142,7 +156,8 @@ as a free text kind.
 3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
    and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
    only. Name each element by its business name; put the long description in `documentation`;
-   link a principle/requirement through `meta.governed_asset_id`.
+   link a principle/requirement through `meta.governed_asset_id` only when the record reports a
+   governed asset (its absence is valid).
 4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and
    `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint
    places its subset with `view_objects.create` (`{view_id, element_id, bounds, position,
