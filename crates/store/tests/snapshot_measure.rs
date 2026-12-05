@@ -904,6 +904,7 @@ async fn only_approved_artefacts_and_live_contracts_evidence_a_phase() {
     );
 }
 
+// @verify=arch-snapshot-join.1
 /// conveyor#1575: G and H are gated by the project's live DELIVERY contract, whichever phase that
 /// contract names — the live rows name `f`. Keying the review by the contract's own `phase_code`
 /// left every G/H cell unevidenced, so the record contradicted an accepted `phases_advance("g")`.
@@ -965,6 +966,7 @@ async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
     );
 }
 
+// @verify=arch-snapshot-join.2
 /// The delivery contract's review evidences G on its own; H additionally needs the typed outcome.
 #[tokio::test]
 async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {

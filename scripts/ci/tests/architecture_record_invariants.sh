@@ -24,6 +24,9 @@
 # @verify=arch-supersession.1 the named supersession defects are repaired
 # @verify=arch-supersession.2 every superseded contract names a successor or a terminal reason
 # @verify=arch-live-invariants.1 the live record satisfies the invariants
+# @verify=arch-declared-set.2 the T9 plan declares every registered architecture.* action
+# @verify=arch-invariant-selftest.1 the self-test refuses a successor without a pointer
+# @verify=arch-live-join.1 a fresh post-deploy snapshot evidences G from the delivery contract
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
