@@ -47,7 +47,7 @@ CLI
 ---
     bpmn-validate.py [--source PATH ...] [--schema PATH] [--report PATH]
                      [--baseline PATH] [--write-baseline] [--json]
-        Default sources: docs/architecture/*/processes/*.bpmn
+        Default sources: docs/architecture/*/processes/*.bpmn and */models/*.bpmn
         Default schema:  vendor/bpmn20/xsd/BPMN20.xsd
     bpmn-validate.py --source a.bpmn --source b.bpmn   # fixtures, no baseline
 
@@ -69,7 +69,12 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_GLOB = "docs/architecture/*/processes/*.bpmn"
+SOURCE_GLOBS = (
+    "docs/architecture/*/processes/*.bpmn",
+    # A process model that is not a mandated live procedure (T16's procedure-lifecycle
+    # overview, #1577) still validates; it is simply outside the census population.
+    "docs/architecture/*/models/*.bpmn",
+)
 DEFAULT_SCHEMA = ROOT / "vendor/bpmn20/xsd/BPMN20.xsd"
 DEFAULT_BASELINE = ROOT / "docs/architecture/bpmn-validation-baseline.json"
 REPORT_SCHEMA = "conveyor.bpmn-validation/1"
@@ -429,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     if options.source:
         paths = [Path(item) for item in options.source]
     else:
-        paths = sorted(Path(path) for path in Path(ROOT).glob(SOURCE_GLOB))
+        paths = sorted({path for pattern in SOURCE_GLOBS for path in Path(ROOT).glob(pattern)})
     if not paths:
         print("bpmn-validate: no source matched", file=sys.stderr)
         return 2

@@ -247,6 +247,11 @@ jobs:
             --baseline docs/architecture/bpmn-validation-baseline.json \
             --report "$RUNNER_TEMP/bpmn-validation.json"
 
+      # conveyor#1577 P4.1: every procedure action has a step in T16's lifecycle model, both
+      # supersede forms are stated, and the model passes the official schema and semantic rules.
+      - name: procedure lifecycle model
+        run: bash scripts/ci/tests/procedure_lifecycle_modelled.sh
+
       - name: delivery-link reconciliation fixtures
         run: bash scripts/ci/tests/reconcile_delivery_links.sh
 
