@@ -72,6 +72,12 @@ PY
 cp "$repo/scripts/audit-programme-conformance.py" "$tmp/scripts/audit-programme-conformance.py"
 cp "$repo/scripts/generate-standards.py" "$tmp/scripts/generate-standards.py"
 cp "$repo/scripts/redact-public-register.py" "$tmp/scripts/redact-public-register.py"
+# publish-data.sh runs the register checker and its high-water ratchet before the audit; the
+# fixture must carry both scripts and the committed baseline they read.
+cp "$repo/scripts/check-registers.py" "$tmp/scripts/check-registers.py"
+cp "$repo/scripts/check-evidence-ratchet.py" "$tmp/scripts/check-evidence-ratchet.py"
+cp "$repo/docs/evidence/register-ratchet-baseline.json" \
+  "$tmp/docs/evidence/register-ratchet-baseline.json"
 # The register redactor and the docs renderer both import the shared redaction rules.
 cp "$repo/scripts/private_refs.py" "$tmp/scripts/private_refs.py"
 cp "$repo/governance/conformance.json" "$tmp/governance/conformance.json"
@@ -99,6 +105,9 @@ cat > "$tmp/fixture/msp.json" <<'JSON'
 {"tranches": [{"id": "tr1", "number": 1, "state": "planned"}], "tranche_reviews": [],
  "benefit_profiles": [], "benefit_links": [], "benefit_transitions": [],
  "programme_baselines": []}
+JSON
+cat > "$tmp/fixture/artefacts.json" <<'JSON'
+{"governed_assets": [], "documents": []}
 JSON
 cat > "$tmp/fixture/architecture.json" <<'JSON'
 {"profiles": [], "standard": [], "artifacts": [], "links": [], "contracts": [],
@@ -228,6 +237,21 @@ titles = [package.get("title") for package in register.get("packages", [])]
 assert "publish fixture finding" in titles, titles
 PY
   echo "FAIL: the published register dropped the checked-in v1 findings ledger" >&2
+  exit 1
+}
+# CA.1 — the register's acceptance commands are re-executable: they name repository paths, never
+# this run's temp directory. The test publishes from a temp root, so a leaked path is this $tmp.
+python3 - "$tmp/docs/design/data/rework.json" "$tmp" <<'PY' || {
+import json, sys
+register = json.load(open(sys.argv[1], encoding="utf-8"))
+run_root = sys.argv[2]
+commands = [str(package.get("acceptance_command") or "") for package in register.get("packages", [])]
+assert commands, "the fixture register carries no packages"
+leaked = [command for command in commands if run_root in command]
+assert not leaked, leaked[:3]
+assert any("--findings docs/evidence/v1-conformance-findings.json" in command for command in commands), commands[:3]
+PY
+  echo "FAIL: a register acceptance command names the publishing run's temp path (CA.1)" >&2
   exit 1
 }
 # P1 — the docs index is derived from the INSTALLED conformance.md. The stub build-docs records

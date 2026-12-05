@@ -9,7 +9,7 @@
     "docs/SPEC_V2.md — the T4 row (`interruption taxonomy, closed remedy set, per-signature uniqueness, depth cap`) and D31 (meta-jobs: the coach is an ordinary job)",
     "docs/plans/00-INDEX.md — the approved Process model register row (George, 2026-11-09): capability → process → step, and the coach among the fixed system capabilities",
     "docs/plans/03-DELIVERY.md — the delivery-contract sentence naming the coach (`kanban-coach`) as the card owner",
-    "docs/plans/asset-authoring.md — register row 47: T4 closed, the approved keys business_capability_map and solution_concept",
+    "the live register's row 47: T4 closed, the approved keys business_capability_map and solution_concept",
     "the record's solution_concept row 01a2240e-9d1f-7e7d-ae11-aefd93f885cf and its 14 entries (the current complete row)",
     "the record's business_capability_map row 01a2240e-bc02-77eb-94d2-e8ebf381621b and its 8 entries (the current complete row)"
   ],
@@ -30,7 +30,7 @@
       "sources": [
         "docs/SPEC_V2.md § 6.2 — the closed triage and remedy sets and the recursion guard: a job's decision sets and card state",
         "the record's solution_concept row (components and action edges; no business_use_case or application_use_case row)",
-        "docs/plans/asset-authoring.md row 47 — the approved keys are business_capability_map and solution_concept"
+        "the live register's row 47 — the approved keys are business_capability_map and solution_concept"
       ]
     },
     "bpmn": {
@@ -41,7 +41,7 @@
         "docs/SPEC_V2.md § 6.2 — `every interruption becomes exactly one coach card; triage and either apply a bounded remedy or escalate`; `Laya decides: triage class and remedy, over the configured option set`",
         "the record's solution_concept row — coach.interrupt, coach.triage, coach.remedy and coach.escalate are actions on a card, with uq_coach_interruption_open as the state guard",
         "docs/plans/03-DELIVERY.md — the coach (`kanban-coach`) owns the card; the design is an action/card structure",
-        "docs/plans/asset-authoring.md row 47 — no process_flow among T4's approved keys"
+        "the live register's row 47 — no process_flow among T4's approved keys"
       ]
     }
   }

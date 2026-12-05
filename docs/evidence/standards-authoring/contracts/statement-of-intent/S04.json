@@ -1,0 +1,14 @@
+{
+  "subject": "S04",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — S04",
+  "body": {
+    "Intended use": "S04 makes one `ActionSpec` declaration the source of the manifest, operation, MCP tool and route, so HTTP and MCP cannot diverge. It replaces the 24 n8n node packages and fr's 88 capability declarations; later slices add actions, never a surface.",
+    "Ownership": "S04 is the owning programme project (issues #13) and the action registry is the single owner of surfaces. `assert_registry_consistent` runs in `serve`, `worker` and every test, and startup fails if the database names an action the binary lacks.",
+    "Measures of effectiveness": "`docs/plans/slices/S04-action-registry.md` §7: all 20 actions (16 internal + 4 `fixtures.*`) behave identically over HTTP and MCP; one `spec_hash` per action equals the manifest, resolved operation and MCP tool; duplicate names, MCP collisions and out-of-charset names exit 1; schema-invalid input is RFC 9457 with populated `errors[]`; an idempotent replay returns the same status/body and writes one `action_invocation`; `--check-lock` fails on drift and a breaking ingest is refused 422. Delivery evidence records `docs/design/data/actions.json` at 527 actions and `crates/actions/tests/parity_http_mcp.rs`."
+  },
+  "sources": [
+    "docs/plans/slices/S04-action-registry.md"
+  ]
+}

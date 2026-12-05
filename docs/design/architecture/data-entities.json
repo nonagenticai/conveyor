@@ -2711,6 +2711,10 @@
           "kind": "foreign_key"
         },
         {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
           "to": "programme_tranche",
           "kind": "foreign_key"
         },

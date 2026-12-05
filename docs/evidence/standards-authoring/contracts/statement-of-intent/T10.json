@@ -1,0 +1,14 @@
+{
+  "subject": "T10",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T10",
+  "body": {
+    "Intended use": "T10 builds the SAFe cadence and MSP tranches: backlog, WSJF, PI planning, demo and inspect & adapt, plus the tranche review, benefits strategy and realization plan. Each cadence event is a meeting instance of a tenant `meeting_type`, so the cadence supplies the schedule and the meeting supplies the record.",
+    "Ownership": "T10 is the owning V2 delivery project; a person approves the PI plan, the SRO is accountable for the coherent capability and benefits, the BCM owns each benefit and its transition, and the programme board is the SRO's decision forum.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T10 gate: PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; the retro produces lessons; an end-of-tranche review with no baselines, benefit status or risk evidence is refused; a transition that never measured its baseline cannot report the benefit realized."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

@@ -114,13 +114,18 @@ pub enum PlanError {
         /// The caller's unchecked string.
         output_ref: String,
     },
-    /// A tranche review with no baselines, benefit status or risk evidence is refused.
-    #[error("a tranche review needs baselines, benefit status and the risk register as evidence")]
+    /// A tranche review with no baselines, benefit status, risk or blueprint evidence is
+    /// refused.
+    #[error(
+        "a tranche review needs baselines, benefit status, the risk register and blueprint \
+         alignment as evidence"
+    )]
     TrancheReviewEvidenceMissing,
     /// A review cites an evidence id that names no row of its programme.
     #[error("tranche_review_evidence_unresolved: {class}")]
     TrancheReviewEvidenceUnresolved {
-        /// The evidence class: `baselines`, `benefit_status` or `risk_register`.
+        /// The evidence class: `baselines`, `benefit_status`, `risk_register` or
+        /// `blueprint_alignment`.
         class: &'static str,
     },
     /// A review cites a baseline that is not an approved management/governance/boundary baseline.
@@ -156,6 +161,12 @@ pub enum PlanError {
         "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
     )]
     TrancheCloseNotTerminal,
+    /// A terminal `close` was recorded without every declared exit criterion assessed met.
+    #[error("the tranche exit set is unmet: {criterion}")]
+    TrancheExitSetUnmet {
+        /// The criterion the review did not assess as met.
+        criterion: String,
+    },
     /// A dependency edge closed a cycle.
     #[error("the dependency {from} -> {to} would close a cycle")]
     DependencyCycle {
@@ -468,23 +479,31 @@ pub struct BenefitMapFields {
     pub strategic_objective: String,
 }
 
-/// Whether a tranche review carries the three evidence classes §8.3 requires.
+/// Whether a tranche review carries the four evidence classes §8.3 requires.
 ///
-/// Each class is a non-empty array of UUID strings: the review cites rows, never a prose
-/// summary of them. Whether the ids resolve is a store question; this predicate is DB-free.
+/// The classes are `baselines`, `benefit_status`, `risk_register` and `blueprint_alignment` —
+/// the tranche-review BPMN's "assemble baselines, benefit status, risks and blueprint
+/// alignment". Each class is a non-empty array of UUID strings: the review cites rows, never a
+/// prose summary of them. Whether the ids resolve is a store question; this predicate is
+/// DB-free.
 pub fn tranche_review_has_evidence(evidence: &Value) -> bool {
-    ["baselines", "benefit_status", "risk_register"]
-        .iter()
-        .all(|key| {
-            evidence
-                .get(*key)
-                .and_then(Value::as_array)
-                .is_some_and(|ids| {
-                    !ids.is_empty()
-                        && ids.iter().all(|id| {
-                            id.as_str()
-                                .is_some_and(|text| Uuid::parse_str(text).is_ok())
-                        })
-                })
-        })
+    [
+        "baselines",
+        "benefit_status",
+        "risk_register",
+        "blueprint_alignment",
+    ]
+    .iter()
+    .all(|key| {
+        evidence
+            .get(*key)
+            .and_then(Value::as_array)
+            .is_some_and(|ids| {
+                !ids.is_empty()
+                    && ids.iter().all(|id| {
+                        id.as_str()
+                            .is_some_and(|text| Uuid::parse_str(text).is_ok())
+                    })
+            })
+    })
 }

@@ -16,7 +16,7 @@
     "docs/SPEC_V2.md § 9.3 — Guardrails — the system cannot grade its own homework",
     "docs/plans/T6/closure-review.md — Outcome vs acceptance, Evidence, Decision",
     "docs/plans/T6/evidence.md — Claim, Evidence, Gap",
-    "docs/plans/asset-authoring.md — the register row 49 (T6, order 49)"
+    "the live register's row 49 (T6, order 49)"
   ],
   "models": [
     {"path": "models/a_psa.archimate.json"},

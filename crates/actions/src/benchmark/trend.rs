@@ -24,7 +24,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::benchmark::runs::ARMS;
-use crate::benchmark::{CompareView, benchmark_error, compare_two_tx, invalid};
+use crate::benchmark::{CompareView, benchmark_error, compare_two_tx, invalid, withheld_count};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
@@ -69,6 +69,10 @@ pub struct TrendPoint {
     pub n_graded: i32,
     /// Cases the grader resolved.
     pub n_resolved: i32,
+    /// The number of cases in the run.
+    pub n: i32,
+    /// Cases withheld from the denominator (`no_attempt` plus an infra fault).
+    pub n_withheld: i32,
     /// `n_resolved / n_graded`, or `null` when nothing was graded (never `0.0` for "no data").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rate: Option<f64>,
@@ -189,6 +193,8 @@ async fn benchmark_runs_trend(
             started_at: run.started_at,
             n_graded: run.n_graded,
             n_resolved: run.n_resolved,
+            n: run.n,
+            n_withheld: withheld_count(run),
             rate: (run.n_graded > 0).then(|| f64::from(run.n_resolved) / f64::from(run.n_graded)),
             control_ok: run.control_ok,
             direction: None,
