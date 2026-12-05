@@ -1839,7 +1839,7 @@ async fn apply_process(
         process: process.key.clone(),
         source,
     })?;
-    process::insert_steps_tx(conn, tenant, draft.id, &inputs)
+    process::insert_steps_tx(conn, tenant, draft.id, &inputs, None)
         .await
         .map_err(|source| ProcessSeedError::Process {
             file: context.file.to_owned(),

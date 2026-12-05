@@ -105,6 +105,15 @@ ref it names — a build output (`docs/plans/asset-authoring.md`, `docs/design/d
 source and is cited as the live register row or the live record it describes
 (`scripts/ci/tests/architecture_sources.sh`).
 
+**BPMN semantics decision (owner, 2026-12-05; conveyor#1577).** The process models are
+**executable**: a gateway's outgoing flows name the outcomes the run routes on, the conversion
+carries the outcome→target map and refuses a gateway whose outcomes the `bpmn_gateway` approval
+cannot resolve, and the run records which declared end event it reached. Enforcement is
+**official OMG BPMN 2.0 validation** — the schema (vendored under `vendor/bpmn20/xsd/`, validated
+offline with `xmllint --nonet`) plus the semantic rules in `scripts/ci/bpmn-validate.py` — and
+every finding names the element and the fix. The **prose-only declaration is the path not taken**:
+a model that cannot be executed is refused and reported, never relabelled as prose.
+
 ### 4.2 The capability (Preliminary phase)
 
 `adm_profile` holds the tenant's tailoring: the phase set, the mandatory artefact types per phase
