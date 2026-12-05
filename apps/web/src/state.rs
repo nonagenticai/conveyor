@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::api::{ApiError, Client, Invocation, InvokeOptions, Manifest};
 use crate::auth::{self, Config};
 use crate::models::Me;
+use crate::sse::StreamState;
 
 pub const ADVANCED_KEY: &str = "conveyor.advanced";
 pub const TENANT_KEY: &str = "conveyor.active_tenant";
@@ -25,6 +26,10 @@ pub struct AppCtx {
     pub advanced: RwSignal<bool>,
     pub theme: RwSignal<Option<String>>,
     pub palette_open: RwSignal<bool>,
+    /// The shell subscription's own state (#1456 P1); the status rail renders it.
+    pub stream: RwSignal<StreamState>,
+    /// The destination map overlay's open state (#1456 P5).
+    pub map_open: RwSignal<bool>,
     pub toast: RwSignal<Option<String>>,
 }
 
@@ -43,6 +48,8 @@ impl AppCtx {
                     .or_else(preferred_theme),
             ),
             palette_open: RwSignal::new(false),
+            stream: RwSignal::new(StreamState::Connecting),
+            map_open: RwSignal::new(false),
             toast: RwSignal::new(None),
         }
     }
