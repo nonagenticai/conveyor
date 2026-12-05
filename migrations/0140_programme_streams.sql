@@ -1,4 +1,4 @@
--- 0139_programme_streams.sql — #1592 (T10, MSP/TOGAF deepening U3): programme streams and
+-- 0140_programme_streams.sql — #1592 (T10, MSP/TOGAF deepening U3): programme streams and
 -- explicit project stream/tranche membership.
 --
 -- The 2016 workshop guide's slide 21 draws a workstream × tranche matrix: a stream groups

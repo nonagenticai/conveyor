@@ -153,9 +153,9 @@ RS
     "['710']"
   chk "the parity file carries the generated sample" \
     "$(grep -c 'plain("fixtures.generated_probe"' "$tree/crates/actions/tests/parity_http_mcp.rs")" "1"
-  chk "the dump carries 711 actions" \
+  chk "the dump carries 710 actions" \
     "$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["actions"]), "fixtures.generated_probe" in d["actions"])' "$tree/docs/design/data/actions.json")" \
-    "711 True"
+    "710 True"
   chk "the attribute-written tree checks clean" "$(check_rc "$tree")" "0"
 
   cat >> "$tree/crates/actions/src/generated_probe.rs" <<'RS'

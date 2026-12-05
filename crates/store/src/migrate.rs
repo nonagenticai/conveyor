@@ -565,14 +565,18 @@ mod tests {
                 // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
                 // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql).
                 (138, "tool binding agent target".to_owned()),
+                // conveyor#1622: the same terminal-reason backfill, run per tenant under the
+                // tenant GUC so FORCE RLS admits the rows
+                // (0139_architecture_terminal_reason_rls.sql, renumbered above main's 0138).
+                (139, "architecture terminal reason rls".to_owned()),
                 // #1592 (T10, MSP U3): programme streams and the project stream/tranche
-                // membership history (0139_programme_streams.sql, renumbered above main's 0138
+                // membership history (0140_programme_streams.sql, renumbered above main's 0139
                 // at this integration merge).
-                (139, "programme streams".to_owned()),
+                (140, "programme streams".to_owned()),
                 // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
-                // focus matrix (0140_project_stage_iterations.sql, renumbered above main's 0138
+                // focus matrix (0141_project_stage_iterations.sql, renumbered above main's 0139
                 // at this integration merge).
-                (140, "project stage iterations".to_owned()),
+                (141, "project stage iterations".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
