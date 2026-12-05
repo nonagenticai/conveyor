@@ -548,6 +548,10 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // conveyor#1575 P3/P4.2: the typed architecture.* actions a contract declares it
+                // enacts, and the terminal reason of a superseded contract with no successor
+                // (0134_architecture_contract_invariants.sql).
+                (134, "architecture contract invariants".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

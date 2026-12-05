@@ -38,6 +38,13 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1575: every registered architecture.* action is declared by at least one plan's
+  # adds_actions; the union is the vocabulary the record is measured against.
+  "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
+  "bash scripts/ci/tests/architecture_record_invariants.sh self-test"
+  # #1575: the live repair driver's plan (dry-run) and self-test, so the mapping that repairs the
+  # 20 untyped and 14 superseded-contract artefacts cannot rot unnoticed.
+  "python3 -I scripts/repair/architecture_record_invariants.py --self-test"
   # #1578: every T19F use case has an owner (or a recorded descope), the realization link is
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
