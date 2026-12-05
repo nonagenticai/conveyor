@@ -264,6 +264,19 @@ pub async fn start_published_tx(
     };
     let run = match parent {
         Some((parent_run_id, _)) => {
+            // §5.8 (conveyor#1589): a child inherits its parent's plan, so its declarations must
+            // fit inside that plan exactly as a root's must. The parent row carries the plan a
+            // child will run under; a refusal rolls this transaction back, before a child row
+            // exists. A non-work-package parent records no plan (no version), and there is
+            // nothing to check against.
+            if let Some(parent_run) =
+                store::run::get_run_record_tx(&mut *tx, ctx.tenant, parent_run_id)
+                    .await
+                    .map_err(|error| crate::control::run_error(error, action))?
+                && parent_run.work_package_spec_version.is_some()
+            {
+                assert_declarations_in_plan(&workflow.definition, &parent_run.scenario_keys)?;
+            }
             store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent_run_id, &new_run)
                 .await
                 .map_err(|error| crate::control::run_error(error, action))?
