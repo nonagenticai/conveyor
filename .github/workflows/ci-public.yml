@@ -242,6 +242,10 @@ jobs:
       # node). The committed baseline may shrink, never grow: a new finding fails the PR.
       - name: BPMN 2.0 validation (official schema + executable semantics)
         run: |
+          # The runner image does not carry xmllint; it is the official-schema validator.
+          if ! command -v xmllint >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq libxml2-utils
+          fi
           bash scripts/ci/tests/bpmn_validate.sh
           python3 -I scripts/ci/bpmn-validate.py \
             --baseline docs/architecture/bpmn-validation-baseline.json \
