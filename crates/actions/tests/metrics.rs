@@ -1169,3 +1169,451 @@ async fn reconciliation_is_exact_or_opens_an_incident() {
     assert_eq!(periods[1]["state"], "unavailable", "{history}");
     assert_eq!(periods[1]["verdict"], "unavailable", "{history}");
 }
+
+// ── P7 — velocity and predictability (SAFe 6.0 conformance, issue #1595) ────────────────
+
+/// A tranche (the ART) under its programme.
+async fn tranche(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    programme: Uuid,
+    number: i32,
+    name: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name)
+         VALUES ($1, $2, $3, $4) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .bind(number)
+    .bind(name)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("tranche")
+}
+
+/// A persistent team.
+async fn team(pg: &support::Pg, seeded: &support::Seeded, key: &str, name: &str) -> Uuid {
+    sqlx::query_scalar("INSERT INTO team (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id")
+        .bind(seeded.tenant_id)
+        .bind(key)
+        .bind(name)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("team")
+}
+
+/// The tranche ↔ team membership.
+async fn join_team(pg: &support::Pg, seeded: &support::Seeded, tranche: Uuid, team: Uuid) {
+    sqlx::query("INSERT INTO tranche_team (tenant_id, tranche_id, team_id) VALUES ($1, $2, $3)")
+        .bind(seeded.tenant_id)
+        .bind(tranche)
+        .bind(team)
+        .execute(&pg.super_pool)
+        .await
+        .expect("tranche team");
+}
+
+/// A feature in the tranche, owned by the team.
+async fn feature(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    tranche: Uuid,
+    team: Uuid,
+    key: &str,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO feature (tenant_id, tranche_id, team_id, key, name)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .bind(team)
+    .bind(key)
+    .bind(format!("Feature {key}"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("feature")
+}
+
+/// A project with its board and the four kind lists, created through the action so the board
+/// seed applies; returns the project, the board and the lists by kind.
+async fn project_board(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    title: &str,
+) -> (Uuid, Uuid, HashMap<String, Uuid>) {
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({"title": title, "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let project_id: Uuid = output(&body)["id"]
+        .as_str()
+        .expect("project id")
+        .parse()
+        .expect("uuid");
+    let board: Uuid = sqlx::query_scalar("SELECT id FROM board WHERE project_id = $1")
+        .bind(project_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("board");
+    let mut lists: HashMap<String, Uuid> = HashMap::new();
+    for (kind, id) in
+        sqlx::query_as::<_, (String, Uuid)>("SELECT kind, id FROM list WHERE board_id = $1")
+            .bind(board)
+            .fetch_all(&pg.super_pool)
+            .await
+            .expect("lists")
+    {
+        lists.insert(kind, id);
+    }
+    for (kind, name, pos) in [
+        ("intake", "Intake", 0.0),
+        ("active", "Active", 1.0),
+        ("waiting", "Waiting", 2.0),
+        ("done", "Done", 3.0),
+    ] {
+        if !lists.contains_key(kind) {
+            let id: Uuid = sqlx::query_scalar(
+                "INSERT INTO list (tenant_id, board_id, name, position, kind)
+                 VALUES ($1, $2, $3, $4, $5) RETURNING id",
+            )
+            .bind(seeded.tenant_id)
+            .bind(board)
+            .bind(name)
+            .bind(pos)
+            .bind(kind)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("list");
+            lists.insert(kind.to_owned(), id);
+        }
+    }
+    (project_id, board, lists)
+}
+
+/// A card on the board's list, optionally linked to a feature.
+async fn card(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    board: Uuid,
+    list: Uuid,
+    name: &str,
+    feature: Option<Uuid>,
+    created_at: chrono::DateTime<Utc>,
+) -> Uuid {
+    let card_type: Uuid =
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 LIMIT 1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("card type");
+    sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position,
+                           feature_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, 0, $6, $7) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board)
+    .bind(list)
+    .bind(card_type)
+    .bind(name)
+    .bind(feature)
+    .bind(created_at)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("card")
+}
+
+/// One `card.moved` event on the card.
+async fn card_moved(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    board: Uuid,
+    card: Uuid,
+    from: Uuid,
+    to: Uuid,
+    at: chrono::DateTime<Utc>,
+) {
+    sqlx::query(
+        "INSERT INTO event
+            (tenant_id, topic, type, aggregate_type, aggregate_id, payload, created_at)
+         VALUES ($1, $2, 'card.moved', 'card', $3, $4, $5)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("board:{board}"))
+    .bind(card)
+    .bind(json!({"to_list_id": to.to_string(), "from_list_id": from.to_string()}))
+    .bind(at)
+    .execute(&pg.super_pool)
+    .await
+    .expect("event");
+}
+
+/// The flow figures for one filter.
+async fn flow(running: &support::Running, filter: Value) -> Value {
+    let (status, body) = running
+        .invoke("metrics.flow", TOKEN, filter, None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    output(&body).clone()
+}
+
+#[tokio::test]
+async fn predictability_and_team_flow() {
+    let (pg, running, seeded) = fixture().await;
+    let programme_id = programme(&pg, &seeded).await;
+    let art = tranche(&pg, &seeded, programme_id, 1, "ART One").await;
+    let stream_a = team(&pg, &seeded, "stream-a", "Stream A").await;
+    let stream_b = team(&pg, &seeded, "stream-b", "Stream B").await;
+    join_team(&pg, &seeded, art, stream_a).await;
+    join_team(&pg, &seeded, art, stream_b).await;
+
+    let pi_one: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence
+            (tenant_id, programme_id, kind, period, tranche_id, starts_on, ends_on)
+         VALUES ($1, $2, 'pi', 'PI 1', $3, '2026-01-05', '2026-01-16') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .bind(art)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("PI 1");
+    let pi_two: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_cadence
+            (tenant_id, programme_id, kind, period, tranche_id, starts_on, ends_on)
+         VALUES ($1, $2, 'pi', 'PI 2', $3, '2026-01-19', '2026-01-30') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme_id)
+    .bind(art)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("PI 2");
+    for (team_id, key, planned, actual) in
+        [(stream_a, "obj-a", 100, 80), (stream_b, "obj-b", 50, 40)]
+    {
+        sqlx::query(
+            "INSERT INTO pi_objective
+                (tenant_id, cadence_id, team_id, key, name, planned_value, actual_value, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'done')",
+        )
+        .bind(seeded.tenant_id)
+        .bind(pi_one)
+        .bind(team_id)
+        .bind(key)
+        .bind(format!("Objective {key}"))
+        .bind(planned)
+        .bind(actual)
+        .execute(&pg.super_pool)
+        .await
+        .expect("objective");
+    }
+
+    let (status, body) = running
+        .invoke(
+            "metrics.predictability",
+            TOKEN,
+            json!({"tranche_id": art}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    let pis = out["pis"].as_array().expect("pis");
+    assert_eq!(pis.len(), 2, "both PIs in the tranche: {out}");
+    let first = &pis[0];
+    assert_eq!(first["cadence_id"], json!(pi_one.to_string()), "{out}");
+    assert_eq!(first["objective_count"], 2, "{out}");
+    assert_eq!(first["measured_objective_count"], 2, "{out}");
+    assert_eq!(first["planned_value"], 150, "{out}");
+    assert_eq!(first["actual_value"], 120, "{out}");
+    let attainment = first["attainment"].as_f64().expect("attainment");
+    assert!(
+        (attainment - 120.0 / 150.0).abs() < 1e-9,
+        "actual over planned: {out}"
+    );
+    let teams = first["teams"].as_array().expect("teams");
+    assert_eq!(teams.len(), 2, "the two committed teams: {out}");
+    assert_eq!(teams[0]["team_key"], "stream-a", "{out}");
+    assert_eq!(teams[0]["planned_value"], 100, "{out}");
+    assert_eq!(teams[0]["actual_value"], 80, "{out}");
+    assert_eq!(teams[1]["team_key"], "stream-b", "{out}");
+    let team_attainment = teams[1]["attainment"].as_f64().expect("team attainment");
+    assert!(
+        (team_attainment - 0.8).abs() < 1e-9,
+        "team actual over planned: {out}"
+    );
+    let second = &pis[1];
+    assert_eq!(second["cadence_id"], json!(pi_two.to_string()), "{out}");
+    assert_eq!(second["objective_count"], 0, "{out}");
+    assert!(
+        second["planned_value"].is_null(),
+        "a PI with no objective has no planned total, never zero: {out}"
+    );
+    assert!(
+        second["actual_value"].is_null(),
+        "a PI with no objective has no actual total, never zero: {out}"
+    );
+    assert!(
+        second["attainment"].is_null(),
+        "a PI with no denominator has null attainment, never zero: {out}"
+    );
+
+    // The same read narrowed to the empty PI reports the same nulls, not an empty answer.
+    let (status, body) = running
+        .invoke(
+            "metrics.predictability",
+            TOKEN,
+            json!({"cadence_id": pi_two}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    assert_eq!(out["pis"].as_array().map(Vec::len), Some(1), "{out}");
+    assert!(out["pis"][0]["attainment"].is_null(), "{out}");
+}
+
+#[tokio::test]
+async fn flow_filters_by_team_and_tranche() {
+    let (pg, running, seeded) = fixture().await;
+    let programme_id = programme(&pg, &seeded).await;
+    let art_a = tranche(&pg, &seeded, programme_id, 1, "ART A").await;
+    let art_b = tranche(&pg, &seeded, programme_id, 2, "ART B").await;
+    let stream_a = team(&pg, &seeded, "stream-a", "Stream A").await;
+    let stream_b = team(&pg, &seeded, "stream-b", "Stream B").await;
+    join_team(&pg, &seeded, art_a, stream_a).await;
+    join_team(&pg, &seeded, art_b, stream_b).await;
+    let feature_a = feature(&pg, &seeded, art_a, stream_a, "feat-a").await;
+    let feature_b = feature(&pg, &seeded, art_b, stream_b, "feat-b").await;
+
+    let (project_a, board_a, lists_a) = project_board(&pg, &running, &seeded, "Flow ART A").await;
+    let (project_b, board_b, lists_b) = project_board(&pg, &running, &seeded, "Flow ART B").await;
+    for (project, art) in [(project_a, art_a), (project_b, art_b)] {
+        sqlx::query("UPDATE project SET tranche_id = $1 WHERE id = $2")
+            .bind(art)
+            .bind(project)
+            .execute(&pg.super_pool)
+            .await
+            .expect("project tranche");
+    }
+
+    let now = Utc::now();
+    let created = now - ChronoDuration::minutes(120);
+    let active = now - ChronoDuration::minutes(90);
+    let done = now - ChronoDuration::minutes(60);
+    let done_a = card(
+        &pg,
+        &seeded,
+        board_a,
+        lists_a["intake"],
+        "done in ART A",
+        Some(feature_a),
+        created,
+    )
+    .await;
+    card_moved(
+        &pg,
+        &seeded,
+        board_a,
+        done_a,
+        lists_a["intake"],
+        lists_a["active"],
+        active,
+    )
+    .await;
+    card_moved(
+        &pg,
+        &seeded,
+        board_a,
+        done_a,
+        lists_a["active"],
+        lists_a["done"],
+        done,
+    )
+    .await;
+    let _wip_a = card(
+        &pg,
+        &seeded,
+        board_a,
+        lists_a["active"],
+        "wip in ART A",
+        Some(feature_a),
+        created,
+    )
+    .await;
+    let done_b = card(
+        &pg,
+        &seeded,
+        board_b,
+        lists_b["intake"],
+        "done in ART B",
+        Some(feature_b),
+        created,
+    )
+    .await;
+    card_moved(
+        &pg,
+        &seeded,
+        board_b,
+        done_b,
+        lists_b["intake"],
+        lists_b["active"],
+        active,
+    )
+    .await;
+    card_moved(
+        &pg,
+        &seeded,
+        board_b,
+        done_b,
+        lists_b["active"],
+        lists_b["done"],
+        done,
+    )
+    .await;
+
+    let all = flow(&running, json!({})).await;
+    assert_eq!(all["throughput"], 2, "both cards reached done: {all}");
+    assert_eq!(all["wip"], 1, "one card sits in an active list: {all}");
+
+    let by_art_a = flow(&running, json!({"tranche_id": art_a})).await;
+    assert_eq!(by_art_a["throughput"], 1, "{by_art_a}");
+    assert_eq!(by_art_a["wip"], 1, "{by_art_a}");
+    let by_art_b = flow(&running, json!({"tranche_id": art_b})).await;
+    assert_eq!(by_art_b["throughput"], 1, "{by_art_b}");
+    assert_eq!(by_art_b["wip"], 0, "{by_art_b}");
+
+    let by_team_a = flow(&running, json!({"team_id": stream_a})).await;
+    assert_eq!(by_team_a["throughput"], 1, "{by_team_a}");
+    assert_eq!(by_team_a["wip"], 1, "{by_team_a}");
+    let by_team_b = flow(&running, json!({"team_id": stream_b})).await;
+    assert_eq!(by_team_b["throughput"], 1, "{by_team_b}");
+    assert_eq!(by_team_b["wip"], 0, "{by_team_b}");
+
+    let crossed = flow(&running, json!({"tranche_id": art_a, "team_id": stream_b})).await;
+    assert_eq!(
+        crossed["throughput"], 0,
+        "no card crosses the pair: {crossed}"
+    );
+    assert_eq!(crossed["wip"], 0, "{crossed}");
+
+    let by_programme = flow(&running, json!({"programme_id": programme_id})).await;
+    assert_eq!(by_programme["throughput"], 2, "{by_programme}");
+    assert_eq!(by_programme["wip"], 1, "{by_programme}");
+}

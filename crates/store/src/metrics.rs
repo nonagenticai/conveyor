@@ -1267,6 +1267,51 @@ pub async fn lesson_promotion_counts_tx(
 
 // ── flow (P1.1) ─────────────────────────────────────────────────────────────────────────
 
+/// The card-population scope `metrics.flow` reads.
+///
+/// `project_id` filters the board's project directly. The three feature-scope filters walk the
+/// SAFe chain card → feature → tranche → programme; naming any of them excludes a card with no
+/// feature, because such a card is outside the chain by definition.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FlowFilter {
+    pub project_id: Option<Uuid>,
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub team_id: Option<Uuid>,
+}
+
+impl FlowFilter {
+    fn feature_scoped(&self) -> bool {
+        self.programme_id.is_some() || self.tranche_id.is_some() || self.team_id.is_some()
+    }
+
+    /// The JOIN and WHERE fragments over the card alias `c`, with placeholders from `start`.
+    fn fragments(&self, start: usize) -> (String, String, Vec<Uuid>) {
+        let mut joins = String::new();
+        let mut wheres = String::new();
+        let mut binds: Vec<Uuid> = Vec::new();
+        if self.feature_scoped() {
+            joins.push_str(" JOIN feature f ON f.id = c.feature_id");
+        }
+        if self.programme_id.is_some() {
+            joins.push_str(" JOIN programme_tranche tr ON tr.id = f.tranche_id");
+        }
+        for (clause, value) in [
+            (" AND b.project_id = $", self.project_id),
+            (" AND f.tranche_id = $", self.tranche_id),
+            (" AND f.team_id = $", self.team_id),
+            (" AND tr.programme_id = $", self.programme_id),
+        ] {
+            if let Some(id) = value {
+                let at = start + binds.len();
+                wheres.push_str(&format!("{clause}{at}"));
+                binds.push(id);
+            }
+        }
+        (joins, wheres, binds)
+    }
+}
+
 /// The flow metrics, all read-time aggregates over `card`, `list` and the `card.moved` outbox.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlowRow {
@@ -1281,49 +1326,40 @@ pub struct FlowRow {
 
 /// WIP is the cards in an `active` or `waiting` list now; the times are over the cards that moved
 /// into a `done` list inside the window, using their full event history for the earlier spans.
+/// Every named [`FlowFilter`] field narrows the card population; the unfiltered read keeps the
+/// plain board rows.
 pub async fn flow_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    project_id: Option<Uuid>,
+    filter: &FlowFilter,
     since: DateTime<Utc>,
     until: DateTime<Utc>,
 ) -> Result<FlowRow, MetricsStoreError> {
-    let wip_sql = if project_id.is_some() {
+    let (wip_join, wip_where, wip_binds) = filter.fragments(2);
+    let wip_sql = format!(
         "SELECT count(*)::bigint
            FROM card c
            JOIN board b ON b.id = c.board_id
-           JOIN list l ON l.id = c.list_id
+           JOIN list l ON l.id = c.list_id{wip_join}
           WHERE c.tenant_id = $1 AND c.archived_at IS NULL
-            AND l.kind IN ('active', 'waiting') AND b.project_id = $2"
-    } else {
-        "SELECT count(*)::bigint
-           FROM card c
-           JOIN board b ON b.id = c.board_id
-           JOIN list l ON l.id = c.list_id
-          WHERE c.tenant_id = $1 AND c.archived_at IS NULL
-            AND l.kind IN ('active', 'waiting')"
-    };
-    let mut wip_query =
-        sqlx::query_scalar::<_, i64>(AssertSqlSafe(wip_sql.to_owned())).bind(tenant.as_uuid());
-    if let Some(id) = project_id {
+            AND l.kind IN ('active', 'waiting'){wip_where}"
+    );
+    let mut wip_query = sqlx::query_scalar::<_, i64>(AssertSqlSafe(wip_sql)).bind(tenant.as_uuid());
+    for id in wip_binds {
         wip_query = wip_query.bind(id);
     }
     let wip: i64 = wip_query.fetch_one(&mut *conn).await?;
-    let done_filter = if project_id.is_some() {
-        " AND b.project_id = $4"
-    } else {
-        ""
-    };
+    let (flow_join, flow_where, flow_binds) = filter.fragments(4);
     let flow_sql = format!(
         "WITH done AS (
              SELECT e.aggregate_id AS card_id, min(e.created_at) AS done_at
                FROM event e
                JOIN list l ON l.id = (e.payload ->> 'to_list_id')::uuid
                JOIN card c ON c.id = e.aggregate_id
-               JOIN board b ON b.id = c.board_id
+               JOIN board b ON b.id = c.board_id{flow_join}
               WHERE e.tenant_id = $1 AND e.type = 'card.moved'
                 AND e.created_at >= $2 AND e.created_at < $3
-                AND l.kind = 'done'{done_filter}
+                AND l.kind = 'done'{flow_where}
               GROUP BY e.aggregate_id
          ), moves AS (
              SELECT e.aggregate_id AS card_id, e.created_at AS at, l.kind AS to_kind
@@ -1359,7 +1395,7 @@ pub async fn flow_tx(
         .bind(tenant.as_uuid())
         .bind(since)
         .bind(until);
-    if let Some(id) = project_id {
+    for id in flow_binds {
         flow_query = flow_query.bind(id);
     }
     let row = flow_query.fetch_one(&mut *conn).await?;
@@ -1382,4 +1418,145 @@ struct FlowAgg {
     queue_avg: Option<f64>,
     block_avg: Option<f64>,
     efficiency: Option<f64>,
+}
+
+// ── predictability (P7.1) ──────────────────────────────────────────────────────────────
+
+/// The PI-cadence scope `metrics.predictability` reads. Every named field narrows the set.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PredictabilityFilter {
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub cadence_id: Option<Uuid>,
+}
+
+/// One team's objective totals in one PI. `measured_planned_value` is the attainment
+/// denominator: actual ÷ measured planned, null (never zero) when either side is absent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TeamObjectiveTotals {
+    pub team_id: Uuid,
+    pub team_key: String,
+    pub objective_count: i64,
+    pub measured_count: i64,
+    pub planned_value: i64,
+    pub measured_planned_value: i64,
+    pub actual_value: i64,
+}
+
+/// One PI cadence and the objective totals of its teams. A PI with no objectives keeps an empty
+/// team list; it is still returned, because its missing measurement is the finding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PredictabilityRow {
+    pub cadence_id: Uuid,
+    pub period: String,
+    pub starts_on: Option<chrono::NaiveDate>,
+    pub ends_on: Option<chrono::NaiveDate>,
+    pub teams: Vec<TeamObjectiveTotals>,
+}
+
+/// The PI cadences in scope, each with its per-team objective totals, computed on read.
+///
+/// Planned value is summed over every objective; actual value and its denominator are summed
+/// over the measured ones only (`actual_value IS NOT NULL`). The ratio and its null rules are
+/// the action's: a store never returns a rate.
+pub async fn predictability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    filter: &PredictabilityFilter,
+) -> Result<Vec<PredictabilityRow>, MetricsStoreError> {
+    let mut joins = String::new();
+    let mut wheres = String::new();
+    let mut binds: Vec<Uuid> = Vec::new();
+    if filter.programme_id.is_some() {
+        joins.push_str(" JOIN programme_tranche tr ON tr.id = c.tranche_id");
+    }
+    for (clause, value) in [
+        (" AND c.tranche_id = $", filter.tranche_id),
+        (" AND c.id = $", filter.cadence_id),
+        (" AND tr.programme_id = $", filter.programme_id),
+    ] {
+        if let Some(id) = value {
+            let at = 2 + binds.len();
+            wheres.push_str(&format!("{clause}{at}"));
+            binds.push(id);
+        }
+    }
+    let cadence_sql = format!(
+        "SELECT c.id, c.period, c.starts_on, c.ends_on
+           FROM programme_cadence c{joins}
+          WHERE c.tenant_id = $1 AND c.kind = 'pi'{wheres}
+          ORDER BY c.starts_on NULLS LAST, c.period, c.id"
+    );
+    let mut cadence_query = sqlx::query_as::<
+        _,
+        (
+            Uuid,
+            String,
+            Option<chrono::NaiveDate>,
+            Option<chrono::NaiveDate>,
+        ),
+    >(AssertSqlSafe(cadence_sql))
+    .bind(tenant.as_uuid());
+    for id in binds {
+        cadence_query = cadence_query.bind(id);
+    }
+    let cadences = cadence_query.fetch_all(&mut *conn).await?;
+    if cadences.is_empty() {
+        return Ok(Vec::new());
+    }
+    let ids: Vec<Uuid> = cadences.iter().map(|(id, ..)| *id).collect();
+    let totals = sqlx::query_as::<_, (Uuid, Uuid, String, i64, i64, i64, i64, i64)>(
+        "SELECT o.cadence_id, o.team_id, tm.key,
+                count(*)::bigint,
+                count(o.actual_value)::bigint,
+                COALESCE(sum(o.planned_value), 0)::bigint,
+                COALESCE(sum(o.planned_value) FILTER (WHERE o.actual_value IS NOT NULL), 0)::bigint,
+                COALESCE(sum(o.actual_value), 0)::bigint
+           FROM pi_objective o
+           JOIN team tm ON tm.id = o.team_id
+          WHERE o.tenant_id = $1 AND o.cadence_id = ANY($2)
+          GROUP BY o.cadence_id, o.team_id, tm.key
+          ORDER BY tm.key, o.team_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(&ids)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_cadence: BTreeMap<Uuid, Vec<TeamObjectiveTotals>> = BTreeMap::new();
+    for (
+        cadence_id,
+        team_id,
+        team_key,
+        objective_count,
+        measured_count,
+        planned_value,
+        measured_planned_value,
+        actual_value,
+    ) in totals
+    {
+        by_cadence
+            .entry(cadence_id)
+            .or_default()
+            .push(TeamObjectiveTotals {
+                team_id,
+                team_key,
+                objective_count,
+                measured_count,
+                planned_value,
+                measured_planned_value,
+                actual_value,
+            });
+    }
+    Ok(cadences
+        .into_iter()
+        .map(
+            |(cadence_id, period, starts_on, ends_on)| PredictabilityRow {
+                cadence_id,
+                period,
+                starts_on,
+                ends_on,
+                teams: by_cadence.remove(&cadence_id).unwrap_or_default(),
+            },
+        )
+        .collect())
 }

@@ -1073,6 +1073,9 @@ pub async fn snapshot_tx(
     let dependency_section = dependencies(&projects);
     let tranche_reconciliation_section =
         tranche_reconciliation(&tranches, &tranche_reviews, &projects);
+    // P7: the PI attainment read over the already-loaded commitment rows, same arithmetic as
+    // `metrics.predictability` — no stored metric row.
+    let predictability_section = predictability(&cadences, &pi_objectives, &teams);
     let phase_progress_section = phase_progress(
         &projects,
         &architecture_artifacts,
@@ -1273,7 +1276,8 @@ pub async fn snapshot_tx(
             "project_dependencies": project_dependencies,
             "benefit_realisation": benefit_realisation_section,
             "dependencies": dependency_section,
-            "tranche_reconciliation": tranche_reconciliation_section
+            "tranche_reconciliation": tranche_reconciliation_section,
+            "predictability": predictability_section
         }),
         artefacts: json!({"governed_assets": assets, "documents": documents}),
         architecture: json!({
@@ -1792,6 +1796,130 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
         .collect();
     entries.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
     Value::Array(entries.into_iter().map(|(_, _, entry)| entry).collect())
+}
+
+/// `msp.predictability`: one entry per PI cadence, with its per-team objective totals and the
+/// attainment ratio. The arithmetic is `metrics.predictability`'s: attainment is actual ÷
+/// planned over the measured objectives only; with no denominator it is null, never zero.
+fn predictability(cadences: &Value, pi_objectives: &Value, teams: &Value) -> Value {
+    let team_key: HashMap<&str, &str> = teams
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|team| {
+            Some((
+                team.get("id")?.as_str()?,
+                team.get("key").and_then(Value::as_str).unwrap_or_default(),
+            ))
+        })
+        .collect();
+    // (cadence_id, team_id) → [objectives, measured, planned, measured planned, actual].
+    let mut totals: BTreeMap<(&str, &str), [i64; 5]> = BTreeMap::new();
+    for objective in pi_objectives
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let Some(cadence_id) = objective.get("cadence_id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(team_id) = objective.get("team_id").and_then(Value::as_str) else {
+            continue;
+        };
+        let planned = objective
+            .get("planned_value")
+            .and_then(Value::as_i64)
+            .unwrap_or_default();
+        let actual = objective.get("actual_value").and_then(Value::as_i64);
+        let entry = totals.entry((cadence_id, team_id)).or_default();
+        entry[0] += 1;
+        entry[2] += planned;
+        if let Some(actual) = actual {
+            entry[1] += 1;
+            entry[3] += planned;
+            entry[4] += actual;
+        }
+    }
+    let ratio = |actual: i64, measured_planned: i64, measured: i64| {
+        if measured == 0 || measured_planned == 0 {
+            Value::Null
+        } else {
+            json!(actual as f64 / measured_planned as f64)
+        }
+    };
+    let mut pis: Vec<Value> = cadences
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|cadence| cadence.get("kind").and_then(Value::as_str) == Some("pi"))
+        .map(|cadence| {
+            let cadence_id = cadence
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let mut rows: Vec<(&str, [i64; 5])> = totals
+                .iter()
+                .filter(|((id, _), _)| *id == cadence_id)
+                .map(|((_, team_id), values)| (*team_id, *values))
+                .collect();
+            rows.sort_by_key(|(team_id, _)| team_key.get(*team_id).copied().unwrap_or_default());
+            let mut objective_count = 0i64;
+            let mut measured_count = 0i64;
+            let mut planned_value = 0i64;
+            let mut measured_planned_value = 0i64;
+            let mut actual_value = 0i64;
+            let mut team_rows: Vec<Value> = Vec::with_capacity(rows.len());
+            for (team_id, values) in rows {
+                objective_count += values[0];
+                measured_count += values[1];
+                planned_value += values[2];
+                measured_planned_value += values[3];
+                actual_value += values[4];
+                team_rows.push(json!({
+                    "team_id": team_id,
+                    "team_key": team_key.get(team_id).copied().unwrap_or_default(),
+                    "objective_count": values[0],
+                    "measured_objective_count": values[1],
+                    "planned_value": values[2],
+                    "actual_value": (values[1] > 0).then_some(values[4]),
+                    "attainment": ratio(values[4], values[3], values[1]),
+                }));
+            }
+            json!({
+                "cadence_id": cadence_id,
+                "period": cadence.get("period").cloned().unwrap_or(Value::Null),
+                "starts_on": cadence.get("starts_on").cloned().unwrap_or(Value::Null),
+                "ends_on": cadence.get("ends_on").cloned().unwrap_or(Value::Null),
+                "objective_count": objective_count,
+                "measured_objective_count": measured_count,
+                "planned_value": (objective_count > 0).then_some(planned_value),
+                "actual_value": (measured_count > 0).then_some(actual_value),
+                "attainment": ratio(actual_value, measured_planned_value, measured_count),
+                "teams": team_rows,
+            })
+        })
+        .collect();
+    pis.sort_by(|left, right| {
+        let left_start = left.get("starts_on").and_then(Value::as_str);
+        let right_start = right.get("starts_on").and_then(Value::as_str);
+        left_start
+            .is_none()
+            .cmp(&right_start.is_none())
+            .then_with(|| left_start.cmp(&right_start))
+            .then_with(|| {
+                left.get("period")
+                    .and_then(Value::as_str)
+                    .cmp(&right.get("period").and_then(Value::as_str))
+            })
+            .then_with(|| {
+                left.get("cadence_id")
+                    .and_then(Value::as_str)
+                    .cmp(&right.get("cadence_id").and_then(Value::as_str))
+            })
+    });
+    Value::Array(pis)
 }
 
 /// A `meta.tranche` value is a number in the seed and may be a numeric string in a hand edit.
