@@ -185,3 +185,208 @@ async fn bytes_that_are_not_the_declared_type_are_refused() {
         .await;
     assert_eq!(status, 415, "{body}");
 }
+
+// ── media.run_gherkin: a card's own spec ────────────────────────────────────────────────
+
+const TWO_SCENARIOS: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n\n  @verify=V2\n  Scenario: the second part\n    Given a work package\n    When the second part is executed\n    Then the second scenario passes\n";
+
+fn ready_dor() -> Value {
+    json!({
+        "independent": {"met": true, "evidence": "no blocked-by link"},
+        "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+        "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+        "estimable": {"met": true, "evidence": "baseline and every file are named"},
+        "small": {"met": true, "evidence": "one work package, one run"},
+        "testable": {"met": true, "evidence": "every scenario carries @verify"},
+    })
+}
+
+/// A card with a stored two-scenario spec. `cards.spec_put` serves any card, so the default
+/// project's `feature` card is enough; the action reads only the spec.
+async fn project_card_and_spec(running: &support::Running) -> String {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Gherkin card"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project = created["output"]["id"]
+        .as_str()
+        .expect("project")
+        .to_owned();
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board = view["output"]["boards"][0]["id"]
+        .as_str()
+        .expect("board")
+        .to_owned();
+    let (status, board_view) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board_view}");
+    let list = board_view["output"]["lists"][1]["list"]["id"]
+        .as_str()
+        .expect("lane")
+        .to_owned();
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board,
+                "list_id": list,
+                "name": "Gherkin card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = card["output"]["id"].as_str().expect("card").to_owned();
+    let (status, spec) = running
+        .invoke(
+            "cards.spec_put",
+            "dev:alice",
+            json!({
+                "card_id": card_id,
+                "story_persona": "a delivery team",
+                "story_action": "the executor to run the card's own scenario",
+                "story_benefit": "the job is bound to the card's spec",
+                "feature": TWO_SCENARIOS,
+                "dor": ready_dor(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{spec}");
+    card_id
+}
+
+#[tokio::test]
+async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "the-first-part",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    assert_eq!(
+        params["scenario"],
+        json!("the first part"),
+        "the executor matches the resolved name, not the key: {payload}"
+    );
+    assert!(
+        params["feature"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("@verify=V1"),
+        "the card's own feature is what the job carries: {payload}"
+    );
+    assert!(
+        params.get("card_id").is_none(),
+        "the card id is input-only: {payload}"
+    );
+    assert_eq!(
+        payload["outputs"][0]["name"],
+        json!("report.json"),
+        "the run declares the report it writes: {payload}"
+    );
+    assert_eq!(
+        payload["outputs"][0]["content_type"],
+        json!("application/json")
+    );
+}
+
+#[tokio::test]
+async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "not-a-scenario",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("work_package_scenario_unknown"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("neither a scenario key"),
+        "{body}"
+    );
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.run_gherkin'")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(jobs, 0, "a refused citation opens no browser session");
+}

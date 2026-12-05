@@ -100,6 +100,10 @@ pub mod code {
     pub const SELECTOR: &str = "selector_not_supported";
     pub const EGRESS_DENIED: &str = "egress_denied";
     pub const BROWSER: &str = "browser_not_available";
+    /// The selected scenario failed: a permanent verdict, never retried.
+    pub const SCENARIO_FAILED: &str = "scenario_failed";
+    /// The request named a scenario the feature does not contain.
+    pub const SCENARIO_UNKNOWN: &str = "scenario_unknown";
 }
 
 /// The browser binary. The image installs Chromium at `/usr/bin/chromium`; a developer box points
@@ -123,7 +127,19 @@ const SCREENSHOT_HEIGHT: u32 = 720;
 /// Execute one Gherkin run.
 pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityError> {
     let options = Options::parse(params)?;
-    let feature = parse(&options.feature)?;
+    let mut feature = parse(&options.feature)?;
+    // A named scenario is the run: filter before any URL check, so an unrelated scenario's
+    // navigation cannot refuse a request that named a different one. A name the feature does not
+    // contain is refused by name — never a zero-scenario "pass".
+    if let Some(name) = options.scenario.as_deref() {
+        feature.scenarios.retain(|scenario| scenario.name == name);
+        if feature.scenarios.is_empty() {
+            return Err(CapabilityError::refused(
+                code::SCENARIO_UNKNOWN,
+                format!("scenario {name:?} is not in the feature"),
+            ));
+        }
+    }
 
     // Refuse an un-granted remote URL before any browser process starts: a DNS error at Chromium
     // would read like a transient fault, not like the policy it is.
@@ -184,20 +200,50 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
         scenarios.push(result);
     }
 
+    let failed_names: Vec<String> = scenarios
+        .iter()
+        .filter(|scenario| scenario.status == Status::Failed)
+        .map(|scenario| scenario.name.clone())
+        .collect();
+    let failed = failed_names.len();
+    let report = report(&feature.name, &options.target_url, scenarios);
+
+    // The report is the job's durable product; write it before the verdict so even a failed run
+    // leaves the per-scenario detail on disk. The pod uploads a declared output only on success
+    // (the common loop skips outputs when the capability errors), so a `report.json` artefact is
+    // exactly the statement "every selected scenario passed".
+    let path = config.out_dir.join("report.json");
+    let bytes = serde_json::to_vec_pretty(&report)
+        .map_err(|error| CapabilityError::Failed(format!("cannot encode {path:?}: {error}")))?;
+    std::fs::write(&path, bytes)
+        .map_err(|error| CapabilityError::Failed(format!("cannot write {path:?}: {error}")))?;
+
+    // A failed scenario is a permanent verdict, not a transient fault: `Refused` is never
+    // retried, so the job ends failed and the attempt carries no report artefact.
+    if failed > 0 {
+        return Err(CapabilityError::refused(
+            code::SCENARIO_FAILED,
+            format!("{failed} scenario(s) failed: {}", failed_names.join(", ")),
+        ));
+    }
+    Ok(report)
+}
+
+/// The run's per-scenario report. Pure so the shape is testable without a browser.
+fn report(feature: &str, target_url: &str, scenarios: Vec<ScenarioResult>) -> Value {
     let passed = scenarios
         .iter()
         .filter(|scenario| scenario.status == Status::Passed)
         .count();
     let failed = scenarios.len() - passed;
-
-    Ok(json!({
-        "feature": feature.name,
-        "target_url": options.target_url,
+    json!({
+        "feature": feature,
+        "target_url": target_url,
         "scenarios": scenarios,
         "passed": passed,
         "failed": failed,
         "exit_status": if failed == 0 { 0 } else { 1 },
-    }))
+    })
 }
 
 // ── the request ─────────────────────────────────────────────────────────────────────────────
@@ -205,6 +251,8 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
 /// The validated request fields this kind serves.
 struct Options {
     feature: String,
+    /// The one scenario to run, by its exact name; absent means every scenario in the feature.
+    scenario: Option<String>,
     target_url: String,
     timeout_ms: u64,
     retries: u64,
@@ -224,6 +272,7 @@ impl Options {
         for key in map.keys() {
             match key.as_str() {
                 "feature"
+                | "scenario"
                 | "target_url"
                 | "timeout_per_test_ms"
                 | "retries"
@@ -240,6 +289,7 @@ impl Options {
 
         Ok(Self {
             feature: required_string(map, "feature")?,
+            scenario: optional_string(map, "scenario")?,
             target_url: required_string(map, "target_url")?,
             timeout_ms: bounded_integer(
                 map,
@@ -261,6 +311,14 @@ fn required_string(map: &Map<String, Value>, key: &str) -> Result<String, Capabi
         Some(Value::String(value)) => Ok(value.clone()),
         Some(_) => Err(CapabilityError::Invalid(format!("{key} must be a string"))),
         None => Err(CapabilityError::Invalid(format!("{key} is required"))),
+    }
+}
+
+fn optional_string(map: &Map<String, Value>, key: &str) -> Result<Option<String>, CapabilityError> {
+    match map.get(key).filter(|value| !value.is_null()) {
+        None => Ok(None),
+        Some(Value::String(value)) => Ok(Some(value.clone())),
+        Some(_) => Err(CapabilityError::Invalid(format!("{key} must be a string"))),
     }
 }
 
@@ -1540,6 +1598,36 @@ mod tests {
     use super::*;
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    fn completed(name: &str, status: Status) -> ScenarioResult {
+        ScenarioResult {
+            name: name.to_owned(),
+            status,
+            steps: Vec::new(),
+            duration_ms: 0,
+            trace: None,
+            last_url: String::new(),
+        }
+    }
+
+    #[test]
+    fn the_report_names_each_scenario_and_counts_it() {
+        let report = report(
+            "the feature",
+            "file:///tmp/page.html",
+            vec![
+                completed("passes", Status::Passed),
+                completed("fails", Status::Failed),
+            ],
+        );
+        assert_eq!(report["feature"], json!("the feature"));
+        assert_eq!(report["scenarios"][0]["name"], json!("passes"));
+        assert_eq!(report["scenarios"][1]["name"], json!("fails"));
+        assert_eq!(report["scenarios"][1]["status"], json!("failed"));
+        assert_eq!(report["passed"], json!(1));
+        assert_eq!(report["failed"], json!(1));
+        assert_eq!(report["exit_status"], json!(1));
+    }
+
     const FIXTURE: &str = r#"<!doctype html>
 <html>
   <head><title>Media fixture</title></head>
@@ -1644,7 +1732,15 @@ mod tests {
             "screenshot_on_failure": true,
         });
 
-        let result = run(&params, &config).await.expect("the run completes");
+        let error = run(&params, &config)
+            .await
+            .expect_err("a failed scenario fails the run");
+        assert!(error.to_string().contains("a missing heading"), "{error}");
+        let result: Value = serde_json::from_str(
+            &std::fs::read_to_string(config.out_dir.join("report.json"))
+                .expect("the report is written"),
+        )
+        .expect("the report is JSON");
 
         assert_eq!(result["feature"], json!("the local page"));
         assert_eq!(result["target_url"], json!(target));
@@ -1724,6 +1820,21 @@ mod tests {
             );
             assert!(error.to_string().contains(selector), "{selector}: {error}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_scenario_name_the_feature_lacks_is_refused_by_name() {
+        // The filter runs before any browser starts, so this is a browser-free refusal.
+        let config = scratch("missing-scenario");
+        let params = json!({
+            "feature": "Feature: one\n  Scenario: present\n    Given I open \
+                        \"file:///tmp/page.html\"\n    Then I expect to see \"x\"\n",
+            "target_url": "file:///tmp/page.html",
+            "scenario": "absent",
+        });
+        let error = run(&params, &config).await.unwrap_err();
+        assert!(error.to_string().contains("scenario_unknown"), "{error}");
+        assert!(error.to_string().contains("absent"), "{error}");
     }
 
     #[tokio::test]
@@ -1845,7 +1956,15 @@ mod tests {
             "trace_on_failure": true,
         });
 
-        let result = run(&params, &config).await.expect("the run completes");
+        let error = run(&params, &config)
+            .await
+            .expect_err("a failed scenario fails the run");
+        assert!(error.to_string().contains("a failing assertion"), "{error}");
+        let result: Value = serde_json::from_str(
+            &std::fs::read_to_string(config.out_dir.join("report.json"))
+                .expect("the report is written"),
+        )
+        .expect("the report is JSON");
 
         assert_eq!(result["failed"], json!(1), "{result}");
         let name = result["scenarios"][0]["trace"]
@@ -1886,7 +2005,18 @@ mod tests {
             "timeout_per_test_ms": 60000,
         });
 
-        let result = run(&params, &config).await.expect("the run completes");
+        let error = run(&params, &config)
+            .await
+            .expect_err("a failed step fails the run");
+        assert!(
+            error.to_string().contains("the click finds nothing"),
+            "{error}"
+        );
+        let result: Value = serde_json::from_str(
+            &std::fs::read_to_string(config.out_dir.join("report.json"))
+                .expect("the report is written"),
+        )
+        .expect("the report is JSON");
 
         assert_eq!(result["failed"], json!(1), "{result}");
         let detail = result["scenarios"][0]["steps"][1]["detail"]

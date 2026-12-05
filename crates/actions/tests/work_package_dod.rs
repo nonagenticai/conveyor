@@ -14,6 +14,7 @@ use conveyor_actions::{
     ActionError, Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry,
 };
 use conveyor_auth::Role;
+use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -423,4 +424,327 @@ async fn an_verify_id_citation_verifies_the_scenario() {
         .await
         .expect("the verified scenario closes the DoD");
     assert_eq!(moved.status, 200, "{}", moved.body);
+}
+
+// ── §5.8 (conveyor#1589): the close gate's evidence is produced by a run ──────────────────
+
+/// Record one succeeded step on `run` through the store's own writers, so the run's plan guard
+/// and the database CHECKs apply exactly as they do to a real execution.
+async fn record_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    key: &str,
+    action: &str,
+    output: Value,
+) -> Uuid {
+    use conveyor_store::workflow::run::{NewWorkflowStep, finish_step_tx, start_step_tx};
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let run_id = Uuid::parse_str(run).expect("run id");
+    let (position,): (i32,) =
+        sqlx::query_as("SELECT coalesce(max(position), 0) + 1 FROM run_step WHERE run_id = $1")
+            .bind(run_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the next position");
+    let step = start_step_tx(
+        &mut tx,
+        seeded.tenant,
+        run_id,
+        &NewWorkflowStep {
+            position,
+            attempt: 1,
+            node_id: Some(format!("verify-{key}")),
+            action: action.to_owned(),
+            input: json!({"step": key}),
+            input_hash: None,
+            scenario_keys: vec![key.to_owned()],
+        },
+    )
+    .await
+    .expect("start the step");
+    finish_step_tx(
+        &mut tx,
+        seeded.tenant,
+        run_id,
+        position,
+        1,
+        "succeeded",
+        &output,
+        None,
+        Some(0),
+        None,
+    )
+    .await
+    .expect("finish the step");
+    tx.commit().await.expect("commit");
+    step
+}
+
+/// The approval's derived evidence and its source marker.
+async fn approval_meta(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval: &str,
+) -> (Option<Value>, Option<String>) {
+    sqlx::query_as(
+        "SELECT meta -> 'evidence', meta ->> 'evidence_source'
+           FROM approval WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approval meta")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+    let first = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-first-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+    let second = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-second-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+
+    let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the request derives its evidence");
+    assert_eq!(gate.status, 200, "{}", gate.body);
+
+    let (evidence, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
+    let evidence = evidence.expect("the derived evidence is on the approval");
+    let rows = evidence.as_array().expect("evidence is an array");
+    assert_eq!(rows.len(), 2, "{evidence}");
+    assert_eq!(rows[0]["scenario"], json!("the-first-part"));
+    assert_eq!(rows[0]["step_id"], json!(first.to_string()));
+    assert_eq!(rows[1]["scenario"], json!("the-second-part"));
+    assert_eq!(rows[1]["step_id"], json!(second.to_string()));
+    assert_eq!(source.as_deref(), Some("executed"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unverified_scenario_blocks_the_request() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+    let _first = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-first-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("the second scenario has no succeeded step");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("the-second-part"),
+        "{}",
+        refused.detail
+    );
+    let approvals: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND card_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&card)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count approvals");
+    assert_eq!(approvals, 0, "a refused derivation writes no approval");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+    let first = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "the-first-part",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+
+    let gate = request_scenario_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!([{"scenario": "the-first-part", "step_id": first}]),
+    )
+    .await
+    .expect("the hand-typed citation is this card's step");
+    assert_eq!(gate.status, 200, "{}", gate.body);
+    let (_, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
+    assert_eq!(source.as_deref(), Some("asserted"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiver_is_recorded_and_marked_asserted_without_require_evidence() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let _run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+
+    // No `require_evidence`: a `card_done` waiver is stored regardless, because the done move
+    // requires one either way.
+    let requested = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "approvals.request",
+            json!({
+                "card_id": card,
+                "gate": "card_done",
+                "kind": "card_dod",
+                "evidence_waiver_reason": "verified by inspection",
+            }),
+        ),
+    )
+    .await
+    .expect("the waiver opens the gate");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+    let approval = text(output(&requested.body), "id");
+    let (source, waiver): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT meta ->> 'evidence_source', meta ->> 'evidence_waiver'
+           FROM approval WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approval meta");
+    assert_eq!(source.as_deref(), Some("asserted"));
+    assert_eq!(waiver.as_deref(), Some("verified by inspection"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_browser_step_needs_a_succeeded_attempt_with_the_report() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let job_id = conveyor_store::jobs::enqueue_tx(
+        &mut tx,
+        seeded.tenant,
+        conveyor_actions::media::RUN_GHERKIN,
+        &Uuid::now_v7().to_string(),
+        json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the media job")
+    .expect("a fresh job");
+    tx.commit().await.expect("commit");
+    let step = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "one-spec-per-card",
+        conveyor_actions::media::RUN_GHERKIN,
+        json!({"job_id": job_id.to_string(), "kind": conveyor_actions::media::RUN_GHERKIN}),
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'media', 'ns', 'job', '{}'::jsonb, 'running', '{}'::jsonb, NULL)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the dispatched attempt");
+
+    // A running attempt proves nothing.
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a running attempt proves nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+
+    // A failed attempt proves nothing either.
+    sqlx::query("UPDATE runner_run SET status = 'failed' WHERE tenant_id = $1 AND job_id = $2")
+        .bind(seeded.tenant_id)
+        .bind(job_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("the failed attempt");
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a failed attempt proves nothing");
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+
+    // Only a succeeded attempt carrying the report is the scenario's verdict.
+    sqlx::query(
+        "UPDATE runner_run SET status = 'succeeded', result = $3
+          WHERE tenant_id = $1 AND job_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .bind(json!({"artefacts": [{"name": conveyor_actions::media::GHERKIN_REPORT}]}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the succeeded attempt");
+    let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the report proves the scenario");
+    assert_eq!(gate.status, 200, "{}", gate.body);
+    let (evidence, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
+    let evidence = evidence.expect("the derived evidence");
+    let rows = evidence.as_array().expect("evidence is an array");
+    assert_eq!(rows.len(), 1, "{evidence}");
+    assert_eq!(rows[0]["scenario"], json!("one-spec-per-card"));
+    assert_eq!(rows[0]["step_id"], json!(step.to_string()));
+    assert_eq!(source.as_deref(), Some("executed"));
 }

@@ -279,6 +279,10 @@ pub async fn start_published_tx(
                 let (plan, version) =
                     crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, card_id, action)
                         .await?;
+                // §5.8 (conveyor#1589): every declaration the document makes must be inside the
+                // plan this run records. A key outside it could never become a `run_step` row, so
+                // the start refuses before the run is announced or enqueued.
+                assert_declarations_in_plan(&workflow.definition, &plan)?;
                 store::run::set_run_plan_tx(&mut *tx, ctx.tenant, run.id, &plan, version)
                     .await
                     .map_err(|error| crate::control::run_error(error, action))?;
@@ -349,6 +353,40 @@ pub async fn start_by_key_tx(
         None,
     )
     .await
+}
+
+/// Refuse a run whose workflow declares a scenario key its plan does not carry.
+///
+/// The node worker has no typed error surface (`NodeFailure` carries a message and a retry bit
+/// only), so the typed `422 work_package_scenario_unknown` is raised here, at run creation, where
+/// the definition and the card's plan are both known and the caller's transaction can roll back
+/// before a run row exists. A gate declares nothing it verifies and is skipped. A definition that
+/// does not decode is left to the executor's existing refusal: this check only adds the
+/// declaration rule.
+fn assert_declarations_in_plan(definition: &Value, plan: &[String]) -> Result<(), ActionError> {
+    let Ok(bytes) = serde_json::to_vec(definition) else {
+        return Ok(());
+    };
+    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+        return Ok(());
+    };
+    for node in &document.nodes {
+        if node.kind == conveyor_workflow::NodeKindTag::Gate {
+            continue;
+        }
+        if let Some(key) = node.scenario_keys.iter().find(|key| !plan.contains(key)) {
+            return Err(ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!(
+                    "workflow node {:?} declares scenario key {key:?}, which is outside the \
+                     run's plan",
+                    node.id
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 // ── workflow_runs.get ────────────────────────────────────────────────────────────────────
