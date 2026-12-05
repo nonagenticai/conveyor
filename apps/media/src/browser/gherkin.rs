@@ -1938,11 +1938,13 @@ mod tests {
 
     /// The selector is the run: the failing scenario in the same feature is never executed, so
     /// the job succeeds and the report names only the selected scenario (conveyor#1589 P2.1).
+    ///
+    /// Ignored by default on purpose: this is the only test that executes a selected scenario in
+    /// a real browser, and the CI checks shard installs none. It is run explicitly (`--ignored`)
+    /// where a Chrome exists; a missing browser then fails the test rather than passing silently.
+    #[ignore = "requires a local Chrome (CHROME_BIN); run explicitly with --ignored"]
     #[tokio::test]
     async fn a_named_scenario_is_the_only_one_that_runs() {
-        if chrome_binary().is_none() {
-            return;
-        }
         let config = scratch("select-one");
         let page = config.work_dir.join("page.html");
         std::fs::write(&page, FIXTURE).expect("write the fixture page");
