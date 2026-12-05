@@ -548,6 +548,10 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // conveyor#1575 P3/P4.2: the typed architecture.* actions a contract declares it
+                // enacts, and the terminal reason of a superseded contract with no successor
+                // (0134_architecture_contract_invariants.sql).
+                (134, "architecture contract invariants".to_owned()),
                 // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
                 // `capability_agent.toolset` slot is dropped (0135_tool_binding_agent_target.sql,
                 // renumbered above main's 0134 at this integration merge).

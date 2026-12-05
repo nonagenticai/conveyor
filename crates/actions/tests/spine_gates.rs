@@ -1696,7 +1696,10 @@ async fn contract(
                 "kind": "delivery_contract",
                 "phase_code": "f",
                 "title": "Delivery contract",
-                "body": {"compliance": "the acceptance manifest at the published SHA"},
+                "body": {
+                    "compliance": "the acceptance manifest at the published SHA",
+                    "enacting_actions": ["architecture.contracts_approve"],
+                },
             }),
             None,
             None,
