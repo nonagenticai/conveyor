@@ -15,7 +15,6 @@ use bevy::pbr::{DistanceFog, FogFalloff};
 use bevy::post_process::bloom::Bloom;
 use bevy::post_process::effect_stack::{ChromaticAberration, LensDistortion, Vignette};
 use bevy::prelude::*;
-use bevy::world_serialization::WorldAssetRoot;
 
 use crate::building::materials::Art;
 use crate::building::scene;
@@ -29,7 +28,7 @@ use super::{
     ActiveFloor, Avatar, Boom, BuildingData, FloorCollision, FloorRoot, LookStats, PendingFloor,
     Selection, WorldPrompt,
     camera::boom_transform,
-    character::IgnoreScenePicking,
+    character::{DemoModel, IgnoreScenePicking},
     environment,
     travel::{LiftPhase, Travel},
 };
@@ -66,7 +65,6 @@ pub(crate) fn setup(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
     art: Res<Art>,
-    character: Res<super::character::Character>,
     building: Res<BuildingData>,
     active: Res<ActiveFloor>,
     boom: Res<Boom>,
@@ -129,8 +127,7 @@ pub(crate) fn setup(
             .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
         Visibility::default(),
         IgnoreScenePicking,
-        // The glTF world spawns as a child of the avatar; it appears once the asset loads.
-        WorldAssetRoot(character.scene.clone()),
+        DemoModel::Sam,
     ));
 
     commands.spawn((
@@ -195,7 +192,6 @@ pub(crate) fn setup(
         &mut meshes,
         &mut materials,
         &art,
-        &character,
         &building.0,
         active.level,
         colliders.as_mut(),
@@ -204,13 +200,11 @@ pub(crate) fn setup(
 }
 
 /// Builds one floor under a fresh `FloorRoot` and fills the collision map with its solids.
-#[allow(clippy::too_many_arguments)]
 pub fn spawn_floor(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
     art: &Art,
-    character: &super::character::Character,
     building: &crate::model::building::Building,
     level: u32,
     colliders: &mut CollisionMap,
@@ -224,9 +218,7 @@ pub fn spawn_floor(
         ))
         .id();
     commands.entity(root).with_children(|parent| {
-        scene::furnish(
-            parent, meshes, materials, art, character, building, level, colliders,
-        );
+        scene::furnish(parent, meshes, materials, art, building, level, colliders);
     });
     commands
         .entity(root)
@@ -250,7 +242,6 @@ pub(crate) fn apply_floor_change(
     mut selection: ResMut<Selection>,
     mut colliders: ResMut<CollisionMap>,
     mut look: ResMut<LookStats>,
-    character: Res<super::character::Character>,
     roots: Query<(Entity, &FloorRoot, &FloorCollision)>,
     mut travel: ResMut<Travel>,
     mut prompt: ResMut<WorldPrompt>,
@@ -277,7 +268,6 @@ pub(crate) fn apply_floor_change(
                 &mut meshes,
                 &mut materials,
                 &art,
-                &character,
                 &building.0,
                 target,
                 colliders.as_mut(),
@@ -356,7 +346,6 @@ pub(crate) fn apply_floor_change(
             &mut meshes,
             &mut materials,
             &art,
-            &character,
             &building.0,
             target,
             &mut CollisionMap::default(),
