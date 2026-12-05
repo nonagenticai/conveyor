@@ -116,6 +116,7 @@
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
+    "capability_agents.usage",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
