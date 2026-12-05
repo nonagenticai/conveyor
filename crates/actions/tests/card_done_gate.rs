@@ -1050,6 +1050,41 @@ async fn a_non_work_package_cards_spec_is_not_derived() {
     assert_eq!(requested.status, 200, "{}", requested.body);
 }
 
+/// A `Rule:`-scoped Background is the same hole one grammar level down: gherkin keeps it on
+/// the rule and the validator flattens a rule's scenarios into the spec, so its steps would be
+/// dropped. The spec writer refuses it, and card mode therefore never sees it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rule_scoped_background_is_refused_by_the_spec_writer() {
+    let (pg, seeded) = fixture().await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card(&pg, &seeded, &board, &active).await;
+
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "cards.spec_put",
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "the work package to carry its acceptance",
+                "story_benefit": "done is judged per scenario, not by a checkbox",
+                "feature": "Feature: a rule background\n  Rule: a rule\n    Background:\n      Given a shared precondition\n    @verify=P2-rb\n    Scenario: one scenario\n      Given a card\n      When the spec is written\n      Then one row exists\n",
+                "dor": ready_dor(),
+            }),
+        ),
+    )
+    .await
+    .expect_err("a rule-scoped Background cannot run");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(
+        refused.code, "work_package_scenarios_missing",
+        "{}",
+        refused.detail
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_does_not_excuse_a_missing_spec() {
     let (pg, seeded) = fixture().await;

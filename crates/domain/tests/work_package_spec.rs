@@ -62,6 +62,24 @@ fn a_background_is_refused_at_validation() {
 }
 
 #[test]
+fn a_rule_scoped_background_is_refused_at_validation() {
+    // gherkin keeps a Rule's background on the rule, not the feature; a rule's scenarios are
+    // flattened into the spec, so its background would be dropped exactly as a Feature-level
+    // one would.
+    let refused = validate(&spec(
+        "Feature: a rule background\n  Rule: a rule\n    Background:\n      Given a shared precondition\n    @verify=P2-rb\n    Scenario: one scenario\n      Given a card\n      When the spec is written\n      Then one row exists\n",
+    ))
+    .expect_err("a Rule-scoped Background cannot run in the one-scenario executor");
+    match refused {
+        SpecError::ScenarioInvalid(detail) => assert!(
+            detail.contains("Background"),
+            "the refusal names the Background: {detail}"
+        ),
+        other => panic!("expected a scenario refusal, got {other:?}"),
+    }
+}
+
+#[test]
 fn duplicate_verify_ids_are_refused() {
     // Two scenarios, distinct names/keys, one shared @verify id: a citation could not name
     // one of them, so the spec is refused.

@@ -178,8 +178,11 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
     // browser executor, and dropping it would run the scenario without the preconditions its
     // author declared — the executor refuses `Background` by name for a raw feature. Refuse it
     // where a spec becomes valid, so card mode can never report `executed` for steps that never
-    // ran. Stored specs from before this check fail card mode the same way, typed.
-    if feature.background.is_some() {
+    // ran. gherkin keeps a `Rule`-scoped background on the rule, not the feature, so both
+    // levels are judged: a rule's scenarios are flattened into the spec, and its background
+    // would be dropped with them. Stored specs from before this check fail card mode the same
+    // way, typed.
+    if feature.background.is_some() || feature.rules.iter().any(|rule| rule.background.is_some()) {
         return Err(SpecError::ScenarioInvalid(
             "a Background is not supported: the executor runs one scenario per job and would \
              drop its steps"
