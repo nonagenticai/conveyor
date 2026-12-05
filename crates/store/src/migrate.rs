@@ -548,6 +548,9 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
+                // `capability_agent.toolset` slot is dropped (0134_tool_binding_agent_target.sql).
+                (134, "tool binding agent target".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

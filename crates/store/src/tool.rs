@@ -40,6 +40,8 @@ pub struct RunToolContext {
     pub card_id: Option<Uuid>,
     /// The durable binding this run pins, if any.
     pub job_binding_id: Option<Uuid>,
+    /// The agent this run executes, if any — the third grant target (0134).
+    pub capability_agent_id: Option<Uuid>,
 }
 
 /// One published tool version, resolved through a binding.
@@ -104,9 +106,11 @@ pub async fn run_context(
         id: Uuid,
         card_id: Option<Uuid>,
         job_binding_id: Option<Uuid>,
+        capability_agent_id: Option<Uuid>,
     }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT id, card_id, job_binding_id FROM run WHERE tenant_id = $1 AND id = $2",
+        "SELECT id, card_id, job_binding_id, capability_agent_id \
+           FROM run WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
@@ -117,6 +121,7 @@ pub async fn run_context(
         run_step_id: None,
         card_id: row.card_id,
         job_binding_id: row.job_binding_id,
+        capability_agent_id: row.capability_agent_id,
     }))
 }
 
@@ -195,8 +200,9 @@ impl From<ResolvedRow> for ResolvedTool {
 /// Resolve a canonical tool name through the run's grants.
 ///
 /// Only a **published** toolkit and a **published** tool resolve; a draft or retired version is
-/// indistinguishable from a missing one, which is what makes retirement safe (§11.9). A
-/// run-scoped grant wins over a job-binding grant for the same toolkit.
+/// indistinguishable from a missing one, which is what makes retirement safe (§11.9). The grants
+/// rank run-scoped first, then job-scoped, then agent-scoped: the most specific grant wins for the
+/// same toolkit, and an agent grant is the durable default a project-kind run can always see.
 pub async fn resolve(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -211,19 +217,25 @@ pub async fn resolve(
            JOIN tool t ON t.toolkit_id = k.id AND t.tenant_id = k.tenant_id
           WHERE b.tenant_id = $1
             AND b.enabled
-            AND (b.run_id = $2 OR (b.job_binding_id IS NOT NULL AND b.job_binding_id = $3))
-            AND k.key = $4
+            AND (b.run_id = $2
+                 OR (b.job_binding_id IS NOT NULL AND b.job_binding_id = $3)
+                 OR (b.capability_agent_id IS NOT NULL AND b.capability_agent_id = $4))
+            AND k.key = $5
             AND k.status = 'published'
-            AND t.key = $5
+            AND t.key = $6
             AND t.status = 'published'
             AND (cardinality(b.tool_keys) = 0 OR t.key = ANY (b.tool_keys))
-          ORDER BY (b.run_id IS NULL) ASC, b.created_at DESC
+          ORDER BY (CASE WHEN b.run_id = $2 THEN 0
+                         WHEN b.job_binding_id IS NOT NULL AND b.job_binding_id = $3 THEN 1
+                         ELSE 2 END),
+                   b.created_at DESC
           LIMIT 1"
     );
     let row: Option<ResolvedRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(run.run_id)
         .bind(run.job_binding_id)
+        .bind(run.capability_agent_id)
         .bind(toolkit_key)
         .bind(tool_key)
         .fetch_optional(conn)
@@ -250,16 +262,23 @@ pub async fn bound_tools(
            JOIN tool t ON t.toolkit_id = k.id AND t.tenant_id = k.tenant_id
           WHERE b.tenant_id = $1
             AND b.enabled
-            AND (b.run_id = $2 OR (b.job_binding_id IS NOT NULL AND b.job_binding_id = $3))
+            AND (b.run_id = $2
+                 OR (b.job_binding_id IS NOT NULL AND b.job_binding_id = $3)
+                 OR (b.capability_agent_id IS NOT NULL AND b.capability_agent_id = $4))
             AND k.status = 'published'
             AND t.status = 'published'
             AND (cardinality(b.tool_keys) = 0 OR t.key = ANY (b.tool_keys))
-          ORDER BY k.key, t.key, (b.run_id IS NULL) ASC, b.created_at DESC"
+          ORDER BY k.key, t.key,
+                   (CASE WHEN b.run_id = $2 THEN 0
+                         WHEN b.job_binding_id IS NOT NULL AND b.job_binding_id = $3 THEN 1
+                         ELSE 2 END),
+                   b.created_at DESC"
     );
     let rows: Vec<ResolvedRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(run.run_id)
         .bind(run.job_binding_id)
+        .bind(run.capability_agent_id)
         .fetch_all(conn)
         .await?;
     Ok(rows.into_iter().map(ResolvedTool::from).collect())
@@ -886,6 +905,8 @@ pub struct BindingRow {
     pub job_binding_id: Option<Uuid>,
     /// The run, when this is a one-off grant.
     pub run_id: Option<Uuid>,
+    /// The agent, when this grant follows every run the agent executes.
+    pub capability_agent_id: Option<Uuid>,
     /// The pinned toolkit version.
     pub toolkit_id: Uuid,
     /// The toolkit key (joined from `toolkit`).
@@ -906,13 +927,15 @@ pub struct BindingRow {
     pub version: i64,
 }
 
-/// A binding to insert. Exactly one of `job_binding_id`/`run_id` is set; the table CHECK enforces
-/// it again.
+/// A binding to insert. Exactly one of `job_binding_id`/`run_id`/`capability_agent_id` is set; the
+/// table CHECK enforces it again.
 pub struct NewBinding<'a> {
     /// The durable job binding.
     pub job_binding_id: Option<Uuid>,
     /// The one-off run.
     pub run_id: Option<Uuid>,
+    /// The agent every run it executes is granted the toolkit for.
+    pub capability_agent_id: Option<Uuid>,
     /// The pinned toolkit version.
     pub toolkit_id: Uuid,
     /// The ceiling (`read | write | spend | destructive`).
@@ -939,14 +962,16 @@ pub async fn insert_binding(
         None => serde_json::json!({}),
     };
     let (id,): (Uuid,) = sqlx::query_as(
-        "INSERT INTO tool_binding (tenant_id, job_binding_id, run_id, toolkit_id, effect_ceiling,
-                                   credential_alias, rate_limit_per_min, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        "INSERT INTO tool_binding (tenant_id, job_binding_id, run_id, capability_agent_id,
+                                   toolkit_id, effect_ceiling, credential_alias,
+                                   rate_limit_per_min, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(binding.job_binding_id)
     .bind(binding.run_id)
+    .bind(binding.capability_agent_id)
     .bind(binding.toolkit_id)
     .bind(binding.effect_ceiling)
     .bind(binding.credential_alias)
@@ -966,9 +991,9 @@ pub async fn binding_by_id(
     id: Uuid,
 ) -> Result<Option<BindingRow>, ToolStoreError> {
     let row = sqlx::query_as(
-        "SELECT b.id, b.job_binding_id, b.run_id, b.toolkit_id, k.key AS toolkit_key,
-                k.toolkit_version, b.effect_ceiling, b.credential_alias,
-                b.rate_limit_per_min, b.enabled, b.meta, b.version
+        "SELECT b.id, b.job_binding_id, b.run_id, b.capability_agent_id, b.toolkit_id,
+                k.key AS toolkit_key, k.toolkit_version, b.effect_ceiling,
+                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version
            FROM tool_binding b
            JOIN toolkit k ON k.id = b.toolkit_id AND k.tenant_id = b.tenant_id
           WHERE b.tenant_id = $1 AND b.id = $2",
@@ -988,25 +1013,28 @@ pub async fn bindings_list(
     tenant: TenantId,
     job_binding_id: Option<Uuid>,
     run_id: Option<Uuid>,
+    capability_agent_id: Option<Uuid>,
     enabled: Option<bool>,
     limit: i64,
 ) -> Result<Vec<BindingRow>, ToolStoreError> {
     let rows = sqlx::query_as(
-        "SELECT b.id, b.job_binding_id, b.run_id, b.toolkit_id, k.key AS toolkit_key,
-                k.toolkit_version, b.effect_ceiling, b.credential_alias,
-                b.rate_limit_per_min, b.enabled, b.meta, b.version
+        "SELECT b.id, b.job_binding_id, b.run_id, b.capability_agent_id, b.toolkit_id,
+                k.key AS toolkit_key, k.toolkit_version, b.effect_ceiling,
+                b.credential_alias, b.rate_limit_per_min, b.enabled, b.meta, b.version
            FROM tool_binding b
            JOIN toolkit k ON k.id = b.toolkit_id AND k.tenant_id = b.tenant_id
           WHERE b.tenant_id = $1
             AND ($2::uuid IS NULL OR b.job_binding_id = $2)
             AND ($3::uuid IS NULL OR b.run_id = $3)
-            AND ($4::bool IS NULL OR b.enabled = $4)
+            AND ($4::uuid IS NULL OR b.capability_agent_id = $4)
+            AND ($5::bool IS NULL OR b.enabled = $5)
           ORDER BY b.created_at DESC, b.id DESC
-          LIMIT $5",
+          LIMIT $6",
     )
     .bind(tenant.as_uuid())
     .bind(job_binding_id)
     .bind(run_id)
+    .bind(capability_agent_id)
     .bind(enabled)
     .bind(limit)
     .fetch_all(conn)

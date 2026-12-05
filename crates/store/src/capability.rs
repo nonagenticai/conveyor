@@ -598,6 +598,9 @@ pub async fn create_agent_tx(
         .fetch_one(&mut *conn)
         .await
         .map_err(map_unique)?;
+    // CONTRACT §17: the agent is a first-class principal, not a borrowed human. Mint it in the
+    // same transaction as the row, so no agent exists without the principal its runs act as.
+    crate::identity::ensure_agent_principal_tx(conn, tenant, &agent.key).await?;
     Ok(row.into())
 }
 
