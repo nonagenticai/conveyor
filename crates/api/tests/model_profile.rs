@@ -765,7 +765,7 @@ async fn a_dangling_relationship_is_a_finding_naming_its_id_after_the_mutation_c
 
 // ── conveyor#1587: a relationship's endpoints and a connection's ends are editable ──────
 
-// @verify=P4.1
+// @verify=endpoint-lock-match
 #[test]
 fn the_served_spec_lock_matches_the_document() {
     let document = conveyor_api::openapi();
@@ -912,7 +912,7 @@ async fn endpoint_fixture() -> EndpointFixture {
     }
 }
 
-// @verify=P1.1
+// @verify=endpoint-rel-success
 #[tokio::test]
 async fn relationship_endpoints() {
     let f = endpoint_fixture().await;
@@ -960,7 +960,7 @@ async fn relationship_endpoints() {
     );
 }
 
-// @verify=P1.2
+// @verify=endpoint-rel-foreign
 #[tokio::test]
 async fn relationship_endpoints_foreign() {
     let f = endpoint_fixture().await;
@@ -1027,7 +1027,7 @@ async fn relationship_endpoints_foreign() {
     assert_eq!(row["version"], f.relationship["version"]);
 }
 
-// @verify=P1.3
+// @verify=endpoint-rel-stale
 #[tokio::test]
 async fn relationship_endpoints_stale() {
     let f = endpoint_fixture().await;
@@ -1071,7 +1071,7 @@ async fn relationship_endpoints_stale() {
     assert_eq!(row["version"], f.relationship["version"]);
 }
 
-// @verify=P2.1
+// @verify=endpoint-conn-success
 #[tokio::test]
 async fn connection_endpoints() {
     let f = endpoint_fixture().await;
@@ -1135,7 +1135,7 @@ async fn connection_endpoints() {
     );
 }
 
-// @verify=P2.2
+// @verify=endpoint-conn-foreign
 #[tokio::test]
 async fn connection_endpoints_foreign() {
     let f = endpoint_fixture().await;

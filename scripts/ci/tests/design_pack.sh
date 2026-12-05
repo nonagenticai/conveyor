@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pins the one-source rule of scripts/ci/design-pack.sh (#1086).
 #
-# @verify=P4.3 — the design-pack data list is the one source for the action-data and index
+# @verify=endpoint-designpack-mirror — the design-pack data list is the one source for the action-data and index
 #   checks; the workflow copies no command literal of its own.
 #
 # The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
