@@ -1439,38 +1439,38 @@ sops:
   # T4 (issue #75): the coach's second process — the triage-then-remedy contract. It is a NEW key
   # because the loader never revisits a published one (a live tenant keeps its v1 rows), so the
   # behaviour reaches a live tenant only as a new key.
-  - key: cap.kanban_coach.handle_error.v2.sop
-    title: Kanban coach — triage the interruption, then one remedy
+  #
+  # #1613: one step, one criterion. Step 1 (the triage agent) is judged on the triage it produces;
+  # step 2 (the computed remedy) on the remedy it produces. Judging step 1 on the remedy asked it
+  # to produce a value step 2 computes, so the four-criterion SOP is gone. The two structural
+  # criteria (`one_interruption_one_card`, `a_systemic_class_opens_one_kata`) are engine tests,
+  # not judge criteria: a judge that cannot see the card or the window must not reject the triage
+  # for them. They are bound to `crates/actions/tests/coach.rs`:
+  # `an_interruption_yields_one_coach_card_one_triage_and_one_remedy` and
+  # `a_systemic_class_opens_one_measured_kata`, with their companion tests named in their docs.
+  - key: cap.kanban_coach.handle_error.v2.triage.sop
+    title: Kanban coach — triage the interruption
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
-    definition_of_done: {checks: [the_triage_names_one_closed_class, the_remedy_comes_from_the_class]}
+    definition_of_done: {checks: [the_triage_names_one_closed_class]}
     acceptance_criteria:
       - name: the_triage_names_one_closed_class
         text: >-
-          The triage is one of transient, conveyor_defect, job_defect, project_decision or
-          external, carrying the confidence that earned it and the diagnosis narrative; a class
-          outside the set is refused and the coach card is unchanged (SPEC_V2 §6.2).
+          The triage names one of the closed set — transient, conveyor_defect, job_defect,
+          project_decision or external — carrying the confidence that earned it and a diagnosis
+          narrative that explains the class (SPEC_V2 §6.2).
+    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    outputs: []
+  - key: cap.kanban_coach.handle_error.v2.remedy.sop
+    title: Kanban coach — the one remedy the class earns
+    definition_of_ready: {checks: [failure_and_caller_chain_present]}
+    definition_of_done: {checks: [the_remedy_comes_from_the_class]}
+    acceptance_criteria:
       - name: the_remedy_comes_from_the_class
         text: >-
           The remedy is one of retry, move, repull, block, ask or note, computed from the error
           class and the board state; the model writes the narrative and never chooses the remedy,
           and a triage below the confidence floor records ask at the human gate, never a retry.
-      - name: one_interruption_one_card
-        text: >-
-          Every admitted interruption has exactly one coach card and at most one remedy; a repeat
-          signature inside the window escalates to a human instead of opening a second card, and
-          a coach card never produces a coach card.
-      - name: a_systemic_class_opens_one_kata
-        text: >-
-          A class the tenant policy marks systemic opens exactly one kata and records it as the
-          coach card's candidate; every other class opens none.
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
-    outputs: []
-  - key: cap.kanban_coach.handle_error.v2.system
-    title: Kanban coach — the computed remedy step carries no quality question of its own
-    definition_of_ready: {checks: []}
-    definition_of_done: {checks: []}
-    acceptance_criteria: []
-    inspection: {kind: checker, rule: always}
     outputs: []
   # ── kata ────────────────────────────────────────────────────────────────────────────
   - key: kata.open.sop
@@ -1850,23 +1850,27 @@ processes:
     capability: kanban_coach
     outputs: []
     steps:
-      # The triage action needs the interruption's id. The run input is the one source the model
-      # cannot derive from the card, so it travels in the user message (the compiled prompt is the
-      # system message and carries no run inputs).
+      # #1613: the triage run acts on the interrupted card, not on the coach card it runs on. The
+      # run inputs carry the interruption id and the interrupted card's id and name; the three
+      # structured fields and the user message put them in the agent's input (the compiled prompt
+      # is the system message and carries no run inputs).
       - position: 1
         kind: agent
         actor: process_agent
         action: agent.run
         process_agent: cap.kanban_coach.handle_error.v2
-        sop: cap.kanban_coach.handle_error.v2.sop
+        sop: cap.kanban_coach.handle_error.v2.triage.sop
         on_result: fail
         max_attempts: 1
         input_template:
           function: handle_error
+          interruption_id: "{{run.inputs.interruption_id}}"
+          interrupted_card_id: "{{run.inputs.interrupted_card_id}}"
+          interrupted_card_name: "{{run.inputs.interrupted_card_name}}"
           messages:
             - role: user
-              content: "INTERRUPTION={{run.inputs.interruption_id}} — read the interrupted card, then call coach.triage exactly once with one class from the closed set and the confidence the evidence earns."
-      - {position: 2, kind: computed, actor: system, action: coach.remedy, sop: cap.kanban_coach.handle_error.v2.system, on_result: fail, max_attempts: 1, input_template: {interruption_id: "{{run.inputs.interruption_id}}"}}
+              content: "INTERRUPTION={{run.inputs.interruption_id}} — read the interrupted card {{run.inputs.interrupted_card_name}} ({{run.inputs.interrupted_card_id}}) before you triage it, then call coach.triage exactly once with one class from the closed set and the confidence the evidence earns, and state the class, confidence and diagnosis narrative in your final answer."
+      - {position: 2, kind: computed, actor: system, action: coach.remedy, sop: cap.kanban_coach.handle_error.v2.remedy.sop, on_result: fail, max_attempts: 1, input_template: {interruption_id: "{{run.inputs.interruption_id}}"}}
   - key: ask_fr
     title: ask_fr — one human question on a card
     capability: kanban_coach
