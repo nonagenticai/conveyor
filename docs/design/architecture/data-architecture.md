@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-188 tables in 13 bounded contexts; 28 core entities.
+190 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -274,10 +274,12 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benchmark_instance` | benchmark | force | append-only (created, never updated) | `0025_s17_benchmark.sql` |
 | `benchmark_run` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
 | `benchmark_suite` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
+| `benefit_dependency` | benefits | force | append-only (created, never updated) | `0134_plan_benefit_bindings.sql` |
 | `benefit_link` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
 | `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
+| `governed_asset_benefit_profile` | benefits | force | append-only (created, never updated) | `0134_plan_benefit_bindings.sql` |
 | `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |

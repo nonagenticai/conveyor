@@ -108,6 +108,21 @@ pub enum GovernanceStoreError {
     /// this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// A plan↔benefit-profile binding named an asset that is not a plan kind.
+    #[error("the asset kind {kind} is not a plan")]
+    NotAPlan {
+        /// The stored asset kind.
+        kind: String,
+    },
+    /// A plan↔benefit-profile binding named a benefit profile outside this tenant.
+    #[error("the benefit profile does not exist in this tenant")]
+    MissingBenefitProfile,
+    /// The binding already exists.
+    #[error("the {what} already exists")]
+    Conflict {
+        /// The row's noun.
+        what: &'static str,
+    },
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -278,6 +293,156 @@ pub async fn get_asset_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(GovernedAsset::try_from).transpose()
+}
+
+// ── the plan↔benefit-profile binding (T10; migration 0134) ──────────────────────────────
+
+/// One binding between a plan and a benefit profile it schedules.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlanBenefitBinding {
+    /// The binding's row id.
+    pub id: Uuid,
+    /// The plan asset.
+    pub asset_id: Uuid,
+    /// The benefit profile the plan schedules.
+    pub benefit_profile_id: Uuid,
+    /// When the binding was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, sqlx::FromRow)]
+struct PlanBenefitBindingRow {
+    id: Uuid,
+    asset_id: Uuid,
+    benefit_profile_id: Uuid,
+    created_at: DateTime<Utc>,
+}
+
+impl From<PlanBenefitBindingRow> for PlanBenefitBinding {
+    fn from(row: PlanBenefitBindingRow) -> Self {
+        Self {
+            id: row.id,
+            asset_id: row.asset_id,
+            benefit_profile_id: row.benefit_profile_id,
+            created_at: row.created_at,
+        }
+    }
+}
+
+fn plan_binding_conflict(error: sqlx::Error) -> GovernanceStoreError {
+    match error {
+        sqlx::Error::Database(database) if database.code().as_deref() == Some("23505") => {
+            GovernanceStoreError::Conflict {
+                what: "plan benefit-profile binding",
+            }
+        }
+        other => GovernanceStoreError::Database(other),
+    }
+}
+
+/// Bind one plan to a benefit profile it schedules, inside the caller's transaction.
+///
+/// The asset must exist in this tenant and be a plan kind; the profile must exist in this
+/// tenant. A duplicate binding is a conflict, never a silent second row.
+pub async fn insert_plan_benefit_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+    benefit_profile_id: Uuid,
+) -> Result<PlanBenefitBinding, GovernanceStoreError> {
+    let stored: Option<String> =
+        sqlx::query_scalar("SELECT kind FROM governed_asset WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(asset_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let stored = stored.ok_or(GovernanceStoreError::NotFound)?;
+    let kind = AssetKind::from_str(&stored).map_err(|_| GovernanceStoreError::Vocabulary {
+        what: "governed_asset.kind",
+        value: stored.clone(),
+    })?;
+    if !kind.is_plan() {
+        return Err(GovernanceStoreError::NotAPlan {
+            kind: kind.as_str().to_owned(),
+        });
+    }
+    let profile_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM benefit_profile WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit_profile_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !profile_exists {
+        return Err(GovernanceStoreError::MissingBenefitProfile);
+    }
+    let row: PlanBenefitBindingRow = sqlx::query_as(
+        "INSERT INTO governed_asset_benefit_profile (tenant_id, asset_id, benefit_profile_id)
+         VALUES ($1, $2, $3)
+         RETURNING id, asset_id, benefit_profile_id, created_at",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .bind(benefit_profile_id)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(plan_binding_conflict)?;
+    Ok(row.into())
+}
+
+/// Remove one binding; a missing binding is `NotFound`.
+pub async fn delete_plan_benefit_binding_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), GovernanceStoreError> {
+    let changed =
+        sqlx::query("DELETE FROM governed_asset_benefit_profile WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .execute(&mut *conn)
+            .await?
+            .rows_affected();
+    if changed == 0 {
+        return Err(GovernanceStoreError::NotFound);
+    }
+    Ok(())
+}
+
+/// The plan's bindings, in creation order.
+pub async fn list_plan_benefit_bindings_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+) -> Result<Vec<PlanBenefitBinding>, GovernanceStoreError> {
+    let rows: Vec<PlanBenefitBindingRow> = sqlx::query_as(
+        "SELECT id, asset_id, benefit_profile_id, created_at
+           FROM governed_asset_benefit_profile
+          WHERE tenant_id = $1 AND asset_id = $2
+          ORDER BY created_at, id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// How many benefit profiles a plan schedules; the approval gate reads this.
+pub async fn count_plan_benefit_bindings_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+) -> Result<i64, GovernanceStoreError> {
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM governed_asset_benefit_profile
+          WHERE tenant_id = $1 AND asset_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(asset_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(count)
 }
 
 // ── the full record, the snapshot and the edit path (S07 §5.3) ──────────────────────────

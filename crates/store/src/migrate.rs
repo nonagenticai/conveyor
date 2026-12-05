@@ -548,6 +548,9 @@ mod tests {
                 // record worker and served before the baked pack (0133_record_page.sql,
                 // renumbered above main's 0131/0132 at this integration merge).
                 (133, "record page".to_owned()),
+                // #1591 (T10): the six plan kinds, the plan↔benefit-profile binding and
+                // benefit-on-benefit dependencies (0134_plan_benefit_bindings.sql).
+                (134, "plan benefit bindings".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

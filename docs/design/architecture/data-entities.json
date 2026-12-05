@@ -501,6 +501,29 @@
       "relationships": []
     },
     {
+      "table": "benefit_dependency",
+      "context": "benefits",
+      "created_in": "0134_plan_benefit_bindings.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "benefit_link",
       "context": "benefits",
       "created_in": "0044_plan_spine.sql",
@@ -1523,6 +1546,29 @@
         },
         {
           "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "governed_asset_benefit_profile",
+      "context": "benefits",
+      "created_in": "0134_plan_benefit_bindings.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
           "kind": "foreign_key"
         }
       ]

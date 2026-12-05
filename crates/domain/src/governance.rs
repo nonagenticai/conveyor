@@ -74,13 +74,26 @@ pub enum AssetKind {
     QualityStrategy,
     /// The programme's resource strategy (MSP; migration 0044).
     ResourceStrategy,
+    /// The programme's information plan (MSP; migration 0134).
+    InformationPlan,
+    /// The programme's communications plan (MSP; migration 0134).
+    CommunicationsPlan,
+    /// The programme's quality plan (MSP; migration 0134).
+    QualityPlan,
+    /// The programme's resource plan (MSP; migration 0134).
+    ResourcePlan,
+    /// The programme plan (MSP; migration 0134).
+    ProgrammePlan,
+    /// The preparation plan (MSP; migration 0134).
+    PreparationPlan,
 }
 
 impl AssetKind {
-    /// Every kind. The set mirrors the database CHECK exactly (migration 0101): a kind the
-    /// column accepts but the domain cannot parse makes `governed_assets.list` a 500 the
-    /// moment one row carries it (measured 2026-11-26 on the `minutes` kind).
-    pub const ALL: [AssetKind; 26] = [
+    /// Every kind. The set mirrors the database CHECK exactly (migration 0134, which carries
+    /// 0101's 26 kinds forward and appends the six plan kinds): a kind the column accepts but
+    /// the domain cannot parse makes `governed_assets.list` a 500 the moment one row carries
+    /// it (measured 2026-11-26 on the `minutes` kind).
+    pub const ALL: [AssetKind; 32] = [
         AssetKind::Requirement,
         AssetKind::Principle,
         AssetKind::Adr,
@@ -107,7 +120,28 @@ impl AssetKind {
         AssetKind::CommunicationsStrategy,
         AssetKind::QualityStrategy,
         AssetKind::ResourceStrategy,
+        AssetKind::InformationPlan,
+        AssetKind::CommunicationsPlan,
+        AssetKind::QualityPlan,
+        AssetKind::ResourcePlan,
+        AssetKind::ProgrammePlan,
+        AssetKind::PreparationPlan,
     ];
+
+    /// `true` for the kinds that are plans: the benefits realization plan and the six
+    /// guide-named plans the MSP pair adds beside each strategy.
+    pub fn is_plan(self) -> bool {
+        matches!(
+            self,
+            AssetKind::BenefitsRealizationPlan
+                | AssetKind::InformationPlan
+                | AssetKind::CommunicationsPlan
+                | AssetKind::QualityPlan
+                | AssetKind::ResourcePlan
+                | AssetKind::ProgrammePlan
+                | AssetKind::PreparationPlan
+        )
+    }
 
     /// The stored `governed_asset.kind`.
     pub fn as_str(self) -> &'static str {
@@ -138,6 +172,12 @@ impl AssetKind {
             AssetKind::CommunicationsStrategy => "communications_strategy",
             AssetKind::QualityStrategy => "quality_strategy",
             AssetKind::ResourceStrategy => "resource_strategy",
+            AssetKind::InformationPlan => "information_plan",
+            AssetKind::CommunicationsPlan => "communications_plan",
+            AssetKind::QualityPlan => "quality_plan",
+            AssetKind::ResourcePlan => "resource_plan",
+            AssetKind::ProgrammePlan => "programme_plan",
+            AssetKind::PreparationPlan => "preparation_plan",
         }
     }
 }

@@ -48,9 +48,11 @@ use conveyor_domain::{AssetKind, AssetStatus, Code, Version};
 use conveyor_store as store;
 use conveyor_store::governance::{
     AssetFilter, AssetPatch, GOVERNED_ASSET_ENTITY_TYPE, GovernanceStoreError, GovernedAssetRecord,
-    NewAsset, PageRequest, RevisionMetaRecord, get_asset_record_tx, insert_asset_tx,
-    list_assets_tx, list_revision_meta_tx, snapshot, supersede_asset_tx,
-    transition_asset_with_prior_tx, update_asset_tx,
+    NewAsset, PageRequest, PlanBenefitBinding, RevisionMetaRecord, count_plan_benefit_bindings_tx,
+    delete_plan_benefit_binding_tx, get_asset_record_tx, get_asset_tx, insert_asset_tx,
+    insert_plan_benefit_binding_tx, list_assets_tx, list_plan_benefit_bindings_tx,
+    list_revision_meta_tx, snapshot, supersede_asset_tx, transition_asset_with_prior_tx,
+    update_asset_tx,
 };
 use conveyor_store::quality::{
     PrincipleConflictRecord, QualityStoreError, dismiss_conflict_tx, list_conflicts_tx,
@@ -65,8 +67,9 @@ use crate::spec::HandlerOutput;
 use super::{
     AssetCompareIn, AssetComposeIn, AssetCreateIn, AssetDetailOut, AssetListIn, AssetOut,
     AssetTransitionIn, AssetUpdateIn, ConflictDismissIn, ConflictListIn, ConflictOut,
-    FieldChangeOut, GovernedAssetListIn, IdIn, Page, RevisionDiffOut, RevisionMetaOut, etag_of,
-    invalid, parent_error, require_precondition_with, store_error,
+    FieldChangeOut, GovernedAssetListIn, IdIn, Page, PlanBenefitBindIn, PlanBenefitOut,
+    RevisionDiffOut, RevisionMetaOut, etag_of, invalid, parent_error, require_precondition_with,
+    store_error,
 };
 
 /// `requirements.*` acts on requirements, and on nothing else.
@@ -133,6 +136,15 @@ fn revision_meta_out(record: &RevisionMetaRecord) -> RevisionMetaOut {
     }
 }
 
+fn plan_benefit_out(binding: &PlanBenefitBinding) -> PlanBenefitOut {
+    PlanBenefitOut {
+        id: binding.id.to_string(),
+        asset_id: binding.asset_id.to_string(),
+        benefit_profile_id: binding.benefit_profile_id.to_string(),
+        created_at: binding.created_at,
+    }
+}
+
 fn field_change_out(change: &FieldChange) -> FieldChangeOut {
     FieldChangeOut {
         field: change.field.clone(),
@@ -191,6 +203,17 @@ fn governance_error(error: GovernanceStoreError, action: &str) -> ActionError {
             ActionError::internal()
         }
         GovernanceStoreError::Parent(error) => parent_error(error, action),
+        GovernanceStoreError::NotAPlan { kind } => invalid(
+            "asset_id",
+            "not_a_plan",
+            format!("the asset kind {kind} is not a plan"),
+        ),
+        GovernanceStoreError::MissingBenefitProfile => {
+            ActionError::resource_not_found("benefit profile")
+        }
+        GovernanceStoreError::Conflict { what } => {
+            ActionError::new(409, "conflict", format!("the {what} already exists"))
+        }
         GovernanceStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -519,9 +542,14 @@ async fn get_asset(
     .await
     .map_err(|error| governance_error(error, ctx.action))?;
 
+    let bindings = list_plan_benefit_bindings_tx(&mut *conn, ctx.tenant, record.id)
+        .await
+        .map_err(|error| governance_error(error, ctx.action))?;
+
     let detail = AssetDetailOut {
         asset: asset_out(&record),
         revisions: revisions.iter().map(revision_meta_out).collect(),
+        benefit_profiles: bindings.iter().map(plan_benefit_out).collect(),
     };
     Ok(HandlerOutput::ok(detail).with_etag(etag_of(version_i64(record.version))))
 }
@@ -1411,5 +1439,87 @@ async fn governed_assets_approve(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
+    // A benefits realization plan that schedules no benefit is a title without a measurement
+    // target: refuse its approval and name the missing binding. Every other kind is unchanged.
+    let asset = get_asset_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| governance_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("governed asset"))?;
+    if asset.kind == AssetKind::BenefitsRealizationPlan {
+        let bound = count_plan_benefit_bindings_tx(&mut *tx, ctx.tenant, input.id)
+            .await
+            .map_err(|error| governance_error(error, ctx.action))?;
+        if bound == 0 {
+            return Err(invalid(
+                "benefit_profile",
+                "required",
+                "a benefits realization plan must bind at least one benefit profile before approval",
+            ));
+        }
+    }
     step_governed_asset(&mut *tx, &ctx, input.id, AssetStatus::Approved).await
+}
+
+/// Bind one plan to a benefit profile it schedules.
+#[crate::action(
+    name = "governed_assets.benefit_bind",
+    version = 1,
+    kind = "internal",
+    scopes = ["governance:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn governed_assets_benefit_bind(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PlanBenefitBindIn,
+) -> Result<HandlerOutput<PlanBenefitOut>, ActionError> {
+    let binding = insert_plan_benefit_binding_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.asset_id,
+        input.benefit_profile_id,
+    )
+    .await
+    .map_err(|error| governance_error(error, ctx.action))?;
+    emit_asset_event(
+        &mut *tx,
+        &ctx,
+        binding.asset_id,
+        "governed_asset.benefit_bound",
+        json!({
+            "asset_id": binding.asset_id,
+            "benefit_profile_id": binding.benefit_profile_id,
+        }),
+        Value::Null,
+        Value::Null,
+    )
+    .await?;
+    Ok(HandlerOutput::created(plan_benefit_out(&binding)))
+}
+
+/// Remove one plan↔benefit-profile binding.
+#[crate::action(
+    name = "governed_assets.benefit_unbind",
+    version = 1,
+    kind = "internal",
+    scopes = ["governance:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "destructive",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn governed_assets_benefit_unbind(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IdIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    delete_plan_benefit_binding_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| governance_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(()))
 }

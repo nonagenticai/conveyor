@@ -138,9 +138,11 @@ REGISTER_MAX_SUBJECTS = 20
 REGISTER_SUPPRESSED = ()
 
 # SPEC_V2 §8.3: the MSP programme-definition set is eight narrative kinds plus the seven
-# strategy/plan kinds, each an approved `governed_asset` on the programme-definition project.
-# The platform's kind CHECK (migrations 0044/0089/0101) carries exactly these; the audit reads
-# the live projection, so a document with the same title is not the artefact.
+# strategy kinds, each an approved `governed_asset` on the programme-definition project.
+# The platform's kind CHECK (migrations 0044/0089/0101/0134) carries exactly these plus the six
+# guide-named plan kinds; the audit reads the live projection, so a document with the same
+# title is not the artefact. Requiring the plans' content is a programme act (#1591 Q1), so
+# the plan kinds are vocabulary, not required findings.
 MSP_NARRATIVE_KINDS = (
     "mandate",
     "programme_brief",

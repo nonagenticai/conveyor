@@ -178,6 +178,17 @@ pub enum PlanError {
     /// A project cannot depend on itself.
     #[error("a project cannot depend on itself")]
     SelfDependency,
+    /// A benefit-dependency edge closed a cycle.
+    #[error("the benefit dependency {from} -> {to} would close a cycle")]
+    BenefitDependencyCycle {
+        /// The edge's source benefit profile.
+        from: Uuid,
+        /// The edge's target benefit profile.
+        to: Uuid,
+    },
+    /// A benefit cannot depend on itself.
+    #[error("a benefit cannot depend on itself")]
+    BenefitDependencySelf,
     /// A benefit has no measured baseline, so it cannot claim a realized improvement.
     #[error("benefit_baseline_missing")]
     BenefitBaselineMissing,

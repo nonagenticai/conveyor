@@ -251,6 +251,32 @@ pub struct AssetDetailOut {
     pub asset: AssetOut,
     /// The asset's revisions, newest first.
     pub revisions: Vec<RevisionMetaOut>,
+    /// The benefit profiles this plan schedules; empty for a non-plan asset and for a plan
+    /// with no binding yet.
+    #[serde(default)]
+    pub benefit_profiles: Vec<PlanBenefitOut>,
+}
+
+/// One plan↔benefit-profile binding, as `.get` and `.benefit_bind` return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanBenefitOut {
+    /// The binding's row id.
+    pub id: String,
+    /// The plan asset.
+    pub asset_id: String,
+    /// The benefit profile the plan schedules.
+    pub benefit_profile_id: String,
+    /// When the binding was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `.benefit_bind` — the plan and the profile it schedules.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PlanBenefitBindIn {
+    /// The plan asset; its kind must be one of the plan kinds.
+    pub asset_id: Uuid,
+    /// The benefit profile the plan schedules.
+    pub benefit_profile_id: Uuid,
 }
 
 /// One field-level change in a revision diff. `field` is `"acceptance.<id>"` for a criterion

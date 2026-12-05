@@ -144,6 +144,16 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "self_dependency",
             "a project cannot depend on itself",
         ),
+        PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
+            "to_benefit_id",
+            "benefit_dependency_cycle",
+            format!("{from} -> {to} would close a benefit dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitDependencySelf) => invalid(
+            "to_benefit_id",
+            "self_dependency",
+            "a benefit cannot depend on itself",
+        ),
         PlanStoreError::Illegal(PlanError::ChangeImpactMissing) => invalid(
             "impact",
             "change_impact_missing",
@@ -3659,6 +3669,106 @@ async fn benefits_unlink(
     .map_err(|error| spine_error(error, ctx.action))?;
     emit_spine_event(&mut *tx, &ctx, "benefit_link", input.id, "deleted").await?;
     Ok(HandlerOutput::no_content(()))
+}
+
+/// `benefits.dependency_link`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyIn {
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub from_benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub to_benefit_id: Uuid,
+}
+
+/// One benefit-on-benefit dependency edge.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The programme.
+    pub programme_id: String,
+    /// The dependent benefit.
+    pub from_benefit_id: String,
+    /// The benefit it depends on.
+    pub to_benefit_id: String,
+    /// When the edge was recorded.
+    pub created_at: DateTime<Utc>,
+}
+
+/// `benefits.dependency_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyListIn {
+    /// The programme whose edges are listed.
+    pub programme_id: Uuid,
+}
+
+fn benefit_dependency_out(record: &store::spine::BenefitDependencyRecord) -> BenefitDependencyOut {
+    BenefitDependencyOut {
+        id: record.id.to_string(),
+        programme_id: record.programme_id.to_string(),
+        from_benefit_id: record.from_benefit_id.to_string(),
+        to_benefit_id: record.to_benefit_id.to_string(),
+        created_at: record.created_at,
+    }
+}
+
+/// Record that one benefit depends on another; a cycle is refused in the same transaction.
+#[crate::action(
+    name = "benefits.dependency_link",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_link(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyIn,
+) -> Result<HandlerOutput<BenefitDependencyOut>, ActionError> {
+    let record = store::spine::insert_benefit_dependency_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.from_benefit_id,
+        input.to_benefit_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "benefit_dependency", record.id, "created").await?;
+    Ok(HandlerOutput::created(benefit_dependency_out(&record)))
+}
+
+/// List a programme's benefit-on-benefit dependency edges.
+#[crate::action(
+    name = "benefits.dependency_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyListIn,
+) -> Result<Page<BenefitDependencyOut>, ActionError> {
+    let records =
+        store::spine::list_benefit_dependencies_tx(&mut *tx, ctx.tenant, input.programme_id)
+            .await
+            .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(benefit_dependency_out).collect(),
+        next_cursor: None,
+    })
 }
 
 /// List a programme's benefit realization records.
