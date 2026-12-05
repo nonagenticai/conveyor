@@ -105,6 +105,11 @@ pub struct DodRowOut {
     pub verified: bool,
     /// The evidence objects that verify it.
     pub evidence: Vec<Value>,
+    /// How this row's evidence was obtained: `executed` when the gate derived it from a run,
+    /// `asserted` when a person supplied it. Absent on an unverified row — a row with no
+    /// evidence states no source — and on a gate that carried no scenario evidence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 /// `cards.spec_get|spec_put`'s output: the spec, its parsed scenarios and the derived DoD.
@@ -302,11 +307,17 @@ fn scenario_out(scenario: &Scenario) -> ScenarioOut {
     }
 }
 
-fn dod_out(row: &DodRow) -> DodRowOut {
+fn dod_out(row: &DodRow, source: Option<&str>) -> DodRowOut {
     DodRowOut {
         scenario: row.scenario.clone(),
         verified: row.verified,
         evidence: row.evidence.clone(),
+        // Only a verified row has evidence to source; an unverified row states nothing.
+        source: if row.verified {
+            source.map(ToOwned::to_owned)
+        } else {
+            None
+        },
     }
 }
 
@@ -320,7 +331,10 @@ fn spec_out(
     WorkPackageSpecOut {
         spec: spec_view(record),
         scenarios: scenarios.iter().map(scenario_out).collect(),
-        dod: rows.iter().map(dod_out).collect(),
+        dod: rows
+            .iter()
+            .map(|row| dod_out(row, evidence_source.as_deref()))
+            .collect(),
         evidence_waiver,
         evidence_source,
     }

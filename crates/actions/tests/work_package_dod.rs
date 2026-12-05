@@ -564,6 +564,11 @@ async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
         json!("executed"),
         "the DoD read model states executed evidence"
     );
+    assert_eq!(
+        output(&read.body)["dod"][0]["source"],
+        json!("executed"),
+        "the DoD row itself states it was executed"
+    );
 }
 
 /// @verify=bdd-evidence-unmet — an unverified scenario blocks the close request by name.
@@ -655,6 +660,15 @@ async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
         output(&read.body)["evidence_source"],
         json!("asserted"),
         "the DoD read model states asserted evidence"
+    );
+    assert_eq!(
+        output(&read.body)["dod"][0]["source"],
+        json!("asserted"),
+        "the DoD row itself states it was asserted"
+    );
+    assert!(
+        output(&read.body)["dod"][1].get("source").is_none(),
+        "an unverified row states no source"
     );
 }
 
