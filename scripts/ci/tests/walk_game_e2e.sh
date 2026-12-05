@@ -188,6 +188,23 @@ if [ "$CASE" = "all" ] || [ "$CASE" = "E2E.3" ]; then
   fi
   has_not "the suite step masks no failure (|| true / || :)" \
     "$(printf '%s\n' "$job" | step_block "the game e2e suite")" '\|\|[[:space:]]*(true|:)'
+  # The long dispatch must keep its entitlement fresh: the licence row ages out after 3600 s
+  # (crates/auth/src/licence.rs), which reddened verify P7.1 in run 47428364105.
+  keeper="$(printf '%s\n' "$job" | step_block "keep the dev entitlement fresh")"
+  if [ -z "$keeper" ]; then
+    bad "the e2e job has the licence-keeper step"
+  else
+    ok "the e2e job keeps the dev entitlement fresh"
+  fi
+  has "the keeper refreshes the app licence row" "$keeper" "UPDATE app_licence SET checked_at = now()"
+  has "the keeper repeats while the suite runs" "$keeper" "while sleep"
+  # The GPU-bound look set is named with its budget, stays runnable by project, and the CI
+  # device scale must not re-enter the doubled coordinate space the traces measured.
+  has "the config names the GPU-bound set" "$(cat "$CFG")" "const GPU_BOUND"
+  has "the render project does not collect the GPU-bound set" "$(cat "$CFG")" "grepInvert: GPU_BOUND"
+  has "the GPU-bound project is off unless selected" "$(cat "$CFG")" "default: false"
+  has "the GPU-bound evidence is recorded" "$(cat "$CFG")" "47428364105"
+  has_not "the suite does not sub-scale the CI device" "$(cat "$CFG")" 'process\.env\.CI \? 0\.5'
 fi
 
 exit "$fail"

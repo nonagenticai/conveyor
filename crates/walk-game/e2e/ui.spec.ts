@@ -109,7 +109,9 @@ type Want = {
   hudBackgroundNot?: string;
 };
 
-async function waitUi(page: Page, want: Want, timeout = 20_000): Promise<void> {
+// The default must carry the runner's scale like every other budget in the suite (#1581): the
+// raw 20 s was the only unscaled wait left and it reddened P4.1 on SwiftShader.
+async function waitUi(page: Page, want: Want, timeout = t(20_000)): Promise<void> {
   await page.waitForFunction(
     (want: Want) => {
       const game = window.__walkGame;
@@ -189,10 +191,34 @@ async function nodeRect(page: Page, key: string): Promise<Rect> {
 
 /** Clicks the real control at the rectangle the app itself computes for it. */
 async function clickNode(page: Page, key: string): Promise<void> {
-  const rect = await nodeRect(page, key);
+  // Hold until two consecutive reads agree: the panel republishes its rectangles for a frame or
+  // two after a relayout (the P4/P5 lesson, tenant.spec.ts).
+  let rect = await nodeRect(page, key);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await nodeRect(page, key);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
   const x = rect[0] + rect[2] / 2;
   const y = rect[1] + rect[3] / 2;
-  await page.mouse.move(x, y);
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send
+  // (run 47428364105 clicked at x=1280 of a 1280-wide canvas and the event was lost).
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  if (x < 0 || x >= canvas!.width || y < 0 || y >= canvas!.height) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: node=${key} rect=${JSON.stringify(rect)} point=(${x},${y}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(canvas!.x + x, canvas!.y + y);
   await page.waitForTimeout(120);
   await page.mouse.down();
   await page.waitForTimeout(80);
@@ -341,7 +367,10 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
 });
 
 test("P4.2 every floor and room is reachable by keyboard without walking", async ({ page }) => {
-  test.setTimeout(t(300_000));
+  // 9 floors and 71 rooms, each reopening the directory: the traversal is cost-bound at
+  // ~1 s/frame (it was still making progress when the old 60-min budget ran out in run
+  // 47428364105). The 90-min budget lets it complete; the dispatch's 240-min cap is the bound.
+  test.setTimeout(t(450_000));
   await openGame(page);
   const start = await state(page);
 

@@ -537,6 +537,16 @@ covers the world, every destination, the schema forms, the writes and refusals, 
 the wasm budgets; the JS client is the parity reference until retirement; the Leptos app remains the
 normal web UI and the accessible product; the game's canvas a11y limitation is recorded (ADR 0027).
 
+**The game e2e selection (#1581).** A dispatch runs the interaction project on the test-only low
+render profile and the render project at full quality. Three look scenarios — "a station stops the
+avatar", "a wall slides instead of sticking" and "a floor change rebuilds the collision map" — need a
+GPU: at 1 s/frames under SwiftShader each exceeds its 720 s budget (run 47428364105), so they are
+named in the config's `GPU_BOUND` set, excluded from the default projects by `grepInvert`, and kept
+runnable by name in the `default: false` `gpu` project whose metadata records the budget and the
+evidence in `report.json`. They are part of the GPU-backed acceptance run and visual capture the
+visual plan records against the same candidate build, never silently dropped. The per-push smoke set
+is unchanged, and no spec's assertions are changed by the selection.
+
 **Docs** — `python3 docs/design/scripts/build-docs.py` and `node docs/design/scripts/check-docs.cjs`
 pass whenever a Markdown file changes.
 

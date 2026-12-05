@@ -24,6 +24,25 @@ const INTERACTION = /(world|ui|platform|destinations|verify|board|tenant)\.spec\
 const RENDER = /(look|building|profile)\.spec\.ts/;
 const QUALITY = process.env.E2E_QUALITY ?? "low";
 const LOW = QUALITY === "low" ? { extraHTTPHeaders: { "x-walk-profile": "low" } } : {};
+// The three look scenarios that drive the avatar into geometry: at 1 s/frames under SwiftShader
+// each needs more than its 20x budget and still times out at the 720 s default (measured in run
+// 47428364105: 12.1 min each). The unit's goal names them with their budget instead of leaving
+// the dispatch red by design; `--project=gpu` runs them at full quality on a GPU workstation,
+// and the JSON report carries this metadata in `config.projects[]` (the recorded exclusion).
+const GPU_BOUND =
+  /a station stops the avatar|a wall slides instead of sticking|a floor change rebuilds the collision map/;
+const GPU_PROJECT = {
+  name: "gpu",
+  testMatch: RENDER,
+  grep: GPU_BOUND,
+  default: false,
+  metadata: {
+    gpuBound: true,
+    verify: ["P1.1", "P1.2", "P1.3"],
+    budgetMs: 720_000,
+    evidence: "run 47428364105",
+  },
+};
 export default defineConfig({
   testDir: ".",
   // Playwright cleans its output directory at the start of every run. The measurement (#1581)
@@ -32,18 +51,22 @@ export default defineConfig({
   // per-test artefacts (traces) keep their own subdirectory so nothing outside it is touched.
   outputDir: "test-results/artifacts",
   // One project per quality profile, so a dispatch runs both in one suite and the report keeps
-  // each spec's duration under its own project.
+  // each spec's duration under its own project. The render project never collects the GPU-bound
+  // set (grepInvert); the `gpu` project holds exactly those titles and is never selected by a
+  // default run — it exists so the exclusion is recorded in the report and the specs stay
+  // runnable (`--project=gpu`) on a GPU workstation.
   projects: SMOKE
-    ? [{ name: "render", testMatch: RENDER }]
+    ? [{ name: "render", testMatch: RENDER, grepInvert: GPU_BOUND }, GPU_PROJECT]
     : [
         { name: "interaction", testMatch: INTERACTION, use: LOW },
-        { name: "render", testMatch: RENDER },
+        { name: "render", testMatch: RENDER, grepInvert: GPU_BOUND },
+        GPU_PROJECT,
       ],
   // A measurement and triage knob (the workflow's `e2e_grep` dispatch input): run a subset by
   // title from either profile. Without it the smoke profile is its measured-green set — the
   // LOOK read specs, "the look is inspectable" and the two building specs. LOOK.1.2 (keyboard
-  // movement) and every interaction spec stay in the full profile: they need a GPU and time out
-  // at 20x budgets even on SwiftShader.
+  // movement) passes in the full profile (2.9 min, run 47428364105); the three movement/collision
+  // scenarios that do not fit the software renderer are the GPU_BOUND set above.
   grep: process.env.E2E_GREP
     ? new RegExp(process.env.E2E_GREP)
     : SMOKE
@@ -63,11 +86,15 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:8977",
     channel: process.env.PLAYWRIGHT_CHANNEL ?? "chrome",
     viewport: { width: 1280, height: 720 },
-    // SwiftShader shades every pixel on the CPU, so CI halves the device scale: the backing
-    // store becomes 640x360 while the logical viewport — and every rectangle the app publishes
-    // (it divides by `inverse_scale_factor`) — stays 1280x720. Measured 2026-12-04: 0.25 was
-    // slower than 0.5, so the pixel count is not the dominant CI cost and 0.5 stays.
-    deviceScaleFactor: Number(process.env.E2E_DEVICE_SCALE ?? (process.env.CI ? 0.5 : 1)),
+    // Do not sub-scale the device here. The former CI default of 0.5 did not halve the rendered
+    // pixels — Chrome's CDP emulation left the canvas pixel box at 1280x720 — it only made
+    // Bevy's logical window physical/scale = 2560x1440, so `ui()` published every rectangle in
+    // the doubled space while the specs treated it as CSS pixels: each full-width control's
+    // centre became x=1280, the canvas's right edge, and the click landed outside the canvas
+    // (measured in run 47428364105's traces: the lane picker `[56, 642, 2448, 38]`, the feedback
+    // fields `[42, …, 2476, …]`; board P2.2, destinations P6.3 and ui P4.1 all failed on it).
+    // At 1 the physical, logical and CSS spaces coincide, at no extra rendered cost.
+    deviceScaleFactor: Number(process.env.E2E_DEVICE_SCALE ?? 1),
     launchOptions: { args: ["--enable-precise-memory-info"] },
     trace: "retain-on-failure",
   },

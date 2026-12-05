@@ -277,6 +277,21 @@ jobs:
       - name: migrate and seed the dev tenants
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: keep the dev entitlement fresh
+        # The app licence row is refused once `checked_at` is older than LICENCE_MAX_AGE_SECS
+        # (3600 s, crates/auth/src/licence.rs). The dev seed writes it once, so on a long dispatch
+        # every manifest-dependent call after ~1 h returns 403 licence_required — the measured
+        # failure of verify P7.1 in run 47428364105 ("last confirmed 7532s ago"). Refresh the row
+        # while the suite runs; the loop dies with the job.
+        run: |
+          set -euo pipefail
+          nohup bash -c 'while sleep 600; do docker exec game-pg psql -U postgres -d conveyor_e2e \
+            -c "UPDATE app_licence SET checked_at = now(), updated_at = now()" >/dev/null 2>&1 || true; done' \
+            > /tmp/game-licence-keeper.log 2>&1 &
+          sleep 1
+          docker exec game-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT count(*) FROM app_licence"
+
       - name: start serve
         run: |
           set -euo pipefail
