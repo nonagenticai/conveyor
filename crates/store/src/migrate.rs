@@ -552,6 +552,9 @@ mod tests {
                 // enacts, and the terminal reason of a superseded contract with no successor
                 // (0134_architecture_contract_invariants.sql).
                 (134, "architecture contract invariants".to_owned()),
+                // conveyor#1577: a converted BPMN gateway carries the outcomes its model
+                // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
+                (137, "process step routing".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
