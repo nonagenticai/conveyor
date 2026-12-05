@@ -1366,3 +1366,176 @@ async fn a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unava
         "a stalled laya must be abandoned at the 3 s hard budget, took {elapsed:?}"
     );
 }
+
+/// #1613 — the step judge must see what the agent step triaged.
+///
+/// @verify=AGCTX.2 The triage class, confidence and narrative are committed to
+/// `coach_interruption` by `coach.triage`, and the step output is only the `AgentRunOut`
+/// envelope. The judge's case input must therefore carry the interruption row, the coach and
+/// interrupted cards, and the failed run's failed step and error.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_case_input_carries_the_triage_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let project = conveyor_store::project::insert_project_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::project::NewProject::new("AGCTX", "Judge evidence fixture"),
+    )
+    .await
+    .expect("the project");
+    let board = conveyor_store::board::insert_board_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::board::NewBoard::new(project.id, "Board"),
+    )
+    .await
+    .expect("the board");
+    let lane = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(board.id, "Active", Decimal::ZERO, ListKind::Active),
+    )
+    .await
+    .expect("the active lane");
+    let card_type: Uuid =
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 ORDER BY code LIMIT 1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("a seeded card type");
+    let card = |name: &str| {
+        sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, $5, 1) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(board.id)
+        .bind(lane.id)
+        .bind(card_type)
+        .bind(name.to_owned())
+    };
+    let coach_card: Uuid = card("AGCTX.2 the coach card")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the coach card");
+    let interrupted_card: Uuid = card("AGCTX.2 the interrupted card")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the interrupted card");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, error_class,
+                          error_message)
+         VALUES ($1, $2, $3, 'failed', 1, 'action_failed', 'AGCTX.2 the agent step failed')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interrupted_card)
+    .bind(project.id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the failed run");
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, input,
+                               output, error)
+         VALUES ($1, $2, 2, 1, 'agent.run', 'failed', '{}'::jsonb, 'null'::jsonb,
+                 'AGCTX.2 the agent step failed')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .execute(&mut *tx)
+    .await
+    .expect("the failed step");
+    let interruption = conveyor_store::coach::insert_interruption_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::coach::NewInterruption {
+            coach_card_id: coach_card,
+            interrupted_card_id: interrupted_card,
+            failed_run_id: Some(run),
+            trigger_kind: "failed_run".to_owned(),
+            signature: "AGCTX.2|action_failed|coach-triage|1".to_owned(),
+            signature_parts: json!({"card": interrupted_card, "step": 2}),
+            window_ends_at: chrono::Utc::now() + chrono::Duration::hours(24),
+        },
+    )
+    .await
+    .expect("the interruption");
+    conveyor_store::coach::record_triage_tx(
+        &mut tx,
+        seeded.tenant,
+        interruption.id,
+        "conveyor_defect",
+        Decimal::new(86, 2),
+        "AGCTX.2 the triage narrative",
+    )
+    .await
+    .expect("the triage");
+    tx.commit().await.expect("commit the fixture");
+
+    let request = json!({
+        "step": {"position": 1, "attempt": 1},
+        "action": "agent.run",
+        "input": {"interruption_id": interruption.id.to_string()},
+    });
+    let input = json!({
+        "interruption_id": interruption.id.to_string(),
+        "interrupted_card_id": interrupted_card.to_string(),
+        "interrupted_card_name": "AGCTX.2 the interrupted card",
+    });
+    let case_input = conveyor_actions::process::step::judge_case_input(
+        &pg.owner,
+        seeded.tenant,
+        request,
+        &input,
+        run,
+    )
+    .await
+    .expect("the case input");
+
+    // The triage committed by the agent step, read from the interruption row.
+    assert_eq!(case_input["triage"]["class"], "conveyor_defect");
+    assert_eq!(case_input["triage"]["confidence"], json!(0.86));
+    assert_eq!(
+        case_input["triage"]["narrative"],
+        "AGCTX.2 the triage narrative"
+    );
+    assert_eq!(case_input["triage"]["trigger_kind"], "failed_run");
+    // Both cards and the failed run behind them.
+    assert_eq!(case_input["coach_card"]["name"], "AGCTX.2 the coach card");
+    assert_eq!(
+        case_input["interrupted_card"]["name"],
+        "AGCTX.2 the interrupted card"
+    );
+    assert_eq!(case_input["failed_run"]["run_id"], json!(run));
+    assert_eq!(case_input["failed_run"]["failed_step_position"], json!(2));
+    assert_eq!(case_input["failed_run"]["error_class"], "action_failed");
+    assert_eq!(
+        case_input["failed_run"]["error_message"],
+        "AGCTX.2 the agent step failed"
+    );
+    // The Request document the prompt saw is still there, so L1 and L2 read one Request.
+    assert_eq!(case_input["action"], "agent.run");
+
+    // The judge reads the case input through `judge::request`'s `state`; the evidence must be
+    // rendered there, not only in the object the executor passed.
+    let judged = conveyor_actions::process::judge::request(
+        None,
+        &json!({"final_text": "triaged", "turns": 2, "tool_calls": ["coach.triage"]}),
+        &json!(["the triage names a class, a confidence and a narrative"]),
+        Some(&case_input),
+    );
+    let state = judged["state"].as_str().expect("the judge state");
+    assert!(
+        state.contains("AGCTX.2 the triage narrative"),
+        "the judge state must carry the narrative: {state}"
+    );
+    assert!(state.contains("conveyor_defect"), "and the class: {state}");
+}
