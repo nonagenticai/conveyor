@@ -13,14 +13,14 @@
     { "key": "actor-member", "kind": "actor", "name": "Board member", "documentation": "A department seat; records a position and a dissent on each item." },
     { "key": "actor-pm", "kind": "actor", "name": "Programme manager", "documentation": "Authors the policy version and materialises the cadence forum." },
     { "key": "actor-sro", "kind": "actor", "name": "SRO / sponsoring group", "documentation": "Convenes the board and answers for the coherent capability." },
-    { "key": "uc-open-sitting", "kind": "use_case", "name": "Open a board sitting", "documentation": "Open a meeting for a governance body and adopt its agenda." },
-    { "key": "uc-record-position", "kind": "use_case", "name": "Record a position", "documentation": "One qualifying seat records approve, reject, conditions or dissent." },
-    { "key": "uc-close-item", "kind": "use_case", "name": "Close an agenda item", "documentation": "Resolve the linked approval by the forum's arithmetic over the recorded positions." },
-    { "key": "uc-resolve-approval", "kind": "use_case", "name": "Resolve the linked approval", "documentation": "The item's outcome resolves the approval it links; the stricter policy wins." },
-    { "key": "uc-defer-item", "kind": "use_case", "name": "Defer an inquorate item", "documentation": "A missing required department defers the item inquorate; it cannot be decided." },
-    { "key": "uc-publish-minutes", "kind": "use_case", "name": "Publish the minutes", "documentation": "The minutes publish behind the chair's gate and the record becomes evidence." },
-    { "key": "uc-author-policy", "kind": "use_case", "name": "Author a policy version", "documentation": "Publish a new immutable meeting_type version through the reviewed authoring route." },
-    { "key": "uc-materialise-cadence", "kind": "use_case", "name": "Materialise a cadence meeting", "documentation": "A cadence slot names its meeting type and materialises exactly one meeting." }
+    { "key": "uc-open-sitting", "kind": "use_case", "name": "Open a board sitting", "documentation": "Open a meeting for a governance body and adopt its agenda.", "owner": "meetings.open" },
+    { "key": "uc-record-position", "kind": "use_case", "name": "Record a position", "documentation": "One qualifying seat records approve, reject, conditions or dissent.", "owner": "meetings.position" },
+    { "key": "uc-close-item", "kind": "use_case", "name": "Close an agenda item", "documentation": "Resolve the linked approval by the forum's arithmetic over the recorded positions.", "owner": "meetings.close_item" },
+    { "key": "uc-resolve-approval", "kind": "use_case", "name": "Resolve the linked approval", "documentation": "The item's outcome resolves the approval it links; the stricter policy wins.", "owner": "meetings.close_item" },
+    { "key": "uc-defer-item", "kind": "use_case", "name": "Defer an inquorate item", "documentation": "A missing required department defers the item inquorate; it cannot be decided.", "owner": "meetings.defer" },
+    { "key": "uc-publish-minutes", "kind": "use_case", "name": "Publish the minutes", "documentation": "The minutes publish behind the chair's gate and the record becomes evidence.", "owner": "meetings.minutes_publish" },
+    { "key": "uc-author-policy", "kind": "use_case", "name": "Author a policy version", "documentation": "Publish a new immutable meeting_type version through the reviewed authoring route.", "owner": "authoring.publish" },
+    { "key": "uc-materialise-cadence", "kind": "use_case", "name": "Materialise a cadence meeting", "documentation": "A cadence slot names its meeting type and materialises exactly one meeting.", "owner": "cadences.materialise" }
   ],
   "relationships": [
     { "key": "u01", "kind": "association", "source": "actor-chair", "target": "uc-open-sitting" },

@@ -71,6 +71,9 @@ pub fn Palette() -> impl IntoView {
                 .copied()
                 .filter(|(name, _)| filter.is_empty() || name.to_lowercase().contains(&filter))
                 .collect();
+            // The map is a command, not a route: it opens the shell's destination overlay
+            // (#1456 P5) without adding a path the census would have to carry.
+            let map_matches = filter.is_empty() || "destination map".contains(&filter);
             let actions: Vec<String> = ctx
                 .action_names()
                 .into_iter()
@@ -103,6 +106,19 @@ pub fn Palette() -> impl IntoView {
                                             </span>
                                         </A>
                                     }).collect_view()}
+                                    {map_matches.then(|| view! {
+                                        <button
+                                            class="palette-item"
+                                            data-testid="palette-map"
+                                            on:click=move |_| {
+                                                ctx.palette_open.set(false);
+                                                ctx.map_open.set(true);
+                                            }
+                                        >
+                                            <span>"Destination map"</span>
+                                            <span class="muted mono">"every destination"</span>
+                                        </button>
+                                    })}
                                     <h3>"Actions · the served manifest"</h3>
                                     {actions.iter().cloned().map(|name| {
                                         let selected_name = name.clone();

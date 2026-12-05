@@ -25,6 +25,14 @@ it is a `core` entity, and its foreign-key `relationships`. `scripts/check-data-
 derives the physical half (the table set, the RLS state, the foreign keys) from the migrations and
 refuses any disagreement; the authored half is what the SQL cannot say.
 
+## 1.1 The data family's owner
+
+The data family has one owner: the ArchiMate `data_entity_catalog` in
+`docs/design/architecture/data-entities.json` (the 66 live catalogue rows). The UML `logical_data`
+form is **derived** from that catalogue and is not authored independently; the one live draft
+`logical_data` artefact is retired in favour of it, because a second form would be a second owner
+(conveyor#1578).
+
 ## 2. Data principles
 
 - **P1 — One record database, born-locked.** Every service owns exactly one database and one user.
