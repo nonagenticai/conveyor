@@ -1,0 +1,14 @@
+{
+  "subject": "DESIGN-PUBLISH",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — DESIGN-PUBLISH",
+  "body": {
+    "Intended use": "The studio design pack is the public programme site at https://conveyor.nonagentic.ai/design/ and the reviewed design reference: it shows V1-implemented surfaces, V2 destinations marked V2 · PROPOSED until live, and legacy study surfaces, so reviewers can walk portfolio → plan, organisation → jobs → binding → run, procedures → authoring, and operations. Its signed-in console is the operator surface over the same pack and API, while the offline studio remains a no-build, no-account study.",
+    "Ownership": "The DESIGN-PUBLISH programme project owns the pack; it is served from the conveyor app image, and publication goes through `publish.design`, which builds the pack and opens a pull request that the console never merges. Every screen states its V1, V2-proposed or legacy status, and the pack adds no action, table or event.",
+    "Measures of effectiveness": "Six headless Chrome passes must stay green: `docs/design/scripts/check-studio.cjs` (233 checks), `check-learning.cjs` (139), `check-v2.cjs` (180), `check-workbench.cjs` (119), `check-architecture.cjs` (146) and `check-data.cjs`; each V2 destination and workbench surface is checked at 1440, 1024 and 390 px with no runtime errors, failed assets or external page requests. `docs/design/scripts/check-console.cjs` asserts the signed-out pack makes zero API requests, the signed-in pack sends intake/move/comment/claim/release, and 401/412 are rendered; `check-data.cjs` verifies the manifest schema, every file's SHA-256 and byte length, secret-metadata-only, no emails or credential-shaped strings, and that `studio.html` loads the snapshot before `v2.js`. JavaScript syntax, local asset resolution and `git diff --check` are part of the final gate."
+  },
+  "sources": [
+    "docs/design/STUDIO-SPEC.md"
+  ]
+}

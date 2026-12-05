@@ -42,7 +42,22 @@ DATA=(
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
-  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the register checker's findings are ratcheted against their measured high-water
+  # mark (no growth), and the audit converts them into rework packages. The register checker
+  # runs before the audit because the audit reads its report.
+  "python3 -I scripts/check-registers.py --self-test"
+  "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the four rules, the register, the rework packages and the ratchet in one test the
+  # PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/conformance_instrument.sh"
+  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
+  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  "bash scripts/ci/tests/msp_definition_set.sh"
+  # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
+  # GEMBA-WALK archives, witnessed from the committed receipts.
+  "bash scripts/ci/tests/rework_record_packages.sh"
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
@@ -58,6 +73,9 @@ DATA=(
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"
   "python3 -I scripts/check-v2-gap-ledger.py"
+  # #1568: the Build Control snapshot's classification — a cancelled run is not a failure, the
+  # latest run per check name wins — is a pure-function gate, no network in CI.
+  "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
@@ -89,6 +107,7 @@ DATA=(
   # refused, an on-disk stale copy cannot affect the check, and two builds are byte-identical.
   "bash scripts/ci/tests/gap_ledger_group_test.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
+  "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
@@ -100,6 +119,8 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
+  "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

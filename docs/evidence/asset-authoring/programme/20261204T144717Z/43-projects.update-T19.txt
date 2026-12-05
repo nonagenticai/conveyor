@@ -1,0 +1,233 @@
+# projects.update — T19
+
+at: 2026-12-04T14:47:52.271296+00:00
+if-match: 6
+
+## input
+
+```json
+{
+ "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:50:52.205516+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d07-b22f-7b87-8622-80299c6f4c8c",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T19 decision forums (2026-11-24)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:45.810246+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f96-41b6-712d-a367-7f5503e57718",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T19"
+    },
+    {
+     "approved_at": "2026-12-03T17:50:33.498089+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-24)"
+    },
+    {
+     "id": "01a23d2e-de82-7bb7-805c-2d3613fcd7ba",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T18:33:31.494528+00:00"
+    },
+    {
+     "id": "01a22409-e0e5-7b42-971e-935c21c34d47",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T21:22:36.894685+00:00"
+    },
+    {
+     "id": "01a20ceb-66b2-75a4-ac9f-6ceae8ab187d",
+     "kind": "compliance_review",
+     "level": "conformant",
+     "outcome": null,
+     "reviewed_at": "2026-11-24T09:38:03.239657+00:00"
+    },
+    {
+     "id": "01a20ceb-5316-7ea3-95df-001bd0b15560",
+     "kind": "compliance_review",
+     "level": "conformant",
+     "outcome": null,
+     "reviewed_at": "2026-11-24T09:37:58.210655+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a20ca8-1595-71e2-9398-21bbd70ed089",
+     "kind": "document",
+     "title": "T19 \u2014 Decision forums: evidence"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T19 (Decision forums (meetings)) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23d07-b22f-7b87-8622-80299c6f4c8c`, `01a23f96-41b6-712d-a367-7f5503e57718`, `01a23d07-6903-7d51-846e-7b573ae776e4`; Phase-G review(s): `01a23d2e-de82-7bb7-805c-2d3613fcd7ba` (consistent), `01a22409-e0e5-7b42-971e-935c21c34d47` (consistent), `01a20ceb-66b2-75a4-ac9f-6ceae8ab187d` (conformant), `01a20ceb-5316-7ea3-95df-001bd0b15560` (conformant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a20c80-ba1e-7dcc-8398-018a70414523",
+   "name": "Board",
+   "project_id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T19 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a20c80-b9b8-7214-abc6-f2c4f75a1fc1",
+  "key": "T19",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 4 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:50:52.205516+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d07-b22f-7b87-8622-80299c6f4c8c",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T19 decision forums (2026-11-24)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:45.810246+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f96-41b6-712d-a367-7f5503e57718",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T19"
+     },
+     {
+      "approved_at": "2026-12-03T17:50:33.498089+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d07-6903-7d51-846e-7b573ae776e4",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T19 Decision forums (meetings) (retrospective, 2026-11-24)"
+     },
+     {
+      "id": "01a23d2e-de82-7bb7-805c-2d3613fcd7ba",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T18:33:31.494528+00:00"
+     },
+     {
+      "id": "01a22409-e0e5-7b42-971e-935c21c34d47",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T21:22:36.894685+00:00"
+     },
+     {
+      "id": "01a20ceb-66b2-75a4-ac9f-6ceae8ab187d",
+      "kind": "compliance_review",
+      "level": "conformant",
+      "outcome": null,
+      "reviewed_at": "2026-11-24T09:38:03.239657+00:00"
+     },
+     {
+      "id": "01a20ceb-5316-7ea3-95df-001bd0b15560",
+      "kind": "compliance_review",
+      "level": "conformant",
+      "outcome": null,
+      "reviewed_at": "2026-11-24T09:37:58.210655+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a20ca8-1595-71e2-9398-21bbd70ed089",
+      "kind": "document",
+      "title": "T19 \u2014 Decision forums: evidence"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T19 (Decision forums (meetings)) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23d07-b22f-7b87-8622-80299c6f4c8c`, `01a23f96-41b6-712d-a367-7f5503e57718`, `01a23d07-6903-7d51-846e-7b573ae776e4`; Phase-G review(s): `01a23d2e-de82-7bb7-805c-2d3613fcd7ba` (consistent), `01a22409-e0e5-7b42-971e-935c21c34d47` (consistent), `01a20ceb-66b2-75a4-ac9f-6ceae8ab187d` (conformant), `01a20ceb-5316-7ea3-95df-001bd0b15560` (conformant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T1"
+    },
+    {
+     "kind": "needs",
+     "to": "T2"
+    },
+    {
+     "kind": "needs",
+     "to": "T3"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged",
+   "issues": [
+    605,
+    606,
+    650
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "reopened_at": "2026-11-28T21:19:46.007069+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 4,
+   "viability": "rework"
+  },
+  "name": "Decision forums (meetings)",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": null,
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 7
+ }
+}
+```

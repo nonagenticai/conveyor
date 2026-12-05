@@ -1,0 +1,203 @@
+# projects.update — S17
+
+at: 2026-12-04T14:47:37.919099+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "S17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:45:34.242396+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d02-d4c0-77a1-8c90-c06d4c49530b",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:44:10.365653+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f94-cbc7-7b0a-91c5-0e8c31ec4926",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S17"
+    },
+    {
+     "approved_at": "2026-12-03T17:45:14.83474+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d02-8a87-7918-9cf8-de456c32fb5b",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a23fc6-2e5f-76b4-a228-475c694616ba",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:38:02.308177+00:00"
+    },
+    {
+     "id": "01a22842-d32c-7a5f-87af-1d9001e575f1",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:03:17.28475+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e688-0c73-7495-a2dd-e974cb63696c",
+     "kind": "document",
+     "title": "Evidence \u2014 S17 Native benchmark harness"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S17 (Native benchmark harness) is closed. The recorded close reason: S17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d02-d4c0-77a1-8c90-c06d4c49530b`, `01a23f94-cbc7-7b0a-91c5-0e8c31ec4926`, `01a23d02-8a87-7918-9cf8-de456c32fb5b`; Phase-G review(s): `01a23fc6-2e5f-76b4-a228-475c694616ba` (compliant), `01a22842-d32c-7a5f-87af-1d9001e575f1` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-7e45-7276-9e13-eea2640a7940",
+   "name": "Board",
+   "project_id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S17-benchmark-harness.md",
+  "id": "01a1d039-0d30-794f-bd53-c72986b18e60",
+  "key": "S17",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "S17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "S17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:45:34.242396+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d02-d4c0-77a1-8c90-c06d4c49530b",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:44:10.365653+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f94-cbc7-7b0a-91c5-0e8c31ec4926",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S17"
+     },
+     {
+      "approved_at": "2026-12-03T17:45:14.83474+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d02-8a87-7918-9cf8-de456c32fb5b",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 S17 Native Benchmark Harness (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a23fc6-2e5f-76b4-a228-475c694616ba",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:38:02.308177+00:00"
+     },
+     {
+      "id": "01a22842-d32c-7a5f-87af-1d9001e575f1",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:03:17.28475+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e688-0c73-7495-a2dd-e974cb63696c",
+      "kind": "document",
+      "title": "Evidence \u2014 S17 Native benchmark harness"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S17 (Native benchmark harness) is closed. The recorded close reason: S17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d02-d4c0-77a1-8c90-c06d4c49530b`, `01a23f94-cbc7-7b0a-91c5-0e8c31ec4926`, `01a23d02-8a87-7918-9cf8-de456c32fb5b`; Phase-G review(s): `01a23fc6-2e5f-76b4-a228-475c694616ba` (compliant), `01a22842-d32c-7a5f-87af-1d9001e575f1` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S02"
+    },
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S09"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    11,
+    635
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S17-benchmark-harness.md",
+   "plan_status": "built 2026-11-09",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "reopened_at": "2026-11-29T16:58:39.913106+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 5,
+   "viability": "rework"
+  },
+  "name": "Native benchmark harness",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

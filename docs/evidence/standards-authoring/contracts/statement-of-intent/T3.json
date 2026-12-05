@@ -1,0 +1,14 @@
+{
+  "subject": "T3",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T3",
+  "body": {
+    "Intended use": "T3 builds the PM job: charter, WBS, baseline, staffing, gate routing and closure. It is the only job that may create or close a project, and it routes the gates it does not decide.",
+    "Ownership": "T3 is the owning V2 delivery project; the PM is an ordinary job in the catalogue whose authority is the §6.7 matrix as data, and it may never approve its own gates or change an approved baseline without a change request.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T3 gate: the PM runs a request end to end; it cannot approve its own gate; a baseline change requires a change request."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

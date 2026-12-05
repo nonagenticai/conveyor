@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:52:21.333950Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 't19f_decision_forum' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429d-673e-7ae3-aa48-63106d36d3bc",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429b-e3d7-77ca-a77a-31d47ddf408d",
+ "version": 1
+}

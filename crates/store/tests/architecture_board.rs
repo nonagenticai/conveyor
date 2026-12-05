@@ -334,6 +334,121 @@ async fn an_active_board_decides_a_contract_and_a_retired_one_cannot() {
     tx.rollback().await.expect("rollback");
 }
 
+/// `@verify=live-contract-cites-rule-decision` — a contract approved by the active board under
+/// the published delegation cites an approval whose `approval_decision` row is `rule` and whose
+/// `via.delegation_ref` names that delegation (the #1385 repair's write path, read back).
+///
+/// `@verify=live-contract-zero-missing` — after that repair the #1385 count query returns zero:
+/// no live contract in the tenant cites an approval with no rule decision.
+#[tokio::test]
+async fn a_live_contract_cites_a_rule_delegation_and_none_are_missing() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "contract-rule-decision").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let project = project(&db.super_pool, seeded.tenant).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let board = create_body_tx(
+        &mut tx,
+        tenant,
+        &body(
+            "delegated-contract-board",
+            "Approve the architecture",
+            "P0 programme board",
+            commissioned(),
+        ),
+    )
+    .await
+    .expect("a board");
+    decide_board_tx(
+        &mut tx,
+        tenant,
+        board.id,
+        "approved",
+        json!({ "charter": "convene" }),
+        BoardSubject {
+            kind: Some("board"),
+            id: None,
+        },
+        decider(seeded.user),
+    )
+    .await
+    .expect("convene the board");
+
+    let delegation = Uuid::now_v7();
+    let contract = request_contract_tx(&mut tx, tenant, &contract(project, seeded.user))
+        .await
+        .expect("a draft contract");
+    let decision = decide_board_tx(
+        &mut tx,
+        tenant,
+        board.id,
+        "approved",
+        json!({ "delegation_ref": delegation }),
+        BoardSubject {
+            kind: Some("contract"),
+            id: Some(contract.id),
+        },
+        BoardDecider {
+            decided_by: seeded.user,
+            decided_by_kind: "rule",
+            delegation_ref: Some(delegation),
+        },
+    )
+    .await
+    .expect("the board decides the contract under the delegation");
+    let live = approve_contract_tx(
+        &mut tx,
+        tenant,
+        contract.id,
+        contract.version,
+        seeded.user,
+        Some(decision),
+    )
+    .await
+    .expect("the contract is approved");
+
+    // The live contract's cited approval carries exactly one rule decision naming the delegation.
+    assert_eq!(live.status, "live", "an approved contract is live");
+    let cited = live
+        .approval_id
+        .expect("the live contract cites the board decision");
+    assert_eq!(
+        cited, decision,
+        "the cited approval is the board's decision"
+    );
+    let rows: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT decided_by_kind, via->>'delegation_ref'
+           FROM approval_decision WHERE approval_id = $1",
+    )
+    .bind(cited)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("read the cited decision");
+    assert_eq!(
+        rows,
+        vec![("rule".to_owned(), Some(delegation.to_string()))],
+        "the cited approval records the rule decision and the delegation it names"
+    );
+
+    // The #1385 count query: no live contract of the tenant cites an approval without a rule
+    // decision.
+    let missing: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM architecture_contract c
+          WHERE c.tenant_id = $1 AND c.status = 'live' AND c.approval_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM approval_decision d
+                             WHERE d.approval_id = c.approval_id
+                               AND d.decided_by_kind = 'rule')",
+    )
+    .bind(seeded.tenant)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the live contracts with no rule decision");
+    assert_eq!(missing, 0, "no live contract is missing its rule decision");
+
+    tx.rollback().await.expect("rollback");
+}
+
 #[tokio::test]
 async fn a_supersede_across_projects_is_refused_and_writes_neither_row() {
     let db = support::TestDb::fresh().await;

@@ -1,0 +1,99 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Issue the unit brief` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Definition of ready met?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Revise the brief` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Run the four claim checks` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Already claimed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Join the existing branch and PR` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Push the signed claim and label the issue` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Implement in the issue worktree` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Run the local gate` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Local gate green?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Fix locally` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Open the one non-draft PR` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `CI runs the PR gate` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `CI green?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Fix on the same branch` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Enqueue the merge` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 17 `Merge landed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 18 `Record the blocker and hand off` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 19 `Deploy the merge` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 20 `Deployment valid?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 21 `Refuse the deployment and restore the previous revision` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 22 `Prove the live acceptance` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 23 `Live acceptance passed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 24 `Roll back the deployment to the previous revision` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `unit_closed` (Unit closed) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `deployment_refused` (Deployment refused) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `unit_rolled_back` (Unit rolled back) is not modelled; it is a traversal anchor only"
+  ]
+ },
+ "description": "Converted from source 01a2429b-b253-7ebf-9f58-5b7a17d1d000 by bpmn@1.",
+ "id": "01a2429b-b2f2-7a52-9746-44275de43c8b",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "delivery_unit_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429b-b253-7ebf-9f58-5b7a17d1d000",
+ "status": "published",
+ "title": "SPEC-V2 — Delivery-unit lifecycle",
+ "version": 2
+}

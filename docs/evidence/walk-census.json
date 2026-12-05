@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-04",
-    "git_sha": "231cf994233f4d740e80d81ac1f0b06711161174",
+    "git_sha": "0d47122d66446b649d119a1a83c6a29e2584f4d9",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 59,
-    "actions": 686,
-    "attrs": 658,
+    "routes": 60,
+    "actions": 692,
+    "attrs": 664,
     "manual": 28
   },
   "provenance": {
-    "app_sha256": "a686aafa2159feb00d4701788a60a94f6a44edd30b6756d20131ed039891777c",
-    "actions_sha256": "215724e109b99d163b385597fd0feae3a22c0596e7c7cb65e952f4d953ee47e3",
-    "actions_json_sha256": "5d8cf18f605d761c6169f281003f7b2f2a8287b6567a0b568741e73d5702975c",
+    "app_sha256": "9e29a50b56a073a5f5c6cdf05ff8bffdad84b227e2efde39bc5e407a44862711",
+    "actions_sha256": "2b136c8ef119e15761efc7230196a3af50943a1a5aa73b5ca3afc21a368aacb7",
+    "actions_json_sha256": "6d6564ead6a6087305708f3b48793a61e014a2e649852b2c6474e3e6d99b388d",
     "scope_map_entries": 80
   },
   "routes": [
@@ -470,6 +470,15 @@
       "room": "organisation",
       "owner": "S1",
       "spec": "e2e/portfolio-organisation/project-types.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/recipes",
+      "walk": "/recipes",
+      "view": "RecipesScreen",
+      "room": "measure",
+      "owner": "S3",
+      "spec": "e2e/measure-operations-utilities/recipes.spec.ts",
       "status": "absent"
     },
     {
@@ -3208,6 +3217,99 @@
       "timeout_ms": 30000,
       "scopes": [
         "departments:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.implement",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.merge",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.open",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.release",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write",
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.rollback",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "dev.verify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write",
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

@@ -1,0 +1,592 @@
+/* conveyor studio shell — authored once from docs/design/studio.css.
+   Served at /shell.css. Tokens and shell chrome only; screen styles are not here.
+   IBM Plex is loaded separately by /assets/plex-sans.css and /assets/plex-mono.css. */
+
+/* ── tokens (studio.css:1-45) ─────────────────────────────────────────── */
+:root {
+  --bg: #f5f6f5;
+  --panel: #fff;
+  --sunk: #f0f3f1;
+  --ink: #172c2b;
+  --muted: #687976;
+  --faint: #8b9793;
+  --line: #dfe6e2;
+  --accent: #176b59;
+  --accent-soft: #e7f2eb;
+  --orange: #d16c3f;
+  --orange-soft: #fff0e5;
+  --amber: #95641d;
+  --amber-soft: #fff6e6;
+  --purple: #7662ab;
+  --purple-soft: #f0ecf8;
+  --red: #b74443;
+  --nav: #132c29;
+  --nav-muted: #93aaa1;
+  --shadow: 0 5px 22px #173b2d06;
+  --ds-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --ds-mono: "IBM Plex Mono", monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #101b1a;
+  --panel: #172624;
+  --sunk: #1e302d;
+  --ink: #e4eee7;
+  --muted: #a1b5ac;
+  --faint: #80988e;
+  --line: #30453d;
+  --accent: #8ac5aa;
+  --accent-soft: #254638;
+  --orange: #f0a578;
+  --orange-soft: #483124;
+  --amber: #e5bc74;
+  --amber-soft: #433820;
+  --purple: #bbabe0;
+  --purple-soft: #342e47;
+  --red: #f49792;
+  --nav: #0c211c;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+/* ── base rules the shell DOM relies on (studio.css:46-79, 119-127) ───── */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  /* The legacy sheet insets the document for its prose layout; the studio shell is
+     full-bleed (the sidebar is position:fixed to the viewport). Zero it here, keep the
+     legacy reading size: a migrated page takes the pack's 14px from [data-ds="studio"]. */
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 var(--sans);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+svg.icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+/* NOTE: no unscoped `.row` — legacy screens style `li.row` with their own rules;
+   a global studio `.row` turned every such list into a non-wrapping flex row. */
+
+/* ── shell frame (studio.css:186-415) ─────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.sidebar {
+  background: var(--nav);
+  color: #ecf3ee;
+  display: flex;
+  flex-direction: column;
+  padding: 27px 15px 16px;
+  position: fixed;
+  width: 214px;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  overflow: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px 26px;
+}
+.brand-word {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.brand-mark {
+  width: 29px;
+  height: 28px;
+  background: #e3976b;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  transform: rotate(-5deg);
+  color: #142e27;
+}
+.brand-mark svg {
+  transform: rotate(5deg);
+}
+.brand-sub {
+  font: 8px var(--mono);
+  letter-spacing: 2.2px;
+  color: var(--nav-muted);
+  margin-top: 1px;
+}
+.tenant-switch {
+  border: 1px solid #ffffff23;
+  border-radius: 7px;
+  padding: 10px;
+  margin-bottom: 25px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.tenant-switch .tenant-mark {
+  background: #3e5749;
+  color: #d8e3da;
+}
+.nav-group {
+  margin: 0 0 19px;
+}
+.nav-label {
+  font: 9px var(--mono);
+  letter-spacing: 1.4px;
+  color: var(--nav-muted);
+  padding: 0 11px;
+  margin-bottom: 7px;
+}
+.nav-link {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  color: #bbcdc3;
+  padding: 8px 11px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+  position: relative;
+}
+.nav-link .icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.8;
+}
+.nav-link.active,
+.nav-link[aria-current="page"] {
+  background: #2e4b3e;
+  color: #fff;
+}
+.nav-link.active:before,
+.nav-link[aria-current="page"]:before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  height: 16px;
+  width: 3px;
+  background: #e7aa7a;
+  border-radius: 0 2px 2px 0;
+}
+.nav-link:hover {
+  background: #ffffff0c;
+}
+.nav-count {
+  margin-left: auto;
+  font: 10px var(--mono);
+  background: #ffffff12;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.nav-count.attention {
+  background: #b47a3c32;
+  color: #edc587;
+}
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 20px 10px 0;
+  border-top: 1px solid #ffffff17;
+  font-size: 11px;
+  color: var(--nav-muted);
+}
+.sidebar-bottom b {
+  display: block;
+  color: #d9e8df;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.sidebar-bottom .row {
+  margin-top: 12px;
+}
+.shell {
+  grid-column: 2;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  height: 63px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 30px;
+  flex-shrink: 0;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 12px;
+  min-width: 0;
+}
+.breadcrumb button {
+  padding: 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.slash {
+  color: var(--faint);
+  font-size: 17px;
+}
+.tenant-mark {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--sunk);
+  border-radius: 5px;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+.demo-label {
+  font: 8px var(--mono);
+  letter-spacing: 1px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.demo-label i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--orange);
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.search-button {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+kbd {
+  font: 9px var(--mono);
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.icon-button {
+  padding: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 4px;
+}
+.user-avatar {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #dfe8d9;
+  color: #47623f;
+  font: 10px var(--mono);
+}
+main.content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The page frame lives in the generated studio.css, scoped to `[data-ds="studio"].page`;
+   the bridge at the end of this file neutralises it inside <main class="content">. */
+
+/* ── status bar (studio.css:1912-1936) ────────────────────────────────── */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 30px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font: 8px var(--mono);
+  color: var(--muted);
+}
+.statusbar span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.statusbar b {
+  font-weight: 400;
+  opacity: 0.5;
+}
+.statusbar button {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+
+/* ── mobile chrome (studio.css:1937-1950) ─────────────────────────────── */
+.mobile-menu {
+  display: none;
+}
+.skip-link {
+  position: fixed;
+  left: 230px;
+  top: -60px;
+  z-index: 90;
+  background: var(--panel);
+  padding: 12px;
+}
+.skip-link:focus {
+  top: 10px;
+}
+
+/* ── 1250px shell rules (studio.css:2131-2189) ─────────────────────────── */
+@media (max-width: 1250px) {
+  .app {
+    grid-template-columns: 188px minmax(0, 1fr);
+  }
+  .sidebar {
+    width: 188px;
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .brand-word {
+    font-size: 22px;
+  }
+  .page {
+    padding: 26px 23px;
+  }
+  .topbar {
+    padding: 0 23px;
+  }
+  .search-button {
+    gap: 10px;
+  }
+  .demo-label {
+    display: none;
+  }
+  .brand {
+    padding-left: 6px;
+  }
+  .nav-link {
+    font-size: 12px;
+  }
+}
+
+/* ── 760px shell rules (studio.css:2275-2327, 2395-2405, 2523-2525) ────── */
+@media (max-width: 760px) {
+  .app {
+    display: block;
+  }
+  .sidebar {
+    transform: translateX(-100%);
+    width: 230px;
+    transition: transform 0.18s;
+    z-index: 50;
+  }
+  .nav-open .sidebar {
+    transform: translateX(0);
+  }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    background: #071e1966;
+    z-index: 40;
+  }
+  .shell {
+    min-height: 100dvh;
+  }
+  .topbar {
+    height: 56px;
+    padding: 0 15px;
+    gap: 10px;
+  }
+  .mobile-menu {
+    display: inline-flex;
+  }
+  .breadcrumb .tenant-mark,
+  .breadcrumb .slash,
+  .breadcrumb #crumb {
+    display: none;
+  }
+  .top-actions {
+    margin-left: auto;
+    gap: 10px;
+  }
+  .search-button {
+    font-size: 0;
+    gap: 0;
+  }
+  .search-button:before {
+    content: "⌕";
+    font-size: 23px;
+  }
+  .search-button kbd {
+    display: none;
+  }
+  .page {
+    padding: 23px 17px;
+  }
+  .statusbar {
+    padding: 10px 16px;
+    font-size: 7px;
+    gap: 6px;
+  }
+  .statusbar span {
+    gap: 4px;
+  }
+  .skip-link {
+    left: 10px;
+  }
+}
+
+/* ── bridge: a migrated page owns the content area; legacy screens keep
+      <main class="content">'s padding (style.css) ──────────────────────── */
+main.content > .page {
+  padding: 0;
+  max-width: none;
+}
+
+/* ── the Advanced switch (the app's own control; the pack has no equivalent) ── */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 999px;
+  padding: 5px 10px 5px 6px;
+  font: 600 12px/1 var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+}
+.toggle:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.switch {
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--sunk);
+  position: relative;
+  transition: background 0.16s ease;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  transition: transform 0.16s ease;
+}
+[data-adv="on"] .switch {
+  background: var(--accent);
+}
+[data-adv="on"] .switch::after {
+  transform: translateX(12px);
+}
+[data-adv="on"] .toggle {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* The pack's `.metrics` is a four-column strip; Today has three real tiles. */
+[data-ds="studio"] .metrics.metrics-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* The tenant switch's control (the app's own; the pack's is a static label). */
+.tenant-switch .tenant-select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 12px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+/* ── typography is scoped to the migrated regions ──────────────────────────
+   The shell chrome and a migrated page render in IBM Plex; an unported screen
+   keeps the legacy system stack (its layout was measured against it) until its
+   own unit ports it. Colour tokens stay global: they change no layout. */
+.sidebar,
+.topbar,
+.statusbar,
+.nav-scrim,
+[data-ds="studio"] {
+  --sans: var(--ds-sans);
+  --mono: var(--ds-mono);
+}
+.sidebar,
+.topbar,
+.statusbar {
+  font-family: var(--sans);
+}
+
+/* ── adaptations the app needs on top of the design pack ─────────────────── */
+/* The legacy sheet's `.label` is a bordered pill; the pack's metric label is plain. */
+[data-ds="studio"] .metric .label {
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+}
+/* Nav destinations are anchors; the pack's are buttons and carry no underline. */
+.nav-link {
+  text-decoration: none;
+}
+/* The app's tagline is longer than the pack's; keep it on its line under the mark. */
+.brand-sub {
+  white-space: nowrap;
+  letter-spacing: 1.6px;
+  font-size: 7.5px;
+}

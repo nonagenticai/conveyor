@@ -123,10 +123,20 @@ async fn review_tranche(
             .await;
     // v1-tr2-2: the review names the snapshot it judged.
     evidence["snapshot_sha"] = json!("0123456789abcdef0123456789abcdef01234567");
+    let programme: Uuid = sqlx::query_scalar(
+        "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(tranche)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tranche's programme");
+    let document = support::tranche_review_document(running, TOKEN, &programme.to_string()).await;
     let input = json!({
         "id": tranche,
         "decision": decision,
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(running, TOKEN, &input).await;
@@ -526,6 +536,8 @@ async fn legacy_contract_requester_flagged() {
         .execute(&pg.super_pool)
         .await
         .expect("activate the board");
+    // Evidence-only delegation is refused: the decision would cite an authority it never
+    // recorded as input (#1385). The delegation must ride the action input.
     let (status, body) = running
         .invoke(
             "architecture.board_decide",
@@ -534,6 +546,27 @@ async fn legacy_contract_requester_flagged() {
                 "body_id": board,
                 "decision": "approved",
                 "evidence": {"legacy": "no recorded requester", "delegation_ref": delegation},
+                "subject_kind": "contract",
+                "subject_id": contract["id"]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(error_code(&body), "delegation_ref_not_input", "{body}");
+
+    // The legacy contract still accepts: the same decision, with the delegation as the input.
+    let (status, body) = running
+        .invoke(
+            "architecture.board_decide",
+            TOKEN,
+            json!({
+                "body_id": board,
+                "decision": "approved",
+                "delegation_ref": delegation,
+                "evidence": {"legacy": "no recorded requester"},
                 "subject_kind": "contract",
                 "subject_id": contract["id"]
             }),
@@ -810,6 +843,7 @@ async fn contract_approval_links_the_board_decision() {
             json!({
                 "body_id": board,
                 "decision": "approved",
+                "delegation_ref": delegation,
                 "evidence": {"contract": contract_id, "delegation_ref": delegation},
                 "subject_kind": "contract",
                 "subject_id": contract_id

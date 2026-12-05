@@ -14,6 +14,11 @@ An absent or partial mandatory artefact becomes a finding in the v1 findings sch
 rework register turns it into a work package. Nothing here invents prose: a section renders
 the rows it resolved, or the fixed line naming the record that would satisfy it.
 
+An artefact outside the standard's declared scope (`scope.through_tranche`) is `scheduled`
+rather than `due`; every scheduled artefact carries `scheduled_for`, the ISO review date of
+its tranche, and generation refuses a scheduled artefact that names no date. A scheduled
+absence that names no date is invisible to every finding rule and hides a real artefact.
+
 Usage:
     python3 scripts/generate-standards.py --check            # verify the committed record
     python3 scripts/generate-standards.py --check-category KEY  # verify one category (repeatable)
@@ -1495,6 +1500,96 @@ def computed_rows(
             for document in (snapshot.get("artefacts") or {}).get("documents") or []
             if str(document.get("id") or "") == document_id
         ]
+    if name == "governing_links":
+        # The Delivery documents' Links heading names the records that govern the project.
+        # The source was the document itself, so the section resolved to zero rows on every
+        # page (a document cannot cite itself as its own link set); the record the heading
+        # asks for is the plan, the live contract, its Phase-G review and the closure review.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        rows: list[dict[str, Any]] = []
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        if plan:
+            rows.append({"kind": "plan", "id": project_id, "title": f"Project plan: {plan}"})
+        contracts = [
+            contract
+            for contract in architecture.get("contracts") or []
+            if isinstance(contract, dict)
+            and str(contract.get("project_id") or "") == project_id
+            and contract.get("kind") == "delivery_contract"
+            and contract.get("status") == "live"
+        ]
+        contracts.sort(key=lambda row: int(row.get("version") or 0), reverse=True)
+        if contracts:
+            contract = contracts[0]
+            rows.append({
+                "kind": "contract",
+                "id": str(contract.get("id") or ""),
+                "title": (
+                    "Live delivery contract: "
+                    f"{contract.get('title') or contract.get('id')}"
+                ),
+            })
+            reviews = [
+                review
+                for review in architecture.get("compliance_reviews") or []
+                if isinstance(review, dict)
+                and str(review.get("contract_id") or "") == str(contract.get("id") or "")
+            ]
+            reviews.sort(key=lambda row: str(row.get("reviewed_at") or ""), reverse=True)
+            if reviews:
+                review = reviews[0]
+                rows.append({
+                    "kind": "review",
+                    "id": str(review.get("id") or ""),
+                    "title": (
+                        "Phase-G compliance review: "
+                        f"{review.get('level') or 'recorded'}"
+                    ),
+                })
+        closures = [
+            document
+            for document in (snapshot.get("artefacts") or {}).get("documents") or []
+            if isinstance(document, dict)
+            and str(document.get("project_id") or "") == project_id
+            and document.get("category") == "closure-review"
+            and document.get("published_at")
+        ]
+        closures.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+        if closures:
+            rows.append({
+                "kind": "closure-review",
+                "id": str(closures[0].get("id") or ""),
+                "title": f"Closure review: {closures[0].get('title') or ''}",
+            })
+        if not rows:
+            rows.append({
+                "kind": "project",
+                "id": project_id,
+                "title": f"Project record: {subject.get('key') or project_id}",
+            })
+        return rows
+    if name == "scope_notes":
+        # The Delivery templates' Notes heading states what is deliberately out of scope. The
+        # boundary is the project plan's scope section; this row names it, so the heading is
+        # evidenced by the record instead of by a sentence the document body would repeat.
+        project_id = str(subject.get("project_id") or subject.get("id") or "")
+        plan = ""
+        for project in programme_doc.get("projects") or []:
+            if isinstance(project, dict) and str(project.get("id") or "") == project_id:
+                plan = str((project.get("meta") or {}).get("plan") or "")
+                break
+        return [{
+            "kind": "notes",
+            "id": project_id,
+            "title": (
+                "Out of scope: the boundary the project plan records"
+                + (f" ({plan})" if plan else "")
+            ),
+        }]
     raise GenerationError(f"unknown computed source {name!r}")
 
 
@@ -1964,6 +2059,43 @@ def class_map(standard: dict[str, Any], snapshot: dict[str, Any]) -> dict[str, d
     }
 
 
+def tranche_review_at(snapshot: dict[str, Any], tranche: Any) -> str | None:
+    """The ISO date of a tranche's review, the date its artefacts became due (#1492).
+
+    A scheduled artefact is one whose project sits beyond the standard's declared scope. The
+    scope is a declaration, not a schedule: without a date the absence is invisible to every
+    finding rule. The tranche's own review date is the recorded date on which its artefacts
+    were due to be examined, so it is the honest `scheduled_for`.
+    """
+    if not isinstance(tranche, int):
+        return None
+    for row in (snapshot.get("msp") or {}).get("tranches") or []:
+        if not isinstance(row, dict) or row.get("number") != tranche:
+            continue
+        stamp = row.get("review_at") or row.get("authorised_at")
+        if stamp:
+            return str(stamp)[:10]
+    return None
+
+
+def check_scheduled_dates(instances: list[dict[str, Any]]) -> None:
+    """Refuse a scheduled artefact that names no date (#1492).
+
+    `due_state` keeps a scheduled artefact out of the finding queue; an undated one hides a real
+    artefact indefinitely. Every scheduled instance must carry `scheduled_for`.
+    """
+    undated = sorted(
+        str(item.get("id")) for item in instances
+        if item.get("due_state") == "scheduled" and not item.get("scheduled_for")
+    )
+    if undated:
+        raise GenerationError(
+            "scheduled artefacts carry no scheduled_for date (name the tranche's review date): "
+            + ", ".join(undated[:5])
+            + (f" (+{len(undated) - 5} more)" if len(undated) > 5 else "")
+        )
+
+
 def due_state(subject: dict[str, Any], through_tranche: int) -> str:
     """`due`, `scheduled` or `excluded` for one subject.
 
@@ -2213,6 +2345,11 @@ def build_instances(
                 owner = owner_of(template, subject)
                 scope = owner if owner in project_keys else "programme"
                 package_key = f"{identifier}:{scope}"
+                state = due_state(subject, through_tranche)
+                scheduled_for = (
+                    tranche_review_at(snapshot, (subject.get("meta") or {}).get("tranche"))
+                    if state == "scheduled" else None
+                )
                 instances.append({
                     "id": identifier,
                     "standard": str(template["standard"]),
@@ -2228,7 +2365,8 @@ def build_instances(
                         "project_key": subject.get("project_key", ""),
                     },
                     "status": status,
-                    "due_state": due_state(subject, through_tranche),
+                    "due_state": state,
+                    "scheduled_for": scheduled_for,
                     "sections": sections,
                     "gate": gate_state(template, category, subject, snapshot),
                     "package_key": package_key,
@@ -2236,6 +2374,7 @@ def build_instances(
                     "owner_project": owner,
                 })
     instances.sort(key=lambda item: (item["standard"], item["level"], item["category"], item["id"]))
+    check_scheduled_dates(instances)
     return instances, subjects
 
 
@@ -3677,6 +3816,25 @@ def self_test_computed_sources(fixture: dict[str, Any]) -> None:
         {"kind": "artifact", "id": "a1", "document_id": "d-unpublished", "project_id": "p1"}, {},
     )
     assert missing == [], missing
+    # The Delivery Links/Notes headings resolve from the project's governing records. The
+    # source used to be the document itself, which made the heading resolve to zero rows on
+    # every page: all 118 required Delivery artefacts sat partial on exactly these two
+    # optional headings (measured 2026-12-04).
+    snap = json.loads(json.dumps(fixture))
+    snap["programme"]["projects"][0]["meta"]["plan"] = "docs/plans/slices/P0.md"
+    snap["architecture"]["contracts"] = [{
+        "id": "c1", "project_id": "p1", "kind": "delivery_contract", "status": "live",
+        "version": 2, "title": "Delivery contract — P0", "approval_id": "ap1",
+    }]
+    snap["architecture"]["compliance_reviews"] = [{
+        "id": "r1", "project_id": "p1", "contract_id": "c1", "level": "compliant",
+        "reviewed_at": "2026-12-01T00:00:00Z", "evidence": {},
+    }]
+    subject = {"kind": "project", "id": "p1", "project_id": "p1"}
+    rows = computed_rows("governing_links", {}, snap, subject, {})
+    assert [row["kind"] for row in rows] == ["plan", "contract", "review"], rows
+    rows = computed_rows("scope_notes", {}, snap, subject, {})
+    assert rows and rows[0]["kind"] == "notes" and "P0.md" in rows[0]["title"], rows
     print("generate-standards: self-test case computed-sources OK")
 
 
@@ -3858,6 +4016,18 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     (outputs / "output-d8.html").write_text(
         "<h1>A brief with no required heading</h1>", encoding="utf-8"
     )
+    # #1492: a scheduled artefact whose tranche carries no review date is refused — an undated
+    # scheduled absence hides a real artefact from every finding rule.
+    try:
+        generate(std, fixture, outputs, covered_keys=set())
+    except GenerationError as exc:
+        assert "scheduled_for" in str(exc), exc
+    else:
+        raise AssertionError("an undated scheduled artefact must be refused")
+    fixture["msp"]["tranches"].append({
+        "id": "t9", "number": 9, "programme_id": "pg1", "state": "planned",
+        "review_at": "2026-11-30T00:00:00+00:00",
+    })
     document, findings = generate(std, fixture, outputs, covered_keys=set())
     rows = document["artefacts"]
 
@@ -3880,6 +4050,9 @@ def self_test_due_set_and_status(outputs: Path, std: dict[str, Any]) -> None:
     scheduled = [row for row in rows if row["subject"]["key"] == "T99"]
     assert scheduled and all(row["due_state"] == "scheduled" for row in scheduled), (
         "a project past the declared tranche scope is scheduled"
+    )
+    assert all(row.get("scheduled_for") == "2026-11-30" for row in scheduled), (
+        "every scheduled artefact names its tranche's review date"
     )
     scheduled_ids = {row["id"] for row in scheduled}
     assert not any(finding["id"] in scheduled_ids for finding in findings["findings"]), (

@@ -7,7 +7,7 @@
     "docs/SPEC_V2.md § 7 — the T10 row: SAFe cadence and MSP tranches; PI planning materialises cards from the backlog by WSJF within WIP; a deliverable without evidence cannot demo; an end-of-tranche review without baselines, benefit status or risk evidence is refused (line 2009)",
     "docs/SPEC_V2.md § 8.2 — SAFe as the programme cadence: PI planning, backlog refinement, system demo and inspect & adapt as meeting instances of a tenant meeting_type; the cadence supplies the schedule and the meeting supplies the record (lines 1191–1209)",
     "docs/SPEC_V2.md § 8.3 — MSP as the programme definition and benefits realization: a tranche review is an approval with the sponsoring group as approver and the baselines, benefit status and risk register as evidence; benefits realization is a procedure after delivery (lines 1211–1274)",
-    "docs/plans/asset-authoring.md — register row 37: T10, project id 01a1d039-0d36-70c1-a5e8-f50956c5e3f9, approved keys business_capability_map and solution_concept",
+    "the live register's row 37: T10, project id 01a1d039-0d36-70c1-a5e8-f50956c5e3f9, approved keys business_capability_map and solution_concept",
     "the record's two approved diagram rows and their entries (10 + 10): solution_concept 01a223f6-ff2e-779a-b52d-765da62a40aa (Phase A) and business_capability_map 01a223f7-1d46-75f4-b2e8-4d3a6d1bc317 (Phase B); the earlier pair 01a20288-… is the superseded duplicate"
   ],
   "models": [

@@ -1,0 +1,56 @@
+# documents.compose — S01-delivery-contract
+
+at: 2026-12-04T14:49:12.897902+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S01\n## Commitments\n\nThe live delivery contract(s): `01a23cf6-2646-7ddd-aa2c-4e3f2204da3a` ('Delivery contract \u2014 S01 (retrospective, 2026-11-21)', approved 2026-12-03T17:31:43.730426+00:00). They commit S01 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf6-2646-7ddd-aa2c-4e3f2204da3a` approved at 2026-12-03T17:31:43.730426+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S01\n## Commitments\n\nThe live delivery contract(s): `01a23cf6-2646-7ddd-aa2c-4e3f2204da3a` ('Delivery contract \u2014 S01 (retrospective, 2026-11-21)', approved 2026-12-03T17:31:43.730426+00:00). They commit S01 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf6-2646-7ddd-aa2c-4e3f2204da3a` approved at 2026-12-03T17:31:43.730426+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "1ad7a1634cc6b794359072fb350438c01722878fa031938dcee4017c3caed710",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:12.882480Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-ddb5-7455-8772-4b5f0cd3e75e",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "1ad7a1634cc6b794359072fb350438c01722878fa031938dcee4017c3caed710",
+  "size_bytes": 561,
+  "unit": "S01"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:12.882480Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 561,
+ "status": "active",
+ "title": "Delivery Contract \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01",
+ "updated_at": "2026-12-04T14:49:12.882480Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -544,7 +544,9 @@ def self_test(ledger: dict, source: dict) -> list[str]:
     """Prove the checker refuses each defect the card names.
 
     A built ledger can legitimately carry no row of one kind (for example, a source set with
-    no open finding). The controls for that kind are then named and skipped, never crashed.
+    no open finding). A control that is merely skipped would leave the self-test vacuous on a
+    healthy zero-open ledger, so a fabricated row is injected for that kind and the checker must
+    refuse it; the other kinds are named and skipped only when they carry no row to mutate.
     """
     failures: list[str] = []
 
@@ -581,7 +583,21 @@ def self_test(ledger: dict, source: dict) -> list[str]:
             ("missing fix card", lambda doc: doc["rows"][0].update(fix_card="")),
         ])
     if row_of(ledger, "ledger") is None:
-        print("  self-test skipped: missing open finding (the ledger has no ledger row)")
+        # CA.2: a healthy ledger can carry no open finding, and a self-test with nothing in it
+        # proves nothing. A fabricated open-finding row must be refused.
+        def fabricated_finding(doc: dict) -> None:
+            doc["rows"].append(
+                {
+                    "kind": "ledger",
+                    "key": "ledger:self-test-fabricated",
+                    "status": "open",
+                    "fix_card": "self-test-fabricated",
+                }
+            )
+
+        mutations.append(
+            ("fabricated open finding on a zero-open ledger", fabricated_finding)
+        )
     else:
         mutations.append(
             ("missing open finding", lambda doc: doc["rows"].pop(index_of(doc, "ledger")))

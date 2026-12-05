@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:51:58.384964Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'delivery_unit_lifecycle' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429d-0d97-7d92-a391-66b9fba9a08f",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429b-b2f2-7a52-9746-44275de43c8b",
+ "version": 1
+}
