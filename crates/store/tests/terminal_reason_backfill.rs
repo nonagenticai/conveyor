@@ -22,17 +22,44 @@ const MIGRATION: &str =
 const REASON: &str = "superseded without a successor before the terminal-reason requirement; \
                       recorded by the conveyor#1575 repair";
 
-/// One `architecture_contract` fixture, inserted as the superuser with an explicit tenant.
-async fn contract(
-    pool: &PgPool,
-    tenant: Uuid,
-    project: Uuid,
-    title: &str,
-    status: &str,
+/// One `architecture_contract` fixture.
+struct Fixture<'a> {
+    title: &'a str,
+    status: &'a str,
     supersedes: Option<Uuid>,
     superseded_by: Option<Uuid>,
-    terminal_reason: Option<&str>,
-) -> Uuid {
+    terminal_reason: Option<&'a str>,
+}
+
+impl<'a> Fixture<'a> {
+    fn new(title: &'a str, status: &'a str) -> Self {
+        Self {
+            title,
+            status,
+            supersedes: None,
+            superseded_by: None,
+            terminal_reason: None,
+        }
+    }
+
+    fn supersedes(mut self, id: Uuid) -> Self {
+        self.supersedes = Some(id);
+        self
+    }
+
+    fn superseded_by(mut self, id: Uuid) -> Self {
+        self.superseded_by = Some(id);
+        self
+    }
+
+    fn reason(mut self, reason: &'a str) -> Self {
+        self.terminal_reason = Some(reason);
+        self
+    }
+}
+
+/// Insert a fixture as the superuser with an explicit tenant.
+async fn contract(pool: &PgPool, tenant: Uuid, project: Uuid, fixture: Fixture<'_>) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO architecture_contract
              (tenant_id, project_id, kind, phase_code, title, status, supersedes_id,
@@ -42,11 +69,11 @@ async fn contract(
     )
     .bind(tenant)
     .bind(project)
-    .bind(title)
-    .bind(status)
-    .bind(supersedes)
-    .bind(superseded_by)
-    .bind(terminal_reason)
+    .bind(fixture.title)
+    .bind(fixture.status)
+    .bind(fixture.supersedes)
+    .bind(fixture.superseded_by)
+    .bind(fixture.terminal_reason)
     .fetch_one(pool)
     .await
     .expect("insert an architecture_contract fixture")
@@ -73,55 +100,35 @@ async fn terminal_reason_backfill_applies_under_rls() {
         &db.super_pool,
         a.tenant,
         a.project,
-        "a next",
-        "draft",
-        None,
-        None,
-        None,
+        Fixture::new("a next", "draft"),
     )
     .await;
     let a_fill = contract(
         &db.super_pool,
         a.tenant,
         a.project,
-        "a fill",
-        "superseded",
-        None,
-        None,
-        None,
+        Fixture::new("a fill", "superseded"),
     )
     .await;
     let a_live = contract(
         &db.super_pool,
         a.tenant,
         a.project,
-        "a live",
-        "live",
-        None,
-        None,
-        None,
+        Fixture::new("a live", "live"),
     )
     .await;
     let a_with_pointer = contract(
         &db.super_pool,
         a.tenant,
         a.project,
-        "a with pointer",
-        "superseded",
-        None,
-        Some(a_next),
-        None,
+        Fixture::new("a with pointer", "superseded").superseded_by(a_next),
     )
     .await;
     let a_with_side_pointer = contract(
         &db.super_pool,
         a.tenant,
         a.project,
-        "a with side pointer",
-        "superseded",
-        None,
-        None,
-        None,
+        Fixture::new("a with side pointer", "superseded"),
     )
     .await;
     // The successor that names a_with_side_pointer from its own `supersedes_id`.
@@ -129,22 +136,14 @@ async fn terminal_reason_backfill_applies_under_rls() {
         &db.super_pool,
         a.tenant,
         a.project,
-        "a side successor",
-        "draft",
-        Some(a_with_side_pointer),
-        None,
-        None,
+        Fixture::new("a side successor", "draft").supersedes(a_with_side_pointer),
     )
     .await;
     let a_recorded = contract(
         &db.super_pool,
         a.tenant,
         a.project,
-        "a recorded",
-        "superseded",
-        None,
-        None,
-        Some("recorded earlier"),
+        Fixture::new("a recorded", "superseded").reason("recorded earlier"),
     )
     .await;
 
@@ -153,11 +152,7 @@ async fn terminal_reason_backfill_applies_under_rls() {
         &db.super_pool,
         b.tenant,
         b.project,
-        "b fill",
-        "superseded",
-        None,
-        None,
-        None,
+        Fixture::new("b fill", "superseded"),
     )
     .await;
 
