@@ -152,6 +152,18 @@ pub fn portfolio_error(error: PortfolioStoreError, action: &str) -> ActionError 
         ),
         PortfolioStoreError::Parent(error) => parent_error(error, action),
         PortfolioStoreError::Closure(error) => crate::spine::spine_error(error, action),
+        PortfolioStoreError::Conflict { what } => {
+            ActionError::new(409, "conflict", format!("the {what} already exists"))
+        }
+        PortfolioStoreError::CrossProgramme { field } => invalid(
+            field,
+            "cross_programme",
+            "the project and the stream/tranche must belong to the same programme",
+        ),
+        PortfolioStoreError::Illegal { why } => ActionError::new(409, "illegal_state", why),
+        PortfolioStoreError::MissingJob => {
+            ActionError::resource_not_found("such job in this tenant")
+        }
         PortfolioStoreError::Database(error) => store_error(error, action),
     }
 }

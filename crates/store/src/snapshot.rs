@@ -1080,6 +1080,27 @@ pub async fn snapshot_tx(
         "units": {"total": unit_total, "by_status": units_by_status},
         "provenance": provenance,
     });
+    // T10 (#1592): each programme's stream × tranche matrix, including its unassigned projects.
+    // The matrix is a read of rows, never a second stored projection.
+    let mut stream_matrices = Vec::new();
+    for row in programme.as_array().into_iter().flatten() {
+        let Some(id) = row
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|raw| uuid::Uuid::parse_str(raw).ok())
+        else {
+            continue;
+        };
+        let matrix = crate::portfolio::stream_matrix_tx(&mut *conn, tenant, id)
+            .await
+            .map_err(|error| match error {
+                crate::portfolio::PortfolioStoreError::Database(error) => error,
+                other => sqlx::Error::Protocol(other.to_string()),
+            })?;
+        stream_matrices.push(
+            serde_json::to_value(matrix).map_err(|error| sqlx::Error::Encode(Box::new(error)))?,
+        );
+    }
     // #1112: the derived delivery progress every client reads (SPEC_V2 §10.5.9).
     let progress = crate::progress::work_progress(
         &mut *conn,
@@ -1138,6 +1159,7 @@ pub async fn snapshot_tx(
             "benefit_measurements": benefit_measurements,
             "stakeholder_profiles": stakeholder_profiles,
             "tranches": tranches,
+            "stream_matrices": stream_matrices,
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,
             "cadences": cadences,

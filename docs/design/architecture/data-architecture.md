@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-188 tables in 13 bounded contexts; 28 core entities.
+191 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -287,6 +287,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | mutable | `0056_cadence_tranche.sql` |
+| `programme_stream` | delivery | force | mutable (updated in place) | `0134_programme_streams.sql` |
 | `programme_tranche` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | mutable | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
@@ -296,6 +297,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_repository` | delivery | force | append-only (created, never updated) | `0013_documents.sql` |
 | `project_request` | delivery | force | mutable (updated in place) | `0007_requirements.sql` |
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
+| `project_stream_membership` | delivery | force | append-only (created, never updated) | `0134_programme_streams.sql` |
+| `project_tranche_membership` | delivery | force | append-only (created, never updated) | `0134_programme_streams.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
 | `record_page` | delivery | force | append-only (created, never updated) | `0133_record_page.sql` |

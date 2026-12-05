@@ -17,7 +17,7 @@
 //! update inputs: a row that moves project is a delete and a create, so a parent never
 //! changes underneath an `If-Match`.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -99,6 +99,161 @@ pub struct ProgrammeOut {
     pub created_at: DateTime<Utc>,
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
+}
+
+// ── programme streams, membership and the matrix (T10; issue #1592) ─────────────────────
+
+/// `programmes.stream_create` — a stream of one programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamCreateIn {
+    /// The owning programme.
+    pub programme_id: Uuid,
+    /// The stable code within the programme.
+    pub code: String,
+    /// The display title.
+    pub title: String,
+    /// The owning job, resolved under the caller's tenant.
+    pub owner_job_id: Uuid,
+}
+
+/// `programmes.stream_list` — the programme whose streams are listed.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamListIn {
+    /// The owning programme.
+    pub programme_id: Uuid,
+}
+
+/// One stream as every `programmes.stream_*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamOut {
+    /// The stream id.
+    pub id: String,
+    /// The owning programme.
+    pub programme_id: String,
+    /// The stable code within the programme.
+    pub code: String,
+    /// The display title.
+    pub title: String,
+    /// The owning job.
+    pub owner_job_id: String,
+    /// `active | retired`.
+    pub status: String,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the stream was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `programmes.stream_retire` — the stream to retire.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamRetireIn {
+    /// The stream to retire.
+    pub id: Uuid,
+}
+
+/// `programmes.stream_assign` — a project joins a stream of its own programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamAssignIn {
+    /// The member project.
+    pub project_id: Uuid,
+    /// The stream.
+    pub stream_id: Uuid,
+}
+
+/// `programmes.tranche_assign` — a project joins a tranche of its own programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TrancheAssignIn {
+    /// The member project.
+    pub project_id: Uuid,
+    /// The tranche.
+    pub tranche_id: Uuid,
+}
+
+/// One membership as the assign actions return it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MembershipOut {
+    /// The membership id.
+    pub id: String,
+    /// `stream | tranche`.
+    pub kind: String,
+    /// The member project.
+    pub project_id: String,
+    /// The stream or tranche id.
+    pub target_id: String,
+    /// When the membership began.
+    pub joined_on: NaiveDate,
+    /// When it ended; absent while active.
+    pub left_on: Option<NaiveDate>,
+}
+
+/// `programmes.stream_matrix` — the programme whose matrix is read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamMatrixIn {
+    /// The programme whose matrix is read.
+    pub programme_id: Uuid,
+}
+
+/// The stream × tranche matrix of one programme.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct StreamMatrixOut {
+    /// The programme.
+    pub programme_id: String,
+    /// Every live tranche number, ascending.
+    pub tranches: Vec<i32>,
+    /// Every stream, with one cell per tranche.
+    pub streams: Vec<MatrixStreamOut>,
+    /// Projects that cannot be placed in a cell.
+    pub unassigned: Vec<UnassignedProjectOut>,
+}
+
+/// One stream's row of the matrix.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MatrixStreamOut {
+    /// The stream id.
+    pub id: String,
+    /// The stable code.
+    pub code: String,
+    /// The title.
+    pub title: String,
+    /// `active | retired`.
+    pub status: String,
+    /// One cell per tranche number, in `tranches` order.
+    pub cells: Vec<MatrixCellOut>,
+}
+
+/// One stream × tranche cell.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MatrixCellOut {
+    /// The tranche number.
+    pub tranche: i32,
+    /// The projects in the cell.
+    pub projects: Vec<MatrixProjectOut>,
+}
+
+/// One project in a matrix cell.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct MatrixProjectOut {
+    /// The project id.
+    pub id: String,
+    /// The project key.
+    pub key: String,
+    /// The project name.
+    pub name: String,
+}
+
+/// One project that is not in a cell.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct UnassignedProjectOut {
+    /// The project id.
+    pub id: String,
+    /// The project key.
+    pub key: String,
+    /// The project name.
+    pub name: String,
+    /// Which membership is missing: `stream`, `tranche`, or both.
+    pub missing: Vec<String>,
 }
 
 // ── portfolios (D78) ─────────────────────────────────────────────────────────────────────
