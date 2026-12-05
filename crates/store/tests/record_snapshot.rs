@@ -69,6 +69,9 @@ async fn a_bump_versions_the_record_and_leaves_one_durable_refresh() {
     let id = record::insert_snapshot_tx(&mut tx, tenant, 2, Some("sha-2"), Utc::now(), body)
         .await
         .expect("snapshot");
+    record::set_current_snapshot_tx(&mut tx, tenant, id)
+        .await
+        .expect("current");
     tx.commit().await.expect("commit");
 
     let snapshot = record::latest_snapshot(&db.runtime, tenant)
@@ -315,5 +318,298 @@ async fn the_snapshot_is_tenant_isolated() {
             .expect("read")
             .is_none(),
         "another tenant's snapshot must be invisible"
+    );
+}
+
+/// @verify=rs-bump-not-blocked — the snapshot transaction leaves the tenant version row free.
+///
+/// The regression for 2026-12-05: `run_once` held `record_state` across the page inserts, so a
+/// concurrent `bump_tx` waited the full 30 s action timeout during a publish burst. This fixture
+/// keeps the hard case: the pointer lags a publish (it names v1 while v1 and v2 are stored), so
+/// the pre-fix retention DELETE inside the snapshot transaction prunes the pointed v1 and the
+/// foreign key's `ON DELETE SET NULL` writes `record_state` — the lock. Post-fix the retention
+/// runs in the short completion transaction, and the bump on a second connection (carrying a
+/// short statement_timeout, so a lock wait fails the test) is free.
+#[tokio::test]
+async fn a_bump_completes_while_a_snapshot_transaction_is_open() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-lock").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    tx.commit().await.expect("commit");
+
+    // Publish v1 and point at it, then publish v2 without moving the pointer: the lagged state.
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v1 = record::insert_snapshot_tx(&mut tx, tenant, 1, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v1");
+    record::set_current_snapshot_tx(&mut tx, tenant, v1)
+        .await
+        .expect("pointer v1");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v2");
+    tx.commit().await.expect("commit");
+
+    // The worker's open snapshot transaction: v3 and a page, uncommitted.
+    let mut snapshot = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v3 = record::insert_snapshot_tx(&mut snapshot, tenant, 3, Some("sha-3"), Utc::now(), "{}")
+        .await
+        .expect("snapshot v3");
+    record::record_page::insert_pages_tx(
+        &mut snapshot,
+        tenant,
+        3,
+        &[record::record_page::NewPage {
+            path: "docs/standards/a.html".to_owned(),
+            bytes: b"page".to_vec(),
+        }],
+    )
+    .await
+    .expect("pages");
+
+    let mut bump = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    sqlx::query("SET LOCAL statement_timeout = '2s'")
+        .execute(&mut *bump)
+        .await
+        .expect("timeout");
+    let version = record::bump_tx(&mut bump, tenant)
+        .await
+        .expect("a bump must not block on the snapshot transaction");
+    assert_eq!(version, 2);
+    bump.commit().await.expect("commit");
+
+    snapshot.commit().await.expect("commit the snapshot");
+
+    // The completion transaction: prune the pointed stale v1, then point at v3.
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::prune_snapshots_tx(&mut pointer, tenant)
+        .await
+        .expect("prune");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v3)
+        .await
+        .expect("pointer");
+    pointer.commit().await.expect("commit");
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(state.current_snapshot_id, Some(v3));
+}
+
+/// @verify=rs-pointer-after-commit — the pointer moves only on its own commit.
+#[tokio::test]
+async fn a_pointer_moves_only_on_its_own_commit() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-pointer").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::bump_tx(&mut tx, tenant).await.expect("bump");
+    let first = record::insert_snapshot_tx(&mut tx, tenant, 1, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot 1");
+    record::set_current_snapshot_tx(&mut tx, tenant, first)
+        .await
+        .expect("pointer 1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let second = record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot 2");
+    tx.commit().await.expect("commit");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(first),
+        "the insert alone did not move the pointer"
+    );
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::set_current_snapshot_tx(&mut tx, tenant, second)
+        .await
+        .expect("pointer 2");
+    tx.commit().await.expect("commit");
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(second),
+        "the committed pointer moved"
+    );
+}
+
+/// @verify=rs-run-once — run_once publishes the snapshot and pages, then advances the pointer.
+#[tokio::test]
+async fn a_run_once_publishes_then_points() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-once").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    tx.commit().await.expect("commit");
+
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha-1".to_owned(),
+            generated_at: Utc::now(),
+            pages: vec![record::record_page::NewPage {
+                path: "docs/standards/a.html".to_owned(),
+                bytes: b"page".to_vec(),
+            }],
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id, outcome.snapshot_id,
+        "the pointer follows the committed snapshot"
+    );
+    let page =
+        record::record_page::page_at_latest_snapshot(&db.runtime, tenant, "docs/standards/a.html")
+            .await
+            .expect("page")
+            .expect("the page landed with its snapshot (#1567)");
+    assert_eq!(page.version, outcome.version);
+}
+
+/// @verify=rs-pointer-monotonic — a late completion of an older version cannot rewind the pointer.
+///
+/// Two publishers' completion transactions interleave: B's (v3) lands first and points at v3,
+/// then A's (v2, whose snapshot committed earlier) runs its prune+pointer step. Retention keeps
+/// v2 as the second-newest, so v2 still exists; pre-fix `set_current_snapshot_tx` rewound
+/// `current_snapshot_id` from v3 to v2. The pointer must only ever advance.
+#[tokio::test]
+async fn a_late_completion_cannot_rewind_the_pointer() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-rewind").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::bump_tx(&mut tx, tenant).await.expect("bump");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v2 = record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v2");
+    tx.commit().await.expect("commit");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let v3 = record::insert_snapshot_tx(&mut tx, tenant, 3, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v3");
+    tx.commit().await.expect("commit");
+
+    // B's completion lands first: prune (v2 and v3 survive), then point at v3.
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::prune_snapshots_tx(&mut pointer, tenant)
+        .await
+        .expect("prune");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v3)
+        .await
+        .expect("pointer v3");
+    pointer.commit().await.expect("commit");
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(state.current_snapshot_id, Some(v3));
+
+    // A's completion for the older v2 lands after B's: the pointer must not go backwards.
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::prune_snapshots_tx(&mut pointer, tenant)
+        .await
+        .expect("prune");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v2)
+        .await
+        .expect("pointer v2");
+    pointer.commit().await.expect("commit");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(v3),
+        "a late completion must not rewind the pointer"
+    );
+    let newest = record::latest_snapshot(&db.runtime, tenant)
+        .await
+        .expect("snapshot read")
+        .expect("the newest snapshot exists");
+    assert_eq!(newest.id, v3, "the route still serves the newest snapshot");
+}
+
+/// @verify=rs-pruned-pointer-ok — a completion whose snapshot retention pruned still succeeds.
+///
+/// A publish is durable once its snapshot and pages commit; the pointer step runs afterwards in
+/// its own transaction (#1616). If two newer snapshots have superseded it, retention prunes the
+/// target, and the pre-fix pointer UPDATE hit `record_state_snapshot_fk` — reporting a committed
+/// publish as an error. The losing pointer step must be a successful no-op with the newer
+/// pointer intact.
+#[tokio::test]
+async fn a_completion_whose_snapshot_was_pruned_still_succeeds() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-pruned").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::bump_tx(&mut tx, tenant).await.expect("bump");
+    let v1 = record::insert_snapshot_tx(&mut tx, tenant, 1, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v1");
+    record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v2");
+    let v3 = record::insert_snapshot_tx(&mut tx, tenant, 3, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v3");
+    record::insert_snapshot_tx(&mut tx, tenant, 4, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot v4");
+    tx.commit().await.expect("commit");
+
+    // A newer completion points at v3.
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v3)
+        .await
+        .expect("pointer v3");
+    pointer.commit().await.expect("commit");
+
+    // The late completion for v1: retention keeps v4 and v3, so the prune removes v1's
+    // snapshot; pointing at it must return success, not the foreign key's refusal.
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let pruned = record::prune_snapshots_tx(&mut pointer, tenant)
+        .await
+        .expect("prune");
+    assert_eq!(pruned, 2, "v1 and v2 are outside the newest two");
+    record::set_current_snapshot_tx(&mut pointer, tenant, v1)
+        .await
+        .expect("a pruned snapshot is a no-op, not an error after the publish committed");
+    pointer.commit().await.expect("commit");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(v3),
+        "the newer pointer survives the lost race"
     );
 }
