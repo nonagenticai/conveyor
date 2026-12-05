@@ -5,6 +5,9 @@
 //! record. This test runs the self-test at the repository root and asserts the three refusal
 //! fixtures this unit adds: RV.1 (a stale authored source), RV.2 (a reordered step) and RV.3
 //! (a manifest process_flow citation that names the wrong process).
+//!
+//! conveyor#1597 adds the entries-count and drift fixtures; the tests below carry its four
+//! `@verify` ids.
 
 use std::path::PathBuf;
 use std::process::Command;
