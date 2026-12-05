@@ -580,6 +580,48 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
     return problems
 
 
+def check_links(binding, project: Project) -> list[str]:
+    """A link's kind and target, and — when it carries `elements` — each named use case.
+
+    A whole-artefact realization link is legal; an `elements` list is the per-use-case form
+    (conveyor#1578). A malformed or dangling element would otherwise pass offline.
+    """
+    name = binding["_path"].name
+    problems: list[str] = []
+    for link in binding.get("links") or []:
+        if link.get("kind") not in LINK_KINDS:
+            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
+        if link.get("to") == binding.get("artifact_type_key"):
+            problems.append(f"{name}: a link cannot target its own type")
+        target = project.binding_by_type(link.get("to"))
+        if target is None:
+            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+            continue
+        if link.get("elements") is None:
+            continue
+        elements = link.get("elements")
+        if (not isinstance(elements, list) or not elements
+                or not all(isinstance(element, str) and element.strip() for element in elements)):
+            problems.append(f"{name}: link elements must be a non-empty list of element keys")
+            continue
+        try:
+            model = project.model_for(target)
+        except Refusal as error:
+            problems.append(str(error))
+            continue
+        known = {
+            element.get("key")
+            for element in model.get("elements") or []
+            if element.get("kind") == "use_case"
+        }
+        for element in elements:
+            if element not in known:
+                problems.append(
+                    f"{name}: link element {element!r} is not a use_case in "
+                    f"{model['_path'].name}")
+    return problems
+
+
 def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
     name = binding["_path"].name
     problems: list[str] = []
@@ -595,13 +637,7 @@ def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
         problems.append(f"{name}: artifact_type_key differs from the view's")
     if binding.get("entries_from_view") is False:
         problems.append(f"{name}: entries_from_view must be true (entries are the drawn elements)")
-    for link in binding.get("links") or []:
-        if link.get("kind") not in LINK_KINDS:
-            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
-        if link.get("to") == binding.get("artifact_type_key"):
-            problems.append(f"{name}: a link cannot target its own type")
-        if project.binding_by_type(link.get("to")) is None:
-            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+    problems += check_links(binding, project)
     return problems
 
 
@@ -628,6 +664,7 @@ def check_process(binding, project: Project) -> list[str]:
         problems.append(f"{name}: the diagram carries no <startEvent>")
     if not any(tag in ACTIVITIES for tag in tags):
         problems.append(f"{name}: the diagram carries no activity")
+    problems += check_links(binding, project)
     return problems
 
 
@@ -848,6 +885,21 @@ def source_sha(model: dict, binding: dict) -> str:
     return hashlib.sha256((model["_sha256"] + binding["_sha256"]).encode()).hexdigest()
 
 
+def drawn_objects(model: dict, binding: dict) -> int:
+    """The objects the binding's view draws, from the model the source hash pins.
+
+    conveyor#1597: `ensure_artefact` writes one entry per drawn object, so a verified row's
+    entries must number exactly this. No live action returns a view's objects, and the row's
+    `authoring_source_sha256` already ties it to this model, so the source model is the
+    comparator — a partially written row fails verify and is not current on apply.
+    """
+    view = next((v for v in model.get("views") or [] if v.get("key") == binding.get("view")), None)
+    if view is None:
+        raise Refusal(f"binding {binding.get('artifact_type_key')!r} names view "
+                      f"{binding.get('view')!r}, which the model does not declare")
+    return len(view.get("objects") or [])
+
+
 def find_artefact(rows: list, binding: dict):
     matches = [r for r in rows
                if (r.get("meta") or {}).get("authoring_key") == binding["authoring_key"]]
@@ -959,7 +1011,16 @@ def _current(live: Live, rows: list, binding: dict, model: dict) -> bool:
     own = find_artefact(rows, binding)
     if not own or own.get("status") != "approved":
         return False
-    return (own.get("meta") or {}).get("authoring_source_sha256") == source_sha(model, binding)
+    if (own.get("meta") or {}).get("authoring_source_sha256") != source_sha(model, binding):
+        return False
+    # conveyor#1597: the source hash cannot see a row whose entries are short of the objects
+    # its view draws (a partial write, or a truncated read). Such a row is not current, so the
+    # next apply supersedes it and rewrites the entries instead of skipping the model.
+    if binding.get("model"):
+        entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+        if len(entries) != drawn_objects(model, binding):
+            return False
+    return True
 
 
 def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, views: dict) -> dict:
@@ -1043,6 +1104,31 @@ def sync_elements(live: Live, model: dict, model_id: str, profiles: Profiles) ->
     return ids
 
 
+def relationship_update(current: dict, relationship: dict, source_id: str,
+                        target_id: str) -> dict | None:
+    """The update body for one live relationship, or `None` when it already matches.
+
+    `model_relationships.update` used to accept kind/meta only; a source whose direction
+    changed therefore silently kept the live endpoints (conveyor#1587).
+    """
+    payload: dict = {}
+    if current.get("kind") != relationship["kind"]:
+        payload["kind"] = relationship["kind"]
+    if (current.get("meta") or {}) != {"authoring_key": relationship["key"]}:
+        payload["meta"] = {"authoring_key": relationship["key"]}
+    if current.get("source_id") != source_id:
+        payload["source_id"] = source_id
+    if current.get("target_id") != target_id:
+        payload["target_id"] = target_id
+    return {"id": current["id"], **payload} if payload else None
+
+
+def connection_ends(relationship: dict, objects: dict) -> tuple[str, str]:
+    """The object ids a drawn relationship must connect, from its source direction."""
+    return (objects[relationship["source"]]["object_id"],
+            objects[relationship["target"]]["object_id"])
+
+
 def sync_relationships(live: Live, model: dict, model_id: str,
                        element_ids: dict[str, str]) -> dict[str, str]:
     existing = live.read("model_relationships.list", {"model_id": model_id, "limit": 200}).get("items", [])
@@ -1051,13 +1137,14 @@ def sync_relationships(live: Live, model: dict, model_id: str,
     for relationship in model["relationships"]:
         key = relationship["key"]
         wanted = {"authoring_key": key}
+        source_id = element_ids[relationship["source"]]
+        target_id = element_ids[relationship["target"]]
         current = by_key.get(key)
         if current is None:
             written = live.write(
                 "model_relationships.create",
                 {"model_id": model_id, "kind": relationship["kind"],
-                 "source_id": element_ids[relationship["source"]],
-                 "target_id": element_ids[relationship["target"]], "meta": wanted},
+                 "source_id": source_id, "target_id": target_id, "meta": wanted},
                 key=f"{model['authoring_key']}-{key}",
                 header=f"# Relationship {key} ({relationship['kind']})\n\nAction "
                        f"`model_relationships.create` in model {model_id}. Source "
@@ -1066,10 +1153,10 @@ def sync_relationships(live: Live, model: dict, model_id: str,
             ids[key] = written["id"]
         else:
             ids[key] = current["id"]
-            if current.get("kind") != relationship["kind"] or (current.get("meta") or {}) != wanted:
+            payload = relationship_update(current, relationship, source_id, target_id)
+            if payload is not None:
                 live.write(
-                    "model_relationships.update",
-                    {"id": current["id"], "kind": relationship["kind"], "meta": wanted},
+                    "model_relationships.update", payload,
                     key=f"{model['authoring_key']}-{key}",
                     header=f"# Relationship {key}\n\nAction `model_relationships.update` at "
                            f"If-Match {current['version']}.",
@@ -1125,8 +1212,10 @@ def place_view(live: Live, model: dict, model_id: str, view: dict, view_id: str,
             header=f"# {connection_key} on {view['name']}\n\nAction "
                    f"`view_connections.create`{suffix}.",
             read_action="model_views.list", read_input={"model_id": model_id})
-        connections[connection_key] = {"connection_id": drawn["id"],
-                                       "version": drawn.get("version", 1)}
+        connections[connection_key] = {
+            "connection_id": drawn["id"], "version": drawn.get("version", 1),
+            "source_object_id": objects[relationship["source"]]["object_id"],
+            "target_object_id": objects[relationship["target"]]["object_id"]}
 
 
 def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, current: dict,
@@ -1154,11 +1243,53 @@ def resume_partial_view(live: Live, model: dict, model_id: str, view: dict, curr
             "objects": objects, "connections": connections}
 
 
+def sync_connection_ends(live: Live, model: dict, model_id: str, view: dict, record: dict,
+                         relationships_by_key: dict) -> bool:
+    """Re-point a placed view's connectors to the source relationship's current direction.
+
+    The placement sha hashes objects and connection keys, never a relationship's ends, so a
+    flipped source direction is invisible to it. The journal stores the ends it last wrote; an
+    old journal without them is upgraded in one pass, after which a re-apply writes nothing.
+    """
+    objects = record.get("objects") or {}
+    connections = record.get("connections") or {}
+    changed = False
+    for connection_key in view.get("connections") or []:
+        connection = connections.get(connection_key)
+        if connection is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} has no journal record for "
+                          f"connection {connection_key!r}; a partial view needs the resume path")
+        relationship = relationships_by_key.get(connection_key)
+        if relationship is None:
+            raise Refusal(f"{model['_path'].name}: view {view['key']!r} draws undeclared "
+                          f"relationship {connection_key!r}")
+        source_id, target_id = connection_ends(relationship, objects)
+        if (connection.get("source_object_id") == source_id
+                and connection.get("target_object_id") == target_id):
+            continue
+        written = live.write(
+            "view_connections.update",
+            {"id": connection["connection_id"], "source_object_id": source_id,
+             "target_object_id": target_id},
+            key=f"{model['authoring_key']}-{view['key']}-{connection_key}",
+            header=f"# {connection_key} on {view['name']}\n\nAction "
+                   f"`view_connections.update` at If-Match {connection['version']} "
+                   "(the source direction).",
+            if_match=connection["version"],
+            read_action="model_views.list", read_input={"model_id": model_id})
+        connection["source_object_id"] = source_id
+        connection["target_object_id"] = target_id
+        connection["version"] = written.get("version", connection.get("version", 1) + 1)
+        changed = True
+    return changed
+
+
 def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, str],
                relationship_ids: dict[str, str], views: dict) -> dict[str, str]:
     existing = live.read("model_views.list", {"model_id": model_id, "limit": 200}).get("items", [])
     by_key = {(v.get("meta") or {}).get("authoring_key"): v for v in existing}
     journal = views.setdefault(model["authoring_key"], {})
+    relationships_by_key = {r["key"]: r for r in model["relationships"]}
     ids: dict[str, str] = {}
     for view in model["views"]:
         key = view["key"]
@@ -1169,6 +1300,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
             ids[key] = current["id"]
             record = journal.get(key) or {}
             if record.get("placement_sha") == placement_sha(view):
+                changed = sync_connection_ends(live, model, model_id, view, record,
+                                               relationships_by_key)
                 if (current.get("name") != view["name"] or (current.get("meta") or {}) != wanted_meta):
                     live.write("model_views.update",
                                {"id": current["id"], "name": view["name"], "meta": wanted_meta},
@@ -1177,6 +1310,8 @@ def sync_views(live: Live, model: dict, model_id: str, element_ids: dict[str, st
                                       f"If-Match {current['version']}.",
                                if_match=current["version"],
                                read_action="model_views.list", read_input={"model_id": model_id})
+                if changed:
+                    live.save_views(views)
                 continue
             if record.get("partial") and record.get("view_id") == current["id"]:
                 # conveyor#1384: the journal shows OUR view, partially placed — complete it from
@@ -1758,6 +1893,11 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
             if document.get("content_hash") != expected_hash:
                 problems.append("document content_hash != the rendered step table at the live steps")
         return problems
+    # conveyor#1597: the entries are one row per drawn object (ensure_artefact). A row whose
+    # entries are short of its view's objects was partially written; it is not approved work.
+    expected_objects = drawn_objects(project.model_for(binding), binding)
+    if len(entries) != expected_objects:
+        problems.append(f"entries {len(entries)} != drawn objects {expected_objects}")
     document = live.read("documents.get", {"id": row.get("document_id")})
     if not document:
         return problems + ["document_id does not resolve"]
@@ -2580,7 +2720,8 @@ def self_test() -> int:
             def binding_by_type(self, type_key):
                 return None
 
-        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json")}
+        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json"),
+                         "views": [{"key": "v", "objects": [{"element": "a"}]}]}
         fixture_binding = {"artifact_type_key": "solution_concept",
                            "authoring_key": "bad-solution_concept", "model": "models/bad.json",
                            "view": "v", "title": "Bad", "building_block": "ArchiMate 3.2",
@@ -2678,6 +2819,65 @@ def self_test() -> int:
             return 1
         print("  self-test: RV.3 a mis-cited process artefact is caught")
 
+        # conveyor#1597 — verify proves the entries are exactly the drawn objects, and a short
+        # row is not current, so the next apply re-authors it. The source model carries two
+        # objects on the bound view; the pass fixture writes two entries, the short one entry.
+        source_model = {"_sha256": "model-sha-2", "_path": Path("models/bad.json"),
+                        "views": [{"key": "v", "objects": [{"element": "a"}, {"element": "b"}]}]}
+        source_binding = dict(fixture_binding, _sha256="binding-sha-2")
+        source_row = {
+            "id": "a2", "artifact_type_id": "t-solution", "status": "approved",
+            "document_id": "d1",
+            "meta": {"authoring_key": "bad-solution_concept",
+                     "authoring_source_sha256": source_sha(source_model, source_binding),
+                     "viewpoint": "Solution Concept", "building_block": "ArchiMate 3.2",
+                     "model_id": "m", "view_id": "v", "graph_hash": "g",
+                     "render_sha256": "r"}}
+        two_entries = [
+            {"axis_a": "e1", "axis_b": "business_actor", "value": {"name": "A"}, "position": 0},
+            {"axis_a": "e2", "axis_b": "business_actor", "value": {"name": "B"}, "position": 1},
+        ]
+        one_entry = two_entries[:1]
+
+        def entries_live(entries):
+            return StubLive(
+                entries=entries,
+                links=[{"from_artifact_id": "a2", "to_artifact_id": "a3", "kind": "derivation"}],
+                document={"id": "d1", "content_hash": "r", "content_type": "image/svg+xml",
+                          "published_at": "2026-12-04T00:00:00Z"},
+                model={"id": "m", "published_revision_id": "rev",
+                       "latest_validation_run": {"content_hash": "g"}},
+                rendered={"graph_hash": "g", "content_sha256": "r",
+                          "media_type": "image/svg+xml"})
+
+        complete = verify_binding(entries_live(two_entries), source_binding,
+                                  StubProject(source_model), [source_row],
+                                  {"solution_concept": {"id": "t-solution"}})
+        if complete:
+            print(f"FAIL: entries-count-pass the exact entry count did not pass verify: {complete}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-pass the exact entry count passes verify")
+
+        short = verify_binding(entries_live(one_entry), source_binding,
+                               StubProject(source_model), [source_row],
+                               {"solution_concept": {"id": "t-solution"}})
+        if not any("entries 1 != drawn objects 2" in problem for problem in short):
+            print(f"FAIL: entries-count-short a short row was not refused: {short}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-short one missing entry fails verify")
+
+        live_short = entries_live(one_entry)
+        if _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a short row was current", file=sys.stderr)
+            return 1
+        live_short.responses["architecture.artifacts_entries"]["items"] = two_entries
+        if not _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a restored row was not current", file=sys.stderr)
+            return 1
+        print("  self-test: entries-current-drift a short row is re-authored")
+
         # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
         standard = [
             {"id": "t-diagram", "key": "solution_concept", "artifact_kind": "diagram"},
@@ -2743,6 +2943,69 @@ def self_test() -> int:
                              {"solution_concept": {"id": "t-diagram"}}):
             print("FAIL: the type guard accepted a row of a different type", file=sys.stderr)
             return 1
+        # conveyor#1587 EP: a source direction flip is an endpoint update; an unchanged source
+        # produces none, and a placed view's connection follows the relationship.
+        live_relationship = {"id": "r", "kind": "realization", "meta": {"authoring_key": "r01"},
+                             "source_id": "p", "target_id": "c", "version": 3}
+        flipped = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "realization", "source": "c", "target": "p"}, "c", "p")
+        if flipped != {"id": "r", "source_id": "c", "target_id": "p"}:
+            print(f"FAIL: EP.1 a flipped direction did not become an endpoint update: {flipped}",
+                  file=sys.stderr)
+            return 1
+        if relationship_update(
+                live_relationship,
+                {"key": "r01", "kind": "realization", "source": "p", "target": "c"},
+                "p", "c") is not None:
+            print("FAIL: EP.1 an unchanged relationship produced an update", file=sys.stderr)
+            return 1
+        kind_only = relationship_update(
+            live_relationship,
+            {"key": "r01", "kind": "influence", "source": "p", "target": "c"}, "p", "c")
+        if kind_only != {"id": "r", "kind": "influence"}:
+            print(f"FAIL: EP.1 a kind-only change carried endpoints: {kind_only}", file=sys.stderr)
+            return 1
+        objects = {"p": {"object_id": "obj-p"}, "c": {"object_id": "obj-c"}}
+        if connection_ends({"source": "c", "target": "p"}, objects) != ("obj-c", "obj-p"):
+            print("FAIL: EP.2 the connection ends did not follow the source direction",
+                  file=sys.stderr)
+            return 1
+
+        class StubLive:
+            def __init__(self):
+                self.writes = []
+
+            def write(self, action, payload, **kwargs):
+                self.writes.append((action, payload, kwargs.get("if_match")))
+                return {"version": (kwargs.get("if_match") or 1) + 1}
+
+        relationship = {"key": "r01", "source": "c", "target": "p"}
+        view = {"key": "view", "name": "View", "connections": ["r01"]}
+        stub_model = {"_path": Path("m.json"), "authoring_key": "m",
+                      "relationships": [relationship]}
+        record = {"objects": objects,
+                  "connections": {"r01": {"connection_id": "c01", "version": 2}}}
+        stub = StubLive()
+        changed = sync_connection_ends(stub, stub_model, "m1", view, record,
+                                       {"r01": relationship})
+        if (not changed or len(stub.writes) != 1
+                or stub.writes[0][0] != "view_connections.update"):
+            print(f"FAIL: EP.2 an old journal was not upgraded once: {stub.writes}",
+                  file=sys.stderr)
+            return 1
+        if (record["connections"]["r01"]["source_object_id"] != "obj-c"
+                or record["connections"]["r01"]["target_object_id"] != "obj-p"):
+            print("FAIL: EP.2 the journal did not record the re-pointed ends", file=sys.stderr)
+            return 1
+        second = StubLive()
+        if sync_connection_ends(second, stub_model, "m1", view, record, {"r01": relationship}):
+            print("FAIL: EP.2 a second sync re-pointed an unchanged connection", file=sys.stderr)
+            return 1
+        if second.writes:
+            print(f"FAIL: EP.2 a second sync wrote: {second.writes}", file=sys.stderr)
+            return 1
+        print("  self-test: EP.1/EP.2 a flipped relationship and its connection re-point once")
         # A UML/BPMN binding type that the manifest does not declare is refused, and so is a
         # declared key with no binding. ArchiMate bindings need no declaration.
         class Stub:

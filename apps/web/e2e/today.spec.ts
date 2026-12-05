@@ -119,11 +119,11 @@ test("Refresh refetches and the decisions metric matches the panel", async ({ pa
 });
 
 // @verify=1441-P3.3 — the suite-level verdict, as measured: the whole directory passes with
-// exactly two skips, both named — operations.spec.ts's Andon tab (the dev seed carries no
-// programme) and presence.spec.ts's live-run HUD (E2E_PRESENCE_CLAIM is unset in the local
-// harness). This test pins that skip surface, so a third silent skip fails the suite instead of
-// disappearing into the count.
-test("the suite's only skips are the two named ones", () => {
+// exactly the named skips — operations.spec.ts's Andon tab (the dev seed carries no programme)
+// and the presence claim-fixture specs (E2E_PRESENCE_CLAIM is unset in the local harness). This
+// test pins that skip surface, so a silent skip fails the suite instead of disappearing into the
+// count.
+test("the suite's only skips are the named ones", () => {
   const dir = join(repoRoot(), "apps/web", "e2e");
   const skips: { file: string; text: string }[] = [];
   // A skip SITE is a call at the start of a line (leading whitespace only), never the literal
@@ -137,15 +137,18 @@ test("the suite's only skips are the two named ones", () => {
     }
   }
 
-  // The two named skips fire on the dev harness; under the deployed (OIDC) suite the presence
-  // spec still skips, and the dev-principal conditionals below join it — never silently.
+  // The named skips fire on the dev harness; under the deployed (OIDC) suite the presence specs
+  // still skip, and the dev-principal conditionals below join them — never silently. #1456 adds
+  // the status rail's claim-fixture skip (the live-run presence half needs the same seam), so it
+  // is named here rather than disappearing into the count.
   const andon = skips.filter((skip) => skip.text.includes("programmes.items.length === 0"));
   const presence = skips.filter((skip) => skip.text.includes("claimEnabled"));
   expect(andon.map((skip) => skip.file), "the Andon tab's dev-seed skip").toEqual([
     "operations.spec.ts",
   ]);
-  expect(presence.map((skip) => skip.file), "the presence HUD's claim-fixture skip").toEqual([
+  expect(presence.map((skip) => skip.file), "the presence claim-fixture skips").toEqual([
     "presence.spec.ts",
+    "shell-status.spec.ts",
   ]);
 
   // Every other skip site is the deployed-principal conditional (isDevAuth): the OIDC harness

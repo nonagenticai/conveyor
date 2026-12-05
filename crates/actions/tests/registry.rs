@@ -856,6 +856,7 @@ const EXPECTED: [&str; 693] = [
     "youtube.upload",
 ];
 
+// @verify=endpoint-registry-mirror
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");

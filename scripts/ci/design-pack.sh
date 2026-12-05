@@ -38,6 +38,10 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1578: every T19F use case has an owner (or a recorded descope), the realization link is
+  # per use case, and the data family declares one owner.
+  "bash scripts/ci/tests/use_case_owners.sh"
+  "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
