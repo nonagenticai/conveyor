@@ -257,6 +257,116 @@ async fn epic_feature_card_chain() {
     let items = listed["items"].as_array().expect("items");
     assert_eq!(items.len(), 1);
     assert_eq!(items[0]["key"], "FE-1");
+
+    // A feature outside the project's tranche is a 422 naming feature_id, not a DB error.
+    let other_tranche = tranche_row(&pg, seeded.tenant_id, programme, 1).await;
+    let elsewhere = call(
+        &pg,
+        &seeded,
+        "features.create",
+        json!({"tranche_id": other_tranche, "key": "FE-9", "name": "Elsewhere"}),
+    )
+    .await
+    .expect("a feature in another tranche");
+    let refused = call_with(
+        &pg,
+        &seeded,
+        "cards.create",
+        json!({
+            "board_id": board_id,
+            "list_id": lane,
+            "name": "Elsewhere story",
+            "card_type_code": "feature",
+            "feature_id": uuid_of(&elsewhere["id"]),
+        }),
+        None,
+    )
+    .await
+    .expect_err("a feature outside the project tranche is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "feature_id"),
+        "the refusal names feature_id: {:?}",
+        refused.errors
+    );
+
+    // A feature that does not exist is refused the same way.
+    let missing = call_with(
+        &pg,
+        &seeded,
+        "cards.create",
+        json!({
+            "board_id": board_id,
+            "list_id": lane,
+            "name": "Orphan story",
+            "card_type_code": "feature",
+            "feature_id": Uuid::now_v7(),
+        }),
+        None,
+    )
+    .await
+    .expect_err("a missing feature is refused");
+    assert_eq!(missing.status, 422, "{}", missing.detail);
+    assert!(
+        missing
+            .errors
+            .iter()
+            .any(|error| error.field == "feature_id")
+    );
+
+    // A project with no tranche (the ART) cannot link a feature at all.
+    let loose = call(
+        &pg,
+        &seeded,
+        "projects.create",
+        json!({"title": "No ART project", "project_type_code": "delivery"}),
+    )
+    .await
+    .expect("a project with no tranche");
+    let loose_view = call(
+        &pg,
+        &seeded,
+        "projects.get",
+        json!({"id": uuid_of(&loose["id"])}),
+    )
+    .await
+    .expect("projects.get for the loose project");
+    let loose_board = uuid_of(&loose_view["boards"][0]["id"]);
+    let loose_board_view = call(&pg, &seeded, "boards.get", json!({"id": loose_board}))
+        .await
+        .expect("boards.get for the loose project");
+    let loose_lane = loose_board_view["lists"]
+        .as_array()
+        .expect("the loose board's lanes")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| uuid_of(&row["list"]["id"]))
+        .expect("an active lane on the loose board");
+    let refused = call_with(
+        &pg,
+        &seeded,
+        "cards.create",
+        json!({
+            "board_id": loose_board,
+            "list_id": loose_lane,
+            "name": "No ART story",
+            "card_type_code": "feature",
+            "feature_id": feature_id,
+        }),
+        None,
+    )
+    .await
+    .expect_err("a project without a tranche cannot link a feature");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "feature_id")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
