@@ -17,6 +17,7 @@ use conveyor_domain::spine::{
     validate_benefit_reading, validate_change,
 };
 use conveyor_domain::{Approval, TenantId};
+use rust_decimal::Decimal;
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
@@ -671,6 +672,34 @@ pub struct RegisterRecord {
     pub review_at: Option<NaiveDate>,
     /// The recorded response (a risk's mitigation).
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    pub expected_value: Option<Decimal>,
+    /// The guide's response category (0135, #1590).
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    pub lessons: Option<String>,
     /// Free-form metadata (a change's impact block lives here).
     pub meta: Value,
     /// The If-Match version.
@@ -684,7 +713,10 @@ pub struct RegisterRecord {
 const REGISTER_COLUMNS: &str = "id, project_id, programme_id, kind, code, title, body, \
                                 owner_job_id, status, severity, probability, impact, links, \
                                 baseline_ref, review_at, response, meta, version, created_at, \
-                                updated_at";
+                                updated_at, probability_after, impact_after, proximity_on, \
+                                expected_value, response_category, residual_note, \
+                                action_owner_job_id, raised_on, resolved_on, raised_by_job_id, \
+                                category, change_item_id, resolution, lessons";
 
 /// The declared §5.5 link document with every array empty: the column's default, and the value
 /// an omitted `links` stores.
@@ -712,6 +744,44 @@ fn register_links_document(links: &Value) -> Value {
         }
     }
     document
+}
+
+/// The guide's risk/issue assurance fields on a register row (0135, #1590).
+///
+/// Every field is optional: `None` means "leave the stored value" on an update, and NULL on a
+/// create. The action validates the vocabularies and pairings; the table's CHECKs are the second
+/// lock. `expected_value` is a `Decimal` here because the column is `numeric`; the action
+/// boundary carries `f64`.
+#[derive(Clone, Debug, Default)]
+pub struct RegisterMspFields {
+    /// The probability after the response is implemented.
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented.
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise.
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against.
+    pub expected_value: Option<Decimal>,
+    /// The guide's response category.
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented.
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response.
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised.
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved.
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue.
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category.
+    pub category: Option<String>,
+    /// The change-control row an issue cites.
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved.
+    pub resolution: Option<String>,
+    /// The lessons learned from the response.
+    pub lessons: Option<String>,
 }
 
 /// A new register row.
@@ -747,6 +817,8 @@ pub struct NewRegisterItem {
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     pub response: Option<String>,
+    /// The guide's risk/issue assurance fields (0135, #1590).
+    pub msp: RegisterMspFields,
     /// Metadata; a change's impact block lives here.
     pub meta: Value,
 }
@@ -767,6 +839,12 @@ pub async fn insert_register_tx(
     }
     if let Some(owner) = new.owner_job_id {
         ensure_job_tx(&mut *conn, tenant, owner).await?;
+    }
+    for job in [new.msp.action_owner_job_id, new.msp.raised_by_job_id]
+        .into_iter()
+        .flatten()
+    {
+        ensure_job_tx(&mut *conn, tenant, job).await?;
     }
     if let Some(baseline) = new.baseline_ref {
         let owned: bool = sqlx::query_scalar(
@@ -789,8 +867,12 @@ pub async fn insert_register_tx(
     let sql = format!(
         "INSERT INTO project_register_item
             (tenant_id, project_id, programme_id, kind, code, title, body, owner_job_id, status,
-             severity, probability, impact, links, baseline_ref, review_at, response, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+             severity, probability, impact, links, baseline_ref, review_at, response, meta,
+             probability_after, impact_after, proximity_on, expected_value, response_category,
+             residual_note, action_owner_job_id, raised_on, resolved_on, raised_by_job_id,
+             category, change_item_id, resolution, lessons)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
          RETURNING {REGISTER_COLUMNS}"
     );
     let row: RegisterRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -811,6 +893,20 @@ pub async fn insert_register_tx(
         .bind(new.review_at)
         .bind(&new.response)
         .bind(&new.meta)
+        .bind(&new.msp.probability_after)
+        .bind(new.msp.impact_after)
+        .bind(new.msp.proximity_on)
+        .bind(new.msp.expected_value)
+        .bind(&new.msp.response_category)
+        .bind(&new.msp.residual_note)
+        .bind(new.msp.action_owner_job_id)
+        .bind(new.msp.raised_on)
+        .bind(new.msp.resolved_on)
+        .bind(new.msp.raised_by_job_id)
+        .bind(&new.msp.category)
+        .bind(new.msp.change_item_id)
+        .bind(&new.msp.resolution)
+        .bind(&new.msp.lessons)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
@@ -896,6 +992,7 @@ pub async fn update_register_tx(
     response: Option<&str>,
     meta: Option<&Value>,
     code: Option<&str>,
+    msp: &RegisterMspFields,
 ) -> Result<RegisterRecord, PlanStoreError> {
     let current =
         get_register_tx(&mut *conn, tenant, id)
@@ -914,6 +1011,12 @@ pub async fn update_register_tx(
         ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme)
             .await
             .map_err(PlanStoreError::Parent)?;
+    }
+    for job in [msp.action_owner_job_id, msp.raised_by_job_id]
+        .into_iter()
+        .flatten()
+    {
+        ensure_job_tx(&mut *conn, tenant, job).await?;
     }
     // The create rule is not a one-time admission: an update that replaces `meta` replaces the
     // impact block too, so it is validated against the same §5.5 rule. The row's baseline is
@@ -934,6 +1037,20 @@ pub async fn update_register_tx(
             review_at = coalesce($13, review_at), response = coalesce($14, response),
             meta = coalesce($15, meta),
             code = coalesce($16, code),
+            probability_after = coalesce($17, probability_after),
+            impact_after = coalesce($18, impact_after),
+            proximity_on = coalesce($19, proximity_on),
+            expected_value = coalesce($20, expected_value),
+            response_category = coalesce($21, response_category),
+            residual_note = coalesce($22, residual_note),
+            action_owner_job_id = coalesce($23, action_owner_job_id),
+            raised_on = coalesce($24, raised_on),
+            resolved_on = coalesce($25, resolved_on),
+            raised_by_job_id = coalesce($26, raised_by_job_id),
+            category = coalesce($27, category),
+            change_item_id = coalesce($28, change_item_id),
+            resolution = coalesce($29, resolution),
+            lessons = coalesce($30, lessons),
             version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $3
           RETURNING {REGISTER_COLUMNS}"
@@ -955,6 +1072,20 @@ pub async fn update_register_tx(
         .bind(response)
         .bind(meta)
         .bind(code)
+        .bind(msp.probability_after.as_deref())
+        .bind(msp.impact_after)
+        .bind(msp.proximity_on)
+        .bind(msp.expected_value)
+        .bind(msp.response_category.as_deref())
+        .bind(msp.residual_note.as_deref())
+        .bind(msp.action_owner_job_id)
+        .bind(msp.raised_on)
+        .bind(msp.resolved_on)
+        .bind(msp.raised_by_job_id)
+        .bind(msp.category.as_deref())
+        .bind(msp.change_item_id)
+        .bind(msp.resolution.as_deref())
+        .bind(msp.lessons.as_deref())
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(PlanStoreError::Stale {
@@ -3216,6 +3347,137 @@ pub async fn insert_benefit_link_tx(
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// One benefit-on-benefit dependency edge: `benefit_id` depends on `depends_on_id`.
+#[derive(Clone, Debug, PartialEq, sqlx::FromRow)]
+pub struct BenefitDependencyRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+const BENEFIT_DEPENDENCY_COLUMNS: &str = "id, programme_id, benefit_id, depends_on_id";
+
+/// Insert `benefit_id depends on depends_on_id`, refusing a cycle in the same transaction.
+///
+/// The project-dependency rule (D-T1-6) applies to the benefits map too: both profiles must be
+/// in the edge's programme, a self-edge is refused, and the graph is serialised per programme so
+/// two concurrent inserts cannot each see an acyclic graph and commit a cycle.
+pub async fn insert_benefit_dependency_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Uuid,
+    depends_on_id: Uuid,
+) -> Result<BenefitDependencyRecord, PlanStoreError> {
+    if benefit_id == depends_on_id {
+        return Err(PlanStoreError::Illegal(PlanError::SelfBenefitDependency));
+    }
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id)
+        .await
+        .map_err(PlanStoreError::Parent)?;
+    for candidate in [benefit_id, depends_on_id] {
+        let found: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1 FROM benefit_profile
+                  WHERE tenant_id = $1 AND programme_id = $2 AND id = $3
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(candidate)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !found {
+            return Err(PlanStoreError::Illegal(PlanError::BenefitNotInProgramme {
+                benefit_id: candidate,
+            }));
+        }
+    }
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(programme_id)
+        .execute(&mut *conn)
+        .await?;
+    // A cycle exists when `depends_on_id` can already reach `benefit_id` by depending on it,
+    // directly or transitively.
+    let reaches: bool = sqlx::query_scalar(
+        "WITH RECURSIVE reach(id) AS (
+             SELECT depends_on_id FROM benefit_dependency
+              WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3
+             UNION
+             SELECT d.depends_on_id FROM benefit_dependency d
+               JOIN reach r ON d.benefit_id = r.id
+              WHERE d.tenant_id = $1 AND d.programme_id = $2
+         )
+         SELECT EXISTS (SELECT 1 FROM reach WHERE id = $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .bind(depends_on_id)
+    .bind(benefit_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if reaches {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitDependencyCycle {
+            from: benefit_id,
+            to: depends_on_id,
+        }));
+    }
+    let sql = format!(
+        "INSERT INTO benefit_dependency (tenant_id, programme_id, benefit_id, depends_on_id)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, programme_id, benefit_id, depends_on_id) DO NOTHING
+         RETURNING {BENEFIT_DEPENDENCY_COLUMNS}"
+    );
+    let inserted: Option<BenefitDependencyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = inserted {
+        return Ok(row);
+    }
+    // The edge already exists: recording it twice is the same fact, not a second row.
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3 AND depends_on_id = $4"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// List a programme's benefit dependencies, optionally narrowed to one profile's edges.
+pub async fn list_benefit_dependencies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Option<Uuid>,
+) -> Result<Vec<BenefitDependencyRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND ($3::uuid IS NULL OR benefit_id = $3 OR depends_on_id = $3)
+          ORDER BY created_at, id"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// Read one benefits-map edge.

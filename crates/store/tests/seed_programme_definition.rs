@@ -90,13 +90,13 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .expect("review date");
     assert!(reviewed.is_some(), "tranche 0 carries its review date");
 
-    for (key, phase, plateau) in [
+    for (key, phase, programme_stage) in [
         ("T11", "G", "capability"),
         ("T19F", "G", "capability"),
         ("P0", "Preliminary", "definition"),
     ] {
         let row: (Option<String>, Option<String>) = sqlx::query_as(
-            "SELECT meta ->> 'adm_phase', meta ->> 'plateau'
+            "SELECT meta ->> 'adm_phase', programme_stage
                FROM project WHERE tenant_id = $1 AND key = $2",
         )
         .bind(seeded.tenant)
@@ -105,7 +105,11 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .await
         .expect("project meta");
         assert_eq!(row.0.as_deref(), Some(phase), "{key} phase");
-        assert_eq!(row.1.as_deref(), Some(plateau), "{key} plateau");
+        assert_eq!(
+            row.1.as_deref(),
+            Some(programme_stage),
+            "{key} programme stage"
+        );
     }
 }
 
