@@ -1,7 +1,7 @@
 //! T13 — the grant becomes operable (SPEC_V2 §11.4, §11.8; issue #557).
 //!
-//! A binding is tenant-scoped and names exactly one target (a durable job binding or a run),
-//! one published toolkit version and a ceiling that may only narrow. Every test runs against a
+//! A binding is tenant-scoped and names exactly one target (a durable job binding, a run or an
+//! agent), one published toolkit version and a ceiling that may only narrow. Every test runs against a
 //! fresh Postgres 18; the organisation spine comes from the shared kata anchor, so the job
 //! binding a grant names is a real ACTIVE binding, not a fabricated id.
 
@@ -89,6 +89,44 @@ impl Fixture {
         tx.commit().await.expect("commit the run");
         run_id
     }
+
+    /// One active agent row — `tool_binding`'s third target since 0138.
+    async fn agent_id(&self) -> Uuid {
+        let mut tx = begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("a scoped write");
+        let capability_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability (tenant_id, code, label, status)
+             VALUES ($1, $2, 'Agent', 'active') RETURNING id",
+        )
+        .bind(self.tenant.as_uuid())
+        .bind(format!("cap.{}", Uuid::now_v7().simple()))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the capability");
+        let agent_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO capability_agent
+                 (tenant_id, capability_id, key, role, status, model_ref)
+             VALUES ($1, $2, $3, 'tool_agent', 'active', 'model:a') RETURNING id",
+        )
+        .bind(self.tenant.as_uuid())
+        .bind(capability_id)
+        .bind(format!("agent.{}", Uuid::now_v7().simple()))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the agent");
+        tx.commit().await.expect("commit the agent");
+        agent_id
+    }
+}
+
+/// How many grants the tenant holds — the "nothing was written" measure for a refused create.
+async fn binding_count(pg: &support::Pg, tenant: TenantId) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM tool_binding WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the bindings")
 }
 
 #[tokio::test]
@@ -312,5 +350,58 @@ async fn list_is_tenant_scoped_and_filters_by_target() {
             .expect("items")
             .is_empty(),
         "{disabled}"
+    );
+}
+
+/// @verify=AGLW.1.2
+///
+/// One target, three shapes. The agent is accepted alone (a project-kind run names no job
+/// binding, so it is the only durable target such a run can carry); two targets are refused 422
+/// before any row is written.
+#[tokio::test]
+async fn exactly_one_target_including_the_agent() {
+    let fixture = Fixture::new().await;
+    let toolkit_id = fixture.toolkit_id("coding").await;
+    let agent = fixture.agent_id().await;
+
+    let (status, body) = fixture
+        .invoke(
+            "tool_bindings.create",
+            json!({
+                "capability_agent_id": agent,
+                "toolkit_id": toolkit_id,
+                "effect_ceiling": "read",
+                "credential_alias": "coding.tenant",
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "the agent is a valid third target: {body}");
+    assert_eq!(
+        body["output"]["capability_agent_id"],
+        json!(agent),
+        "{body}"
+    );
+
+    let before = binding_count(&fixture.pg, fixture.tenant).await;
+    for input in [
+        json!({
+            "job_binding_id": fixture.binding_id,
+            "capability_agent_id": agent,
+            "toolkit_id": toolkit_id,
+        }),
+        json!({
+            "run_id": Uuid::now_v7(),
+            "capability_agent_id": agent,
+            "toolkit_id": toolkit_id,
+        }),
+    ] {
+        let (status, body) = fixture.invoke("tool_bindings.create", input).await;
+        assert_eq!(status, 422, "two targets are refused: {body}");
+        assert!(body.to_string().contains("one_target"), "{body}");
+    }
+    assert_eq!(
+        binding_count(&fixture.pg, fixture.tenant).await,
+        before,
+        "a refused create writes nothing"
     );
 }

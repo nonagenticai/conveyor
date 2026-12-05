@@ -169,7 +169,7 @@ pub struct AgentCreateIn {
     /// The loop's iteration ceiling (`1..=20`, default 8 — CONTRACT §17).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_iterations: Option<i32>,
-    /// The loop's wall-clock ceiling (`1..=1200`, default 1200).
+    /// The loop's wall-clock ceiling (`1..=1200`, default 300).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<i32>,
 }

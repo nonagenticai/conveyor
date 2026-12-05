@@ -3369,6 +3369,10 @@
       "notes": "",
       "relationships": [
         {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
           "to": "job_binding",
           "kind": "foreign_key"
         },
