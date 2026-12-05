@@ -148,6 +148,9 @@ pub mod parent;
 pub mod platform;
 pub mod pool;
 pub mod portfolio;
+/// The SAFe PI commitment half (#1595 P4): PI objectives, ROAM risks and confidence votes,
+/// with their cadence's ART and the team-membership check.
+pub mod safe_cadence;
 /// The SAFe levels above and below the programme (#1595 P2): value streams, teams and the
 /// tranche↔team membership.
 pub mod safe_levels;

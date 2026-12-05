@@ -562,6 +562,10 @@ mod tests {
                 // the story→feature link and the capability disambiguation
                 // (0136_safe_work_items.sql).
                 (136, "safe work items".to_owned()),
+                // #1595 P4 (SAFe 6.0, SPEC_V2 §8.2 D79): the cadence's ART, timebox and
+                // release kind; PI objectives, ROAM risks and confidence votes
+                // (0137_safe_cadence.sql).
+                (137, "safe cadence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

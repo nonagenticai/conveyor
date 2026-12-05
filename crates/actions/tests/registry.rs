@@ -160,7 +160,7 @@ use serde_json::{Value, json};
 /// **#1420 adds 6 internal**: the `dev.*` composition actions.
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. Measured at the merged head: 693 actions, 668 internal + 25 external.
-const EXPECTED: [&str; 716] = [
+const EXPECTED: [&str; 727] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -291,6 +291,7 @@ const EXPECTED: [&str; 716] = [
     "cards.list",
     "cards.move",
     "cards.release",
+    "cards.remove_feature",
     "cards.remove_label",
     "cards.renew",
     "cards.spec_get",
@@ -603,6 +604,16 @@ const EXPECTED: [&str; 716] = [
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
+    "pi_confidence_votes.cast",
+    "pi_confidence_votes.list",
+    "pi_objectives.create",
+    "pi_objectives.get",
+    "pi_objectives.list",
+    "pi_objectives.update",
+    "pi_risks.create",
+    "pi_risks.get",
+    "pi_risks.list",
+    "pi_risks.update",
     "pm.charter",
     "pm.close",
     "pm.get",
@@ -1004,7 +1015,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
     // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
     // 25 external = 693. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (691, 25));
+    assert_eq!((internal, external), (702, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

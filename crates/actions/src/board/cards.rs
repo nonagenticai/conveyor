@@ -30,8 +30,9 @@ use crate::board::events::{
 use crate::board::matrix;
 use crate::board::read::card_view_tx;
 use crate::board::views::{
-    CardCreateIn, CardCreateTraceIn, CardDuplicateIn, CardLabelIn, CardOut, CardUpdateIn, CardView,
-    CardsCommentIn, CardsListIn, CardsMoveIn, CommentOut, IdIn, card_out, comment_out,
+    CardCreateIn, CardCreateTraceIn, CardDuplicateIn, CardFeatureIn, CardLabelIn, CardOut,
+    CardUpdateIn, CardView, CardsCommentIn, CardsListIn, CardsMoveIn, CommentOut, IdIn, card_out,
+    comment_out,
 };
 use crate::board::{etag_of, invalid, require_precondition_with, row_version, store_error};
 use crate::governance::trace::trace_error;
@@ -1342,6 +1343,52 @@ async fn cards_remove_label(
     input: CardLabelIn,
 ) -> Result<HandlerOutput<CardOut>, ActionError> {
     label_card(tx, ctx, input, false).await
+}
+
+/// Clear a card's link to its SAFe feature.
+///
+/// `cards.update` leaves an absent `feature_id` unchanged (the `job_binding_id` precedent),
+/// so unlinking is its own action — the `cards.remove_label` shape. The card's version is
+/// bumped because the representation just changed (CONTRACT §3).
+#[crate::action(
+    name = "cards.remove_feature",
+    version = 1,
+    kind = "internal",
+    scopes = ["cards:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn cards_remove_feature(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CardFeatureIn,
+) -> Result<HandlerOutput<CardOut>, ActionError> {
+    let action = "cards.remove_feature";
+    let current = read_card(tx, ctx.tenant, input.card_id).await?;
+    let expected = require_precondition_with(&ctx, action, card_json(&current))?;
+    let Some(record) =
+        store::card::clear_card_feature_tx(&mut *tx, ctx.tenant, current.card.id, expected)
+            .await
+            .map_err(|error| store_error(error, action))?
+    else {
+        return Err(stale_card(tx, ctx.tenant, current.card.id, action).await?);
+    };
+
+    card_event(
+        &mut *tx,
+        &ctx,
+        &record,
+        CARD_UPDATED,
+        serde_json::json!({ "card_id": record.card.id, "changed": ["feature_id"] }),
+        card_json(&record),
+        card_json(&current),
+    )
+    .await?;
+
+    Ok(HandlerOutput::ok(card_out(&record)).with_etag(record.card.version.etag()))
 }
 
 async fn label_card(

@@ -775,3 +775,224 @@ pub struct FeatureOut {
     /// When it last changed.
     pub updated_at: DateTime<Utc>,
 }
+
+// ── PI commitments (#1595 P4) ───────────────────────────────────────────────────────────
+
+/// `pi_objectives.create` — one team's commitment inside a PI.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiObjectiveCreateIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// The committing team; it must be a member of the PI's tranche.
+    pub team_id: Uuid,
+    /// The key, unique per team per PI.
+    pub key: String,
+    /// The objective in outcome form.
+    pub name: String,
+    /// Planned business value (an integer, the template's type).
+    pub planned_value: i32,
+    /// Actual business value, when already known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actual_value: Option<i32>,
+    /// `planned | committed | stretch | done | cancelled`; `planned` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `pi_objectives.update` — the editable fields; `If-Match` is the precondition.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiObjectiveUpdateIn {
+    /// The objective to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new objective text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The new planned value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planned_value: Option<i32>,
+    /// The new actual value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actual_value: Option<i32>,
+    /// The new status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// The new metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `pi_objectives.list` — the PI, optionally narrowed to one team.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiObjectiveListIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// Only this team's objectives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+}
+
+/// One PI objective as every `pi_objectives.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PiObjectiveOut {
+    /// The objective id.
+    pub id: String,
+    /// The PI cadence.
+    pub cadence_id: String,
+    /// The committing team.
+    pub team_id: String,
+    /// The key, unique per team per PI.
+    pub key: String,
+    /// The objective in outcome form.
+    pub name: String,
+    /// Planned business value.
+    pub planned_value: i32,
+    /// Actual business value, when recorded.
+    pub actual_value: Option<i32>,
+    /// `planned | committed | stretch | done | cancelled`.
+    pub status: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `pi_risks.create` — one ROAM risk inside a PI.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiRiskCreateIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// The owning team, when one is named; it must be a member of the PI's tranche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+    /// The key, unique per PI.
+    pub key: String,
+    /// What could go wrong.
+    pub description: String,
+    /// `resolved | owned | accepted | mitigated`.
+    pub roam: String,
+    /// The person who owns it, when one is named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// The mitigation; empty when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mitigation: Option<String>,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `pi_risks.update` — the editable fields; `If-Match` is the precondition.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiRiskUpdateIn {
+    /// The risk to edit, resolved under the caller's tenant.
+    pub id: Uuid,
+    /// The new owning team; it must be a member of the PI's tranche.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+    /// The new description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The new ROAM disposition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roam: Option<String>,
+    /// The new owner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_user_id: Option<Uuid>,
+    /// The new mitigation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mitigation: Option<String>,
+    /// The new metadata.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `pi_risks.list` — the PI, optionally narrowed to one team.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiRiskListIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// Only this team's risks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+}
+
+/// One PI risk as every `pi_risks.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PiRiskOut {
+    /// The risk id.
+    pub id: String,
+    /// The PI cadence.
+    pub cadence_id: String,
+    /// The owning team, when one is named.
+    pub team_id: Option<String>,
+    /// The key, unique per PI.
+    pub key: String,
+    /// What could go wrong.
+    pub description: String,
+    /// `resolved | owned | accepted | mitigated`.
+    pub roam: String,
+    /// The person who owns it, when one is named.
+    pub owner_user_id: Option<String>,
+    /// The mitigation.
+    pub mitigation: String,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// `pi_confidence_votes.cast` — one team's vote for one PI (a re-vote updates it).
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiConfidenceVoteCastIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// The voting team; it must be a member of the PI's tranche.
+    pub team_id: Uuid,
+    /// 1–5.
+    pub vote: i16,
+    /// Free metadata; `{}` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
+}
+
+/// `pi_confidence_votes.list` — the PI, optionally narrowed to one team.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PiConfidenceVoteListIn {
+    /// The PI cadence.
+    pub cadence_id: Uuid,
+    /// Only this team's vote.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team_id: Option<Uuid>,
+}
+
+/// One confidence vote as every `pi_confidence_votes.*` action returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PiConfidenceVoteOut {
+    /// The vote id.
+    pub id: String,
+    /// The PI cadence.
+    pub cadence_id: String,
+    /// The voting team.
+    pub team_id: String,
+    /// 1–5.
+    pub vote: i16,
+    /// Free metadata.
+    pub meta: Value,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}

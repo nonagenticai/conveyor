@@ -10,6 +10,8 @@
 //! a feature names the team.
 //! @verify=P3.3 `capability_table_comment_disambiguates`: the AI-agent `capability` table's
 //! comment names it and points at `business_capability`, whose rows round-trip.
+//! @verify=P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
+//! because `cards.update` treats an absent `feature_id` as unchanged.
 
 mod support;
 
@@ -469,6 +471,151 @@ async fn feature_team_must_belong_to_the_tranche() {
     .await
     .expect_err("a team named by a feature cannot leave the tranche");
     assert_eq!(remove.status, 409, "{}", remove.detail);
+}
+
+/// @verify=P3.4 — a card's feature link is clearable through its own action.
+///
+/// `cards.update` leaves an absent `feature_id` unchanged (the `job_binding_id` precedent),
+/// so the unlink is `cards.remove_feature`: the card reads back NULL, the feature survives, a
+/// stale `If-Match` is 412 and writes nothing, and a second unlink at the fresh version is a
+/// harmless no-op.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn card_feature_unlink() {
+    let (pg, seeded, programme, _portfolio) = programme_fixture().await;
+    let tranche = tranche_row(&pg, seeded.tenant_id, programme, 0).await;
+
+    let team = call(
+        &pg,
+        &seeded,
+        "teams.create",
+        json!({"key": "alpha", "name": "Alpha team"}),
+    )
+    .await
+    .expect("teams.create");
+    let team_id = uuid_of(&team["id"]);
+    call(
+        &pg,
+        &seeded,
+        "tranche_teams.add",
+        json!({"tranche_id": tranche, "team_id": team_id}),
+    )
+    .await
+    .expect("tranche_teams.add");
+
+    let feature = call(
+        &pg,
+        &seeded,
+        "features.create",
+        json!({
+            "tranche_id": tranche,
+            "team_id": team_id,
+            "key": "FE-1",
+            "name": "First feature",
+        }),
+    )
+    .await
+    .expect("features.create");
+    let feature_id = uuid_of(&feature["id"]);
+
+    let project = call(
+        &pg,
+        &seeded,
+        "projects.create",
+        json!({
+            "title": "ART project",
+            "project_type_code": "delivery",
+            "programme_id": programme,
+            "tranche_id": tranche,
+        }),
+    )
+    .await
+    .expect("projects.create");
+    let project_id = uuid_of(&project["id"]);
+    let view = call(&pg, &seeded, "projects.get", json!({"id": project_id}))
+        .await
+        .expect("projects.get");
+    let board_id = uuid_of(&view["boards"][0]["id"]);
+    let board = call(&pg, &seeded, "boards.get", json!({"id": board_id}))
+        .await
+        .expect("boards.get");
+    let lane = board["lists"]
+        .as_array()
+        .expect("the board's lanes")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .map(|row| uuid_of(&row["list"]["id"]))
+        .expect("an active lane");
+
+    let card = call(
+        &pg,
+        &seeded,
+        "cards.create",
+        json!({
+            "board_id": board_id,
+            "list_id": lane,
+            "name": "The story",
+            "card_type_code": "feature",
+            "feature_id": feature_id,
+        }),
+    )
+    .await
+    .expect("cards.create with a feature");
+    let card_id = uuid_of(&card["id"]);
+    let card_version = version_of(&card["version"]);
+    assert_eq!(card["feature_id"], feature_id.to_string());
+
+    // A stale If-Match is 412 and clears nothing.
+    let stale = call_with(
+        &pg,
+        &seeded,
+        "cards.remove_feature",
+        json!({"card_id": card_id}),
+        Some(Precondition::Version(card_version + 1)),
+    )
+    .await
+    .expect_err("a stale precondition is refused");
+    assert_eq!(stale.status, 412, "{}", stale.detail);
+    let still_linked = call(&pg, &seeded, "cards.get", json!({"id": card_id}))
+        .await
+        .expect("cards.get after the stale unlink");
+    assert_eq!(still_linked["card"]["feature_id"], feature_id.to_string());
+
+    // The successful unlink clears the link and bumps the card's version.
+    let unlinked = call_with(
+        &pg,
+        &seeded,
+        "cards.remove_feature",
+        json!({"card_id": card_id}),
+        Some(Precondition::Version(card_version)),
+    )
+    .await
+    .expect("cards.remove_feature");
+    assert!(unlinked["feature_id"].is_null());
+    let unlinked_version = version_of(&unlinked["version"]);
+    assert!(unlinked_version > card_version);
+
+    let read_back = call(&pg, &seeded, "cards.get", json!({"id": card_id}))
+        .await
+        .expect("cards.get after the unlink");
+    assert!(read_back["card"]["feature_id"].is_null());
+
+    // The feature itself is untouched.
+    let read_feature = call(&pg, &seeded, "features.get", json!({"id": feature_id}))
+        .await
+        .expect("features.get");
+    assert_eq!(read_feature["key"], "FE-1");
+
+    // A second unlink at the fresh version is a harmless no-op.
+    let again = call_with(
+        &pg,
+        &seeded,
+        "cards.remove_feature",
+        json!({"card_id": card_id}),
+        Some(Precondition::Version(unlinked_version)),
+    )
+    .await
+    .expect("a repeated unlink is a no-op");
+    assert!(again["feature_id"].is_null());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

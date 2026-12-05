@@ -3886,10 +3886,16 @@ pub struct CadenceOut {
     pub id: String,
     /// The programme.
     pub programme_id: String,
-    /// `pi | sprint | demo | retro | refinement`.
+    /// `pi | sprint | demo | retro | refinement | release`.
     pub kind: String,
     /// The period label.
     pub period: String,
+    /// The ART (programme tranche) the cadence belongs to, when named.
+    pub tranche_id: Option<String>,
+    /// The timebox start.
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end.
+    pub ends_on: Option<NaiveDate>,
     /// The state.
     pub state: String,
     /// Free-form metadata.
@@ -3906,6 +3912,9 @@ fn cadence_out(record: &CadenceRecord) -> CadenceOut {
         programme_id: record.programme_id.to_string(),
         kind: record.kind.clone(),
         period: record.period.clone(),
+        tranche_id: record.tranche_id.map(|id| id.to_string()),
+        starts_on: record.starts_on,
+        ends_on: record.ends_on,
         state: record.state.clone(),
         meta: record.meta.clone(),
         meeting_type_key: record.meeting_type_key.clone(),
@@ -3918,13 +3927,20 @@ fn cadence_out(record: &CadenceRecord) -> CadenceOut {
 pub struct CadenceCreateIn {
     /// The programme.
     pub programme_id: Uuid,
-    /// `pi | sprint | demo | retro | refinement`.
+    /// `pi | sprint | demo | retro | refinement | release`.
     pub kind: String,
     /// The period label (e.g. `PI-2027.1`).
     pub period: String,
-    /// Free-form metadata. A cadence that belongs to a programme tranche names it here
-    /// (`tranche_id`/`tranche_number`): `period` is a free-text label, so `meta` is the link
-    /// the conformance audit and the project verifier read.
+    /// The ART (programme tranche) the cadence belongs to; required for `pi`.
+    #[serde(default)]
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start; required for `pi`.
+    #[serde(default)]
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end; required for `pi`.
+    #[serde(default)]
+    pub ends_on: Option<NaiveDate>,
+    /// Free-form metadata.
     pub meta: Option<Value>,
     /// The forum type the cadence instance materialises.
     #[serde(default)]
@@ -3940,6 +3956,15 @@ pub struct CadenceUpdateIn {
     pub period: Option<String>,
     /// The state.
     pub state: Option<String>,
+    /// The ART (programme tranche) the cadence belongs to.
+    #[serde(default)]
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start.
+    #[serde(default)]
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end.
+    #[serde(default)]
+    pub ends_on: Option<NaiveDate>,
     /// Free-form metadata.
     pub meta: Option<Value>,
     /// The forum type the cadence instance materialises.
@@ -4129,17 +4154,50 @@ async fn cadences_create(
     let kind = input.kind.trim().to_owned();
     if !matches!(
         kind.as_str(),
-        "pi" | "sprint" | "demo" | "retro" | "refinement"
+        "pi" | "sprint" | "demo" | "retro" | "refinement" | "release"
     ) {
         return Err(invalid(
             "kind",
             "unknown_kind",
-            "kind must be pi, sprint, demo, retro or refinement",
+            "kind must be pi, sprint, demo, retro, refinement or release",
         ));
     }
     let period = input.period.trim().to_owned();
     if period.is_empty() {
         return Err(invalid("period", "required", "a period label is required"));
+    }
+    // A PI is a timeboxed commitment inside an ART; the other kinds may carry neither.
+    if kind == "pi" {
+        if input.tranche_id.is_none() {
+            return Err(invalid(
+                "tranche_id",
+                "required",
+                "a PI belongs to a tranche (the ART)",
+            ));
+        }
+        if input.starts_on.is_none() {
+            return Err(invalid("starts_on", "required", "a PI carries a timebox"));
+        }
+        if input.ends_on.is_none() {
+            return Err(invalid("ends_on", "required", "a PI carries a timebox"));
+        }
+    }
+    if let Some(tranche_id) = input.tranche_id {
+        store::safe_cadence::ensure_tranche_in_programme_tx(
+            &mut *tx,
+            ctx.tenant,
+            input.programme_id,
+            tranche_id,
+        )
+        .await
+        .map_err(|error| crate::portfolio::safe_cadence_error(error, ctx.action))?;
+    }
+    if !store::safe_cadence::window_is_ordered(input.starts_on, input.ends_on) {
+        return Err(invalid(
+            "ends_on",
+            "invalid_value",
+            "ends_on is before starts_on",
+        ));
     }
     let meeting_type_key =
         require_meeting_type_key(&mut *tx, ctx.tenant, input.meeting_type_key).await?;
@@ -4149,6 +4207,9 @@ async fn cadences_create(
         input.programme_id,
         &kind,
         &period,
+        input.tranche_id,
+        input.starts_on,
+        input.ends_on,
         &input.meta.unwrap_or_else(|| serde_json::json!({})),
         meeting_type_key.as_deref(),
     )
@@ -4229,6 +4290,25 @@ async fn cadences_update(
         }
         None => None,
     };
+    if let Some(tranche_id) = input.tranche_id {
+        store::safe_cadence::ensure_tranche_in_programme_tx(
+            &mut *tx,
+            ctx.tenant,
+            current.programme_id,
+            tranche_id,
+        )
+        .await
+        .map_err(|error| crate::portfolio::safe_cadence_error(error, ctx.action))?;
+    }
+    let effective_start = input.starts_on.or(current.starts_on);
+    let effective_end = input.ends_on.or(current.ends_on);
+    if !store::safe_cadence::window_is_ordered(effective_start, effective_end) {
+        return Err(invalid(
+            "ends_on",
+            "invalid_value",
+            "ends_on is before starts_on",
+        ));
+    }
     let meeting_type_key =
         require_meeting_type_key(&mut *tx, ctx.tenant, input.meeting_type_key).await?;
     let record = store::spine::update_cadence_tx(
@@ -4239,6 +4319,9 @@ async fn cadences_update(
         &CadencePatch {
             period,
             state: input.state,
+            tranche_id: input.tranche_id,
+            starts_on: input.starts_on,
+            ends_on: input.ends_on,
             meta: input.meta,
             meeting_type_key,
         },
@@ -4802,6 +4885,9 @@ async fn retros_close(
     let patch = store::spine::CadencePatch {
         period: None,
         state: Some("closed".to_owned()),
+        tranche_id: None,
+        starts_on: None,
+        ends_on: None,
         meta: None,
         meeting_type_key: None,
     };

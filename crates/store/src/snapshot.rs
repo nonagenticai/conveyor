@@ -609,8 +609,41 @@ pub async fn snapshot_tx(
     let cadences = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.kind, t.period, t.id), '[]'::jsonb) FROM (
-             SELECT id, programme_id, kind, period, state, meta, version, created_at, updated_at
+             SELECT id, programme_id, kind, period, tranche_id, starts_on, ends_on, state, meta,
+                    version, created_at, updated_at
                FROM programme_cadence WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // The PI commitment half (#1595 P4): per-team objectives with planned/actual value, ROAM
+    // risks and one confidence vote per team per PI. They travel beside `cadences` in `msp`,
+    // because a PI is the cadence row they hang off.
+    let pi_objectives = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.team_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, key, name, planned_value, actual_value, status,
+                    meta, version, created_at, updated_at
+               FROM pi_objective WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let pi_risks = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, key, description, roam, owner_user_id, mitigation,
+                    meta, version, created_at, updated_at
+               FROM pi_risk WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let pi_confidence_votes = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.team_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, vote, meta, version, created_at, updated_at
+               FROM pi_confidence_vote WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -1207,6 +1240,9 @@ pub async fn snapshot_tx(
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,
             "cadences": cadences,
+            "pi_objectives": pi_objectives,
+            "pi_risks": pi_risks,
+            "pi_confidence_votes": pi_confidence_votes,
             "demo_credits": demo_credits,
             "lessons": lessons,
             "wbs_nodes": wbs_nodes,

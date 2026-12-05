@@ -113,18 +113,25 @@ each part confirms the next free number.
 | Part | Gap | Delivers | Acceptance |
 |---|---|---|---|
 | **P1 — Pin & statement** | W12, W11, W9 (docs) | SPEC_V2 §8.2 rewritten to the tranche-as-ART model, §8.6 updated, §15.1 **D79** (proposed); `standards` editions + concept→implementation map in `seed/output-standard.json` (version 5→6); `crates/actions/tests/framework_targets.rs`; in-repo plan + analysis; SPEC digest re-pin | `framework_targets.rs`; `check-output-standard.py`; `seed-adr-register.py --check`; docs link check |
-| **P2 — Levels** | W1 | migration 0134: `value_stream`, `team`, `tranche_team`; `programme.value_stream_id`; `programme_tranche.name`; `project.tranche_id` (backfilled from `meta.tranche`); position scopes `value_stream|tranche|team`; 11 actions (`value_streams.*`, `teams.*`, `tranche_teams.*`); snapshot rows; safe-portfolio/safe-art sources | round-trip + backfill + position-scope tests; `--check-category safe-portfolio` |
-| **P3 — Work items** | W2, W3 | migration 0135: `business_capability`, `epic`, `feature`, `card.feature_id`; `COMMENT ON TABLE capability`; 12 actions; snapshot; epic template sources | epic→feature→card chain; feature-team membership refused outside the tranche; `--check-category epic` |
-| **P4 — Cadence & PI commitments** | W4, W5 | migration 0136: cadence `tranche_id`, `starts_on`/`ends_on` + window CHECK, `release` kind; `pi_objective`, `pi_risk`, `pi_confidence_vote`; 9 actions; snapshot; pi-plan/pi-objectives sources | PI in a tranche with per-team objectives/risks/votes; `--check-category pi-plan`, `pi-objectives` |
-| **P5 — Portfolio governance** | W6 | migration 0137: `strategic_theme`, `value_stream_budget`, epic horizon/business case/funding + the guardrail; 9 actions; snapshot; safe-portfolio sources | budget guardrail refuses over-allocation; epic transition state machine |
+| **P2 — Levels** | W1 | migration 0135: `value_stream`, `team`, `tranche_team`; `programme.value_stream_id`; `programme_tranche.name`; `project.tranche_id` (backfilled from `meta.tranche`); position scopes `value_stream|tranche|team`; 11 actions (`value_streams.*`, `teams.*`, `tranche_teams.*`); snapshot rows; safe-portfolio/safe-art sources | round-trip + backfill + position-scope tests; `--check-category safe-portfolio` |
+| **P3 — Work items** | W2, W3 | migration 0136: `business_capability`, `epic`, `feature`, `card.feature_id`; `COMMENT ON TABLE capability`; 12 actions + `cards.remove_feature` (P3.4, the unlink the absent-means-unchanged convention could not express); snapshot; epic template sources | epic→feature→card chain; feature-team membership refused outside the tranche; a card's feature link is clearable; `--check-category epic` |
+| **P4 — Cadence & PI commitments** | W4, W5 | migration 0137: cadence `tranche_id`, `starts_on`/`ends_on` + window CHECK, `release` kind; `pi_objective`, `pi_risk`, `pi_confidence_vote`; 10 actions; snapshot; pi-plan/pi-objectives sources | PI in a tranche with per-team objectives/risks/votes; `--check-category pi-plan`, `pi-objectives` |
+| **P5 — Portfolio governance** | W6 | migration 0138: `strategic_theme`, `value_stream_budget`, epic horizon/business case/funding + the guardrail; 9 actions; snapshot; safe-portfolio sources | budget guardrail refuses over-allocation; epic transition state machine |
 | **P6 — Roles** | W7 | nine SAFe jobs in `seed/organisation.json` (draft catalogue rows, `definition: {}`) | `cargo test -p conveyor-store --test organisation --test seed_organisation_limits` |
 | **P7 — Flow & predictability** | W8 | `metrics.flow` accepts `programme_id`/`tranche_id`/`team_id`; `metrics.predictability` (planned vs actual objective value, team breakdown, nulls never zeros), computed on read; snapshot `msp.predictability` | fixture: two teams, two PIs → expected velocity and predictability; no stored metric rows |
-| **P8 — Gates as schema** | W13 | migration 0138: global `gate_kind` (key PK, boundary CHECK, required_decisions); backfill distinct gates; trigger auto-registers unknown gates as `other`; FK; SAFe value-boundary kinds; `gate_kinds.list` | arbitrary gate inserts and registers; seeded SAFe kinds carry their boundary |
-| **P9 — Runway & NFR** | W10 | migration 0139: `nonfunctional_requirement` profile (ISO 25010 quality attribute, at-most-one scope, target, measurement, status) + 4 actions; enabler→artefact trace endpoint types; snapshot; §8.2 | NFR round-trip; enabler→artefact trace resolves; completeness assertion on the concept map |
+| **P8 — Gates as schema** | W13 | migration 0140: global `gate_kind` (key PK, boundary CHECK, required_decisions); backfill distinct gates; trigger auto-registers unknown gates as `other`; FK; SAFe value-boundary kinds; `gate_kinds.list` | arbitrary gate inserts and registers; seeded SAFe kinds carry their boundary |
+| **P9 — Runway & NFR** | W10 | migration 0139: `nonfunctional_requirement` profile (ISO 25010 quality attribute, exactly-one scope, target, measurement, status) + 4 actions; enabler→artefact trace endpoint types; snapshot; §8.2 | NFR round-trip; enabler→artefact trace resolves; completeness assertion on the concept map |
 
 Build order rationale: P1 pins the target; P2 precedes P5 (budgets hang off value streams) and P3
 (features may reference teams); P4 needs P2+P3; P7 needs P4 (predictability reads PI objectives);
-P8 touches approval creation and lands after every new action exists; P9 needs P3's enabler kind.
+P9 needs P3's enabler kind and lands before P8; P8 touches approval creation and lands after every
+new action exists, so it takes the final part and the PR's full CI.
+
+**Migration numbering (S4, 2026-12-05):** `origin/main` landed
+`0134_architecture_contract_invariants.sql` after the lane's baseline, so the lane renumbered
+before merging it: P2 = `0135_safe_levels`, P3 = `0136_safe_work_items`, then P4 = 0137,
+P5 = 0138, P9 = 0139, P8 = 0140. Every later session re-checks `git ls-tree origin/main
+migrations | tail -1` before a push and renumbers again if main collides.
 
 ## Session protocol (sequential sessions, one lane, one worktree)
 
@@ -133,12 +140,15 @@ P8 touches approval creation and lands after every new action exists; P9 needs P
 - Before a branch: the four claim checks (`gh issue view`, `gh pr list`, `git ls-remote --heads`,
   `git log origin/main --grep`). The pushed branch is the claim.
 - Each session takes the first part whose DoD row is still `to fill`; never re-plans a part.
-- Commit per coherent change with `-s`; run the non-compiling local checks and
-  `bash scripts/ci/gate-affected.sh`; dispatch `preflight.yml` on the branch for the compile verdict
-  and read its conclusion once (≤10 minutes) — do not wait on it.
-- Push. Fill the part's DoD row with the command, result and SHA; update the `## Claim` HEAD; post a
-  `<!-- handoff -->` comment even when continuing.
-- Only the session that completes P9 opens the PR: one full local gate (`bash scripts/ci/gate.sh`)
+- Commit per coherent change with `-s`; run the non-compiling local checks, the full mirror set and
+  `bash scripts/ci/gate-affected.sh`; SQL-prove each migration on a disposable PostgreSQL 19.
+- **Local phase (owner 2026-12-05):** no branch push at S4–S6. S7 carries P9 and the first push of
+  the lane (P2–P7 + P9 + the P3.4 unlink), and reads the push-triggered `preflight.yml` conclusion
+  once (≤10 minutes) — never dispatch it separately, because the dispatch cancels the push run.
+  S8 carries P8, the full gate and the one PR. The `## Claim` HEAD moves at the S7 push.
+- Fill the part's DoD row with the command, result and SHA; post a `<!-- handoff -->` comment even
+  when continuing.
+- Only the session that completes P8 opens the PR: one full local gate (`bash scripts/ci/gate.sh`)
   at the final head, then one non-draft PR with `Closes #1595`, the DoD table and the evidence.
   Budget: PR run, merge run, at most one fix run.
 - Never publish the design pack from the lane; merged main publishes.

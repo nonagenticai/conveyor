@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-194 tables in 13 bounded contexts; 28 core entities.
+197 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -286,13 +286,16 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
 | `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `business_capability` | delivery | force | mutable (updated in place) | `0135_safe_work_items.sql` |
+| `business_capability` | delivery | force | mutable (updated in place) | `0136_safe_work_items.sql` |
 | `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
-| `epic` | delivery | force | mutable (updated in place) | `0135_safe_work_items.sql` |
-| `feature` | delivery | force | mutable (updated in place) | `0135_safe_work_items.sql` |
+| `epic` | delivery | force | mutable (updated in place) | `0136_safe_work_items.sql` |
+| `feature` | delivery | force | mutable (updated in place) | `0136_safe_work_items.sql` |
 | `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
+| `pi_confidence_vote` | delivery | force | mutable (updated in place) | `0137_safe_cadence.sql` |
+| `pi_objective` | delivery | force | mutable (updated in place) | `0137_safe_cadence.sql` |
+| `pi_risk` | delivery | force | mutable (updated in place) | `0137_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
 | `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
@@ -315,9 +318,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `team` | delivery | force | mutable (updated in place) | `0134_safe_levels.sql` |
-| `tranche_team` | delivery | force | append-only (created, never updated) | `0134_safe_levels.sql` |
-| `value_stream` | delivery | force | mutable (updated in place) | `0134_safe_levels.sql` |
+| `team` | delivery | force | mutable (updated in place) | `0135_safe_levels.sql` |
+| `tranche_team` | delivery | force | append-only (created, never updated) | `0135_safe_levels.sql` |
+| `value_stream` | delivery | force | mutable (updated in place) | `0135_safe_levels.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `work_package_spec` | delivery | force | mutable (updated in place) | `0112_work_package_spec.sql` |
 | `eval` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |

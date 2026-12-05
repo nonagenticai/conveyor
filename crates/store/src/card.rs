@@ -821,6 +821,36 @@ pub async fn update_card_tx(
     }
 }
 
+/// Clear a card's SAFe feature link, guarded by its version. `None` means absent or stale.
+///
+/// `update_card_tx` treats an absent `feature_id` as unchanged (the `job_binding_id`
+/// precedent), so clearing is its own store call behind `cards.remove_feature`.
+pub async fn clear_card_feature_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+) -> Result<Option<CardRecord>, sqlx::Error> {
+    let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE card
+            SET feature_id = NULL,
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(expected)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match updated {
+        None => Ok(None),
+        Some(_) => get_card_record_tx(conn, tenant, id).await,
+    }
+}
+
 /// The newest live card on a board whose `meta[key] = value`.
 ///
 /// A system-opened record (a tool request) is idempotent by its own key: the action that opens

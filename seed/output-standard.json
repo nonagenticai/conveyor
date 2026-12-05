@@ -5418,6 +5418,13 @@
             },
             "file": "artefacts.json",
             "pointer": "/documents"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_objectives",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Plan": [
@@ -5516,6 +5523,13 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/wbs_nodes"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_objectives",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Measurement": [
@@ -5543,6 +5557,22 @@
             "pointer": "/demo_credits",
             "severity": "P1",
             "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_confidence_votes",
+            "projection": "live",
+            "optional": true
+          }
+        ],
+        "Risks": [
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_risks",
+            "projection": "live",
+            "optional": true
           }
         ]
       },

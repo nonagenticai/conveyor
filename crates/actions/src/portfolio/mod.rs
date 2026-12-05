@@ -46,6 +46,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 pub mod business_capabilities;
 pub mod epics;
 pub mod features;
+pub mod pi_commitments;
 pub mod portfolios;
 pub mod programmes;
 pub mod stakeholders;
@@ -244,5 +245,44 @@ pub fn safe_work_item_error(
             "the team is not a member of the feature's tranche",
         ),
         SafeWorkItemStoreError::Database(error) => store_error(error, action),
+    }
+}
+
+/// A PI-commitment store failure as the status the caller can act on.
+///
+/// A cadence that is not a PI, has no ART, or names a tranche/team outside it is a `422`
+/// naming the field the caller can fix; a miss is `404` and a stale version `412`.
+pub fn safe_cadence_error(
+    error: conveyor_store::safe_cadence::SafeCadenceStoreError,
+    action: &str,
+) -> ActionError {
+    use conveyor_store::safe_cadence::SafeCadenceStoreError;
+    match error {
+        SafeCadenceStoreError::NotFound(what) => ActionError::resource_not_found(what),
+        SafeCadenceStoreError::VersionMismatch { current } => ActionError::precondition(format!(
+            "{action}: the row is at version {}, not the version the caller supplied",
+            current.get()
+        )),
+        SafeCadenceStoreError::CadenceNotPi { kind, .. } => invalid(
+            "cadence_id",
+            "invalid_value",
+            format!("the cadence is {kind}, not a PI"),
+        ),
+        SafeCadenceStoreError::CadenceHasNoTranche { .. } => invalid(
+            "cadence_id",
+            "invalid_value",
+            "the PI has no tranche (the ART); set one on the cadence first",
+        ),
+        SafeCadenceStoreError::TrancheOutsideProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not one of the programme's tranches",
+        ),
+        SafeCadenceStoreError::TeamNotInTranche { .. } => invalid(
+            "team_id",
+            "invalid_value",
+            "the team is not a member of the PI's tranche",
+        ),
+        SafeCadenceStoreError::Database(error) => store_error(error, action),
     }
 }

@@ -803,6 +803,13 @@ pub struct CardLabelIn {
     pub label_id: Uuid,
 }
 
+/// `cards.remove_feature`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct CardFeatureIn {
+    /// The card whose SAFe feature link is cleared.
+    pub card_id: Uuid,
+}
+
 /// `boards.set_member`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BoardMemberIn {

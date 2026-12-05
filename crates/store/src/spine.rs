@@ -3807,10 +3807,16 @@ pub struct CadenceRecord {
     pub id: Uuid,
     /// The programme.
     pub programme_id: Uuid,
-    /// `pi | sprint | demo | retro | refinement`.
+    /// `pi | sprint | demo | retro | refinement | release`.
     pub kind: String,
     /// The period label.
     pub period: String,
+    /// The ART (programme tranche) the cadence belongs to, when named.
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start, when the cadence carries one.
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end, when the cadence carries one.
+    pub ends_on: Option<NaiveDate>,
     /// The state.
     pub state: String,
     /// Free-form metadata.
@@ -3821,8 +3827,8 @@ pub struct CadenceRecord {
     pub version: i64,
 }
 
-const CADENCE_COLUMNS: &str =
-    "id, programme_id, kind, period, state, meta, meeting_type_key, version";
+const CADENCE_COLUMNS: &str = "id, programme_id, kind, period, tranche_id, starts_on, ends_on, \
+     state, meta, meeting_type_key, version";
 
 /// The closed set of `programme_cadence.state` values (0064's CHECK), in lifecycle order.
 ///
@@ -3873,6 +3879,9 @@ pub async fn insert_cadence_tx(
     programme_id: Uuid,
     kind: &str,
     period: &str,
+    tranche_id: Option<Uuid>,
+    starts_on: Option<NaiveDate>,
+    ends_on: Option<NaiveDate>,
     meta: &Value,
     meeting_type_key: Option<&str>,
 ) -> Result<CadenceRecord, PlanStoreError> {
@@ -3881,14 +3890,18 @@ pub async fn insert_cadence_tx(
         .map_err(PlanStoreError::Parent)?;
     let sql = format!(
         "INSERT INTO programme_cadence
-            (tenant_id, programme_id, kind, period, meta, meeting_type_key)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING {CADENCE_COLUMNS}"
+            (tenant_id, programme_id, kind, period, tranche_id, starts_on, ends_on, meta,
+             meeting_type_key)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING {CADENCE_COLUMNS}"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(programme_id)
         .bind(kind)
         .bind(period)
+        .bind(tranche_id)
+        .bind(starts_on)
+        .bind(ends_on)
         .bind(meta)
         .bind(meeting_type_key)
         .fetch_one(&mut *conn)
@@ -3935,6 +3948,12 @@ pub struct CadencePatch {
     pub period: Option<String>,
     /// The state.
     pub state: Option<String>,
+    /// The ART (programme tranche) the cadence belongs to.
+    pub tranche_id: Option<Uuid>,
+    /// The timebox start.
+    pub starts_on: Option<NaiveDate>,
+    /// The timebox end.
+    pub ends_on: Option<NaiveDate>,
     /// Free-form metadata.
     pub meta: Option<Value>,
     /// The forum type the cadence instance materialises.
@@ -3977,8 +3996,11 @@ pub async fn update_cadence_tx(
         "UPDATE programme_cadence SET
             period = coalesce($4, period),
             state = coalesce($5, state),
-            meta = coalesce($6, meta),
-            meeting_type_key = coalesce($7, meeting_type_key),
+            tranche_id = coalesce($6::uuid, tranche_id),
+            starts_on = coalesce($7::date, starts_on),
+            ends_on = coalesce($8::date, ends_on),
+            meta = coalesce($9, meta),
+            meeting_type_key = coalesce($10, meeting_type_key),
             version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $3
           RETURNING {CADENCE_COLUMNS}"
@@ -3989,6 +4011,9 @@ pub async fn update_cadence_tx(
         .bind(expected)
         .bind(&patch.period)
         .bind(&patch.state)
+        .bind(patch.tranche_id)
+        .bind(patch.starts_on)
+        .bind(patch.ends_on)
         .bind(&patch.meta)
         .bind(&patch.meeting_type_key)
         .fetch_optional(&mut *conn)
