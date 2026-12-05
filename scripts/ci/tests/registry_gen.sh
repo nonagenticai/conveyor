@@ -146,7 +146,7 @@ RS
   chk "the attribute write exits 0" "$(write_rc "$tree")" "0"
   chk "EXPECTED carries the new length" \
     "$(grep -c 'const EXPECTED: \[&str; 709\]' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the kind count moves to 669 internal" \
+  chk "the kind count moves to 684 internal" \
     "$(grep -c 'assert_eq!((internal, external), (684, 25))' "$tree/crates/actions/tests/registry.rs")" "1"
   chk "the API count moves to 709" \
     "$(python3 -I -c 'import re,sys; print(re.findall(r"assert_eq!\(\s*registry\.len\(\),\s*(\d+)", open(sys.argv[1]).read()))' "$tree/crates/api/src/lib.rs")" \

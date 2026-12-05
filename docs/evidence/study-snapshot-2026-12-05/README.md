@@ -13,7 +13,7 @@ projection to the engine that produced it.
 
 The snapshot was produced by the **deployed** binary, not a branch build: the live primary is at
 migration 133 and the branch's 0135–0137 migrations are not deployed until this lane merges. The
-command is the one `scripts/snapshot-live.sh` runs; it was executed on `strato-server` because the
+command is the one `scripts/snapshot-live.sh` runs; it was executed on the control-plane host because the
 deployed binary is Linux and the primary listens on `127.0.0.1:5432` there. The database URL came
 from a 0600 env file built from the pod's environment with only the host rewritten; no URL or
 secret is recorded here.

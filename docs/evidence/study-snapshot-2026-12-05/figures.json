@@ -1,12 +1,15 @@
 {
   "schema": "study-snapshot/v1",
   "measured_at": "2026-12-05T10:02:20.894523Z",
-  "transport": "the deployed pod binary (conveyor-9678f887f-f42zv, image ghcr.io/nonagenticai/conveyor:latest@sha256:9c04bb7fc2ba752cc45d7460b12b2e01dad3dcb575bfa87104ee19b4534ed4e6; binary sha256 53e1be462d4c5a0f363147291e00c7b09ac130c50c6102acfb9e7f7f4d9d57aa), run on strato-server against the live primary in the snapshot's read-only transaction",
+  "transport": "the deployed pod binary (the deployed pod, image ghcr.io/nonagenticai/conveyor:latest@sha256:9c04bb7fc2ba752cc45d7460b12b2e01dad3dcb575bfa87104ee19b4534ed4e6; binary sha256 53e1be462d4c5a0f363147291e00c7b09ac130c50c6102acfb9e7f7f4d9d57aa), run on the control-plane host against the live primary in the snapshot's read-only transaction",
   "command": "set -a; . /tmp/study.env; set +a; /tmp/conveyor-study-9c04bb7f snapshot --tenant nonagentic --out /tmp/study/data --outputs-dir /tmp/study/docs --git-sha a39a73393 --issues /tmp/study-issues.json --database-url \"$DATABASE_URL\"",
   "manifest": {
     "git_sha": "a39a73393",
     "generated_at": "2026-12-05T10:02:20.894523+00:00",
-    "migration": { "version": 133, "description": "record page" },
+    "migration": {
+      "version": 133,
+      "description": "record page"
+    },
     "tenant": "nonagentic"
   },
   "source_files": {
@@ -18,23 +21,53 @@
   "figures": {
     "projects": {
       "total": 52,
-      "status": { "closed": 48, "active": 3, "archived": 1 },
-      "adm_phase": { "G": 47, "Preliminary": 5 },
-      "legacy_meta_plateau": { "delivery": 26, "capability": 21, "definition": 5 }
+      "status": {
+        "closed": 48,
+        "active": 3,
+        "archived": 1
+      },
+      "adm_phase": {
+        "G": 47,
+        "Preliminary": 5
+      },
+      "legacy_meta_plateau": {
+        "delivery": 26,
+        "capability": 21,
+        "definition": 5
+      }
     },
     "tranches": {
       "total": 14,
-      "numbers": [0, 13],
-      "states": { "closed": 14 },
-      "reviews": { "total": 16, "continue": 13, "pause": 1, "stop": 1, "close": 1 }
+      "numbers": [
+        0,
+        13
+      ],
+      "states": {
+        "closed": 14
+      },
+      "reviews": {
+        "total": 16,
+        "continue": 13,
+        "pause": 1,
+        "stop": 1,
+        "close": 1
+      }
     },
     "benefits": {
       "profiles": 9,
-      "status": { "active": 4, "realized": 3, "draft": 2 },
+      "status": {
+        "active": 4,
+        "realized": 3,
+        "draft": 2
+      },
       "links": 11,
       "measurements": 18,
       "transitions": 8,
-      "realisation": { "transitioned": 4, "baselined": 3, "realised": 2 }
+      "realisation": {
+        "transitioned": 4,
+        "baselined": 3,
+        "realised": 2
+      }
     },
     "contracts": {
       "total": 265,
@@ -47,18 +80,57 @@
         "request_for_architecture": 5
       },
       "compliance_reviews": 124,
-      "levels": { "compliant": 91, "consistent": 26, "conformant": 4, "non_conformant": 3 },
+      "levels": {
+        "compliant": 91,
+        "consistent": 26,
+        "conformant": 4,
+        "non_conformant": 3
+      },
       "live_without_compliance_review": 97,
       "projects_with_live_contract": 51,
       "projects_without_live_contract": 1
     },
     "registers": {
-      "risk": { "open": 141, "archived": 10, "mitigated": 3 },
-      "issue": { "open": 94, "accepted": 21, "closed": 16, "cancelled": 1 },
-      "benefit": { "open": 93, "accepted": 12, "baselined": 8, "realized": 4, "identified": 3, "claimed": 2, "planned": 1 },
-      "assumption": { "open": 52, "held": 49, "accepted": 12, "satisfied": 3, "met": 2 },
-      "dependency": { "open": 74, "satisfied": 13, "accepted": 12, "met": 10, "closed": 2, "at-risk": 1 },
-      "change": { "approved": 56, "accepted": 12, "open": 1 }
+      "risk": {
+        "open": 141,
+        "archived": 10,
+        "mitigated": 3
+      },
+      "issue": {
+        "open": 94,
+        "accepted": 21,
+        "closed": 16,
+        "cancelled": 1
+      },
+      "benefit": {
+        "open": 93,
+        "accepted": 12,
+        "baselined": 8,
+        "realized": 4,
+        "identified": 3,
+        "claimed": 2,
+        "planned": 1
+      },
+      "assumption": {
+        "open": 52,
+        "held": 49,
+        "accepted": 12,
+        "satisfied": 3,
+        "met": 2
+      },
+      "dependency": {
+        "open": 74,
+        "satisfied": 13,
+        "accepted": 12,
+        "met": 10,
+        "closed": 2,
+        "at-risk": 1
+      },
+      "change": {
+        "approved": 56,
+        "accepted": 12,
+        "open": 1
+      }
     },
     "artefacts": {
       "governed_assets": 250,
@@ -75,7 +147,9 @@
     "p0_definition_set": {
       "declared_outputs": 21,
       "published_outputs": 21,
-      "closure_outputs": ["closure-review"]
+      "closure_outputs": [
+        "closure-review"
+      ]
     }
   }
 }
