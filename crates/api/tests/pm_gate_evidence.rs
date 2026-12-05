@@ -62,7 +62,9 @@ async fn fixture() -> Fixture {
             kind: "delivery_contract".to_owned(),
             phase_code: "f".to_owned(),
             title: "Delivery contract".to_owned(),
-            body: json!({}),
+            // conveyor#1575 P3: a contract approves only when it declares the architecture.*
+            // actions it enacts.
+            body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
             requested_by: seeded.user_id,
             supersedes_id: None,
         },
