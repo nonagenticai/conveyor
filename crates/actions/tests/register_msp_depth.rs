@@ -1,4 +1,4 @@
-//! The MSP register depth (0134, #1590) — the 2016 workshop guide's risk and issue entry
+//! The MSP register depth (0135, #1590) — the 2016 workshop guide's risk and issue entry
 //! fields, stored as validated columns and read back through `registers.get|list`.
 //!
 //! The risk scenarios bind `@verify=risk-fields-roundtrip` and `@verify=risk-category-refused`;

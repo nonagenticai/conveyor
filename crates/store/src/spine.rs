@@ -672,33 +672,33 @@ pub struct RegisterRecord {
     pub review_at: Option<NaiveDate>,
     /// The recorded response (a risk's mitigation).
     pub response: Option<String>,
-    /// The probability after the response is implemented (0134, #1590).
+    /// The probability after the response is implemented (0135, #1590).
     pub probability_after: Option<String>,
-    /// The impact after the response is implemented (0134, #1590).
+    /// The impact after the response is implemented (0135, #1590).
     pub impact_after: Option<i32>,
-    /// When the risk might materialise (0134, #1590).
+    /// When the risk might materialise (0135, #1590).
     pub proximity_on: Option<NaiveDate>,
-    /// The expected value the response is judged against (0134, #1590).
+    /// The expected value the response is judged against (0135, #1590).
     pub expected_value: Option<Decimal>,
-    /// The guide's response category (0134, #1590).
+    /// The guide's response category (0135, #1590).
     pub response_category: Option<String>,
-    /// The residual risk once the response is implemented (0134, #1590).
+    /// The residual risk once the response is implemented (0135, #1590).
     pub residual_note: Option<String>,
-    /// The person assigned to carry out the response (0134, #1590).
+    /// The person assigned to carry out the response (0135, #1590).
     pub action_owner_job_id: Option<Uuid>,
-    /// When an issue was raised (0134, #1590).
+    /// When an issue was raised (0135, #1590).
     pub raised_on: Option<NaiveDate>,
-    /// When an issue was resolved (0134, #1590).
+    /// When an issue was resolved (0135, #1590).
     pub resolved_on: Option<NaiveDate>,
-    /// Who raised an issue (0134, #1590).
+    /// Who raised an issue (0135, #1590).
     pub raised_by_job_id: Option<Uuid>,
-    /// The guide's issue category (0134, #1590).
+    /// The guide's issue category (0135, #1590).
     pub category: Option<String>,
-    /// The change-control row an issue cites (0134, #1590).
+    /// The change-control row an issue cites (0135, #1590).
     pub change_item_id: Option<Uuid>,
-    /// How an issue was resolved (0134, #1590).
+    /// How an issue was resolved (0135, #1590).
     pub resolution: Option<String>,
-    /// The lessons learned from the response (0134, #1590).
+    /// The lessons learned from the response (0135, #1590).
     pub lessons: Option<String>,
     /// Free-form metadata (a change's impact block lives here).
     pub meta: Value,
@@ -746,7 +746,7 @@ fn register_links_document(links: &Value) -> Value {
     document
 }
 
-/// The guide's risk/issue assurance fields on a register row (0134, #1590).
+/// The guide's risk/issue assurance fields on a register row (0135, #1590).
 ///
 /// Every field is optional: `None` means "leave the stored value" on an update, and NULL on a
 /// create. The action validates the vocabularies and pairings; the table's CHECKs are the second
@@ -817,7 +817,7 @@ pub struct NewRegisterItem {
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     pub response: Option<String>,
-    /// The guide's risk/issue assurance fields (0134, #1590).
+    /// The guide's risk/issue assurance fields (0135, #1590).
     pub msp: RegisterMspFields,
     /// Metadata; a change's impact block lives here.
     pub meta: Value,

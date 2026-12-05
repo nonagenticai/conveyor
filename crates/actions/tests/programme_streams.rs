@@ -1,4 +1,4 @@
-//! #1592 (0136) — programme streams, explicit project stream/tranche membership and the
+//! #1592 (0137) — programme streams, explicit project stream/tranche membership and the
 //! stream × tranche matrix.
 //!
 //! Bindings: `@verify=stream-create`, `@verify=project-assign`,

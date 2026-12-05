@@ -76,7 +76,7 @@ pub struct ProjectSeed {
     /// The source repository, when the project has one.
     #[serde(default)]
     pub repo_url: Option<String>,
-    /// The programme stage: `definition`, `capability` or `delivery` (0137). It is a column,
+    /// The programme stage: `definition`, `capability` or `delivery` (0138). It is a column,
     /// not a meta key: the stage and the architecture plateau are different vocabularies.
     #[serde(default)]
     pub programme_stage: Option<String>,
@@ -168,7 +168,7 @@ pub struct TrancheDefinition {
 #[derive(Debug, Deserialize)]
 pub struct ProjectDefinition {
     pub adm_phase: String,
-    /// The programme stage (0137's `project.programme_stage`), not the artefact plateau.
+    /// The programme stage (0138's `project.programme_stage`), not the artefact plateau.
     pub programme_stage: String,
 }
 

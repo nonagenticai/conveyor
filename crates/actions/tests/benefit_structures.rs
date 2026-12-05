@@ -1,4 +1,4 @@
-//! #1591 (0135) — the guide's plan artefacts, the plan↔benefit-profile binding and the
+//! #1591 (0136) — the guide's plan artefacts, the plan↔benefit-profile binding and the
 //! benefit-on-benefit dependency edge.
 //!
 //! The six plan kinds bind `@verify=plan-kinds` and `@verify=plan-kind-vocabulary`; the binding

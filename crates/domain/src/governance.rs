@@ -74,22 +74,22 @@ pub enum AssetKind {
     QualityStrategy,
     /// The programme's resource strategy (MSP; migration 0044).
     ResourceStrategy,
-    /// The programme's information management plan (MSP; migration 0135).
+    /// The programme's information management plan (MSP; migration 0136).
     InformationPlan,
-    /// The programme's communications plan (MSP; migration 0135).
+    /// The programme's communications plan (MSP; migration 0136).
     CommunicationsPlan,
-    /// The programme's quality and assurance plan (MSP; migration 0135).
+    /// The programme's quality and assurance plan (MSP; migration 0136).
     QualityPlan,
-    /// The programme's resource management plan (MSP; migration 0135).
+    /// The programme's resource management plan (MSP; migration 0136).
     ResourcePlan,
-    /// The programme's delivery plan (MSP; migration 0135).
+    /// The programme's delivery plan (MSP; migration 0136).
     ProgrammePlan,
-    /// The programme preparation plan (MSP; migration 0135).
+    /// The programme preparation plan (MSP; migration 0136).
     PreparationPlan,
 }
 
 impl AssetKind {
-    /// Every kind. The set mirrors the database CHECK exactly (migration 0135, which carries
+    /// Every kind. The set mirrors the database CHECK exactly (migration 0136, which carries
     /// 0101's vocabulary forward): a kind the column accepts but the domain cannot parse makes
     /// `governed_assets.list` a 500 the moment one row carries it (measured 2026-11-26 on the
     /// `minutes` kind).

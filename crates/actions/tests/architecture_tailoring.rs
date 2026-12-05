@@ -1,4 +1,4 @@
-//! #1593 (0137) — one vocabulary for the programme stage, and the architecture iteration focus
+//! #1593 (0138) — one vocabulary for the programme stage, and the architecture iteration focus
 //! matrix that cannot weaken a mandatory gate.
 //!
 //! Bindings: `@verify=plateau-vocab`, `@verify=plateau-unknown-refused`,

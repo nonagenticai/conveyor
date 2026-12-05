@@ -842,7 +842,7 @@ async fn projects_reopen(
 /// The `meta` keys the programme owns: the seed writes them, every gate reads them, and only a
 /// programme-level action may change them.
 ///
-/// `plateau` is retired (0137): the programme stage is the `project.programme_stage` column. It
+/// `plateau` is retired (0138): the programme stage is the `project.programme_stage` column. It
 /// stays listed so a general `meta` edit cannot resurrect the key after the migration removed it.
 const PROGRAMME_META_KEYS: [&str; 13] = [
     "tranche",
@@ -1126,7 +1126,7 @@ async fn projects_update(
              programme_stage or meta",
         ));
     }
-    // The stage vocabulary is closed (0137): a value outside it would fail the column CHECK as
+    // The stage vocabulary is closed (0138): a value outside it would fail the column CHECK as
     // a 500, so it is a named 422 here.
     if let Some(stage) = input.programme_stage.as_deref()
         && !matches!(stage, "definition" | "capability" | "delivery")

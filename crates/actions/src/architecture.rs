@@ -122,6 +122,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ComplianceReviewMissing => {
                     ActionError::new(409, "architecture_review_missing", detail)
                 }
+                ArchitectureRule::ArtifactTypeRequired => {
+                    ActionError::new(409, "architecture_artifact_type_required", detail)
+                }
+                ArchitectureRule::EnactingActionRequired => {
+                    ActionError::new(409, "architecture_enacting_action_required", detail)
+                }
                 ArchitectureRule::ComplianceWaiverMissing => {
                     ActionError::new(409, "architecture_review_non_conformant", detail)
                 }
@@ -1588,6 +1594,8 @@ pub struct ContractOut {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// The `architecture.*` actions the contract declares it enacts.
+    pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -1616,6 +1624,7 @@ fn contract_out(record: &ContractRecord) -> ContractOut {
         phase_code: record.phase_code.clone(),
         title: record.title.clone(),
         body: record.body.clone(),
+        enacting_actions: record.enacting_actions.clone(),
         status: record.status.clone(),
         approval_id: record.approval_id.map(|id| id.to_string()),
         approved_by: record.approved_by.map(|id| id.to_string()),
@@ -1826,6 +1835,25 @@ async fn architecture_contracts_approve(
             ));
         }
     }
+    // Every declared entry names a registered architecture.* action. The typed column is the
+    // record; the registry is the authority it is checked against; the store refuses an empty
+    // set (conveyor#1575, P3).
+    for enacting in &current.enacting_actions {
+        if !enacting.starts_with("architecture.") {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_invalid",
+                format!("{enacting} is not an architecture.* action"),
+            ));
+        }
+        if crate::registry::registry().get(enacting).is_none() {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_unknown",
+                format!("{enacting} is not a registered action"),
+            ));
+        }
+    }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
     let record = store::architecture::approve_contract_tx(
@@ -1897,6 +1925,8 @@ pub struct PhaseAdvanceOut {
     pub artifact_ids: Vec<String>,
     /// The live contract that closed it.
     pub contract_id: Option<String>,
+    /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
+    pub compliance_review_id: Option<String>,
 }
 
 #[crate::action(
@@ -1933,6 +1963,7 @@ async fn architecture_phases_advance(
             .map(ToString::to_string)
             .collect(),
         contract_id: advance.contract_id.map(|id| id.to_string()),
+        compliance_review_id: advance.review_id.map(|id| id.to_string()),
     }))
 }
 
