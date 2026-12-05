@@ -176,6 +176,14 @@ fn the_coach_steps_carry_their_own_sop() {
     );
 
     // The structural criteria are engine tests: no SOP may carry them as judge criteria.
+    // `one_interruption_one_card` is bound to
+    // crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy
+    // (with `a_duplicate_remedy_is_refused`, `a_repeat_signature_escalates_instead_of_a_second_card`,
+    // `an_escalated_signature_is_not_retried`, `a_failed_coach_run_never_opens_a_coach_card`,
+    // `a_nested_coach_run_is_refused`, `the_coach_chain_settles_at_one_card`);
+    // `a_systemic_class_opens_one_kata` is bound to
+    // crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata (with
+    // `a_systemic_class_without_a_pinned_instrument_escalates`, `a_transient_class_opens_no_kata`).
     for sop in &named.sops {
         let names: Vec<&str> = sop
             .acceptance_criteria

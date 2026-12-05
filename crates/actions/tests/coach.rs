@@ -649,6 +649,15 @@ async fn remedy(
 
 // ── P1.1 — one interruption, one coach card, one triage, one remedy ────────────────────────
 
+/// Structural criterion `one_interruption_one_card` (#1613 P3): every admitted interruption has
+/// exactly one coach card and at most one remedy; a repeat signature inside the window escalates
+/// to a human instead of opening a second card, and a coach card never produces a coach card.
+/// This test is its primary engine proof (one card, one triage, one remedy); the remaining
+/// clauses are proved by `a_duplicate_remedy_is_refused`,
+/// `a_repeat_signature_escalates_instead_of_a_second_card`,
+/// `an_escalated_signature_is_not_retried`, `a_failed_coach_run_never_opens_a_coach_card`,
+/// `a_nested_coach_run_is_refused` and `the_coach_chain_settles_at_one_card`, and end to end on
+/// the shipped seed by `the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_interruption_yields_one_coach_card_one_triage_and_one_remedy() {
     let (pg, running, seeded) = fixture().await;
@@ -973,6 +982,12 @@ async fn a_systemic_class_without_a_pinned_instrument_escalates() {
     assert_eq!(katas, 0, "an unmeasurable kata is not opened");
 }
 
+/// Structural criterion `a_systemic_class_opens_one_kata` (#1613 P3): a class the tenant policy
+/// marks systemic opens exactly one kata and records it as the coach card's candidate; every
+/// other class opens none. This test is its engine proof (exactly one measured kata, recorded in
+/// the remedy's effect); `a_systemic_class_without_a_pinned_instrument_escalates` proves a
+/// systemic policy with no pinned instrument opens none, and `a_transient_class_opens_no_kata`
+/// proves a non-systemic class opens none.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_systemic_class_opens_one_measured_kata() {
     let (pg, running, seeded) = fixture().await;
@@ -1044,6 +1059,12 @@ async fn a_systemic_class_opens_one_measured_kata() {
         instrument_version, "eval@1",
         "the pinned instrument is recorded"
     );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the kata count");
+    assert_eq!(katas, 1, "the systemic class opens exactly one kata");
 
     // No documentation run: the systemic path opens the measured kata itself.
     let kata_runs: i64 = sqlx::query_scalar(

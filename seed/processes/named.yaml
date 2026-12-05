@@ -1445,7 +1445,9 @@ sops:
   # to produce a value step 2 computes, so the four-criterion SOP is gone. The two structural
   # criteria (`one_interruption_one_card`, `a_systemic_class_opens_one_kata`) are engine tests,
   # not judge criteria: a judge that cannot see the card or the window must not reject the triage
-  # for them.
+  # for them. They are bound to `crates/actions/tests/coach.rs`:
+  # `an_interruption_yields_one_coach_card_one_triage_and_one_remedy` and
+  # `a_systemic_class_opens_one_measured_kata`, with their companion tests named in their docs.
   - key: cap.kanban_coach.handle_error.v2.triage.sop
     title: Kanban coach — triage the interruption
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
