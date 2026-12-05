@@ -765,6 +765,16 @@ async fn a_dangling_relationship_is_a_finding_naming_its_id_after_the_mutation_c
 
 // ── conveyor#1587: a relationship's endpoints and a connection's ends are editable ──────
 
+// @verify=P4.1
+#[test]
+fn the_served_spec_lock_matches_the_document() {
+    let document = conveyor_api::openapi();
+    let lock = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../served-spec.lock.json");
+    conveyor_actions::lock::check(&document, &lock).expect(
+        "served-spec.lock.json must match the served document: run `--print-openapi --write-lock`",
+    );
+}
+
 struct EndpointFixture {
     running: support::Running,
     _pg: support::Pg,
@@ -902,6 +912,7 @@ async fn endpoint_fixture() -> EndpointFixture {
     }
 }
 
+// @verify=P1.1
 #[tokio::test]
 async fn relationship_endpoints() {
     let f = endpoint_fixture().await;
@@ -949,6 +960,7 @@ async fn relationship_endpoints() {
     );
 }
 
+// @verify=P1.2
 #[tokio::test]
 async fn relationship_endpoints_foreign() {
     let f = endpoint_fixture().await;
@@ -1015,6 +1027,7 @@ async fn relationship_endpoints_foreign() {
     assert_eq!(row["version"], f.relationship["version"]);
 }
 
+// @verify=P1.3
 #[tokio::test]
 async fn relationship_endpoints_stale() {
     let f = endpoint_fixture().await;
@@ -1058,6 +1071,7 @@ async fn relationship_endpoints_stale() {
     assert_eq!(row["version"], f.relationship["version"]);
 }
 
+// @verify=P2.1
 #[tokio::test]
 async fn connection_endpoints() {
     let f = endpoint_fixture().await;
@@ -1121,6 +1135,7 @@ async fn connection_endpoints() {
     );
 }
 
+// @verify=P2.2
 #[tokio::test]
 async fn connection_endpoints_foreign() {
     let f = endpoint_fixture().await;
