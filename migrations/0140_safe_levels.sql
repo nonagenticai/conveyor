@@ -1,4 +1,4 @@
--- 0135_safe_levels.sql — SAFe 6.0's levels between the portfolio and the work package
+-- 0140_safe_levels.sql — SAFe 6.0's levels between the portfolio and the work package
 -- (issue #1595 P2; SPEC_V2 §8.2 D79, proposed).
 --
 -- Expand-only. A **value stream** groups programmes under a portfolio; a **team** is a
