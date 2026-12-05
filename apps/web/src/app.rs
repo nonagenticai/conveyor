@@ -62,6 +62,7 @@ use crate::screens::usage::Usage;
 use crate::screens::v2::{PortfolioScreen, ProgrammeScreen};
 use crate::screens::validation::ValidationScreen;
 use crate::state::AppCtx;
+use crate::status::{DestinationMap, NAV, StatusRail, permitted};
 
 async fn run_boot(ctx: AppCtx) -> Result<(), ApiError> {
     let config = auth::load_config().await;
@@ -257,6 +258,7 @@ fn Shell() -> impl IntoView {
                                 )
                             }}
                         </span>
+                        <StatusRail/>
                         <span class="mono">
                             {move || {
                                 ctx.active_tenant()
@@ -269,6 +271,7 @@ fn Shell() -> impl IntoView {
                 </div>
                 <Toast/>
                 <Palette/>
+                <DestinationMap/>
             </div>
         </Router>
     }
@@ -407,159 +410,30 @@ fn Sidebar() -> impl IntoView {
                 }
             })}
             <nav>
-                <div class="nav-group">
-                    <div class="nav-label">"Portfolio & plan"</div>
-                    <NavLink href="/" exact=true>"Today"</NavLink>
-                    <NavLink href="/portfolio">"Portfolio"</NavLink>
-                    {move || ctx.has_action("programmes.list").then(|| view! {
-                        <NavLink href="/programme">"Programme"</NavLink>
-                    })}
-                    <NavLink href="/boards">"Board"</NavLink>
-                    <NavLink href="/runs">"Runs"</NavLink>
-                    {move || ctx.has_action("industries.list").then(|| view! {
-                        <NavLink href="/organisation">"Organisation"</NavLink>
-                    })}
-                    {move || ctx.has_action("procedures.list").then(|| view! {
-                        <NavLink href="/procedures">"Procedures"</NavLink>
-                    })}
-                    {move || ctx.has_action("authoring.assets").then(|| view! {
-                        <NavLink href="/authoring">"Authoring"</NavLink>
-                    })}
-                    {move || ctx.has_action("metrics.flow").then(|| view! {
-                        <NavLink href="/improve">"Improve"</NavLink>
-                    })}
-                    {move || ctx.has_action("workers.list").then(|| view! {
-                        <NavLink href="/operations">"Operations"</NavLink>
-                    })}
-                    {move || ctx.has_action("runs.list").then(|| view! {
-                        <NavLink href="/execution">"Execution room"</NavLink>
-                    })}
-                    {move || ctx.has_action("approvals.list").then(|| view! {
-                        <NavLink href="/approvals">"Approvals"</NavLink>
-                    })}
-                    {move || ctx.has_action("wbs.list").then(|| view! {
-                        <NavLink href="/plan">"Plan"</NavLink>
-                    })}
-                    {move || ctx.has_action("meetings.list").then(|| view! {
-                        <NavLink href="/meetings">"Meetings"</NavLink>
-                    })}
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Organisation"</div>
-                    {move || ctx.has_action("jobs.list").then(|| view! {
-                        <NavLink href="/organisation">"Organisation"</NavLink>
-                    })}
-                    {move || ctx.has_action("positions.chart").then(|| view! {
-                        <NavLink href="/organisation/chart">"Org chart"</NavLink>
-                    })}
-                    {move || ctx.has_action("raci.matrix").then(|| view! {
-                        <NavLink href="/organisation/raci">"RACI"</NavLink>
-                    })}
-                    {move || ctx.has_action("tools.list").then(|| view! {
-                        <NavLink href="/tools">"Tools"</NavLink>
-                    })}
-                    {move || ctx.has_action("members.list").then(|| view! {
-                        <NavLink href="/settings/members">"Members"</NavLink>
-                    })}
-                    {move || ctx.has_action("roles.policy_get").then(|| view! {
-                        <NavLink href="/settings/roles">"Roles & permissions"</NavLink>
-                    })}
-                    {move || ctx.has_action("inference_endpoint.set").then(|| view! {
-                        <NavLink href="/settings/inference">"Inference endpoint"</NavLink>
-                    })}
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Procedures & authoring"</div>
-                    {move || ctx.has_action("processes.list").then(|| view! {
-                        <NavLink href="/build/processes">"Build"</NavLink>
-                    })}
-                    {move || ctx.has_action("process_maps.list").then(|| view! {
-                        <NavLink href="/build/process-map">"Process map"</NavLink>
-                    })}
-                    {move || ctx.has_action("procedures.list").then(|| view! {
-                        <NavLink href="/procedures">"Procedures"</NavLink>
-                    })}
-                    {move || ctx.has_action("authoring.assets").then(|| view! {
-                        <NavLink href="/authoring">"Authoring"</NavLink>
-                    })}
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Govern & design"</div>
-                    {move || ctx.has_action("requirements.list").then(|| view! {
-                        <NavLink href="/design/requirements">"Requirements"</NavLink>
-                    })}
-                    {move || ctx.has_action("models.list").then(|| view! {
-                        <NavLink href="/design/models">"Architecture"</NavLink>
-                    })}
-                    {move || ctx.has_action("architecture.profile_get").then(|| view! {
-                        <NavLink href="/design/adm">"Architecture capability"</NavLink>
-                    })}
-                    {move || ctx.has_action("models.list").then(|| view! {
-                        <NavLink href="/architecture">"System architecture"</NavLink>
-                    })}
-                    {move || ctx.has_action("actions.list").then(|| view! {
-                        <NavLink href="/settings/admin">"Admin"</NavLink>
-                    })}
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Knowledge & memory"</div>
-                    <NavLink href="/search">"Search"</NavLink>
-                    {move || ctx.has_action("job_catalogue.list").then(|| view! {
-                        <NavLink href="/knowledge">"Knowledge design"</NavLink>
-                    })}
-                    {move || ctx.has_action("knowledge.query").then(|| view! {
-                        <NavLink href="/knowledge/sources">"Sources & retrieval"</NavLink>
-                    })}
-                    {move || ctx.has_action("memory.recall").then(|| view! {
-                        <NavLink href="/knowledge/memory">"Memory"</NavLink>
-                    })}
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Measure & improve"</div>
-                    {move || (ctx.has_action("metrics.usage")
-                        || ctx.has_action("evals.list")
-                        || ctx.has_action("inference_calls.list")).then(|| view! {
-                        <NavLink href="/measure">"Measure"</NavLink>
-                    })}
-                    {move || (ctx.has_action("coach.triage") || ctx.has_action("kata.open")).then(|| view! {
-                        <NavLink href="/improve">"Improve"</NavLink>
-                    })}
-                    {move || ctx.has_action("metrics.usage").then(|| view! {
-                        <NavLink href="/metering">"Metering"</NavLink>
-                    })}
-                    {move || (ctx.has_action("inference_usage.report")
-                        && ctx.has_action("inference_calls.list")).then(|| view! {
-                        <NavLink href="/measure/usage">"Usage & cache"</NavLink>
-                    })}
-                    {move || ctx.has_action("prompt_audits.list").then(|| view! {
-                        <NavLink href="/measure/prompt-audit">"Prompt audit"</NavLink>
-                    })}
-                    {move || ctx.has_action("prompt_recipes.list").then(|| view! {
-                        <NavLink href="/recipes">"Prompt recipes"</NavLink>
-                    })}
-                    {move || ctx.has_action("benchmark_suites.list").then(|| view! {
-                        <NavLink href="/evals/benchmarks">"Benchmarks"</NavLink>
-                    })}
-                    {move || ctx.has_action("benchmark_runs.trend").then(|| view! {
-                        <NavLink href="/evals/improvement">"Improvement"</NavLink>
-                    })}
-                    {move || ctx.has_action("evals.list").then(|| view! {
-                        <NavLink href="/evals">"Evals"</NavLink>
-                    })}
-                    <NavLink href="/copilot">"Copilot"</NavLink>
-                </div>
-                <div class="nav-group">
-                    <div class="nav-label">"Operations"</div>
-                    {move || ctx.has_action("ops.incident").then(|| view! {
-                        <NavLink href="/operations">"Operations"</NavLink>
-                    })}
-                    {move || ctx.is_super_admin().then(|| view! {
-                        <NavLink href="/platform">"Platform"</NavLink>
-                    })}
-                    {move || ctx.has_action("feedback.list").then(|| view! {
-                        <NavLink href="/feedback">"Feedback"</NavLink>
-                    })}
-                </div>
+                {move || NAV
+                    .iter()
+                    .map(|group| {
+                        let items = group
+                            .items
+                            .iter()
+                            .map(|destination| {
+                                permitted(&ctx, destination.gate).then(|| {
+                                    view! {
+                                        <NavLink href=destination.href exact=destination.exact>
+                                            {destination.label}
+                                        </NavLink>
+                                    }
+                                })
+                            })
+                            .collect_view();
+                        view! {
+                            <div class="nav-group">
+                                <div class="nav-label">{group.label}</div>
+                                {items}
+                            </div>
+                        }
+                    })
+                    .collect_view()}
             </nav>
             <div class="sidebar-bottom">
                 <span class="muted mono">{move || format!("role: {}", role_label(&role()))}</span>
