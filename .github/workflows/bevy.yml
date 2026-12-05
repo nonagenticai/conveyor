@@ -22,7 +22,7 @@ on:
         options: [full, smoke]
         default: full
       e2e_project:
-        description: "Game e2e: which project a dispatch runs — each half fits the 240-min job; `all` does not (measured ~6 h)"
+        description: "Game e2e: which project a dispatch runs — each half fits the 240-min job; `all` stays available, not the default (runner variance)"
         type: choice
         options: [all, interaction, render]
         default: all

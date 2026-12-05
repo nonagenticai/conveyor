@@ -47,10 +47,12 @@ const FRAME_PROJECT = {
     evidence: "runs 47428364105, 47495091196; local GPU Chrome passes",
   },
 };
-// A dispatch may run one project at a time (`E2E_PROJECT`, the workflow's `e2e_project` input):
-// the fixed interaction set and the render set each fit the 240-min job; together they need ~6 h
-// (measured run 47495091196 ran 21 of 40 tests in 236 min). The suite command stays exactly
-// `npm run e2e`; the selection is an env constant, never a CLI flag.
+// A dispatch may run one project at a time (`E2E_PROJECT`, the workflow's `e2e_project` input).
+// Measured post-fix the interaction set (22 tests) runs 1.5 h and the render set (15 tests) 48 min,
+// each well inside the 240-min job; the split stays because the earlier measurement run 47495091196
+// (21 of 40 tests in 236 min) and the ~2x run-to-run variance leave each half with large headroom
+// and make a triage re-run cheap. The suite command stays exactly `npm run e2e`; the selection is
+// an env constant, never a CLI flag.
 const PROJECT = process.env.E2E_PROJECT ?? "all";
 const INTERACTION_PROJECT = {
   name: "interaction",
