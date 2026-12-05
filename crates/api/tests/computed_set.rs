@@ -123,7 +123,7 @@ async fn published_process(
         "input_template": {"id": "{{card.id}}"},
     }))
     .expect("a legal computed step");
-    conveyor_store::process::insert_steps_tx(&mut tx, tenant, process.id, &[step])
+    conveyor_store::process::insert_steps_tx(&mut tx, tenant, process.id, &[step], None)
         .await
         .expect("insert the step");
     conveyor_store::process::publish_tx(&mut tx, tenant, process.id, None)

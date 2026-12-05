@@ -187,6 +187,7 @@ async fn processes_create(
                     description: input.description.as_deref(),
                     card_type_id: card_type_id.map(Some),
                     steps: steps.as_deref(),
+                    routings: None,
                 },
             )
             .await
@@ -214,7 +215,7 @@ async fn processes_create(
             .await
             .map_err(|error| process_error(error, "processes.create"))?;
             if let Some(steps) = steps.as_deref() {
-                store::process::insert_steps_tx(&mut *tx, ctx.tenant, created.id, steps)
+                store::process::insert_steps_tx(&mut *tx, ctx.tenant, created.id, steps, None)
                     .await
                     .map_err(|error| process_error(error, "processes.create"))?;
             }
@@ -414,6 +415,7 @@ async fn processes_update(
             // The contract does not expose the card type on an edit, so it is never touched here.
             card_type_id: None,
             steps: steps.as_deref(),
+            routings: None,
         },
     )
     .await

@@ -552,6 +552,9 @@ mod tests {
                 // enacts, and the terminal reason of a superseded contract with no successor
                 // (0134_architecture_contract_invariants.sql).
                 (134, "architecture contract invariants".to_owned()),
+                // conveyor#1577: a converted BPMN gateway carries the outcomes its model
+                // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
+                (137, "process step routing".to_owned()),
                 // #1595 P2 (SAFe 6.0, SPEC_V2 §8.2 D79): the value stream, persistent team,
                 // tranche↔team membership, the tranche's name and a project's tranche, plus the
                 // value_stream/tranche/team position scopes (0140_safe_levels.sql, renumbered at

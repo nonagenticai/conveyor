@@ -291,7 +291,11 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_six() {
 ///
 /// 6 is S06a, which ships no migration. 84 and 87 were the lane's numbers before the #526
 /// integration merge renumbered its files above main's; they are retired, not missing.
-const RESERVED_GAPS: [i64; 3] = [6, 84, 87];
+/// 135–136 are the in-flight #1590 lane's numbers (`issue/1590-registers-msp-assurance`);
+/// #1575's 0134 landed on main and conveyor#1577 takes 137 above the lane, so no migration
+/// collides with that branch. The gap closes when the lane merges; the reservation stays
+/// harmless once its files are present.
+const RESERVED_GAPS: [i64; 5] = [6, 84, 87, 135, 136];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file
