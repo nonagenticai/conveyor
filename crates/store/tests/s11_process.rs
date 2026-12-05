@@ -103,8 +103,8 @@ async fn step_kinds_actors_and_targets_round_trip() {
     .await
     .expect("capability");
     let process_agent: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role, toolset)
-         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent', ARRAY['cards.move']) RETURNING id",
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role)
+         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent') RETURNING id",
     )
     .bind(seed.tenant)
     .bind(capability)
