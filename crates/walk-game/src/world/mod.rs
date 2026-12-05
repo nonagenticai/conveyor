@@ -194,9 +194,8 @@ impl Plugin for WorldPlugin {
             .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
-            // The character's assets, the art and the scene are one ordered startup chain: the
-            // glb handles must exist before the avatar spawns, and the materials before the
-            // first floor is furnished.
+            // Start the GLB loads and build the materials before furnishing the first floor.
+            // The model scenes attach when their GLBs are ready.
             .add_systems(
                 Startup,
                 (character::load, scene::build_art, scene::setup).chain(),
@@ -206,6 +205,7 @@ impl Plugin for WorldPlugin {
                 (
                     input::orbit,
                     input::move_avatar,
+                    character::attach_models,
                     character::build_walk,
                     character::track_status,
                     character::attach_players,

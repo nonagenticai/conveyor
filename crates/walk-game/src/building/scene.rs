@@ -24,7 +24,7 @@ use crate::model::traversal::{
     LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
     STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
 };
-use crate::world::character::{Character, IgnoreScenePicking};
+use crate::world::character::{DemoModel, IgnoreScenePicking};
 use crate::world::travel::Travel;
 use crate::world::{ActiveFloor, Avatar, RoomId, Selection, WorldPrompt};
 
@@ -136,13 +136,11 @@ fn solid(colliders: &mut CollisionMap, cx: f32, cz: f32, w: f32, d: f32) {
 }
 
 /// Furnish one floor under the caller's `FloorRoot` (local coordinates, y = 0 at the slab top).
-#[allow(clippy::too_many_arguments)]
 pub fn furnish(
     parent: &mut ChildSpawnerCommands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
     art: &Art,
-    character: &Character,
     building: &Building,
     level: u32,
     colliders: &mut CollisionMap,
@@ -184,7 +182,6 @@ pub fn furnish(
             &mut palette,
             materials,
             station,
-            &character.monitor,
         );
         solid(
             colliders,
@@ -196,7 +193,7 @@ pub fn furnish(
     }
 
     for (index, station) in plan.stations.iter().enumerate() {
-        spawn_figure(parent, character, station, level, index);
+        spawn_figure(parent, station, level, index);
     }
 
     spawn_lift(parent, &cube, art, colliders, level);
@@ -563,7 +560,6 @@ fn spawn_floor_finish(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
 fn spawn_station(
     parent: &mut ChildSpawnerCommands,
     cube: &Handle<Mesh>,
@@ -572,7 +568,6 @@ fn spawn_station(
     palette: &mut FloorPalette,
     materials: &mut Assets<StandardMaterial>,
     station: &super::Station,
-    monitor: &Handle<bevy::world_serialization::WorldAsset>,
 ) {
     let (w, d) = station.kind.footprint();
     let x = station.x;
@@ -600,7 +595,7 @@ fn spawn_station(
                 Transform::from_xyz(x, 0.79, z - 0.14),
                 Visibility::default(),
                 IgnoreScenePicking,
-                bevy::world_serialization::WorldAssetRoot(monitor.clone()),
+                DemoModel::Monitor,
             ));
             // Keyboard, mouse, papers, mug.
             cube_at(
@@ -801,7 +796,6 @@ pub(crate) fn colleague_body(station: &super::Station) -> CharacterBody {
 /// A colleague at an approach point beside the station.
 fn spawn_figure(
     parent: &mut ChildSpawnerCommands,
-    character: &Character,
     station: &super::Station,
     level: u32,
     index: usize,
@@ -821,11 +815,11 @@ fn spawn_figure(
             maya,
         },
         IgnoreScenePicking,
-        bevy::world_serialization::WorldAssetRoot(if maya {
-            character.staff.clone()
+        if maya {
+            DemoModel::Maya
         } else {
-            character.scene.clone()
-        }),
+            DemoModel::Sam
+        },
     ));
 }
 

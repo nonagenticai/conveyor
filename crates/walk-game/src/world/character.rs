@@ -2,9 +2,9 @@
 
 use bevy::animation::AnimatedBy;
 use bevy::animation::prelude::{AnimationGraph, AnimationGraphHandle, AnimationPlayer};
-use bevy::gltf::GltfAssetLabel;
+use bevy::gltf::Gltf;
 use bevy::prelude::*;
-use bevy::world_serialization::WorldAsset;
+use bevy::world_serialization::WorldAssetRoot;
 
 use crate::building::scene::FigureMarker;
 use crate::model::locomotion::Gait;
@@ -13,12 +13,9 @@ use super::{Avatar, input::Motion, travel::Travel};
 
 #[derive(Resource)]
 pub struct Character {
-    gltf: Handle<bevy::gltf::Gltf>,
-    pub scene: Handle<WorldAsset>,
-    pub staff: Handle<WorldAsset>,
-    pub monitor: Handle<WorldAsset>,
-    clips: [Handle<AnimationClip>; 4],
-    staff_idle: Handle<AnimationClip>,
+    sam: Handle<Gltf>,
+    maya: Handle<Gltf>,
+    monitor: Handle<Gltf>,
 }
 
 #[derive(Resource, Default)]
@@ -39,6 +36,13 @@ struct Rig {
 pub(crate) struct IgnoreScenePicking;
 
 #[derive(Component)]
+pub(crate) enum DemoModel {
+    Sam,
+    Maya,
+    Monitor,
+}
+
+#[derive(Component)]
 pub(crate) struct ActorAnimation {
     avatar: bool,
     nodes: Vec<AnimationNodeIndex>,
@@ -57,36 +61,61 @@ pub struct CharacterStatus {
 }
 
 pub fn load(asset_server: Res<AssetServer>, mut commands: Commands) {
-    let player = "models/demo-sam.glb";
-    let staff = "models/demo-maya.glb";
+    // Load each GLB once. Concurrent requests for its scene and animation labels can
+    // each fetch the whole file before the first load publishes those subassets.
     commands.insert_resource(Character {
-        gltf: asset_server.load(player),
-        scene: asset_server.load(GltfAssetLabel::Scene(0).from_asset(player)),
-        staff: asset_server.load(GltfAssetLabel::Scene(0).from_asset(staff)),
-        monitor: asset_server.load(GltfAssetLabel::Scene(0).from_asset("models/demo-monitor.glb")),
-        // Idle_Standing, Walk_Relaxed, Walk_Brisk, Jog in the licensed source.
-        clips: [0, 1, 2, 3]
-            .map(|clip| asset_server.load(GltfAssetLabel::Animation(clip).from_asset(player))),
-        staff_idle: asset_server.load(GltfAssetLabel::Animation(0).from_asset(staff)),
+        sam: asset_server.load("models/demo-sam.glb"),
+        maya: asset_server.load("models/demo-maya.glb"),
+        monitor: asset_server.load("models/demo-monitor.glb"),
     });
+}
+
+pub(super) fn attach_models(
+    mut commands: Commands,
+    character: Res<Character>,
+    gltfs: Res<Assets<Gltf>>,
+    models: Query<(Entity, &DemoModel), Without<WorldAssetRoot>>,
+) {
+    for (entity, model) in &models {
+        let gltf = match model {
+            DemoModel::Sam => &character.sam,
+            DemoModel::Maya => &character.maya,
+            DemoModel::Monitor => &character.monitor,
+        };
+        if let Some(scene) = gltfs.get(gltf).and_then(|gltf| gltf.scenes.first()) {
+            commands
+                .entity(entity)
+                .insert(WorldAssetRoot(scene.clone()));
+        }
+    }
 }
 
 pub fn build_walk(
     mut graphs: ResMut<Assets<AnimationGraph>>,
     character: Res<Character>,
     mut walk: ResMut<CharacterWalk>,
+    gltfs: Res<Assets<Gltf>>,
     clips: Res<Assets<AnimationClip>>,
 ) {
-    if walk.player.is_none() && character.clips.iter().all(|clip| clips.contains(clip)) {
-        let (graph, nodes) = AnimationGraph::from_clips(character.clips.clone());
+    // Sam's source order is Idle_Standing, Walk_Relaxed, Walk_Brisk, Jog.
+    if walk.player.is_none()
+        && let Some(sam) = gltfs.get(&character.sam)
+        && let Some(animations) = sam.animations.first_chunk::<4>()
+        && animations.iter().all(|clip| clips.contains(clip))
+    {
+        let (graph, nodes) = AnimationGraph::from_clips(animations.iter().cloned());
         walk.player = Some(Rig {
             nodes,
             graph: graphs.add(graph),
-            durations: std::array::from_fn(|i| clips.get(&character.clips[i]).unwrap().duration()),
+            durations: std::array::from_fn(|i| clips.get(&animations[i]).unwrap().duration()),
         });
     }
-    if walk.staff.is_none() && clips.contains(&character.staff_idle) {
-        let (graph, node) = AnimationGraph::from_clip(character.staff_idle.clone());
+    if walk.staff.is_none()
+        && let Some(maya) = gltfs.get(&character.maya)
+        && let Some(idle) = maya.animations.first()
+        && clips.contains(idle)
+    {
+        let (graph, node) = AnimationGraph::from_clip(idle.clone());
         walk.staff = Some(Rig {
             nodes: vec![node],
             graph: graphs.add(graph),
@@ -158,13 +187,13 @@ pub fn configure_picking(
 
 pub fn track_status(
     character: Res<Character>,
-    gltfs: Res<Assets<bevy::gltf::Gltf>>,
+    gltfs: Res<Assets<Gltf>>,
     walk: Res<CharacterWalk>,
     players: Query<&AnimationPlayer>,
     targets: Query<&AnimatedBy, With<bevy::animation::AnimationTargetId>>,
     mut status: ResMut<CharacterStatus>,
 ) {
-    status.gltf = gltfs.contains(&character.gltf);
+    status.gltf = gltfs.contains(&character.sam);
     status.clip = walk.player.is_some();
     status.graph = status.clip;
     status.players = players.iter().count();
