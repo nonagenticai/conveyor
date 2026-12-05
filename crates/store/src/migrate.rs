@@ -537,9 +537,17 @@ mod tests {
                 // #1388 (U9 P2, SPEC_V2 §9.2): the marker that makes a published procedure a
                 // runbook (0130_runbook_marker.sql).
                 (130, "runbook marker".to_owned()),
+                // conveyor#1495: a terminal run's stored counters reclassify its cases
+                // (0131_benchmark_run_counts_backfill.sql).
+                (131, "benchmark run counts backfill".to_owned()),
+                // #1460 (CR.2): the review's published document link
+                // (0132_tranche_review_document.sql, renumbered above conveyor#1495's 0131 at
+                // this integration merge).
+                (132, "tranche review document".to_owned()),
                 // #1567 (T13): the rendered standards pages of a record version, stored by the
-                // record worker and served before the baked pack (0131_record_page.sql).
-                (131, "record page".to_owned()),
+                // record worker and served before the baked pack (0133_record_page.sql,
+                // renumbered above main's 0131/0132 at this integration merge).
+                (133, "record page".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

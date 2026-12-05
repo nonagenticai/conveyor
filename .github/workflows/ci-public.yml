@@ -169,11 +169,12 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # THE PR GATE (#1152). Every static proof that used to sit inside the Rust suite's shard 1,
-  # without `cargo nextest`: the full suite runs exactly once per change — in the merge queue
-  # (the authoritative pre-merge gate) and on a push to main (the deploy gate) — and never on a
-  # pull request. The repo contract already expects this split: `scripts/ci/gate-affected.sh` is
-  # green locally before a PR opens (docs/plans/03-DELIVERY.md § CI budget).
+  # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
+  # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
+  # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
+  # queue. The docs-only/generated-only classify fast path is unchanged. The PR's own run is the
+  # first proof; the queue repeats it before the merge. `scripts/ci/gate-affected.sh` remains the
+  # local pre-PR loop (docs/plans/03-DELIVERY.md § CI budget).
   checks-fast:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
@@ -229,6 +230,9 @@ jobs:
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
 
+      - name: PR and queue gate equivalence fixtures
+        run: bash scripts/ci/tests/ci_shard_contract.sh
+
       - name: BPMN process census fixtures
         run: bash scripts/ci/tests/bpmn_census.sh
 
@@ -240,6 +244,18 @@ jobs:
 
       - name: BDD population checker fixtures
         run: bash scripts/ci/tests/bdd_population_check.sh
+
+      # conveyor#1576: a model manifest must cite sources that resolve at HEAD (no build
+      # outputs), a direct .bpmn entry is refused by the model-artefacts self-test, and T20's
+      # model-source determination matches the seed/live record.
+      - name: architecture manifest source citations
+        run: bash scripts/ci/tests/architecture_sources.sh
+
+      - name: model-artefacts binding rule
+        run: bash scripts/ci/tests/model_artefacts_binding_rule.sh
+
+      - name: T20 model-source determination
+        run: bash scripts/ci/tests/t20_model_source.sh
 
       - name: release fetches retry (self-test + scan + 618 proof)
         run: |
@@ -531,13 +547,14 @@ jobs:
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
     needs: classify
-    # THE AUTHORITATIVE SUITE (#1152). It runs when a change is about to land or has landed:
-    # `merge_group` (the queue's pre-merge verdict), `push` to main (the deploy gate) and a
-    # manual dispatch. A `pull_request` runs `checks-fast` only — the full suite is proven once
-    # per change, not twice. The suite skipped on a generated-only queue entry; it still runs on
-    # a push to main, because the Dockerfile bakes the design data and the seed into the image
-    # that is built there.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && github.event_name != 'pull_request' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    # THE AUTHORITATIVE SUITE (#1152, extended to the PR by #1489). It runs when a change is
+    # about to land or has landed: `pull_request` (the PR's required verdict), `merge_group`
+    # (the queue's pre-merge verdict), `push` to main (the deploy gate) and a manual dispatch.
+    # The PR and the queue run the same four shards, so a green code PR cannot first fail in the
+    # queue. The suite is skipped on a docs-only or generated-only pull request and on a
+    # generated-only queue entry; it still runs on a push to main, because the Dockerfile bakes
+    # the design data and the seed into the image that is built there.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -863,16 +880,6 @@ jobs:
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
-          # On a pull request the shards do not run by design (#1152): the fast gate is the PR
-          # verdict, and the queue runs the full suite on the same change before it can merge.
-          if [ "${EVENT_NAME}" = "pull_request" ]; then
-            if [ "${SHARD_RESULT}" != "skipped" ] && [ "${SHARD_RESULT}" != "success" ]; then
-              echo "::error::checks-shard finished '${SHARD_RESULT}' on a PR; expected skipped"
-              exit 1
-            fi
-            echo "pull request: the fast gate passed; the suite runs in the queue"
-            exit 0
-          fi
           if [ "${SHARD_RESULT}" != "success" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
             exit 1
@@ -926,11 +933,10 @@ jobs:
           } >> "${GITHUB_STEP_SUMMARY}"
 
   # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
-  # The aggregate `checks` can be green because a test job was skipped (the pull-request path
-  # skips the shards by design); this job reads the shards themselves and refuses a skipped,
-  # failed or missing one, naming it and the run. `always()` so a red run still carries the
-  # named verdict. A docs-only push legitimately runs no test job and is stated, not reddened.
-  # This job is not part of the required `checks` context.
+  # Even with the stricter aggregate (#1489), the verdict is read from the shard jobs themselves:
+  # a skipped, failed or missing shard is not green, and the job names it and its run. `always()`
+  # so a red run still carries the named verdict. This job is not part of the required `checks`
+  # context.
   merge-verdict:
     needs: [classify, checks-shard]
     if: ${{ always() && !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}

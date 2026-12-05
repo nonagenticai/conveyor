@@ -5,7 +5,7 @@
   "order": 6,
   "sources": [
     "docs/plans/slices/S14-cutover.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D1/D7/D8/D13/D16, § 4.5, § 8 S14"
   ],
   "models": [

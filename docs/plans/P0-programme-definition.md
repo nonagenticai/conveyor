@@ -93,6 +93,10 @@ the claim its transition is measured against.
     dimensions, 0–5) and skills (seven categories) baseline with its development milestones. It is
     the programme's default `adm_profile`; a delivery project's brief says which plateau its own
     architecture inception must satisfy.
+15. **Refined vision** — the measured refinement of the mandate's vision: the outcomes the
+    programme is held to, what changed from the mandate and why, and the measures each outcome is
+    read through. SPEC_V2 §8.3 names it as a definition kind in its own right; the record is the
+    published Refined Vision document, and the typed row carries its text (issue #1481).
 
 ## 4. The project brief template (mandatory)
 

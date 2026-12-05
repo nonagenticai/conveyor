@@ -1,0 +1,74 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Ingest the source through ingest_sop, ingest_rdf or ingest_process` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Validate the source` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Is the source valid?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Return the source with its findings` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Draft the PDDL procedure with its capability and job drafts; bind an OWL/Turtle knowledge pack by reference` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Submit the draft for review` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Is the review decision a person's?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Return the non-human decision: the publication gate needs a person` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Procedure approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Return the draft with its findings` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Publish the procedure with its version` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Is another source version supplied?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Open the next draft version; the published row keeps its source and pack` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `procedure_published` (The procedure is published with its version) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `ingestion_rejected` (The source is rejected at validation) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `ingestion_blocked` (Ingestion is blocked at its publication gate) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_04` is named `no`; flow names are not modelled",
+   "sequence flow `flow_06` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_09` is named `no`; flow names are not modelled",
+   "sequence flow `flow_11` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_12` is named `no`; flow names are not modelled",
+   "sequence flow `flow_14` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_16` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_18` is named `no`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a242a0-1b43-78c2-bf90-022fdd316de0 by bpmn@1.",
+ "id": "01a242a0-1be0-70a8-8161-c15292258bcc",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "procedure_ingestion_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a242a0-1b43-78c2-bf90-022fdd316de0",
+ "status": "published",
+ "title": "T16 — Procedure ingestion lifecycle",
+ "version": 2
+}

@@ -1,0 +1,77 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Read the live tranche, review, project and issue rows` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Assemble baselines, benefit status, risks and blueprint alignment` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Reconcile declared, authorised and delivered` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Every declared output delivered and published?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Record the gap as the next work item` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Check the tranche exit set` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Exit set met?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Prepare the review document with the decision blank` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Hand the review to the sponsoring group` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Record continue, pause or stop` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Continue?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Authorise the next tranche` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Record the pause or stop` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `A baseline change is needed?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `Raise the change request through change control` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 16 `Every delivery authorised?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 17 `Roll back the unauthorised delivery and record it` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `review_closed` (Review closed) is not modelled; it is a traversal anchor only",
+   "the flow walk from start `tranche_boundary_reached` reached 14 of 17 flow elements; the steps keep document order; unreached: `read_the_live_tranche_state` (Read the live tranche, review, project and issue rows), `assemble_the_four_evidence_classes` (Assemble baselines, benefit status, risks and blueprint alignment), `reconcile_declared_authorised_delivered` (Reconcile declared, authorised and delivered)"
+  ]
+ },
+ "description": "Converted from source 01a2429b-c810-7dd4-a7b1-c5aae90fed2a by bpmn@1.",
+ "id": "01a2429b-c8b3-73fb-a6d5-bd66d0abc4d0",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "tranche_review",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429b-c810-7dd4-a7b1-c5aae90fed2a",
+ "status": "published",
+ "title": "SPEC-V2 — Tranche review",
+ "version": 2
+}

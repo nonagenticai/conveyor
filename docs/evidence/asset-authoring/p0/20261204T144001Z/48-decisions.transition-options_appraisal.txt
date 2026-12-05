@@ -1,0 +1,37 @@
+# decisions.transition — options_appraisal
+
+at: 2026-12-04T14:40:40.394483+00:00
+
+## input
+
+```json
+{
+ "id": "01a227ad-dce2-7db0-9766-709a5eb47bcb",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Options appraisal \u2014 the V2 destinations\n\nThe question is how the V2 \u00a710.5 destinations reach the live product. Option A keeps the V1\nnine-destination shell and renders the V2 pages only in the design pack; it is rejected because\nD64 makes the app the real UI and a mock page is evidence of intent, never of implementation.\nOption B adds the V2 destinations as routes in the existing shell, around the V1 routes, each\nwith its Playwright spec; it is chosen because it preserves the working V1 surface and makes every\ndestination reachable and tested.\n\nOption C rewrites the shell as a new application; it is rejected because the rewrite would\nduplicate the V1 routes and delay the programme for a shell change that is not the bottleneck.\nDoing nothing is the fourth option and is rejected for the same reason as A: the acceptance\nfinding stays red and the destinations remain API-only.\n\nThe appraisal is qualitative on cost and decisive on the record: option B is the one the code\nalready implements, with the routes and six e2e specs live. Adopted 2026-11-26 as a decision\nrecord under the #526 rework delegation; its evidence is the app's route table and the specs.\n",
+ "created_at": "2026-11-29T14:20:35.409867Z",
+ "id": "01a227ad-dce2-7db0-9766-709a5eb47bcb",
+ "key": "options_appraisal",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Options appraisal",
+ "updated_at": "2026-12-04T14:40:40.387498Z",
+ "version": 4
+}
+```

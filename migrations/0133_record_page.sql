@@ -1,4 +1,5 @@
--- #1567 (T13): the rendered standards pages of a record version, served before the baked pack.
+-- 0133_record_page.sql — #1567 (T13): the rendered standards pages of a record version, served
+-- before the baked pack. Renumbered above main's 0131/0132 at the 2026-12-05 integration merge.
 --
 -- The record publish renders every artefact page (`generate-standards.py --html-out`); the
 -- record worker stores the bytes under (tenant, version, path) in the SAME transaction as the

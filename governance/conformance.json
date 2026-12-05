@@ -604,6 +604,72 @@
           "The audit reports zero backlog_refinement_missing gaps"
         ]
       }
+    },
+    "msp_assets_typed": {
+      "severity": "P2",
+      "standard": "MSP",
+      "spec": "\u00a78.3",
+      "artefact": "governed_asset",
+      "scope": "programme",
+      "owner_project": "P0",
+      "rework": {
+        "title": "Record the MSP definition set as typed governed assets",
+        "dod": [
+          "Each of the 8 narrative kinds and the 7 strategy kinds is an approved governed_asset on P0",
+          "Each row carries meta.provenance and meta.derived_from naming its source document",
+          "The audit reports zero msp_assets_typed gaps"
+        ]
+      }
+    },
+    "adr_rows_complete": {
+      "severity": "P2",
+      "standard": "TOGAF",
+      "spec": "\u00a78.1",
+      "artefact": "adr",
+      "scope": "programme",
+      "owner_project": "P0",
+      "rework": {
+        "title": "Every ADR source and SPEC decision is a register row under its key grammar",
+        "dod": [
+          "Every docs/decisions/NNNN-*.md has an approved adr-NNNN governed_asset",
+          "Every SPEC_V2 D## decision is a spec-dNN row",
+          "No kind-adr row carries a key outside the two grammars",
+          "The audit reports zero adr_rows_complete gaps"
+        ]
+      }
+    },
+    "project_class_outputs": {
+      "severity": "P2",
+      "standard": "PMP",
+      "spec": "\u00a78.4",
+      "artefact": "output_standard_class",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Publish every output the project's class requires",
+        "dod": [
+          "Every category in the project's output-standard class `now` set is published",
+          "A closed project also publishes its class `closure` set",
+          "A category the standard does not require is recorded as a determination, never silently absent",
+          "The audit reports zero project_class_outputs gaps, or #1173 carries the disposition"
+        ]
+      }
+    },
+    "project_decision_record": {
+      "severity": "P2",
+      "standard": "TOGAF",
+      "spec": "\u00a78.1",
+      "artefact": "decision_record",
+      "scope": "project",
+      "owner_project": null,
+      "rework": {
+        "title": "Every project records its decisions or a determination",
+        "dod": [
+          "Each project has an approved kind-adr row carrying its project_id, or a non-empty meta.decision_record",
+          "The decision row names the alternatives considered and the evidence",
+          "The audit reports zero project_decision_record gaps"
+        ]
+      }
     }
   },
   "dispositions": [
