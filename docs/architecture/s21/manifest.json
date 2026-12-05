@@ -5,7 +5,7 @@
   "order": 11,
   "sources": [
     "docs/plans/slices/S21-message-construction.md",
-    "docs/plans/asset-authoring.md",
+    "the live register",
     "docs/SPEC_V2.md § 3 D27, § 4.4, § 4.5, § 7.7, § 8 S21"
   ],
   "models": [

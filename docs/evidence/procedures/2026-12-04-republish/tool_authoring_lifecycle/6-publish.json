@@ -1,0 +1,79 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Import the source as a draft toolkit` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Validate schema, effect, egress and credential scope; replay the contract` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Did validation and replay pass?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Refuse the draft and name the failed check` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Security review: a destructive tool needs a named approver` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Does approval_policy require a person for tools.publish?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Request the approval: approvals.request` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Publish the immutable toolkit@version` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `A person other than the author decides: approvals.decide` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Is platform promotion sought?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Is the publication approved?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Open a kata/development request` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Bind the toolkit with a ceiling and a credential alias` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Return the draft with the decision` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 15 `A job calls the bound tool` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `one_tool_call_recorded` (One tool_call is recorded, alias only) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `promotion_requested` (A reviewed promotion request is open; no platform version is stamped) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_04` is named `no`; flow names are not modelled",
+   "sequence flow `flow_06` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_08` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_09` is named `no: the tenant row waives it, with an audit`; flow names are not modelled",
+   "sequence flow `flow_12` is named `no`; flow names are not modelled",
+   "sequence flow `flow_14` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_16` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_18` is named `no`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a2429f-dbd8-749d-91a0-57d1193b5185 by bpmn@1.",
+ "id": "01a2429f-dc74-7739-8d75-94cc1792fc6a",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "tool_authoring_lifecycle",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429f-dbd8-749d-91a0-57d1193b5185",
+ "status": "published",
+ "title": "T15 — Tool authoring and BYO lifecycle",
+ "version": 2
+}

@@ -5237,6 +5237,7 @@ window.installV2 = function (api, enterprise) {
     "execution",
     "outputs",
     "documents",
+    "control",
     "contribute",
     "architecture",
     "standards",
@@ -5247,7 +5248,7 @@ window.installV2 = function (api, enterprise) {
   function publicSidebar() {
     const projectCount = live ? snapshotProjects().length : 0;
     return `<div class="brand"><span class="brand-mark">${I("layers")}</span><div><div class="brand-word">conveyor</div><div class="brand-sub">THE OPERATING SYSTEM FOR WORK</div></div></div><div class="tenant-switch"><span class="tenant-mark">N</span><span class="grow">Public programme<small>conveyor.nonagentic.ai/design</small></span></div><nav>
-      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
+      <div class="nav-group"><div class="nav-label">PROGRAMME</div>${N("portfolio", "Portfolio", "layers")}${live && list((live.programme || {}).programme).length ? N("programme", "Programme definition", "shield") : ""}${N("projects", "Projects", "projects", projectCount)}${N("outputs", "Outputs", "file")}${N("plan", "Plan &amp; WBS", "board")}${N("validation", "Validation", "check")}${N("standards", "Standards", "check")}${N("procedures", "Procedures", "flow")}${N("execution", "Execution room", "run")}${N("control", "Build control", "run")}${N("documents", "Documents", "file")}${N("contribute", "Contribute", "grid")}${N("architecture", "System architecture", "model")}</div></nav><div class="sidebar-bottom"><b>Position → release → binding → run</b><div class="row"><i class="dot green"></i>${live ? "LIVE programme" : "No snapshot loaded"}</div></div>`;
   }
 
   function sidebar() {
@@ -9008,6 +9009,9 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     architecture: () => window.ArchitecturePack.page(api),
     // The tracked Markdown (spec, plans, evidence, decisions) rendered at build time.
     documents: () => window.DocsPack.page(api),
+    // #1568: the build's live queue, WIP, claims, holds and terminal check states, measured by
+    // the design-pack publish into docs/control.json. Public: the owner reads it signed out.
+    control: () => window.ControlPack.page(api),
     // V1 surfaces retained, with a banner that points at the V2 destination.
     overview: wrapLegacy(
       legacy.overview,
@@ -9061,6 +9065,7 @@ git log origin/main --grep "#N"</pre><p class="muted">Then push <span class="mon
     meetings: "Meetings",
     architecture: "System architecture",
     documents: "Documents",
+    control: "Build control",
   };
 
   // Signed out, a design-study destination is not part of the public site — even by direct

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -30,6 +31,51 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# The ADR register's only source grammar lives in `scripts/seed-adr-register.py`: the SPEC_V2
+# D## tables, the D reference regex and the agent-platform exclusions. The audit imports that
+# module rather than forking the parser, so the rule and the seeder can never disagree about
+# which decisions exist.
+_SEED_ADR_MODULE: Any = None
+
+
+def seed_adr_module() -> Any:
+    global _SEED_ADR_MODULE
+    if _SEED_ADR_MODULE is None:
+        path = ROOT / "scripts" / "seed-adr-register.py"
+        spec = importlib.util.spec_from_file_location("seed_adr_register", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"cannot load {path}")
+        module = importlib.util.module_from_spec(spec)
+        # Python 3.14's dataclass processing resolves the defining module through
+        # sys.modules; an unregistered exec dies with AttributeError: 'NoneType' object
+        # has no attribute '__dict__'.  Register before exec (the canonical recipe).
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _SEED_ADR_MODULE = module
+    return _SEED_ADR_MODULE
+
+
+def spec_decision_numbers(repo_root: Path) -> dict[int, Any]:
+    """Every literal SPEC_V2 D## decision, parsed by the register's own seeder."""
+    module = seed_adr_module()
+    return module.parse_spec(repo_root / "docs" / "SPEC_V2.md")
+
+
+def adr_recorded_decisions(repo_root: Path) -> set[int]:
+    """The D## numbers an ADR source records; the ADR row is their register entry."""
+    module = seed_adr_module()
+    decisions: set[int] = set()
+    directory = repo_root / "docs" / "decisions"
+    if not directory.is_dir():
+        return decisions
+    for path in sorted(directory.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for match in module.DREF_RE.finditer(text):
+            number = int(match.group(1))
+            if number not in module.AGENT_PLATFORM_REFS:
+                decisions.add(number)
+    return decisions
 
 
 def acceptance_status(key: str) -> str | None:
@@ -91,6 +137,42 @@ REGISTER_MAX_SUBJECTS = 20
 # suppression has a single place to be declared.
 REGISTER_SUPPRESSED = ()
 
+# SPEC_V2 §8.3: the MSP programme-definition set is eight narrative kinds plus the seven
+# strategy/plan kinds, each an approved `governed_asset` on the programme-definition project.
+# The platform's kind CHECK (migrations 0044/0089/0101) carries exactly these; the audit reads
+# the live projection, so a document with the same title is not the artefact.
+MSP_NARRATIVE_KINDS = (
+    "mandate",
+    "programme_brief",
+    "blueprint",
+    "business_case",
+    "refined_vision",
+    "benefits_strategy",
+    "benefits_realization_plan",
+    "projects_dossier",
+)
+MSP_STRATEGY_KINDS = (
+    "information_strategy",
+    "risk_strategy",
+    "issue_strategy",
+    "monitoring_strategy",
+    "communications_strategy",
+    "quality_strategy",
+    "resource_strategy",
+)
+MSP_REQUIRED_KINDS = MSP_NARRATIVE_KINDS + MSP_STRATEGY_KINDS
+# The ADR register's two key grammars (check-registers.py enforces the same two): a
+# file-backed ADR is `adr-NNNN`, a SPEC_V2 D## decision is `spec-dNN`.
+ADR_ROW_KEY = re.compile(r"^adr-\d{4}$")
+SPEC_ROW_KEY = re.compile(r"^spec-d\d+$")
+# Each register checker group's standard and SPEC clause, for the rework package's provenance.
+REGISTER_FINDING_STANDARD = {
+    "adr": ("TOGAF", "§8.1"),
+    "risk": ("MSP", "§8.3"),
+    "benefit": ("MSP", "§8.3"),
+    "issue": ("MSP", "§8.4"),
+}
+
 # A test row is not a programme project. The marker is `meta.test_row = true`; the two known
 # keys predate the marker and are named explicitly rather than matched by prefix, so a future
 # unmarked row stays visible as a finding (`v1-e2e-1`) instead of disappearing silently.
@@ -116,6 +198,7 @@ def register_acceptance(
     findings: list[str] | None = None,
     deep_review: list[str] | None = None,
     acceptance_test: str | None = None,
+    registers: list[str] | None = None,
 ) -> str:
     """The command that proves one package is closed, not a whole-programme report.
 
@@ -147,6 +230,7 @@ def register_acceptance(
     parts = ["python3 scripts/audit-programme-conformance.py", f"--snapshot {snapshot}"]
     parts.extend(f"--findings {path}" for path in findings)
     parts.extend(f"--deep-review {path}" for path in deep_review)
+    parts.extend(f"--registers {path}" for path in (registers or []))
     parts.append(f"--rework-check {key}")
     return " ".join(parts)
 PLACEHOLDER = re.compile(
@@ -226,6 +310,7 @@ class Dataset:
         programme: dict[str, Any],
         msp: dict[str, Any],
         architecture: dict[str, Any],
+        artefacts: dict[str, Any],
         manifest: dict[str, Any],
         outputs: dict[str, Any],
         coverage: dict[str, Any],
@@ -239,6 +324,15 @@ class Dataset:
         self.programme = programme
         self.msp = msp
         self.architecture = architecture
+        # `artefacts.json` is the governed-asset and document projection: the MSP definition
+        # set is a typed row here, not a document with the same title (§8.3).
+        self.artefacts_doc = artefacts
+        self.governed_assets = [
+            row for row in artefacts.get("governed_assets", []) if isinstance(row, dict)
+        ]
+        self.documents = [
+            row for row in artefacts.get("documents", []) if isinstance(row, dict)
+        ]
         self.manifest = manifest
         self.outputs = outputs
         self.coverage = coverage
@@ -784,6 +878,10 @@ class Audit:
     def run(self) -> list[dict[str, Any]]:
         self.snapshot_schema()
         self.programme_outputs()
+        self.msp_assets_typed()
+        self.adr_rows_complete()
+        self.project_class_outputs()
+        self.project_decision_record()
         self.tranche_plan()
         self.tranche_authorisation()
         self.project_tranche()
@@ -868,6 +966,167 @@ class Audit:
                     f"{key}:{category}",
                     "declared programme output is not published",
                 )
+
+    def msp_assets_typed(self) -> None:
+        """The MSP definition set is typed rows, not documents with the same title (§8.3)."""
+        key = self.standard.get("programme", {}).get("project_key", "P0")
+        if not self.data.governed_assets and "governed_assets" not in self.data.artefacts_doc:
+            self.unprovable(
+                "msp_assets_typed", key, "the snapshot carries no governed-asset projection"
+            )
+            return
+        project = self.data.by_key.get(key)
+        if project is None:
+            self.add("msp_assets_typed", "P2", key, "the programme-definition project is absent")
+            return
+        approved = {
+            str(row.get("kind"))
+            for row in self.data.governed_assets
+            if row.get("status") == "approved" and row.get("project_id") == project.get("id")
+        }
+        for kind in MSP_REQUIRED_KINDS:
+            if kind not in approved:
+                self.add(
+                    "msp_assets_typed",
+                    "P2",
+                    f"{key}:{kind}",
+                    "no approved governed_asset of this kind is recorded on the programme project",
+                )
+
+    def adr_rows_complete(self) -> None:
+        """Every ADR source and SPEC decision has a register row under the right key grammar."""
+        if not self.data.governed_assets and "governed_assets" not in self.data.artefacts_doc:
+            self.unprovable(
+                "adr_rows_complete", "adr", "the snapshot carries no governed-asset projection"
+            )
+            return
+        valid: set[str] = set()
+        for row in self.data.governed_assets:
+            if row.get("kind") != "adr":
+                continue
+            key = str(row.get("key") or "")
+            if ADR_ROW_KEY.match(key) or SPEC_ROW_KEY.match(key):
+                valid.add(key)
+                continue
+            # A terminal row is history, not a register entry: `check-registers.py`'s adr group
+            # already drops archived rows for the same reason ("a renumbering, a re-key migration
+            # is kept for the audit trail and never re-checked"). The engine has no re-key action
+            # for a governed asset, so a re-homed narrative row keeps `kind='adr'` and its key for
+            # ever; only a live row's key grammar is a finding (issue #1481, measured on #1442).
+            if row.get("status") in {"superseded", "archived"}:
+                continue
+            self.add(
+                "adr_rows_complete",
+                "P2",
+                key or str(row.get("id") or "?"),
+                "an adr row's key is neither adr-NNNN nor spec-dNN",
+            )
+        decisions = self.data.repo_root / "docs" / "decisions"
+        if not decisions.is_dir():
+            self.unprovable(
+                "adr_rows_complete", "docs/decisions",
+                "the ADR source directory is absent from the checkout",
+            )
+            return
+        for path in sorted(decisions.glob("*.md")):
+            match = re.match(r"^(\d{4})-", path.name)
+            if match is None:
+                continue
+            key = f"adr-{match.group(1)}"
+            if key not in valid:
+                self.add(
+                    "adr_rows_complete",
+                    "P2",
+                    key,
+                    f"{path.name} has no governed_asset(kind='adr') row",
+                )
+        # Every literal SPEC_V2 D## decision is a spec-dNN row, unless an ADR source records it
+        # (the ADR row is then the register entry — the seeder's own rule).
+        try:
+            spec_decisions = spec_decision_numbers(self.data.repo_root)
+            adr_recorded = adr_recorded_decisions(self.data.repo_root)
+        except Exception as error:  # noqa: BLE001 — any parse failure is unprovable, never a pass
+            self.unprovable(
+                "adr_rows_complete",
+                "docs/SPEC_V2.md",
+                f"the SPEC decision table is unreadable: {error}",
+            )
+            return
+        for number in sorted(spec_decisions):
+            key = f"spec-d{number}"
+            if key in valid or number in adr_recorded:
+                continue
+            self.add(
+                "adr_rows_complete",
+                "P2",
+                key,
+                f"SPEC_V2 D{number} has no spec-dNN row and no ADR source records it",
+            )
+
+    def project_class_outputs(self) -> None:
+        """Every project publishes the output class the standard selects for its facts."""
+        programme_key = self.standard.get("programme", {}).get("project_key", "P0")
+        for project in self.data.projects:
+            key = str(project.get("key") or "")
+            if not key or key == programme_key:
+                continue
+            cls = self.data.class_for(project)
+            if cls is None:
+                self.add(
+                    "project_class_outputs",
+                    "P2",
+                    key,
+                    "no output-standard class matches the project's facts",
+                )
+                continue
+            required = list(cls.get("now") or [])
+            if project.get("status") == "closed":
+                required.extend(cls.get("closure") or [])
+            published = self.data.published.get(key, set())
+            for category in required:
+                if category not in published:
+                    self.add(
+                        "project_class_outputs",
+                        "P2",
+                        f"{key}:{category}",
+                        "the project's output-standard class requires this category and it is "
+                        "not published",
+                    )
+
+    def project_decision_record(self) -> None:
+        """Each project carries a decision row, or a recorded determination saying why not."""
+        if not self.data.governed_assets and "governed_assets" not in self.data.artefacts_doc:
+            self.unprovable(
+                "project_decision_record", "projects",
+                "the snapshot carries no governed-asset projection",
+            )
+            return
+        decided_ids = {
+            row.get("project_id")
+            for row in self.data.governed_assets
+            if row.get("kind") == "adr"
+            and row.get("status") == "approved"
+            and (
+                ADR_ROW_KEY.match(str(row.get("key") or ""))
+                or SPEC_ROW_KEY.match(str(row.get("key") or ""))
+            )
+        }
+        for project in self.data.projects:
+            key = str(project.get("key") or "")
+            if not key:
+                continue
+            meta = project.get("meta") or {}
+            if non_empty(meta.get("decision_record")):
+                continue
+            if project.get("id") in decided_ids:
+                continue
+            self.add(
+                "project_decision_record",
+                "P2",
+                key,
+                "no approved decision row names this project and no decision_record "
+                "determination is recorded",
+            )
 
     def tranche_plan(self) -> None:
         for tranche in self.data.tranches:
@@ -1561,6 +1820,11 @@ def load_dataset(
         programme=programme_doc,
         msp=read_json(data_dir / "msp.json"),
         architecture=read_json(data_dir / "architecture.json"),
+        # A snapshot that predates the governed-asset projection carries no artefacts.json;
+        # the typed rules then report unprovable rather than treating absence as a pass.
+        artefacts=read_json(data_dir / "artefacts.json")
+        if (data_dir / "artefacts.json").exists()
+        else {},
         manifest=read_json(data_dir / "manifest.json") if (data_dir / "manifest.json").exists() else {},
         outputs=read_outputs(outputs_path or data_dir.parent / "docs" / "outputs.js"),
         coverage=read_json(data_dir / "coverage.json") if (data_dir / "coverage.json").exists() else {},
@@ -1824,6 +2088,10 @@ def standard_checks(standard: dict[str, Any], seed_dir: Path) -> None:
     known = {
         "snapshot_schema_stale",
         "programme_outputs",
+        "msp_assets_typed",
+        "adr_rows_complete",
+        "project_class_outputs",
+        "project_decision_record",
         "tranche_plan",
         "tranche_review_without_authorisation",
         "project_in_unauthorised_tranche",
@@ -1955,6 +2223,12 @@ def _scope_of(gap: dict[str, Any], row: dict[str, Any], dataset: Dataset) -> str
 def _snapshot_file(row: dict[str, Any]) -> str:
     """The published section an artefact is read from, for the package's evidence links."""
     artefact = str(row.get("artefact", ""))
+    # The typed rows are in artefacts.json whatever their standard: the ADR rule is TOGAF but
+    # its evidence is the governed-asset projection, not architecture.json.
+    if artefact in {"governed_asset", "adr", "decision_record"}:
+        return "artefacts.json"
+    if artefact == "output_standard_class":
+        return "outputs.js"
     if row.get("standard") == "TOGAF":
         return "architecture.json"
     if artefact == "wbs_node":
@@ -2126,6 +2400,84 @@ def deep_review_findings(path: Path, output_standard: dict[str, Any]) -> list[di
             converted.append(sibling)
         else:
             converted.append(converted_finding)
+    return converted
+
+
+REGISTER_LEDGER_SCHEMA = "check-registers/v1"
+
+
+def register_ledger_findings(path: Path, snapshot_label: str) -> list[dict[str, Any]]:
+    """Convert `check-registers.py`'s report into findings-ledger entries, one per check.
+
+    The checker's acceptance is per register group (`--only <group> --check`): it passes only
+    when the group has no P0/P1 finding left. One ledger entry per check therefore matches the
+    unit that can actually be discharged; one entry per row would produce 213 packages that all
+    wait on the same group-wide fix.
+    """
+    document = read_json(path)
+    if not isinstance(document, dict):
+        fail(f"the register report {path} is not an object")
+    if document.get("schema") != REGISTER_LEDGER_SCHEMA:
+        fail(
+            f"the register report {path} schema is {document.get('schema')!r}, "
+            f"not {REGISTER_LEDGER_SCHEMA!r}"
+        )
+    findings = document.get("findings")
+    if not isinstance(findings, list):
+        fail(f"the register report {path} carries no findings list")
+    try:
+        evidence_path = path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        evidence_path = str(path)
+    by_check: dict[str, list[dict[str, Any]]] = {}
+    for finding in findings:
+        if not isinstance(finding, dict):
+            fail(f"the register report {path} contains a non-object finding")
+        check = str(finding.get("check") or "").strip()
+        if not check:
+            fail(f"the register report {path} contains a finding with no check")
+        by_check.setdefault(check, []).append(finding)
+    converted: list[dict[str, Any]] = []
+    for check in sorted(by_check):
+        rows = by_check[check]
+        group = check.split("_", 1)[0]
+        if group not in REGISTER_FINDING_STANDARD:
+            fail(f"the register check {check!r} names no register group")
+        standard, spec = REGISTER_FINDING_STANDARD[group]
+        subjects = sorted({str(row.get("subject") or "?") for row in rows})
+        details = [str(row.get("detail") or "") for row in rows]
+        severity = min(
+            (str(row.get("severity") or "P1") for row in rows),
+            key=lambda item: SEVERITY_ORDER.get(item, 9),
+        )
+        converted.append(
+            {
+                "id": f"reg-{check}",
+                "standard": standard,
+                "spec": spec,
+                "severity": severity,
+                "title": f"register: {check}",
+                "problem": (
+                    f"{len(rows)} finding(s) in {check}; first: "
+                    + "; ".join(detail for detail in details[:3] if detail)
+                ),
+                "evidence": [
+                    {
+                        "source": "check-registers",
+                        "path": evidence_path,
+                        "check": check,
+                        "subjects": subjects[:REGISTER_MAX_SUBJECTS],
+                        "subject_count": len(subjects),
+                    }
+                ],
+                "acceptance": (
+                    f"python3 scripts/check-registers.py --snapshot {snapshot_label} "
+                    f"--only {group} --check"
+                ),
+                "owner_project": "P0",
+                "kind": "RECORD",
+            }
+        )
     return converted
 
 
@@ -2306,6 +2658,7 @@ def build_register(
     snapshot_label: str = "docs/design/data",
     findings_paths: list[str] | None = None,
     deep_review_paths: list[str] | None = None,
+    registers_paths: list[str] | None = None,
 ) -> dict[str, Any]:
     """Project the gap register into labelled rework packages, deterministically.
 
@@ -2519,6 +2872,7 @@ def build_register(
                 findings_paths,
                 deep_review_paths,
                 row.get("acceptance_test"),
+                registers_paths,
             )
             artefacts = _delivery_artefacts(
                 key=key,
@@ -2687,6 +3041,7 @@ def self_test() -> None:
         local_standard = json.loads(json.dumps(standard))
         local_standard["sources"]["profile_hash"] = profile_hash(profile)
         p0 = next(cls for cls in output_standard["classes"] if cls.get("name") == "p0")
+        v2_built = next(cls for cls in output_standard["classes"] if cls.get("name") == "v2-built")
         projects = [
             {
                 "id": "p0",
@@ -2716,12 +3071,17 @@ def self_test() -> None:
                     "expected_outputs": ["project-brief", "evidence"],
                     "closure_outputs": ["closure-review"],
                     "measured_status": "built",
+                    # The determination that no separate per-project decision row is required.
+                    "decision_record": "the approved contract is the project's decision record",
                 },
             },
         ]
         outputs = {
             "outputs": [
                 {"project_key": "P0", "category": category} for category in p0["now"]
+            ]
+            + [
+                {"project_key": "T1", "category": category} for category in v2_built["now"]
             ]
             + [
                 {"project_key": "P0", "category": "pi-plan", "title": "tranche-0 PI plan"},
@@ -2799,6 +3159,46 @@ def self_test() -> None:
             "waivers": [],
             "board": [{"kind": "architecture_board", "status": "active"}],
         }
+        adr_sources = sorted(
+            f"adr-{match.group(1)}"
+            for path in (ROOT / "docs" / "decisions").glob("*.md")
+            if (match := re.match(r"^(\d{4})-", path.name))
+        )
+        adr_recorded = adr_recorded_decisions(ROOT)
+        spec_rows = [
+            {
+                "id": f"ga-spec-d{number}",
+                "kind": "adr",
+                "key": f"spec-d{number}",
+                "status": "approved",
+                "project_id": None,
+                "meta": {"spec_section": "SPEC_V2"},
+            }
+            for number in sorted(spec_decision_numbers(ROOT))
+            if number not in adr_recorded
+        ]
+        governed_assets = [
+            {
+                "id": f"ga-{kind}",
+                "kind": kind,
+                "key": f"{kind}-key",
+                "status": "approved",
+                "project_id": "p0",
+                "meta": {},
+            }
+            for kind in MSP_REQUIRED_KINDS
+        ] + [
+            {
+                "id": f"ga-{key}",
+                "kind": "adr",
+                "key": key,
+                "status": "approved",
+                "project_id": "p0" if index == 0 else None,
+                "meta": {},
+            }
+            for index, key in enumerate(adr_sources)
+        ] + spec_rows
+        artefacts = {"governed_assets": governed_assets, "documents": []}
         programme = {"programme": [{"name": "P"}], "projects": projects}
         seed = {
             "projects": [
@@ -2828,6 +3228,7 @@ def self_test() -> None:
             programme=programme,
             msp=msp,
             architecture=architecture,
+            artefacts=artefacts,
             manifest=manifest,
             outputs=outputs,
             coverage=coverage,
@@ -2942,6 +3343,81 @@ def self_test() -> None:
 
     expect(drop_authorisation, "tranche_review_without_authorisation")
     expect(drop_authorisation, "project_in_unauthorised_tranche")
+
+    # SPEC_V2 §8.1/§8.3: the typed MSP set, the ADR register, and each project's class outputs
+    # and decision record are measured (issue #1442).
+
+    def drop_msp_kind(data: Dataset) -> None:
+        data.governed_assets[:] = [
+            row
+            for row in data.governed_assets
+            if not (row.get("kind") == "mandate" and row.get("project_id") == "p0")
+        ]
+
+    expect(drop_msp_kind, "msp_assets_typed", "P2")
+
+    def drop_adr_row(data: Dataset) -> None:
+        data.governed_assets[:] = [
+            row for row in data.governed_assets if row.get("key") != "adr-0001"
+        ]
+
+    expect(drop_adr_row, "adr_rows_complete", "P2")
+
+    def mis_key_adr_row(data: Dataset) -> None:
+        row = next(row for row in data.governed_assets if row.get("key") == "adr-0001")
+        row["key"] = "not-an-adr"
+
+    expect(mis_key_adr_row, "adr_rows_complete", "P2")
+
+    # A re-homed narrative row keeps kind='adr' and its key (the engine has no re-key action):
+    # archived or superseded, it is history and exempt; live, it is still a finding.
+    def live_bad_key_adr_row(data: Dataset) -> None:
+        data.governed_assets.append(
+            {
+                "id": "narrative-live",
+                "kind": "adr",
+                "key": "solution_intent",
+                "status": "approved",
+                "project_id": "p0",
+                "meta": {},
+            }
+        )
+
+    expect(live_bad_key_adr_row, "adr_rows_complete", "P2")
+
+    def terminal_bad_key_adr_row(data: Dataset) -> None:
+        data.governed_assets.append(
+            {
+                "id": "narrative-archived",
+                "kind": "adr",
+                "key": "solution_intent",
+                "status": "archived",
+                "project_id": "p0",
+                "meta": {},
+            }
+        )
+
+    expect_absent(terminal_bad_key_adr_row, "adr_rows_complete")
+
+    def drop_spec_row(data: Dataset) -> None:
+        spec = next(
+            row
+            for row in data.governed_assets
+            if str(row.get("key", "")).startswith("spec-d")
+        )
+        data.governed_assets.remove(spec)
+
+    expect(drop_spec_row, "adr_rows_complete", "P2")
+
+    def drop_class_output(data: Dataset) -> None:
+        data.published["T1"].discard("project-wbs")
+
+    expect(drop_class_output, "project_class_outputs", "P2")
+
+    def drop_decision_record(data: Dataset) -> None:
+        data.by_key["T1"]["meta"].pop("decision_record", None)
+
+    expect(drop_decision_record, "project_decision_record", "P2")
 
     # A terminal close on the last tranche (#1313): the close review records `closed`, so the
     # prior continue authorises a tranche whose state is in the authorising set. The close has
@@ -3773,6 +4249,74 @@ def self_test() -> None:
     if first["scorecard"]["MSP"]["rules"] < 1:
         fail("the scorecard has no MSP rules")
 
+    # The register checker's findings become ledger entries, one per check, and the package's
+    # rebuild command carries the register input so a --rework-check cannot pass while the
+    # checker still fails (issue #1442).
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "registers.json"
+        report.write_text(
+            json.dumps(
+                {
+                    "schema": REGISTER_LEDGER_SCHEMA,
+                    "findings": [
+                        {
+                            "check": "adr_missing_row",
+                            "severity": "P1",
+                            "subject": "adr-0001",
+                            "detail": "no row",
+                        },
+                        {
+                            "check": "adr_missing_row",
+                            "severity": "P1",
+                            "subject": "adr-0002",
+                            "detail": "no row",
+                        },
+                        {
+                            "check": "risk_incomplete",
+                            "severity": "P1",
+                            "subject": "r1",
+                            "detail": "missing owner",
+                        },
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        converted = register_ledger_findings(report, "docs/design/data")
+        if len(converted) != 2:
+            fail(f"the register converter produced {len(converted)} entries, expected 2")
+        adr_entry = next(item for item in converted if item["id"] == "reg-adr_missing_row")
+        if adr_entry["standard"] != "TOGAF" or "--only adr --check" not in adr_entry["acceptance"]:
+            fail(f"the ADR register entry is not TOGAF with the group acceptance: {adr_entry}")
+        fixture = base()
+        register_doc = build_register(
+            [],
+            {"version": 1, "entries": []},
+            {"findings": converted},
+            fixture.standard,
+            fixture,
+            "docs/design/data",
+            [],
+            [],
+            [str(report)],
+        )
+        packages = register_doc.get("packages") or []
+        adr_package = next(
+            (
+                package
+                for package in packages
+                if str(package.get("key", "")).startswith("reg-adr_missing_row")
+            ),
+            None,
+        )
+        if adr_package is None:
+            fail(f"the register finding produced no package: {[p.get('key') for p in packages]}")
+        if "--registers" not in str(adr_package.get("acceptance_command")):
+            fail(
+                "the register package's rebuild command omits --registers: "
+                f"{adr_package.get('acceptance_command')}"
+            )
+
     # WP11: every standard rule is covered by exactly one category, source and verifier. The
     # coverage instrument owns that property; this self-test proves that instrument's offline
     # mechanism. The repository-wide `--check` runs in the repository gate — never here, because
@@ -3864,6 +4408,16 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--registers",
+        type=Path,
+        action="append",
+        default=None,
+        help=(
+            "a check-registers.py report whose findings are converted to ledger findings and "
+            "merged into the rework register; repeatable"
+        ),
+    )
+    parser.add_argument(
         "--rework-out",
         type=Path,
         default=None,
@@ -3898,12 +4452,18 @@ def main() -> None:
     # list replaces them; omission must not silently drop the standards findings, or a
     # --rework-check built from this command proves nothing about the standards packages.
     findings_paths = args.findings or [path for path in DEFAULT_FINDINGS if path.exists()]
-    if (args.findings or args.deep_review) and not (args.rework_out or args.rework_check):
+    if (args.findings or args.deep_review or args.registers) and not (
+        args.rework_out or args.rework_check
+    ):
         parser.error(
-            "--findings and --deep-review are only meaningful with --rework-out or --rework-check"
+            "--findings, --deep-review and --registers are only meaningful with --rework-out "
+            "or --rework-check"
         )
-    if args.rework_check and not (findings_paths or args.deep_review):
-        parser.error("--rework-check needs the findings ledgers via --findings or --deep-review")
+    if args.rework_check and not (findings_paths or args.deep_review or args.registers):
+        parser.error(
+            "--rework-check needs the findings ledgers via --findings, --deep-review or "
+            "--registers"
+        )
 
     if args.self_test:
         self_test()
@@ -3930,6 +4490,8 @@ def main() -> None:
             merged_findings.extend(ledger.get("findings", []))
         for path in args.deep_review or []:
             merged_findings.extend(deep_review_findings(path, dataset.output_standard))
+        for path in args.registers or []:
+            merged_findings.extend(register_ledger_findings(path, snapshot_label))
         findings_doc = {"findings": merged_findings}
         register = build_register(
             gaps,
@@ -3940,6 +4502,7 @@ def main() -> None:
             snapshot_label,
             [labelled(path) for path in findings_paths],
             [labelled(path) for path in (args.deep_review or [])],
+            [labelled(path) for path in (args.registers or [])],
         )
     if args.rework_out and register is not None:
         args.rework_out.parent.mkdir(parents=True, exist_ok=True)
