@@ -340,3 +340,34 @@ test("@verify=WALK-O1.3 Today hides an ungranted write and shows a controlled pr
   expect(createRequests).toEqual([]);
   await attachToday(page, testInfo, "Today with the controlled programme refusal", [nameCell, problemNode]);
 });
+
+test("@verify=WALK-O1.4 a signed-out operator is not served Today's tenant data", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  // A fresh context carries no dev cookie: this is the signed-out state the game boots from.
+  // The game has no sign-out control, so the negative starts where a stranger does.
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/api" || path.startsWith("/api/")) apiRequests.push(path);
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const game = (window as unknown as { __walkGame?: Game }).__walkGame;
+    return game?.platform().status === "signed-out";
+  }, undefined, { timeout: t(25_000) });
+  // The same physical entry as WALK-O1.1: an O1 colleague's workstation. Signed out, both
+  // reads must be refused and no portfolio row may render.
+  await approachColleague(page);
+  await clickNode(page, WORKSTATION);
+  await expect(page).toHaveURL(TODAY_URL);
+  await expect.poll(async () => {
+    const { reads } = await inspect(page, "destinations");
+    return (reads ?? []).map((read) => [read.action, read.status]);
+  }).toEqual([[PORTFOLIOS, "denied"], [PROGRAMMES, "denied"]]);
+  const { nodes, texts } = await inspect(page, "ui");
+  expect(nodes["dest.read.0.table.row.0.cell"]).toBeUndefined();
+  expect(texts["dest.read.0.table.row.0.cell.0"]).toBeUndefined();
+  expect((await inspect(page, "platform")).status).toBe("signed-out");
+  // Signed out, the game sends no action traffic at all: the demo spec's contract.
+  expect(apiRequests).toEqual([]);
+});
