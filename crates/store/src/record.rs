@@ -132,11 +132,15 @@ pub async fn latest_snapshot(
     Ok(row)
 }
 
-/// Write a snapshot at `version` and make it the current one, in the caller's transaction.
+/// Write a snapshot at `version`, in the caller's transaction.
 ///
 /// The table retains the newest two versions (#1212): the route serves the newest, the previous
 /// one stays as the rollback and comparison witness, and a mutation per event cannot grow one
 /// full record body per bump forever.
+///
+/// The snapshot becomes *current* only through [`set_current_snapshot_tx`], which the worker
+/// calls after this transaction commits (#1616): the long snapshot + page-insert transaction
+/// must not hold the tenant's `record_state` row, or every other write on the tenant waits on it.
 pub async fn insert_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -157,14 +161,6 @@ pub async fn insert_snapshot_tx(
     .fetch_one(&mut *tx)
     .await?;
     sqlx::query(
-        "UPDATE record_state SET current_snapshot_id = $2, updated_at = now() \
-         WHERE tenant_id = $1",
-    )
-    .bind(tenant.as_uuid())
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
         "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
              SELECT id FROM record_snapshot WHERE tenant_id = $1 \
              ORDER BY version DESC, id DESC LIMIT 2)",
@@ -173,6 +169,28 @@ pub async fn insert_snapshot_tx(
     .execute(&mut *tx)
     .await?;
     Ok(id)
+}
+
+/// Make `snapshot_id` the tenant's current snapshot, in the caller's transaction.
+///
+/// Called by the worker in its own short transaction *after* the snapshot and its pages have
+/// committed (#1616). Two properties follow: the pointer never names an uncommitted snapshot
+/// (the previous one stays current until this commits), and the page-insert transaction does
+/// not lock `record_state` — the one row every action's [`bump_tx`] upserts.
+pub async fn set_current_snapshot_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    snapshot_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE record_state SET current_snapshot_id = $2, updated_at = now() \
+         WHERE tenant_id = $1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(snapshot_id)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
 }
 
 /// `record_page` — the rendered standards pages of a record version (#1567).
@@ -461,6 +479,13 @@ where
                 .await?;
             complete_refresh_tx(&mut tx, refresh.id, None).await?;
             tx.commit().await?;
+            // #1616: the pointer advances in its own short transaction, after the snapshot and
+            // its pages are durable. Holding `record_state` across the page inserts above would
+            // block every action's `bump_tx` on that one row for the whole publish (measured:
+            // 1,780 pages per burst, 30 s action timeouts on the live primary, 2026-12-05).
+            let mut pointer = begin_scoped(pool, tenant).await?;
+            set_current_snapshot_tx(&mut pointer, tenant, snapshot_id).await?;
+            pointer.commit().await?;
             Ok(Some(RefreshOutcome {
                 refresh_id: refresh.id,
                 version: refresh.version,

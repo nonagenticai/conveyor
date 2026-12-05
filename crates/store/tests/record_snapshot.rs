@@ -69,6 +69,9 @@ async fn a_bump_versions_the_record_and_leaves_one_durable_refresh() {
     let id = record::insert_snapshot_tx(&mut tx, tenant, 2, Some("sha-2"), Utc::now(), body)
         .await
         .expect("snapshot");
+    record::set_current_snapshot_tx(&mut tx, tenant, id)
+        .await
+        .expect("current");
     tx.commit().await.expect("commit");
 
     let snapshot = record::latest_snapshot(&db.runtime, tenant)
@@ -316,4 +319,143 @@ async fn the_snapshot_is_tenant_isolated() {
             .is_none(),
         "another tenant's snapshot must be invisible"
     );
+}
+
+/// @verify=rs-bump-not-blocked — the snapshot transaction leaves the tenant version row free.
+///
+/// The regression for 2026-12-05: `run_once` held `record_state` across the page inserts, so a
+/// concurrent `bump_tx` waited the full 30 s action timeout during a publish burst. The snapshot
+/// transaction here is exactly the worker's (snapshot + a page, uncommitted); the bump on a
+/// second connection carries a short statement_timeout, so a lock wait fails the test.
+#[tokio::test]
+async fn a_bump_completes_while_a_snapshot_transaction_is_open() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-lock").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    tx.commit().await.expect("commit");
+
+    let mut snapshot = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let id = record::insert_snapshot_tx(&mut snapshot, tenant, 2, Some("sha-2"), Utc::now(), "{}")
+        .await
+        .expect("snapshot");
+    record::record_page::insert_pages_tx(
+        &mut snapshot,
+        tenant,
+        2,
+        &[record::record_page::NewPage {
+            path: "docs/standards/a.html".to_owned(),
+            bytes: b"page".to_vec(),
+        }],
+    )
+    .await
+    .expect("pages");
+
+    let mut bump = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    sqlx::query("SET LOCAL statement_timeout = '2s'")
+        .execute(&mut *bump)
+        .await
+        .expect("timeout");
+    let version = record::bump_tx(&mut bump, tenant)
+        .await
+        .expect("a bump must not block on the snapshot transaction");
+    assert_eq!(version, 2);
+    bump.commit().await.expect("commit");
+
+    snapshot.commit().await.expect("commit the snapshot");
+    let mut pointer = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::set_current_snapshot_tx(&mut pointer, tenant, id)
+        .await
+        .expect("pointer");
+    pointer.commit().await.expect("commit");
+}
+
+/// @verify=rs-pointer-after-commit — the pointer moves only on its own commit.
+#[tokio::test]
+async fn a_pointer_moves_only_on_its_own_commit() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-pointer").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::bump_tx(&mut tx, tenant).await.expect("bump");
+    let first = record::insert_snapshot_tx(&mut tx, tenant, 1, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot 1");
+    record::set_current_snapshot_tx(&mut tx, tenant, first)
+        .await
+        .expect("pointer 1");
+    tx.commit().await.expect("commit");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let second = record::insert_snapshot_tx(&mut tx, tenant, 2, None, Utc::now(), "{}")
+        .await
+        .expect("snapshot 2");
+    tx.commit().await.expect("commit");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(first),
+        "the insert alone did not move the pointer"
+    );
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    record::set_current_snapshot_tx(&mut tx, tenant, second)
+        .await
+        .expect("pointer 2");
+    tx.commit().await.expect("commit");
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id,
+        Some(second),
+        "the committed pointer moved"
+    );
+}
+
+/// @verify=rs-run-once — run_once publishes the snapshot and pages, then advances the pointer.
+#[tokio::test]
+async fn a_run_once_publishes_then_points() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db, "record-once").await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    assert_eq!(record::bump_tx(&mut tx, tenant).await.expect("bump"), 1);
+    tx.commit().await.expect("commit");
+
+    let outcome = record::run_once(&db.runtime, tenant, &|_: TenantId| {
+        Ok(record::Generated {
+            json: "{}".to_owned(),
+            source_sha: "sha-1".to_owned(),
+            generated_at: Utc::now(),
+            pages: vec![record::record_page::NewPage {
+                path: "docs/standards/a.html".to_owned(),
+                bytes: b"page".to_vec(),
+            }],
+        })
+    })
+    .await
+    .expect("run once")
+    .expect("a pending refresh");
+
+    let state = record::state(&db.runtime, tenant)
+        .await
+        .expect("state")
+        .expect("the state row exists");
+    assert_eq!(
+        state.current_snapshot_id, outcome.snapshot_id,
+        "the pointer follows the committed snapshot"
+    );
+    let page =
+        record::record_page::page_at_latest_snapshot(&db.runtime, tenant, "docs/standards/a.html")
+            .await
+            .expect("page")
+            .expect("the page landed with its snapshot (#1567)");
+    assert_eq!(page.version, outcome.version);
 }
