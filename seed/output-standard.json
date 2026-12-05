@@ -356,6 +356,90 @@
       "closure": [
         "closure-review"
       ]
+    },
+    {
+      "name": "merqi-definition",
+      "when": {
+        "key": "M0"
+      },
+      "now": [
+        "blueprint",
+        "projects-dossier",
+        "programme-plan",
+        "tranche-plan",
+        "tranche-review",
+        "governance",
+        "reuse-map",
+        "brief-template",
+        "stakeholder-profiles",
+        "benefits-strategy",
+        "realization-plan",
+        "benefit-profile",
+        "benefits-map",
+        "project-brief",
+        "inception-analysis"
+      ],
+      "closure": [
+        "evidence",
+        "closure-review"
+      ]
+    },
+    {
+      "name": "merqi-proposed",
+      "when": {
+        "track": "merqi",
+        "measured_status": "proposed"
+      },
+      "now": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design",
+        "architecture-analysis",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "closure": [
+        "evidence",
+        "closure-review"
+      ]
+    },
+    {
+      "name": "merqi-built",
+      "when": {
+        "track": "merqi"
+      },
+      "now": [
+        "project-brief",
+        "evidence",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "closure": [
+        "closure-review"
+      ]
     }
   ],
   "templates": {
