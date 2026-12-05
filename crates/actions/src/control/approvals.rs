@@ -834,6 +834,15 @@ async fn derive_scenario_evidence(
     tenant: TenantId,
     card_id: Uuid,
 ) -> Result<Option<Vec<Value>>, ActionError> {
+    // §5.8 is the work package's rule. A card that merely holds a spec is not closed per
+    // scenario, so there is nothing to derive and nothing to refuse when the request names no
+    // evidence.
+    if !store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+    {
+        return Ok(None);
+    }
     let Some(spec) = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
         .await
         .map_err(|error| {

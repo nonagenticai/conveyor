@@ -1024,6 +1024,32 @@ async fn typed_evidence_still_opens_a_specs_card_done() {
     assert_eq!(requested.status, 200, "{}", requested.body);
 }
 
+/// §5.8's derivation is the work package's rule: a card that merely holds a spec is not closed
+/// per scenario, so a request naming no evidence opens rather than being refused against
+/// scenarios the done move never reads.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_non_work_package_cards_spec_is_not_derived() {
+    let (pg, seeded) = fixture().await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("the spec is stored");
+
+    let requested = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "approvals.request",
+            json!({"card_id": card, "gate": "card_done", "kind": "card_dod"}),
+        ),
+    )
+    .await
+    .expect("no derivation applies to a non-work-package card");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_does_not_excuse_a_missing_spec() {
     let (pg, seeded) = fixture().await;
