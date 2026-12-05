@@ -51,7 +51,7 @@ async fn approve_raw(f: &arch::Fixture, id: &str) -> (u16, Value) {
         )
         .await;
     assert_eq!(status, 201, "architecture.board_open: {opened}");
-    let body_id = arch::id_of(&arch::output(&opened));
+    let body_id = arch::id_of(arch::output(&opened));
     arch::created(
         &f.running,
         "architecture.board_decide",
