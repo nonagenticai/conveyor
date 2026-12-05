@@ -11,6 +11,14 @@
   "stakeholders": ["Board chair", "Board members", "Programme manager"],
   "xml": "processes/decision_forum.bpmn",
   "links": [
-    { "to": "business_use_case", "kind": "realization" }
+    { "to": "business_use_case", "kind": "realization",
+      "elements": [
+        "uc-open-sitting",
+        "uc-record-position",
+        "uc-close-item",
+        "uc-resolve-approval",
+        "uc-defer-item",
+        "uc-publish-minutes"
+      ] }
   ]
 }
