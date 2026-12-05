@@ -270,7 +270,40 @@ async fn seed_export_tx(
         }
     }
     seed_definition(&mut *conn, tenant_id, programme_id, definition, &mut counts).await?;
+    // The projects were upserted before the tranches existed, and a tenant seeded after 0134
+    // never saw that migration's backfill: this is the seed's half of the same link.
+    bind_project_tranches(&mut *conn, tenant_id, programme_id).await?;
     Ok(counts)
+}
+
+/// Link every seeded project to the tranche its `meta.tranche` names.
+///
+/// A project whose `meta.tranche` is not a number, or names no tranche of this programme, keeps
+/// a null `tranche_id` — the same rule the migration's backfill applies to pre-existing rows.
+async fn bind_project_tranches(
+    conn: &mut PgConnection,
+    tenant_id: Uuid,
+    programme_id: Uuid,
+) -> Result<(), SeedError> {
+    sqlx::query(
+        "UPDATE project p
+            SET tranche_id = t.id
+           FROM programme_tranche t
+          WHERE p.tenant_id = $1
+            AND p.programme_id = $2
+            AND t.tenant_id = p.tenant_id
+            AND t.programme_id = p.programme_id
+            AND t.number = CASE
+                 WHEN (p.meta->>'tranche') ~ '^[0-9]+$' THEN (p.meta->>'tranche')::int
+                 ELSE NULL
+               END
+            AND p.tranche_id IS DISTINCT FROM t.id",
+    )
+    .bind(tenant_id)
+    .bind(programme_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Parse the embedded definition. A malformed document is a programming error, never data.

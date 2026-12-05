@@ -74,10 +74,16 @@ pub struct PositionRow {
     pub department_id: Option<Uuid>,
     /// The portfolio row when `scope_kind = 'portfolio'`.
     pub portfolio_id: Option<Uuid>,
+    /// The value-stream row when `scope_kind = 'value_stream'`.
+    pub value_stream_id: Option<Uuid>,
     /// The programme row when `scope_kind = 'programme'`.
     pub programme_id: Option<Uuid>,
+    /// The tranche row when `scope_kind = 'tranche'` (the ART).
+    pub tranche_id: Option<Uuid>,
     /// The project row when `scope_kind = 'project'`.
     pub project_id: Option<Uuid>,
+    /// The team row when `scope_kind = 'team'`.
+    pub team_id: Option<Uuid>,
     /// The `wbs_node` row of kind `work_package` when `scope_kind = 'work_package'`.
     pub work_package_id: Option<Uuid>,
     /// The capability row when `scope_kind = 'capability'`.
@@ -110,8 +116,11 @@ impl PositionRow {
         match self.scope_kind.as_str() {
             "department" => self.department_id,
             "portfolio" => self.portfolio_id,
+            "value_stream" => self.value_stream_id,
             "programme" => self.programme_id,
+            "tranche" => self.tranche_id,
             "project" => self.project_id,
+            "team" => self.team_id,
             "work_package" => self.work_package_id,
             "capability" => self.capability_id,
             _ => None,
@@ -199,10 +208,16 @@ pub struct NewPosition {
     pub department_id: Option<Uuid>,
     /// The portfolio row when the kind is `portfolio`.
     pub portfolio_id: Option<Uuid>,
+    /// The value-stream row when the kind is `value_stream`.
+    pub value_stream_id: Option<Uuid>,
     /// The programme row when the kind is `programme`.
     pub programme_id: Option<Uuid>,
+    /// The tranche row when the kind is `tranche` (the ART).
+    pub tranche_id: Option<Uuid>,
     /// The project row when the kind is `project`.
     pub project_id: Option<Uuid>,
+    /// The team row when the kind is `team`.
+    pub team_id: Option<Uuid>,
     /// The work-package row when the kind is `work_package`.
     pub work_package_id: Option<Uuid>,
     /// The capability row when the kind is `capability`.
@@ -312,14 +327,16 @@ pub struct NewDelegation {
     pub ends_at: DateTime<Utc>,
 }
 
-const POSITION_COLUMNS: &str = "id, chain, scope_kind, department_id, portfolio_id, programme_id, \
-                                project_id, work_package_id, capability_id, job_id, \
-                                parent_position_id, holder_user_id, binding_id, title, status, \
-                                meta, version, created_at, updated_at";
+const POSITION_COLUMNS: &str = "id, chain, scope_kind, department_id, portfolio_id, \
+                                value_stream_id, programme_id, tranche_id, project_id, team_id, \
+                                work_package_id, capability_id, job_id, parent_position_id, \
+                                holder_user_id, binding_id, title, status, meta, version, \
+                                created_at, updated_at";
 /// The same list qualified to `c`, for the chart's recursive term (which also sees `down`).
 const POSITION_COLUMNS_C: &str = "c.id, c.chain, c.scope_kind, c.department_id, c.portfolio_id, \
-                                  c.programme_id, c.project_id, c.work_package_id, c.capability_id, \
-                                  c.job_id, c.parent_position_id, c.holder_user_id, c.binding_id, \
+                                  c.value_stream_id, c.programme_id, c.tranche_id, c.project_id, \
+                                  c.team_id, c.work_package_id, c.capability_id, c.job_id, \
+                                  c.parent_position_id, c.holder_user_id, c.binding_id, \
                                   c.title, c.status, c.meta, c.version, c.created_at, \
                                   c.updated_at";
 const DELEGATION_COLUMNS: &str = "id, position_id, from_user_id, to_user_id, authority_class, \
@@ -357,10 +374,11 @@ pub async fn position_create_tx(
 
     let sql = format!(
         "INSERT INTO position
-            (tenant_id, chain, scope_kind, department_id, portfolio_id, programme_id, project_id,
-             work_package_id, capability_id, job_id, parent_position_id, holder_user_id,
-             binding_id, title, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+            (tenant_id, chain, scope_kind, department_id, portfolio_id, value_stream_id,
+             programme_id, tranche_id, project_id, team_id, work_package_id, capability_id,
+             job_id, parent_position_id, holder_user_id, binding_id, title, meta)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18)
          RETURNING {POSITION_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -369,8 +387,11 @@ pub async fn position_create_tx(
         .bind(&input.scope_kind)
         .bind(input.department_id)
         .bind(input.portfolio_id)
+        .bind(input.value_stream_id)
         .bind(input.programme_id)
+        .bind(input.tranche_id)
         .bind(input.project_id)
+        .bind(input.team_id)
         .bind(input.work_package_id)
         .bind(input.capability_id)
         .bind(input.job_id)
@@ -416,8 +437,8 @@ pub async fn positions_list_tx(
     }
     if let Some(kind) = scope_kind {
         scope_column(kind).ok_or(PositionStoreError::InvalidScope(
-            "scope_kind must be one of tenant, department, portfolio, programme, project, \
-             work_package, capability",
+            "scope_kind must be one of tenant, department, portfolio, value_stream, programme, \
+             tranche, project, team, work_package, capability",
         ))?;
     }
     let sql = format!(
@@ -428,8 +449,11 @@ pub async fn positions_list_tx(
             AND ($4::uuid IS NULL
                  OR ($5 = 'department' AND department_id = $4)
                  OR ($5 = 'portfolio' AND portfolio_id = $4)
+                 OR ($5 = 'value_stream' AND value_stream_id = $4)
                  OR ($5 = 'programme' AND programme_id = $4)
+                 OR ($5 = 'tranche' AND tranche_id = $4)
                  OR ($5 = 'project' AND project_id = $4)
+                 OR ($5 = 'team' AND team_id = $4)
                  OR ($5 = 'work_package' AND work_package_id = $4)
                  OR ($5 = 'capability' AND capability_id = $4))
             AND ($6::text IS NULL OR status = $6)
@@ -573,8 +597,8 @@ pub async fn position_chart_tx(
         "id"
     } else {
         scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
-            "scope_kind must be one of tenant, department, portfolio, programme, project, \
-             work_package, capability",
+            "scope_kind must be one of tenant, department, portfolio, value_stream, programme, \
+             tranche, project, team, work_package, capability",
         ))?
     };
     if !tenant_chart && scope.scope_id.is_none() {
@@ -842,8 +866,8 @@ pub async fn active_seat_tx(
         && scope.scope_kind != "tenant"
     {
         scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
-            "scope_kind must be one of tenant, department, portfolio, programme, project, \
-             work_package, capability",
+            "scope_kind must be one of tenant, department, portfolio, value_stream, programme, \
+             tranche, project, team, work_package, capability",
         ))?;
         if scope.scope_id.is_none() {
             return Err(PositionStoreError::InvalidScope(
@@ -1089,8 +1113,11 @@ fn scope_column(scope_kind: &str) -> Option<&'static str> {
     match scope_kind {
         "department" => Some("department_id"),
         "portfolio" => Some("portfolio_id"),
+        "value_stream" => Some("value_stream_id"),
         "programme" => Some("programme_id"),
+        "tranche" => Some("tranche_id"),
         "project" => Some("project_id"),
+        "team" => Some("team_id"),
         "work_package" => Some("work_package_id"),
         "capability" => Some("capability_id"),
         _ => None,
@@ -1103,8 +1130,11 @@ fn validate_shape(input: &NewPosition) -> Result<(), PositionStoreError> {
     let named = [
         input.department_id,
         input.portfolio_id,
+        input.value_stream_id,
         input.programme_id,
+        input.tranche_id,
         input.project_id,
+        input.team_id,
         input.work_package_id,
         input.capability_id,
     ]
@@ -1116,30 +1146,35 @@ fn validate_shape(input: &NewPosition) -> Result<(), PositionStoreError> {
         ("line", "department") if named == 1 && input.department_id.is_some() => Ok(()),
         ("line", "capability") if named == 1 && input.capability_id.is_some() => Ok(()),
         ("change", "portfolio") if named == 1 && input.portfolio_id.is_some() => Ok(()),
+        ("change", "value_stream") if named == 1 && input.value_stream_id.is_some() => Ok(()),
         ("change", "programme") if named == 1 && input.programme_id.is_some() => Ok(()),
+        ("change", "tranche") if named == 1 && input.tranche_id.is_some() => Ok(()),
         ("change", "project") if named == 1 && input.project_id.is_some() => Ok(()),
+        ("change", "team") if named == 1 && input.team_id.is_some() => Ok(()),
         ("change", "work_package") if named == 1 && input.work_package_id.is_some() => Ok(()),
         ("change", "capability") if named == 1 && input.capability_id.is_some() => Ok(()),
         ("line" | "change", "tenant") => Err(PositionStoreError::InvalidScope(
             "a tenant seat names no scope row",
         )),
-        ("line", "programme" | "project" | "work_package") => {
-            Err(PositionStoreError::InvalidScope(
-                "the change chain's scopes do not belong to the line chain",
-            ))
-        }
+        (
+            "line",
+            "value_stream" | "programme" | "tranche" | "project" | "team" | "work_package",
+        ) => Err(PositionStoreError::InvalidScope(
+            "the change chain's scopes do not belong to the line chain",
+        )),
         ("change", "department") => Err(PositionStoreError::InvalidScope(
             "a department seat belongs to the line chain",
         )),
         (
             "line" | "change",
-            "department" | "portfolio" | "programme" | "project" | "work_package" | "capability",
+            "department" | "portfolio" | "value_stream" | "programme" | "tranche" | "project"
+            | "team" | "work_package" | "capability",
         ) => Err(PositionStoreError::InvalidScope(
             "the seat must name exactly the one scope row its kind names",
         )),
         ("line" | "change", _) => Err(PositionStoreError::InvalidScope(
-            "scope_kind must be tenant, department, portfolio, programme, project, work_package \
-             or capability",
+            "scope_kind must be tenant, department, portfolio, value_stream, programme, tranche, \
+             project, team, work_package or capability",
         )),
         (_, _) => Err(PositionStoreError::InvalidScope(
             "chain must be line or change",
@@ -1159,11 +1194,20 @@ async fn ensure_scope_rows_tx(
     if let Some(id) = input.portfolio_id {
         ensure_in_tenant_tx(conn, tenant, "portfolio", id, "portfolio").await?;
     }
+    if let Some(id) = input.value_stream_id {
+        ensure_in_tenant_tx(conn, tenant, "value_stream", id, "value stream").await?;
+    }
     if let Some(id) = input.programme_id {
         ensure_in_tenant_tx(conn, tenant, "programme", id, "programme").await?;
     }
+    if let Some(id) = input.tranche_id {
+        ensure_in_tenant_tx(conn, tenant, "programme_tranche", id, "tranche").await?;
+    }
     if let Some(id) = input.project_id {
         ensure_in_tenant_tx(conn, tenant, "project", id, "project").await?;
+    }
+    if let Some(id) = input.team_id {
+        ensure_in_tenant_tx(conn, tenant, "team", id, "team").await?;
     }
     if let Some(id) = input.work_package_id {
         let kind: Option<String> =
@@ -1288,7 +1332,8 @@ async fn ensure_parent_tx(
         };
     }
     let child_rank = change_rank(child_scope_kind).ok_or(PositionStoreError::InvalidScope(
-        "the change chain's scopes are portfolio, programme, project and work_package",
+        "the change chain's scopes are portfolio, value_stream, programme, tranche, project, team \
+         and work_package",
     ))?;
     let parent_rank = change_rank(&parent.scope_kind).ok_or(PositionStoreError::ScopeViolation(
         "the parent seat is not in the change chain's scope order",
@@ -1302,14 +1347,17 @@ async fn ensure_parent_tx(
     }
 }
 
-/// The change chain's order: tenant < portfolio < programme < project < work_package.
+/// The change chain's order: tenant < portfolio < value_stream < programme < tranche < project =
+/// team < work_package.
 fn change_rank(scope_kind: &str) -> Option<u8> {
     match scope_kind {
         "tenant" => Some(0),
         "portfolio" => Some(1),
-        "programme" => Some(2),
-        "project" => Some(3),
-        "work_package" => Some(4),
+        "value_stream" => Some(2),
+        "programme" => Some(3),
+        "tranche" => Some(4),
+        "project" | "team" => Some(5),
+        "work_package" => Some(6),
         _ => None,
     }
 }

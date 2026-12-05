@@ -2406,11 +2406,23 @@
           "kind": "foreign_key"
         },
         {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
           "to": "project",
           "kind": "foreign_key"
         },
         {
+          "to": "team",
+          "kind": "foreign_key"
+        },
+        {
           "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "value_stream",
           "kind": "foreign_key"
         },
         {
@@ -2602,6 +2614,10 @@
         {
           "to": "portfolio",
           "kind": "foreign_key"
+        },
+        {
+          "to": "value_stream",
+          "kind": "foreign_key"
         }
       ]
     },
@@ -2743,6 +2759,10 @@
         },
         {
           "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
           "kind": "foreign_key"
         }
       ]
@@ -3293,6 +3313,16 @@
       ]
     },
     {
+      "table": "team",
+      "context": "delivery",
+      "created_in": "0134_safe_levels.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
       "table": "tenant",
       "context": "spine",
       "created_in": "0001_platform.sql",
@@ -3487,6 +3517,44 @@
       "core": false,
       "notes": "",
       "relationships": []
+    },
+    {
+      "table": "tranche_team",
+      "context": "delivery",
+      "created_in": "0134_safe_levels.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "team",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "value_stream",
+      "context": "delivery",
+      "created_in": "0134_safe_levels.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        }
+      ]
     },
     {
       "table": "view_connection",

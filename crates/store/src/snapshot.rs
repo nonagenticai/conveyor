@@ -513,10 +513,38 @@ pub async fn snapshot_tx(
     let tranches = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.number), '[]'::jsonb) FROM (
-             SELECT id, programme_id, number, state, entry_criteria, exit_criteria, baseline_ref,
+             SELECT id, programme_id, number, name, state, entry_criteria, exit_criteria, baseline_ref,
                     review_at, authorised_at, authorisation_review_id, version, created_at,
                     updated_at
                FROM programme_tranche WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let value_streams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, status, owner_user_id, meta, version,
+                    created_at, updated_at
+               FROM value_stream WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let teams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, key, name, status, meta, version, created_at, updated_at
+               FROM team WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let tranche_teams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.team_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, tranche_id, team_id, created_at
+               FROM tranche_team WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -1138,6 +1166,9 @@ pub async fn snapshot_tx(
             "benefit_measurements": benefit_measurements,
             "stakeholder_profiles": stakeholder_profiles,
             "tranches": tranches,
+            "value_streams": value_streams,
+            "teams": teams,
+            "tranche_teams": tranche_teams,
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,
             "cadences": cadences,

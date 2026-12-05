@@ -1274,6 +1274,8 @@ pub struct TrancheRecord {
     pub programme_id: Uuid,
     /// The tranche number.
     pub number: i32,
+    /// The tranche's name — the ART's topic/area (#1595 P2).
+    pub name: String,
     /// The state.
     pub state: String,
     /// Entry criteria.
@@ -1294,15 +1296,17 @@ pub struct TrancheRecord {
     pub version: i64,
 }
 
-const TRANCHE_COLUMNS: &str = "id, programme_id, number, state, entry_criteria, exit_criteria, \
+const TRANCHE_COLUMNS: &str = "id, programme_id, number, name, state, entry_criteria, exit_criteria, \
     baseline_ref, review_at, retired_reason, authorised_at, authorisation_review_id, version";
 
-/// Create a tranche.
+/// Create a tranche. An absent or blank `name` is the trigger's `Tranche <number>`.
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     programme_id: Uuid,
     number: i32,
+    name: Option<&str>,
     entry_criteria: &Value,
     exit_criteria: &Value,
     review_at: Option<DateTime<Utc>>,
@@ -1312,14 +1316,15 @@ pub async fn insert_tranche_tx(
         .map_err(PlanStoreError::Parent)?;
     let sql = format!(
         "INSERT INTO programme_tranche
-            (tenant_id, programme_id, number, entry_criteria, exit_criteria, review_at)
-         VALUES ($1, $2, $3, $4, $5, $6)
+            (tenant_id, programme_id, number, name, entry_criteria, exit_criteria, review_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING {TRANCHE_COLUMNS}"
     );
     Ok(sqlx::query_as(AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(programme_id)
         .bind(number)
+        .bind(name)
         .bind(entry_criteria)
         .bind(exit_criteria)
         .bind(review_at)
@@ -1938,6 +1943,8 @@ pub async fn list_tranche_reviews_tx(
 /// programme's order and the state is the review's outcome.
 #[derive(Clone, Debug, Default)]
 pub struct TranchePatch {
+    /// The ART's name/topic (#1595 P2).
+    pub name: Option<String>,
     /// Entry criteria.
     pub entry_criteria: Option<Value>,
     /// Exit criteria.
@@ -2025,6 +2032,7 @@ pub async fn update_tranche_tx(
     }
     let sql = format!(
         "UPDATE programme_tranche SET
+            name = coalesce($8, name),
             entry_criteria = coalesce($4, entry_criteria),
             exit_criteria = coalesce($5, exit_criteria),
             baseline_ref = coalesce($6, baseline_ref),
@@ -2041,6 +2049,7 @@ pub async fn update_tranche_tx(
         .bind(&patch.exit_criteria)
         .bind(patch.baseline_ref)
         .bind(patch.review_at)
+        .bind(patch.name.as_deref())
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(PlanStoreError::Stale { what: "tranche" })

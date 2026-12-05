@@ -243,7 +243,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-188 tables in 13 bounded contexts; 28 core entities.
+191 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -304,6 +304,9 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
+| `team` | delivery | force | mutable (updated in place) | `0134_safe_levels.sql` |
+| `tranche_team` | delivery | force | append-only (created, never updated) | `0134_safe_levels.sql` |
+| `value_stream` | delivery | force | mutable (updated in place) | `0134_safe_levels.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `work_package_spec` | delivery | force | mutable (updated in place) | `0112_work_package_spec.sql` |
 | `eval` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |

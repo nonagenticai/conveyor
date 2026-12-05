@@ -148,6 +148,9 @@ pub mod parent;
 pub mod platform;
 pub mod pool;
 pub mod portfolio;
+/// The SAFe levels above and below the programme (#1595 P2): value streams, teams and the
+/// tranche↔team membership.
+pub mod safe_levels;
 // T1 (SPEC_V2 §5.1, §5.3–§5.5, §8.3): the plan spine and the MSP rows.
 pub mod position;
 pub mod process;
