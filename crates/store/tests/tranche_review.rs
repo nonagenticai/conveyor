@@ -870,7 +870,7 @@ async fn seeded_non_planned_tranches_carry_a_review() {
             .fetch_one(&db.super_pool)
             .await
             .expect("count the seeded tranches");
-    assert_eq!(total, 14, "the seed inserts the fourteen tranches");
+    assert_eq!(total, 17, "the seed inserts the seventeen tranches");
     let unbacked: i64 = sqlx::query_scalar(
         "SELECT count(*)
            FROM programme_tranche t
