@@ -580,6 +580,48 @@ def check_model(model: dict, profiles: Profiles) -> list[str]:
     return problems
 
 
+def check_links(binding, project: Project) -> list[str]:
+    """A link's kind and target, and — when it carries `elements` — each named use case.
+
+    A whole-artefact realization link is legal; an `elements` list is the per-use-case form
+    (conveyor#1578). A malformed or dangling element would otherwise pass offline.
+    """
+    name = binding["_path"].name
+    problems: list[str] = []
+    for link in binding.get("links") or []:
+        if link.get("kind") not in LINK_KINDS:
+            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
+        if link.get("to") == binding.get("artifact_type_key"):
+            problems.append(f"{name}: a link cannot target its own type")
+        target = project.binding_by_type(link.get("to"))
+        if target is None:
+            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+            continue
+        if link.get("elements") is None:
+            continue
+        elements = link.get("elements")
+        if (not isinstance(elements, list) or not elements
+                or not all(isinstance(element, str) and element.strip() for element in elements)):
+            problems.append(f"{name}: link elements must be a non-empty list of element keys")
+            continue
+        try:
+            model = project.model_for(target)
+        except Refusal as error:
+            problems.append(str(error))
+            continue
+        known = {
+            element.get("key")
+            for element in model.get("elements") or []
+            if element.get("kind") == "use_case"
+        }
+        for element in elements:
+            if element not in known:
+                problems.append(
+                    f"{name}: link element {element!r} is not a use_case in "
+                    f"{model['_path'].name}")
+    return problems
+
+
 def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
     name = binding["_path"].name
     problems: list[str] = []
@@ -595,13 +637,7 @@ def check_binding(binding, project: Project, profiles: Profiles) -> list[str]:
         problems.append(f"{name}: artifact_type_key differs from the view's")
     if binding.get("entries_from_view") is False:
         problems.append(f"{name}: entries_from_view must be true (entries are the drawn elements)")
-    for link in binding.get("links") or []:
-        if link.get("kind") not in LINK_KINDS:
-            problems.append(f"{name}: link kind {link.get('kind')!r} is not one of the four")
-        if link.get("to") == binding.get("artifact_type_key"):
-            problems.append(f"{name}: a link cannot target its own type")
-        if project.binding_by_type(link.get("to")) is None:
-            problems.append(f"{name}: link target {link.get('to')!r} is not in the project")
+    problems += check_links(binding, project)
     return problems
 
 
@@ -628,6 +664,7 @@ def check_process(binding, project: Project) -> list[str]:
         problems.append(f"{name}: the diagram carries no <startEvent>")
     if not any(tag in ACTIVITIES for tag in tags):
         problems.append(f"{name}: the diagram carries no activity")
+    problems += check_links(binding, project)
     return problems
 
 
