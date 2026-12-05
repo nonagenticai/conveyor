@@ -67,9 +67,9 @@ pub const PRODUCE_VIDEO: &str = "media.produce_video";
 pub const RECORD_BROWSER: &str = "media.record_browser";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
-/// The fixed report `media.run_gherkin` writes. A failed scenario fails the job, and a failed job
-/// uploads no report, so a succeeded attempt carrying this artefact means every selected scenario
-/// passed.
+/// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
+/// uploads the report even then (it is the failure's durable detail), so the artefact alone is not
+/// the verdict — a succeeded attempt carrying it means every selected scenario passed.
 pub const GHERKIN_REPORT: &str = "report.json";
 
 /// Every kind this module publishes, in the order the group's evidence names them.

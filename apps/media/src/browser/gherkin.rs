@@ -209,9 +209,9 @@ pub async fn run(params: &Value, config: &Config) -> Result<Value, CapabilityErr
     let report = report(&feature.name, &options.target_url, scenarios);
 
     // The report is the job's durable product; write it before the verdict so even a failed run
-    // leaves the per-scenario detail on disk. The pod uploads a declared output only on success
-    // (the common loop skips outputs when the capability errors), so a `report.json` artefact is
-    // exactly the statement "every selected scenario passed".
+    // leaves the per-scenario detail on disk. The runner uploads it on failure too, so the
+    // artefact is not the verdict by itself — the attempt's status is (a succeeded attempt
+    // carrying this report is what means every selected scenario passed).
     let path = config.out_dir.join("report.json");
     let bytes = serde_json::to_vec_pretty(&report)
         .map_err(|error| CapabilityError::Failed(format!("cannot encode {path:?}: {error}")))?;

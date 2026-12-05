@@ -714,8 +714,9 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
 #[tokio::test]
 async fn the_public_dod_row_states_the_evidence_source() {
     let (db, f) = fixture().await;
-    // A succeeded run of the card verifies the spec's one scenario, and the approved card_done
-    // gate records that the evidence was derived from it.
+    // A succeeded run of the card, and a succeeded step whose own scenario_keys carry the spec's
+    // one scenario. The approved card_done gate cites the STEP — P4's clause — and records that
+    // the evidence was derived from it.
     let run: Uuid = sqlx::query_scalar(
         "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
                           work_package_spec_version)
@@ -729,6 +730,40 @@ async fn the_public_dod_row_states_the_evidence_source() {
     .fetch_one(&db.super_pool)
     .await
     .expect("the succeeded run");
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let step = store::workflow::run::start_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        &store::workflow::run::NewWorkflowStep {
+            position: 1,
+            attempt: 1,
+            node_id: Some("verify".to_owned()),
+            action: "cards.get".to_owned(),
+            input: serde_json::json!({}),
+            input_hash: None,
+            scenario_keys: vec!["the-spec-is-published".to_owned()],
+        },
+    )
+    .await
+    .expect("start the step");
+    store::workflow::run::finish_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        1,
+        1,
+        "succeeded",
+        &serde_json::json!({}),
+        None,
+        Some(0),
+        None,
+    )
+    .await
+    .expect("finish the step");
+    tx.commit().await.expect("commit the step");
     sqlx::query(
         "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
          VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
@@ -736,7 +771,7 @@ async fn the_public_dod_row_states_the_evidence_source() {
     .bind(f.tenant.as_uuid())
     .bind(f.initiative_card)
     .bind(serde_json::json!({
-        "evidence": [{"scenario": "the-spec-is-published", "run_id": run.to_string()}],
+        "evidence": [{"scenario": "the-spec-is-published", "step_id": step.to_string()}],
         "evidence_source": "executed",
     }))
     .execute(&db.super_pool)
@@ -756,7 +791,12 @@ async fn the_public_dod_row_states_the_evidence_source() {
     assert_eq!(
         dod[0]["verified"],
         serde_json::json!(true),
-        "the succeeded run's evidence verifies the scenario: {dod:?}"
+        "the succeeded step's evidence verifies the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["evidence"][0]["step_id"],
+        serde_json::json!(step.to_string()),
+        "the served row cites the step whose scenario_keys carry the scenario: {dod:?}"
     );
     assert_eq!(
         dod[0]["source"],
