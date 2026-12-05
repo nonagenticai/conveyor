@@ -848,6 +848,21 @@ def source_sha(model: dict, binding: dict) -> str:
     return hashlib.sha256((model["_sha256"] + binding["_sha256"]).encode()).hexdigest()
 
 
+def drawn_objects(model: dict, binding: dict) -> int:
+    """The objects the binding's view draws, from the model the source hash pins.
+
+    conveyor#1597: `ensure_artefact` writes one entry per drawn object, so a verified row's
+    entries must number exactly this. No live action returns a view's objects, and the row's
+    `authoring_source_sha256` already ties it to this model, so the source model is the
+    comparator — a partially written row fails verify and is not current on apply.
+    """
+    view = next((v for v in model.get("views") or [] if v.get("key") == binding.get("view")), None)
+    if view is None:
+        raise Refusal(f"binding {binding.get('artifact_type_key')!r} names view "
+                      f"{binding.get('view')!r}, which the model does not declare")
+    return len(view.get("objects") or [])
+
+
 def find_artefact(rows: list, binding: dict):
     matches = [r for r in rows
                if (r.get("meta") or {}).get("authoring_key") == binding["authoring_key"]]
@@ -959,7 +974,16 @@ def _current(live: Live, rows: list, binding: dict, model: dict) -> bool:
     own = find_artefact(rows, binding)
     if not own or own.get("status") != "approved":
         return False
-    return (own.get("meta") or {}).get("authoring_source_sha256") == source_sha(model, binding)
+    if (own.get("meta") or {}).get("authoring_source_sha256") != source_sha(model, binding):
+        return False
+    # conveyor#1597: the source hash cannot see a row whose entries are short of the objects
+    # its view draws (a partial write, or a truncated read). Such a row is not current, so the
+    # next apply supersedes it and rewrites the entries instead of skipping the model.
+    if binding.get("model"):
+        entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+        if len(entries) != drawn_objects(model, binding):
+            return False
+    return True
 
 
 def sync_model(live: Live, model: dict, project_id: str, profiles: Profiles, views: dict) -> dict:
@@ -1832,6 +1856,11 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
             if document.get("content_hash") != expected_hash:
                 problems.append("document content_hash != the rendered step table at the live steps")
         return problems
+    # conveyor#1597: the entries are one row per drawn object (ensure_artefact). A row whose
+    # entries are short of its view's objects was partially written; it is not approved work.
+    expected_objects = drawn_objects(project.model_for(binding), binding)
+    if len(entries) != expected_objects:
+        problems.append(f"entries {len(entries)} != drawn objects {expected_objects}")
     document = live.read("documents.get", {"id": row.get("document_id")})
     if not document:
         return problems + ["document_id does not resolve"]
@@ -2654,7 +2683,8 @@ def self_test() -> int:
             def binding_by_type(self, type_key):
                 return None
 
-        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json")}
+        fixture_model = {"_sha256": "model-sha", "_path": Path("models/bad.json"),
+                         "views": [{"key": "v", "objects": [{"element": "a"}]}]}
         fixture_binding = {"artifact_type_key": "solution_concept",
                            "authoring_key": "bad-solution_concept", "model": "models/bad.json",
                            "view": "v", "title": "Bad", "building_block": "ArchiMate 3.2",
@@ -2751,6 +2781,65 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
         print("  self-test: RV.3 a mis-cited process artefact is caught")
+
+        # conveyor#1597 — verify proves the entries are exactly the drawn objects, and a short
+        # row is not current, so the next apply re-authors it. The source model carries two
+        # objects on the bound view; the pass fixture writes two entries, the short one entry.
+        source_model = {"_sha256": "model-sha-2", "_path": Path("models/bad.json"),
+                        "views": [{"key": "v", "objects": [{"element": "a"}, {"element": "b"}]}]}
+        source_binding = dict(fixture_binding, _sha256="binding-sha-2")
+        source_row = {
+            "id": "a2", "artifact_type_id": "t-solution", "status": "approved",
+            "document_id": "d1",
+            "meta": {"authoring_key": "bad-solution_concept",
+                     "authoring_source_sha256": source_sha(source_model, source_binding),
+                     "viewpoint": "Solution Concept", "building_block": "ArchiMate 3.2",
+                     "model_id": "m", "view_id": "v", "graph_hash": "g",
+                     "render_sha256": "r"}}
+        two_entries = [
+            {"axis_a": "e1", "axis_b": "business_actor", "value": {"name": "A"}, "position": 0},
+            {"axis_a": "e2", "axis_b": "business_actor", "value": {"name": "B"}, "position": 1},
+        ]
+        one_entry = two_entries[:1]
+
+        def entries_live(entries):
+            return StubLive(
+                entries=entries,
+                links=[{"from_artifact_id": "a2", "to_artifact_id": "a3", "kind": "derivation"}],
+                document={"id": "d1", "content_hash": "r", "content_type": "image/svg+xml",
+                          "published_at": "2026-12-04T00:00:00Z"},
+                model={"id": "m", "published_revision_id": "rev",
+                       "latest_validation_run": {"content_hash": "g"}},
+                rendered={"graph_hash": "g", "content_sha256": "r",
+                          "media_type": "image/svg+xml"})
+
+        complete = verify_binding(entries_live(two_entries), source_binding,
+                                  StubProject(source_model), [source_row],
+                                  {"solution_concept": {"id": "t-solution"}})
+        if complete:
+            print(f"FAIL: entries-count-pass the exact entry count did not pass verify: {complete}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-pass the exact entry count passes verify")
+
+        short = verify_binding(entries_live(one_entry), source_binding,
+                               StubProject(source_model), [source_row],
+                               {"solution_concept": {"id": "t-solution"}})
+        if not any("entries 1 != drawn objects 2" in problem for problem in short):
+            print(f"FAIL: entries-count-short a short row was not refused: {short}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: entries-count-short one missing entry fails verify")
+
+        live_short = entries_live(one_entry)
+        if _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a short row was current", file=sys.stderr)
+            return 1
+        live_short.responses["architecture.artifacts_entries"]["items"] = two_entries
+        if not _current(live_short, [source_row], source_binding, source_model):
+            print("FAIL: entries-current-drift a restored row was not current", file=sys.stderr)
+            return 1
+        print("  self-test: entries-current-drift a short row is re-authored")
 
         # Coverage classifies by the TYPE's kind, and surfaces what it cannot model.
         standard = [
