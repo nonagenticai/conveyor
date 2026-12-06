@@ -219,6 +219,14 @@ pub struct Node {
     /// `gate` only: a `catalogue_entry(kind='gate')` code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_kind: Option<String>,
+    /// Any kind except `gate`: the §5.8 scenario keys this node's attempt verifies
+    /// (SPEC_V2 §5.8, conveyor#1589). The declaration is copied to `run_step.scenario_keys`
+    /// when the attempt's row is written; the store refuses a key outside the run's plan before
+    /// the INSERT, and the database rejects a blank or repeated key, so a node needs no check of
+    /// its own. Empty means the attempt verifies nothing — "a step that verifies nothing is not
+    /// evidence". A `gate` row records a decision, not an acceptance, and never reads this.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenario_keys: Vec<String>,
 }
 
 impl Node {

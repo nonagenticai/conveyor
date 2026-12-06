@@ -2,10 +2,10 @@
 # conveyor#1485 — the choice analysis, bound to executed checks.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=CHA.1  a dossier is authored for every project from the record (52 plans, each with the
+#   @verify=CHA.1  a dossier is authored for every project from the record (54 plans, each with the
 #                 Why / What was delivered / Outcome / Links headings), and a project without a
 #                 decision record is named as such rather than omitted (the seeder's fixture)
-#   @verify=CHA.2  a summary is authored for every tranche (14 plans), its Metrics naming the
+#   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
 #   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
 #                 every code-owned finding names an executable test (the committed register)
@@ -29,11 +29,12 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 "$py" -I scripts/publish-choice-documents.py --self-test >/dev/null
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
 
-# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 52 dossiers and 14 summaries.
+# CHA.1 + CHA.2 — the plan builds from the record the pack carries: 54 dossiers and 17 summaries.
+# The 2026-12-06 refresh added M0/T20 and tranches 14–16; the pins follow the record.
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
-echo "$plan" | head -1 | grep -q "dossiers: 52 · tranche summaries: 14"
-echo "$plan" | grep -c "^  project-dossier" | grep -q "^52$"
-echo "$plan" | grep -c "^  tranche-summary" | grep -q "^14$"
+echo "$plan" | head -1 | grep -q "dossiers: 54 · tranche summaries: 17"
+echo "$plan" | grep -c "^  project-dossier" | grep -q "^54$"
+echo "$plan" | grep -c "^  tranche-summary" | grep -q "^17$"
 
 "$py" -I <<'PY'
 import importlib.util

@@ -1,0 +1,29 @@
+[
+  {
+    "job_key": "pm",
+    "release_id": "01a249d8-67fd-7fe8-8a2d-434385fe5bb4",
+    "release_hash": "469c16af7b52b2ef8dd0bf8205bb7b5728e4eb894001b7cccea0f0fe40dfdf6e",
+    "executor_kind": "procedure",
+    "model_ref": "laya + router/small",
+    "prompt_recipe": "agent@1",
+    "procedure_ref": "cap.project_management.select_type.sop"
+  },
+  {
+    "job_key": "kanban_coach",
+    "release_id": "01a249d8-725f-7d11-b842-38938c6a9bac",
+    "release_hash": "73e433bf4f0c6f332cb90260e4f30a557e9fd81d3d4fa48f7454bc38808f8f74",
+    "executor_kind": "procedure",
+    "model_ref": "laya",
+    "prompt_recipe": "agent@1",
+    "procedure_ref": "cap.kanban_coach.handle_error.v2.triage.sop"
+  },
+  {
+    "job_key": "sre",
+    "release_id": "01a249d8-7c5d-79bb-bec3-2a42c862d44c",
+    "release_hash": "646cda8a4c5b3be1f4e8e8d142aa609f948a612e6305a5d71cee419c186a78ed",
+    "executor_kind": "internal_agent",
+    "model_ref": "router/medium",
+    "prompt_recipe": "agent@1",
+    "procedure_ref": null
+  }
+]

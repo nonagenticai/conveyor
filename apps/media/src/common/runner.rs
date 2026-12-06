@@ -63,6 +63,7 @@ pub async fn execute(instruction: Instruction, config: &Config, dispatch: Dispat
                 "job_token_missing",
                 format!("{TOKEN_ENV} is not set"),
             ),
+            Vec::new(),
             json!({}),
         );
     }
@@ -88,6 +89,7 @@ fn precheck(
                     instruction.schema
                 ),
             ),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -96,6 +98,7 @@ fn precheck(
             instruction,
             started,
             info(ErrorClass::Input, "invalid_instruction", error.to_string()),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -112,6 +115,7 @@ fn precheck(
                         instruction.deadline_unix_ms
                     ),
                 ),
+                Vec::new(),
                 json!({}),
             ));
         }
@@ -127,6 +131,7 @@ fn precheck(
                         instruction.deadline_unix_ms
                     ),
                 ),
+                Vec::new(),
                 json!({}),
             ));
         }
@@ -144,6 +149,7 @@ fn precheck(
                     instruction.kind, dispatch.kinds
                 ),
             ),
+            Vec::new(),
             json!({}),
         ));
     }
@@ -170,13 +176,14 @@ pub async fn execute_with(
                 "work_dir_unavailable",
                 format!("cannot create {:?}: {error}", inputs_dir),
             ),
+            Vec::new(),
             json!({}),
         );
     }
 
     let session = match Session::new(instruction, config, token) {
         Ok(session) => session,
-        Err(error) => return failed(instruction, started, error, json!({})),
+        Err(error) => return failed(instruction, started, error, Vec::new(), json!({})),
     };
 
     let mut input_bytes: i64 = 0;
@@ -209,7 +216,14 @@ pub async fn execute_with(
     {
         Ok(_) => {}
         Err(error) => {
-            return session.fail(instruction, started, classify(&error)).await;
+            // A capability that fails may still have written its verdict: the gherkin executor
+            // writes `report.json` before it returns the failing scenario. Upload what exists
+            // before reporting the failure, so a failed run still says *what* failed. The attempt
+            // stays failed — the artefact is diagnosis, not evidence.
+            let artefacts = session.upload_existing_outputs(instruction, config).await;
+            return session
+                .fail_with(instruction, started, classify(&error), artefacts)
+                .await;
         }
     }
 
@@ -539,14 +553,56 @@ impl<'a> Session<'a> {
         started: DateTime<Utc>,
         error: ErrorInfo,
     ) -> RunResult {
+        self.fail_with(instruction, started, error, Vec::new())
+            .await
+    }
+
+    /// A failure that carries the artefacts written before it.
+    async fn fail_with(
+        &self,
+        instruction: &Instruction,
+        started: DateTime<Utc>,
+        error: ErrorInfo,
+        artefacts: Vec<Artefact>,
+    ) -> RunResult {
         let result = failed(
             instruction,
             started,
             error,
+            artefacts,
             json!({"duration_ms": elapsed_ms(started)}),
         );
         self.post_result(&result).await;
         result
+    }
+
+    /// Best-effort upload of every declared output that exists on disk.
+    ///
+    /// Used on the failure path only: a capability may have written its report before failing. A
+    /// missing, oversized or unuploadable file is skipped rather than replacing the capability
+    /// error that is the headline; the success path keeps its strict loop, where a missing
+    /// declared output is itself the failure.
+    async fn upload_existing_outputs(
+        &self,
+        instruction: &Instruction,
+        config: &Config,
+    ) -> Vec<Artefact> {
+        let mut artefacts = Vec::new();
+        for declared in &instruction.outputs {
+            let Some(path) = safe_file(&config.out_dir, &declared.name) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(&path) else {
+                continue;
+            };
+            if bytes.len() as i64 > declared.max_bytes {
+                continue;
+            }
+            if let Ok(artefact) = self.upload_output(declared, bytes).await {
+                artefacts.push(artefact);
+            }
+        }
+        artefacts
     }
 
     fn url(&self, tail: &[&str]) -> Result<reqwest::Url, ErrorInfo> {
@@ -604,6 +660,7 @@ fn failed(
     instruction: &Instruction,
     started: DateTime<Utc>,
     error: ErrorInfo,
+    artefacts: Vec<Artefact>,
     metrics: Value,
 ) -> RunResult {
     RunResult {
@@ -612,7 +669,7 @@ fn failed(
         attempt: instruction.attempt,
         status: Status::Failed,
         error: Some(error),
-        artefacts: Vec::new(),
+        artefacts,
         metrics,
         started_at: started,
         finished_at: Utc::now(),
@@ -849,6 +906,24 @@ mod tests {
         })
     }
 
+    /// A capability that writes its declared verdict and then fails: the gherkin executor's shape
+    /// (it writes `report.json` before it returns the failing scenario).
+    fn fails_after_writing_the_report(
+        _kind: String,
+        _params: JsonValue,
+        config: Config,
+    ) -> BoxFuture<'static, Result<JsonValue, CapabilityError>> {
+        Box::pin(async move {
+            std::fs::create_dir_all(&config.out_dir).expect("out dir");
+            std::fs::write(config.out_dir.join("page.png"), b"{\"failed\":true}")
+                .expect("write the report");
+            Err(CapabilityError::refused(
+                "scenario_failed",
+                "the scenario failed; the report names the step",
+            ))
+        })
+    }
+
     /// A dispatch that must never be reached: any precheck failure or fetch failure that ran the
     /// capability would panic the test rather than return a tidy result.
     fn must_not_run(
@@ -922,6 +997,47 @@ mod tests {
                 json!(hex(&Sha256::digest(b"rendered")))
             );
         }
+        server.abort();
+    }
+
+    /// A failed capability keeps the artefact it wrote: the report is how a failed run says
+    /// *what* failed, and the server validates artefacts on a failed result too. Losing it here
+    /// left a failed gherkin run with no durable verdict.
+    #[tokio::test]
+    async fn a_failed_capability_still_uploads_its_declared_report() {
+        let stub = Arc::new(Stub::new(b"hello"));
+        let (base, server) = start_stub(stub.clone()).await;
+        let config = config();
+        let instruction = instruction(&base, future_deadline(), hex(&Sha256::digest(b"hello")));
+
+        let result = execute_with(
+            &instruction,
+            &config,
+            table(fails_after_writing_the_report),
+            "test-token",
+            Utc::now(),
+        )
+        .await;
+
+        assert_eq!(result.status, Status::Failed);
+        let error = result.error.expect("a failed result carries its error");
+        assert_eq!(error.code, "scenario_failed");
+        assert_eq!(
+            result.artefacts.len(),
+            1,
+            "the report is the failure's verdict, not a success-only output"
+        );
+        assert_eq!(result.artefacts[0].name, "page.png");
+        {
+            let outputs = stub.outputs_lock();
+            assert_eq!(outputs.len(), 1, "the report reached the server");
+            assert_eq!(outputs[0].0, "page.png");
+            assert_eq!(outputs[0].1, b"{\"failed\":true}");
+        }
+        let results = stub.results_lock();
+        assert_eq!(results.len(), 1, "the failure is still reported");
+        assert_eq!(results[0]["status"], json!("failed"));
+        assert_eq!(results[0]["artefacts"][0]["name"], json!("page.png"));
         server.abort();
     }
 

@@ -965,6 +965,126 @@ async fn a_non_delivery_card_is_not_a_work_package() {
     assert_eq!(moved.status, 200, "{}", moved.body);
 }
 
+/// A spec'd card's `card_done` still opens when the caller names typed evidence. §5.8 derives
+/// evidence only for a request that names none at all; before the fix the derivation ran anyway
+/// and refused an unverified spec with 422 even though the caller had supplied evidence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn typed_evidence_still_opens_a_specs_card_done() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("the spec is authored");
+
+    // With nothing named, the derivation is the only evidence source and the unverified spec
+    // refuses the close — this is the path P3 owns.
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "approvals.request",
+            json!({"card_id": card, "gate": "card_done", "kind": "card_dod"}),
+        ),
+    )
+    .await
+    .expect_err("an unverified spec has no derived evidence");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+
+    // Typed evidence is evidence: the derivation must not run and overrule it. The typed list
+    // resolves against a real approved asset, as `approvals.request` requires.
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, status)
+         VALUES ($1, 'requirement', 'EVID-TYPED-DONE', 'The typed close evidence', 'approved')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the approved governed asset");
+    let requested = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "approvals.request",
+            json!({
+                "card_id": card,
+                "gate": "card_done",
+                "kind": "card_dod",
+                "evidence": [{"kind": "governed_asset", "id": asset}],
+            }),
+        ),
+    )
+    .await
+    .expect("typed evidence opens the gate");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+}
+
+/// §5.8's derivation is the work package's rule: a card that merely holds a spec is not closed
+/// per scenario, so a request naming no evidence opens rather than being refused against
+/// scenarios the done move never reads.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_non_work_package_cards_spec_is_not_derived() {
+    let (pg, seeded) = fixture().await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card(&pg, &seeded, &board, &active).await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("the spec is stored");
+
+    let requested = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "approvals.request",
+            json!({"card_id": card, "gate": "card_done", "kind": "card_dod"}),
+        ),
+    )
+    .await
+    .expect("no derivation applies to a non-work-package card");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+}
+
+/// A `Rule:`-scoped Background is the same hole one grammar level down: gherkin keeps it on
+/// the rule and the validator flattens a rule's scenarios into the spec, so its steps would be
+/// dropped. The spec writer refuses it, and card mode therefore never sees it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rule_scoped_background_is_refused_by_the_spec_writer() {
+    let (pg, seeded) = fixture().await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card(&pg, &seeded, &board, &active).await;
+
+    let refused = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "cards.spec_put",
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "the work package to carry its acceptance",
+                "story_benefit": "done is judged per scenario, not by a checkbox",
+                "feature": "Feature: a rule background\n  Rule: a rule\n    Background:\n      Given a shared precondition\n    @verify=P2-rb\n    Scenario: one scenario\n      Given a card\n      When the spec is written\n      Then one row exists\n",
+                "dor": ready_dor(),
+            }),
+        ),
+    )
+    .await
+    .expect_err("a rule-scoped Background cannot run");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(
+        refused.code, "work_package_scenarios_missing",
+        "{}",
+        refused.detail
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_waiver_does_not_excuse_a_missing_spec() {
     let (pg, seeded) = fixture().await;

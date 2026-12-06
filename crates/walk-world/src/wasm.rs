@@ -18,9 +18,9 @@ pub fn new_json(seed: u64, config_json: &str) -> Result<WalkWorld, String> {
 }
 
 pub fn advance_json(world: &mut WalkWorld, dt_ms: f64) {
-    world.advance(std::time::Duration::from_secs_f64(
-        (dt_ms / 1000.0).max(0.0),
-    ));
+    let dt = std::time::Duration::try_from_secs_f64((dt_ms / 1000.0).max(0.0))
+        .unwrap_or(crate::MAX_CATCH_UP);
+    world.advance(dt);
 }
 
 pub fn push_input_json(world: &mut WalkWorld, json: &str) -> Result<(), String> {
