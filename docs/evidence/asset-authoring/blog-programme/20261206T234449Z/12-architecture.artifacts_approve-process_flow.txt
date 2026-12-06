@@ -1,0 +1,3 @@
+# Approve BLOG-PROGRAMME — Editorial review
+
+Action `architecture.artifacts_approve` for the fresh procedure-backed row 01a24dc1-ed7a-7c6b-afd1-3ab3596c0ef7; it replaces the predecessor whose entries carry keys this source no longer draws.
