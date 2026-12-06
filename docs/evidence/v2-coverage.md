@@ -5,9 +5,9 @@ code. The JSON beside this file is the record; this page is its rendered form.
 
 | Verdict | Meaning | Count |
 |---|---|---|
-| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 66 |
+| `exists` | tables: the migration CREATE TABLE (and any V2 ALTER) is present; actions: every action the spec names exists; destinations: the real route and its Playwright spec exist | 67 |
 | `extend` | tables: only an ALTER is present, so the V2 columns are missing; actions: some of the actions the spec names exist; destinations: a V1 ancestor exists, the V2 route has no spec, or the route renders a gate naming its owner | 9 |
-| `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 1 |
+| `new` | tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists | 0 |
 
 ## Rows
 
@@ -71,7 +71,7 @@ code. The JSON beside this file is the record; this page is its rendered form.
 | `actions:PM` | §10.4 | actions | PM | `extend` | actions: pm.* found (pm.charter, pm.plan, pm.close)<br>actions: pm.* missing (pm.baseline) |
 | `actions:coach` | §10.4 | actions | coach | `exists` | actions: coach.* found (coach.interrupt, coach.triage, coach.remedy…) |
 | `actions:kata` | §10.4 | actions | kata | `exists` | actions: kata.* found (kata.open, kata.observe, kata.analyse…) |
-| `actions:development` | §10.4 | actions | development | `new` | actions: dev.* missing (dev.implement, dev.merge, dev.open, dev.release, dev.rollback, dev.verify) |
+| `actions:development` | §10.4 | actions | development | `exists` | actions: dev.* found (dev.open, dev.implement, dev.verify…) |
 | `actions:operations` | §10.4 | actions | operations | `extend` | actions: ops.k8s_* absent<br>actions: ops.git_* absent<br>actions: ops.host_* found (ops.host_logs, ops.host_restart_unit, ops.host_status)<br>actions: ops.* found (ops.incident, ops.triage, ops.mitigate…) |
 | `actions:analysis` | §10.4 | actions | analysis | `exists` | actions: analyse.* found (analyse.site, analyse.app, analyse.video…) |
 | `actions:production` | §10.4 | actions | production | `extend` | actions: produce.* found (produce.script)<br>actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still) |

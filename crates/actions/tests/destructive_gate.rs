@@ -372,10 +372,10 @@ fn every_destructive_action_produces_a_target() {
         let spec = registry()
             .get(action)
             .expect("the sample action is registered");
-        let compute = spec
+        let approval_target = spec
             .approval_target
             .unwrap_or_else(|| panic!("{action} declares no approval target"));
-        let target = compute(&input).unwrap_or_else(|detail| {
+        let target = (approval_target.compute)(&input).unwrap_or_else(|detail| {
             panic!("{action}: the sample input produced no target: {detail}")
         });
         assert!(
@@ -398,8 +398,8 @@ async fn the_target_binds_the_object_not_the_action() {
         let spec = registry()
             .get(action)
             .expect("the sample action is registered");
-        let compute = spec.approval_target.expect("a declared target");
-        let target = compute(&input).expect("the sample input yields a target");
+        let approval_target = spec.approval_target.expect("a declared target");
+        let target = (approval_target.compute)(&input).expect("the sample input yields a target");
         // Approved, opened for the right action, naming a DIFFERENT object.
         let approval_id =
             approved(&pg, seeded.tenant, action, &format!("{target}-elsewhere")).await;
@@ -422,17 +422,19 @@ async fn the_target_binds_the_object_not_the_action() {
 fn the_target_is_deterministic() {
     for (action, input) in declaring_targets() {
         let spec = registry().get(action).expect("the action is registered");
-        let compute = spec.approval_target.expect("a declared target");
-        let first = compute(&input).expect("the sample input yields a target");
-        let second = compute(&input).expect("the same input yields a target");
+        let approval_target = spec.approval_target.expect("a declared target");
+        let first = (approval_target.compute)(&input).expect("the sample input yields a target");
+        let second = (approval_target.compute)(&input).expect("the same input yields a target");
         assert_eq!(first, second, "{action} produced two targets for one input");
         assert!(!first.is_empty(), "{action} produced an empty target");
     }
 }
 
-/// T7 / v1-w1b-4 — an ops destructive call needs human dual control AND a recorded dry run.
+/// Owner ruling 2026-12-04 — the approval policy is the only floor: one approved decision at
+/// policy one admits an ops write, and the dry-run predecessor rule still binds.
+// @verify DUAL.P1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_ops_destructive_call_needs_dual_control_and_a_dry_run() {
+async fn a_single_approved_decision_admits_an_ops_write() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     support::set_env("OPS_API_URL", "http://127.0.0.1:1");
@@ -440,7 +442,8 @@ async fn an_ops_destructive_call_needs_dual_control_and_a_dry_run() {
     let input = json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3});
     let target = "conveyor/deployment/conveyor/scale/3";
 
-    // 1. One decision is not dual control.
+    // 1. One approved decision at the policy floor (no row means one) passes the approval gate;
+    //    the dry-run predecessor rule still refuses the call until a dry run is recorded.
     let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
     let error = invoke(
         &pg.runtime,
@@ -449,26 +452,62 @@ async fn an_ops_destructive_call_needs_dual_control_and_a_dry_run() {
         request("ops.scale", input.clone(), Some(single)),
     )
     .await
-    .expect_err("a single-decision approval must not admit an ops write");
+    .expect_err("a call without a recorded dry run is refused");
     assert_eq!(error.status, 403, "{}", error.detail);
-    assert_eq!(error.code, "dual_control_required");
+    assert_eq!(error.code, "dry_run_required");
 
-    // 2. Two decisions without a recorded dry run is still refused.
-    let dual = approved(&pg, seeded.tenant, "ops.scale", target).await;
+    // 2. With the dry run recorded the approval gate passes and the call reaches the backend
+    //    (and fails there, because the fixture points at a closed port — never at the gate).
+    support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
     let error = invoke(
         &pg.runtime,
         registry(),
         seeded.tenant,
-        request("ops.scale", input.clone(), Some(dual)),
+        request("ops.scale", input, Some(single)),
     )
     .await
-    .expect_err("a call without a recorded dry run must be refused");
-    assert_eq!(error.status, 403, "{}", error.detail);
-    assert_eq!(error.code, "dry_run_required");
+    .expect_err("the unreachable backend still fails the real call");
+    assert_ne!(error.code, "dry_run_required", "{}", error.detail);
+}
 
-    // 3. A recorded dry run satisfies the predecessor check; the call reaches the backend (and
-    // fails there, because the fixture points at a closed port — never at the gate).
+/// The tenant policy may still raise the floor: a two-decision policy refuses a
+/// single-decision approval with `approval_below_policy`.
+// @verify DUAL.P1.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_policy_requiring_two_decisions_still_binds_an_ops_write() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::set_env("OPS_API_URL", "http://127.0.0.1:1");
+    support::set_env("OPS_TOKEN", "");
+    sqlx::query(
+        "INSERT INTO approval_policy
+             (tenant_id, action, approval, self_approval, approver_kind, conditions,
+              required_decisions, updated_by)
+         VALUES ($1, 'ops.scale', 'required', 'forbidden', 'human', '{}'::jsonb, 2, $2)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the tenant's policy raises the floor");
+
+    let input = json!({"namespace": "conveyor", "deployment": "conveyor", "replicas": 3});
+    let target = "conveyor/deployment/conveyor/scale/3";
     support::record_dry_run(&pg, seeded.tenant, "ops.scale", &input).await;
+
+    let single = single_approval(&pg, seeded.tenant, "ops.scale", target).await;
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request("ops.scale", input.clone(), Some(single)),
+    )
+    .await
+    .expect_err("a policy of two refuses a single-decision approval");
+    assert_eq!(error.status, 403, "{}", error.detail);
+    assert_eq!(error.code, "approval_below_policy");
+
+    let dual = approved(&pg, seeded.tenant, "ops.scale", target).await;
     let error = invoke(
         &pg.runtime,
         registry(),
@@ -477,6 +516,5 @@ async fn an_ops_destructive_call_needs_dual_control_and_a_dry_run() {
     )
     .await
     .expect_err("the unreachable backend still fails the real call");
-    assert_ne!(error.code, "dry_run_required", "{}", error.detail);
-    assert_ne!(error.code, "dual_control_required", "{}", error.detail);
+    assert_ne!(error.code, "approval_below_policy", "{}", error.detail);
 }

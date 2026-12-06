@@ -16,10 +16,11 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::registry::registry;
 use crate::spec::{FieldError, HandlerOutput};
 use crate::views::{
-    ActionManifest, ActionManifestEntry, ActionSpecView, ActionsDescribeIn, AuditListIn, AuditView,
-    DepartmentOut, DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobIdIn, JobView,
-    JobsListIn, LicenceView, MeView, MemberView, MembersSetRoleIn, MembershipView, Page, PageIn,
-    PrincipalView, ScheduleOut, SchedulesUpsertIn, TenantSettingsIn, TenantView,
+    ActionApprovalView, ActionManifest, ActionManifestEntry, ActionSpecView, ActionsAvailableIn,
+    ActionsAvailableOut, ActionsDescribeIn, AuditListIn, AuditView, DepartmentOut,
+    DepartmentsCreateIn, EmptyIn, EventView, EventsListIn, JobIdIn, JobView, JobsListIn,
+    LicenceView, MeView, MemberView, MembersSetRoleIn, MembershipView, Page, PageIn, PrincipalView,
+    ScheduleOut, SchedulesUpsertIn, TenantSettingsIn, TenantView,
 };
 
 /// A parent that did not resolve in this tenant: a `404`, never an FK violation.
@@ -252,10 +253,89 @@ async fn actions_describe(
         timeout_ms: spec.timeout_ms,
         effect: spec.effect.as_str().to_owned(),
         confirm: spec.confirm.as_str().to_owned(),
+        approval: ActionApprovalView {
+            gated: spec.approval_target.is_some(),
+            target: spec
+                .approval_target
+                .map(|approval| approval.name.to_owned()),
+        },
         tenancy: spec.tenancy.as_str().to_owned(),
         spec_hash: spec.spec_hash(),
         input: spec.input_schema(),
         output: spec.output_schema(),
+    })
+}
+
+/// The actions this caller may invoke on one record.
+///
+/// v1's record-kind table is `card` → the `cards.*` family: the record is resolved inside the
+/// caller's tenant (an absent one is a 404), and the family's registry entries are filtered to
+/// the scopes the caller holds, exactly as `GET /api/actions` filters its manifest. A kind with
+/// no resolver is a 422, never an empty list: "nothing may be done here" must not stand in for
+/// "this kind is not supported".
+#[crate::action(
+    name = "actions.available",
+    version = 1,
+    kind = "internal",
+    scopes = ["actions:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn actions_available(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ActionsAvailableIn,
+) -> Result<ActionsAvailableOut, ActionError> {
+    let (family, record_card) = match input.kind.as_str() {
+        "card" => {
+            let found = store::card::get_card_record_tx(&mut *tx, ctx.tenant, input.id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "actions.available: read the card");
+                    ActionError::internal()
+                })?;
+            let Some(record) = found else {
+                return Err(ActionError::resource_not_found("card"));
+            };
+            ("cards.", Some(record.card))
+        }
+        other => {
+            return Err(ActionError::invalid_input(vec![FieldError {
+                field: "kind".into(),
+                code: "invalid_value".into(),
+                detail: format!("no v1 record kind {other:?}; supported kinds: card"),
+            }]));
+        }
+    };
+    // The lifecycle's one existing eligibility rule: the store refuses a claim while another
+    // principal's lease is live, so the contract must not offer a control that would 409. Every
+    // other entry in the family is scope-filtered only (the T13 open question's v1 default).
+    let now = Utc::now();
+    let mut actions: Vec<ActionManifestEntry> = registry()
+        .permitted(ctx.role)
+        .filter(|spec| spec.name.starts_with(family))
+        .filter(|spec| {
+            spec.name.as_ref() != "cards.claim"
+                || record_card.as_ref().is_none_or(|card| {
+                    match (card.assignee_id, card.lease_expires_at) {
+                        (Some(assignee), Some(until)) => assignee == ctx.actor_id || until <= now,
+                        _ => true,
+                    }
+                })
+        })
+        .filter_map(|spec| {
+            serde_json::from_value::<ActionManifestEntry>(crate::registry::manifest_entry(spec))
+                .ok()
+        })
+        .collect();
+    actions.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(ActionsAvailableOut {
+        kind: input.kind,
+        id: input.id,
+        actions,
     })
 }
 

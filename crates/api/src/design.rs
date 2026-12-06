@@ -8,7 +8,14 @@
 //! /design/data/snapshot.js          window.CONVEYOR_SNAPSHOT = {…}
 //! /design/docs/outputs.js           window.CONVEYOR_OUTPUTS = {…}
 //! /design/docs/output-<uuid>.html   one rendered published output
+//! /design/docs/standards/<id>.html  one standards artefact page from the record version
 //! ```
+//!
+//! **Record before static (#1567).** A standards artefact page is served from the
+//! `record_page` table at the newest record version — the same version `standards.json`
+//! reports — so a record publish, not an image deploy, changes the page body. A page the
+//! record does not carry at that version is `None` from [`serve`], which is what lets the
+//! static pack beside the image answer exactly as it did before.
 //!
 //! **Publication is the filter.** Only rows with `published_at IS NOT NULL AND status='active'`
 //! and a body are served, in one read-only transaction built by
@@ -36,6 +43,13 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::state::AppState;
+
+// The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
+// by the record-page route tests. Declared at file scope because the `#[path]` base must be a
+// directory that exists on disk; an inline module's virtual directory cannot carry `..`.
+#[cfg(test)]
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod test_common;
 
 /// How long a built view is served before it is rebuilt. Short on purpose: a publish is a
 /// row change, and the public URL must reflect it immediately.
@@ -92,6 +106,9 @@ enum LivePath {
     Outputs,
     /// `/design/docs/output-<uuid>.html`
     Page(Uuid),
+    /// `/design/docs/standards/<id>.html` — one standards artefact page, stored by the record
+    /// worker at a record version (#1567). The string is the record's own `document.path`.
+    RecordPage(String),
     /// `/design/docs/attachment-<uuid>`
     Attachment(Uuid),
     /// The output-page shape with an id that does not parse. It is a live path, so it must answer
@@ -112,6 +129,18 @@ fn live_path(path: &str) -> Option<LivePath> {
     }
     if let Some(id) = path.strip_prefix("/design/docs/attachment-") {
         return Some(Uuid::parse_str(id).map_or(LivePath::Malformed, LivePath::Attachment));
+    }
+    if let Some(name) = path.strip_prefix("/design/docs/standards/") {
+        // Only a single artefact page name is a record path; anything else (a directory URL,
+        // a traversal attempt, a non-HTML file) is not this route and falls through to the
+        // static pack, whose answer the path had before #1567.
+        let valid = name.len() > ".html".len()
+            && name.ends_with(".html")
+            && !name.contains('/')
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+        return valid.then(|| LivePath::RecordPage(format!("docs/standards/{name}")));
     }
     let id = path
         .strip_prefix("/design/docs/output-")?
@@ -134,7 +163,71 @@ pub async fn serve(
     }
     let live = live_path(uri.path())?;
     let head = *method == Method::HEAD;
+    // #1567: a record page answers before the static lookup. `None` here is NOT a miss: it
+    // falls through to the baked pack, so the route keeps its pre-record behavior whenever the
+    // record version does not carry the page.
+    if let LivePath::RecordPage(path) = &live {
+        return record_page(state, path, head, headers).await;
+    }
     Some(answer(state, live, head, headers).await)
+}
+
+/// Serve one standards artefact page from the record version `standards.json` reports (#1567).
+///
+/// The page's bytes are the ones the worker verified against the artefact's `document.sha256`,
+/// so the ETag is that hash and the body revalidates exactly as the record does. `None` is the
+/// static fallback (no public tenant, no published snapshot, or the newest version carries no
+/// such page); a database failure is a `503`, never a silently stale page.
+async fn record_page(
+    state: &AppState,
+    path: &str,
+    head: bool,
+    headers: &HeaderMap,
+) -> Option<Response> {
+    let slug = state.config.public_tenant.as_deref()?;
+    let tenant = match store::tenants::id_by_slug(&state.pool, slug).await {
+        Ok(Some(tenant)) => tenant,
+        Ok(None) => return None,
+        Err(error) => {
+            tracing::error!(%error, "the public tenant could not be read");
+            return Some(problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the public view is unavailable",
+            ));
+        }
+    };
+    let page = match store::record::record_page::page_at_latest_snapshot(&state.pool, tenant, path)
+        .await
+    {
+        Ok(page) => page,
+        Err(error) => {
+            tracing::error!(%error, %path, "the record page could not be read");
+            return Some(problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "the record page is unavailable",
+            ));
+        }
+    };
+    let page = page?;
+    let etag = format!("\"{}\"", page.sha256);
+    if let Some(response) = not_modified_with(headers, &etag, HIT_CACHE) {
+        return Some(response);
+    }
+    let mut response = hit(
+        &page.content,
+        "text/html; charset=utf-8",
+        &etag,
+        head,
+        false,
+    );
+    // The same provenance the record routes carry: the version whose bytes these are.
+    if let Ok(value) = HeaderValue::from_str(&page.version.to_string()) {
+        response.headers_mut().insert(
+            axum::http::HeaderName::from_static("x-record-version"),
+            value,
+        );
+    }
+    Some(response)
 }
 
 async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMap) -> Response {
@@ -252,6 +345,9 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         },
         LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
             unreachable!("attachment, malformed and issues paths answer before the build")
+        }
+        LivePath::RecordPage(_) => {
+            unreachable!("a record page answers before the build")
         }
         LivePath::StandardsJson | LivePath::StandardsJs => {
             unreachable!("the standards record answers before the build")
@@ -619,6 +715,49 @@ mod tests {
     use super::etag_for;
     use serde_json::json;
 
+    // The inline `tests` path is part of the resolution base:
+    // crates/api/src/tests + four ups = the repository root.
+    use super::test_common as common;
+
+    use super::{serve, sha256_hex};
+    use crate::state::AppState;
+    use axum::body::to_bytes;
+    use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
+
+    /// An `AppState` for a fresh test database, with `slug` as the public tenant.
+    async fn state_with_public_tenant(db: &common::TestDb, slug: &str) -> (AppState, uuid::Uuid) {
+        let tenant: uuid::Uuid =
+            sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id")
+                .bind(slug)
+                .bind(format!("Tenant {slug}"))
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("seed the public tenant");
+        let runtime_url = db.runtime_url.clone();
+        let owner_url = db.owner_url.clone();
+        let slug = slug.to_owned();
+        let config = crate::config::Config::from_lookup(move |key| match key {
+            "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+            "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+            "CONVEYOR_DEV_AUTH" => Some("1".into()),
+            "BIND_ADDR" => Some("127.0.0.1:0".into()),
+            "APP_KEY" => Some("conveyor".into()),
+            "CONVEYOR_PUBLIC_TENANT" => Some(slug.clone()),
+            "CONVEYOR_GIT_SHA" => Some("0123456789abcdef".into()),
+            _ => None,
+        })
+        .expect("the test config");
+        let state = AppState::connect(config).await.expect("the test state");
+        (state, tenant)
+    }
+
+    async fn body_bytes(response: axum::response::Response) -> Vec<u8> {
+        to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("the response body")
+            .to_vec()
+    }
+
     #[test]
     fn the_etag_ignores_the_second_but_not_the_content() {
         let first = json!({"issues": [], "stale": false, "age_seconds": 1});
@@ -628,5 +767,189 @@ mod tests {
         assert_ne!(etag_for(&first), etag_for(&changed));
         let stale = json!({"issues": [], "stale": true, "age_seconds": 1});
         assert_ne!(etag_for(&first), etag_for(&stale));
+    }
+
+    /// record-pages-P2.1 (#1567): a page the record carries and the baked pack does not — the three
+    /// `std-msp-benefit-*` pages measured on 2026-12-04 — answers from the newest record
+    /// version, with bytes whose hash equals the artefact's `document.sha256`.
+    #[tokio::test]
+    async fn record_page_before_static() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let ids = [
+            "std-msp-benefit-evaluation-b-loop",
+            "std-msp-benefit-profile-b-loop",
+            "std-msp-benefit-transition-b-loop",
+        ];
+        let mut artefacts = Vec::new();
+        let mut pages = Vec::new();
+        for id in ids {
+            let bytes = format!("<!doctype html><title>{id}</title>").into_bytes();
+            let sha = sha256_hex(&bytes);
+            let path = format!("docs/standards/{id}.html");
+            sqlx::query(
+                "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+                 VALUES ($1, 3, $2, $3, $4)",
+            )
+            .bind(tenant)
+            .bind(&path)
+            .bind(bytes.as_slice())
+            .bind(&sha)
+            .execute(&db.super_pool)
+            .await
+            .expect("store the record page");
+            artefacts.push(json!({
+                "id": id,
+                "document": {"path": path, "sha256": sha},
+            }));
+            pages.push((id, bytes, sha));
+        }
+        let record = json!({"schema": "design-standards/v1", "artefacts": artefacts});
+        sqlx::query(
+            "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+             VALUES ($1, 3, 'sha-3', $2)",
+        )
+        .bind(tenant)
+        .bind(record.to_string())
+        .execute(&db.super_pool)
+        .await
+        .expect("the record snapshot");
+
+        for (id, bytes, sha) in &pages {
+            let uri: Uri = format!("/design/docs/standards/{id}.html")
+                .parse()
+                .expect("the page URI");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .unwrap_or_else(|| {
+                    panic!("{id} must answer from the record before the static lookup")
+                });
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response
+                    .headers()
+                    .get("x-record-version")
+                    .and_then(|value| value.to_str().ok()),
+                Some("3"),
+                "the page reports the record version whose bytes these are"
+            );
+            let expected_etag = format!("\"{sha}\"");
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::ETAG)
+                    .and_then(|value| value.to_str().ok()),
+                Some(expected_etag.as_str()),
+                "the ETag is the bytes' hash, which the record's document.sha256 names"
+            );
+            let body = body_bytes(response).await;
+            assert_eq!(&body, bytes);
+            assert_eq!(
+                &sha256_hex(&body),
+                sha,
+                "the served bytes hash to the artefact's document.sha256"
+            );
+        }
+    }
+
+    /// record-pages-P2.3 (#1567): a record publish changes one page and the next GET serves the new bytes —
+    /// no image deploy. The live curl is post-deploy; this proves the mechanism the route owns.
+    #[tokio::test]
+    async fn record_publish_updates_page_without_deploy() {
+        let db = common::TestDb::fresh().await;
+        let (state, tenant) = state_with_public_tenant(&db, "public").await;
+        let id = "std-msp-benefit-evaluation-b-loop";
+        let path = format!("docs/standards/{id}.html");
+        let uri: Uri = format!("/design/docs/standards/{id}.html")
+            .parse()
+            .expect("the page URI");
+
+        let mut served_bytes = Vec::new();
+        for (version, marker) in [(3, "before"), (4, "after")] {
+            let bytes = format!("<!doctype html><title>{id} {marker}</title>").into_bytes();
+            let sha = sha256_hex(&bytes);
+            sqlx::query(
+                "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+                 VALUES ($1, $2, $3, $4, $5)",
+            )
+            .bind(tenant)
+            .bind(version)
+            .bind(&path)
+            .bind(bytes.as_slice())
+            .bind(&sha)
+            .execute(&db.super_pool)
+            .await
+            .expect("store the published page");
+            sqlx::query(
+                "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+                 VALUES ($1, $2, $3, $4)",
+            )
+            .bind(tenant)
+            .bind(version)
+            .bind(format!("sha-{version}"))
+            .bind(json!({"schema": "design-standards/v1", "artefacts": []}).to_string())
+            .execute(&db.super_pool)
+            .await
+            .expect("the record snapshot");
+            let response = serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .expect("the record page answers");
+            assert_eq!(response.status(), StatusCode::OK);
+            let body = body_bytes(response).await;
+            assert_eq!(body, bytes, "version {version} serves its own bytes");
+            served_bytes.push(body);
+        }
+        assert_ne!(
+            served_bytes[0], served_bytes[1],
+            "the record publish changed the served page with no deploy"
+        );
+    }
+
+    /// record-pages-P2.2 (#1567): a page present only in the baked pack keeps its static answer unchanged:
+    /// the record layer declines, and the router's static lookup serves the file's exact bytes.
+    #[tokio::test]
+    async fn static_fallback_unchanged() {
+        let db = common::TestDb::fresh().await;
+        let (state, _tenant) = state_with_public_tenant(&db, "public").await;
+        let uri: Uri = "/design/docs/standards/std-baked-only.html"
+            .parse()
+            .expect("the page URI");
+        // No snapshot and no page row: the record layer must not intercept the path.
+        assert!(
+            serve(&state, &Method::GET, &uri, &HeaderMap::new())
+                .await
+                .is_none(),
+            "a record miss must fall through to the static pack"
+        );
+
+        let root = std::env::temp_dir().join(format!(
+            "conveyor-static-pack-{}",
+            uuid::Uuid::now_v7().simple()
+        ));
+        tokio::fs::create_dir_all(root.join("design/docs/standards"))
+            .await
+            .expect("the temp site");
+        let bytes = b"<!doctype html><title>std-baked-only</title>";
+        tokio::fs::write(
+            root.join("design/docs/standards/std-baked-only.html"),
+            bytes,
+        )
+        .await
+        .expect("the baked page");
+        let config = crate::web::SiteConfig {
+            issuer: String::new(),
+            client_id: "conveyor-web".to_owned(),
+            dev_auth: false,
+        };
+        let response = crate::web::serve(&config, Some(&root), &Method::GET, &uri)
+            .await
+            .expect("the static pack answers");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            body_bytes(response).await,
+            bytes,
+            "the static bytes are served unchanged"
+        );
+        let _ = tokio::fs::remove_dir_all(&root).await;
     }
 }

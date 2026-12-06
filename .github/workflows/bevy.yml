@@ -7,6 +7,11 @@ name: bevy
 
 on:
   workflow_dispatch:
+    inputs:
+      e2e_grep:
+        description: "Game e2e: run only tests matching this regex (measurement/triage; empty runs the suite)"
+        type: string
+        default: ""
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -14,6 +19,7 @@ on:
       - "crates/walk-world/**"
       - "web/**"
       - "scripts/ci/strip-wasm.py"
+      - "scripts/ci/tests/walk_game_e2e.sh"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/bevy.yml"
@@ -69,6 +75,12 @@ jobs:
 
       - name: the walk-game native half
         run: cargo test -p walk-game --locked
+
+      - name: the e2e wiring's contract
+        # #1482's acceptance (GE.1/GE.2): the `e2e` job exists, consumes the wasm artefact, runs
+        # the suite against the real stack, uploads its report, and lets a failing spec fail the
+        # job. Offline — no browser, no server.
+        run: bash scripts/ci/tests/walk_game_e2e.sh
 
       # The committed LOOK-3 bake is a build input like any other: its hashes, sizes and the
       # sky container are checked here, offline, so a drifted asset cannot reach the image.
@@ -146,9 +158,18 @@ jobs:
           set -euo pipefail
           ls -l web/pkg
           wasm=web/pkg/walk_game_bg.wasm
+          glue=web/pkg/walk_game.js
+          wasm_gzip=$(gzip -9 -c < "$wasm" | wc -c)
+          glue_gzip=$(gzip -9 -c < "$glue" | wc -c)
+          transfer=$((wasm_gzip + glue_gzip))
           echo "raw=$(wc -c < "$wasm") bytes"
-          echo "gzip=$(gzip -9 -c "$wasm" | wc -c) bytes"
-          echo "js=$(wc -c < web/pkg/walk_game.js) bytes"
+          echo "gzip=$wasm_gzip bytes"
+          echo "js=$(wc -c < "$glue") bytes, gzip=$glue_gzip bytes"
+          echo "gzip wasm + glue=$transfer bytes (CR-WALK-005 ceiling 12727101)"
+          if (( transfer > 12727101 )); then
+            echo "::error::Bevy wasm and glue exceed the CR-WALK-005 transfer ceiling"
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -156,3 +177,150 @@ jobs:
           path: web/pkg/
           if-no-files-found: error
           retention-days: 14
+
+  e2e:
+    # The suite that proves the game in a browser (#1482): the eight specs in
+    # `crates/walk-game/e2e` ran in no workflow before this job existed, so a "delivered" game
+    # scenario rested on a directory CI never read. It is not a fixture suite: `board`,
+    # `destinations` and `platform` drive the real action contract through the host's `/api`
+    # proxy (`e2e/server.mjs` → WALK_API), so this job starts the same stack `walk.yml` starts —
+    # Postgres, Redis, the server and the dev tenants — and serves the wasm job's artefact beside
+    # the page. The report is uploaded; a failing spec fails the job by name (GE.1/GE.2).
+    needs: wasm
+    runs-on: ubuntu-latest
+    # The runner has no GPU, so Chrome renders on ANGLE/SwiftShader: protocol calls cost 5–20 s
+    # and the full suite needs 2.5–4 h with three interaction specs still timing out at 20x
+    # (measured 2026-12-04, runs 47343118647 and 47356343823). A push therefore runs the
+    # render/boot smoke profile (~15 min, green in every measured run); a dispatch runs the full
+    # suite and is bounded for it.
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 240 || 60 }}
+    env:
+      # The suite's budgets scale with the renderer (timeouts.ts); SwiftShader is the factor.
+      # 12 is measured with headroom: the LOOK-3 scene (#1457, merged 2026-12-04) roughly doubled
+      # the per-frame cost, and the building specs passed at 3.9 min before it and needed more
+      # than the 6x budget (360 s) after it.
+      E2E_TIMEOUT_SCALE: "12"
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      # The game host and its client are a fail-closed pair in the server config.
+      CONVEYOR_GAME_HOSTS: game.nonagentic.ai
+      CONVEYOR_GAME_OIDC_CLIENT_ID: conveyor-game
+      CONVEYOR_GAME_PUBLIC_URL: https://game.nonagentic.ai
+      CONVEYOR_S3_BACKEND: memory
+      CONVEYOR_EXTERNAL_INFERENCE_URL: http://127.0.0.1:8940
+      PG_IMAGE: postgres:19
+      REDIS_IMAGE: library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: the wasm the suite serves
+        # The wasm job's artefact, never rebuilt here: one build, one record.
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: walk-game-wasm
+          path: web/pkg
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-bevy-e2e
+          shared-key: conveyor-server
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          # Same one writer set as the other game jobs (the game's branches).
+          save-if: ${{ github.ref == 'refs/heads/issue/1283-bevy-game' || startsWith(github.ref, 'refs/heads/bevy/') }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: start Postgres and Redis
+        run: |
+          set -euo pipefail
+          docker run -d --rm --name game-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:55432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --rm --name game-redis \
+            --tmpfs /data -p 127.0.0.1:56379:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec game-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec game-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec game-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec game-redis redis-cli ping
+
+      - name: create the e2e database and its two roles
+        run: |
+          set -euo pipefail
+          docker exec game-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
+          docker exec -i game-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
+
+      - name: build the server binary
+        run: cargo build --locked -p conveyor-server
+
+      - name: migrate and seed the dev tenants
+        run: ./target/debug/conveyor migrate --dev-seed
+
+      - name: start serve
+        run: |
+          set -euo pipefail
+          nohup ./target/debug/conveyor serve > /tmp/game-serve.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null && break
+            sleep 1
+          done
+          curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
+
+      - name: the suite's dependencies and browser
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: the game e2e suite
+        # No --reporter override: the config writes the list log and the JSON report the upload
+        # below records. A failing spec exits non-zero here: the job is red and the reporter names
+        # the spec (GE.2).
+        env:
+          # A push is the smoke profile; a dispatch is the full suite (or the input's subset).
+          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && 'full' || 'smoke' }}
+          E2E_GREP: ${{ inputs.e2e_grep }}
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          PLAYWRIGHT_CHANNEL=chromium \
+            WALK_API=http://127.0.0.1:8930 \
+            npm run e2e
+
+      - name: the suite's report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-game-e2e-report
+          path: crates/walk-game/e2e/test-results/
+          # A job that failed before the suite ran has no report; the red job already names why.
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: server log on failure
+        if: failure()
+        run: |
+          echo "=== conveyor serve"
+          tail -n 200 /tmp/game-serve.log || true

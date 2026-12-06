@@ -1,0 +1,125 @@
+{
+ "rows": [
+  {
+   "key": "eval_authoring_lifecycle",
+   "procedure_id": "01a2429b-865c-7373-940c-69bdcf14f17d",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429c-b35a-77a4-8cb5-82c077b48de4",
+   "source_asset_id": "01a2429b-84d2-75e4-96bf-8cee463c2b51"
+  },
+  {
+   "key": "hillclimb_round",
+   "procedure_id": "01a2429b-9d27-7528-b5fe-08ea05eaf369",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429c-e25b-7f68-8bcf-97fe9310b934",
+   "source_asset_id": "01a2429b-9c85-70d5-9bea-1180408e1509"
+  },
+  {
+   "key": "delivery_unit_lifecycle",
+   "procedure_id": "01a2429b-b2f2-7a52-9746-44275de43c8b",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429d-0d97-7d92-a391-66b9fba9a08f",
+   "source_asset_id": "01a2429b-b253-7ebf-9f58-5b7a17d1d000"
+  },
+  {
+   "key": "tranche_review",
+   "procedure_id": "01a2429b-c8b3-73fb-a6d5-bd66d0abc4d0",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429d-39bd-74bb-81c1-a38e5bd397c2",
+   "source_asset_id": "01a2429b-c810-7dd4-a7b1-c5aae90fed2a"
+  },
+  {
+   "key": "t19f_decision_forum",
+   "procedure_id": "01a2429b-e3d7-77ca-a77a-31d47ddf408d",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429d-673e-7ae3-aa48-63106d36d3bc",
+   "source_asset_id": "01a2429b-e33c-752b-9898-f7fea823d389"
+  },
+  {
+   "key": "pm_job_lifecycle",
+   "procedure_id": "01a2429c-0d6e-778d-a54c-ebb708a522d2",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429d-91f6-79ce-95f2-1f774c5820bd",
+   "source_asset_id": "01a2429c-0cbf-7425-9726-017708c02846"
+  },
+  {
+   "key": "process_execution_lifecycle",
+   "procedure_id": "01a2429e-d359-7bd6-b41f-227d7aefb4a9",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429e-ef0f-72be-a461-1a6dc2e75abe",
+   "source_asset_id": "01a2429e-d2b4-7980-a280-9b870a071c0d"
+  },
+  {
+   "key": "close_gate",
+   "procedure_id": "01a2429f-16a9-787e-b3f8-a2165abd3bc3",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429f-33bf-7c36-b438-ea3c1df3fce0",
+   "source_asset_id": "01a2429f-1605-7ab9-9dd3-34282ab4c2c2"
+  },
+  {
+   "key": "programme_cadence_lifecycle",
+   "procedure_id": "01a2429f-5b61-7071-80d5-1846c758b819",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429f-773f-7a28-b0c3-607b755689ab",
+   "source_asset_id": "01a2429f-5ab2-7fa2-b2f2-a90fba5af701"
+  },
+  {
+   "key": "organisation_loop",
+   "procedure_id": "01a2429f-9dcc-7329-acbc-131a7762aac8",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429f-b7c5-78a8-aa19-3318a99e1c30",
+   "source_asset_id": "01a2429f-9d24-749e-82db-ebca7bec1e9c"
+  },
+  {
+   "key": "tool_authoring_lifecycle",
+   "procedure_id": "01a2429f-dc74-7739-8d75-94cc1792fc6a",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a2429f-f8e3-79a3-b77a-196f03005e3e",
+   "source_asset_id": "01a2429f-dbd8-749d-91a0-57d1193b5185"
+  },
+  {
+   "key": "procedure_ingestion_lifecycle",
+   "procedure_id": "01a242a0-1be0-70a8-8161-c15292258bcc",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a242a0-3702-7896-804b-91502631b116",
+   "source_asset_id": "01a242a0-1b43-78c2-bf90-022fdd316de0"
+  },
+  {
+   "key": "asset_authoring_lifecycle",
+   "procedure_id": "01a242a0-5bf6-7628-933c-c8764bd31009",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a242a0-7886-75c5-9605-8fdf006cfa31",
+   "source_asset_id": "01a242a0-5b53-7dcb-955a-571b7ec0ad0d"
+  },
+  {
+   "key": "kata_improvement_loop",
+   "procedure_id": "01a242a0-9e12-7bd1-88f6-1f7d00c7284d",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a242a0-ba23-71cb-8c27-1c28f9a092b7",
+   "source_asset_id": "01a242a0-9d63-7369-b2fa-35326cd87308"
+  },
+  {
+   "key": "development_project_lifecycle",
+   "procedure_id": "01a242a0-dd31-72aa-9a4c-b112b881fa26",
+   "version": 2,
+   "status": "published",
+   "approval_id": "01a242a0-f861-7d66-ba79-b62036ac9d89",
+   "source_asset_id": "01a242a0-dc3b-7e9e-8cbc-bedc943db1e7"
+  }
+ ],
+ "failures": []
+}

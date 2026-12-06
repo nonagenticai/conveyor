@@ -2,6 +2,13 @@
   "schema": 1,
   "exemptions": [
     {
+      "surface": "actions.available",
+      "disposition": "plan",
+      "reason": "§9's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
+      "signer": "conveyor#1452 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "actions.list",
       "disposition": "exempt",
       "reason": "web-only: the operator console's action registry read; the walk reads the manifest via GET /api/actions",
@@ -293,6 +300,41 @@
       "disposition": "plan",
       "reason": "\u00a74.2 Procedures & authoring names procedures.* as a write family",
       "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.activate",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.create",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.get",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.list",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.retire",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
       "expires": "2027-03-04"
     },
     {

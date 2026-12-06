@@ -187,8 +187,11 @@ pub(crate) async fn not_found_or_web(
 /// API route stays a JSON problem instead of a 200 `index.html` — the failure a SPA fallback
 /// normally hides.
 /// The pre-host test entry point: the operator shape with no game redirect configured.
+///
+/// `pub(crate)` so a sibling module's test can prove the router's static fallback with an
+/// explicit root — env-based `CONVEYOR_WEB_ROOT` cannot be set from a test in edition 2024.
 #[cfg(test)]
-async fn serve(
+pub(crate) async fn serve(
     config: &SiteConfig,
     root: Option<&Path>,
     method: &Method,

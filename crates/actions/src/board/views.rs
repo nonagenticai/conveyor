@@ -207,6 +207,10 @@ pub struct ProjectUpdateIn {
     /// The source repository.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo_url: Option<String>,
+    /// The programme stage: `definition`, `capability` or `delivery` (0138). It is the
+    /// programme's stage, not the architecture plateau (`psa`/`hld`/`sd`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_stage: Option<String>,
     /// Metadata merged into the row (keys absent from the patch are preserved).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,

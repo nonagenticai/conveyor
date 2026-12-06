@@ -21,6 +21,8 @@
 
 mod support;
 
+use std::sync::{Arc, Mutex};
+
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -647,6 +649,15 @@ async fn remedy(
 
 // ── P1.1 — one interruption, one coach card, one triage, one remedy ────────────────────────
 
+/// Structural criterion `one_interruption_one_card` (#1613 P3): every admitted interruption has
+/// exactly one coach card and at most one remedy; a repeat signature inside the window escalates
+/// to a human instead of opening a second card, and a coach card never produces a coach card.
+/// This test is its primary engine proof (one card, one triage, one remedy); the remaining
+/// clauses are proved by `a_duplicate_remedy_is_refused`,
+/// `a_repeat_signature_escalates_instead_of_a_second_card`,
+/// `an_escalated_signature_is_not_retried`, `a_failed_coach_run_never_opens_a_coach_card`,
+/// `a_nested_coach_run_is_refused` and `the_coach_chain_settles_at_one_card`, and end to end on
+/// the shipped seed by `the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_interruption_yields_one_coach_card_one_triage_and_one_remedy() {
     let (pg, running, seeded) = fixture().await;
@@ -971,6 +982,12 @@ async fn a_systemic_class_without_a_pinned_instrument_escalates() {
     assert_eq!(katas, 0, "an unmeasurable kata is not opened");
 }
 
+/// Structural criterion `a_systemic_class_opens_one_kata` (#1613 P3): a class the tenant policy
+/// marks systemic opens exactly one kata and records it as the coach card's candidate; every
+/// other class opens none. This test is its engine proof (exactly one measured kata, recorded in
+/// the remedy's effect); `a_systemic_class_without_a_pinned_instrument_escalates` proves a
+/// systemic policy with no pinned instrument opens none, and `a_transient_class_opens_no_kata`
+/// proves a non-systemic class opens none.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_systemic_class_opens_one_measured_kata() {
     let (pg, running, seeded) = fixture().await;
@@ -1042,6 +1059,12 @@ async fn a_systemic_class_opens_one_measured_kata() {
         instrument_version, "eval@1",
         "the pinned instrument is recorded"
     );
+    let katas: i64 = sqlx::query_scalar("SELECT count(*) FROM kata WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the kata count");
+    assert_eq!(katas, 1, "the systemic class opens exactly one kata");
 
     // No documentation run: the systemic path opens the measured kata itself.
     let kata_runs: i64 = sqlx::query_scalar(
@@ -1317,12 +1340,29 @@ async fn inference_stub() -> Stub {
 
 /// The laya judge: an accepted verdict above the SOP's 0.7 threshold.
 async fn laya_stub() -> Stub {
-    serve(axum::Router::new().fallback(axum::routing::post(|| async {
-        axum::Json(json!({
-            "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
-        }))
-    })))
-    .await
+    laya_stub_recording().await.0
+}
+
+/// The laya judge, recording every request body it answers.
+///
+/// #1613: the judge request is the delivered path's observable — the test asserts on the body
+/// the stub received, never on `judge_case_input`'s return.
+async fn laya_stub_recording() -> (Stub, Arc<Mutex<Vec<Value>>>) {
+    let recorded: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = recorded.clone();
+    let stub = serve(axum::Router::new().fallback(axum::routing::post(
+        move |axum::Json(body): axum::Json<Value>| {
+            let state = state.clone();
+            async move {
+                state.lock().expect("the recorded laya requests").push(body);
+                axum::Json(json!({
+                    "answers": {"accept": {"score": 0.9, "reason": "meets the criteria"}}
+                }))
+            }
+        },
+    )))
+    .await;
+    (stub, recorded)
 }
 
 async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
@@ -1418,6 +1458,239 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
             .await
             .expect("the seeded coach run");
     assert_eq!(run_status, "succeeded", "both seeded steps ran");
+}
+
+/// `@verify=AGCTX.1` — the interrupt carries the interrupted card. The v2 run the handler starts
+/// names the interruption and the interrupted card, and the step-1 input the engine resolves from
+/// the shipped template carries all three keys plus a message telling the agent to read that card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_interrupt_carries_the_interrupted_card() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped catalogue");
+    let running = support::Running::start(&pg).await;
+    let inference = inference_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    let laya = laya_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    seal_laya_token(&pg, &seeded).await;
+
+    // Only the interrupted card's process is a stand-in; the coach process is the shipped one.
+    let failing_sop = publish_sop(&running, "coach.test.failing").await;
+    publish_process(
+        &running,
+        FAILING_KEY,
+        "cards.get",
+        &failing_sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let name = "the carried card";
+    let card = create_card(&running, &board, &active, "feature", name).await;
+    let failed = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let outcome = err_card(&pg, &seeded, &failed).await;
+    assert!(!outcome.coach_skipped, "the coach is admitted: {outcome:?}");
+    let coach_run = outcome.coach_run_id.expect("the coach run");
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    // The run the handler started names the interrupted card, not only the interruption.
+    let run_inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(coach_run)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the coach run's inputs");
+    assert_eq!(
+        run_inputs["interruption_id"],
+        json!(interruption),
+        "the run names the interruption: {run_inputs}"
+    );
+    assert_eq!(
+        run_inputs["interrupted_card_id"],
+        json!(card),
+        "the run names the interrupted card: {run_inputs}"
+    );
+    assert_eq!(
+        run_inputs["interrupted_card_name"],
+        json!(name),
+        "the run names the interrupted card's name: {run_inputs}"
+    );
+
+    // Drive step 1 so the engine resolves the shipped template into the input it hands the agent.
+    execute_at(&pg, &seeded, &coach_run.to_string(), 1).await;
+    let step_input: Value = sqlx::query_scalar(
+        "SELECT input FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = 1 AND attempt = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(coach_run)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step-1 input");
+    assert_eq!(
+        step_input["interruption_id"],
+        json!(interruption),
+        "step 1 carries the interruption id: {step_input}"
+    );
+    assert_eq!(
+        step_input["interrupted_card_id"],
+        json!(card),
+        "step 1 carries the interrupted card id: {step_input}"
+    );
+    assert_eq!(
+        step_input["interrupted_card_name"],
+        json!(name),
+        "step 1 carries the interrupted card name: {step_input}"
+    );
+    let message = step_input["messages"][0]["content"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the step-1 user message is a string: {step_input}"));
+    assert!(
+        message.contains("read") && message.contains("interrupted card") && message.contains(name),
+        "the message tells the agent to read the interrupted card: {message}"
+    );
+}
+
+/// `@verify=AGCTX.2` — the judge request carries the triage the agent step committed.
+///
+/// The seeded v2 coach process is applied from the shipped catalogue and started by `err.card`;
+/// step 1 is driven through the real step executor, so `laya_verdict` builds the `laya.judge`
+/// request from the step output and the case input it merges. The assertions are on the request
+/// body the laya stub received — never on `judge_case_input`'s return — so removing the merge
+/// from `laya_verdict` reds this test.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+        .await
+        .expect("the catalogue vocabulary");
+    conveyor_store::process_seed::apply_all(&pg.runtime, seeded.tenant)
+        .await
+        .expect("apply the shipped catalogue");
+    let running = support::Running::start(&pg).await;
+    let inference = inference_stub().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference.base);
+    let (laya, recorded) = laya_stub_recording().await;
+    support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
+    seal_laya_token(&pg, &seeded).await;
+
+    // Only the interrupted card's process is a stand-in; the coach process and its SOP are the
+    // shipped catalogue's own rows.
+    let failing_sop = publish_sop(&running, "coach.test.failing").await;
+    publish_process(
+        &running,
+        FAILING_KEY,
+        "cards.get",
+        &failing_sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let name = "the judge evidence card";
+    let card = create_card(&running, &board, &active, "feature", name).await;
+    let failed = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let outcome = err_card(&pg, &seeded, &failed).await;
+    assert!(!outcome.coach_skipped, "the coach is admitted: {outcome:?}");
+    let coach_run = outcome.coach_run_id.expect("the coach run");
+
+    let (interruption, interruption_state, _, class, _) =
+        interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(interruption_state, "open");
+    assert_eq!(class, None, "the agent step has not triaged yet");
+    let coach_card = coach_card_id(&pg, &seeded, &board).await;
+
+    // Step 1 is the seeded agent (its `coach.triage` tool call commits the triage) and the real
+    // executor's laya judge. `execute_at` completes only after both have run.
+    execute_at(&pg, &seeded, &coach_run.to_string(), 1).await;
+    let (_, _, _, class, _) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(class.as_deref(), Some("transient"), "the triage committed");
+
+    // The request the laya judge actually received. `judge::request` puts the case input in the
+    // second half of `state`; `laya_verdict`'s `judge_case_input` merge is what puts it there.
+    let sent = recorded.lock().expect("the recorded laya requests").clone();
+    let request = sent
+        .iter()
+        .find(|request| {
+            request
+                .get("state")
+                .and_then(Value::as_str)
+                .is_some_and(|state| state.contains(&coach_card.to_string()))
+        })
+        .unwrap_or_else(|| panic!("the laya.judge request for this coach card: {sent:?}"));
+    let state = request["state"].as_str().expect("the laya request state");
+    assert!(
+        state.starts_with("Step output:\n") && state.contains("\"tool_calls\""),
+        "the state starts from the agent step's own output: {state}"
+    );
+    let case_input: Value = serde_json::from_str(
+        state
+            .split("\n\nStep input / card facts:\n")
+            .nth(1)
+            .unwrap_or_else(|| panic!("the judge state carries the case input: {state}")),
+    )
+    .expect("the case input is a JSON document");
+
+    // The post-triage interruption: the evidence the step output cannot carry.
+    assert_eq!(case_input["triage"]["interruption_id"], json!(interruption));
+    assert_eq!(case_input["triage"]["class"], json!("transient"));
+    assert_eq!(case_input["triage"]["confidence"], json!(0.9));
+    assert_eq!(
+        case_input["triage"]["narrative"],
+        json!("the failing step addressed a card that does not exist")
+    );
+    assert_eq!(case_input["triage"]["trigger_kind"], json!("failed_run"));
+    assert_eq!(case_input["triage"]["state"], json!("open"));
+
+    // Both cards: the coach card the interruption opened and the card it interrupted.
+    assert_eq!(case_input["coach_card"]["id"], json!(coach_card));
+    assert_eq!(
+        case_input["coach_card"]["name"],
+        json!(format!("Coach: {name}"))
+    );
+    let interrupted_card = Uuid::parse_str(&card).expect("the interrupted card id");
+    assert_eq!(
+        case_input["interrupted_card"]["id"],
+        json!(interrupted_card)
+    );
+    assert_eq!(case_input["interrupted_card"]["name"], json!(name));
+
+    // The failed run behind the interruption: its failed step and error.
+    let failed_run = Uuid::parse_str(&failed).expect("the failed run id");
+    assert_eq!(case_input["failed_run"]["run_id"], json!(failed_run));
+    assert_eq!(case_input["failed_run"]["card_id"], json!(interrupted_card));
+    assert_eq!(case_input["failed_run"]["status"], json!("failed"));
+    assert_eq!(
+        case_input["failed_run"]["failed_step_position"],
+        json!(1),
+        "the failing step's position"
+    );
+    assert_eq!(
+        case_input["failed_run"]["error_class"],
+        json!("process_step_failed")
+    );
+    let error = case_input["failed_run"]["error_message"]
+        .as_str()
+        .expect("the failed run's error message");
+    assert!(
+        error.starts_with("step 1 "),
+        "the error names the failed step: {error}"
+    );
 }
 
 // ── T4 — the agent principal's refusal, and the explicit escalation ───────────────────────

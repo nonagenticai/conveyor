@@ -1,0 +1,56 @@
+# documents.compose — S01-project-baseline
+
+at: 2026-12-04T14:49:13.758513+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 S01\n## Scope\n\n`01a1ff31-72ec-766e-8ad3-227d927f64ab` taken 2026-11-21T17:39:52.695711Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff31-72ec-766e-8ad3-227d927f64ab` taken 2026-11-21T17:39:52.695711Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publishable": true,
+ "title": "Project Baseline \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 S01\n## Scope\n\n`01a1ff31-72ec-766e-8ad3-227d927f64ab` taken 2026-11-21T17:39:52.695711Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff31-72ec-766e-8ad3-227d927f64ab` taken 2026-11-21T17:39:52.695711Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for S01 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "fcd89f9a20f3673067ad38aec854dcc4bb4be699720de8121688bf62a1d0e644",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:13.737612Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-e10d-7761-ae6d-2a82d2232a26",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "fcd89f9a20f3673067ad38aec854dcc4bb4be699720de8121688bf62a1d0e644",
+  "size_bytes": 900,
+  "unit": "S01"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:13.737612Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 900,
+ "status": "active",
+ "title": "Project Baseline \u2014 S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) (retrospective, issue #1468)",
+ "unit": "S01",
+ "updated_at": "2026-12-04T14:49:13.737612Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

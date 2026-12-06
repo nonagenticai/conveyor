@@ -6,11 +6,10 @@
 
 use leptos::prelude::*;
 use leptos_router::components::A;
-use serde_json::Value;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
-use crate::api::InvokeOptions;
+use crate::sheet::ActionSheet;
 use crate::state::AppCtx;
 
 const SCREENS: &[(&str, &str)] = &[
@@ -28,8 +27,6 @@ pub fn Palette() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let query = RwSignal::new(String::new());
     let selected = RwSignal::new(None::<String>);
-    let payload = RwSignal::new("{}".to_owned());
-    let result = RwSignal::new(None::<String>);
     let input_ref = NodeRef::<leptos::html::Input>::new();
 
     let keydown =
@@ -58,15 +55,11 @@ pub fn Palette() -> impl IntoView {
         } else {
             selected.set(None);
             query.set(String::new());
-            result.set(None);
         }
     });
 
     let on_query = move |event: web_sys::Event| {
         query.set(input_value(&event));
-    };
-    let on_payload = move |event: web_sys::Event| {
-        payload.set(textarea_value(&event));
     };
     let close = move |_| ctx.palette_open.set(false);
 
@@ -78,6 +71,9 @@ pub fn Palette() -> impl IntoView {
                 .copied()
                 .filter(|(name, _)| filter.is_empty() || name.to_lowercase().contains(&filter))
                 .collect();
+            // The map is a command, not a route: it opens the shell's destination overlay
+            // (#1456 P5) without adding a path the census would have to carry.
+            let map_matches = filter.is_empty() || "destination map".contains(&filter);
             let actions: Vec<String> = ctx
                 .action_names()
                 .into_iter()
@@ -110,6 +106,19 @@ pub fn Palette() -> impl IntoView {
                                             </span>
                                         </A>
                                     }).collect_view()}
+                                    {map_matches.then(|| view! {
+                                        <button
+                                            class="palette-item"
+                                            data-testid="palette-map"
+                                            on:click=move |_| {
+                                                ctx.palette_open.set(false);
+                                                ctx.map_open.set(true);
+                                            }
+                                        >
+                                            <span>"Destination map"</span>
+                                            <span class="muted mono">"every destination"</span>
+                                        </button>
+                                    })}
                                     <h3>"Actions · the served manifest"</h3>
                                     {actions.iter().cloned().map(|name| {
                                         let selected_name = name.clone();
@@ -118,8 +127,6 @@ pub fn Palette() -> impl IntoView {
                                                 class="palette-item"
                                                 on:click=move |_| {
                                                     selected.set(Some(selected_name.clone()));
-                                                    payload.set("{}".to_owned());
-                                                    result.set(None);
                                                 }
                                             >
                                                 <span class="mono">{name}</span>
@@ -130,37 +137,13 @@ pub fn Palette() -> impl IntoView {
                             }.into_any(),
                             Some(name) => view! {
                                 <div class="palette-action">
-                                    <h3>{name.clone()}</h3>
-                                    <p class="muted">"The payload is the action's `input`. The manifest is the contract; the schema is one `actions.describe` away."</p>
-                                    <textarea prop:value=move || payload.get() on:input=on_payload></textarea>
-                                    <div class="palette-actions">
-                                        <button class="btn" on:click=move |_| selected.set(None)>"Back"</button>
-                                        <button class="btn primary" on:click=move |_| {
-                                            let action = name.clone();
-                                            let raw = payload.get_untracked();
-                                            let input: Value = match serde_json::from_str(&raw) {
-                                                Ok(input) => input,
-                                                Err(error) => {
-                                                    result.set(Some(format!("invalid JSON: {error}")));
-                                                    return;
-                                                }
-                                            };
-                                            result.set(Some("invoking…".to_owned()));
-                                            let ctx = ctx;
-                                            leptos::task::spawn_local(async move {
-                                                match ctx.invoke(&action, input, InvokeOptions::default()).await {
-                                                    Ok(invocation) => result.set(Some(format!(
-                                                        "ok · request {}",
-                                                        invocation.request_id.unwrap_or_else(|| "—".to_owned())
-                                                    ))),
-                                                    Err(error) => result.set(Some(error.to_string())),
-                                                }
-                                            });
-                                        }>"Invoke"</button>
-                                    </div>
-                                    {move || result.get().map(|message| view! {
-                                        <p class="palette-result mono" role="status">{message}</p>
-                                    })}
+                                    <button class="btn" on:click=move |_| selected.set(None)>"Back"</button>
+                                    <ActionSheet
+                                        action=name
+                                        binding=None
+                                        on_refresh=None
+                                        on_close=Callback::new(move |_| selected.set(None))
+                                    />
                                 </div>
                             }.into_any(),
                         }}
@@ -175,14 +158,6 @@ fn input_value(event: &web_sys::Event) -> String {
     event
         .target()
         .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
-        .map(|input| input.value())
-        .unwrap_or_default()
-}
-
-fn textarea_value(event: &web_sys::Event) -> String {
-    event
-        .target()
-        .and_then(|target| target.dyn_into::<web_sys::HtmlTextAreaElement>().ok())
         .map(|input| input.value())
         .unwrap_or_default()
 }

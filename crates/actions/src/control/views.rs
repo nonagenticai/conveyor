@@ -89,10 +89,11 @@ pub struct RunCreateIn {
     /// must declare when its binding declares none (D45); the store and the executor read it.
     #[serde(default)]
     pub inputs: serde_json::Value,
-    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to take
-    /// every scenario of the card's spec; a named key must resolve to one, or the run is
-    /// refused `422 work_package_scenario_unknown`. The run records the plan and pins the spec
-    /// version it started from (conveyor#1099).
+    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to record
+    /// an **empty** plan: the run certifies only the scenarios the caller names, so an unnamed
+    /// run verifies nothing by default. A named key must resolve to one of the card's scenarios,
+    /// or the run is refused `422 work_package_scenario_unknown`. The run records the plan and
+    /// pins the spec version it started from (conveyor#1099, #1459).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario_keys: Option<Vec<String>>,
 }
@@ -1000,6 +1001,24 @@ pub struct ApprovalPolicyOut {
     pub expires_at: Option<DateTime<Utc>>,
     /// How many decisions the gate needs (1 by default; `≥2` is dual control).
     pub required_decisions: u16,
+}
+
+impl ApprovalPolicyOut {
+    /// The answer for an action that declares no approval target: no policy applies.
+    ///
+    /// `not_applicable` is a presentation value, not a stored [`ApprovalRequirement`]: the store
+    /// keeps its two spellings, and only a read of an ungated action produces this one.
+    pub fn not_applicable(action: &str) -> Self {
+        Self {
+            action: action.to_owned(),
+            approval: "not_applicable".to_owned(),
+            self_approval: "forbidden".to_owned(),
+            approver_kind: "human".to_owned(),
+            conditions: Value::Object(serde_json::Map::new()),
+            expires_at: None,
+            required_decisions: 1,
+        }
+    }
 }
 
 /// `approval_policies.get` input.

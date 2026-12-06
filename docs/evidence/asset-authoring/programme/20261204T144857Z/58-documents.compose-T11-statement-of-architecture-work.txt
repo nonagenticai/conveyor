@@ -1,0 +1,56 @@
+# documents.compose — T11-statement-of-architecture-work
+
+at: 2026-12-04T14:49:47.926559+00:00
+
+## input
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 T11\n## Assignment\n\nThe Phase A contract `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e` ('Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', approved 2026-12-03T07:18:25.368394+00:00) assigns this work: Metrics, metering and maturity.\n\n## Scope\n\nT11 \u2014 Metrics, metering and maturity. Tranche 1, ADM phase G, plateau capability. SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a23ac4-ee92-780e-b789-af636fcb214b` compliant; `01a1ff90-4e19-7bcf-acbf-3f29d980572e` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23ac4-a7f1-7c89-a2da-3c766ad98b7e', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T07:18:25.368394+00:00'\n",
+ "category": "statement-of-architecture-work",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Statement of Architecture Work \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 T11\n## Assignment\n\nThe Phase A contract `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e` ('Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', approved 2026-12-03T07:18:25.368394+00:00) assigns this work: Metrics, metering and maturity.\n\n## Scope\n\nT11 \u2014 Metrics, metering and maturity. Tranche 1, ADM phase G, plateau capability. SPEC_V2 slice T11 (docs/SPEC_V2.md \u00a712)\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23ac4-a7f1-7c89-a2da-3c766ad98b7e`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a23ac4-ee92-780e-b789-af636fcb214b` compliant; `01a1ff90-4e19-7bcf-acbf-3f29d980572e` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23ac4-a7f1-7c89-a2da-3c766ad98b7e', kind='statement_of_architecture_work', title='Statement of Architecture Work \u2014 T11 Metrics, metering and maturity (retrospective, 2026-11-21)', status='live', approved_at='2026-12-03T07:18:25.368394+00:00'\n",
+ "card_id": null,
+ "category": "statement-of-architecture-work",
+ "content_hash": "6a9926a573ae7995f5fb1a90e9dda4126c28af5183e6d8b1a2b59a159c7e8188",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:47.907528Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-6687-75e6-a521-58275de13132",
+ "kind": "document",
+ "meta": {
+  "category": "statement-of-architecture-work",
+  "content_type": "text/markdown",
+  "sha256": "6a9926a573ae7995f5fb1a90e9dda4126c28af5183e6d8b1a2b59a159c7e8188",
+  "size_bytes": 1096,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:47.907528Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1096,
+ "status": "active",
+ "title": "Statement of Architecture Work \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:47.907528Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

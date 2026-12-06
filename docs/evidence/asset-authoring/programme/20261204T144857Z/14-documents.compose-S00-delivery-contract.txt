@@ -1,0 +1,56 @@
+# documents.compose — S00-delivery-contract
+
+at: 2026-12-04T14:49:09.569321+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S00\n## Commitments\n\nThe live delivery contract(s): `01a23cf5-4f03-7353-919f-c40666d0f5c2` ('Delivery contract \u2014 S00 usage inventory (retrospective, 2026-11-26)', approved 2026-12-03T17:30:47.096085+00:00). They commit S00 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a22779-2c40-7d2b-a4ae-c860bb5e8472` outcome None level 'compliant'; `01a1ff3a-6a97-7c12-841c-1c4f803cffb6` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf5-4f03-7353-919f-c40666d0f5c2` approved at 2026-12-03T17:30:47.096085+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S00\n## Commitments\n\nThe live delivery contract(s): `01a23cf5-4f03-7353-919f-c40666d0f5c2` ('Delivery contract \u2014 S00 usage inventory (retrospective, 2026-11-26)', approved 2026-12-03T17:30:47.096085+00:00). They commit S00 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a22779-2c40-7d2b-a4ae-c860bb5e8472` outcome None level 'compliant'; `01a1ff3a-6a97-7c12-841c-1c4f803cffb6` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf5-4f03-7353-919f-c40666d0f5c2` approved at 2026-12-03T17:30:47.096085+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "2d020b4bc068f1dc62cecb1cbaa51b67aaa8e4e956abf3f4abb95e19c9d91252",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:09.555154Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-d0b5-77b9-9959-1478e33375d9",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "2d020b4bc068f1dc62cecb1cbaa51b67aaa8e4e956abf3f4abb95e19c9d91252",
+  "size_bytes": 648,
+  "unit": "S00"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:09.555154Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 648,
+ "status": "active",
+ "title": "Delivery Contract \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00",
+ "updated_at": "2026-12-04T14:49:09.555154Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

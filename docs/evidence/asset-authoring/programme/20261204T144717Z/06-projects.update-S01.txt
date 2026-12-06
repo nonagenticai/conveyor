@@ -1,0 +1,169 @@
+# projects.update — S01
+
+at: 2026-12-04T14:47:21.998826+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:32:03.479105+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf6-78c8-737e-978d-f8504937ee40",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S01 (retrospective, 2026-11-21)"
+    },
+    {
+     "approved_at": "2026-12-04T05:40:54.402532+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f91-c19f-7a69-89b2-a7c098ec2cd7",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S01"
+    },
+    {
+     "approved_at": "2026-12-03T17:31:43.730426+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 S01 (retrospective, 2026-11-21)"
+    },
+    {
+     "id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T17:40:34.548051+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e686-a927-7004-8b01-f80a112e430d",
+     "kind": "document",
+     "title": "Evidence \u2014 S01 UI spike \u2014 Leptos CSR vs Leptos SSR"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23cf6-78c8-737e-978d-f8504937ee40`, `01a23f91-c19f-7a69-89b2-a7c098ec2cd7`, `01a23cf6-2646-7ddd-aa2c-4e3f2204da3a`; Phase-G review(s): `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-4a87-727e-b7ab-20ff95d75a6c",
+   "name": "Board",
+   "project_id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S01-ui-spike.md",
+  "id": "01a1d039-0d27-724c-9bae-af96b2d926b1",
+  "key": "S01",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 0 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:32:03.479105+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf6-78c8-737e-978d-f8504937ee40",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S01 (retrospective, 2026-11-21)"
+     },
+     {
+      "approved_at": "2026-12-04T05:40:54.402532+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f91-c19f-7a69-89b2-a7c098ec2cd7",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S01"
+     },
+     {
+      "approved_at": "2026-12-03T17:31:43.730426+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf6-2646-7ddd-aa2c-4e3f2204da3a",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 S01 (retrospective, 2026-11-21)"
+     },
+     {
+      "id": "01a1ff32-159a-7028-a2d2-b4bcc1ce9eef",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T17:40:34.548051+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e686-a927-7004-8b01-f80a112e430d",
+      "kind": "document",
+      "title": "Evidence \u2014 S01 UI spike \u2014 Leptos CSR vs Leptos SSR"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S01 (UI spike \u2014 Leptos CSR vs Leptos SSR) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23cf6-78c8-737e-978d-f8504937ee40`, `01a23f91-c19f-7a69-89b2-a7c098ec2cd7`, `01a23cf6-2646-7ddd-aa2c-4e3f2204da3a`; Phase-G review(s): `01a1ff32-159a-7028-a2d2-b4bcc1ce9eef` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S01-ui-spike.md",
+   "plan_status": "planned",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+   "reopened_at": "2026-11-21T17:36:03.508468+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

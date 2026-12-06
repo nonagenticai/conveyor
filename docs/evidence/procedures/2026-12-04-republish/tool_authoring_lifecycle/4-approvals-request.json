@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:55:09.683428Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'tool_authoring_lifecycle' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429f-f8e3-79a3-b77a-196f03005e3e",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429f-dc74-7739-8d75-94cc1792fc6a",
+ "version": 1
+}

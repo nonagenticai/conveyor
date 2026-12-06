@@ -1,0 +1,64 @@
+# governed_assets.compose — resource_strategy_programme_definition
+
+at: 2026-12-04T14:40:36.181783+00:00
+
+## input
+
+```json
+{
+ "body": "# Resource strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Resource strategy\n\nThe section derives from 48 project records and 1 inference aggregate. Of the projects, 26 are `closed`, 21 `active` and 1 `archived`; every project carries `board_count` 1, and card counts range from 1 to 30.\n\n| Key | Name | Status | Track | Tranche | Plateau | Card count | Board count |\n|---|---|---|---|---|---|---|---|\n| DESIGN-PUBLISH | Publish the SPEC_V2 studio design pack, live | closed | programme | 0 | definition | 4 | 1 |\n| P0 | Programme definition \u2014 vision, blueprint, plan and project briefs | closed | programme | 0 | definition | 2 | 1 |\n| PLATFORM | CI, runners and platform | active | programme | 0 | definition | 30 | 1 |\n| S00 | Usage inventory \u2192 parity/parity.yaml | closed | v1 | 0 | delivery | 1 | 1 |\n| S01 | UI spike \u2014 Leptos CSR vs Leptos SSR | closed | v1 | 0 | delivery | 1 | 1 |\n| S02 | Skeleton \u2014 workspace, tenancy, auth, jobs, SSE | closed | v1 | 1 | delivery | 1 | 1 |\n| S03 | Domain and schema \u2014 aggregates, state machines, baseline domain migration | closed | v1 | 2 | delivery | 1 | 1 |\n| S04 | Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest | active | v1 | 3 | delivery | 2 | 1 |\n| S05 | Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | closed | v1 | 4 | delivery | 1 | 1 |\n| S06 | Control plane \u2014 claims, runs, approvals, andon, comms and notifications | active | v1 | 5 | delivery | 2 | 1 |\n| S06a | mcp_server signed channel \u2014 both directions | archived | v1 | 6 | delivery | 1 | 1 |\n| S06b | Agent direct interface \u2014 the conveyor's own MCP surface | closed | v1 | 6 | delivery | 1 | 1 |\n| S06c | MCP tasks \u2014 a long-running project asks for input | closed | v1 | 7 | delivery | 1 | 1 |\n| S06d | Interaction connector standard \u2014 web, Telegram, MCP first | closed | v1 | 8 | delivery | 1 | 1 |\n| S07 | Requirements, catalogues, revisions, quality scoring, search | closed | v1 | 4 | delivery | 1 | 1 |\n| S08 | Governance, modelling, render and export | closed | v1 | 5 | delivery | 1 | 1 |\n| S09 | Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | v1 | 4 | delivery | 1 | 1 |\n| S10 | Copilot / AG-UI \u2014 one action surface, proposals, conversations | closed | v1 | 6 | delivery | 1 | 1 |\n| S11 | Processes, steps and SOPs \u2014 executable documentation | closed | v1 | 6 | delivery | 1 | 1 |\n| S12 | UI build-out | closed | v1 | 10 | delivery | 4 | 1 |\n| S13 | Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | v1 | 8 | delivery | 1 | 1 |\n| S14 | Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka | active | v1 | 11 | delivery | 2 | 1 |\n| S15 | Capability, knowledge and memory | active | v1 | 7 | delivery | 2 | 1 |\n| S16 | Inference ledger and prompt audit | closed | v1 | 7 | delivery | 1 | 1 |\n| S17 | Native benchmark harness | active | v1 | 5 | delivery | 1 | 1 |\n| S18 | Kata continuous improvement | active | v1 | 9 | delivery | 2 | 1 |\n| S19 | Eval builder | active | v1 | 8 | delivery | 3 | 1 |\n| S20 | Eval hillclimb | active | v1 | 9 | delivery | 1 | 1 |\n| S21 | S21 | active | v1 | 9 | delivery | 1 | 1 |\n| SPEC-V2 | SPEC V2 \u2014 the organisational operating model | closed | programme | 0 | definition | 1 | 1 |\n| T0 | Model and contracts | active | v2 | 0 | capability | 3 | 1 |\n| T1 | Plan spine | closed | v2 | 1 | capability | 2 | 1 |\n| T10 | SAFe cadence and MSP tranches | active | v2 | 4 | capability | 1 | 1 |\n| T11 | Metrics, metering and maturity | closed | v2 | 1 | capability | 2 | 1 |\n| T12 | One organisation loop | active | v2 | 13 | capability | 1 | 1 |\n| T13 | Tool platform | active | v2 | 3 | capability | 2 | 1 |\n| T14 | Estate toolkits | closed | v2 | 4 | capability | 1 | 1 |\n| T15 | Tool authoring and BYO | active | v2 | 12 | capability | 1 | 1 |\n| T16 | SOP, RDF/OWL and process-document ingestion | closed | v2 | 4 | capability | 1 | 1 |\n| T17 | Tenant asset authoring | active | v2 | 5 | capability | 1 | 1 |\n| T2 | Decision ladder | closed | v2 | 2 | capability | 1 | 1 |\n| T3 | PM job | closed | v2 | 3 | capability | 1 | 1 |\n| T4 | Kanban coach | active | v2 | 4 | capability | 1 | 1 |\n| T5 | Kata | active | v2 | 10 | capability | 2 | 1 |\n| T6 | Development project | active | v2 | 11 | capability | 1 | 1 |\n| T7 | Operations | closed | v2 | 5 | capability | 2 | 1 |\n| T8 | Organisational memory | active | v2 | 11 | capability | 1 | 1 |\n| T9 | TOGAF ADM capability | active | v2 | 4 | capability | 1 | 1 |\n\nThe single inference aggregate row is recorded against project id `01a1dcb8-d24b-76de-b901-56fd56e001bc`.\n\n| Project id | Calls | Prompt tokens | Completion tokens | Total tokens | Priced calls | Unpriced calls | Cost (USD) |\n|---|---|---|---|---|---|---|---|\n| 01a1dcb8-d24b-76de-b901-56fd56e001bc | 8 | 3978 | 1040 | 5018 | 8 | 0 | 0.000848 |\n\n_Source: programme.json#/projects, measure.json#/inference/by_project_\n",
+ "kind": "resource_strategy",
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "title": "Resource strategy \u2014 programme definition"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Resource strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Resource strategy\n\nThe section derives from 48 project records and 1 inference aggregate. Of the projects, 26 are `closed`, 21 `active` and 1 `archived`; every project carries `board_count` 1, and card counts range from 1 to 30.\n\n| Key | Name | Status | Track | Tranche | Plateau | Card count | Board count |\n|---|---|---|---|---|---|---|---|\n| DESIGN-PUBLISH | Publish the SPEC_V2 studio design pack, live | closed | programme | 0 | definition | 4 | 1 |\n| P0 | Programme definition \u2014 vision, blueprint, plan and project briefs | closed | programme | 0 | definition | 2 | 1 |\n| PLATFORM | CI, runners and platform | active | programme | 0 | definition | 30 | 1 |\n| S00 | Usage inventory \u2192 parity/parity.yaml | closed | v1 | 0 | delivery | 1 | 1 |\n| S01 | UI spike \u2014 Leptos CSR vs Leptos SSR | closed | v1 | 0 | delivery | 1 | 1 |\n| S02 | Skeleton \u2014 workspace, tenancy, auth, jobs, SSE | closed | v1 | 1 | delivery | 1 | 1 |\n| S03 | Domain and schema \u2014 aggregates, state machines, baseline domain migration | closed | v1 | 2 | delivery | 1 | 1 |\n| S04 | Action registry \u2014 derive, manifest, OpenAPI, MCP, invocation, external ingest | active | v1 | 3 | delivery | 2 | 1 |\n| S05 | Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE | closed | v1 | 4 | delivery | 1 | 1 |\n| S06 | Control plane \u2014 claims, runs, approvals, andon, comms and notifications | active | v1 | 5 | delivery | 2 | 1 |\n| S06a | mcp_server signed channel \u2014 both directions | archived | v1 | 6 | delivery | 1 | 1 |\n| S06b | Agent direct interface \u2014 the conveyor's own MCP surface | closed | v1 | 6 | delivery | 1 | 1 |\n| S06c | MCP tasks \u2014 a long-running project asks for input | closed | v1 | 7 | delivery | 1 | 1 |\n| S06d | Interaction connector standard \u2014 web, Telegram, MCP first | closed | v1 | 8 | delivery | 1 | 1 |\n| S07 | Requirements, catalogues, revisions, quality scoring, search | closed | v1 | 4 | delivery | 1 | 1 |\n| S08 | Governance, modelling, render and export | closed | v1 | 5 | delivery | 1 | 1 |\n| S09 | Documents, repositories, secrets, workers UI, reports/metrics, billing display | closed | v1 | 4 | delivery | 1 | 1 |\n| S10 | Copilot / AG-UI \u2014 one action surface, proposals, conversations | closed | v1 | 6 | delivery | 1 | 1 |\n| S11 | Processes, steps and SOPs \u2014 executable documentation | closed | v1 | 6 | delivery | 1 | 1 |\n| S12 | UI build-out | closed | v1 | 10 | delivery | 4 | 1 |\n| S13 | Process engine, judge, map and care-bus \u2014 the process is the executor, the DAG retained as the tool-sequence engine, the 348 flows re-authored | closed | v1 | 8 | delivery | 1 | 1 |\n| S14 | Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka | active | v1 | 11 | delivery | 2 | 1 |\n| S15 | Capability, knowledge and memory | active | v1 | 7 | delivery | 2 | 1 |\n| S16 | Inference ledger and prompt audit | closed | v1 | 7 | delivery | 1 | 1 |\n| S17 | Native benchmark harness | active | v1 | 5 | delivery | 1 | 1 |\n| S18 | Kata continuous improvement | active | v1 | 9 | delivery | 2 | 1 |\n| S19 | Eval builder | active | v1 | 8 | delivery | 3 | 1 |\n| S20 | Eval hillclimb | active | v1 | 9 | delivery | 1 | 1 |\n| S21 | S21 | active | v1 | 9 | delivery | 1 | 1 |\n| SPEC-V2 | SPEC V2 \u2014 the organisational operating model | closed | programme | 0 | definition | 1 | 1 |\n| T0 | Model and contracts | active | v2 | 0 | capability | 3 | 1 |\n| T1 | Plan spine | closed | v2 | 1 | capability | 2 | 1 |\n| T10 | SAFe cadence and MSP tranches | active | v2 | 4 | capability | 1 | 1 |\n| T11 | Metrics, metering and maturity | closed | v2 | 1 | capability | 2 | 1 |\n| T12 | One organisation loop | active | v2 | 13 | capability | 1 | 1 |\n| T13 | Tool platform | active | v2 | 3 | capability | 2 | 1 |\n| T14 | Estate toolkits | closed | v2 | 4 | capability | 1 | 1 |\n| T15 | Tool authoring and BYO | active | v2 | 12 | capability | 1 | 1 |\n| T16 | SOP, RDF/OWL and process-document ingestion | closed | v2 | 4 | capability | 1 | 1 |\n| T17 | Tenant asset authoring | active | v2 | 5 | capability | 1 | 1 |\n| T2 | Decision ladder | closed | v2 | 2 | capability | 1 | 1 |\n| T3 | PM job | closed | v2 | 3 | capability | 1 | 1 |\n| T4 | Kanban coach | active | v2 | 4 | capability | 1 | 1 |\n| T5 | Kata | active | v2 | 10 | capability | 2 | 1 |\n| T6 | Development project | active | v2 | 11 | capability | 1 | 1 |\n| T7 | Operations | closed | v2 | 5 | capability | 2 | 1 |\n| T8 | Organisational memory | active | v2 | 11 | capability | 1 | 1 |\n| T9 | TOGAF ADM capability | active | v2 | 4 | capability | 1 | 1 |\n\nThe single inference aggregate row is recorded against project id `01a1dcb8-d24b-76de-b901-56fd56e001bc`.\n\n| Project id | Calls | Prompt tokens | Completion tokens | Total tokens | Priced calls | Unpriced calls | Cost (USD) |\n|---|---|---|---|---|---|---|---|\n| 01a1dcb8-d24b-76de-b901-56fd56e001bc | 8 | 3978 | 1040 | 5018 | 8 | 0 | 0.000848 |\n\n_Source: programme.json#/projects, measure.json#/inference/by_project_\n",
+ "created_at": "2026-12-04T14:40:36.171945Z",
+ "id": "01a2417f-fb4e-7b63-bea8-6bfbee92f0db",
+ "key": "resource_strategy_programme_definition",
+ "kind": "resource_strategy",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Resource strategy \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:36.171945Z",
+ "version": 1
+}
+```

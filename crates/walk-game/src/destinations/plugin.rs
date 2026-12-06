@@ -71,11 +71,15 @@ fn route_sync(
         && state::open(&path)
     {
         let level = state::open_level().unwrap_or(0);
-        runtime::mark_pending(Route {
+        let route = Route {
             level: Some(level),
             room: None,
             dest: Some(path),
-        });
+        };
+        // A player action creates a history entry. Pending then keeps the
+        // mirror from writing the departing floor over that new entry.
+        runtime::write_route(route.clone());
+        runtime::mark_pending(route);
         floor.0 = Some(level);
         selection.room = None;
     }

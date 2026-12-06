@@ -1,0 +1,56 @@
+# documents.compose — SPEC-V2-statement-of-architecture-work
+
+at: 2026-12-04T14:49:31.894414+00:00
+
+## input
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 SPEC-V2\n## Assignment\n\nThe Phase A contract `01a23f9c-79ec-72e5-9f4a-18f249e2d8b6` ('Request for Architecture Work \u2014 SPEC-V2', approved 2026-12-04T05:52:33.583861+00:00) assigns this work: SPEC V2 \u2014 the organisational operating model.\n\n## Scope\n\nSPEC-V2 \u2014 SPEC V2 \u2014 the organisational operating model. Tranche unrecorded, ADM phase Preliminary, plateau definition. Programme-level unit (plan: docs/SPEC_V2.md)\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23f9c-79ec-72e5-9f4a-18f249e2d8b6`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a227a7-0bad-70a5-ad73-598281215356` compliant; `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23f9c-79ec-72e5-9f4a-18f249e2d8b6', kind='request_for_architecture', title='Request for Architecture Work \u2014 SPEC-V2', status='live', approved_at='2026-12-04T05:52:33.583861+00:00'\n",
+ "category": "statement-of-architecture-work",
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publishable": true,
+ "title": "Statement of Architecture Work \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Statement of Architecture Work \u2014 SPEC-V2\n## Assignment\n\nThe Phase A contract `01a23f9c-79ec-72e5-9f4a-18f249e2d8b6` ('Request for Architecture Work \u2014 SPEC-V2', approved 2026-12-04T05:52:33.583861+00:00) assigns this work: SPEC V2 \u2014 the organisational operating model.\n\n## Scope\n\nSPEC-V2 \u2014 SPEC V2 \u2014 the organisational operating model. Tranche unrecorded, ADM phase Preliminary, plateau definition. Programme-level unit (plan: docs/SPEC_V2.md)\n\n## Responsibilities\n\nRequester `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, approver `01a1e8a7-8b23-76a9-9114-aafb95f7a545` on contract `01a23f9c-79ec-72e5-9f4a-18f249e2d8b6`.\n\n## Acceptance criteria\n\nThe project's gate is its Phase-G compliance review: `01a227a7-0bad-70a5-ad73-598281215356` compliant; `01a1ff43-a1bc-758d-89dc-c97d0fb0265a` compliant. A red review blocks the closure.\n\n## Contract\n\nid='01a23f9c-79ec-72e5-9f4a-18f249e2d8b6', kind='request_for_architecture', title='Request for Architecture Work \u2014 SPEC-V2', status='live', approved_at='2026-12-04T05:52:33.583861+00:00'\n",
+ "card_id": null,
+ "category": "statement-of-architecture-work",
+ "content_hash": "6b8aa39a46c1eaee2211058270198a486e42b90efcbde141293387e414b16709",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:31.868853Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-27e1-7260-b026-e0ba8f318325",
+ "kind": "document",
+ "meta": {
+  "category": "statement-of-architecture-work",
+  "content_type": "text/markdown",
+  "sha256": "6b8aa39a46c1eaee2211058270198a486e42b90efcbde141293387e414b16709",
+  "size_bytes": 1041,
+  "unit": "SPEC-V2"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:31.868853Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1041,
+ "status": "active",
+ "title": "Statement of Architecture Work \u2014 SPEC-V2 (SPEC V2 \u2014 the organisational operating model) (retrospective, issue #1468)",
+ "unit": "SPEC-V2",
+ "updated_at": "2026-12-04T14:49:31.868853Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

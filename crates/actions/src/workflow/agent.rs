@@ -813,25 +813,39 @@ pub(crate) async fn drive(
     run: &RunTrace<'_>,
     config: AgentConfig,
 ) -> Result<AgentRunOut, ActionError> {
+    let agent_id = config.capability_agent_id;
     let (mut agent, mut plan) = Agent::start(config).map_err(typed)?;
-    // CONTRACT §17: an internal invocation still acts as a real principal. The loop has no user,
-    // so it resolves the tenant's service actor once — the same actor the operator CLI uses — and
-    // every model and tool call carries it. Without this the call runs as the nil uuid, and an
-    // action that records its author fails its foreign key (`documents.compose` →
-    // `document.created_by`, measured live 2026-11-17).
-    let actor_id = store::identity::tenant_actor(pool, tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "agent.run: resolve the tenant actor");
-            ActionError::internal()
-        })?
-        .ok_or_else(|| {
-            ActionError::new(
-                422,
-                "agent.no_actor",
-                "the tenant has no active member for an agent run to act as",
-            )
-        })?;
+    // CONTRACT §17: an internal invocation still acts as a real principal. When the run names an
+    // agent, its own `app_user` is the principal — the agent is never a borrowed human. Only an
+    // agent with no minted principal (installed before the backfill) falls back to the tenant's
+    // service actor. Without an actor the call runs as the nil uuid, and an action that records
+    // its author fails its foreign key (`documents.compose` → `document.created_by`, measured live
+    // 2026-11-17).
+    let agent_actor = match agent_id {
+        Some(agent_id) => store::identity::agent_actor(pool, tenant, agent_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the agent principal");
+                ActionError::internal()
+            })?,
+        None => None,
+    };
+    let actor_id = match agent_actor {
+        Some(id) => id,
+        None => store::identity::tenant_actor(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the tenant actor");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "agent.no_actor",
+                    "the tenant has no active member for an agent run to act as",
+                )
+            })?,
+    };
     let started = Instant::now();
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent

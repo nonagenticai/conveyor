@@ -419,7 +419,7 @@ impl Art {
             ..default()
         });
         let city = materials.add(StandardMaterial {
-            base_color: Color::BLACK,
+            base_color: Color::WHITE,
             base_color_texture: Some(city_tex),
             unlit: true,
             ..default()

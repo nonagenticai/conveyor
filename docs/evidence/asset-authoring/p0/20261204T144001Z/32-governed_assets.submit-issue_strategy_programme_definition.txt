@@ -1,0 +1,48 @@
+# governed_assets.submit — issue_strategy_programme_definition
+
+at: 2026-12-04T14:40:26.887956+00:00
+
+## input
+
+```json
+{
+ "id": "01a2417f-d42a-72d1-8c5b-2dae60e8de99"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Issue strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Issue strategy\n\nThe section derives from 21 issue records, all status `accepted`. Nineteen are U3-EXC out-of-sequence closure exceptions and two are U5 owner decisions. Every record carries a P0 severity. The U5-NO-DEFERRALS record is version 3; every other record is version 1.\n\n| Code | Title | Severity | Status | Project id |\n|---|---|---|---|---|\n| U3-EXC-S03 | Out-of-sequence closure accepted as a retrospective exception (S03) | P0 | accepted | 01a1d039-0d28-743b-86c7-0d0698ed69c1 |\n| U3-EXC-S05 | Out-of-sequence closure accepted as a retrospective exception (S05) | P0 | accepted | 01a1d039-0d29-796d-967b-1e819a4dd40a |\n| U3-EXC-S06b | Out-of-sequence closure accepted as a retrospective exception (S06b) | P0 | accepted | 01a1d039-0d2a-7ea9-b809-929452f221fd |\n| U3-EXC-S06c | Out-of-sequence closure accepted as a retrospective exception (S06c) | P0 | accepted | 01a1d039-0d2b-7542-9574-e961ffd1b597 |\n| U3-EXC-S06d | Out-of-sequence closure accepted as a retrospective exception (S06d) | P0 | accepted | 01a1d039-0d2b-7b80-93fe-c1daf60c5c1f |\n| U3-EXC-S07 | Out-of-sequence closure accepted as a retrospective exception (S07) | P0 | accepted | 01a1d039-0d2c-7322-b2f9-4dd041153894 |\n| U3-EXC-S08 | Out-of-sequence closure accepted as a retrospective exception (S08) | P0 | accepted | 01a1d039-0d2c-7bad-8e6c-b5c5d1fd40e2 |\n| U3-EXC-S09 | Out-of-sequence closure accepted as a retrospective exception (S09) | P0 | accepted | 01a1d039-0d2d-71f1-a403-c9abe52c1888 |\n| U3-EXC-S10 | Out-of-sequence closure accepted as a retrospective exception (S10) | P0 | accepted | 01a1d039-0d2d-787e-853e-fef542ec8815 |\n| U3-EXC-S11 | Out-of-sequence closure accepted as a retrospective exception (S11) | P0 | accepted | 01a1d039-0d2d-7ec6-aef0-4096ea66e7a4 |\n| U5-RESIDUAL-S14 | S14 cutover residual accepted by the owner (2026-11-22) | P0 | accepted | 01a1d039-0d2f-75f2-a1fb-aa95893aa206 |\n| U3-EXC-S16 | Out-of-sequence closure accepted as a retrospective exception (S16) | P0 | accepted | 01a1d039-0d30-72a1-9bba-29fadf6170cf |\n| U3-EXC-T1 | Out-of-sequence closure accepted as a retrospective exception (T1) | P0 | accepted | 01a1d039-0d32-7c81-8365-371217d16ef7 |\n| U3-EXC-T2 | Out-of-sequence closure accepted as a retrospective exception (T2) | P0 | accepted | 01a1d039-0d33-7282-b7b0-6dde32c38ab1 |\n| U3-EXC-T3 | Out-of-sequence closure accepted as a retrospective exception (T3) | P0 | accepted | 01a1d039-0d33-7915-8833-75f4dc31cc07 |\n| U3-EXC-T4 | Out-of-sequence closure accepted as a retrospective exception (T4) | P0 | accepted | 01a1d039-0d33-7e7e-890e-b437b0c78db9 |\n| U3-EXC-T9 | Out-of-sequence closure accepted as a retrospective exception (T9) | P0 | accepted | 01a1d039-0d35-7bd1-945d-cea12c5dfd6d |\n| U3-EXC-T10 | Out-of-sequence closure accepted as a retrospective exception (T10) | P0 | accepted | 01a1d039-0d36-70c1-a5e8-f50956c5e3f9 |\n| U3-EXC-T13 | Out-of-sequence closure accepted as a retrospective exception (T13) | P0 | accepted | 01a1d039-0d37-730f-8f8a-2f50e5a0933d |\n| U3-EXC-T14 | Out-of-sequence closure accepted as a retrospective exception (T14) | P0 | accepted | 01a1d039-0d37-7896-adfb-fa7bd2279dfd |\n| U5-NO-DEFERRALS | No deferrals \u2014 every finding executes by owner decision (2026-11-22) | P0 | accepted | 01a1d039-0d39-79ce-84b6-1173b94bc67f |\n\n_`\u2014` marks a field the record does not carry._\n\n_Source: msp.json#/register_items_\n",
+ "created_at": "2026-12-04T14:40:26.150906Z",
+ "id": "01a2417f-d42a-72d1-8c5b-2dae60e8de99",
+ "key": "issue_strategy_programme_definition",
+ "kind": "issue_strategy",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "in_review",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Issue strategy \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:26.876269Z",
+ "version": 2
+}
+```
