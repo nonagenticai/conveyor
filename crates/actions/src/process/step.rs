@@ -1930,6 +1930,16 @@ async fn record_reject(
         tx.commit().await.map_err(database)?;
         return Ok(());
     }
+    // A computed step's action has already applied its effect; the verdict is final (see
+    // StepKind::reruns_on_judge_reject). The failed row above already names the judge's reason.
+    let reruns = conveyor_domain::process::StepKind::parse(&step.kind)
+        .map(conveyor_domain::process::StepKind::reruns_on_judge_reject)
+        .unwrap_or(true);
+    if !reruns {
+        fail_run(&mut tx, tenant, context, step, &recorded).await?;
+        tx.commit().await.map_err(database)?;
+        return Ok(());
+    }
     if (rejects.max(0) as u64) < u64::from(max_rejects) {
         // The budget is not spent: rerun the SAME position. The reason reaches the next attempt
         // through `carry_judge_reason`, so the rerun can see what was refused.
