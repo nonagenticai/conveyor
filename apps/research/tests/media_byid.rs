@@ -83,6 +83,17 @@ async fn call(
     (status, document)
 }
 
+/// The envelope with its per-request members removed: `request_id` is a fresh uuid and `timestamp`
+/// is the second the request was served, so neither is part of what a twin must reproduce.
+fn without_request_id(body: &Value) -> Value {
+    let mut copy = body.clone();
+    if let Some(error) = copy.get_mut("error").and_then(Value::as_object_mut) {
+        error.remove("request_id");
+        error.remove("timestamp");
+    }
+    copy
+}
+
 /// A GET and its twin answer the same status and the same document.
 async fn assert_twin_equal(get_uri: &str, post_uri: &str, body: Value) {
     let db = seeded().await;
@@ -99,6 +110,7 @@ async fn assert_twin_equal(get_uri: &str, post_uri: &str, body: Value) {
     assert_eq!(post_body, get_body, "{post_uri} drifted from {get_uri}");
 }
 
+/// @verify=t14-media-byid-item
 #[tokio::test]
 async fn the_item_twin_answers_identically() {
     assert_twin_equal(
@@ -109,6 +121,7 @@ async fn the_item_twin_answers_identically() {
     .await;
 }
 
+/// @verify=t14-media-byid-related-and-transcript
 #[tokio::test]
 async fn the_related_twin_answers_identically() {
     assert_twin_equal(
@@ -119,6 +132,7 @@ async fn the_related_twin_answers_identically() {
     .await;
 }
 
+/// @verify=t14-media-byid-related-and-transcript
 #[tokio::test]
 async fn the_transcript_twin_answers_identically() {
     assert_twin_equal(
@@ -129,21 +143,26 @@ async fn the_transcript_twin_answers_identically() {
     .await;
 }
 
+/// @verify=t14-media-byid-collection
 #[tokio::test]
 async fn the_collection_twin_answers_identically() {
     let db = seeded().await;
     let app = app(db.pool.clone());
 
-    // The capture's pre-state seeds one collection; take its id from the list route, which is the
-    // stable way to name it without pinning the fixture's uuid twice.
-    let (status, listing) = call(&app, "GET", "/api/collections", None).await;
-    assert_eq!(status, StatusCode::OK, "{listing}");
-    let collection_id = listing
-        .as_array()
-        .and_then(|rows| rows.first())
-        .and_then(|row| row.get("id"))
+    // Create the collection rather than depend on the capture's pre-state carrying one: the id is
+    // then the service's own answer, which is what the twin must be compared against.
+    let (status, created) = call(
+        &app,
+        "POST",
+        "/api/collections",
+        Some(serde_json::json!({"name": "twin", "description": "by-id twin fixture"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{created}");
+    let collection_id = created
+        .get("id")
         .and_then(Value::as_str)
-        .expect("the capture seeds a collection")
+        .expect("the created collection names its id")
         .to_owned();
 
     assert_twin_equal(
@@ -154,6 +173,7 @@ async fn the_collection_twin_answers_identically() {
     .await;
 }
 
+/// @verify=t14-media-byid-report
 #[tokio::test]
 async fn the_report_twin_names_the_same_session_and_items() {
     let db = seeded().await;
@@ -195,6 +215,7 @@ async fn the_report_twin_names_the_same_session_and_items() {
     assert_eq!(ids(&post_body), ids(&get_body));
 }
 
+/// @verify=t14-media-byid-unknown-id
 #[tokio::test]
 async fn an_unknown_id_is_the_same_refusal_on_both_shapes() {
     let db = seeded().await;
@@ -225,7 +246,8 @@ async fn an_unknown_id_is_the_same_refusal_on_both_shapes() {
         assert_eq!(get_status, StatusCode::NOT_FOUND, "{get_uri}: {get_body}");
         assert_eq!(post_status, get_status, "{post_uri}: {post_body}");
         assert_eq!(
-            post_body, get_body,
+            without_request_id(&post_body),
+            without_request_id(&get_body),
             "{post_uri} refusal differs from {get_uri}"
         );
     }
@@ -270,6 +292,7 @@ async fn the_twins_are_scoped_to_the_caller_tenant() {
     );
 }
 
+/// @verify=t14-media-byid-get-preserved
 #[tokio::test]
 async fn the_path_routes_are_unchanged() {
     let db = seeded().await;
@@ -287,6 +310,7 @@ async fn the_path_routes_are_unchanged() {
     }
 }
 
+/// @verify=t14-media-contract-relocked
 #[test]
 fn the_declared_extensions_are_served_and_the_lock_is_green() {
     media::contract::check(media::SERVED).expect("the lock check is green at this head");
