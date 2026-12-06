@@ -216,9 +216,10 @@ constraint is explicit; nothing relies on insertion order.
 Within each set the systems are `.chain()`ed where one reads what the previous writes. The
 `ProjectionSet` is in `Update` because a receipt must land at the next frame, not at the next fixed
 tick, and it touches no simulated state. `VerticalSet` sits between collision and interaction:
-stairs are walked geometry whose colliders carry a slope, while a lift is a transit state machine
-(call → arrive → board → travel → exit) advanced only on `WorldClock` ticks, so a ride has no
-wall-clock dependence and replays exactly. `SceneSet` follows it in the same fixed tick:
+the stairwell constrains the avatar between the rails and supports it on a slope between the
+landing mouths. Height is relative to the departure floor until reaching the opposite landing.
+A lift advances through call, arrive, board, travel and exit on `WorldClock` ticks. A lift arrival
+clears any stair traversal. `SceneSet` follows in the same fixed tick:
 `activate_floor` loads the scene for the landed level and frees the previous one, so a frame that
 runs several ticks never leaves a later tick reading the departed floor's scene; only the active
 floor is in the draw list.
