@@ -118,7 +118,10 @@ async function clickKey(page: Page, key: string): Promise<void> {
   await page.mouse.down();
   await nextFrame(page);
   await page.mouse.up();
-  await nextFrame(page);
+  // The dev sign-in navigates (cookie, then a reload); a frame wait after a navigating click
+  // can race the new document's execution context. The caller's next wait re-establishes the
+  // bridge on the new document, so a torn-down context here is pacing, not a failed step.
+  await nextFrame(page).catch(() => undefined);
 }
 
 /**
