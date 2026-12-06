@@ -1,0 +1,41 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "M5T",
+  "order": 16,
+  "sources": [
+    "The approved M5T execution plan, 2026-12-06: “The spec's design content” §2–§5 and §7–§8",
+    "The M5T content tool estate design: service keys, per-tenant endpoint registry and resolution order",
+    "docs/SPEC_V2.md §8.1 (the artefact standard)"
+  ],
+  "models": [
+    {
+      "path": "models/m5t-component-estate.uml.json"
+    },
+    {
+      "path": "models/m5t-tenant-endpoint-resolution.uml.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/application_communication.json",
+    "artefacts/process_application_realization.json"
+  ],
+  "notation": {
+    "uml": {
+      "keys": [],
+      "required": false,
+      "reason": "The M5T design determines software structure and interaction — a component view of the tool estate and a sequence view of tenant-endpoint resolution. It names no use-case subject, so the seeded UML use-case keys are not bound; the component and sequence families are carried by the application_communication and process_application_realization artefact bindings.",
+      "sources": [
+        "The approved M5T execution plan, 2026-12-06, “The spec's design content” §2–§5 (service vocabulary, resolution order, tool catalogue)",
+        "The approved M5T execution plan, 2026-12-06, “The spec's design content” §7–§8 (platform routes and video)"
+      ]
+    },
+    "bpmn": {
+      "keys": [],
+      "required": false,
+      "reason": "The design names no BPMN process-flow subject. Tenant-endpoint resolution is a runtime interaction, so it is modelled as a UML sequence diagram; no procedure or process flow is bound to this package.",
+      "sources": [
+        "The approved M5T execution plan, 2026-12-06, “The spec's design content” §2 (resolution: tenant row → environment → unconfigured)"
+      ]
+    }
+  }
+}
