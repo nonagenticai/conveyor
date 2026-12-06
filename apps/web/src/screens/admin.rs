@@ -569,7 +569,7 @@ fn AdminBody(
             }.into_any()
         }
         TabData::Records(names) => view! {
-            <RecordsPanel actions=names on_refresh=Some(on_retry)/>
+            <RecordsPanel actions=names/>
         }.into_any(),
         TabData::Jobs(jobs) => view! {
             <div class="filterbar">

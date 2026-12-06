@@ -24,8 +24,9 @@ Routes are classed `nav` (a static route in the NAV table), `detail` (a paramete
 in `apps/web/e2e/`; a route without one is a gap.
 
 The gates (`--check`) are: every action and route has a class; every route has a spec visit; every
-static top-level route is in NAV; and the live registry/route table does not drift from the frozen
-census. The record itself is a build output (like `walk-coverage.json`), not a committed baseline:
+static top-level route is in NAV; and the live **route** table does not drift from the frozen
+census (action-set drift is reported, not gated: the census is the walk's deliberate freeze). The
+record itself is a build output (like `walk-coverage.json`), not a committed baseline:
 a 709-row file rewritten by every UI PR would be a conflict hotspot, so only the census is frozen.
 Entity-kind depth is reported, never gated: the generic Records surface is the floor, and a
 dedicated list/detail is a domain increment.
@@ -180,8 +181,14 @@ def classify_action(
     return "palette", []
 
 
+def normalize_visit(target: str) -> str:
+    """A route visit as a segment pattern: `${…}` becomes `:p`, the query and fragment drop."""
+    target = target.split("?", 1)[0].split("#", 1)[0]
+    return re.sub(r"\$\{[^}]*\}", ":p", target)
+
+
 def e2e_visits() -> dict[str, set[str]]:
-    """Route targets visited by the e2e tree -> the files that visit them."""
+    """Route visit patterns in the e2e tree -> the files that visit them."""
     visits: dict[str, set[str]] = {}
     for path in sorted(E2E.rglob("*.ts")):
         text = strip_comments(path.read_text())
@@ -191,21 +198,35 @@ def e2e_visits() -> dict[str, set[str]]:
             target = quoted or template or ""
             if not target.startswith("/"):
                 continue
-            target = target.split("${", 1)[0]
-            visits.setdefault(target, set()).add(path.name)
+            visits.setdefault(normalize_visit(target), set()).add(path.name)
     return visits
 
 
-def route_specs(pattern: str, visits: dict[str, set[str]]) -> list[str]:
-    """The e2e files that visit a route pattern (a parameter matches by prefix)."""
-    if ":" in pattern:
-        prefix = pattern.split(":", 1)[0]
-        matched: set[str] = set()
-        for target, files in visits.items():
-            if target == prefix or target.startswith(prefix):
-                matched.update(files)
-        return sorted(matched)
-    return sorted(visits.get(pattern, set()))
+def route_specs(
+    pattern: str, visits: dict[str, set[str]], static_routes: set[str] | None = None
+) -> list[str]:
+    """The e2e files that visit a route pattern.
+
+    A static pattern matches its literal. A parameterised pattern matches a visit with the same
+    segment count and the same literal segments, where a template's `:p` (or a concrete id) is the
+    wildcard; a visit that is itself a declared static route never credits a parameterised route,
+    so `/evals/benchmarks` is not an `/evals/:eval_id` visit.
+    """
+    if ":" not in pattern:
+        return sorted(visits.get(pattern, set()))
+    static_routes = static_routes or set()
+    want = [":p" if segment.startswith(":") else segment for segment in pattern.strip("/").split("/")]
+    matched: set[str] = set()
+    for target, files in visits.items():
+        if target in static_routes:
+            continue
+        have = target.strip("/").split("/")
+        if len(have) != len(want):
+            continue
+        if all(want_segment == ":p" or want_segment == have_segment
+               for want_segment, have_segment in zip(want, have)):
+            matched.update(files)
+    return sorted(matched)
 
 
 def nav_hrefs(status_text: str) -> set[str]:
@@ -244,7 +265,9 @@ def action_domains(actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [domains[key] for key in sorted(domains)]
 
 
-def kind_rows(actions: list[dict[str, Any]], sources: dict[str, str]) -> list[dict[str, Any]]:
+def kind_rows(
+    actions: list[dict[str, Any]], sources: dict[str, str], generic_records: bool = False
+) -> list[dict[str, Any]]:
     by_name = {action["name"]: action for action in actions}
     prefixes = {
         name.split(".", 1)[0]
@@ -280,6 +303,7 @@ def kind_rows(actions: list[dict[str, Any]], sources: dict[str, str]) -> list[di
                 "get": "control" if get_control else "none",
                 "record_sheet": sheet,
                 "surface": surface,
+                "generic_inspector": generic_records and surface == "none",
                 "evidence": evidence,
             }
         )
@@ -310,10 +334,11 @@ def build_report(
         actions.append({**row, "reach": reach, "evidence": evidence})
 
     nav = nav_hrefs(status_text)
+    static_routes = {row["pattern"] for row in census["routes"] if ":" not in row["pattern"]}
     routes: list[dict[str, Any]] = []
     for row in census["routes"]:
         pattern = row["pattern"]
-        specs = route_specs(pattern, visits)
+        specs = route_specs(pattern, visits, static_routes)
         detail = ":" in pattern
         if detail:
             route_class = "detail"
@@ -354,7 +379,12 @@ def build_report(
     for pattern in sorted(set(live_views) - census_routes):
         gaps.append(f"route {pattern}: live, not in the frozen census")
 
-    kinds = kind_rows(actions, sources)
+    # The generic Records inspector (conveyor#1641 P2) derives its kinds at runtime; a source
+    # that builds both names marks every kind as inspected even without a dedicated screen.
+    generic_records = any(
+        "{kind}.list" in text and "{kind}.get" in text for text in sources.values()
+    )
+    kinds = kind_rows(actions, sources, generic_records)
     domains = action_domains(actions)
 
     summary = {
@@ -376,6 +406,9 @@ def build_report(
         "kinds_detail": sum(1 for row in kinds if row["surface"] == "detail"),
         "kinds_record_sheet": sum(1 for row in kinds if row["surface"] == "record-sheet"),
         "kinds_none": sum(1 for row in kinds if row["surface"] == "none"),
+        "kinds_generic_inspector": sum(
+            1 for row in kinds if row.get("generic_inspector")
+        ),
     }
     return {
         "schema": "web-coverage/v1",
@@ -386,8 +419,8 @@ def build_report(
         },
         "method": {
             "actions": "source seam: a literal in a 5-line window around invoke(/read_rows( is a control; any other literal is a gate; an unreferenced action is palette-reachable",
-            "routes": "an e2e file that visits the pattern (a parameterised route by prefix); NAV from status.rs; static + absent = missing-nav",
-            "kinds": "a prefix with .list and .get; dedicated list/detail from the action classes, record-sheet from a literal kind= argument",
+            "routes": "an e2e file that visits the pattern (a parameterised route by same-segment template; a static sibling never credits it); NAV from status.rs; static + absent = missing-nav",
+            "kinds": "a prefix with .list and .get; dedicated list/detail from the action classes, record-sheet from a literal kind= argument, generic_inspector from the records module runtime derivation",
             "limits": "a dynamic ctx.invoke(action, …) counts only when the literal that feeds it is in the window; the record is a source proof, not a browser run",
         },
         "summary": summary,
@@ -501,12 +534,24 @@ impl Scope {
     ok(grants.get("AdminWrite") == {"Admin", "KataExecutor"}, "admin grants two roles")
     ok(grants.get("Machine") == {"KataExecutor"}, "a machine arm is parsed")
 
-    visits = {"/": {"today.spec.ts"}, "/portfolio/": {"portfolio.spec.ts"},
+    visits = {"/": {"today.spec.ts"}, "/portfolio/:p": {"portfolio.spec.ts"},
               "/settings/admin": {"admin.spec.ts"}}
     ok(route_specs("/", visits) == ["today.spec.ts"], "a static route matches exactly")
     ok(route_specs("/portfolio/:programme_id", visits) == ["portfolio.spec.ts"],
-       "a parameter matches by prefix")
+       "a parameter matches a same-segment template")
     ok(route_specs("/agents", visits) == [], "an unvisited route has no spec")
+    ok(normalize_visit("/evals/${id}/${tab}") == "/evals/:p/:p", "a two-parameter template")
+    ok(normalize_visit("/portfolio/${id}?tab=x") == "/portfolio/:p", "the query drops")
+    parameterised = {
+        "/evals/:p": {"one.spec.ts"},
+        "/evals/benchmarks": {"sibling.spec.ts"},
+        "/evals/:p/:p": {"tab.spec.ts"},
+    }
+    statics = {"/evals/benchmarks"}
+    ok(route_specs("/evals/:eval_id", parameterised, statics) == ["one.spec.ts"],
+       "a static sibling never credits a parameter")
+    ok(route_specs("/evals/:eval_id/:tab", parameterised, statics) == ["tab.spec.ts"],
+       "a tab route needs its own segment count")
 
     status = """pub const NAV: &[Group] = &[
         open("Today", "/"),
@@ -523,12 +568,20 @@ impl Scope {
             {"name": "secrets.list", "reach": "palette", "evidence": []},
             {"name": "secrets.get", "reach": "palette", "evidence": []},
         ],
-        {"screens/a.rs": 'kind="card"'},
+        {
+            "screens/a.rs": 'kind="card"',
+            "records.rs": 'format!("{kind}.list"); format!("{kind}.get");',
+        },
+        True,
     )
     surfaces = {row["prefix"]: row["surface"] for row in kinds}
     ok(surfaces.get("cards") == "full", "a list+detail kind is full")
     ok(surfaces.get("jobs") == "list", "a list-only kind is list")
     ok(surfaces.get("secrets") == "none", "a kind with no control is none")
+    ok(
+        next(row for row in kinds if row["prefix"] == "secrets")["generic_inspector"],
+        "a none kind is covered by the generic inspector",
+    )
 
     ok(is_control({"f.rs": 'x.invoke("a.b", y)'}, "f.rs", 1), "invoke is a control")
     ok(not is_control({"f.rs": 'x.has_action("a.b")'}, "f.rs", 1), "has_action is not")
@@ -572,13 +625,30 @@ impl Scope {
     ok(any("new.action: live, not in the frozen census" in row for row in new_action["drift"]),
        "a new action is drift")
     ok(new_action["gaps"] == [], "action drift is not a UI gap")
+    missing_nav = build_report(
+        census, {"cards.list", "cards.get"}, {"/": "Today"}, clean_sources,
+        'pub const NAV: &[Group] = &[\n    open("Other", "/other"),\n];',
+        {"/": {"today.spec.ts"}}, grants, scope_map,
+    )
+    ok(any("route /: top-level and not in NAV" in gap for gap in missing_nav["gaps"]),
+       "a static route absent from NAV is a gap")
+    unclassified = build_report(
+        {
+            "baseline": {"git_sha": "0" * 40, "date": "2026-01-01"},
+            "actions": [{"name": "ghost.act", "scopes": ["ghost:read"], "effect": "read"}],
+            "routes": [],
+        },
+        {"ghost.act"}, {}, {}, "", {}, {}, {},
+    )
+    ok(any("ghost.act: unclassified" in gap for gap in unclassified["gaps"]),
+       "an action without a role grant is unclassified")
 
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")
         print(f"build-web-coverage self-test: {len(failures)} failing")
         return 1
-    print("build-web-coverage self-test: 0 failing (23 checks)")
+    print("build-web-coverage self-test: 0 failing (30 checks)")
     return 0
 
 

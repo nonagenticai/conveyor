@@ -126,10 +126,7 @@ fn pretty(value: &Value) -> String {
 }
 
 #[component]
-pub fn RecordsPanel(
-    actions: Vec<String>,
-    #[prop(optional)] on_refresh: Option<Callback<()>>,
-) -> impl IntoView {
+pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let kinds = record_kinds(&actions);
     let detail_kinds = kinds.clone();
@@ -165,7 +162,12 @@ pub fn RecordsPanel(
                     <span>"Kind"</span>
                     <select
                         prop:value=move || kind.get()
-                        on:change=move |event| kind.set(event_target_value(&event))
+                        on:change=move |event| {
+                            kind.set(event_target_value(&event));
+                            // The old id belongs to the old kind; a stale detail would be a
+                            // spurious 404, not an inspection.
+                            selected.set(String::new());
+                        }
                     >
                         {kinds.iter().cloned().map(|value| view! {
                             <option value=value.clone()>{value}</option>
@@ -181,7 +183,11 @@ pub fn RecordsPanel(
                         on:input=move |event| open_id.set(event_target_value(&event))
                     />
                 </label>
-                <button class="btn" on:click=move |_| selected.set(open_id.get().trim().to_owned())>
+                <button
+                    class="btn"
+                    data-testid="record-open-by-id"
+                    on:click=move |_| selected.set(open_id.get().trim().to_owned())
+                >
                     "Open"
                 </button>
                 <button class="btn" on:click=move |_| refresh.update(|count| *count += 1)>
@@ -312,10 +318,10 @@ pub fn RecordsPanel(
                                 title=title.clone()
                                 headline=id.clone()
                                 version=version
-                                record=Some(binding)
-                                kind=Some(kind.get())
+                                record=binding
+                                kind=kind.get()
                                 actions=candidates
-                                on_refresh=on_refresh
+                                on_refresh=Callback::new(move |_| refresh.update(|count| *count += 1))
                             />
                         </section>
                     }.into_any()
@@ -346,7 +352,7 @@ pub fn RecordsOverlay() -> impl IntoView {
                             "Close"
                         </button>
                     </div>
-                    <RecordsPanel actions=ctx.action_names() on_refresh=None/>
+                    <RecordsPanel actions=ctx.action_names()/>
                 </div>
             </div>
         })}

@@ -18,7 +18,11 @@ async function as(page: Page, login: string) {
 
 test("the admin Records tab lists a kind and opens its record by id", async ({ page, request }) => {
   const name = `e2e records ${Date.now()}`;
-  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  const programme = await invoke<{ id: string; portfolio_id: string }>(
+    request,
+    "programmes.create",
+    { name },
+  );
 
   await page.goto("/settings/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
@@ -38,7 +42,23 @@ test("the admin Records tab lists a kind and opens its record by id", async ({ p
   await expect(detail).toContainText(name);
   await expect(detail).toContainText(programme.id.slice(0, 8));
   await expect(detail.getByTestId("record-actions")).toBeVisible();
+  // The detail is the server's row, not a second sketch: its fields, its raw document, and the
+  // relationship id that resolves to another kind are all on the surface.
+  await expect(detail.getByRole("heading", { name: "Fields" })).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Record" })).toBeVisible();
+  await expect(detail.locator("pre.code")).toBeVisible();
+  await expect(detail.getByRole("button", { name: programme.portfolio_id })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
+
+  // A second kind with no bespoke screen: the same generic list, its own Empty if the tenant
+  // holds none. This is the inspector's breadth, not a second hand-written surface.
+  await kind.selectOption("documents");
+  await expect(
+    panel
+      .locator("tbody tr")
+      .first()
+      .or(panel.getByText("No documents row in this tenant.")),
+  ).toBeVisible();
 });
 
 test("a record opens by id even when its list needs a parent", async ({ page, request }) => {
@@ -52,7 +72,7 @@ test("a record opens by id even when its list needs a parent", async ({ page, re
   await expect(panel.locator(".problem[role=alert]")).toBeVisible();
 
   await page.getByPlaceholder("record id…").fill(fixture.card.id);
-  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await panel.getByTestId("record-open-by-id").click();
 
   const detail = page.getByTestId("record-detail");
   await expect(detail).toBeVisible();
@@ -66,7 +86,7 @@ test("a missing record shows the server's refusal verbatim", async ({ page }) =>
   const panel = page.locator(".records-panel");
   await panel.locator("select").first().selectOption("programmes");
   await page.getByPlaceholder("record id…").fill("00000000-0000-0000-0000-000000000000");
-  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await panel.getByTestId("record-open-by-id").click();
 
   const problem = panel.locator(".problem[role=alert]");
   await expect(problem).toBeVisible();
