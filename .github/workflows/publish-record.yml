@@ -47,6 +47,12 @@ jobs:
           # Two commits: design-pack-live may not exist yet on the merge that removed the pack
           # from main, and origin/main~1 is the bootstrap source that still carries it.
           fetch-depth: 2
+      - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
+        id: app-token
+        uses: actions/create-github-app-token@v3.2.0
+        with:
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
       # The pack is a build output (#1215): materialise the rolling ref and regenerate the record's
       # inputs before the generator reads them. No pandoc — the record needs the standards data,
       # not the rendered pages.
@@ -67,7 +73,7 @@ jobs:
           GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
           GIT_COMMITTER_NAME: conveyor record publisher
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
