@@ -104,9 +104,9 @@ fn route_sync(
         (None, Some(_)) => state::close(),
         (None, None) => {}
     }
-    // The manifest arriving (sign-in) is what turns the denied reads live: reload them.
+    // A deep link can open before sign-in publishes the manifest.
     if state::is_open() && runtime::manifest_len() != state::manifest_len() {
-        state::refetch();
+        state::manifest_changed();
     }
 }
 
