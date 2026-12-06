@@ -614,6 +614,10 @@ mod tests {
                 // focus matrix (0141_project_stage_iterations.sql, renumbered above main's 0139
                 // at this integration merge).
                 (141, "project stage iterations".to_owned()),
+                // conveyor#1644: the 0141 stage backfill repeated per tenant under the tenant
+                // GUC, because its UPDATE ran without one and FORCE RLS matched zero rows
+                // (0142_project_stage_backfill_rls.sql).
+                (142, "project stage backfill rls".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
