@@ -16,6 +16,7 @@ pub mod assets;
 pub mod catalogues;
 pub mod quality;
 pub mod requests;
+pub mod runway;
 pub mod search;
 pub mod trace;
 pub mod views;

@@ -90,6 +90,13 @@ const DESTINATIONS: &[Destination] = &[
         runtime: "Rust",
         evidence: "apps/lean4-prover (Rust); licence-gated /api/* behind a sealed bearer — 2026-11-24",
     },
+    // #1673: the media binary of the same workspace — `conveyor-research-media`, live in
+    // namespace `media-discovery` behind `research-media:8809`, licence-gated on `licence.token`.
+    Destination {
+        service: "media_discovery",
+        runtime: "Rust",
+        evidence: "apps/research/src/media (Rust, `conveyor-research-media`); licence-gated /api/* — 2026-12-06",
+    },
 ];
 
 fn external_services(registry: &Registry) -> BTreeSet<&str> {
@@ -103,6 +110,12 @@ fn external_services(registry: &Registry) -> BTreeSet<&str> {
         .collect()
 }
 
+/// The `strata_rag` and `scientific` rows are the two destinations #1699 wired into the deployed
+/// containers: the row's `service` is the `HandlerRef::External{service}` key, upper-cased into
+/// `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which is exactly what the live jsonpath read checks.
+///
+/// @verify=t14-retrieval-destination-configured
+/// @verify=t14-scientific-destination-configured
 #[test]
 fn every_external_destination_is_classified() {
     let registry = registry();

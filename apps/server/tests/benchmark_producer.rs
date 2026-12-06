@@ -452,6 +452,16 @@ async fn the_producer_drives_the_real_loop_and_records_the_patch() {
         !text.contains("tests/test_core.py::test_fix"),
         "fail_to_pass must never reach the model: {text}"
     );
+    // @verify=S18SRC-P1.1 — the pipeline arm sees the same case source as the direct arm, so
+    // the loop is measured instead of an information gap (measured 2026-12-06, #1687).
+    assert!(
+        text.contains("SOURCE-MARKER"),
+        "the case source reached the model: {text}"
+    );
+    assert!(
+        text.contains("## Source files at the base commit"),
+        "the source block is the direct arm's layout: {text}"
+    );
     assert_eq!(request["model"], json!("test-model"));
     assert!(
         request.get("tools").is_none(),
@@ -1065,14 +1075,21 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
     let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
         .await
         .expect("scoped");
-    // The host is the run's own project/board/list, keyed by the run id.
-    let project: Uuid =
-        sqlx::query_scalar("SELECT id FROM project WHERE tenant_id = $1 AND key = $2")
+    // The host is the run's own project/board/list, keyed by the run id, marked as test
+    // residue so the public programme never counts it (#1705).
+    let (project, project_meta): (Uuid, Value) =
+        sqlx::query_as("SELECT id, meta FROM project WHERE tenant_id = $1 AND key = $2")
             .bind(fixture.tenant.as_uuid())
             .bind(format!("benchmark-{}", fixture.run_id))
             .fetch_one(&mut *tx)
             .await
             .expect("the host project");
+    // @verify=benchmark-host-marked — the producer's host project is test residue (#1705).
+    assert_eq!(
+        project_meta["test_row"],
+        json!(true),
+        "the host project is test residue, not programme work"
+    );
     let board: Uuid =
         sqlx::query_scalar("SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2")
             .bind(fixture.tenant.as_uuid())
@@ -1105,9 +1122,9 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
         !meta.to_string().contains("GOLD-ANSWER"),
         "the answer key must never reach the card: {meta}"
     );
-    let (status, process_id, process_version): (String, Uuid, i64) = sqlx::query_as(
-        "SELECT status, process_id, process_version FROM run
-          WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL",
+    let (status, process_id, process_version, inputs): (String, Uuid, i64, Value) = sqlx::query_as(
+        "SELECT status, process_id, process_version, inputs FROM run
+              WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL",
     )
     .bind(fixture.tenant.as_uuid())
     .bind(card_id)
@@ -1121,6 +1138,14 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
     assert_eq!(
         process_version, 1,
         "the pinned version is the published one"
+    );
+    // @verify=BP-P1.1 — the case's spend ceiling travels on the started run; the spend gate
+    // refuses an unbudgeted model-calling run before its first call (measured 2026-12-06).
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"].as_f64(),
+        Some(5.0),
+        "the process run declares its spend budget; the spend gate refuses an unbudgeted \
+         model-calling run before its first call"
     );
     assert_eq!(status, "running");
     tx.commit().await.expect("commit");

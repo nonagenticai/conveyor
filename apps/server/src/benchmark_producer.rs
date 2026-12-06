@@ -85,6 +85,16 @@ const MAX_SOURCE_BYTES: usize = 64 * 1024;
 /// order as the shortest claim an `inference.chat` call can hold.
 const IN_FLIGHT_WAIT_FALLBACK_SECS: u16 = 30;
 
+/// The per-case spend ceiling the producer declares on a process-arm run.
+///
+/// The process arm's agent step is model-calling, and the spend gate (D45; `invoke.rs`
+/// `enforce_run_budget`) refuses a run that declares no budget **before any call** — measured
+/// 2026-12-06 (#1687): three probe cases, each `process_step_failed: tool_budget_exceeded`. A
+/// benchmark case is one bounded agent run, so the producer declares the ceiling on the run it
+/// starts, the same way `coach.rs` declares one for the runs it opens. The value follows the
+/// platform tests' convention for one agent run and is far above a case's actual spend.
+const PROCESS_CASE_BUDGET_USD: f64 = 5.0;
+
 fn want_uuid(payload: &Value, field: &str) -> Result<Uuid, JobFailure> {
     payload
         .get(field)
@@ -246,10 +256,26 @@ pub async fn produce(
                         ));
                     }
                 };
+            // The comparison rests on the two arms seeing the same task. The direct arm gets the
+            // case's source (bounded by `source_context`); until the pipeline has executor tools,
+            // its agent gets the same material or the loop measures an information gap rather
+            // than itself (measured 2026-12-06, #1687: 3 of 50 graded without it).
+            let source = match source_context(&instance).await {
+                Ok(source) => source,
+                Err(note) => {
+                    return record(pool, tenant, case_id, "no_attempt", None, &note).await;
+                }
+            };
             let mut request = json!({
                 "model": model,
                 "messages": [
-                    { "role": "user", "content": format!("{}\n\n{}", INSTRUCTION, instance.problem_statement) }
+                    {
+                        "role": "user",
+                        "content": format!(
+                            "{}\n\n{}\n\n## Source files at the base commit\n\n{}",
+                            INSTRUCTION, instance.problem_statement, source
+                        )
+                    }
                 ],
                 "tools": [],
                 "max_turns": max_iterations,
@@ -527,7 +553,13 @@ async fn produce_process(
         tenant,
         app_key,
         "process_runs.start",
-        json!({"card_id": card_id, "process_id": process_id, "inputs": {}}),
+        json!({
+            "card_id": card_id,
+            "process_id": process_id,
+            // The run's agent step is model-calling; the spend gate refuses an unbudgeted run
+            // before its first call, so the case's ceiling travels on the run's inputs.
+            "inputs": {"limits": {"cost_budget_usd": PROCESS_CASE_BUDGET_USD}},
+        }),
     )
     .await;
     match started {
@@ -682,13 +714,15 @@ async fn host_tx(
         .map_err(db)?
     {
         Some(project) => project,
-        None => store::project::insert_project_tx(
-            &mut *tx,
-            tenant,
-            &NewProject::new(key, format!("Benchmark {}", run.label)),
-        )
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?,
+        None => {
+            // The host is plumbing for this run's cards, not programme work: the marker is the
+            // one `snapshot::test_row_reason` reads, so no public portfolio can count it.
+            let mut project = NewProject::new(key, format!("Benchmark {}", run.label));
+            project.meta = json!({ "test_row": true });
+            store::project::insert_project_tx(&mut *tx, tenant, &project)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?
+        }
     };
     let board = match store::board::list_boards_tx(&mut *tx, tenant, project.id)
         .await

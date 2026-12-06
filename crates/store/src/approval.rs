@@ -1276,3 +1276,36 @@ pub async fn expire_due_ids_tx(
     .fetch_all(&mut *conn)
     .await
 }
+
+// ── the gate vocabulary (P8) ────────────────────────────────────────────────────────────
+
+/// One row of the global `gate_kind` vocabulary.
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
+pub struct GateKindRecord {
+    /// The gate key every `approval.gate` names.
+    pub key: String,
+    /// `team | programme_increment | portfolio | other`.
+    pub boundary: String,
+    /// How many approving decisions the gate needs.
+    pub required_decisions: i32,
+    /// What the gate decides; empty when absent.
+    pub description: String,
+    /// When the kind was registered (seeded, backfilled or auto-registered).
+    pub created_at: DateTime<Utc>,
+}
+
+/// The whole gate vocabulary, ordered by boundary then key.
+///
+/// The table is global reference data (no tenant_id, no RLS), so this read takes no tenant; the
+/// caller still runs inside its tenant-scoped transaction.
+pub async fn list_gate_kinds_tx(
+    conn: &mut PgConnection,
+) -> Result<Vec<GateKindRecord>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT key, boundary, required_decisions, description, created_at
+           FROM gate_kind
+          ORDER BY boundary, key",
+    )
+    .fetch_all(&mut *conn)
+    .await
+}

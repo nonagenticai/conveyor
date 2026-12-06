@@ -1021,6 +1021,7 @@ async fn seed_programme(pg: &support::Pg, ctx: &Ctx) -> Uuid {
                 status: None,
                 owner_user_id: None,
                 portfolio_id: None,
+                value_stream_id: None,
                 shared_config: serde_json::json!({}),
             },
         )
@@ -3119,7 +3120,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         }
         "cadences.create" => {
             let g = seed_parity_programme(pg, ctx).await;
+            // A PI cadence belongs to a tranche (the ART) since #1595 P4; the sample seeds one.
+            let t = seed_parity_tranche(pg, ctx, g).await;
             ctx.push("cadences.create", g);
+            ctx.push("cadences.create.tranche", t);
         }
         "cadences.list" => {
             let g = seed_parity_programme(pg, ctx).await;
@@ -4575,6 +4579,62 @@ async fn seed_unlocked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
+        // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("business_capabilities.create", json!({}), None),
+        plain("business_capabilities.get", json!({}), None),
+        plain("business_capabilities.list", json!({}), None),
+        plain("business_capabilities.update", json!({}), None),
+        plain("cards.remove_feature", json!({}), None),
+        plain("epics.create", json!({}), None),
+        plain("epics.get", json!({}), None),
+        plain("epics.list", json!({}), None),
+        plain("epics.transition", json!({}), None),
+        plain("epics.update", json!({}), None),
+        plain("features.create", json!({}), None),
+        plain("features.get", json!({}), None),
+        plain("features.list", json!({}), None),
+        plain("features.update", json!({}), None),
+        plain("gate_kinds.list", json!({}), None),
+        plain("media_discovery.collection_create", json!({}), None),
+        plain("media_discovery.collections", json!({}), None),
+        plain("media_discovery.score", json!({}), None),
+        plain("media_discovery.search", json!({}), None),
+        plain("media_discovery.sources", json!({}), None),
+        plain("metrics.predictability", json!({}), None),
+        plain("nonfunctional_requirements.create", json!({}), None),
+        plain("nonfunctional_requirements.get", json!({}), None),
+        plain("nonfunctional_requirements.list", json!({}), None),
+        plain("nonfunctional_requirements.update", json!({}), None),
+        plain("pi_confidence_votes.cast", json!({}), None),
+        plain("pi_confidence_votes.list", json!({}), None),
+        plain("pi_objectives.create", json!({}), None),
+        plain("pi_objectives.get", json!({}), None),
+        plain("pi_objectives.list", json!({}), None),
+        plain("pi_objectives.update", json!({}), None),
+        plain("pi_risks.create", json!({}), None),
+        plain("pi_risks.get", json!({}), None),
+        plain("pi_risks.list", json!({}), None),
+        plain("pi_risks.update", json!({}), None),
+        plain("strategic_themes.create", json!({}), None),
+        plain("strategic_themes.get", json!({}), None),
+        plain("strategic_themes.list", json!({}), None),
+        plain("strategic_themes.update", json!({}), None),
+        plain("teams.create", json!({}), None),
+        plain("teams.get", json!({}), None),
+        plain("teams.list", json!({}), None),
+        plain("teams.update", json!({}), None),
+        plain("tranche_teams.add", json!({}), None),
+        plain("tranche_teams.list", json!({}), None),
+        plain("tranche_teams.remove", json!({}), None),
+        plain("value_stream_budgets.create", json!({}), None),
+        plain("value_stream_budgets.get", json!({}), None),
+        plain("value_stream_budgets.list", json!({}), None),
+        plain("value_stream_budgets.update", json!({}), None),
+        plain("value_streams.create", json!({}), None),
+        plain("value_streams.get", json!({}), None),
+        plain("value_streams.list", json!({}), None),
+        plain("value_streams.update", json!({}), None),
+        // END registry-gen
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority
@@ -9336,6 +9396,9 @@ fn spine_samples() -> Vec<Sample> {
                     "programme_id": ctx.pop("cadences.create"),
                     "kind": "pi",
                     "period": format!("PI-{}", Uuid::now_v7().simple()),
+                    "tranche_id": ctx.pop("cadences.create.tranche"),
+                    "starts_on": "2026-01-05",
+                    "ends_on": "2026-01-16",
                 })
             });
             expecting(sample, 201)

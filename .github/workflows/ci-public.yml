@@ -22,6 +22,10 @@ name: ci
 
 on:
   pull_request:
+    # A body edit starts a fresh run (#1675): the previous run's payload and its `pr-contract`
+    # verdict describe the body as it was, and `pr-contract` now reads the live body itself.
+    # Adding `types` replaces the default set, so opened/synchronize/reopened are kept.
+    types: [opened, synchronize, reopened, edited]
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
@@ -455,6 +459,12 @@ jobs:
           bash scripts/ci/tests/registry_gen.sh
           python3 scripts/check-registry-invariants.py
 
+      # #1449: the tranche-review artefacts name the terminal close the application supports.
+      # A docs-only change is exactly the kind that skips the shards, so this wording gate lives
+      # in the always-on lint job rather than in checks-fast.
+      - name: tranche-review artefacts (the terminal close is named)
+        run: bash scripts/ci/tests/tranche_close_artefacts.sh
+
       - name: actionlint (pinned release tarball, checksum verified)
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -512,6 +522,13 @@ jobs:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
+    # needs the same read scopes the publisher grants it. Write is never granted: no push here.
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -555,11 +572,35 @@ jobs:
       # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
       # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
       - name: the pack's data and claims
+        env:
+          # #1675: report every failing gate, not only the first, so one PR-time run names all
+          # of them. The publish and local gates keep the fail-fast default.
+          DESIGN_PACK_REPORT_ALL: "1"
         run: bash scripts/ci/design-pack.sh --data
+      - name: the exact pack commit a publish would create (no push)
+        env:
+          # build-design-pack-ref.sh's commit-tree needs an identity; a GitHub runner has none.
+          GIT_AUTHOR_NAME: design pack publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: design pack publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
+          # run produces the same file (and fails the same way on an unreadable snapshot), so the
+          # commit it proves carries everything the publish would. Read-only; nothing is pushed.
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
+          echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
+          # #1675: same report-all mode as the data step.
+          DESIGN_PACK_REPORT_ALL: "1"
         run: bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
@@ -825,8 +866,11 @@ jobs:
           mkdir -p "$work"
           # The event payload's body is captured when the event fires and a rerun replays it.
           # Read the current body instead, so an edited PR satisfies the contract on a rerun
-          # without a code push (#1434).
+          # without a code push (#1434). The digest makes the run self-describing: a verdict on
+          # one body cannot be mistaken for a verdict on another (#1675).
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
+          body_sha=$(sha256sum "$work/pr.md" | cut -c1-12)
+          echo "pr-contract: live body ${body_sha} ($(wc -c < "$work/pr.md") bytes) from PR #${PR_NUMBER}"
           # The contract is the unit issue named by the PR's closing reference. A small fix
           # names none and is not applicable: the template allows that, and the parser says so.
           issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)

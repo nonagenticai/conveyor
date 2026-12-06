@@ -171,6 +171,7 @@ async fn projects_create(
             status: input.programme_id.map(|_| "draft".to_owned()),
             programme_id: input.programme_id,
             portfolio_id: input.portfolio_id,
+            tranche_id: input.tranche_id,
             project_type_code: input.project_type_code,
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -183,6 +184,16 @@ async fn projects_create(
         store::project::ProjectStoreError::Parent(parent) => {
             parent_error(parent, "projects.create")
         }
+        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
+            "tranche_id",
+            "invalid_value",
+            "a tranche belongs to a programme; name the programme too",
+        ),
+        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not a tranche of the named programme",
+        ),
         other => {
             if let store::project::ProjectStoreError::Database(database) = &other
                 && database

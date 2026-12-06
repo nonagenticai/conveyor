@@ -111,6 +111,7 @@ fn target_resolves(target: &str, row: &Row) -> bool {
 }
 
 #[test]
+/// @verify=t14-media-provenance-corrected
 fn every_row_is_complete_and_resolves() {
     let seed = seed();
     assert_eq!(seed.version, 1, "the seed version is the schema version");
@@ -219,6 +220,7 @@ fn every_row_is_complete_and_resolves() {
 }
 
 #[test]
+/// @verify=t14-media-provenance-byid-kept
 fn every_manifest_tool_has_provenance() {
     let seed = seed();
     let rows: BTreeMap<&str, &Row> = seed

@@ -16,7 +16,7 @@ agent:
   key: architecture_task
   role: process_agent
   prompt: agent
-  model: claude-sonnet-5-5
+  model: local-llm
   max_iterations: 12
   timeout_secs: 300
   # The model writes the answer; the READY process composes the draft artefact from it (step 2).

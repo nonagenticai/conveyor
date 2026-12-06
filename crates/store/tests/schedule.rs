@@ -141,6 +141,17 @@ async fn a_due_schedule_materialises_one_job_and_advances() {
     let pool = &db.runtime;
     schedule::seed_defaults(pool).await.expect("seed");
 
+    // `seed_defaults` stamps each row at its next cron boundary from its OWN clock. When
+    // seeding lands in the last moments of a minute, a `Utc::now()` sampled a moment later has
+    // already crossed that boundary and every row stamped at it is legitimately due — the
+    // straddle flake the sibling test above documents. Park the seeded rows in the future so
+    // only the one row this test makes due can materialise.
+    sqlx::query("UPDATE schedule SET next_run_at = now() + interval '1 hour' WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("park the seeded schedules in the future");
+
     make_due(&db, tenant, "licence.sync").await;
     let now = Utc::now();
     let created = schedule::materialise(pool, tenant, now)

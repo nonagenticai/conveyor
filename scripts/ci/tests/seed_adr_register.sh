@@ -12,7 +12,7 @@
 #                              the register is the 28-source / 85-row pack; the ledger's due
 #                              filter is proved by its own --self-test under gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
-#                              passes at 28 sources / 85 rows, and the published pack carries it
+#                              passes at 28 sources / 86 rows, and the published pack carries it
 #
 # Usage: bash scripts/ci/tests/seed_adr_register.sh [pack-dir]
 set -euo pipefail
@@ -31,20 +31,20 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 # P3.1 — the offline check is clean at the measured register.
 check="$("$py" -I scripts/seed-adr-register.py --check)"
 printf '%s\n' "$check" | grep -q "ADR sources: 28 "
-printf '%s\n' "$check" | grep -q "rows: 85 (28 adr + 57 spec)"
+printf '%s\n' "$check" | grep -q "rows: 86 (28 adr + 58 spec)"
 printf '%s\n' "$check" | grep -q "check: OK"
 
 pack="${1:-docs/design/data}"
 
 # P4.1 — the published snapshot is a snapshot of the live store, so the live register must carry
-# at least the 85 seed rows (the 7 carried narrative rows are #1481's to re-home).
+# at least the 86 seed rows (the 7 carried narrative rows are #1481's to re-home).
 "$py" - "$pack/artefacts.json" <<'PY'
 import json
 import sys
 
 rows = json.load(open(sys.argv[1])).get("governed_assets", [])
 adr = [row for row in rows if row.get("kind") == "adr"]
-assert len(adr) >= 85, f"the live record carries {len(adr)} adr rows, fewer than the 85 seed rows"
+assert len(adr) >= 86, f"the live record carries {len(adr)} adr rows, fewer than the 86 seed rows"
 PY
 
 # P5.1 — over the fetched pack the checker finds every source row and every content hash:
@@ -56,4 +56,4 @@ if printf '%s\n' "$reg" | grep -qE "adr_missing_row|adr_content_mismatch"; then
 fi
 printf '%s\n' "$reg" | grep -qE '"adr_rows": [0-9]+'
 
-echo "seed_adr_register: OK — 17 self-test checks, 85 seed rows, live adr rows >= 85, no missing/mismatch"
+echo "seed_adr_register: OK — 17 self-test checks, 86 seed rows, live adr rows >= 86, no missing/mismatch"
