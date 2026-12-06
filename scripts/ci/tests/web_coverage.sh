@@ -3,8 +3,8 @@
 # No server, database, network or clock: the census is the frozen comparator.
 #
 # The reach-record scenarios of conveyor#1641 bind here:
-#   @verify=P1.1 — every census action and route is classed
-#   @verify=P1.2 — an unproven route or an uncensused surface fails the check
+#   @verify=REACH.1 — every census action and route is classed
+#   @verify=REACH.2 — an unproven route or an uncensused surface fails the check
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

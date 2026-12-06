@@ -23,7 +23,7 @@ test("⌘K finds an action and invokes it", async ({ page }) => {
   await expect(palette).toBeHidden();
 });
 
-// @verify=P3.1 conveyor#1641 P3: the palette lists the shell's own NAV table, not a second hand-written
+// @verify=SHELL.1 conveyor#1641 P3: the palette lists the shell's own NAV table, not a second hand-written
 // seven-screen list. The five destinations that were missing from NAV are the proof.
 test("the palette lists every destination from the shell's NAV table", async ({ page }) => {
   await page.goto("/");
@@ -43,7 +43,7 @@ test("the palette lists every destination from the shell's NAV table", async ({ 
   await expect(palette).toBeHidden();
 });
 
-// @verify=P3.2 conveyor#1641 P3: the old `take(24)` is a bounded first page now. The 25th action is listed,
+// @verify=SHELL.2 conveyor#1641 P3: the old `take(24)` is a bounded first page now. The 25th action is listed,
 // `Show 100 more` pages further, and the query still reaches a name the page cannot carry.
 test("the action list pages past the old 24-row cap", async ({ page }) => {
   await page.goto("/");

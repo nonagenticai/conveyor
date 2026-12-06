@@ -1,6 +1,6 @@
 import { expect, test } from "./fixture";
 
-// @verify=P4.1 conveyor#1641 P4: `/agents` was a real route with no spec opening it. The screen reads
+// @verify=ROUTES.1 conveyor#1641 P4: `/agents` was a real route with no spec opening it. The screen reads
 // `capability_agents.list`; a tenant with no agents renders its own Empty, never a fixture.
 
 test("the agents destination renders its read, never a fixture", async ({ page }) => {
