@@ -115,6 +115,10 @@ pub enum SessionError {
     /// The connection could not be opened within [`CONNECT_TIMEOUT`].
     #[error("exec timeout: {0}")]
     Timeout(String),
+    /// The session never became ready: the test-patch ladder failed, the Job failed, or the
+    /// bounded wait expired. The reason is one of those three, never an empty string.
+    #[error("the session {name:?} is not ready: {reason}")]
+    NotReady { name: String, reason: String },
 }
 
 impl From<RunnerError> for SessionError {
@@ -397,6 +401,77 @@ impl Session {
                 what: "running pod",
                 name: job.to_owned(),
             })
+    }
+
+    /// The pod logs of a session Job.
+    ///
+    /// The session's readiness marker ([`SESSION_READY`]) and its loud failure marker
+    /// ([`SESSION_PATCH_FAIL`]) are read from here; the Job runs `backoffLimit: 0` with exactly
+    /// one pod, so the Job name is unambiguous.
+    pub async fn logs(&self, job: &str) -> Result<String, SessionError> {
+        self.cluster.pod_logs(job).await.map_err(Into::into)
+    }
+
+    /// Wait, bounded by `timeout`, until the session pod has applied the case's test patch and
+    /// committed it.
+    ///
+    /// Readiness is **[`SESSION_READY`] in the pod log**, not the Job state: the pod runs
+    /// `exec sleep infinity` after the marker, so it is Running before (while the sweep's
+    /// apply ladder is still running) and after. Three failures are typed here, never a silent
+    /// empty result: the ladder exhausted ([`SESSION_PATCH_FAIL`]), the Job itself failed, or the
+    /// wait expired. A pod that has not started yet is a poll, not an error.
+    pub async fn wait_ready(&self, job: &str, timeout: Duration) -> Result<(), SessionError> {
+        let started = tokio::time::Instant::now();
+        let mut last = String::from("the session pod has not started");
+        loop {
+            match self.state(job).await {
+                Ok(JobState::Failed { reason }) => {
+                    return Err(SessionError::NotReady {
+                        name: job.to_owned(),
+                        reason: format!("the session Job failed: {reason}"),
+                    });
+                }
+                Ok(JobState::Succeeded) => {
+                    return Err(SessionError::NotReady {
+                        name: job.to_owned(),
+                        reason: "the session Job ended before it became ready".to_owned(),
+                    });
+                }
+                Ok(JobState::Running) => {}
+                Err(SessionError::NotFound { .. }) => {}
+                Err(error) => return Err(error),
+            }
+            match self.logs(job).await {
+                Ok(log) => {
+                    if log.contains(SESSION_PATCH_FAIL) {
+                        return Err(SessionError::NotReady {
+                            name: job.to_owned(),
+                            reason: format!(
+                                "the case test patch could not be applied ({SESSION_PATCH_FAIL})"
+                            ),
+                        });
+                    }
+                    if log.contains(SESSION_READY) {
+                        return Ok(());
+                    }
+                    last = "the pod log does not carry the ready marker yet".to_owned();
+                }
+                // The pod exists only after the kubelet started it; a 400 from the API's log
+                // endpoint (container not started) is the same "not yet" as no pod at all.
+                Err(SessionError::NotFound { .. } | SessionError::Api { status: 400, .. }) => {}
+                Err(error) => return Err(error),
+            }
+            if started.elapsed() >= timeout {
+                return Err(SessionError::NotReady {
+                    name: job.to_owned(),
+                    reason: format!(
+                        "the session did not become ready within {}s ({last})",
+                        timeout.as_secs()
+                    ),
+                });
+            }
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
     }
 
     /// Delete the session Job (background propagation) and its ConfigMap. A `404` is fine: the

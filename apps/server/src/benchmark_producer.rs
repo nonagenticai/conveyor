@@ -12,17 +12,32 @@
 //! patch from the run's typed `RunOut.output` (P3d): a null, empty or `NONE` answer is
 //! `no_attempt`, never an invented patch, and the ordinary grading path then proceeds.
 //!
+//! **The conveyor arm works in its case's session (#1735 P4).** Before the loop the producer
+//! ensures the P2 session Job for this `(run, case, attempt)`, binds it to the case so the
+//! `benchmark_sandbox` tools can find it, and waits — bounded — for the test patch to be applied
+//! and committed. The model's tool surface is the run snapshot's `allowed_actions` projected
+//! through the registry (never the live row: the snapshot is what the run measurably pinned), and
+//! the patch is the session workspace's `git diff HEAD` after the test-patch paths are reset to
+//! HEAD — never a final text answer. The old tool-less/final-text path was the measured defect
+//! (`docs/evidence/2026-12-06-s18-instrument-campaign.md`): six of fifty with no tool call.
+//!
+//! **The baseline arm is unchanged in shape**: one model call with the problem statement and the
+//! files the fix touches, answering a unified diff. It gains the first `FAIL_TO_PASS` id when the
+//! run's `with_failing_test` option is set, so a baseline labelled `+failing-test` actually
+//! carries failing-test material.
+//!
 //! **The producer is a consumer of the public surface** (S18 §3). It reads the instance through
-//! `producer_instances_tx`, which carries no `gold_patch`, no `test_patch`, no `fail_to_pass` — the
-//! answer key is never in the model's context — and it drives `agent.run`'s one loop through the
-//! same `run_step` seam a procedure or workflow step uses, bounded by the agent row's caps.
-//! ⛔ The arm is deliberately **tool-less** and sends no `prompt_ref` (a benchmark run has no run
-//! facts to render one): it measures the model over the problem statement, not a checkout and not
-//! the agent's configured prompt.
+//! `producer_instances_tx` (no answer fields) and drives `agent.run`'s one loop through the same
+//! `run_step` seam a procedure or workflow step uses, bounded by the agent row's caps. The
+//! session material it may hand the measured agent (`test_patch`, `fail_to_pass`, the test
+//! command) is the owner's recorded 2026-12-06 exception (CONTRACT §19); the gold patch,
+//! `PASS_TO_PASS` and the eval-script document are never selected and never in a message.
 //!
 //! **A refusal is not a model failure.** CONTRACT §19: an outage, an unready binding or an empty
 //! reply is written as `produce_status = 'no_attempt'`, which the graded denominator withholds.
-//! Only a genuine infrastructure fault (a 5xx, a transport error) is a retryable job failure.
+//! Only a genuine infrastructure fault (a 5xx, a transport error) is a retryable job failure. A
+//! session that cannot start, cannot apply the test patch or cannot return a diff is the same
+//! typed `no_attempt`, and the session is deleted on every exit path.
 //!
 //! **A malformed patch is withheld without a Job** (#908). A produced reply that is not a unified
 //! diff a `git apply` could consume — a hunk header whose counts disagree with its body, a
@@ -31,13 +46,20 @@
 //! so no count changes; what changes is that a sandbox Job is no longer spent discovering it,
 //! and the reason distinguishes a malformed diff from a base/patch mismatch.
 
+use std::future::Future;
+use std::pin::Pin;
+use std::time::Duration;
+
 use conveyor_actions::invoke::{ActionError, Authority, InvokeRequest, invoke};
 use conveyor_actions::registry::registry;
+use conveyor_actions::tools::TOOLS_CALL;
 use conveyor_actions::workflow::agent::run_step;
 use conveyor_auth::Role;
+use conveyor_domain::benchmark::oracle_files;
 use conveyor_domain::{ListKind, TenantId};
+use conveyor_runner::session::{ExecOut, SESSION_CONTAINER, Session};
 use conveyor_store as store;
-use conveyor_store::benchmark::MAX_PATCH_BYTES;
+use conveyor_store::benchmark::{BenchmarkStoreError, MAX_PATCH_BYTES, SessionInstance};
 use conveyor_store::project::NewProject;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -46,15 +68,14 @@ use uuid::Uuid;
 
 use crate::worker::JobFailure;
 
-/// The instruction the agent answers. The reply **is** the patch: there is no second parser, and
-/// the sandbox applies it exactly as it applies a stored gold patch.
+/// The instruction the conveyor arm's agent answers. The reply is **not** the patch (#1735 P4):
+/// the agent reads, edits and runs the case's failing tests through the `benchmark_sandbox`
+/// tools, and the patch is the workspace's `git diff HEAD`.
 const INSTRUCTION: &str = "\
-You are fixing a bug in a repository you cannot see. Answer with a unified diff (`git diff` \
-format) only and nothing else — no prose, no explanation, no code fence. Every hunk must start \
-with a valid header (`@@ -old_start,old_count +new_start,new_count @@`) whose counts are the exact \
-number of context, removed and added lines that follow it, and it must carry the real surrounding \
-context lines from the file: a one-line fragment with a guessed range cannot be applied and is \
-discarded. If you cannot produce a patch, answer with the single word NONE.";
+You are fixing a bug in the repository checked out at /testbed. Use the available tools to read \
+the files you need, edit the source, and run the failing tests until the fix passes. The case's \
+tests are already in the workspace; do not edit test files. When the fix is complete, stop: the \
+workspace's changes are the answer, and no final text is read.";
 
 /// The baseline's pinned system prompt. It is the direct pipeline: one model call with the
 /// problem statement and the files the fix touches, answering in the same unified-diff contract
@@ -67,7 +88,6 @@ valid header (`@@ -old_start,old_count +new_start,new_count @@`) whose counts ar
 of context, removed and added lines that follow it, and it must carry the real surrounding context \
 lines from the file: a one-line fragment with a guessed range cannot be applied and is discarded. \
 If you cannot produce a patch, answer with the single word NONE.";
-/// The baseline's one model call is bounded.
 /// The baseline call's own bound. It follows the platform agent ceiling (1200 s since
 /// 2026-11-29, owner ruling): the largest SWE-bench prompts take longer than the old 300 s at the
 /// engine's measured throughput, and a call cut at the ceiling is recorded `no_attempt`
@@ -78,6 +98,20 @@ const MAX_SOURCE_FILES: usize = 8;
 /// The per-file excerpt bound: a larger file is carried as its head and tail around a marker,
 /// never refused.
 const MAX_SOURCE_BYTES: usize = 64 * 1024;
+
+/// The tool-call ceiling one produced case may spend. It sits below the loop's 50-call contract
+/// bound: a case's fix needs a handful of reads, edits and test runs, and a runaway model must
+/// not hold the 2400 s session for its whole lifetime.
+const MAX_TOOL_CALLS: u8 = 24;
+
+/// How long the session may take to apply and commit the case's test patch (the Job itself is
+/// bounded by [`conveyor_runner::session::SESSION_DEADLINE_S`]).
+const SESSION_READY_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// One git step in the session is bounded; a hung git must become a typed `no_attempt`.
+const EXEC_TIMEOUT: Duration = Duration::from_secs(120);
+/// The small commands' output cap (checkout and `add` print almost nothing).
+const EXEC_CAP: usize = 64 * 1024;
 
 /// How long to wait when an in-flight conflict carries no usable hint, in seconds.
 ///
@@ -94,6 +128,157 @@ const IN_FLIGHT_WAIT_FALLBACK_SECS: u16 = 30;
 /// starts, the same way `coach.rs` declares one for the runs it opens. The value follows the
 /// platform tests' convention for one agent run and is far above a case's actual spend.
 const PROCESS_CASE_BUDGET_USD: f64 = 5.0;
+
+/// The session operations the producer needs, as a seam over the P2 client.
+///
+/// A fake implements this in the producer's tests, so the producer's flow — ensure, wait, exec,
+/// delete — is proved without a cluster. The real implementation is [`ClusterSessionOps`].
+pub trait SessionOps: Send + Sync {
+    /// Create (or reattach to) `(run, case, attempt)`'s session and return its Job name.
+    fn ensure<'a>(
+        &'a self,
+        run: Uuid,
+        instance: &'a str,
+        attempt: i32,
+        image: &'a str,
+        test_patch: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send + 'a>>;
+
+    /// Wait, bounded by `timeout`, until the session's test patch is applied and committed.
+    fn wait_ready<'a>(
+        &'a self,
+        job: &'a str,
+        timeout: Duration,
+    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
+
+    /// Exec one argv in the session and return its bounded output and exit status.
+    fn exec<'a>(
+        &'a self,
+        job: &'a str,
+        argv: Vec<String>,
+        timeout: Duration,
+        cap: usize,
+    ) -> Pin<Box<dyn Future<Output = Result<ExecOut, String>> + Send + 'a>>;
+
+    /// Delete a session (its Job and ConfigMap); a missing Job is fine.
+    fn delete<'a>(&'a self, job: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>>;
+}
+
+/// The real session client: the P2 [`Session`] configured from the process environment.
+pub struct ClusterSessionOps {
+    session: Session,
+}
+
+impl ClusterSessionOps {
+    /// Build from the worker's environment (`RUNNER_NAMESPACE`, `RUNNER_API_URL`, `RUNNER_TOKEN`,
+    /// the optional cluster CA and the optional placement pin).
+    pub fn from_env() -> Result<Self, String> {
+        Session::from_env()
+            .map(|session| Self { session })
+            .map_err(|error| error.to_string())
+    }
+}
+
+impl SessionOps for ClusterSessionOps {
+    fn ensure<'a>(
+        &'a self,
+        run: Uuid,
+        instance: &'a str,
+        attempt: i32,
+        image: &'a str,
+        test_patch: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send + 'a>> {
+        Box::pin(async move {
+            self.session
+                .ensure(run, instance, attempt, image, test_patch)
+                .await
+                .map_err(|error| error.to_string())
+        })
+    }
+
+    fn wait_ready<'a>(
+        &'a self,
+        job: &'a str,
+        timeout: Duration,
+    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+        Box::pin(async move {
+            self.session
+                .wait_ready(job, timeout)
+                .await
+                .map_err(|error| error.to_string())
+        })
+    }
+
+    fn exec<'a>(
+        &'a self,
+        job: &'a str,
+        argv: Vec<String>,
+        timeout: Duration,
+        cap: usize,
+    ) -> Pin<Box<dyn Future<Output = Result<ExecOut, String>> + Send + 'a>> {
+        Box::pin(async move {
+            let pod = self
+                .session
+                .pod_name(job)
+                .await
+                .map_err(|error| error.to_string())?;
+            self.session
+                .exec(&pod, SESSION_CONTAINER, &argv, None, timeout, cap)
+                .await
+                .map_err(|error| error.to_string())
+        })
+    }
+
+    fn delete<'a>(&'a self, job: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async move {
+            if let Err(error) = self.session.delete(job).await {
+                tracing::warn!(job = %job, %error, "benchmark: could not delete the case session");
+            }
+        })
+    }
+}
+
+/// The session seam when the runner is unconfigured: every call is the same typed refusal, so a
+/// model arm records `no_attempt` instead of failing a job no retry can fix. The process arm
+/// never touches it.
+struct UnconfiguredSessionOps {
+    reason: String,
+}
+
+impl SessionOps for UnconfiguredSessionOps {
+    fn ensure<'a>(
+        &'a self,
+        _run: Uuid,
+        _instance: &'a str,
+        _attempt: i32,
+        _image: &'a str,
+        _test_patch: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<String, String>> + Send + 'a>> {
+        Box::pin(async move { Err(self.reason.clone()) })
+    }
+
+    fn wait_ready<'a>(
+        &'a self,
+        _job: &'a str,
+        _timeout: Duration,
+    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+        Box::pin(async move { Err(self.reason.clone()) })
+    }
+
+    fn exec<'a>(
+        &'a self,
+        _job: &'a str,
+        _argv: Vec<String>,
+        _timeout: Duration,
+        _cap: usize,
+    ) -> Pin<Box<dyn Future<Output = Result<ExecOut, String>> + Send + 'a>> {
+        Box::pin(async move { Err(self.reason.clone()) })
+    }
+
+    fn delete<'a>(&'a self, _job: &'a str) -> Pin<Box<dyn Future<Output = ()> + Send + 'a>> {
+        Box::pin(async move {})
+    }
+}
 
 fn want_uuid(payload: &Value, field: &str) -> Result<Uuid, JobFailure> {
     payload
@@ -113,12 +298,47 @@ fn sha256_hex(value: &str) -> String {
         .collect::<String>()
 }
 
+/// The pinned configuration one produced case runs under.
+struct PinnedAgent {
+    model: String,
+    /// The snapshot's `max_iterations` / the row's `max_iterations`.
+    max_turns: i64,
+    /// The snapshot's `timeout_secs * 1000` / the row's.
+    timeout_ms: i64,
+    /// The capability agent a bound (snapshot-less) run names; the loop projects its row's tool
+    /// surface itself and a step input may not supply tools.
+    bound_agent: Option<Uuid>,
+    /// The snapshot's `allowed_actions` projected through the registry — only for a snapshot-pinned
+    /// run. Empty for the bound path, where the executor owns the projection.
+    tools: Vec<Value>,
+}
+
 /// Produce one case's patch, then write it to the case.
 pub async fn produce(
     pool: &PgPool,
     tenant: TenantId,
     app_key: &str,
     payload: &Value,
+) -> Result<(), JobFailure> {
+    match ClusterSessionOps::from_env() {
+        Ok(ops) => produce_with(pool, tenant, app_key, payload, &ops).await,
+        Err(reason) => {
+            let ops = UnconfiguredSessionOps { reason };
+            produce_with(pool, tenant, app_key, payload, &ops).await
+        }
+    }
+}
+
+/// Produce one case with the session operations supplied by the caller.
+///
+/// Split from [`produce`] so a test can drive the exact flow — ensure, wait, exec, delete —
+/// against a fake and prove the producer's decisions without a cluster.
+pub async fn produce_with(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    payload: &Value,
+    ops: &dyn SessionOps,
 ) -> Result<(), JobFailure> {
     let run_id = want_uuid(payload, "run_id")?;
     let instance_id = payload
@@ -128,6 +348,13 @@ pub async fn produce(
 
     // ── 1. the run, the case and the subject, in one short scoped transaction ───────────
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    // The run's advisory lock is the producer's serial point (#1735 P4): the attempt spend and
+    // the session binding are one reservation, so two producers of one case cannot both claim it.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("benchmark-{run_id}"))
+        .execute(&mut *tx)
+        .await
+        .map_err(db)?;
     let run = store::benchmark::get_run_tx(&mut tx, tenant, run_id)
         .await
         .map_err(db)?;
@@ -154,8 +381,8 @@ pub async fn produce(
             "instance {instance_id} is not in the run's suite"
         )));
     };
-    let (case_id, produce_status): (Uuid, String) = sqlx::query_as(
-        "SELECT id, produce_status FROM benchmark_case
+    let (case_id, produce_status, stale_session): (Uuid, String, Option<String>) = sqlx::query_as(
+        "SELECT id, produce_status, session_ref FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2 AND instance_id = $3",
     )
     .bind(tenant.as_uuid())
@@ -164,8 +391,14 @@ pub async fn produce(
     .fetch_one(&mut *tx)
     .await
     .map_err(|error| JobFailure::permanent(format!("the case row: {error}")))?;
-    // A re-delivered job (or P3d's collector) may have finished the case already.
+    // A re-delivered job (or P3d's collector) may have finished the case already. A producer that
+    // died between its ledger write and its cleanup leaves the ref behind: remove it here, so a
+    // finished case never holds an in-flight slot.
     if produce_status != "pending" {
+        tx.commit().await.map_err(db)?;
+        if let Some(stale) = stale_session {
+            cleanup_session(pool, tenant, ops, case_id, &stale).await;
+        }
         return Ok(());
     }
     // The process arm is card-scoped (S18 P3c): it starts a published process on a card and
@@ -175,6 +408,38 @@ pub async fn produce(
         tx.commit().await.map_err(db)?;
         return produce_process(pool, tenant, app_key, &run, &instance, case_id).await;
     }
+    // The material the owner's 2026-12-06 exception admits (CONTRACT §19). The conveyor arm works
+    // the case in its session (test patch + test command); a `with_failing_test` baseline is told
+    // the first failing test. The gold patch, PASS_TO_PASS and the eval-script document are never
+    // selected, and the eval script only derives the fixed test command.
+    let with_failing_test = run
+        .options
+        .get("with_failing_test")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let needs_material = run.arm == "conveyor" || (run.arm == "baseline" && with_failing_test);
+    let material = if needs_material {
+        match store::benchmark::session_instance_tx(&mut tx, tenant, run.suite_id, instance_id)
+            .await
+        {
+            Ok(material) => Some(material),
+            Err(BenchmarkStoreError::NoTestCommand { .. }) => {
+                tx.commit().await.map_err(db)?;
+                return record(
+                    pool,
+                    tenant,
+                    case_id,
+                    "no_attempt",
+                    None,
+                    "the instance carries no extractable test command",
+                )
+                .await;
+            }
+            Err(error) => return Err(db(error)),
+        }
+    } else {
+        None
+    };
     // A conveyor run started before the snapshot existed falls back to the agent row it names.
     // A baseline run never names an agent: its model is on the run options.
     let agent = if run.arm == "conveyor" && run.options.get("agent_snapshot").is_none() {
@@ -192,171 +457,213 @@ pub async fn produce(
     } else {
         None
     };
+    // The pinned configuration is resolved here, inside the first transaction: a run that pins a
+    // snapshot executes exactly that snapshot (S18 §3), and the live row is read once for a
+    // legacy run that predates snapshots.
+    let pinned = if run.arm == "conveyor" {
+        match (run.options.get("agent_snapshot"), agent) {
+            (Some(snapshot), _) => {
+                let model = snapshot
+                    .get("model_ref")
+                    .and_then(Value::as_str)
+                    .filter(|model| !model.trim().is_empty())
+                    .ok_or_else(|| {
+                        JobFailure::permanent("the pinned agent snapshot has no model_ref")
+                    })?;
+                let max_turns = snapshot
+                    .get("max_iterations")
+                    .and_then(Value::as_i64)
+                    .ok_or_else(|| {
+                        JobFailure::permanent("the pinned agent snapshot has no max_iterations")
+                    })?;
+                let timeout_secs = snapshot
+                    .get("timeout_secs")
+                    .and_then(Value::as_i64)
+                    .ok_or_else(|| {
+                        JobFailure::permanent("the pinned agent snapshot has no timeout_secs")
+                    })?;
+                let tools = match project_tools(snapshot) {
+                    Ok(tools) => tools,
+                    Err(note) => {
+                        tx.commit().await.map_err(db)?;
+                        return record(pool, tenant, case_id, "no_attempt", None, &note).await;
+                    }
+                };
+                Some(PinnedAgent {
+                    model: model.to_owned(),
+                    max_turns,
+                    timeout_ms: timeout_secs * 1000,
+                    bound_agent: None,
+                    tools,
+                })
+            }
+            (None, Some(agent)) => Some(PinnedAgent {
+                model: agent.model_ref,
+                max_turns: i64::from(agent.max_iterations),
+                timeout_ms: i64::from(agent.timeout_secs) * 1000,
+                bound_agent: run.capability_agent_id,
+                tools: Vec::new(),
+            }),
+            (None, None) => {
+                return Err(JobFailure::permanent(
+                    "the run has neither a pinned agent snapshot nor a live agent row",
+                ));
+            }
+        }
+    } else {
+        None
+    };
     // Spend one attempt now, so a producer that dies mid-call still consumes its budget and the
     // driver can bound the run (a re-delivered job cannot loop for ever). An in-flight WAIT
     // refunds this attempt below: the case made no model call of its own.
-    store::benchmark::begin_produce_tx(&mut tx, tenant, case_id)
+    let attempt = store::benchmark::begin_produce_tx(&mut tx, tenant, case_id)
+        .await
+        .map_err(db)?;
+    // A session from an earlier attempt is dead by construction (the P2 name carries the
+    // attempt): clear its binding under the run lock and delete the Job after commit.
+    if let Some(stale) = stale_session.as_deref() {
+        store::benchmark::clear_session_tx(&mut tx, tenant, case_id, stale)
+            .await
+            .map_err(db)?;
+    }
+    tx.commit().await.map_err(db)?;
+    if let Some(stale) = stale_session {
+        ops.delete(&stale).await;
+    }
+
+    match run.arm.as_str() {
+        "conveyor" => {
+            let material = material.expect("the conveyor arm reads the session material above");
+            let pinned = pinned.expect("the conveyor arm resolves its pinned agent above");
+            produce_in_session(
+                pool, tenant, app_key, &run, &instance, case_id, attempt, ops, &material, &pinned,
+            )
+            .await
+        }
+        "baseline" => {
+            produce_baseline(
+                pool,
+                tenant,
+                app_key,
+                &run,
+                &instance,
+                case_id,
+                attempt,
+                material.as_ref(),
+                with_failing_test,
+            )
+            .await
+        }
+        _ => unreachable!("validated above"),
+    }
+}
+
+/// The conveyor arm (S18 step 1, #1735 P4): the agent works the case in its session, and the
+/// workspace diff is the patch.
+#[allow(clippy::too_many_arguments)]
+async fn produce_in_session(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    run: &store::benchmark::Run,
+    instance: &store::benchmark::ProducerInstance,
+    case_id: Uuid,
+    attempt: i32,
+    ops: &dyn SessionOps,
+    material: &SessionInstance,
+    pinned: &PinnedAgent,
+) -> Result<(), JobFailure> {
+    // ── the session starts before the loop, and its binding is attempt-scoped ───────────
+    let job = match ops
+        .ensure(
+            run.id,
+            &instance.instance_id,
+            attempt,
+            &material.image,
+            &material.test_patch,
+        )
+        .await
+    {
+        Ok(job) => job,
+        Err(error) => {
+            // The deterministic name is exactly what `ensure` attempted to create; a partial
+            // create (the ConfigMap succeeded, the Job did not) is still removed.
+            if let Ok(name) = Session::job_name(run.id, &instance.instance_id, attempt) {
+                ops.delete(&name).await;
+            }
+            return record(
+                pool,
+                tenant,
+                case_id,
+                "no_attempt",
+                None,
+                &format!("the case session could not start: {error}"),
+            )
+            .await;
+        }
+    };
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+    let attached = store::benchmark::attach_session_tx(&mut tx, tenant, case_id, &job, attempt)
         .await
         .map_err(db)?;
     tx.commit().await.map_err(db)?;
+    if !attached {
+        // A newer attempt owns the case now: this delivery abandons its session, never steals.
+        ops.delete(&job).await;
+        return Ok(());
+    }
+    let outcome = drive_session(
+        pool, tenant, app_key, run, instance, case_id, attempt, ops, material, pinned, &job,
+    )
+    .await;
+    cleanup_session(pool, tenant, ops, case_id, &job).await;
+    outcome
+}
 
-    // ── 2. the model, through the ordinary engine ───────────────────────────────────────
-    //
-    // `agent.run`'s handler refuses a direct invocation by construction (it holds the
-    // invocation transaction and no pool), so the producer drives the one seam the step
-    // executors drive: `run_step`, with an explicit step input. The input is deliberately
-    // tool-less, and it carries the agent row's caps so the loop is bounded by the
-    // configuration the run pinned. `prompt_ref` is not sent: a benchmark run has no
-    // run/procedure/capability facts, so the catalogue's `agent@1` cannot be rendered, and
-    // the inference ledger must not claim a prompt the loop never applied.
-    let (request, bound_agent) = match run.arm.as_str() {
-        "conveyor" => {
-            let Some(agent_id) = run.capability_agent_id else {
-                return Err(JobFailure::permanent(
-                    "a conveyor run must name the capability agent it measures",
-                ));
-            };
-            let (model, max_iterations, timeout_secs, bound) =
-                match (run.options.get("agent_snapshot"), agent) {
-                    (Some(snapshot), _) => {
-                        let model = snapshot
-                            .get("model_ref")
-                            .and_then(Value::as_str)
-                            .filter(|model| !model.trim().is_empty())
-                            .ok_or_else(|| {
-                                JobFailure::permanent("the pinned agent snapshot has no model_ref")
-                            })?;
-                        let max_iterations = snapshot
-                            .get("max_iterations")
-                            .and_then(Value::as_i64)
-                            .ok_or_else(|| {
-                                JobFailure::permanent(
-                                    "the pinned agent snapshot has no max_iterations",
-                                )
-                            })?;
-                        let timeout_secs = snapshot
-                            .get("timeout_secs")
-                            .and_then(Value::as_i64)
-                            .ok_or_else(|| {
-                                JobFailure::permanent(
-                                    "the pinned agent snapshot has no timeout_secs",
-                                )
-                            })?;
-                        (model.to_owned(), max_iterations, timeout_secs, false)
-                    }
-                    (None, Some(agent)) => (
-                        agent.model_ref,
-                        i64::from(agent.max_iterations),
-                        i64::from(agent.timeout_secs),
-                        true,
-                    ),
-                    (None, None) => {
-                        return Err(JobFailure::permanent(
-                            "the run has neither a pinned agent snapshot nor a live agent row",
-                        ));
-                    }
-                };
-            // The comparison rests on the two arms seeing the same task. The direct arm gets the
-            // case's source (bounded by `source_context`); until the pipeline has executor tools,
-            // its agent gets the same material or the loop measures an information gap rather
-            // than itself (measured 2026-12-06, #1687: 3 of 50 graded without it).
-            let source = match source_context(&instance).await {
-                Ok(source) => source,
-                Err(note) => {
-                    return record(pool, tenant, case_id, "no_attempt", None, &note).await;
-                }
-            };
-            let mut request = json!({
-                "model": model,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": format!(
-                            "{}\n\n{}\n\n## Source files at the base commit\n\n{}",
-                            INSTRUCTION, instance.problem_statement, source
-                        )
-                    }
-                ],
-                "tools": [],
-                "max_turns": max_iterations,
-                "timeout_ms": timeout_secs * 1000,
-            });
-            if bound {
-                request["capability_agent_id"] = json!(agent_id);
-            }
-            (request, if bound { Some(agent_id) } else { None })
-        }
-        "baseline" => {
-            let Some(model) = run
-                .options
-                .get("model_ref")
-                .and_then(Value::as_str)
-                .filter(|model| !model.trim().is_empty())
-            else {
-                return record(
-                    pool,
-                    tenant,
-                    case_id,
-                    "no_attempt",
-                    None,
-                    "the baseline run has no model_ref",
-                )
-                .await;
-            };
-            let source = match source_context(&instance).await {
-                Ok(source) => source,
-                Err(note) => {
-                    return record(pool, tenant, case_id, "no_attempt", None, &note).await;
-                }
-            };
-            let request = json!({
-                "model": model,
-                "messages": [
-                    { "role": "system", "content": BASELINE_SYSTEM },
-                    {
-                        "role": "user",
-                        "content": format!(
-                            "{}\n\n## Source files at the base commit\n\n{}",
-                            instance.problem_statement, source
-                        )
-                    }
-                ],
-                "tools": [],
-                "max_turns": 1,
-                "timeout_ms": BASELINE_TIMEOUT_MS,
-            });
-            (request, None)
-        }
-        _ => unreachable!("validated above"),
-    };
+/// Everything after the session is bound: wait, drive the loop, extract the patch, record it.
+#[allow(clippy::too_many_arguments)]
+async fn drive_session(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    run: &store::benchmark::Run,
+    instance: &store::benchmark::ProducerInstance,
+    case_id: Uuid,
+    attempt: i32,
+    ops: &dyn SessionOps,
+    material: &SessionInstance,
+    pinned: &PinnedAgent,
+    job: &str,
+) -> Result<(), JobFailure> {
+    if let Err(error) = ops.wait_ready(job, SESSION_READY_TIMEOUT).await {
+        return record(
+            pool,
+            tenant,
+            case_id,
+            "no_attempt",
+            None,
+            &format!("the case session is not ready: {error}"),
+        )
+        .await;
+    }
+    let request = session_step_input(pinned, instance, case_id);
     let outcome = run_step(
         pool,
         tenant,
-        run_id,
+        run.id,
         None,
-        bound_agent,
+        pinned.bound_agent,
         app_key,
-        Some(&format!("benchmark.produce:{case_id}")),
+        // Attempt-scoped: a new attempt must not replay a dead session's tool results.
+        Some(&format!("benchmark.produce:{case_id}:a{attempt}")),
         1,
         &request,
     )
     .await;
-
-    let out = match outcome {
-        Ok(out) => out,
-        // The key is held by a call that has not settled: a WAIT, not a refusal. It is reachable
-        // when a holder dies without releasing — a deploy SIGKILLs the worker mid-call, and a
-        // killed process has no `Drop` to run `ClaimRelease` (measured 2026-11-28, #900: a deploy
-        // at 22:39:30Z lost three of twelve pipeline cases). Come back after the claim's own
-        // advertised lifetime, on the SAME job attempt, so the case's budget is spent on real
-        // production rather than on polling.
+    match outcome {
+        Ok(_) => {}
+        // The key is held by a call that has not settled: a WAIT, not a refusal (see `produce`).
         Err(error) if error.is_in_flight_conflict() => {
-            // A held key is a WAIT, not a refusal: this tick made no model call, and the call
-            // that holds the key may still settle inside its own 1200 s bound. Return the
-            // attempt so waiting cannot exhaust the budget (measured 2026-12-01: six of twelve
-            // cases were written `no_attempt` while their first call was still running after a
-            // pod roll leaked the claims), and come back after the claim's advertised lifetime.
-            // The driver still bounds a case that keeps failing to produce.
             let mut tx = store::begin_scoped(pool, tenant)
                 .await
                 .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
@@ -379,8 +686,158 @@ pub async fn produce(
         Err(error) if error.status >= 500 => {
             return Err(JobFailure::retryable(format!("agent.run: {error}")));
         }
-        // A typed refusal (an unready binding, a scope, a cap): no model call happened, so this
-        // is `no_attempt`, never a model failure and never a retried job.
+        // A typed refusal (an unready binding, a scope, a cap): no graded call happened.
+        Err(error) => {
+            return record(
+                pool,
+                tenant,
+                case_id,
+                "no_attempt",
+                None,
+                &error.to_string(),
+            )
+            .await;
+        }
+    }
+    // The workspace is the answer: reset the test-patch paths to HEAD (the session committed the
+    // test patch, so HEAD carries it), stage new files, and diff HEAD.
+    let text = match extract_patch(ops, job, &material.test_patch).await {
+        Ok(text) => text,
+        Err(note) => {
+            return record(pool, tenant, case_id, "no_attempt", None, &note).await;
+        }
+    };
+    if text.trim().is_empty() {
+        return record(
+            pool,
+            tenant,
+            case_id,
+            "no_attempt",
+            None,
+            "the agent produced no patch",
+        )
+        .await;
+    }
+    if text.len() > MAX_PATCH_BYTES {
+        return record(
+            pool,
+            tenant,
+            case_id,
+            "no_attempt",
+            None,
+            &format!("the produced patch is {} bytes, over the cap", text.len()),
+        )
+        .await;
+    }
+    if let Err(shape) = unified_diff_shape(&text) {
+        return withhold(pool, tenant, case_id, &text, &shape).await;
+    }
+    let hash = sha256_hex(&text);
+    record(
+        pool,
+        tenant,
+        case_id,
+        "ok",
+        Some((text.as_str(), hash.as_str())),
+        "",
+    )
+    .await
+}
+
+/// The baseline arm: one model call, source context, the unified-diff contract.
+#[allow(clippy::too_many_arguments)]
+async fn produce_baseline(
+    pool: &PgPool,
+    tenant: TenantId,
+    app_key: &str,
+    run: &store::benchmark::Run,
+    instance: &store::benchmark::ProducerInstance,
+    case_id: Uuid,
+    attempt: i32,
+    material: Option<&SessionInstance>,
+    with_failing_test: bool,
+) -> Result<(), JobFailure> {
+    let Some(model) = run
+        .options
+        .get("model_ref")
+        .and_then(Value::as_str)
+        .filter(|model| !model.trim().is_empty())
+    else {
+        return record(
+            pool,
+            tenant,
+            case_id,
+            "no_attempt",
+            None,
+            "the baseline run has no model_ref",
+        )
+        .await;
+    };
+    let source = match source_context(instance).await {
+        Ok(source) => source,
+        Err(note) => {
+            return record(pool, tenant, case_id, "no_attempt", None, &note).await;
+        }
+    };
+    let mut prompt = format!(
+        "{}\n\n## Source files at the base commit\n\n{}",
+        instance.problem_statement, source
+    );
+    // A baseline labelled `with_failing_test` actually carries failing-test material: the first
+    // FAIL_TO_PASS id (the owner's exception admits it; PASS_TO_PASS never).
+    if with_failing_test
+        && let Some(first) = material.and_then(|material| material.fail_to_pass.first())
+    {
+        prompt.push_str(&format!(
+            "\n\nThe failing test that must start passing:\n\n{first}"
+        ));
+    }
+    let request = json!({
+        "model": model,
+        "messages": [
+            { "role": "system", "content": BASELINE_SYSTEM },
+            { "role": "user", "content": prompt }
+        ],
+        "tools": [],
+        "max_turns": 1,
+        "timeout_ms": BASELINE_TIMEOUT_MS,
+    });
+    let outcome = run_step(
+        pool,
+        tenant,
+        run.id,
+        None,
+        None,
+        app_key,
+        Some(&format!("benchmark.produce:{case_id}:a{attempt}")),
+        1,
+        &request,
+    )
+    .await;
+    let out = match outcome {
+        Ok(out) => out,
+        Err(error) if error.is_in_flight_conflict() => {
+            let mut tx = store::begin_scoped(pool, tenant)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            store::benchmark::refund_produce_tx(&mut tx, tenant, case_id)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            tx.commit()
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?;
+            return Err(JobFailure::deferred(
+                format!("agent.run: {error}; waiting for the claim to settle"),
+                std::time::Duration::from_secs(u64::from(
+                    error
+                        .retry_after_secs
+                        .unwrap_or(IN_FLIGHT_WAIT_FALLBACK_SECS),
+                )),
+            ));
+        }
+        Err(error) if error.status >= 500 => {
+            return Err(JobFailure::retryable(format!("agent.run: {error}")));
+        }
         Err(error) => {
             return record(
                 pool,
@@ -393,7 +850,6 @@ pub async fn produce(
             .await;
         }
     };
-
     let text = out.output.trim().to_owned();
     if text.is_empty() || text == "NONE" {
         return record(
@@ -430,6 +886,185 @@ pub async fn produce(
         "",
     )
     .await
+}
+
+/// The conveyor arm's step input. Split out so a unit test can pin the fields that never reach
+/// the model wire — the trusted case id and the tool-call cap — as well as the surface that does.
+fn session_step_input(
+    pinned: &PinnedAgent,
+    instance: &store::benchmark::ProducerInstance,
+    case_id: Uuid,
+) -> Value {
+    let mut request = json!({
+        "model": pinned.model,
+        "messages": [
+            { "role": "user", "content": conveyor_prompt(instance) }
+        ],
+        "max_turns": pinned.max_turns,
+        "max_tool_calls": MAX_TOOL_CALLS,
+        "timeout_ms": pinned.timeout_ms,
+        // The trusted case id rides the step input; the model cannot name it (the sandbox tool
+        // inputs are closed and carry no case field).
+        "benchmark_case_id": case_id.to_string(),
+    });
+    if !pinned.tools.is_empty() {
+        request["tools"] = json!(pinned.tools);
+    }
+    if let Some(agent_id) = pinned.bound_agent {
+        request["capability_agent_id"] = json!(agent_id);
+    }
+    request
+}
+
+/// The conveyor arm's message: the instruction, the problem statement and the **paths** the fix
+/// is expected to touch — never their contents. The agent reads the files with its read tool.
+fn conveyor_prompt(instance: &store::benchmark::ProducerInstance) -> String {
+    let mut text = format!(
+        "{}\n\n## Problem statement\n\n{}",
+        INSTRUCTION, instance.problem_statement
+    );
+    if !instance.oracle_files.is_empty() {
+        text.push_str(
+            "\n\n## Files the fix is expected to touch (paths only — read them with the tools)",
+        );
+        for path in &instance.oracle_files {
+            text.push_str("\n- ");
+            text.push_str(path);
+        }
+    }
+    text
+}
+
+/// Project a pinned snapshot's `allowed_actions` into the loop's tool surface.
+///
+/// `tools.call` is the broker's dispatch action, never a model-facing tool; it is skipped. An
+/// action the registry does not know is a typed refusal (a snapshot naming an action this build
+/// cannot dispatch is a configuration fault, not a model failure).
+fn project_tools(snapshot: &Value) -> Result<Vec<Value>, String> {
+    let Some(actions) = snapshot.get("allowed_actions").and_then(Value::as_array) else {
+        return Ok(Vec::new());
+    };
+    let mut tools = Vec::with_capacity(actions.len());
+    for action in actions {
+        let Some(name) = action.as_str() else {
+            return Err(String::from(
+                "the pinned agent's allowed_actions is not a list of action names",
+            ));
+        };
+        if name == TOOLS_CALL {
+            continue;
+        }
+        let Some(spec) = registry().get(name) else {
+            return Err(format!(
+                "the pinned agent names {name}, which is not a registered action"
+            ));
+        };
+        tools.push(json!({
+            "type": "function",
+            "function": { "name": spec.name, "parameters": spec.input_schema() }
+        }));
+    }
+    Ok(tools)
+}
+
+/// Extract the workspace patch: reset the test-patch paths to HEAD, stage new files, diff HEAD.
+///
+/// The session committed the case's test patch, so `HEAD` is the base the measured agent edits;
+/// resetting the test-patch paths removes any agent edit to test files from the diff. `git add
+/// -N -A` makes new files appear in `git diff HEAD`. The diff is capped one byte over
+/// [`MAX_PATCH_BYTES`] so an over-cap workspace is a typed `no_attempt`, never a truncated patch.
+async fn extract_patch(
+    ops: &dyn SessionOps,
+    job: &str,
+    test_patch: &str,
+) -> Result<String, String> {
+    let paths = oracle_files(test_patch);
+    if !paths.is_empty() {
+        let mut argv = vec![
+            "git".to_owned(),
+            "checkout".to_owned(),
+            "HEAD".to_owned(),
+            "--".to_owned(),
+        ];
+        argv.extend(paths);
+        let out = ops
+            .exec(job, argv, EXEC_TIMEOUT, EXEC_CAP)
+            .await
+            .map_err(|error| {
+                format!("the session could not reset the test-patch paths: {error}")
+            })?;
+        check_exec(&out, "git checkout HEAD -- <test-patch paths>")?;
+    }
+    let out = ops
+        .exec(
+            job,
+            vec![
+                "git".to_owned(),
+                "add".to_owned(),
+                "-N".to_owned(),
+                "-A".to_owned(),
+            ],
+            EXEC_TIMEOUT,
+            EXEC_CAP,
+        )
+        .await
+        .map_err(|error| format!("the session could not stage the workspace: {error}"))?;
+    check_exec(&out, "git add -N -A")?;
+    let out = ops
+        .exec(
+            job,
+            vec!["git".to_owned(), "diff".to_owned(), "HEAD".to_owned()],
+            EXEC_TIMEOUT,
+            MAX_PATCH_BYTES + 1,
+        )
+        .await
+        .map_err(|error| format!("the session could not diff the workspace: {error}"))?;
+    check_exec(&out, "git diff HEAD")?;
+    Ok(out.stdout)
+}
+
+/// One exec step succeeded: no timeout and exit status 0.
+fn check_exec(out: &ExecOut, what: &str) -> Result<(), String> {
+    if out.timed_out {
+        return Err(format!("{what} timed out in the case session"));
+    }
+    if out.exit_code != 0 {
+        return Err(format!(
+            "{what} exited {}: {}",
+            out.exit_code,
+            out.stderr.trim()
+        ));
+    }
+    Ok(())
+}
+
+/// Delete the session and clear its binding. Best-effort: the reaper is the backstop, and a
+/// teardown fault must not turn a recorded verdict into a retried job.
+async fn cleanup_session(
+    pool: &PgPool,
+    tenant: TenantId,
+    ops: &dyn SessionOps,
+    case_id: Uuid,
+    job: &str,
+) {
+    ops.delete(job).await;
+    match store::begin_scoped(pool, tenant).await {
+        Ok(mut tx) => {
+            match store::benchmark::clear_session_tx(&mut tx, tenant, case_id, job).await {
+                Ok(_) => {
+                    if let Err(error) = tx.commit().await {
+                        tracing::warn!(case = %case_id, %error, "benchmark: could not clear the session binding");
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!(case = %case_id, %error, "benchmark: could not clear the session binding");
+                }
+            }
+        }
+        Err(error) => {
+            tracing::warn!(case = %case_id, %error, "benchmark: could not clear the session binding");
+        }
+    }
 }
 
 /// The process arm (S18 P3c): one case is one `benchmark` card and one run of the process the
@@ -1225,5 +1860,67 @@ mod tests {
         let diff =
             "--- a/x.py\n+++ b/x.py\n@@ -1,2 +1,2 @@\n a\n-b\n+c\n\\ No newline at end of file\n";
         assert_eq!(unified_diff_shape(diff), Ok(()));
+    }
+
+    /// The step input's fields that never reach the model wire: the trusted case id, the
+    /// tool-call cap and the pinned caps. The wire surface itself is asserted in
+    /// `tests/benchmark_producer.rs` (`@verify=EXECTOOLS-P4.1`).
+    #[test]
+    fn the_session_step_input_carries_the_trusted_case_and_the_tool_cap() {
+        use super::{MAX_TOOL_CALLS, PinnedAgent, session_step_input};
+        use conveyor_store::benchmark::ProducerInstance;
+        use serde_json::json;
+        use uuid::Uuid;
+
+        let tools = vec![json!({
+            "type": "function",
+            "function": {"name": "benchmark_sandbox.read_file", "parameters": {"type": "object"}}
+        })];
+        let pinned = PinnedAgent {
+            model: "test-model".to_owned(),
+            max_turns: 8,
+            timeout_ms: 300_000,
+            bound_agent: None,
+            tools: tools.clone(),
+        };
+        let instance = ProducerInstance {
+            instance_id: "repo__i-0".to_owned(),
+            repo: "django/django".to_owned(),
+            base_commit: "0".repeat(40),
+            image: "registry.example.com/x@sha256:abc".to_owned(),
+            problem_statement: "fix it".to_owned(),
+            oracle_files: vec!["django/core.py".to_owned()],
+        };
+        let case_id = Uuid::now_v7();
+        let request = session_step_input(&pinned, &instance, case_id);
+        assert_eq!(request["benchmark_case_id"], json!(case_id.to_string()));
+        assert_eq!(request["max_tool_calls"], json!(MAX_TOOL_CALLS));
+        assert_eq!(request["max_turns"], json!(8));
+        assert_eq!(request["timeout_ms"], json!(300_000));
+        assert_eq!(request["tools"], json!(tools));
+        assert!(
+            request.get("capability_agent_id").is_none(),
+            "a snapshot-pinned run is not bound to the live row"
+        );
+        let text = request.to_string();
+        assert!(text.contains("django/core.py"), "{text}");
+        assert!(!text.contains("GOLD"), "{text}");
+
+        // A snapshot-less (bound) run keeps the executor's own projection: no tools in the input,
+        // the capability agent named, the case id still trusted.
+        let bound = PinnedAgent {
+            model: "test-model".to_owned(),
+            max_turns: 8,
+            timeout_ms: 300_000,
+            bound_agent: Some(Uuid::now_v7()),
+            tools: Vec::new(),
+        };
+        let request = session_step_input(&bound, &instance, case_id);
+        assert_eq!(
+            request["capability_agent_id"],
+            json!(bound.bound_agent.unwrap().to_string())
+        );
+        assert!(request.get("tools").is_none());
+        assert_eq!(request["benchmark_case_id"], json!(case_id.to_string()));
     }
 }

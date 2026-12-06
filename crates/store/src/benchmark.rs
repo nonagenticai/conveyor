@@ -1136,6 +1136,79 @@ pub async fn refund_produce_tx(
 /// How many producer attempts one case gets before the driver gives up on it.
 pub const MAX_PRODUCE_ATTEMPTS: i32 = 3;
 
+/// Attach the started session Job to a case (the attempt-guarded write, #1735 P4).
+///
+/// The guard is the attempt, not just the case: a re-delivered producer that finds a newer
+/// attempt already spent (`attempts <> $4`) must not overwrite the newer attempt's session. The
+/// caller deletes its own session when this returns `false`.
+pub async fn attach_session_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+    session_ref: &str,
+    attempt: i32,
+) -> Result<bool, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+            AND produce_status = 'pending' AND attempts = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .bind(session_ref)
+    .bind(attempt)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Clear one case's session binding, but only when it still names `session_ref`.
+///
+/// Guarded by value so a slow producer cannot clear the session a newer attempt just attached.
+/// The producer calls this on every exit path (success, refusal, error); a lost session is never
+/// left as the case's binding.
+pub async fn clear_session_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+    session_ref: &str,
+) -> Result<bool, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND session_ref = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .bind(session_ref)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected() == 1)
+}
+
+/// Clear every session binding of a run (the cancel and reaper paths, #1735 P4).
+///
+/// A run that is cancelled or whose driver died owns no live session: the refs are cleared in the
+/// same transaction that finishes the run, and the caller deletes the Jobs by the run label.
+/// Returns how many refs were cleared.
+pub async fn clear_session_refs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<u64, BenchmarkStoreError> {
+    let result = sqlx::query(
+        "UPDATE benchmark_case
+            SET session_ref = NULL, updated_at = now()
+          WHERE tenant_id = $1 AND benchmark_run_id = $2 AND session_ref IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(result.rows_affected())
+}
+
 /// Write what a conveyor run produced for one case (S18 step 1).
 ///
 /// `produce_status` is `ok` when a patch was produced and `no_attempt` when the run was refused
@@ -1193,30 +1266,37 @@ pub async fn set_improvement_tx(
     Ok(result.rows_affected() == 1)
 }
 
-/// A case whose sandbox Job is still running.
+/// A case whose sandbox Job is running, or whose session Job is being produced in (#1735 P4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunningCase {
     /// The instance id.
     pub instance_id: String,
-    /// The sandbox Job name to poll.
-    pub sandbox_ref: String,
+    /// The sandbox Job name to poll, when the grading Job exists.
+    pub sandbox_ref: Option<String>,
+    /// The session Job name, when a producer is working in the case's session. The case occupies
+    /// one in-flight slot while either ref is set.
+    pub session_ref: Option<String>,
     /// How many attempts have been made.
     pub attempts: i32,
     /// The produced patch, needed to grade the log.
     pub patch: Option<String>,
 }
 
-/// The cases of a run that have a sandbox Job attached and no verdict yet.
+/// The cases of a run that have a sandbox Job or a session Job attached and no verdict yet.
+///
+/// **One slot per case, whatever its ref** (#1735 P4): a case being produced occupies the same
+/// in-flight slot as one being graded, so the driver's concurrency bound counts both.
 pub async fn running_cases_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<Vec<RunningCase>, BenchmarkStoreError> {
-    let rows = sqlx::query_as::<_, (String, String, i32, Option<String>)>(
-        "SELECT instance_id, sandbox_ref, attempts, patch
+    let rows = sqlx::query_as::<_, (String, Option<String>, Option<String>, i32, Option<String>)>(
+        "SELECT instance_id, sandbox_ref, session_ref, attempts, patch
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND sandbox_ref IS NOT NULL AND verdict = 'pending'
+            AND (sandbox_ref IS NOT NULL OR session_ref IS NOT NULL)
+            AND verdict = 'pending'
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1228,8 +1308,9 @@ pub async fn running_cases_tx(
         .map(|row| RunningCase {
             instance_id: row.0,
             sandbox_ref: row.1,
-            attempts: row.2,
-            patch: row.3,
+            session_ref: row.2,
+            attempts: row.3,
+            patch: row.4,
         })
         .collect())
 }
