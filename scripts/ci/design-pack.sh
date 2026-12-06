@@ -5,6 +5,7 @@
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
 #
 # ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
@@ -119,6 +120,8 @@ DATA=(
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
+  # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
+  "bash scripts/ci/tests/gate_affected_scope.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -131,6 +134,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
+  # walk/publish scope and the sanctioned publisher dispatch.
+  "bash scripts/ci/tests/pre_merge_validation.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -234,13 +240,29 @@ timed() {
 
 run_list() {
   local label="$1"; shift
-  local cmd start=$SECONDS
+  local cmd start=$SECONDS failures=() failed
   for cmd in "$@"; do
     if ! timed "$cmd"; then
       echo "design-pack: FAILED ($label) — $cmd" >&2
+      # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
+      # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
+      if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+        failures+=("$cmd")
+        continue
+      fi
       exit 1
     fi
   done
+  if [ "${#failures[@]}" -ne 0 ]; then
+    # Recycle the format per failure: passing the whole array to one printf consumes two
+    # arguments per cycle, so with two failures the second line lost its label and the third
+    # its command (audit finding 5, #1675).
+    for failed in "${failures[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "$failed" >&2
+    done
+    echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    exit 1
+  fi
   # The list's own elapsed time, so a job killed between checks still names the phase (#1415).
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
