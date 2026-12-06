@@ -479,6 +479,8 @@ async fn a_failed_probe_unbinds_and_the_call_is_409() {
 
 // ── P2.2 ────────────────────────────────────────────────────────────────────────────────
 
+/// @verify=t14-webscraper-probe-lists-tools
+/// @verify=t14-webscraper-live-call
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_probe_green_toolkit_is_callable() {
     let _serial = SERIAL.lock().await;
@@ -648,6 +650,7 @@ async fn the_published_tool_carries_its_contract() {
 
 // ── #561: the research and Lean wave ─────────────────────────────────────────────────────
 
+/// @verify=t14-webscraper-published
 /// #561 P4.3: the research and Lean manifests publish once. #1672 publishes the scraper (its
 /// destination is configured and the service answers); the Lean toolkit stays a draft until its
 /// own live call is recorded. A draft resolves no binding; the published scraper binds and answers
@@ -700,17 +703,6 @@ async fn the_research_and_lean_wave_publishes_once() {
     assert_eq!(code, 409, "{body}");
     assert_eq!(body["type"], "tool_not_ready", "{body}");
     assert_eq!(fixture.stub.hits(), hits, "no network call was made");
-
-    // The published scraper is bindable and callable through the broker (#1672's P2).
-    fixture.bind("webscraper", "read").await;
-    let (code, body) = fixture
-        .call(
-            "webscraper.scrape_url",
-            json!({"url": "https://example.test/page"}),
-        )
-        .await;
-    assert_eq!(code, 200, "{body}");
-    assert_eq!(body["output"]["path"], "/api/scrape/url", "{body}");
 
     // The probe walks the wave and reads the manifest's health path.
     fixture.stub.pass_health();
