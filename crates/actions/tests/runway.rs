@@ -205,6 +205,47 @@ async fn nfr_profile_roundtrip() {
     .expect_err("a stale If-Match is refused");
     assert_eq!(stale.status, 412, "{}", stale.detail);
 
+    // The mutations announced themselves on the outbox: one changed row per mutation, so the
+    // create and the accept give this NFR exactly two.
+    let announced: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND type = 'nonfunctional_requirement.changed'
+            AND aggregate_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the outbox rows");
+    assert_eq!(announced, 2, "one event per mutation (create + update)");
+
+    // A scope id from another tenant is a 404, never a cross-tenant reference.
+    let other_tenant: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('runway-other', 'Other tenant') RETURNING id",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other tenant");
+    let other_programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Other programme') RETURNING id",
+    )
+    .bind(other_tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("other programme");
+    let cross = call(
+        &pg,
+        &seeded,
+        "nonfunctional_requirements.create",
+        json!({
+            "key": "NFR-X-3", "name": "Cross tenant", "quality_attribute": "security",
+            "target": "t", "measurement": "m", "programme_id": other_programme,
+        }),
+    )
+    .await
+    .expect_err("a scope outside the tenant is refused");
+    assert_eq!(cross.status, 404, "{}", cross.detail);
+
     // The list narrows by scope and by attribute.
     let listed = call(
         &pg,
@@ -301,6 +342,25 @@ async fn nfr_profile_roundtrip() {
         blank.errors.iter().any(|error| error.field == "target"),
         "{}",
         blank.detail
+    );
+
+    // Whitespace-only content is blank: a single tab is not a target.
+    let tabbed = call(
+        &pg,
+        &seeded,
+        "nonfunctional_requirements.create",
+        json!({
+            "key": "NFR-X-4", "name": "Tab target", "quality_attribute": "security",
+            "target": "\t", "measurement": "m", "programme_id": programme,
+        }),
+    )
+    .await
+    .expect_err("a tab-only target is refused");
+    assert_eq!(tabbed.status, 422, "{}", tabbed.detail);
+    assert!(
+        tabbed.errors.iter().any(|error| error.field == "target"),
+        "{}",
+        tabbed.detail
     );
 }
 

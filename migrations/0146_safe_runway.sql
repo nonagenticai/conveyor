@@ -8,7 +8,10 @@
 -- rides the existing `trace_link` edge (the action layer admits the `feature` and
 -- `architecture_artifact` ends).
 --
--- Expand-only. RLS ENABLE + FORCE on the new table.
+-- Expand-only. RLS ENABLE + FORCE on the new table. The scope FK is single-column by
+-- design (CONTRACT §2): the action resolves the named scope in the caller's tenant and a
+-- foreign id is a 404, while RLS WITH CHECK pins `tenant_id` to the session tenant; the
+-- tenant FK is the raw-writer backstop for a dangling tenant.
 
 CREATE TABLE nonfunctional_requirement (
     id                uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -32,6 +35,8 @@ CREATE TABLE nonfunctional_requirement (
     version           bigint NOT NULL DEFAULT 1,
     created_at        timestamptz NOT NULL DEFAULT now(),
     updated_at        timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT nonfunctional_requirement_tenant_fk
+        FOREIGN KEY (tenant_id) REFERENCES tenant (id) ON DELETE CASCADE,
     CONSTRAINT nonfunctional_requirement_programme_fk
         FOREIGN KEY (programme_id) REFERENCES programme (id),
     CONSTRAINT nonfunctional_requirement_project_fk
@@ -43,9 +48,10 @@ CREATE TABLE nonfunctional_requirement (
     CONSTRAINT nonfunctional_requirement_tenant_key_key UNIQUE (tenant_id, key),
     CONSTRAINT nonfunctional_requirement_key_not_blank CHECK (btrim(key) <> ''),
     CONSTRAINT nonfunctional_requirement_name_not_blank CHECK (btrim(name) <> ''),
-    CONSTRAINT nonfunctional_requirement_target_not_blank CHECK (btrim(target) <> ''),
+    CONSTRAINT nonfunctional_requirement_target_not_blank
+        CHECK (btrim(target, E' \t\r\n') <> ''),
     CONSTRAINT nonfunctional_requirement_measurement_not_blank
-        CHECK (btrim(measurement) <> '')
+        CHECK (btrim(measurement, E' \t\r\n') <> '')
 );
 CREATE INDEX nonfunctional_requirement_attribute_idx
     ON nonfunctional_requirement (tenant_id, quality_attribute, status, updated_at DESC, id);

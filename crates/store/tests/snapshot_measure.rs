@@ -1198,3 +1198,39 @@ async fn msp_predictability_reports_measured_attainment_and_nulls() {
         "a PI with no denominator has null attainment, never zero: {second}"
     );
 }
+
+/// P9: the architecture snapshot carries the runway's NFR rows with their scope, attribute,
+/// target and measurement — the pack's public evidence for the conformance claim.
+#[tokio::test]
+async fn architecture_nonfunctional_requirements_carry_their_scope() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    sqlx::query(
+        "INSERT INTO nonfunctional_requirement
+             (tenant_id, programme_id, key, name, quality_attribute, target, measurement, status)
+         VALUES ($1, $2, 'NFR-PERF-1', 'p95 latency', 'performance_efficiency',
+                 'p95 under 300 ms', 'the gateway histogram, read weekly', 'accepted')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the NFR");
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.architecture["nonfunctional_requirements"]
+        .as_array()
+        .expect("nonfunctional_requirements is an array");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let row = &rows[0];
+    assert_eq!(row["key"], "NFR-PERF-1");
+    assert_eq!(row["quality_attribute"], "performance_efficiency");
+    assert_eq!(row["status"], "accepted");
+    assert_eq!(
+        row["programme_id"],
+        serde_json::json!(programme.to_string())
+    );
+    assert!(row["project_id"].is_null(), "{row}");
+    assert!(row["feature_id"].is_null(), "{row}");
+    assert_eq!(row["target"], "p95 under 300 ms");
+    assert_eq!(row["measurement"], "the gateway histogram, read weekly");
+}
