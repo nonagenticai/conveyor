@@ -45,7 +45,7 @@ test("the admin Records tab lists a kind and opens its record by id", async ({ p
   // The detail is the server's row, not a second sketch: its fields, its raw document, and the
   // relationship id that resolves to another kind are all on the surface.
   await expect(detail.getByRole("heading", { name: "Fields" })).toBeVisible();
-  await expect(detail.getByRole("heading", { name: "Record" })).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Record", exact: true })).toBeVisible();
   await expect(detail.locator("pre.code")).toBeVisible();
   await expect(detail.getByRole("button", { name: programme.portfolio_id })).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
@@ -105,6 +105,9 @@ test("a member's Records command lists only the kinds their manifest carries", a
   const names = new Set(manifest.actions.map((action) => action.name));
 
   await page.goto("/");
+  // The palette command is shell furniture; wait for the authenticated shell (and its manifest)
+  // before the shortcut, as the palette's own specs do.
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByTestId("palette-records").click();
 

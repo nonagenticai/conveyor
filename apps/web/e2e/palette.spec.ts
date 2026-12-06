@@ -47,6 +47,9 @@ test("the palette lists every destination from the shell's NAV table", async ({ 
 // `Show 100 more` pages further, and the query still reaches a name the page cannot carry.
 test("the action list pages past the old 24-row cap", async ({ page }) => {
   await page.goto("/");
+  // The action list is the served manifest; wait for the shell's manifest load, as the first
+  // test does, or the palette can open before there are actions to page.
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   const palette = page.locator(".palette");
   const actions = palette.getByTestId("palette-action");

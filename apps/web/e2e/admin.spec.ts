@@ -216,18 +216,20 @@ test("without workers.leases the Workers tab names the read and keeps the queue"
 });
 
 // conveyor#1641 P2: the Actions tab is the operator console — search the manifest, describe, and
-// invoke through the same typed sheet the palette uses.
+// invoke through the same typed sheet the palette uses. `documents.list` is non-contextual and
+// has no required input, so the scenario proves the console's invoke path rather than a
+// particular action's required fields.
 test("the console finds an action and invokes it through its schema sheet", async ({ page }) => {
   await page.goto("/settings/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
 
-  await page.getByPlaceholder("name or prefix…").fill("benefits.list");
-  await expect(page.getByRole("button", { name: "benefits.list", exact: true })).toBeVisible();
+  await page.getByPlaceholder("name or prefix…").fill("documents.list");
+  await expect(page.getByRole("button", { name: "documents.list", exact: true })).toBeVisible();
   await page.getByTestId("action-open-sheet").first().click();
 
   const sheet = page.getByTestId("action-sheet");
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("heading", { name: "benefits.list" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "documents.list" })).toBeVisible();
   await sheet.getByRole("button", { name: "Invoke" }).click();
   await expect(page.locator(".palette-result").last()).toContainText("ok");
   await expect(page.locator(".problem")).toHaveCount(0);

@@ -9,7 +9,6 @@ use chrono::{DateTime, Utc};
 use leptos::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
@@ -476,7 +475,6 @@ fn AdminBody(
                         <input
                             type="text"
                             placeholder="name or prefix…"
-                            prop:value=move || search.get()
                             on:input=move |event| search.set(event_target_value(&event))
                         />
                     </label>
@@ -800,12 +798,4 @@ fn AdminBody(
 
 fn pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_else(|_| value.to_string())
-}
-
-fn event_target_value(event: &web_sys::Event) -> String {
-    event
-        .target()
-        .and_then(|target| target.dyn_into::<web_sys::HtmlSelectElement>().ok())
-        .map(|select| select.value())
-        .unwrap_or_default()
 }
