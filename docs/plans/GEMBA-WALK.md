@@ -540,8 +540,10 @@ normal web UI and the accessible product; the game's canvas a11y limitation is r
 **The game e2e selection (#1581).** A dispatch runs the interaction project on the test-only low
 render profile and the render project at full quality, one project per dispatch
 (`e2e_project=interaction|render`), each report naming its specs: measured post-fix on the GPU-less
-runner, the interaction set (22 tests) runs 1.5 h and the render set (15 tests) 48 min, each well
-inside the unchanged 240-min job. The split stays because the earlier measurement run (47495091196
+runner at `8bb4f6268`, the interaction set (26 tests — the unit's 22 plus main's four `WALK-O1`
+workstation tests, measured at 16.7 min in run `47619802649`) runs 1.8 h (run `47622313190`) and
+the render set (15 tests) 45.5 min (run `47620087314`), each well inside the unchanged 240-min job.
+The split stays because the earlier measurement run (47495091196
 ran 21 of 40 tests in 236 min) and the ~2× run-to-run variance leave each half with large headroom
 and make a triage re-run cheap. Six scenarios are frame-bound at
 the runner's ~1 s/frame and are named with their budgets instead of leaving the dispatch red: the
