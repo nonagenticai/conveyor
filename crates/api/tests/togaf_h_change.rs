@@ -1,3 +1,4 @@
+// @verify=redo-81 — the phase-H outcome refusal is re-proven at the package head (#1656 P8).
 //! T9 (#81) D5 — Phase H records exactly one typed outcome, on the project's live delivery
 //! contract, and an unrecorded or elsewhere-recorded review refuses the gate.
 //!

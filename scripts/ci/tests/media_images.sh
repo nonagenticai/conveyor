@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @verify=redo-190 — both media rows and their tools/smoke at the package head (#1656 P2).
 # #1656 P2 (re-delivery of #190): the two media executor images publish by digest.
 #
 # One declaration in scripts/ci/service-images-affected.py feeds both the publish

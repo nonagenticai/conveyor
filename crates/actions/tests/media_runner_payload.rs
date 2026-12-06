@@ -1,3 +1,4 @@
+// @verify=redo-185 — the typed job envelope is re-proven at the package head (#1656 P5).
 //! The media job envelope the runner dispatch reads (#185).
 //!
 //! `apps/server/src/runner_dispatch.rs::instruction_for` builds an `Instruction` from exactly two

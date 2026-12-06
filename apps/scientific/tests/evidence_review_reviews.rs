@@ -1,3 +1,4 @@
+// @verify=redo-319 — the decision refusal is re-proven at the package head (#1656 P7).
 //! P3 — the actor seam and the six blinding layers, driven through the real router.
 
 mod evidence_review_support;

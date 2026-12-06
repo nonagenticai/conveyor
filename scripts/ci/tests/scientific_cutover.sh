@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @verify=redo-212 — the scientific cutover is re-verified read-only at the package head (#1656 P3).
 # #1656 P3 (#212): the scientific cutover — one declaration of the image, the evidence record,
 # and the live deployment re-probed read-only.
 #

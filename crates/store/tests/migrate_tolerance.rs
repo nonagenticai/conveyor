@@ -1,3 +1,4 @@
+// @verify=redo-669 — the tolerance table and boundary are re-proven at the package head (#1656 P6).
 #![forbid(unsafe_code)]
 //! The runtime migrator's applied-version tolerance (issue #669).
 //!

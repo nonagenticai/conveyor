@@ -1,3 +1,4 @@
+// @verify=redo-1505 — the look contract is re-proven at the package head (#1656 P9).
 //! The committed LOOK-3 bake is the game's real surface set. These tests fail if an output
 //! drifts from its manifest, if a licence or source is missing, or if the sky container stops
 //! matching the layout the runtime parses. They run natively (no renderer) in the bevy.yml
