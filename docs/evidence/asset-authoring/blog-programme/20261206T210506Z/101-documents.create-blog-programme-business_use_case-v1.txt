@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Business use case — the render
+
+Action `documents.create` (image/svg+xml, 6102 bytes) of the published graph d1000454b935.

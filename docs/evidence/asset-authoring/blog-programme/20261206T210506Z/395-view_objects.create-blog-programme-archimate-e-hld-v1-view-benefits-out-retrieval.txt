@@ -1,0 +1,3 @@
+# out-retrieval on BLOG-PROGRAMME — Benefits
+
+Action `view_objects.create`.

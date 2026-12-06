@@ -1,0 +1,3 @@
+# a1 on BLOG-PROGRAMME — Solution concept
+
+Action `view_connections.update` at If-Match 1 (the source direction).

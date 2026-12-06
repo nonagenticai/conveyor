@@ -855,6 +855,9 @@ def resume_live_process(live: Live, binding: dict):
             return {"procedure_id": str(procedure["id"]), "process_id": process["id"],
                     "source_asset_id": asset_id,
                     "converter_version": process.get("converter_version")}
+        # A BPMN conversion derives the SOP only (#1639): no process exists to match, so the
+        # procedure converted from this source is the resume point.
+        return {"procedure_id": str(procedure["id"]), "source_asset_id": asset_id}
     return None
 
 
@@ -1624,16 +1627,20 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
     else:
         print(f"RESUME process {binding['process_key']}: draft procedure {ingested['procedure_id']}")
     procedure_id = ingested["procedure_id"]
-    process_id = ingested["process_id"]
+    # A BPMN conversion always derives the SOP only (#1639): every diagram activity is a person's
+    # work, so `derives_process` is false and the API omits `process_id`. The step table then
+    # renders the SOP's own step criteria; a process is validated only when one exists.
+    process_id = ingested.get("process_id")
     asset_id = ingested["source_asset_id"]
     procedure = live.read("procedures.get", {"procedure_id": procedure_id})
     if procedure.get("status") != "published":
-        validated = live.write(
-            "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
-            header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
-            read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
-        if not validated.get("valid"):
-            raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
+        if process_id:
+            validated = live.write(
+                "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
+                header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
+                read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
+            if not validated.get("valid"):
+                raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
         asset = live.read("governed_assets.get", {"id": asset_id})
         if asset.get("status") != "approved":
             reviewed = live.write(
@@ -1667,16 +1674,26 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
             raise Refusal(f"{binding['process_key']}: publish did not read back published: {published}")
     else:
         print(f"SKIP   publish {binding['process_key']}: procedure {procedure_id} is published")
-    process = live.read("processes.get", {"process_id": process_id})
-    steps = process.get("steps") or []
+    if process_id:
+        process = live.read("processes.get", {"process_id": process_id})
+        steps = process.get("steps") or []
+    else:
+        steps = procedure_steps(live.read("procedures.get", {"procedure_id": procedure_id}))
+    if not steps:
+        raise Refusal(
+            f"{binding['process_key']}: the converted SOP records no step: no executable process "
+            "was derived and its acceptance criteria are empty, so the step table would be empty.")
     body = render_step_table(binding, steps)
+    compose_meta = {"authoring_key": binding["authoring_key"],
+                    "source_asset_id": asset_id, "process_key": binding["process_key"],
+                    "converter_version": ingested.get("converter_version")}
+    if process_id:
+        compose_meta["process_id"] = process_id
     document = live.write(
         "documents.compose",
         {"title": f"{title} — step table", "project_id": project_id, "body": body,
          "category": CATEGORY, "unit": binding["project_key"],
-         "meta": {"authoring_key": binding["authoring_key"], "process_id": process_id,
-                  "source_asset_id": asset_id, "process_key": binding["process_key"],
-                  "converter_version": ingested.get("converter_version")}},
+         "meta": compose_meta},
         key=binding["authoring_key"],
         header=f"# {title} — the step table\n\nAction `documents.compose` from the published "
                f"procedure {procedure_id}.",
@@ -1700,12 +1717,13 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         "viewpoint": "process flow",
         "notation": "BPMN 2.0",
         "renderer": "none",
-        "process_id": process_id,
         "source_asset_id": asset_id,
         "converter_version": ingested.get("converter_version"),
         "process_key": binding["process_key"],
         "procedure_id": procedure_id,
     }
+    if process_id:
+        meta["process_id"] = process_id
     entries = [{"axis_a": f"step:{step['position']}", "axis_b": step.get("kind") or "computed",
                 "value": {"name": step.get("action_text") or f"step {step['position']}",
                           "action_text": step.get("action_text")},
@@ -1746,6 +1764,26 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
                f"`architecture.artifacts_update` at If-Match {target['version']}.",
         if_match=target["version"], read_action="architecture.artifacts_get",
         read_input={"id": target["id"]})
+
+
+_SOP_STEP_RE = re.compile(r"^step (\d+) `(.*)` executes and its declared effect holds$")
+
+
+def procedure_steps(procedure: dict) -> list[dict]:
+    """The ordered steps of a converted SOP that derived no executable process (#1639).
+
+    The BPMN converter names a person's work, never an action, so a diagram conversion returns
+    `process_id: null` and stores no process. The steps survive as the SOP judge's acceptance
+    criteria, one per converted step in sequence-flow order; that list is the live step table.
+    """
+    steps: list[dict] = []
+    for index, criterion in enumerate(procedure.get("acceptance_criteria") or [], start=1):
+        text = str((criterion or {}).get("criterion") or "")
+        match = _SOP_STEP_RE.match(text)
+        position = int(match.group(1)) if match else index
+        name = match.group(2) if match else text
+        steps.append({"position": position, "kind": "human", "action_text": name})
+    return steps
 
 
 def render_step_table(binding: dict, steps: list[dict]) -> str:
@@ -1857,13 +1895,20 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
             problems.append("meta.renderer must be none")
         if meta.get("graph_hash"):
             problems.append("a BPMN artefact must not claim graph_hash")
-        if not str(meta.get("process_id") or "").strip():
-            problems.append("meta.process_id is empty")
         procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
         if procedure.get("status") != "published":
             problems.append(f"procedure is {procedure.get('status')!r}, not published")
-        process = live.read("processes.get", {"process_id": meta.get("process_id")})
-        steps = process.get("steps") or []
+        process_id = str(meta.get("process_id") or "").strip()
+        if process_id:
+            process = live.read("processes.get", {"process_id": process_id})
+            steps = process.get("steps") or []
+        else:
+            # A BPMN conversion derives the SOP only (#1639); its acceptance criteria are the
+            # steps, one per converted activity, in sequence-flow order.
+            steps = procedure_steps(procedure)
+            if not steps:
+                problems.append("the converted SOP records no step (no process and no step "
+                                "criteria)")
         if len(entries) != len(steps):
             problems.append(f"entries {len(entries)} != steps {len(steps)}")
         else:
@@ -2789,6 +2834,42 @@ def self_test() -> int:
             print(f"FAIL: RV.2 a reordered step was not refused: {reordered}", file=sys.stderr)
             return 1
         print("  self-test: RV.2 a reordered step fails verify")
+
+        # #1639 — a BPMN conversion derives the SOP only: the API omits `process_id`, and the
+        # judge's acceptance criteria are the steps. Verify must compare the entries and the
+        # document to those criteria instead of demanding a process that never exists.
+        sop_binding = dict(process_binding, authoring_key="p-sop")
+        sop_criteria = [
+            {"criterion": "step 1 `Inspect` executes and its declared effect holds"},
+            {"criterion": "step 2 `Release` executes and its declared effect holds"},
+        ]
+        sop_steps = procedure_steps({"acceptance_criteria": sop_criteria})
+        sop_row = {
+            "id": "p2", "artifact_type_id": "t-bpmn", "status": "approved",
+            "document_id": "d3",
+            "meta": {"authoring_key": "p-sop", "authoring_source_sha256": "process-sha",
+                     "viewpoint": "process flow", "building_block": "BPMN 2.0",
+                     "renderer": "none", "procedure_id": "proc-2"}}
+        sop_entries = [{"axis_a": f"step:{step['position']}", "axis_b": "human",
+                        "value": {"name": step["action_text"]}, "position": step["position"]}
+                       for step in sop_steps]
+        sop_body = render_step_table(sop_binding, sop_steps)
+        sop_live = StubLive(
+            entries=sop_entries,
+            links=[{"from_artifact_id": "p2", "to_artifact_id": "p3", "kind": "derivation"}],
+            document={"id": "d3",
+                      "content_hash": hashlib.sha256(sop_body.encode()).hexdigest(),
+                      "published_at": "2026-12-06T00:00:00Z"},
+            model={}, rendered={},
+            procedure={"id": "proc-2", "status": "published",
+                       "acceptance_criteria": sop_criteria})
+        sop_problems = verify_binding(sop_live, sop_binding, StubProject(fixture_model),
+                                      [sop_row], {"process_flow": {"id": "t-bpmn"}})
+        if sop_problems:
+            print(f"FAIL: a SOP-only process artefact failed verify: {sop_problems}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: a SOP-only process artefact verifies from its step criteria")
 
         # RV.3 — a manifest cites "delivery-unit lifecycle" but the id resolves to the
         # tranche_review process, so the check must refuse and quote the citation.

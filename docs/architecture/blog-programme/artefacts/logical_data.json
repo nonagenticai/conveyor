@@ -5,9 +5,9 @@
   "authoring_key": "blog-programme-logical_data-v1",
   "model": "models/c_hld.archimate.json",
   "view": "view-logical-data",
-  "title": "BLOG-PROGRAMME — Logical data",
+  "title": "BLOG-PROGRAMME \u2014 Logical data",
   "purpose": "The five evidence entities, the configuration entities a run reads, and the document row that carries every producing step's output.",
-  "scope": "BLOG-PROGRAMME — the data a dossier and a run depend on.",
+  "scope": "BLOG-PROGRAMME \u2014 the data a dossier and a run depend on.",
   "stakeholders": [
     "The programme office",
     "the blog programme owner",
@@ -23,6 +23,10 @@
     {
       "to": "application_communication",
       "kind": "dependency"
+    },
+    {
+      "to": "application_communication",
+      "kind": "derivation"
     }
   ]
 }

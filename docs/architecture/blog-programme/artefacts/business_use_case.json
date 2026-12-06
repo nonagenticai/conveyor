@@ -5,9 +5,9 @@
   "authoring_key": "blog-programme-business_use_case-v1",
   "model": "models/b_hld.uml.json",
   "view": "view-use-case",
-  "title": "BLOG-PROGRAMME — Business use case",
+  "title": "BLOG-PROGRAMME \u2014 Business use case",
   "purpose": "The six business goals an article serves and the parties that pursue them.",
-  "scope": "BLOG-PROGRAMME — the actors and goals of the blog process.",
+  "scope": "BLOG-PROGRAMME \u2014 the actors and goals of the blog process.",
   "stakeholders": [
     "The programme office",
     "the blog programme owner",
@@ -23,6 +23,10 @@
     {
       "to": "business_capability_map",
       "kind": "dependency"
+    },
+    {
+      "to": "business_capability_map",
+      "kind": "realization"
     }
   ]
 }

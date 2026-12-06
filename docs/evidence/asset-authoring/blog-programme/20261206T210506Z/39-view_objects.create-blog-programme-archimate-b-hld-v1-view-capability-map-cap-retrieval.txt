@@ -1,0 +1,3 @@
+# cap-retrieval on BLOG-PROGRAMME — Business capability map
+
+Action `view_objects.create`.
