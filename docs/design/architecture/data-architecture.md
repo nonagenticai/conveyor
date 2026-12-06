@@ -357,7 +357,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `prompt_section` | inference | force | append-only (created, never updated) | `0030_prompt_catalogue.sql` |
 | `runner_artefact` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
 | `runner_run` | inference | force | append-only (created, never updated) | `0041_runner.sql` |
-| `tenant_inference_endpoint` | inference | force | mutable (updated in place) | `0043_tenant_inference_endpoint.sql` |
+| `tenant_service_endpoint` | inference | force | mutable (updated in place) | `0150_tenant_service_endpoint.sql` |
 | `tool` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_binding` | inference | force | mutable (updated in place) | `0055_tool_platform.sql` |
 | `tool_call` | inference | force | append-only (created, never updated) | `0055_tool_platform.sql` |
