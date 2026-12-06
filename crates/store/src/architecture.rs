@@ -1469,6 +1469,13 @@ pub async fn approve_artifact_tx(
 }
 
 /// Supersede an artefact with a new draft version; the approved body is unchanged.
+///
+/// The new draft carries the source's `architecture_artifact_entry` rows in the same
+/// transaction (#1628), so a catalogue, principles catalogue or matrix stays complete for its
+/// approve. The source's `expected` version guards the final write: if the source moved under
+/// the caller (a concurrent `update_artifact_tx`, or a second supersede), the function returns
+/// [`ArchitectureStoreError::Stale`] and the caller's transaction rolls back rather than
+/// committing a draft that missed a concurrently committed entry.
 pub async fn supersede_artifact_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1522,17 +1529,28 @@ pub async fn supersede_artifact_tx(
     .bind(record.id)
     .execute(&mut *conn)
     .await?;
-    sqlx::query(
+    // The source can move between the read above and this write: a draft/in_review source is
+    // editable through `update_artifact_tx` (which appends entries), and a second supersede can
+    // race this one. The expected version is the guard. Without it a concurrent edit committed
+    // after the entries snapshot would land on the source while the new draft silently lacks
+    // it; with it the statement matches no row and the caller gets `Stale`, so its transaction
+    // rolls back — no draft, no lost cell — and the caller retries on the fresh version.
+    let superseded = sqlx::query(
         "UPDATE architecture_artifact
             SET status = 'superseded', superseded_by_id = $3, version = version + 1,
                 updated_at = now()
-          WHERE tenant_id = $1 AND id = $2",
+          WHERE tenant_id = $1 AND id = $2 AND version = $4",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(record.id)
+    .bind(expected)
     .execute(&mut *conn)
-    .await?;
+    .await?
+    .rows_affected();
+    if superseded == 0 {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
     Ok(record)
 }
 
