@@ -24,6 +24,9 @@ copy. The row constraints are load-bearing:
 - The absorbed ``conveyor-scientific`` image must NOT be the legacy
   ``scientific-processor`` package: that package is Flux-tracked, so publishing
   into it would auto-deploy an untested image with no flag, window or rollback.
+  Its row and smoke live in ``SCIENTIFIC_ROW`` and are exposed by ``--describe``,
+  so the cutover check reads the same declaration instead of a second copy
+  (conveyor#212, re-delivered by #1656 P3).
 - A matrix row may only name a package that is on ``main``. Every absorbed
   service is merged before it is deployed, so its row lands with (or after) its
   absorption, never before.
@@ -53,9 +56,23 @@ MEDIA_ROWS = tuple(
     for name, tools in MEDIA_EXECUTORS
 )
 
+# The absorbed scientific service (conveyor#212, re-delivered by #1656 P3). ONE
+# declaration: the matrix row below derives from it and ``--describe`` exposes it,
+# so the cutover check reads the same values. The name must never be the legacy
+# ``scientific-processor`` package, which Flux tracks; the smoke is pinned to
+# ``--check-lock`` so the declaration, the publish job and the check agree.
+SCIENTIFIC_IMAGE = "conveyor-scientific"
+SCIENTIFIC_SMOKE = "--check-lock"
+SCIENTIFIC_ROW = {
+    "package": SCIENTIFIC_IMAGE,
+    "bin": SCIENTIFIC_IMAGE,
+    "image": SCIENTIFIC_IMAGE,
+    "smoke": SCIENTIFIC_SMOKE,
+}
+
 # One row per service image, in the order the matrix has always published them.
 # The two research rows share a package (one package, two binaries); the media
-# executor rows come from the declaration above.
+# executor and scientific rows come from the declarations above.
 ROWS = (
     {
         "package": "conveyor-inference-router",
@@ -81,11 +98,7 @@ ROWS = (
         "bin": "conveyor-research-media",
         "image": "conveyor-research-media",
     },
-    {
-        "package": "conveyor-scientific",
-        "bin": "conveyor-scientific",
-        "image": "conveyor-scientific",
-    },
+    SCIENTIFIC_ROW,
 ) + MEDIA_ROWS
 
 ALL_BINS = tuple(row["bin"] for row in ROWS)
@@ -151,6 +164,10 @@ SELF_TESTS = {
         "paths": ["apps/research/src/media/routes/search.rs"],
         "want": ["conveyor-research", "conveyor-research-media"],
     },
+    "svc-per-app-scientific": {
+        "paths": ["apps/scientific/src/router/stats.rs"],
+        "want": ["conveyor-scientific"],
+    },
     "svc-none": {
         "paths": ["docs/plans/00-INDEX.md"],
         "want": [],
@@ -213,7 +230,22 @@ def main(argv: list[str]) -> int:
         metavar="CASE",
         help="run the fixtures (optionally one named case) instead of reading stdin",
     )
+    parser.add_argument(
+        "--describe",
+        metavar="BIN",
+        help="print one row as JSON (the single declaration a cutover check reads)",
+    )
     args = parser.parse_args(argv)
+
+    if args.describe is not None:
+        for row in ROWS:
+            if row["bin"] == args.describe:
+                print(json.dumps(row, sort_keys=True))
+                return 0
+        sys.stderr.write(
+            "unknown bin %r; known: %s\n" % (args.describe, ", ".join(ALL_BINS))
+        )
+        return 2
 
     if args.self_test is not None:
         return run_self_test(args.self_test or None)
