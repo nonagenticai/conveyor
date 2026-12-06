@@ -215,7 +215,7 @@ test("without workers.leases the Workers tab names the read and keeps the queue"
   await expect(page.getByText("No hosts are registered.")).toBeVisible();
 });
 
-// conveyor#1641 P2: the Actions tab is the operator console — search the manifest, describe, and
+// @verify=P2.1 conveyor#1641 P2: the Actions tab is the operator console — search the manifest, describe, and
 // invoke through the same typed sheet the palette uses. `documents.list` is non-contextual and
 // has no required input, so the scenario proves the console's invoke path rather than a
 // particular action's required fields.

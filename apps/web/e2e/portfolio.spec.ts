@@ -147,7 +147,7 @@ test("another tenant's project is refused by the server", async ({ request }) =>
   expect(await response.text()).toContain("no such project in this tenant");
 });
 
-// conveyor#1641 P4: the programme-scoped route was in the table with no spec opening it. The
+// @verify=P4.2 conveyor#1641 P4: the programme-scoped route was in the table with no spec opening it. The
 // route renders the portfolio read; the programme id travels in the path.
 test("the programme-scoped portfolio route renders the portfolio read", async ({
   page,

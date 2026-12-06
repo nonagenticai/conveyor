@@ -12,7 +12,7 @@ async function as(page: Page, login: string) {
   ]);
 }
 
-// conveyor#1641 P2: the Records inspector derives its kinds from the served manifest and reads
+// @verify=P2.2 conveyor#1641 P2: the Records inspector derives its kinds from the served manifest and reads
 // each kind through its own list/get actions. The admin tab and the palette command are the two
 // entries; neither adds a route.
 
@@ -93,6 +93,7 @@ test("a missing record shows the server's refusal verbatim", async ({ page }) =>
   await expect(problem).not.toBeEmpty();
 });
 
+// @verify=P2.3
 test("a member's Records command lists only the kinds their manifest carries", async ({
   page,
   request,
