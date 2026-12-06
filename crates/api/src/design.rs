@@ -941,7 +941,7 @@ mod tests {
             client_id: "conveyor-web".to_owned(),
             dev_auth: false,
         };
-        let response = crate::web::serve(&config, Some(&root), &Method::GET, &uri)
+        let response = crate::web::serve(&config, Some(&root), None, &Method::GET, &uri)
             .await
             .expect("the static pack answers");
         assert_eq!(response.status(), StatusCode::OK);
