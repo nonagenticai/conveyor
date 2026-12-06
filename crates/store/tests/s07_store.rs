@@ -45,8 +45,8 @@ async fn trace_links_read_both_directions_and_resolve_both_ends_in_tenant() {
     let tenant = TenantId::from_uuid(seed.tenant).expect("non-nil");
 
     // The fixture's own trace row uses from_type='requirement' (S03 legacy); the writer
-    // admits only `END_TYPES` (governed_asset/card/project/document/run/step/artefact/
-    // evidence), so this edge is distinct from it.
+    // admits only `END_TYPES` (governed_asset/card/project/document/feature/
+    // architecture_artifact/run/step/artefact/evidence), so this edge is distinct from it.
     let link = {
         let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
         let link = insert_trace_link_tx(

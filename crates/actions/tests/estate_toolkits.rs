@@ -387,6 +387,10 @@ async fn the_scientific_toolkit_publishes_published_and_calls() {
     );
 }
 
+/// An unset destination is the typed refusal, never a call to a guessed host — the same path a
+/// missing `CONVEYOR_EXTERNAL_STRATA_RAG_URL` took before #1699 set it.
+///
+/// @verify=t14-unset-destination-stays-typed
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unconfigured_toolkit_is_draft_and_uncallable() {
     let _serial = SERIAL.lock().await;
@@ -482,6 +486,7 @@ async fn a_failed_probe_unbinds_and_the_call_is_409() {
 
 /// @verify=t14-webscraper-probe-lists-tools
 /// @verify=t14-webscraper-live-call
+/// @verify=t14-catalogue-probe-has-no-unconfigured-row
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_probe_green_toolkit_is_callable() {
     let _serial = SERIAL.lock().await;

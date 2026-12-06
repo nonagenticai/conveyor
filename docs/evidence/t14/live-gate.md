@@ -114,6 +114,14 @@ their 2026-11-26 "live" rows came from the local branch binary, which carried th
 So the 2026-11-26 receipts prove the actions, not the deployment. This is outside #1672's clause
 (recorded here as measured, filable as its own unit).
 
+**Resolved the same day — conveyor#1699.** Both rows were configuration, not a service fault.
+gitops-production#5594 set `CONVEYOR_EXTERNAL_STRATA_RAG_URL` and `CONVEYOR_EXTERNAL_SCIENTIFIC_URL`
+on both containers, and added the `conveyor` namespace to strata-rag's NetworkPolicy **and** to its
+`strata-rag-callers-l4` mesh ALLOW — the Service is ambient, so the NetworkPolicy half alone admits
+nothing that carries identity. Flux applied `main@sha1:d44b7ce9…`; a catalogue-wide probe
+(request `3fc81fcc-bb36-4f72-ac2b-fb7c8f093b76`) returns twelve rows, **all live**, `retrieval v2`
+and `scientific v1` included. The measurement above stays as the record that found it.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the

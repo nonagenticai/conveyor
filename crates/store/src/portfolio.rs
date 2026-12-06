@@ -99,6 +99,9 @@ pub enum PortfolioStoreError {
     /// The programme's closure gate refused the write.
     #[error(transparent)]
     Closure(#[from] crate::spine::PlanStoreError),
+    /// The safe-levels family (value stream / team / membership) refused the write.
+    #[error(transparent)]
+    SafeLevels(#[from] crate::safe_levels::SafeLevelStoreError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -145,17 +148,17 @@ fn decode_time_cursor(raw: &str) -> Option<(DateTime<Utc>, Uuid)> {
 ///
 /// One row more than the caller asked for is what lets a full page say whether another one
 /// exists without a second query.
-struct PageBindings {
+pub(crate) struct PageBindings {
     /// The cursor's `updated_at`, or `None` for the first page.
-    at: Option<DateTime<Utc>>,
+    pub(crate) at: Option<DateTime<Utc>>,
     /// The cursor's `id`, or `None` for the first page.
-    after_id: Option<Uuid>,
+    pub(crate) after_id: Option<Uuid>,
     /// `limit + 1`.
-    fetch: i64,
+    pub(crate) fetch: i64,
 }
 
 /// Decode the page's cursor and compute the fetch size.
-fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreError> {
+pub(crate) fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreError> {
     let limit = page.limit.max(1);
     let cursor = match page.cursor.as_deref() {
         None => None,
@@ -169,7 +172,7 @@ fn page_bindings(page: &PortfolioPage) -> Result<PageBindings, PortfolioStoreErr
 }
 
 /// Split `limit + 1` rows into the page and its `next_cursor`.
-fn page_split<Row>(
+pub(crate) fn page_split<Row>(
     mut rows: Vec<Row>,
     limit: i64,
     sort_key: impl Fn(&Row) -> (DateTime<Utc>, Uuid),
@@ -453,6 +456,8 @@ pub struct ProgrammeRecord {
     pub id: Uuid,
     /// The first-class portfolio this programme belongs to (D78).
     pub portfolio_id: Uuid,
+    /// The value stream this programme belongs to (#1595 P2; SAFe LPM).
+    pub value_stream_id: Uuid,
     /// Display name; unique per tenant.
     pub name: String,
     /// Free-text status (`active` unless the caller said otherwise).
@@ -481,6 +486,8 @@ pub struct NewProgrammeRow {
     pub owner_user_id: Option<Uuid>,
     /// The portfolio to place the programme in; the tenant's default when absent.
     pub portfolio_id: Option<Uuid>,
+    /// The value stream to place the programme in; the portfolio's `default` when absent.
+    pub value_stream_id: Option<Uuid>,
     /// The programme's shared values and locked keys; `{}` when absent.
     pub shared_config: Value,
 }
@@ -496,6 +503,9 @@ pub struct ProgrammePatch {
     pub owner_user_id: Option<Uuid>,
     /// The portfolio the programme moves to; `None` leaves it in place.
     pub portfolio_id: Option<Uuid>,
+    /// The value stream the programme moves to; `None` leaves it in place (and moves it to the
+    /// new portfolio's `default` when the portfolio changes).
+    pub value_stream_id: Option<Uuid>,
     /// The new shared configuration; `None` leaves the column unchanged.
     pub shared_config: Option<Value>,
 }
@@ -504,6 +514,7 @@ pub struct ProgrammePatch {
 struct ProgrammeRow {
     id: Uuid,
     portfolio_id: Uuid,
+    value_stream_id: Uuid,
     name: String,
     status: String,
     owner_user_id: Option<Uuid>,
@@ -518,6 +529,7 @@ impl From<ProgrammeRow> for ProgrammeRecord {
         Self {
             id: row.id,
             portfolio_id: row.portfolio_id,
+            value_stream_id: row.value_stream_id,
             name: row.name,
             status: row.status,
             owner_user_id: row.owner_user_id,
@@ -574,8 +586,8 @@ fn shared_config_parts(config: &Value) -> (Value, Vec<String>) {
     (values, locked)
 }
 
-const PROGRAMME_COLUMNS: &str = "id, portfolio_id, name, status, owner_user_id, shared_config, \
-                                 version, created_at, updated_at";
+const PROGRAMME_COLUMNS: &str = "id, portfolio_id, value_stream_id, name, status, owner_user_id, \
+                                 shared_config, version, created_at, updated_at";
 
 /// Insert a programme inside the caller's transaction.
 pub async fn create_programme_tx(
@@ -591,14 +603,32 @@ pub async fn create_programme_tx(
         }
         None => ensure_default_portfolio_tx(&mut *conn, tenant).await?,
     };
+    let value_stream_id = match input.value_stream_id {
+        Some(id) => {
+            crate::safe_levels::ensure_value_stream_in_portfolio_tx(
+                &mut *conn,
+                tenant,
+                portfolio_id,
+                id,
+            )
+            .await?;
+            id
+        }
+        None => {
+            crate::safe_levels::ensure_default_value_stream_tx(&mut *conn, tenant, portfolio_id)
+                .await?
+        }
+    };
     let sql = format!(
-        "INSERT INTO programme (tenant_id, portfolio_id, name, status, owner_user_id, shared_config)
-         VALUES ($1, $2, $3, coalesce($4, 'active'), $5, $6)
+        "INSERT INTO programme
+            (tenant_id, portfolio_id, value_stream_id, name, status, owner_user_id, shared_config)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7)
          RETURNING {PROGRAMME_COLUMNS}"
     );
     let row: ProgrammeRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(tenant.as_uuid())
         .bind(portfolio_id)
+        .bind(value_stream_id)
         .bind(&input.name)
         .bind(&input.status)
         .bind(input.owner_user_id)
@@ -657,12 +687,33 @@ pub async fn update_programme_tx(
     if let Some(portfolio_id) = patch.portfolio_id {
         ensure_portfolio_tx(&mut *conn, tenant, portfolio_id).await?;
     }
+    if let Some(value_stream_id) = patch.value_stream_id {
+        let portfolio_id = patch.portfolio_id.unwrap_or(current.portfolio_id);
+        crate::safe_levels::ensure_value_stream_in_portfolio_tx(
+            &mut *conn,
+            tenant,
+            portfolio_id,
+            value_stream_id,
+        )
+        .await?;
+    }
+    // A programme always sits in a value stream: when its portfolio moves and the caller names
+    // no value stream, it moves to the new portfolio's `default` row.
+    let next_value_stream_id = match (patch.portfolio_id, patch.value_stream_id) {
+        (Some(portfolio_id), None) if portfolio_id != current.portfolio_id => Some(
+            crate::safe_levels::ensure_default_value_stream_tx(&mut *conn, tenant, portfolio_id)
+                .await?,
+        ),
+        (_, Some(value_stream_id)) => Some(value_stream_id),
+        _ => None,
+    };
     let sql = format!(
         "UPDATE programme
             SET name = COALESCE($3, name),
                 status = COALESCE($4, status),
                 owner_user_id = COALESCE($5, owner_user_id),
                 portfolio_id = COALESCE($7, portfolio_id),
+                value_stream_id = COALESCE($8, value_stream_id),
                 shared_config = COALESCE($6, shared_config),
                 version = version + 1,
                 updated_at = now()
@@ -677,6 +728,7 @@ pub async fn update_programme_tx(
         .bind(patch.owner_user_id)
         .bind(patch.shared_config.as_ref())
         .bind(patch.portfolio_id)
+        .bind(next_value_stream_id)
         .fetch_optional(&mut *conn)
         .await?;
     let record: ProgrammeRecord = row.ok_or(PortfolioStoreError::NotFound)?.into();
