@@ -615,16 +615,26 @@ async fn the_work_section_carries_the_scenario_binding() {
     );
 }
 
-/// The authored feature the initiative card carries (#1191): one tagged scenario.
+/// The authored feature the initiative card carries (#1191), with a docstring on its Given and a
+/// data table on its Then so the served steps must carry both (conveyor#1694 C2).
 const SPEC_FEATURE: &str = "Feature: the published spec
 
   @verify=SPEC.1
   Scenario: the spec is published
     Given a card with a spec
+      \"\"\"
+      the spec travels as authored
+      \"\"\"
     When the snapshot is assembled
     Then the card row carries it
+      | column | value |
+      | kind   | then  |
 ";
 
+/// The served snapshot's card spec carries each scenario step with its docstring and data table,
+/// not only the three text arrays. The actions test carries the binding;
+/// this one proves the same structure reaches the public projection.
+///
 /// #1191 (SPEC_V2 §5.8): the public pack carries a work package's spec — the story, its parsed
 /// scenarios with their `@verify` ids, the six INVEST rows and one derived DoD row per
 /// scenario — and a card without one carries none, never another card's.
@@ -681,6 +691,30 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
         scenarios[0]["given"],
         serde_json::json!(["a card with a spec"]),
         "the scenario's Given step is published as typed fields"
+    );
+    let steps = scenarios[0]["steps"]
+        .as_array()
+        .expect("the served scenario's steps");
+    assert_eq!(steps.len(), 3, "each step is served in order: {steps:?}");
+    assert_eq!(steps[0]["kind"], serde_json::json!("given"));
+    assert_eq!(steps[0]["text"], serde_json::json!("a card with a spec"));
+    assert_eq!(
+        steps[0]["docstring"].as_str().map(str::trim),
+        Some("the spec travels as authored"),
+        "the served Given keeps its docstring: {:?}",
+        steps[0]
+    );
+    assert_eq!(steps[1]["kind"], serde_json::json!("when"));
+    assert_eq!(
+        steps[1]["text"],
+        serde_json::json!("the snapshot is assembled")
+    );
+    assert_eq!(steps[2]["kind"], serde_json::json!("then"));
+    assert_eq!(
+        steps[2]["table"],
+        serde_json::json!([["column", "value"], ["kind", "then"]]),
+        "the served Then keeps its data table with its header row: {:?}",
+        steps[2]
     );
     assert!(
         spec["dor"].get("independent").is_some(),

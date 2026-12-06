@@ -751,13 +751,7 @@ async fn resolve_scenario_evidence(
             dor: spec.dor.clone(),
         },
     )
-    .map_err(|error| {
-        ActionError::new(
-            422,
-            "work_package_scenarios_missing",
-            format!("the work package's stored feature yields no acceptance scenario: {error}"),
-        )
-    })?;
+    .map_err(|error| crate::board::work_package_specs::unsupported_stored_spec(card_id, &error))?;
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -861,13 +855,7 @@ async fn derive_scenario_evidence(
             dor: spec.dor,
         },
     )
-    .map_err(|error| {
-        ActionError::new(
-            422,
-            "work_package_scenarios_missing",
-            format!("the work package's stored feature yields no acceptance scenario: {error}"),
-        )
-    })?;
+    .map_err(|error| crate::board::work_package_specs::unsupported_stored_spec(card_id, &error))?;
     let steps = store::work_package_spec::succeeded_steps_for_card_tx(&mut *conn, tenant, card_id)
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
