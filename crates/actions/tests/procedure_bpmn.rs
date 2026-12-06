@@ -221,7 +221,7 @@ async fn a_gateway_flow_names_an_outcome_and_a_step_flow_is_noted() {
         .iter()
         .map(|criterion| criterion.split('`').nth(1).unwrap_or_default())
         .collect();
-    assert_eq!(names, vec!["Reserve", "Back-order"]);
+    assert_eq!(names, vec!["Stock?", "Reserve", "Back-order"]);
 
     let source_asset_id = field(&body, "source_asset_id").to_owned();
     let (_, meta) = asset_row(&pg, &source_asset_id).await;

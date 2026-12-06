@@ -1042,26 +1042,32 @@ async fn a_corrected_source_supersedes_the_derived_process_draft_in_place() {
     assert_eq!(status, 200, "{reviewed}");
     publish_judge(&running, &first_procedure.to_string()).await;
 
-    // The corrected source: the same actions with changed step texts.
-    draft_content.lock().await.clone_from(&draft(
-        vec![
-            step(
-                "procedures.list",
-                "verify_stock_again",
-                &[],
-                &["stock_verified"],
-                &[],
-            ),
-            step(
-                "processes.list",
-                "put_away_again",
-                &["stock_verified"],
-                &["stored"],
-                &["dock_free"],
-            ),
-        ],
-        &[],
-    ));
+    // The corrected source: the same actions with changed step texts. It names no
+    // capability/agent/job: the first conversion's design-reuse drafts still exist, and a
+    // second creation of them would collide — the supersede under test is the process draft's.
+    draft_content.lock().await.clone_from(
+        &json!({
+            "domain": "(define (domain receiving) (:requirements :strips :typing))",
+            "init": [],
+            "steps": [
+                step(
+                    "procedures.list",
+                    "verify_stock_again",
+                    &[],
+                    &["stock_verified"],
+                    &[],
+                ),
+                step(
+                    "processes.list",
+                    "put_away_again",
+                    &["stock_verified"],
+                    &["stored"],
+                    &["dock_free"],
+                ),
+            ],
+        })
+        .to_string(),
+    );
     let (status, body) = running
         .invoke(
             "procedures.ingest_sop",

@@ -213,6 +213,9 @@ struct Element {
     name: Option<String>,
     /// [`ACTIVITY`] or [`GATEWAY`].
     kind: &'static str,
+    /// A human task (`userTask`/`manualTask`): a person's work, which can never name a
+    /// registered action. A diagram built only of these derives the SOP and no process (#1639).
+    human: bool,
     /// A gateway's `default` flow id, when it names one.
     default: Option<String>,
     /// The activity's declared loop bound (`standardLoopCharacteristics loopMaximum`).
@@ -331,6 +334,7 @@ impl State {
                         id,
                         name,
                         kind,
+                        human: matches!(other, "userTask" | "manualTask"),
                         default,
                         loop_bound: None,
                     });
@@ -626,7 +630,17 @@ impl State {
                 routes.iter().any(|route| route.outcome == decision)
                     || default_outcome.as_deref() == Some(decision)
             };
+            // A diagram of human tasks derives no process (#1639): its gateways have no
+            // approval to route, so the approval vocabulary is not required of it. The model's
+            // own outcomes stay recorded on the routing; nothing executes them.
+            let human_only = self
+                .elements
+                .iter()
+                .all(|element| element.kind != ACTIVITY || element.human);
             for decision in ["approved", "rejected"] {
+                if human_only {
+                    break;
+                }
                 if !resolves(decision) {
                     let declared: Vec<&str> =
                         routes.iter().map(|route| route.outcome.as_str()).collect();
