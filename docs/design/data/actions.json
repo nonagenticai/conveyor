@@ -412,6 +412,7 @@
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",

@@ -161,9 +161,10 @@ use serde_json::{Value, json};
 /// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
 /// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
 /// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
-/// programme-stream actions and five architecture iteration actions). Measured at the merged
-/// head: 709 actions, 684 internal + 25 external.
-const EXPECTED: [&str; 714] = [
+/// programme-stream actions and five architecture iteration actions). **#1692 (A5) adds 1
+/// internal**: `models.export_bpmn` — the BPMN 2.0 XML export. Measured at the merged head:
+/// 714 actions, 684 internal + 30 external; the BPMN export makes 715, 685 internal + 30.
+const EXPECTED: [&str; 715] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -576,6 +577,7 @@ const EXPECTED: [&str; 714] = [
     "models.completeness",
     "models.create",
     "models.delete",
+    "models.export_bpmn",
     "models.export_xmi",
     "models.gaps",
     "models.get",
@@ -1015,7 +1017,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
     // 683 internal + 25 external = 708.
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
-    assert_eq!((internal, external), (684, 30));
+    // #1692 (A5) adds the internal `models.export_bpmn`: 685 internal + 30 external = 715.
+    assert_eq!((internal, external), (685, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -4,6 +4,9 @@
 //! output names the language), and an unknown language is refused by name (422, the profile
 //! refusal) rather than reaching the store or failing as a 500.
 //!
+//! `@verify=bpmn-export` — `models.export_bpmn` writes the OMG `definitions` document, and the
+//! document re-parses to the same flow nodes and flows the model holds.
+//!
 //! `@verify=bpmn-migration-ledger` is held by `scripts/check-migration-ledger.py`, which checks
 //! the embedded ledger against `migrations/0143_bpmn_model_language.sql`.
 //!
@@ -13,9 +16,13 @@
 
 mod support;
 
+use std::collections::BTreeMap;
+
 use conveyor_domain::model::{ModelSnapshot, SnapshotModel};
 use conveyor_render::RenderError;
 use conveyor_render::xmi::export_xmi;
+use quick_xml::Reader;
+use quick_xml::events::{BytesStart, Event};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -97,4 +104,185 @@ fn a_bpmn_model_is_refused_by_name_as_xmi() {
         matches!(error, RenderError::XmiLanguage { language } if language == "bpmn"),
         "expected the typed XMI refusal, got {error:?}"
     );
+}
+
+/// Record one start/empty tag: its local name, and — for a `sequenceFlow` — its id and ends.
+fn scan(
+    tag: &BytesStart<'_>,
+    counts: &mut BTreeMap<String, i64>,
+    flows: &mut BTreeMap<String, (String, String)>,
+) {
+    let qualified = tag.name().as_ref().to_owned();
+    let local = qualified
+        .rsplit(':')
+        .next()
+        .unwrap_or(&qualified)
+        .to_owned();
+    *counts.entry(local.clone()).or_default() += 1;
+    if local != "sequenceFlow" {
+        return;
+    }
+    let mut id = String::new();
+    let mut source = String::new();
+    let mut target = String::new();
+    for attribute in tag.attributes() {
+        let attribute = attribute.expect("the exported attribute is well formed");
+        let key = attribute.key.as_ref().to_owned();
+        let value = attribute
+            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+            .expect("the exported value is well formed")
+            .into_owned();
+        match key.as_str() {
+            "id" => id = value,
+            "sourceRef" => source = value,
+            "targetRef" => target = value,
+            _ => {}
+        }
+    }
+    flows.insert(id, (source, target));
+}
+
+/// `@verify=bpmn-export`
+#[tokio::test]
+async fn models_export_bpmn_writes_a_document_that_reparses_to_the_same_graph() {
+    let (_pg, running) = fixture().await;
+
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            TOKEN,
+            json!({
+                "title": "Order fulfilment",
+                "language": "bpmn",
+                "language_version": "2.0",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let model_id = output(&body)["id"].as_str().expect("model id").to_owned();
+
+    let mut elements = BTreeMap::new();
+    for (kind, name) in [
+        ("start_event", "Order received"),
+        ("task", "Check stock"),
+        ("exclusive_gateway", "In stock?"),
+        ("end_event", "Order closed"),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "model_elements.create",
+                TOKEN,
+                json!({"model_id": model_id, "kind": kind, "name": name}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        let id = output(&body)["id"].as_str().expect("element id").to_owned();
+        elements.insert(kind, id);
+    }
+
+    let mut modelled_flows = Vec::new();
+    for (source, target) in [
+        ("start_event", "task"),
+        ("task", "exclusive_gateway"),
+        ("exclusive_gateway", "end_event"),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "model_relationships.create",
+                TOKEN,
+                json!({
+                    "model_id": model_id,
+                    "kind": "sequence_flow",
+                    "source_id": elements[source],
+                    "target_id": elements[target],
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        modelled_flows.push((
+            output(&body)["id"]
+                .as_str()
+                .expect("relationship id")
+                .to_owned(),
+            elements[source].clone(),
+            elements[target].clone(),
+        ));
+    }
+
+    let (status, body) = running
+        .invoke(
+            "models.export_bpmn",
+            TOKEN,
+            json!({"model_id": model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let out = output(&body);
+    assert_eq!(out["language"], "bpmn", "{body}");
+    assert_eq!(
+        out["unsupported"].as_array().map(Vec::len),
+        Some(0),
+        "every in-profile construct is carried: {body}"
+    );
+    let xml = out["xml"].as_str().expect("xml");
+    assert_eq!(
+        out["content_sha256"],
+        conveyor_render::sha256_hex(xml.as_bytes()),
+        "the digest names the document it shipped"
+    );
+    assert!(xml.contains("<bpmn:definitions"), "{xml}");
+    assert!(xml.contains("<bpmn:process"), "{xml}");
+    for id in elements.values() {
+        assert!(
+            xml.contains(&format!("e_{id}")),
+            "the element {id} is exported: {xml}"
+        );
+    }
+
+    // Re-parse the document: the flow-node kinds and the flows are the model's own.
+    let mut counts: BTreeMap<String, i64> = BTreeMap::new();
+    let mut parsed_flows: BTreeMap<String, (String, String)> = BTreeMap::new();
+    let mut reader = Reader::from_str(xml);
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(tag)) => scan(&tag, &mut counts, &mut parsed_flows),
+            Ok(Event::Empty(tag)) => scan(&tag, &mut counts, &mut parsed_flows),
+            Ok(Event::Eof) => break,
+            Ok(_) => {}
+            Err(error) => panic!("the exported document is well formed: {error}"),
+        }
+    }
+    for (kind, expected) in [
+        ("startEvent", 1),
+        ("task", 1),
+        ("exclusiveGateway", 1),
+        ("endEvent", 1),
+        ("sequenceFlow", modelled_flows.len() as i64),
+    ] {
+        assert_eq!(
+            counts.get(kind).copied().unwrap_or_default(),
+            expected,
+            "the document carries {expected} {kind}: {xml}"
+        );
+    }
+    assert_eq!(parsed_flows.len(), modelled_flows.len());
+    for (id, source, target) in &modelled_flows {
+        assert_eq!(
+            parsed_flows.get(&format!("r_{id}")),
+            Some(&(format!("e_{source}"), format!("e_{target}"))),
+            "the flow mirrors the model's source and target: {xml}"
+        );
+    }
 }

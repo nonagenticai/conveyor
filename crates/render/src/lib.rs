@@ -34,6 +34,7 @@
 //! page size is derived from the SVG's own width and height, the PDF is A4 to the point without
 //! a second layout pass.
 
+pub mod bpmn;
 mod font;
 mod ids;
 pub mod markdown;
@@ -173,6 +174,12 @@ pub enum RenderError {
     /// XMI is a UML/MDA format; this language has no XMI representation here.
     #[error("XMI is a UML/MDA format; a {language} model is not exported as XMI")]
     XmiLanguage {
+        /// The profile's language slug.
+        language: &'static str,
+    },
+    /// BPMN 2.0 XML is the BPMN export's only dialect; another language is refused by name.
+    #[error("a {language} model is not exported as BPMN 2.0")]
+    BpmnLanguage {
         /// The profile's language slug.
         language: &'static str,
     },
