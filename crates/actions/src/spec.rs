@@ -290,6 +290,8 @@ pub enum Scope {
     // an approved approval (see `control::approvals::require_approval_tx`).
     /// Restart, scale and roll back cluster workloads.
     OpsWrite,
+    /// Read the tenant's incident queue and its runbook set (#1388, U9).
+    OpsRead,
     // S11 — executable processes: ordered registry actions on one card.
     /// Read process templates, their steps and their published revisions.
     ProcessesRead,
@@ -381,7 +383,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 79] = [
+    pub const ALL: [Scope; 80] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -461,6 +463,7 @@ impl Scope {
         Scope::LessonsWrite,
         Scope::LessonsReview,
         Scope::OpsWrite,
+        Scope::OpsRead,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -522,6 +525,7 @@ impl Scope {
             Self::ToolsRead => "tools:read",
             Self::ToolsWrite => "tools:write",
             Self::OpsWrite => "ops:write",
+            Self::OpsRead => "ops:read",
             Self::ProcessesRead => "processes:read",
             Self::ProcessesWrite => "processes:write",
             Self::PromptsRead => "prompts:read",
@@ -607,7 +611,8 @@ impl Scope {
             | Self::OrganisationRead
             | Self::CoachRead
             | Self::LessonsRead
-            | Self::KataRead => true,
+            | Self::KataRead
+            | Self::OpsRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
             | Self::AndonWrite
@@ -878,12 +883,29 @@ pub enum ArtefactEncoding {
     Utf8,
 }
 
-/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4).
+/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4),
+/// and the name the action declares for that computation.
 ///
-/// A plain function pointer: the `#[crate::action]` macro wraps the action's own typed target
-/// function, so the spec carries `fn(&Value) -> Result<String, String>` and the invoke boundary
-/// can compute the target for any destructive action without knowing its input type.
-pub type ApprovalTarget = fn(&serde_json::Value) -> Result<String, String>;
+/// The `#[crate::action]` macro wraps the action's own typed target function, so `compute` is a
+/// plain `fn(&Value) -> Result<String, String>` and the invoke boundary can compute the target
+/// for any destructive action without knowing its input type. `name` is the `approval_target`
+/// attribute's value: the computed target depends on an invocation input, so `actions.describe`
+/// — which has no input to compute one from — reports the declared target name instead.
+#[derive(Clone, Copy)]
+pub struct ApprovalTarget {
+    /// The target function's declared name (`approval_target = "<name>"`).
+    pub name: &'static str,
+    /// Computes the canonical target from an invocation's input.
+    pub compute: fn(&serde_json::Value) -> Result<String, String>,
+}
+
+impl std::fmt::Debug for ApprovalTarget {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApprovalTarget")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
 
 /// One invocable operation. Exactly §5.1's fields.
 #[derive(Clone, Debug)]
@@ -1218,7 +1240,7 @@ mod tests {
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 79);
+        assert_eq!(Scope::ALL.len(), 80);
     }
 
     #[test]

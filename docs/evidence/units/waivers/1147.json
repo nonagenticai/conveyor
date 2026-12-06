@@ -1,0 +1,81 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "compliant",
+  "gaps": [
+    {
+      "details": [
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "cat-covers"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "doc-renders"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "erd-generated"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "cat-complete"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "cat-stale"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "cat-context"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "cat-generated"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "gate-self-test"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "ci-required"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "ci-docs"
+        },
+        {
+          "reason": "no test in the evidence tree carries the tag and no test name matches the scenario",
+          "tag": "contract-row"
+        },
+        {
+          "reason": "the evidence tree at 68d49fd3758ec54033d0fb1b4d596e2914528820 carries the tag in 333 test file(s), not one, and no test name matches the scenario",
+          "tag": "live"
+        }
+      ],
+      "kind": "tags",
+      "reason": "no single test carries the tag and no test name matches its scenario; the detailed reasons are in the reconciliation",
+      "tags": [
+        "cat-covers",
+        "doc-renders",
+        "erd-generated",
+        "cat-complete",
+        "cat-stale",
+        "cat-context",
+        "cat-generated",
+        "gate-self-test",
+        "ci-required",
+        "ci-docs",
+        "contract-row",
+        "live"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 1147
+}

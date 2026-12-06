@@ -19,7 +19,16 @@ use crate::TenantId;
 use crate::scope::{begin_scoped, begin_scoped_read_only};
 use crate::tenants;
 
-/// The one row per tenant that names the current record version and its served snapshot.
+// The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
+// by the record-page unit test. Declared at file scope because the `#[path]` base must be a
+// directory that exists on disk; an inline module's virtual directory cannot carry `..`.
+#[cfg(test)]
+#[path = "../../../apps/server/tests/common/mod.rs"]
+mod test_common;
+
+/// The one row per tenant that names the current record version and the bookkeeping pointer to
+/// the snapshot it was written at. The served snapshot is the newest committed one
+/// (`latest_snapshot`); the pointer can lag it.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct RecordStateRow {
     pub tenant_id: Uuid,
@@ -47,14 +56,18 @@ pub struct RecordRefreshRow {
     pub version: i64,
 }
 
-/// What the worker's generator produces for one tenant: the record body and the provenance the
-/// snapshot row carries. The generator is a closure, not a wired pipeline, so the worker is
-/// testable without the shell; the Deployment supplies the real one.
+/// What the worker's generator produces for one tenant: the record body, the provenance the
+/// snapshot row carries, and the rendered standards pages the version serves (#1567). The
+/// generator is a closure, not a wired pipeline, so the worker is testable without the shell;
+/// the Deployment supplies the real one.
 #[derive(Debug, Clone)]
 pub struct Generated {
     pub json: String,
     pub source_sha: String,
     pub generated_at: DateTime<Utc>,
+    /// Every page the generator rendered for this version, already verified against the
+    /// record's `document.sha256` (`apps/server/src/record_worker.rs`).
+    pub pages: Vec<record_page::NewPage>,
 }
 
 /// What one [`run_once`] pass did. `None` from `run_once` means the tenant had no pending
@@ -121,11 +134,14 @@ pub async fn latest_snapshot(
     Ok(row)
 }
 
-/// Write a snapshot at `version` and make it the current one, in the caller's transaction.
+/// Write a snapshot at `version`, in the caller's transaction.
 ///
-/// The table retains the newest two versions (#1212): the route serves the newest, the previous
-/// one stays as the rollback and comparison witness, and a mutation per event cannot grow one
-/// full record body per bump forever.
+/// The snapshot becomes *current* only through [`set_current_snapshot_tx`], and old versions are
+/// pruned only through [`prune_snapshots_tx`]; the worker applies both in its short
+/// publish-completion transaction (#1616). Neither belongs in this one: the long snapshot +
+/// page-insert transaction must not touch the tenant's `record_state` row — not even through the
+/// `record_state_snapshot_fk` (`ON DELETE SET NULL`) when retention deletes a pointed snapshot —
+/// or every other write on the tenant waits on it.
 pub async fn insert_snapshot_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -145,15 +161,77 @@ pub async fn insert_snapshot_tx(
     .bind(json)
     .fetch_one(&mut *tx)
     .await?;
-    sqlx::query(
-        "UPDATE record_state SET current_snapshot_id = $2, updated_at = now() \
-         WHERE tenant_id = $1",
+    Ok(id)
+}
+
+/// Advance the tenant's current snapshot to `snapshot_id`, in the caller's transaction.
+///
+/// Called by the worker in its own short transaction *after* the snapshot and its pages have
+/// committed (#1616). The pointer never names an uncommitted snapshot: the route serves the
+/// newest committed snapshot, and this bookkeeping pointer follows it. The page-insert
+/// transaction does not lock `record_state` — the one row every action's [`bump_tx`] upserts.
+///
+/// Two properties hold under concurrent publishers, both required by the pointer being purely
+/// bookkeeping (#1616 review):
+///
+/// - *Monotonic*: the pointer moves only to a snapshot newer than the one it currently names. A
+///   completion transaction that lands after a newer one — its snapshot was inserted earlier but
+///   its prune+pointer transaction ran later — must not rewind the pointer to the older version.
+///   Serializing completion transactions alone would not order them by version, because
+///   completion order is not snapshot order.
+/// - *No error after commit*: retention keeps only the newest two snapshots, so a late
+///   completion may find its snapshot already pruned. That is a no-op, never a foreign-key
+///   refusal: the publish itself is durable, and the caller must not see a committed publish as
+///   failed. The `FOR KEY SHARE` lock keeps a concurrent prune from deleting the target between
+///   the existence check and the pointer update's foreign-key check; if the target is already
+///   gone, the pre-check finds no row and the update is skipped.
+pub async fn set_current_snapshot_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    snapshot_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    let target = sqlx::query_scalar::<_, i32>(
+        "SELECT 1 FROM record_snapshot WHERE tenant_id = $1 AND id = $2 FOR KEY SHARE",
     )
     .bind(tenant.as_uuid())
-    .bind(id)
+    .bind(snapshot_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if target.is_none() {
+        return Ok(());
+    }
+    sqlx::query(
+        "UPDATE record_state AS rs \
+         SET current_snapshot_id = s.id, updated_at = now() \
+         FROM record_snapshot AS s \
+         WHERE rs.tenant_id = $1 \
+           AND s.tenant_id = $1 \
+           AND s.id = $2 \
+           AND (rs.current_snapshot_id IS NULL \
+                OR NOT EXISTS ( \
+                    SELECT 1 FROM record_snapshot AS cur \
+                    WHERE cur.id = rs.current_snapshot_id \
+                      AND cur.version >= s.version))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(snapshot_id)
     .execute(&mut *tx)
     .await?;
-    sqlx::query(
+    Ok(())
+}
+
+/// Keep only the tenant's newest two snapshots, in the caller's transaction.
+///
+/// The retention rule (#1212): the route serves the newest, the previous one stays as the
+/// rollback and comparison witness. The worker calls this in its short publish-completion
+/// transaction, before [`set_current_snapshot_tx`]: if a lagged pointer names a pruned snapshot,
+/// the foreign key's `ON DELETE SET NULL` lands on `record_state` here — for the length of one
+/// short transaction, never across the page inserts (#1616).
+pub async fn prune_snapshots_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<u64, sqlx::Error> {
+    let pruned = sqlx::query(
         "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
              SELECT id FROM record_snapshot WHERE tenant_id = $1 \
              ORDER BY version DESC, id DESC LIMIT 2)",
@@ -161,7 +239,199 @@ pub async fn insert_snapshot_tx(
     .bind(tenant.as_uuid())
     .execute(&mut *tx)
     .await?;
-    Ok(id)
+    Ok(pruned.rows_affected())
+}
+
+/// `record_page` — the rendered standards pages of a record version (#1567).
+///
+/// A record publish renders one HTML page per artefact; the worker stores the exact bytes here,
+/// keyed by (tenant, version, path), in the same transaction as the `record_snapshot` row. The
+/// route serves a page at the newest snapshot's version and falls back to the baked pack when
+/// there is none — so a record publish, not an image deploy, changes a served page body.
+pub mod record_page {
+    use sha2::{Digest, Sha256};
+    use sqlx::{PgConnection, PgPool};
+
+    use crate::TenantId;
+    use crate::scope::begin_scoped_read_only;
+
+    /// One rendered page to store at a record version. The path is the record's own document
+    /// path (`docs/standards/<id>.html`), which is also the page's URL below `/design/`.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct NewPage {
+        pub path: String,
+        pub bytes: Vec<u8>,
+    }
+
+    /// One stored page row.
+    #[derive(Debug, Clone, sqlx::FromRow)]
+    pub struct RecordPageRow {
+        pub version: i64,
+        pub path: String,
+        pub content: Vec<u8>,
+        pub sha256: String,
+    }
+
+    /// The sha256 of exact bytes, as the record's `document.sha256` and the page's ETag use it.
+    pub fn sha256_hex(bytes: &[u8]) -> String {
+        let digest = Sha256::digest(bytes);
+        digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
+    /// Store the rendered pages of `version`, idempotently.
+    ///
+    /// A row that already exists at (tenant, version, path) is left untouched: re-running the
+    /// worker's page write for a version that is already stored changes no row, and the stored
+    /// hashes stay exactly what the first write recorded. Returns the number of rows INSERTED
+    /// (0 for a re-run of an unchanged version).
+    pub async fn insert_pages_tx(
+        tx: &mut PgConnection,
+        tenant: TenantId,
+        version: i64,
+        pages: &[NewPage],
+    ) -> Result<u64, sqlx::Error> {
+        let mut inserted = 0u64;
+        for page in pages {
+            let hash = sha256_hex(&page.bytes);
+            let result = sqlx::query(
+                "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+                 VALUES ($1, $2, $3, $4, $5) \
+                 ON CONFLICT (tenant_id, version, path) DO NOTHING",
+            )
+            .bind(tenant.as_uuid())
+            .bind(version)
+            .bind(&page.path)
+            .bind(page.bytes.as_slice())
+            .bind(&hash)
+            .execute(&mut *tx)
+            .await?;
+            inserted += result.rows_affected();
+        }
+        Ok(inserted)
+    }
+
+    /// The page at the tenant's newest `record_snapshot` version, when that version stored it.
+    ///
+    /// Pinning the version to the served snapshot is the freshness rule: a page left over from
+    /// an older version is not served after the record has moved on (the artefact may have been
+    /// dropped), and a deployment with no snapshot yet falls back to the static pack.
+    pub async fn page_at_latest_snapshot(
+        pool: &PgPool,
+        tenant: TenantId,
+        path: &str,
+    ) -> Result<Option<RecordPageRow>, sqlx::Error> {
+        let mut tx = begin_scoped_read_only(pool, tenant).await?;
+        let row = sqlx::query_as::<_, RecordPageRow>(
+            "SELECT p.version, p.path, p.content, p.sha256 FROM record_page p \
+             WHERE p.tenant_id = $1 AND p.path = $2 \
+               AND p.version = ( \
+                   SELECT s.version FROM record_snapshot s \
+                   WHERE s.tenant_id = $1 ORDER BY s.version DESC, s.id DESC LIMIT 1)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(path)
+        .fetch_optional(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(row)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use crate::record::test_common as common;
+
+        use super::{NewPage, insert_pages_tx, page_at_latest_snapshot};
+        use crate::TenantId;
+        use crate::begin_scoped;
+        use uuid::Uuid;
+
+        async fn a_tenant(db: &common::TestDb) -> TenantId {
+            let id: Uuid = sqlx::query_scalar(
+                "INSERT INTO tenant (slug, name) VALUES ('record-page', 'Record page') RETURNING id",
+            )
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed a tenant");
+            TenantId::from_uuid(id).expect("non-nil")
+        }
+
+        /// record-pages-P1.1 (#1567): every rendered page is stored under (tenant, V, path), and the stored
+        /// bytes hash equals the artefact's `document.sha256` — the exact bytes the route will
+        /// serve next to the record.
+        #[tokio::test]
+        async fn stores_versioned_pages() {
+            let db = common::TestDb::fresh().await;
+            let tenant = a_tenant(&db).await;
+            let bytes = b"<!doctype html><title>std-msp-benefit-evaluation-b-loop</title>".to_vec();
+            let page = NewPage {
+                path: "docs/standards/std-msp-benefit-evaluation-b-loop.html".to_owned(),
+                bytes,
+            };
+            // The artefact's `document.sha256`, computed OUTSIDE this module over the exact
+            // page bytes (`printf '%s' '<bytes>' | shasum -a 256`): the assertion pins the
+            // contract instead of re-deriving it with the same function it checks.
+            const DOCUMENT_SHA: &str =
+                "62805d00e2ef19678c8d8ccbf820c5ba532e3d34a91a26f8dfe8ea90189dc8e7";
+            let record = serde_json::json!({
+                "schema": "design-standards/v1",
+                "artefacts": [{
+                    "id": "std-msp-benefit-evaluation-b-loop",
+                    "document": {
+                        "path": "docs/standards/std-msp-benefit-evaluation-b-loop.html",
+                        "sha256": DOCUMENT_SHA,
+                    },
+                }],
+            });
+
+            let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+            let inserted = insert_pages_tx(&mut tx, tenant, 7, std::slice::from_ref(&page))
+                .await
+                .expect("store the version's page");
+            tx.commit().await.expect("commit");
+            assert_eq!(inserted, 1);
+
+            let (version, stored_path, content, stored_sha): (i64, String, Vec<u8>, String) =
+                sqlx::query_as(
+                    "SELECT version, path, content, sha256 FROM record_page WHERE tenant_id = $1",
+                )
+                .bind(tenant.as_uuid())
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("the stored page");
+            assert_eq!(version, 7, "the row is keyed by the record version");
+            assert_eq!(stored_path, page.path);
+            assert_eq!(content, page.bytes);
+            assert_eq!(
+                stored_sha, DOCUMENT_SHA,
+                "the stored bytes hash equals the artefact's document.sha256"
+            );
+            assert_eq!(
+                record["artefacts"][0]["document"]["sha256"]
+                    .as_str()
+                    .expect("the record names a sha256"),
+                DOCUMENT_SHA,
+                "the fixture names the same hash the store must record"
+            );
+
+            // The route's read: the page answers at the newest snapshot's version.
+            sqlx::query(
+                "INSERT INTO record_snapshot (tenant_id, version, source_sha, json) \
+                 VALUES ($1, 7, 'sha-7', $2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(record.to_string())
+            .execute(&db.super_pool)
+            .await
+            .expect("the snapshot row");
+            let served = page_at_latest_snapshot(&db.runtime, tenant, &page.path)
+                .await
+                .expect("read the page")
+                .expect("the page is stored at the newest version");
+            assert_eq!(served.version, 7);
+            assert_eq!(served.content, page.bytes);
+            assert_eq!(served.sha256, DOCUMENT_SHA);
+        }
+    }
 }
 
 /// The oldest uncompleted refresh, claimed for five minutes. The worker calls this next.
@@ -251,8 +521,26 @@ where
                 &generated.json,
             )
             .await?;
+            // #1567: the version's rendered pages land with its snapshot, in one transaction.
+            // A reader therefore never sees a record whose pages are absent, and a rolled-back
+            // snapshot leaves no orphan page.
+            record_page::insert_pages_tx(&mut tx, tenant, refresh.version, &generated.pages)
+                .await?;
             complete_refresh_tx(&mut tx, refresh.id, None).await?;
             tx.commit().await?;
+            // #1616: retention and the pointer are applied in one short transaction, after the
+            // snapshot and its pages are durable. Holding `record_state` across the page inserts
+            // above would block every action's `bump_tx` on that one row for the whole publish
+            // (measured: 1,780 pages per burst, 30 s action timeouts, 2026-12-05). Prune first:
+            // a lagged pointer on a pruned snapshot hits the FK's SET NULL here, then the
+            // monotonic pointer update below advances it. A completion that lands after a newer
+            // one cannot rewind the pointer, and a snapshot retention already pruned is a no-op,
+            // not a foreign-key error: this publish is durable, so its outcome never reports the
+            // pointer race as a failure.
+            let mut pointer = begin_scoped(pool, tenant).await?;
+            prune_snapshots_tx(&mut pointer, tenant).await?;
+            set_current_snapshot_tx(&mut pointer, tenant, snapshot_id).await?;
+            pointer.commit().await?;
             Ok(Some(RefreshOutcome {
                 refresh_id: refresh.id,
                 version: refresh.version,

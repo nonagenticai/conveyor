@@ -1,0 +1,18 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "t16-process_flow-procedure-lifecycle-v1",
+  "process_key": "procedure_lifecycle",
+  "source_key": "t16-procedure-lifecycle-bpmn-v1",
+  "title": "T16 — Procedure lifecycle",
+  "purpose": "The procedure action lifecycle — list, create, read, update and retire — with the in-place supersede of a published version and the new-version fork recorded as the alternative.",
+  "scope": "docs/SPEC_V2.md § 5.6; the procedures action row (procedures.create|get|list|update|retire).",
+  "stakeholders": [
+    "The tenant author (operations / procedure owners)",
+    "The procedure publishers"
+  ],
+  "review_note": "Every procedure action the registry exposes has a step; the supersede decision's yes/no outcomes route the run to the in-place supersede or the new-version fork (t16's ingestion model) as the recorded alternative (#1577).",
+  "xml": "models/procedure_lifecycle.bpmn",
+  "links": []
+}

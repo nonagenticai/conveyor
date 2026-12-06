@@ -1,0 +1,56 @@
+# documents.compose — T11-project-baseline
+
+at: 2026-12-04T14:49:46.007638+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 T11\n## Scope\n\n`01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` taken 2026-11-21T19:22:22.038135Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` taken 2026-11-21T19:22:22.038135Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Project Baseline \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 T11\n## Scope\n\n`01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` taken 2026-11-21T19:22:22.038135Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\nNo schedule baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Cost\n\nNo cost baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n\n## Approval\n\nscope: `01a1ff8f-47cb-78cf-9db8-d98d863e7dd0` taken 2026-11-21T19:22:22.038135Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: No schedule baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.; cost: No cost baseline row exists for T11 in the live record. Explicit absence: the record carries no such artefact for this project.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "e2d3ff985fbdc8c404dc07a85a766cc682b13882b550ded4a526b88369644681",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:45.994111Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-5f0c-708a-8794-a386315f71d1",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "e2d3ff985fbdc8c404dc07a85a766cc682b13882b550ded4a526b88369644681",
+  "size_bytes": 900,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:45.994111Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 900,
+ "status": "active",
+ "title": "Project Baseline \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:45.994111Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

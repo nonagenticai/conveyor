@@ -34,16 +34,45 @@ impl Subscription {
     }
 }
 
+/// The stream's own state, published by [`subscribe_reported`].
+///
+/// `Connecting` is only before the first successful connection. A stream whose response and
+/// reader exist is `Live` until it drops; a drop — a failed attempt or a clean end of body — is
+/// `Stale`, and it stays `Stale` while the loop backs off and reconnects. The shell's rail
+/// renders this state and never assumes live (#1456 P1).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum StreamState {
+    Connecting,
+    Live,
+    Stale,
+}
+
 /// Start a subscription. The callback runs on every frame, and once per failed reconnect
 /// attempt (`on(Err(..))`); a `resync` event is delivered as `Frame { event: "resync" }`.
 pub fn subscribe(
     client: Client,
     topics: String,
     last: Option<i64>,
+    on: impl FnMut(Result<Frame, ApiError>) + 'static,
+) -> Result<Subscription, ApiError> {
+    subscribe_reported(client, topics, last, on, |_| {})
+}
+
+/// [`subscribe`] with the stream's own state published to `on_state`.
+///
+/// `Live` is set once the response and its reader exist — a connected stream is live even while
+/// no frame has arrived. `Stale` is set on every failed attempt and on a clean end of body (a
+/// stream that closed is not live); the backoff loop then reconnects.
+pub fn subscribe_reported(
+    client: Client,
+    topics: String,
+    last: Option<i64>,
     mut on: impl FnMut(Result<Frame, ApiError>) + 'static,
+    mut on_state: impl FnMut(StreamState) + 'static,
 ) -> Result<Subscription, ApiError> {
     let controller = AbortController::new().map_err(js)?;
     let signal = controller.signal();
+    on_state(StreamState::Connecting);
     wasm_bindgen_futures::spawn_local(async move {
         let mut last_id = last;
         let mut backoff = 1_000i32;
@@ -51,16 +80,20 @@ pub fn subscribe(
             if signal.aborted() {
                 break;
             }
-            match run_once(&client, &topics, last_id, &signal, &mut on).await {
+            match run_once(&client, &topics, last_id, &signal, &mut on, &mut on_state).await {
                 Ok(seen) => {
                     if let Some(seen) = seen {
                         last_id = Some(seen);
                     }
                     backoff = 1_000;
+                    if !signal.aborted() {
+                        on_state(StreamState::Stale);
+                    }
                 }
                 Err(ApiError::Network(_)) if signal.aborted() => break,
                 Err(error) => {
                     on(Err(error));
+                    on_state(StreamState::Stale);
                 }
             }
             if signal.aborted() {
@@ -79,6 +112,7 @@ async fn run_once(
     last: Option<i64>,
     signal: &AbortSignal,
     on: &mut impl FnMut(Result<Frame, ApiError>),
+    on_state: &mut impl FnMut(StreamState),
 ) -> Result<Option<i64>, ApiError> {
     let window = web_sys::window().ok_or_else(|| ApiError::Network("no window".into()))?;
     let headers = Headers::new().map_err(js)?;
@@ -132,6 +166,9 @@ async fn run_once(
         .get_reader()
         .dyn_into()
         .map_err(|_| ApiError::Network("the event stream has no reader".into()))?;
+    // The stream is connected: the response is open and its reader exists. A quiet stream is
+    // still live; only a drop (the error arms, or the `done` return below) makes it stale.
+    on_state(StreamState::Live);
     let decoder = TextDecoder::new().map_err(js)?;
     let mut pending: Vec<u8> = Vec::new();
     let mut last_id = last;

@@ -1,7 +1,7 @@
 {
  "version": 1,
- "generated_from": "seed/catalogue.json (the 17 kind='capability' rows, moved by S15 on 2026-11-09)",
- "source_note": "The 17 capability codes are the RM catalogue's distinct kind='capability' vocabulary. Relations have no RM source; the array is empty rather than invented \u2014 a requires edge is a readiness fact, not decoration.",
+ "generated_from": "seed/catalogue.json (the kind='capability' rows moved by S15 on 2026-11-09), plus improvement and operations, the organisation capability extensions added by #1612 on 2026-12-05",
+ "source_note": "The 18 capability codes are the catalogue's distinct kind='capability' vocabulary, including the system capabilities kanban_coach, kata and project_management; improvement and operations are organisation capability extensions named by the live role definitions and are not catalogue terms. Relations have no RM source; the array is empty rather than invented \u2014 a requires edge is a readiness fact, not decoration.",
  "capabilities": [
   {
    "code": "analysis",
@@ -53,6 +53,13 @@
    "meta": {}
   },
   {
+   "code": "improvement",
+   "label": "Improvement",
+   "description": "Flow and coach improvement, the capability the kanban_coach role names; an organisation extension of the RM vocabulary.",
+   "status": "active",
+   "meta": {}
+  },
+  {
    "code": "kaizen",
    "label": "Kaizen",
    "description": "Card types for flow improvements.",
@@ -84,6 +91,13 @@
    "code": "meta_prompt",
    "label": "Prompt improvement",
    "description": "Card types for prompt improvement in flows.",
+   "status": "active",
+   "meta": {}
+  },
+  {
+   "code": "operations",
+   "label": "Operations",
+   "description": "Incidents, runbooks and on-call, the capability the sre role names; an organisation extension of the RM vocabulary.",
    "status": "active",
    "meta": {}
   },

@@ -1,0 +1,56 @@
+# documents.compose — S03-delivery-contract
+
+at: 2026-12-04T14:49:23.345930+00:00
+
+## input
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S03\n## Commitments\n\nThe live delivery contract(s): `01a23cf7-5fa4-7649-8306-211723d37c98` ('Delivery contract \u2014 S03 Domain and schema (retrospective, 2026-11-21)', approved 2026-12-03T17:33:03.194858+00:00). They commit S03 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a20066-3107-7b16-8835-6b6cd2aa8c84` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf7-5fa4-7649-8306-211723d37c98` approved at 2026-12-03T17:33:03.194858+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "category": "delivery-contract",
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publishable": true,
+ "title": "Delivery Contract \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Delivery Contract \u2014 S03\n## Commitments\n\nThe live delivery contract(s): `01a23cf7-5fa4-7649-8306-211723d37c98` ('Delivery contract \u2014 S03 Domain and schema (retrospective, 2026-11-21)', approved 2026-12-03T17:33:03.194858+00:00). They commit S03 to the delivery recorded against them.\n\n## Compliance method\n\nThe Phase-G review(s) record the method and its result: `01a20066-3107-7b16-8835-6b6cd2aa8c84` outcome None level 'compliant'.\n\n## Approval\n\n`01a23cf7-5fa4-7649-8306-211723d37c98` approved at 2026-12-03T17:33:03.194858+00:00 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`\n",
+ "card_id": null,
+ "category": "delivery-contract",
+ "content_hash": "34088eacf2cb63fbd8dbcdfaded4da3de714462c0e08021243019d86b7ccb0a7",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:23.332355Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-0687-70b0-9118-69e7842eeaa2",
+ "kind": "document",
+ "meta": {
+  "category": "delivery-contract",
+  "content_type": "text/markdown",
+  "sha256": "34088eacf2cb63fbd8dbcdfaded4da3de714462c0e08021243019d86b7ccb0a7",
+  "size_bytes": 579,
+  "unit": "S03"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d28-743b-86c7-0d0698ed69c1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:23.332355Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 579,
+ "status": "active",
+ "title": "Delivery Contract \u2014 S03 (Domain and schema \u2014 aggregates, state machines, baseline domain migration) (retrospective, issue #1468)",
+ "unit": "S03",
+ "updated_at": "2026-12-04T14:49:23.332355Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

@@ -608,7 +608,8 @@
     "response": "Carried as an open acceptance item; the loop's budget sum is still derived from `inference_call` at call grain.",
     "review_at": "2026-12-12",
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -616,7 +617,8 @@
       "docs/plans/inception/T12/02-architecture-design.md#acceptance"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "T12-R4",
@@ -629,7 +631,8 @@
     "response": "D4: visibly blocked, never skipped. The closure review names P7's live half as unexercised.",
     "review_at": "2026-12-12",
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -637,7 +640,8 @@
       "docs/plans/inception/T12/02-architecture-design.md#acceptance"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    },
    {
     "code": "T12-R5",
@@ -650,7 +654,8 @@
     "response": "The BCM owns the field; no live delta is claimed until both measurements exist in one row.",
     "review_at": "2026-12-12",
     "meta": {
-     "owner": "the programme architect (conveyor-e2e)"
+     "owner": "the programme architect (conveyor-e2e)",
+     "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
     },
     "links": {
      "cards": [],
@@ -658,7 +663,8 @@
       "docs/plans/inception/T12/02-architecture-design.md#acceptance"
      ],
      "decisions": []
-    }
+    },
+    "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
    }
   ],
   "issue": [

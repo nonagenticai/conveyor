@@ -94,6 +94,9 @@ CONTEXT_RULES: list[tuple[str, str]] = [
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
     "interaction_dispatch": "spine",  # the channel send record, not a work item
+    # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
+    # architecture context its `governed_asset_` prefix would match.
+    "governed_asset_benefit_binding": "benefits",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`

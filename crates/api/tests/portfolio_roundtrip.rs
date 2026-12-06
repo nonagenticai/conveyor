@@ -317,8 +317,10 @@ fn s08_owns_no_principles_or_decisions_action() {
     // actions under the same prefix, so this count was eight; #305's profile_delete adds the
     // ninth. #462's programmes.refresh extends the programmes family to five (the S08 four plus
     // the seed refresh) — a documented addition, not a resurrection. #511 adds the MSP trio's
-    // take/approve/list, extending the programmes family to eight.
-    assert_eq!(owners["programmes"], 8);
+    // take/approve/list, extending the programmes family to eight. #1592's MSP lane adds the six
+    // stream memberships (stream_create/list/retire, project_assign/unassign, stream_matrix),
+    // extending the programmes family to fourteen.
+    assert_eq!(owners["programmes"], 14);
     assert_eq!(owners["stakeholders"], 9);
     // The S08 registers aggregate migration 0011 removed stays dead. `registers.*` now names
     // T1's one six-kind plan-spine register (create/get/list/update) plus #305's delete — a
@@ -343,6 +345,7 @@ fn s08_owns_no_principles_or_decisions_action() {
     // (`lessons:write|review` — propose is a write, review/promote is a person's act).
     // #842 added two (`feedback:read|write`); #1258 P2 added one (`andon:read` — the scoped
     // cord's state/history read; the pull and release stay `andon:write`); #1308 added two
-    // (`coach:read`, `lessons:read` — the coach queue and the lesson reads).
-    assert_eq!(conveyor_actions::Scope::ALL.len(), 79);
+    // (`coach:read`, `lessons:read` — the coach queue and the lesson reads); #1388 added one
+    // (`ops:read` — the incident queue and the runbook set).
+    assert_eq!(conveyor_actions::Scope::ALL.len(), 80);
 }

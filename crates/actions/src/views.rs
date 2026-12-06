@@ -46,7 +46,7 @@ pub struct ActionManifest {
     pub generated_at: DateTime<Utc>,
 }
 
-/// One manifest row (S04 §5.1's exact field set).
+/// One manifest row (S04 §5.1's field set, extended by T13's action contract).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ActionManifestEntry {
     /// `<resource>.<verb>`.
@@ -63,6 +63,22 @@ pub struct ActionManifestEntry {
     pub idempotent: bool,
     /// The caller's deadline.
     pub timeout_ms: u32,
+    /// `read | write | destructive` — the affordance a client renders without a describe call.
+    pub effect: String,
+    /// `none | card | card-typed` — the confirmation a client asks for.
+    pub confirm: String,
+}
+
+/// The approval half of an action's contract, as `actions.describe` reports it.
+///
+/// The target the invoke boundary checks is computed from a call's input (a card id, say), so a
+/// describe answer — which has no input — names the target the action *declares* instead.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ActionApprovalView {
+    /// Whether the action carries an approval gate at the invoke boundary.
+    pub gated: bool,
+    /// The action's declared approval-target name, or `null` when it declares none.
+    pub target: Option<String>,
 }
 
 /// `actions.describe`.
@@ -84,6 +100,8 @@ pub struct ActionSpecView {
     pub effect: String,
     /// `none | card | card-typed`.
     pub confirm: String,
+    /// Whether the action is gated, and the target it declares.
+    pub approval: ActionApprovalView,
     /// `self | tenant | project | platform`.
     pub tenancy: String,
     /// The contract hash shared by the manifest, the operation and the MCP tool.
@@ -99,6 +117,27 @@ pub struct ActionSpecView {
 pub struct ActionsDescribeIn {
     /// The action name.
     pub name: String,
+}
+
+/// `actions.available` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ActionsAvailableIn {
+    /// The record kind. v1 resolves `card`.
+    pub kind: String,
+    /// The record id, resolved inside the caller's tenant.
+    pub id: Uuid,
+}
+
+/// `actions.available` — the actions this caller may invoke on one record.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ActionsAvailableOut {
+    /// The record kind asked for.
+    pub kind: String,
+    /// The record id asked for.
+    pub id: Uuid,
+    /// The record family's entries the caller's scopes permit, sorted by name.
+    pub actions: Vec<ActionManifestEntry>,
 }
 
 /// `me.get` — the principal and every membership.

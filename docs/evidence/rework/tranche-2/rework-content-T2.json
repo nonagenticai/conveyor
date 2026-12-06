@@ -962,7 +962,8 @@
         "response": "mitigate: route `documents.compose` through `human_approved_gate_tx` before any generated document is attached to a card",
         "status": "open",
         "meta": {
-          "owner": "the head of platform in the T2 sponsoring group"
+          "owner": "the head of platform in the T2 sponsoring group",
+          "owner_basis": "no named role -> the accountable project owner (pm)"
         },
         "links": {
           "cards": [],
@@ -971,7 +972,8 @@
             "R4 P4.1/P4.2"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4f01-7876-8daa-e701c00b3ea8"
       },
       {
         "title": "A human decision cites an approval that did not gate it",
@@ -984,7 +986,8 @@
         "response": "mitigate: require the decision's `approval_id` to equal the gate approval for the same case and card",
         "status": "open",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -993,7 +996,8 @@
             "R7 P1.1 (gate identity)"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "title": "L1 records a decision without asking laya",
@@ -1006,7 +1010,8 @@
         "response": "mitigate: call the laya contract from `ladder.evaluate` on the L1 rung and refuse a decision whose pin set is incomplete",
         "status": "open",
         "meta": {
-          "owner": "the laya owner on the Architecture Board"
+          "owner": "the laya owner on the Architecture Board",
+          "owner_basis": "meta.owner 'the laya owner on the Architecture Board' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -1015,7 +1020,8 @@
             "R2 P2.1"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // P5 (issue #1283, plan §7.1 `bevy/platform`, F-UI6): the game talks to the server through the
 // thin bridge in `web/platform.js`.
@@ -72,7 +73,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -85,23 +86,34 @@ async function waitForKey(page: Page, key: string): Promise<Rect> {
   await page.waitForFunction(
     (name) => window.__walkGame.ui().nodes[name] !== undefined,
     key,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
 }
 
 /** Clicks a keyed control at the rectangle the app publishes for it. */
 async function clickKey(page: Page, key: string): Promise<void> {
-  const rect = await waitForKey(page, key);
+  // The panel rebuilds after every state move, and the LOOK-3 pass makes the rebuild's
+  // layout heavier (a panel header, larger fonts). Wait for the published rectangle to stop
+  // moving before aiming, or the click lands on an entity that is being replaced.
+  let rect = await waitForKey(page, key);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await waitForKey(page, key);
+    if (next[0] === rect[0] && next[1] === rect[1] && next[2] === rect[2] && next[3] === rect[3]) {
+      break;
+    }
+    rect = next;
+  }
   const [x, y, width, height] = rect as Rect;
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
   // A UI click must span frames: Bevy computes the hover map between events, so a move, a
   // down and an up in one frame never reach the button (measured in P4's ui spec).
   await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   await page.mouse.down();
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   await page.mouse.up();
 }
 
@@ -118,7 +130,7 @@ async function signIn(page: Page): Promise<void> {
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -166,7 +178,7 @@ test("P5.1 the player signs in and the principal loads without persisting a toke
       return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const after = await platform(page);
@@ -212,7 +224,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   // The primary write: the panel's own button, through the action contract.
   await clickKey(page, "platform.create");
   await page.waitForFunction(() => window.__walkGame.platform().writes === 1, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const create = captured.find(
     (request) => request.pathname === "/api/actions/decisions.create/invocations",
@@ -223,7 +235,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   await page.waitForFunction(
     (title) => window.__walkGame.platform().decisions.some((row) => row.title === title),
     input.title,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 
   const created = await platform(page);
@@ -249,7 +261,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
   // The If-Match write: the version the read model holds travels as `if-match`.
   await clickKey(page, "platform.edit");
   await page.waitForFunction(() => window.__walkGame.platform().writes === 2, undefined, {
-    timeout: 20_000,
+    timeout: t(20_000),
   });
   const edit = captured.find(
     (request) => request.pathname === "/api/actions/decisions.update/invocations",
@@ -264,7 +276,7 @@ test("P5.2 a read and a write round-trip with the contract's headers", async ({ 
         .platform()
         .decisions.some((row) => row.id === id && row.version === 2),
     created.selected!.id,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const updated = await platform(page);
   const row = updated.decisions.find((item) => item.id === created.selected!.id);
@@ -287,7 +299,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return bridge.writes === 1 && bridge.sse.open && bridge.sse.frames >= 1;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const subscribed = await platform(page);
   expect(subscribed.sse.topic).toMatch(/^governed_asset:/);
@@ -303,7 +315,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return bridge.sse.frames > count && bridge.sse.last === "governed_asset.updated";
     },
     frames,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   const live = await platform(page);
   expect(live.sse.lastId).not.toBe("");
@@ -332,6 +344,12 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   for (const candidate of ["cellWP-103", "cellWP-101", "op0", "op4", "team0"]) {
     const at = await page.evaluate((id) => window.__walkGame.roomScreen(id), candidate);
     if (at === null) continue;
+    // On screen at all: `roomScreen` reports the projection, which can sit outside the canvas
+    // for a desk behind the camera's edge (measured 2026-12-04: with the eye-level reference
+    // camera `cellWP-103` projects to x = 1648 inside a 1280 px canvas, and clicking there hit
+    // nothing at all).
+    const onScreen = at.x > 0 && at.x < canvas!.width && at.y > 110 && at.y < canvas!.height;
+    if (!onScreen) continue;
     const underPanel = at.x < 420 && at.y > 110 && at.y < panelBottom + 20;
     if (underPanel) continue;
     room = candidate;
@@ -350,7 +368,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
   await page.waitForFunction(
     (hash) => location.hash === hash,
     roomHash,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
 
   // One storey down: the sheet closes and the URL follows the floor.
@@ -370,7 +388,7 @@ test("P5.3 the stream updates the screen and history restores the room and sheet
       return state.selected === selected && state.sheetOpen;
     },
     room,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
   expect(await page.evaluate(() => location.hash)).toBe(roomHash);
   const restored = await platform(page);

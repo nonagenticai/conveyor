@@ -51,7 +51,7 @@ impl Plugin for ShellPlugin {
             .init_resource::<lab::LabState>()
             .init_resource::<ShellKeys>()
             .add_systems(Startup, palette::build_entries)
-            .add_systems(Update, (hud::sync, shortcuts))
+            .add_systems(Update, (hud::sync, hud::sync_prompt, shortcuts))
             .add_systems(
                 Update,
                 (palette::sync, palette::keys, palette::activate).chain(),

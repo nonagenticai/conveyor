@@ -2,7 +2,8 @@
 //! `tool_bindings.create|update|retire` — the grant becomes operable (SPEC_V2 §11.4, §11.8;
 //! issue #557).
 //!
-//! A binding is tenant-scoped and names exactly one target: a durable job binding or a run. It
+//! A binding is tenant-scoped and names exactly one target: a durable job binding, a single run,
+//! or an agent (whose every run the grant follows). It
 //! pins one published toolkit version and narrows that toolkit's effect with a ceiling. The
 //! ceiling can only narrow: `create` refuses a ceiling above the strongest effect the toolkit
 //! publishes, and `update` refuses a ceiling above the current one. The broker checks the same
@@ -25,12 +26,16 @@ use crate::views::{Page, PageIn};
 /// `tool_bindings.create`'s input.
 #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
 pub struct BindingCreateIn {
-    /// The durable job binding this grant belongs to. Exactly one of this and `run_id`.
+    /// The durable job binding this grant belongs to. Exactly one of this, `run_id` and
+    /// `capability_agent_id`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub job_binding_id: Option<Uuid>,
     /// The one-off run this grant belongs to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<Uuid>,
+    /// The agent whose every run this grant follows (a project-kind run names no job binding).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_agent_id: Option<Uuid>,
     /// The published toolkit version to pin. Exactly one of this and `toolkit_key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toolkit_id: Option<Uuid>,
@@ -99,6 +104,9 @@ pub struct BindingOut {
     /// The one-off run, when this is a run grant.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub run_id: Option<Uuid>,
+    /// The agent, when this grant follows every run the agent executes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub capability_agent_id: Option<Uuid>,
     /// The pinned toolkit version.
     pub toolkit_id: Uuid,
     /// The toolkit's callable prefix.
@@ -132,6 +140,7 @@ fn out(row: &store::tool::BindingRow) -> BindingOut {
         id: row.id,
         job_binding_id: row.job_binding_id,
         run_id: row.run_id,
+        capability_agent_id: row.capability_agent_id,
         toolkit_id: row.toolkit_id,
         toolkit_key: row.toolkit_key.clone(),
         toolkit_version: row.toolkit_version,
@@ -149,6 +158,7 @@ fn current(row: &store::tool::BindingRow) -> Value {
         "id": row.id,
         "job_binding_id": row.job_binding_id,
         "run_id": row.run_id,
+        "capability_agent_id": row.capability_agent_id,
         "toolkit_id": row.toolkit_id,
         "effect_ceiling": row.effect_ceiling,
         "credential_alias": row.credential_alias,
@@ -180,15 +190,31 @@ async fn tool_bindings_create(
     ctx: HandlerCtx,
     input: BindingCreateIn,
 ) -> Result<BindingOut, ActionError> {
-    match (input.job_binding_id.is_some(), input.run_id.is_some()) {
-        (true, false) | (false, true) => {}
-        _ => {
-            return Err(invalid(
-                "job_binding_id",
-                "one_target",
-                "name exactly one of job_binding_id or run_id".to_owned(),
-            ));
-        }
+    let targets = [
+        input.job_binding_id.is_some(),
+        input.run_id.is_some(),
+        input.capability_agent_id.is_some(),
+    ]
+    .into_iter()
+    .filter(|named| *named)
+    .count();
+    if targets != 1 {
+        return Err(invalid(
+            "job_binding_id",
+            "one_target",
+            "name exactly one of job_binding_id, run_id or capability_agent_id".to_owned(),
+        ));
+    }
+    if let Some(agent_id) = input.capability_agent_id {
+        // The binding is durable: a misspelt or foreign agent must be a 404, not a 500 from the
+        // foreign key at INSERT.
+        store::capability::get_agent_tx(&mut *tx, ctx.tenant, agent_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "tool_bindings.create: read the capability agent");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| ActionError::resource_not_found("capability agent"))?;
     }
     if let Some(rate) = input.rate_limit_per_min
         && rate <= 0
@@ -282,6 +308,7 @@ async fn tool_bindings_create(
         &store::tool::NewBinding {
             job_binding_id: input.job_binding_id,
             run_id: input.run_id,
+            capability_agent_id: input.capability_agent_id,
             toolkit_id: toolkit.id,
             effect_ceiling: ceiling.as_str(),
             credential_alias: input.credential_alias.as_deref(),
@@ -464,6 +491,9 @@ pub struct BindingListIn {
     /// Only this run's grants.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<Uuid>,
+    /// Only this agent's grants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability_agent_id: Option<Uuid>,
     /// Only live (`true`) or disabled (`false`) grants.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
@@ -495,6 +525,7 @@ async fn tool_bindings_list(
         ctx.tenant,
         input.job_binding_id,
         input.run_id,
+        input.capability_agent_id,
         input.enabled,
         limit,
     )

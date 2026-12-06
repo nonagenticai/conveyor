@@ -201,7 +201,7 @@ fn run_write(
         match result {
             Ok(_) => done(true),
             Err(error) => {
-                if matches!(&error, ApiError::Precondition(_)) {
+                if matches!(&error, ApiError::Precondition { .. }) {
                     done(false);
                 }
                 ctx.report(&error);
@@ -691,7 +691,7 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
                     resource.refetch();
                 }
                 Err(error) => {
-                    if matches!(&error, ApiError::Precondition(_)) {
+                    if matches!(&error, ApiError::Precondition { .. }) {
                         resource.refetch();
                     }
                     ctx.report(&error);

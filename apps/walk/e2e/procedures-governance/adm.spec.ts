@@ -38,7 +38,7 @@ const ARTIFACT = {
   project_id: null,
   artifact_type_id: null,
   phase_code: "B",
-  plateau: "capability",
+  plateau: "psa",
   artifact_kind: "catalog",
   title: "The application catalogue",
   status: "approved",

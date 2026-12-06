@@ -682,6 +682,39 @@ async fn resolve_scenario_evidence(
              the card whose scenario it proves",
         ));
     };
+    // SPEC_V2 §5.8: a citation may be the scenario key (the name slug) or the authored
+    // `@verify` id. Resolve it to the key once, before the ownership check: run and step plans
+    // record the key, so a raw `@verify` id would otherwise read as a scenario the step never
+    // verified. An unknown citation is a typed refusal, never a silent non-match.
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, card_id = %card_id, "approvals.request: read the spec");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                "per-scenario evidence names a card with no work-package spec",
+            )
+        })?;
+    let parsed = conveyor_domain::work_package_spec::validate(
+        &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: spec.story_persona.clone(),
+            story_action: spec.story_action.clone(),
+            story_benefit: spec.story_benefit.clone(),
+            feature: spec.feature.clone(),
+            dor: spec.dor.clone(),
+        },
+    )
+    .map_err(|error| {
+        ActionError::new(
+            422,
+            "work_package_scenarios_missing",
+            format!("the work package's stored feature yields no acceptance scenario: {error}"),
+        )
+    })?;
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -692,6 +725,19 @@ async fn resolve_scenario_evidence(
                 "each per-scenario evidence item needs a scenario key",
             ));
         }
+        let resolved = parsed
+            .iter()
+            .find(|candidate| candidate.key == scenario || candidate.verify == scenario)
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "work_package_scenario_unknown",
+                    format!(
+                        "scenario {scenario:?} is neither a scenario key nor an @verify id of \
+                         the card's spec"
+                    ),
+                )
+            })?;
         let (run_id, step_id) = match (item.run_id, item.step_id) {
             (Some(run_id), None) => (Some(run_id), None),
             (None, Some(step_id)) => (None, Some(step_id)),
@@ -704,7 +750,12 @@ async fn resolve_scenario_evidence(
             }
         };
         let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn, tenant, card_id, scenario, run_id, step_id,
+            &mut *conn,
+            tenant,
+            card_id,
+            &resolved.key,
+            run_id,
+            step_id,
         )
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
@@ -719,9 +770,11 @@ async fn resolve_scenario_evidence(
                 ),
             ));
         }
+        // The stored object names the resolved key, so the DoD projection matches it even when
+        // the caller cited the `@verify` id.
         out.push(match run_id {
-            Some(run_id) => json!({ "scenario": scenario, "run_id": run_id }),
-            None => json!({ "scenario": scenario, "step_id": step_id }),
+            Some(run_id) => json!({ "scenario": resolved.key, "run_id": run_id }),
+            None => json!({ "scenario": resolved.key, "step_id": step_id }),
         });
     }
     Ok(out)
@@ -729,7 +782,8 @@ async fn resolve_scenario_evidence(
 
 /// The gate an action passes before it reaches its effect.
 ///
-/// SPEC_V2 §11.4: `destructive` = approval + dry-run + dual control. The approval row is the
+/// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
+/// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
 /// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
@@ -822,47 +876,17 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // T7 / v1-w1b-4: the four cluster writes and the incident mitigation carry SPEC_V2 §6.5's
-    // human dual control. The tenant policy may raise the floor; it may never lower this one.
-    // The dry-run half of the rule is checked at the invoke boundary, where the input is known.
-    if OPS_CONTROLLED.contains(&action) {
-        if record.approval.required_decisions < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_required",
-                format!(
-                    "{action} needs an approval with at least two decisions; approval {id} has {}",
-                    record.approval.required_decisions
-                ),
-            ));
-        }
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[id])
-                .await
-                .map_err(|error| approval_error(error, action))?;
-        let approvers: std::collections::BTreeSet<_> = decisions
-            .iter()
-            .filter(|decision| decision.decision == "approve")
-            .map(|decision| decision.approver_id)
-            .collect();
-        if approvers.len() < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_not_met",
-                format!(
-                    "{action} needs two distinct approvers; approval {id} has {}",
-                    approvers.len()
-                ),
-            ));
-        }
-    }
+    // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
+    // former hard-coded two-human quorum was never approved and is removed). A policy that
+    // requires more decisions still binds, because the floor is read live here; an absent row
+    // means one decision.
     Ok(id)
 }
 
-/// The destructive ops actions that carry §6.5's dual control and dry-run rule.
+/// The destructive ops actions that carry the dry-run predecessor rule.
 ///
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
-/// host-unit verb outside §6.5's four; it keeps the single-approval `require_approval_tx` path.
+/// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
     "ops.restart",
     "ops.scale",
@@ -870,15 +894,6 @@ const OPS_CONTROLLED: &[&str] = &[
     "ops.flag_flip",
     "ops.mitigate",
 ];
-
-/// Whether `action` is one of the ops actions SPEC_V2 §6.5 puts under human dual control.
-///
-/// The invoke boundary refuses such a call unless its approval carries a two-decision quorum and
-/// two distinct human approvers. Every creator of that gate — the console flow, a copilot
-/// proposal — must open it with the quorum, or the approved call could never run.
-pub fn requires_dual_control(action: &str) -> bool {
-    OPS_CONTROLLED.contains(&action)
-}
 
 /// The dry-run half of §6.5: the real call must follow a recorded dry run of the same action
 /// and input.
@@ -965,7 +980,7 @@ fn resolve_request_target(
             format!("no action named {action:?}"),
         )
     })?;
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         return Err(invalid(
             "action",
             "invalid_value",
@@ -979,7 +994,8 @@ fn resolve_request_target(
             "naming an action requires the input it will be invoked with",
         ));
     };
-    let computed = compute(input).map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    let computed = (approval_target.compute)(input)
+        .map_err(|detail| invalid("input", "invalid_value", &detail))?;
     if let Some(literal) = &literal
         && literal != &computed
     {
@@ -1020,11 +1036,11 @@ pub async fn enforce_destructive_gate(
     if spec.effect != crate::spec::Effect::Destructive {
         return Ok(());
     }
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         // Ungated by design until #283 declares its target; the burn-down test is the ledger.
         return Ok(());
     };
-    let target = compute(input).map_err(|detail| {
+    let target = (approval_target.compute)(input).map_err(|detail| {
         ActionError::invalid_input(vec![crate::spec::FieldError {
             field: "input".to_owned(),
             code: "invalid_value".to_owned(),

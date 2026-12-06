@@ -150,6 +150,33 @@ pub fn portfolio_error(error: PortfolioStoreError, action: &str) -> ActionError 
             "already_approved",
             "the baseline already carries an approver",
         ),
+        PortfolioStoreError::StreamNotFound => {
+            ActionError::resource_not_found("such programme stream")
+        }
+        PortfolioStoreError::StreamProgrammeMismatch => invalid(
+            "programme_id",
+            "stream_programme_mismatch",
+            "the stream belongs to a different programme than the project",
+        ),
+        PortfolioStoreError::TrancheProgrammeMismatch => invalid(
+            "programme_id",
+            "tranche_programme_mismatch",
+            "the tranche belongs to a different programme than the project",
+        ),
+        PortfolioStoreError::StreamRetired => ActionError::new(
+            409,
+            "stream_retired",
+            "the stream is retired and cannot take new work",
+        ),
+        PortfolioStoreError::NoActiveMembership { what } => ActionError::new(
+            404,
+            "not_found",
+            format!("the project has no active {what} membership"),
+        ),
+        PortfolioStoreError::TrancheNotFound => {
+            ActionError::resource_not_found("such programme tranche")
+        }
+        PortfolioStoreError::StreamOwnerNotFound => ActionError::resource_not_found("such job"),
         PortfolioStoreError::Parent(error) => parent_error(error, action),
         PortfolioStoreError::Closure(error) => crate::spine::spine_error(error, action),
         PortfolioStoreError::Database(error) => store_error(error, action),

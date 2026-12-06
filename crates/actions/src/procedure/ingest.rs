@@ -58,7 +58,7 @@ pub const INTAKE_CARD_TYPE: &str = "procedure_intake";
 /// invokes `procedures.convert_source`.
 pub const AUTHORING_PROCESS_KEY: &str = "procedure.author";
 /// The BPMN reader's version.
-pub const BPMN_CONVERTER: &str = "bpmn@1";
+pub const BPMN_CONVERTER: &str = "bpmn@2";
 /// A source document larger than this is a mistake, not an SOP.
 pub const MAX_SOURCE_BYTES: usize = 10 * 1024 * 1024;
 /// The strata secret a tenant must hold before an RDF import can be submitted.
@@ -589,6 +589,8 @@ struct DraftStep {
     actor: Option<String>,
     preconditions: Vec<String>,
     effects: Value,
+    /// The gateway outcomes the step routes on (#1577); `{}` for an activity.
+    routing: Value,
 }
 
 /// The gate catalogue code a converted BPMN gateway carries. The seed ships it; a tenant that has
@@ -640,6 +642,7 @@ fn model_steps(draft: &ModelDraft) -> Result<Vec<DraftStep>, ActionError> {
                 .map(conveyor_domain::pddl::literal_text)
                 .collect(),
             effects: effects.to_json(),
+            routing: json!({}),
         });
     }
     Ok(out)
@@ -652,6 +655,10 @@ fn step_inputs(steps: &[DraftStep], procedure_id: Uuid) -> Vec<StepInput> {
         .iter()
         .map(|step| {
             let is_gate = step.kind == "gate";
+            let routed = step
+                .routing
+                .as_object()
+                .is_some_and(|object| !object.is_empty());
             StepInput {
                 action: step.action.clone(),
                 kind: Some(step.kind.clone()),
@@ -666,7 +673,9 @@ fn step_inputs(steps: &[DraftStep], procedure_id: Uuid) -> Vec<StepInput> {
                 } else {
                     None
                 },
-                on_result: Some("fail".to_owned()),
+                // A routed gateway's rejection follows the model's rejected path; an
+                // unrouted step keeps the ordinary fail-on-error policy.
+                on_result: Some(if routed { "continue" } else { "fail" }.to_owned()),
                 max_attempts: Some(1),
                 outputs: Vec::new(),
                 action_text: Some(step.action_text.clone()),
@@ -675,6 +684,41 @@ fn step_inputs(steps: &[DraftStep], procedure_id: Uuid) -> Vec<StepInput> {
             }
         })
         .collect()
+}
+
+/// The routing JSON a frozen gateway step carries (#1577): the outcome label -> target, where a
+/// target is a step position or a named end event.
+fn routing_value(
+    step: &crate::procedure::convert::bpmn::BpmnStep,
+    positions: &std::collections::HashMap<&str, i32>,
+    ends: &std::collections::HashMap<&str, &str>,
+) -> Value {
+    use crate::procedure::convert::bpmn::RouteTarget;
+    if step.routing.routes.is_empty() {
+        return json!({});
+    }
+    let mut outcomes = serde_json::Map::new();
+    for route in &step.routing.routes {
+        let target = match &route.target {
+            RouteTarget::Step(id) => {
+                let Some(position) = positions.get(id.as_str()) else {
+                    // The converter proved the id is one of its ordered steps; a breach would be
+                    // a converter bug. Keep the step linear rather than route to position 0.
+                    return json!({});
+                };
+                json!({ "position": position })
+            }
+            RouteTarget::End(id) => json!({
+                "end": ends.get(id.as_str()).copied().unwrap_or(id.as_str())
+            }),
+        };
+        outcomes.insert(route.outcome.clone(), target);
+    }
+    json!({
+        "outcomes": outcomes,
+        "default": step.routing.default_outcome,
+        "max_traversals": step.routing.max_traversals,
+    })
 }
 
 /// Create the draft SOP judge + the draft executable and their derivation facts.
@@ -690,6 +734,7 @@ async fn create_derived_drafts(
     converter: &str,
     domain: &str,
     init: &Value,
+    notes: &[String],
     steps: &[DraftStep],
 ) -> Result<(Uuid, Uuid), ActionError> {
     // The judge states what "done" means for every converted step; an empty acceptance list would
@@ -711,7 +756,13 @@ async fn create_derived_drafts(
         key: process_key.to_owned(),
         title: title.to_owned(),
         description: format!("Converted from source {source_asset_id} by {converter}."),
-        definition_of_ready: json!({}),
+        // What the converter could not carry travels with the draft, so the reviewer reads the
+        // caveat without a second record: an empty list leaves the DoR exactly as before.
+        definition_of_ready: if notes.is_empty() {
+            json!({})
+        } else {
+            json!({ "converter_notes": notes })
+        },
         definition_of_done: json!({}),
         acceptance_criteria: json!(criteria),
         inspection: json!({"kind": "checker", "rule": "non_empty"}),
@@ -738,13 +789,42 @@ async fn create_derived_drafts(
 
     // A key that already exists gets the NEXT version (the version family's rule); its steps are
     // replaced by this conversion, never merged with the previous draft's.
+    //
+    // A corrected source re-ingested against a key whose latest version is still a converted
+    // draft supersedes that draft in place. A draft is mutable until it is published, and the
+    // previous conversion's draft can be neither published (its computed steps name no
+    // registered action until the tenant binds them) nor retired (retire accepts a published
+    // version), so refusing here would make a correction impossible. A hand-authored draft
+    // (no source) keeps the refusal: it is a person's work, never an ingest's to overwrite.
     let inputs = step_inputs(steps, procedure.id);
+    let routings: Vec<Value> = steps.iter().map(|step| step.routing.clone()).collect();
+    let description = format!("Converted from source {source_asset_id} by {converter}.");
     let process = match store::process::get_process_by_key_tx(&mut *tx, tenant, process_key, None)
         .await
         .map_err(|error| {
             tracing::error!(%error, "read the derived key's latest version");
             ActionError::internal()
         })? {
+        Some(latest) if latest.status == "draft" && latest.source_asset_id.is_some() => {
+            store::process::update_draft_tx(
+                &mut *tx,
+                tenant,
+                latest.id,
+                &store::process::DraftPatch {
+                    expected: None,
+                    title: Some(title),
+                    description: Some(description.as_str()),
+                    card_type_id: None,
+                    steps: Some(&inputs),
+                    routings: Some(&routings),
+                },
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "supersede the derived process draft");
+                ActionError::internal()
+            })?
+        }
         Some(latest) => {
             let forked = store::process::fork_version_tx(
                 &mut *tx,
@@ -766,7 +846,7 @@ async fn create_derived_drafts(
                     ActionError::internal()
                 }
             })?;
-            store::process::replace_steps_tx(&mut *tx, tenant, forked.id, &inputs)
+            store::process::replace_steps_tx(&mut *tx, tenant, forked.id, &inputs, Some(&routings))
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, "replace the forked draft's steps");
@@ -781,7 +861,7 @@ async fn create_derived_drafts(
                 &NewProcess {
                     key: process_key.to_owned(),
                     title: title.to_owned(),
-                    description: format!("Converted from source {source_asset_id} by {converter}."),
+                    description: description.clone(),
                     card_type_id: None,
                     list_kind: None,
                     project_type_id: None,
@@ -795,7 +875,7 @@ async fn create_derived_drafts(
                 tracing::error!(%error, "create the derived process draft");
                 ActionError::internal()
             })?;
-            store::process::insert_steps_tx(&mut *tx, tenant, created.id, &inputs)
+            store::process::insert_steps_tx(&mut *tx, tenant, created.id, &inputs, Some(&routings))
                 .await
                 .map_err(|error| {
                     tracing::error!(%error, "write the derived steps");
@@ -1292,6 +1372,7 @@ pub async fn run_ingest_job(
         PROSE_CONVERTER,
         &draft.domain,
         &init,
+        &[],
         &steps,
     )
     .await?;
@@ -1544,6 +1625,31 @@ async fn procedures_ingest_process(
             format!("the diagram could not be read: {}", error.detail),
         )
     })?;
+    // The converter's route targets name element ids; the frozen step table is keyed by
+    // position, so the two maps resolve them here, once, from the same ordered draft.
+    let positions: std::collections::HashMap<&str, i32> = draft
+        .steps
+        .iter()
+        .enumerate()
+        .map(|(index, step)| {
+            (
+                step.action_text.as_str(),
+                i32::try_from(index + 1).unwrap_or(i32::MAX),
+            )
+        })
+        .collect();
+    let ends: std::collections::HashMap<&str, &str> = draft
+        .ends
+        .iter()
+        .map(|end| {
+            let name = if end.name.is_empty() {
+                end.id.as_str()
+            } else {
+                end.name.as_str()
+            };
+            (end.id.as_str(), name)
+        })
+        .collect();
     let steps: Vec<DraftStep> = draft
         .steps
         .iter()
@@ -1561,6 +1667,7 @@ async fn procedures_ingest_process(
                 actor: Some(if is_gate { "system" } else { "human" }.to_owned()),
                 preconditions: Vec::new(),
                 effects: json!({"add": [], "delete": []}),
+                routing: routing_value(step, &positions, &ends),
             }
         })
         .collect();
@@ -1578,6 +1685,8 @@ async fn procedures_ingest_process(
         "sha256": sha256_hex(&bytes),
         "converter_version": BPMN_CONVERTER,
         "knowledge_pack_ref": knowledge_pack_ref,
+        // The source of record states what the conversion could not carry.
+        "converter_notes": &draft.notes,
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
@@ -1600,6 +1709,7 @@ async fn procedures_ingest_process(
         BPMN_CONVERTER,
         "",
         &json!([]),
+        &draft.notes,
         &steps,
     )
     .await?;

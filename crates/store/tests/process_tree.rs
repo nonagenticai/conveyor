@@ -287,16 +287,17 @@ async fn a_process_agent_must_name_its_process() {
         "a process agent must name the process it serves"
     );
 
-    // A tool agent has no process key but names its toolset.
+    // A tool agent has no process key; its tools are a `tool_binding` grant since 0138, not a
+    // column on the agent row.
     let tool = sqlx::query(
-        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role, toolset)
-         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent', ARRAY['cards.move'])",
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, model_ref, role)
+         VALUES ($1, $2, 'tools-a', 'model:a', 'tool_agent')",
     )
     .bind(seed.tenant)
     .bind(capability)
     .execute(&db.super_pool)
     .await;
-    assert!(tool.is_ok(), "a tool agent is identified by its toolset");
+    assert!(tool.is_ok(), "a tool agent has no process key");
 
     // And the named form is accepted.
     let named = sqlx::query(
@@ -545,4 +546,22 @@ async fn the_run_tree_store_path_enforces_its_edges() {
         Err(RunStoreError::ParentNotLive)
     ));
     tx.commit().await.expect("commit");
+}
+
+/// @verify=AGLW.1.3
+///
+/// The per-agent tool slot is gone. `capability_agent.toolset` (0035) was written by the catalogue
+/// seeder, exercised by a store test and read by no executor; since 0138 a tool grant is a
+/// `tool_binding` row and the dead column cannot be populated by mistake.
+#[tokio::test]
+async fn the_agent_row_carries_no_toolset_column() {
+    let db = support::TestDb::fresh().await;
+    assert!(
+        !column_exists(&db, "capability_agent", "toolset").await,
+        "0138 drops the per-agent tool slot"
+    );
+    assert!(
+        column_exists(&db, "capability_agent", "allowed_actions").await,
+        "the agent row's own action surface stays"
+    );
 }

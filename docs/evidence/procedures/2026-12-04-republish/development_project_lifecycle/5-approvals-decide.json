@@ -1,0 +1,24 @@
+{
+ "duration_ms": 619,
+ "output": {
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-04T19:56:15.093252Z",
+  "decisions": [],
+  "description": "Publish the corrected procedure 'development_project_lifecycle' (#1543)",
+  "expires_at": null,
+  "gate": "procedures.publish",
+  "id": "01a242a0-f861-7d66-ba79-b62036ac9d89",
+  "kind": "action",
+  "project_id": null,
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requested_by_label": "FR Test",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "target": "01a242a0-dd31-72aa-9a4c-b112b881fa26",
+  "version": 2
+ },
+ "request_id": "a24527bf-be32-4052-8973-069109d88b35"
+}

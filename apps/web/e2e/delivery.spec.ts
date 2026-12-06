@@ -133,9 +133,22 @@ test("the work-package spec renders, edits and refuses an unevidenced done", asy
   expect(edited.spec.version).toBe(2);
 
   // P2 — a run and an approved `card_done` gate that evidences only the FIRST scenario.
+  // #1459: an unnamed plan records an empty plan, so this explicit start names both scenarios.
   const run = await invoke<{ id: string }>(request, "runs.create", {
     card_id: fixture.card.id,
+    scenario_keys: ["the-first-delivery", "the-second-delivery"],
   });
+  // #1459: only a succeeded attempt can evidence a DoD scenario. The executor moves an unbound
+  // run queued → running and leaves the outcome to its caller, so finish it as succeeded.
+  await expect
+    .poll(
+      async () =>
+        (await invoke<{ run: { status: string } }>(request, "runs.get", { id: run.id })).run
+          .status,
+      { timeout: 30_000, intervals: [250, 500, 1000] },
+    )
+    .toBe("running");
+  await invoke(request, "runs.finish", { id: run.id, outcome: "succeeded" });
 
   // P3 — §5.8's execution binding (#1099): the run pinned the spec's scenarios and version, and
   // the run screen renders the plan it executes.

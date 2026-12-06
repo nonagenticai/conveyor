@@ -114,7 +114,9 @@ jobs:
     # ref, no generated-data pull request (the publish-record.yml pattern, #1195). A branch that
     # changes the census is judged by the P6 check; only main publishes.
     if: ${{ !github.event.repository.private && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: census
+    # walk is skipped whenever census is (classify.walk false), so this dependency is coherent:
+    # the publisher has no input on a push that cannot trigger the walk job.
+    needs: [census, walk]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -123,10 +125,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: the coverage from the checked-out tree
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: walk-coverage
+          # By name, the artifact's contents extract directly into this path.
+          path: docs/evidence/
+      - name: the record must prove every registered route
+        # The walk job wrote this record from the suite's report. Refuse the report-less shape
+        # (verified 0) the publisher used to force-push. The guard's denominator and the
+        # `routes_registered` trap are documented in the script.
         run: |
           set -euo pipefail
-          python3 scripts/build-walk-coverage.py --write
+          python3 scripts/ci/require-walk-verified.py docs/evidence/walk-coverage.json
       - name: one atomic ref update, never a pull request
         env:
           GIT_AUTHOR_NAME: walk coverage publisher
@@ -148,6 +158,10 @@ jobs:
     if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
     needs: [classify, census]
     runs-on: ubuntu-latest
+    # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
+    # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
+    # and CI wiring is blocked on a GPU Playwright host (owner infrastructure: a Tailnet-bridged
+    # Linux stack or mac host provisioning). Do not add a job that pretends to run it.
     timeout-minutes: 60
     env:
       APP_ENV: development
@@ -289,6 +303,27 @@ jobs:
           cd apps/walk
           python3 ../../scripts/build-walk-coverage.py --check --require-verified --gate=P6 \
             --report test-results/walk-report.json
+
+      - name: write the coverage record from the suite's report
+        # The report is what marks a passing route `verified`. A --write without it is the claim
+        # snapshot (verified 0), which is exactly the record the publish job used to force-push
+        # (run 47209893212). The publisher takes this record as its only input.
+        run: |
+          set -euo pipefail
+          cd apps/walk
+          python3 ../../scripts/build-walk-coverage.py --write \
+            --report test-results/walk-report.json
+
+      - name: upload the coverage record for the publisher
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-coverage
+          # A single file is stored at the artifact root as walk-coverage.json, so the publisher
+          # extracts it straight into docs/evidence/.
+          path: docs/evidence/walk-coverage.json
+          if-no-files-found: error
+          # A job re-run must replace the previous attempt's artifact, not fail on its name.
+          overwrite: true
 
       - name: server and dev-server logs on failure
         if: failure()

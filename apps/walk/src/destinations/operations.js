@@ -146,6 +146,8 @@ export async function render(ctx) {
     "ops.ci_status",
     "ops.deployments",
     "ops.flux_status",
+    "incidents.list",
+    "runbooks.list",
   ];
   if (!anyOps.some((name) => ctx.hasAction(name))) return planned();
 
@@ -178,6 +180,8 @@ export async function render(ctx) {
     ["ops.mitigate", "Mitigate"],
     ["ops.postmortem", "Postmortem"],
     ["ops.resolve", "Resolve"],
+    ["ops.triage", "Triage an interruption"],
+    ["ops.flag_flip", "Flip a flag"],
     ["ops.host_restart_unit", "Restart a unit"],
   ]) {
     if (ctx.hasAction(name)) actions.append(button(name, label));
@@ -185,6 +189,32 @@ export async function render(ctx) {
 
   /** @type {OperationSection[]} */
   const specs = [
+    {
+      // #1388: the tenant's incidents across every board — the desk's queue. A card-scoped
+      // write still takes the incident id its sheet carries.
+      title: "Incident queue",
+      action: "incidents.list",
+      input: { limit: 50 },
+      empty: "No incident in this tenant.",
+      labels: ["Service", "Severity", "State", "Detected"],
+      testId: "operations-incidents",
+      cells: (incident) => [
+        text(incident, "service"),
+        text(incident, "severity"),
+        text(incident, "state"),
+        text(incident, "detected_at"),
+      ],
+    },
+    {
+      // #1388: the published procedures a triage may select as its remedy (SPEC_V2 §9.2).
+      title: "Runbooks",
+      action: "runbooks.list",
+      input: { limit: 50 },
+      empty: "No published runbook in this tenant.",
+      labels: ["Title", "Key", "Version"],
+      testId: "operations-runbooks",
+      cells: (runbook) => [text(runbook, "title"), text(runbook, "key"), String(runbook?.version ?? "—")],
+    },
     {
       title: "Pods",
       action: "ops.pods",

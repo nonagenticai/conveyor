@@ -862,7 +862,8 @@
         "review_at": "2026-12-15",
         "response": "Run acceptance/programme/T19.toml and the eight suites plus meetings.spec.ts at a rework head, keep one receipt per suite, and hold the verdict at consistent until those receipts exist rather than inferring a pass from the built status.",
         "meta": {
-          "owner": "the programme architect (conveyor-e2e)"
+          "owner": "the programme architect (conveyor-e2e)",
+          "owner_basis": "meta.owner 'the programme architect (conveyor-e2e)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -871,7 +872,8 @@
             "R-06 close_item decision arithmetic (meetings_decision)"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       },
       {
         "code": "T19-R2",
@@ -884,7 +886,8 @@
         "review_at": "2026-12-09",
         "response": "Keep every decision read on approval_decision; have the review of the meetings.* actions and the /meetings console check that no surface resolves an item from meeting_position.",
         "meta": {
-          "owner": "the Architecture Board (conveyor-architecture-board)"
+          "owner": "the Architecture Board (conveyor-architecture-board)",
+          "owner_basis": "meta.owner 'the Architecture Board (conveyor-architecture-board)' -> the architect job"
         },
         "links": {
           "cards": [],
@@ -893,7 +896,8 @@
             "R-12 no second decision store"
           ],
           "decisions": []
-        }
+        },
+        "owner_job_id": "01a1db6b-4efe-73bf-9e8b-004de1b88c50"
       }
     ],
     "issue": [

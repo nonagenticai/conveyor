@@ -1,0 +1,38 @@
+# decisions.transition — correction_the_demo_credit_p1_was_resolved_before_the_gemba_walk
+
+at: 2026-12-04T14:53:23.315049+00:00
+if-match: None
+
+## input
+
+```json
+{
+ "id": "01a2328c-6706-71c3-a9d9-bf765184c4db",
+ "to": "archived"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "The reopen decision 01a2328a-2a42-7458-b60b-276d2ccd5d9a states that a live conformance P1 (demo_credit_missing GEMBA-WALK) names the accepted deliverable 01a21bf7-a565-7651-9e56-a7e97f517338 with no demo credit. That was the finding reproduced on 2026-11-30T16:14Z; it was resolved later the same day, at 2026-11-30T19:58:11Z, by the live demo credit 01a22e09-50ac-7aa1-8d8c-0361a1741861, which names the S4 deliverable and one evidence item naming review 01a227b6-2944-7dbd-9934-8b9cbf0b34f9. A fresh read-only snapshot of the live record taken on 2026-12-01 and audited with scripts/audit-programme-conformance.py reports 0 P0 and 0 P1, with no demo_credit_missing row. The reopen's rationale therefore stands on its remaining grounds \u2014 GW-A9's published decision is pending, and the served programme meta drifted from the seed's 17 expected_outputs to 2 \u2014 and this correction records that the P1 clause was stale at signing, not that the reopen is withdrawn. The correction is recorded as a separate decision; the reopen and its reason stand as written.",
+ "created_at": "2026-12-01T16:59:51.573872Z",
+ "id": "01a2328c-6706-71c3-a9d9-bf765184c4db",
+ "key": "correction_the_demo_credit_p1_was_resolved_before_the_gemba_walk",
+ "kind": "adr",
+ "lens": {},
+ "links": {},
+ "meta": {},
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a21af4-f064-79b3-b302-7d9d81f9d072",
+ "status": "archived",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Correction \u2014 the demo-credit P1 was resolved before the GEMBA-WALK reopen (2026-12-01)",
+ "updated_at": "2026-12-04T14:53:23.296241Z",
+ "version": 4
+}
+```

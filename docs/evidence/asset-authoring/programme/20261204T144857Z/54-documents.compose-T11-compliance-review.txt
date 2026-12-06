@@ -1,0 +1,56 @@
+# documents.compose — T11-compliance-review
+
+at: 2026-12-04T14:49:44.081261+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 T11\n## Relationship\n\n`compliant`. Review `01a23ac4-ee92-780e-b789-af636fcb214b` (reviewed 2026-12-03T07:18:34.063282+00:00) records the Phase-G relationship of T11's delivery to its governing contract `01a23ac4-ddac-7870-ab0b-5a06df506635`.\n\n## Findings\n\n1. Mandatory A\u2013D artefacts: the 2026-11-21 conformance pass records T11 as missing all seven (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, business_capability_map, data_entity_catalog, technology_standards). This rework produces and approves the set, so the P1 `mandatory_artefacts` finding is closed.\n\n2. Contracts: T11 closed with neither a statement_of_architecture_work nor a delivery_contract. This rework records and approves both; the delivery contract commits to acceptance/programme/T11.toml, so the P1 `contract_missing` finding is closed.\n\n3. Closure record: T11 closed without a published closure review, project brief or evidence page (the P0 `closed_without_closure_review` and P1 `unpublished_declared_output` findings). This rework publishes all three retrospectively.\n\n4. Delivery evidence: issue #84 merged 2026-11-19 (commit 183f5111, PR #404) and delivered migration 0059_metrics.sql, the domain rules, the store read models, the eight metrics actions and eight integration tests; the coverage row is `built` at 8/8 actions, 3/3 modules and 2/2 tables (commit f7062f35, PR #429). Issue #458 landed 2026-11-20 (commit 0a8a6e95, PR #499) and made\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac4-ee92-780e-b789-af636fcb214b`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publishable": true,
+ "title": "Compliance Review \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 T11\n## Relationship\n\n`compliant`. Review `01a23ac4-ee92-780e-b789-af636fcb214b` (reviewed 2026-12-03T07:18:34.063282+00:00) records the Phase-G relationship of T11's delivery to its governing contract `01a23ac4-ddac-7870-ab0b-5a06df506635`.\n\n## Findings\n\n1. Mandatory A\u2013D artefacts: the 2026-11-21 conformance pass records T11 as missing all seven (stakeholder_map, driver_goal_objective, requirements_catalog, solution_concept, business_capability_map, data_entity_catalog, technology_standards). This rework produces and approves the set, so the P1 `mandatory_artefacts` finding is closed.\n\n2. Contracts: T11 closed with neither a statement_of_architecture_work nor a delivery_contract. This rework records and approves both; the delivery contract commits to acceptance/programme/T11.toml, so the P1 `contract_missing` finding is closed.\n\n3. Closure record: T11 closed without a published closure review, project brief or evidence page (the P0 `closed_without_closure_review` and P1 `unpublished_declared_output` findings). This rework publishes all three retrospectively.\n\n4. Delivery evidence: issue #84 merged 2026-11-19 (commit 183f5111, PR #404) and delivered migration 0059_metrics.sql, the domain rules, the store read models, the eight metrics actions and eight integration tests; the coverage row is `built` at 8/8 actions, 3/3 modules and 2/2 tables (commit f7062f35, PR #429). Issue #458 landed 2026-11-20 (commit 0a8a6e95, PR #499) and made\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a23ac4-ee92-780e-b789-af636fcb214b`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "95f569568e05401f383b896b70e784bc33ea91a6334d8b6c2fe1dff3d1a8b0ff",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:44.059767Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-5781-742b-bbb1-4a6e078dc6c3",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "95f569568e05401f383b896b70e784bc33ea91a6334d8b6c2fe1dff3d1a8b0ff",
+  "size_bytes": 1665,
+  "unit": "T11"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d36-782b-8b18-ff07a64dedbe",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:44.059767Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1665,
+ "status": "active",
+ "title": "Compliance Review \u2014 T11 (Metrics, metering and maturity) (retrospective, issue #1468)",
+ "unit": "T11",
+ "updated_at": "2026-12-04T14:49:44.059767Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

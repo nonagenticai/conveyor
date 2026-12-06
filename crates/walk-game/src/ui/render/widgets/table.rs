@@ -149,7 +149,11 @@ pub fn spawn_table(
                 .get(cell_index)
                 .map(|column| column.width)
                 .unwrap_or(0.0);
-            cell(commands, entity, tokens, width, TextRole::Value, value);
+            let text = cell(commands, entity, tokens, width, TextRole::Value, value);
+            commands.entity(text).insert(UiKey::new(format!(
+                "{}.row.{index}.cell.{cell_index}",
+                spec.key
+            )));
         }
         commands.entity(table).add_child(entity);
         rows.push(entity);

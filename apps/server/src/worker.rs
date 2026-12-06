@@ -3325,7 +3325,7 @@ mod claim_batch_tests {
 // that `crates/store/tests/jobs.rs` includes — so there is still one copy of it.
 #[cfg(test)]
 #[path = "../tests/common/mod.rs"]
-mod tick_test_db;
+pub(crate) mod tick_test_db;
 
 #[cfg(test)]
 mod tick_claim_tests {

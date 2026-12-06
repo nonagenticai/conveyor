@@ -18,38 +18,38 @@
     {
       "key": "dr2",
       "kind": "driver",
-      "name": "The owner is considering the walk as the primary UI",
-      "documentation": "The decision needs evidence, not a demo. (§A4 DR2)"
+      "name": "Two permanent UIs and a 3D building",
+      "documentation": "The owner has fixed two permanent UIs for different audiences, and a 3D nine-floor building. (§A4 DR2)"
     },
     {
       "key": "g1",
       "kind": "goal",
-      "name": "Every operator task is reachable in the walk",
+      "name": "Every operator task is reachable in the game",
       "documentation": "Through the existing contract. (§A4 G1)"
     },
     {
       "key": "g2",
       "kind": "goal",
-      "name": "The contract's UI-independence is proven",
-      "documentation": "By a second client, not asserted. (§A4 G2)"
+      "name": "UI-independence is proven by a second client",
+      "documentation": "The contract's UI-independence is proven by a second client, not asserted. (§A4 G2)"
     },
     {
       "key": "o1",
       "kind": "outcome",
-      "name": "The P6 gate passes",
-      "documentation": "Routes, actions, named flows and the accessibility/performance budgets. (§A4 O1)"
+      "name": "The completeness gate passes",
+      "documentation": "Every census route, 598+ actions reachable, named flows round-trip, accessibility and performance budgets met. (§A4 O1)"
     },
     {
       "key": "o2",
       "kind": "outcome",
-      "name": "A contract change that breaks one client is caught",
-      "documentation": "By the parity instrument or a per-destination spec. (§A4 O2)"
+      "name": "A broken client is caught",
+      "documentation": "A contract change that breaks one client is caught by the parity instrument or a spec. (§A4 O2)"
     },
     {
       "key": "o3",
       "kind": "outcome",
-      "name": "The walk can be retired or promoted without a backend change",
-      "documentation": "The client stays additive. (§A4 O3)"
+      "name": "The building is walked on a measured 3D renderer",
+      "documentation": "Walked or ridden on the nine-floor building with role assumption and the andon cord. (§A4 O3)"
     },
     {
       "key": "p1",
@@ -78,8 +78,8 @@
     {
       "key": "p5",
       "kind": "principle",
-      "name": "P5 Seats are presets, not privileges",
-      "documentation": "Authority lives in the manifest, scopes and server refusals; a seat changes the landing and emphasis only."
+      "name": "P5 Roles are presets, not privileges",
+      "documentation": "Authority lives in the manifest, scopes and server refusals; assuming a role changes the avatar, default floor and emphasis only. (§A1 P5)"
     },
     {
       "key": "p6",
@@ -108,8 +108,8 @@
     {
       "key": "p10",
       "kind": "principle",
-      "name": "P10 The walk is reversible",
-      "documentation": "Primacy must not be a one-way door: an additive surface, a redirect map and a later apps/web decision."
+      "name": "P10 Two clients, one contract",
+      "documentation": "Each UI serves a different audience, and neither replaces the other; both clients read the same contract, with no primacy and no retirement (ADR 0025). (§A1 P10)"
     },
     {
       "key": "mod-auth",
@@ -199,189 +199,189 @@
     },
     {
       "key": "r03",
-      "kind": "composition",
-      "source": "g1",
-      "target": "o1"
+      "kind": "realization",
+      "source": "o1",
+      "target": "g1"
     },
     {
       "key": "r04",
-      "kind": "composition",
-      "source": "g2",
-      "target": "o2"
+      "kind": "realization",
+      "source": "o2",
+      "target": "g2"
     },
     {
       "key": "r05",
-      "kind": "composition",
-      "source": "g1",
-      "target": "o3"
+      "kind": "realization",
+      "source": "o3",
+      "target": "g1"
     },
     {
       "key": "r06",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p1",
       "target": "o1"
     },
     {
       "key": "r07",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p2",
       "target": "o2"
     },
     {
       "key": "r08",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p3",
       "target": "o1"
     },
     {
       "key": "r09",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p4",
       "target": "o1"
     },
     {
       "key": "r10",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p5",
       "target": "o2"
     },
     {
       "key": "r11",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p6",
       "target": "o2"
     },
     {
       "key": "r12",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p7",
       "target": "o2"
     },
     {
       "key": "r13",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p8",
       "target": "o2"
     },
     {
       "key": "r14",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p9",
       "target": "o3"
     },
     {
       "key": "r15",
-      "kind": "realization",
+      "kind": "influence",
       "source": "p10",
       "target": "o3"
     },
     {
       "key": "r16",
       "kind": "realization",
-      "source": "p1",
-      "target": "mod-api"
+      "source": "mod-api",
+      "target": "p1"
     },
     {
       "key": "r17",
       "kind": "realization",
-      "source": "p1",
-      "target": "mod-destinations"
+      "source": "mod-destinations",
+      "target": "p1"
     },
     {
       "key": "r18",
       "kind": "realization",
-      "source": "p2",
-      "target": "mod-state"
+      "source": "mod-state",
+      "target": "p2"
     },
     {
       "key": "r19",
       "kind": "realization",
-      "source": "p2",
-      "target": "mod-api"
+      "source": "mod-api",
+      "target": "p2"
     },
     {
       "key": "r20",
       "kind": "realization",
-      "source": "p3",
-      "target": "mod-shell"
+      "source": "mod-shell",
+      "target": "p3"
     },
     {
       "key": "r21",
       "kind": "realization",
-      "source": "p3",
-      "target": "mod-forms"
+      "source": "mod-forms",
+      "target": "p3"
     },
     {
       "key": "r22",
       "kind": "realization",
-      "source": "p4",
-      "target": "mod-world"
+      "source": "mod-world",
+      "target": "p4"
     },
     {
       "key": "r23",
       "kind": "realization",
-      "source": "p4",
-      "target": "mod-a11y"
+      "source": "mod-a11y",
+      "target": "p4"
     },
     {
       "key": "r24",
       "kind": "realization",
-      "source": "p5",
-      "target": "mod-shell"
+      "source": "mod-shell",
+      "target": "p5"
     },
     {
       "key": "r25",
       "kind": "realization",
-      "source": "p6",
-      "target": "mod-state"
+      "source": "mod-state",
+      "target": "p6"
     },
     {
       "key": "r26",
       "kind": "realization",
-      "source": "p7",
-      "target": "mod-destinations"
+      "source": "mod-destinations",
+      "target": "p7"
     },
     {
       "key": "r27",
       "kind": "realization",
-      "source": "p7",
-      "target": "mod-router"
+      "source": "mod-router",
+      "target": "p7"
     },
     {
       "key": "r28",
       "kind": "realization",
-      "source": "p8",
-      "target": "mod-auth"
+      "source": "mod-auth",
+      "target": "p8"
     },
     {
       "key": "r29",
       "kind": "realization",
-      "source": "p9",
-      "target": "mod-world"
+      "source": "mod-world",
+      "target": "p9"
     },
     {
       "key": "r30",
       "kind": "realization",
-      "source": "p9",
-      "target": "tech-canvas"
+      "source": "tech-canvas",
+      "target": "p9"
     },
     {
       "key": "r31",
       "kind": "realization",
-      "source": "p9",
-      "target": "tech-bevy"
+      "source": "tech-bevy",
+      "target": "p9"
     },
     {
       "key": "r32",
       "kind": "realization",
-      "source": "p10",
-      "target": "mod-router"
+      "source": "mod-router",
+      "target": "p10"
     },
     {
       "key": "r33",
       "kind": "realization",
-      "source": "p10",
-      "target": "mod-world"
+      "source": "mod-world",
+      "target": "p10"
     }
   ],
   "views": [

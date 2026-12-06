@@ -71,11 +71,15 @@ fn route_sync(
         && state::open(&path)
     {
         let level = state::open_level().unwrap_or(0);
-        runtime::mark_pending(Route {
+        let route = Route {
             level: Some(level),
             room: None,
             dest: Some(path),
-        });
+        };
+        // A player action creates a history entry. Pending then keeps the
+        // mirror from writing the departing floor over that new entry.
+        runtime::write_route(route.clone());
+        runtime::mark_pending(route);
         floor.0 = Some(level);
         selection.room = None;
     }
@@ -100,9 +104,9 @@ fn route_sync(
         (None, Some(_)) => state::close(),
         (None, None) => {}
     }
-    // The manifest arriving (sign-in) is what turns the denied reads live: reload them.
+    // A deep link can open before sign-in publishes the manifest.
     if state::is_open() && runtime::manifest_len() != state::manifest_len() {
-        state::refetch();
+        state::manifest_changed();
     }
 }
 

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Pins the one-source rule of scripts/ci/design-pack.sh (#1086).
 #
+# @verify=endpoint-designpack-mirror — the design-pack data list is the one source for the action-data and index
+#   checks; the workflow copies no command literal of its own.
+#
 # The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
 # declared local gate and each failed `design-pack` in CI, because the local gates did not run
 # the list — `coverage.json` stale, the documents index stale, `check-v2`'s failed asset.
@@ -51,6 +54,11 @@ chk "the data list names the gap-ledger guard self-test (#1364)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger-untracked.sh --self-test')" "1"
 chk "the data list names the gap-ledger guard (#1364)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-v2-gap-ledger-untracked.sh')" "1"
+# #1451: the asset-authoring register is a build output; the guard fails a tree that tracks it.
+chk "the data list names the register guard self-test (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-record-asset-authoring-untracked.sh --self-test')" "1"
+chk "the data list names the register guard (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-record-asset-authoring-untracked.sh')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

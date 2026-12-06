@@ -24,11 +24,23 @@ name: board
 # a merge is exactly what closes an issue and moves its label — so `push: [main]` is the trigger
 # that makes the contract actually checked. The cron stays as the second net.
 #
+# THE EVENTS THAT PRECEDE A MERGE. The drift is created before any merge: a claim is a branch push
+# (no `push: [main]`), and a new issue or PR fires nothing this workflow listened to. Measured
+# 2026-12-04: five `status:ready` issues carried a live branch or PR, and the scheduled fires were
+# 5 in ~35 h. The triggers below repair on the branch creation, the issue open/edit and the PR
+# open/synchronize; `labeled`/`unlabeled` are deliberately absent, because board.py's own label
+# write would then fire another run (a loop).
+#
 # Disable with: gh workflow disable board.yml
 
 on:
   push:
     branches: [main]
+  create:
+  issues:
+    types: [opened, edited, reopened]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
@@ -45,11 +57,20 @@ permissions:
 
 concurrency:
   group: board
-  cancel-in-progress: true
+  # Serialize, never cancel. The merge queue creates one throwaway branch per group member, so
+  # `create` events arrive in bursts; with cancel-in-progress the newest create run cancelled the
+  # in-flight push/issues run before board.py could write a label (measured 2026-12-04 14:38-14:50Z:
+  # 37 create runs — 33 skipped queue branches, 3 real ones cancelled — 2 issues runs cancelled and
+  # 1 push run cancelled; no board job completed). A running repair completes; only the pending
+  # slot coalesces, and the job-level `create` filter keeps the queue branches out of the work.
+  cancel-in-progress: false
 
 jobs:
   board:
     name: Check the label contract
+    # A create event fires for tags and for the merge queue's throwaway branches. Neither is a
+    # claim: a tag never names an issue, and the queue branch is deleted before its checks start.
+    if: ${{ github.event_name != 'create' || (github.event.ref_type == 'branch' && !startsWith(github.event.ref, 'gh-readonly-queue/')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -61,6 +82,9 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+          # The code that writes labels must be the merged version, never a PR head. A
+          # `pull_request` run otherwise executes the PR's own board.py with `issues: write`.
+          ref: ${{ github.event.repository.default_branch }}
       - name: Check
         # Inputs and context go through env, never interpolated into the script: the dispatch
         # input is caller-supplied, and `${{ }}` inside `run:` is the template-injection shape.

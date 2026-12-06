@@ -1,0 +1,183 @@
+# projects.update — T6
+
+at: 2026-12-04T14:47:56.869047+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d34-7973-8989-0b83246fc888",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 11 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:16:36.149775+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac2-fdc6-77ed-aeff-174b6f7f7b79",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T6 Development project (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-03T07:16:54.055159+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac3-3416-7455-8ff5-3b5b47d5c4fb",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 T6 Development project (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23ac3-44d1-73d2-8599-4a08a13bee6c",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:16:45.06441+00:00"
+    },
+    {
+     "id": "01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T08:51:40.94826+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a2121a-3199-77ba-8325-11aec48b9a1c",
+     "kind": "document",
+     "title": "Closure review \u2014 T6 Development project"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T6 (Development project) is closed. The recorded close reason: the retrospective rework of tranche 11 (#526) The delivery was contracted in `01a23ac2-fdc6-77ed-aeff-174b6f7f7b79`, `01a23ac3-3416-7455-8ff5-3b5b47d5c4fb`; Phase-G review(s): `01a23ac3-44d1-73d2-8599-4a08a13bee6c` (compliant), `01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-9a3b-75b1-9309-010b5b7987f8",
+   "name": "Board",
+   "project_id": "01a1d039-0d34-7973-8989-0b83246fc888",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T6 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d34-7973-8989-0b83246fc888",
+  "key": "T6",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 11 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 11 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:16:36.149775+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac2-fdc6-77ed-aeff-174b6f7f7b79",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T6 Development project (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-03T07:16:54.055159+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac3-3416-7455-8ff5-3b5b47d5c4fb",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 T6 Development project (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23ac3-44d1-73d2-8599-4a08a13bee6c",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:16:45.06441+00:00"
+     },
+     {
+      "id": "01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T08:51:40.94826+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a2121a-3199-77ba-8325-11aec48b9a1c",
+      "kind": "document",
+      "title": "Closure review \u2014 T6 Development project"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T6 (Development project) is closed. The recorded close reason: the retrospective rework of tranche 11 (#526) The delivery was contracted in `01a23ac2-fdc6-77ed-aeff-174b6f7f7b79`, `01a23ac3-3416-7455-8ff5-3b5b47d5c4fb`; Phase-G review(s): `01a23ac3-44d1-73d2-8599-4a08a13bee6c` (compliant), `01a22ba7-1af5-7cc9-8f2f-3483a0f0d0dc` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T5"
+    },
+    {
+     "kind": "needs",
+     "to": "T13"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a real feature lands: lane \u2192 PR \u2192 CI \u2192 review \u2192 merge \u2192 deploy \u2192 live verify; the project cannot change its own gates; rollback tested",
+   "issues": [
+    80
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 11 (#526)",
+   "reopened_at": "2026-11-30T08:46:26.843205+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 11,
+   "viability": "rework"
+  },
+  "name": "Development project",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

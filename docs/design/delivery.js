@@ -592,7 +592,9 @@ window.CONVEYOR_DELIVERY = (function () {
           ? chip(
               "declared",
               `${row.declared.adm_phase || "—"}${
-                row.declared.plateau ? ` · plateau ${row.declared.plateau}` : ""
+                row.declared.programme_stage
+                  ? ` · stage ${row.declared.programme_stage}`
+                  : ""
               }`,
             )
           : chip("declared", "—");
@@ -2289,12 +2291,17 @@ window.CONVEYOR_DELIVERY = (function () {
           row.project.key,
         )}</b> ${row.evidenced}/${row.total} evidenced · ${row.absent} absent</a>`,
     );
-    // #1214 P2: the remainder is a destination, never a dead count. The standards destination
-    // has no project filter, so the most specific existing destination is the full record: every
-    // remaining project's artefacts are rows there, each titled by its subject.
+    // #1522: the remainder is a project-filtered destination, never a dead count. The standards
+    // destination accepts the remaining projects' keys as its fifth route segment (#1522), so the
+    // chip's "+N projects" and the rows it opens are the same set.
     if (rows.length > 12) {
+      const remaining = rows.slice(12);
+      const keys = remaining.map((row) => row.project.key).filter(Boolean);
+      const href = keys.length
+        ? `#standards/${["all", "all", "all", "all", encodeURIComponent(keys.join(","))].join("/")}`
+        : "#standards";
       shown.push(
-        `<a class="rail-chip" href="#standards">+${rows.length - 12} projects · full artefact record</a>`,
+        `<a class="rail-chip" href="${href}">+${rows.length - 12} projects · filtered artefact record</a>`,
       );
     }
     return `<div class="delivery-rail std-rail"><span class="rail-label">Project artefact record</span><div class="rail-chips">${shown.join(

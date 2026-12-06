@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "scope": {
     "through_tranche": 8,
     "note": "Tranches 0-8 are due, including the next two as forward evidence; 9-13 are scheduled and produce no finding."
@@ -84,7 +84,9 @@
     "acceptance-criteria",
     "definition-of-ready",
     "definition-of-done",
-    "work-package-spec"
+    "work-package-spec",
+    "project-dossier",
+    "tranche-summary"
   ],
   "aliases": {
     "brief": "project-brief",
@@ -331,6 +333,90 @@
       "name": "programme",
       "when": {
         "track": "programme"
+      },
+      "now": [
+        "project-brief",
+        "evidence",
+        "inception-analysis",
+        "architecture-analysis",
+        "architecture-design",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "closure": [
+        "closure-review"
+      ]
+    },
+    {
+      "name": "merqi-definition",
+      "when": {
+        "key": "M0"
+      },
+      "now": [
+        "blueprint",
+        "projects-dossier",
+        "programme-plan",
+        "tranche-plan",
+        "tranche-review",
+        "governance",
+        "reuse-map",
+        "brief-template",
+        "stakeholder-profiles",
+        "benefits-strategy",
+        "realization-plan",
+        "benefit-profile",
+        "benefits-map",
+        "project-brief",
+        "inception-analysis"
+      ],
+      "closure": [
+        "evidence",
+        "closure-review"
+      ]
+    },
+    {
+      "name": "merqi-proposed",
+      "when": {
+        "track": "merqi",
+        "measured_status": "proposed"
+      },
+      "now": [
+        "project-brief",
+        "inception-analysis",
+        "architecture-design",
+        "architecture-analysis",
+        "architecture-artifact",
+        "statement-of-architecture-work",
+        "delivery-contract",
+        "compliance-review",
+        "project-wbs",
+        "project-baseline",
+        "project-registers",
+        "change-control",
+        "user-stories",
+        "acceptance-criteria",
+        "definition-of-ready",
+        "definition-of-done"
+      ],
+      "closure": [
+        "evidence",
+        "closure-review"
+      ]
+    },
+    {
+      "name": "merqi-built",
+      "when": {
+        "track": "merqi"
       },
       "now": [
         "project-brief",
@@ -2551,82 +2637,52 @@
       "sources": {
         "Deviation": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Accepting owner": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Reason and impact": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ],
         "Reassessment": [
           {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "optional": true,
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
             "match": {
-              "project_id": "$subject_id"
-            }
-          },
-          {
-            "kind": "rows",
-            "file": "architecture.json",
-            "pointer": "/waivers",
-            "match": {
-              "project_id": "$subject_id"
+              "category": "waiver",
+              "scope": "subject"
             }
           }
         ]
       },
-      "verifier": "generate-standards.py --check-category waiver"
+      "verifier": "generate-standards.py --check-category waiver",
+      "document_category": "waiver",
+      "document_authored": true
     },
     "maturity-assessment": {
       "required": [
@@ -3478,7 +3534,17 @@
           {
             "kind": "rows",
             "file": "architecture.json",
-            "pointer": "/board"
+            "pointer": "/board",
+            "optional": true
+          },
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "architecture-governance-log",
+              "scope": "programme"
+            }
           }
         ],
         "Reviews": [
@@ -3491,7 +3557,17 @@
           {
             "kind": "rows",
             "file": "architecture.json",
-            "pointer": "/compliance_reviews"
+            "pointer": "/compliance_reviews",
+            "optional": true
+          },
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "architecture-governance-log",
+              "scope": "programme"
+            }
           }
         ],
         "Waivers": [
@@ -3501,7 +3577,8 @@
           }
         ]
       },
-      "verifier": "generate-standards.py --check-category architecture-governance-log"
+      "verifier": "generate-standards.py --check-category architecture-governance-log",
+      "document_authored": true
     },
     "adr-register": {
       "required": [
@@ -5560,24 +5637,14 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "user-stories",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ],
         "Notes": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "user-stories",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "scope_notes"
           }
         ]
       },
@@ -5649,13 +5716,8 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "acceptance-criteria",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ],
         "Waivers": [
@@ -5781,13 +5843,8 @@
         ],
         "Notes": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "definition-of-ready",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "scope_notes"
           }
         ]
       },
@@ -5858,13 +5915,8 @@
         ],
         "Links": [
           {
-            "kind": "documents",
-            "file": "artefacts.json",
-            "pointer": "/documents",
-            "match": {
-              "category": "definition-of-done",
-              "scope": "subject"
-            }
+            "kind": "computed",
+            "name": "governing_links"
           }
         ]
       },
@@ -5939,6 +5991,138 @@
         ]
       },
       "verifier": "generate-standards.py --check-category work-package-spec"
+    },
+    "project-dossier": {
+      "required": [
+        "Why",
+        "What was delivered",
+        "Outcome",
+        "Links"
+      ],
+      "optional": [],
+      "skeleton": "# Project dossier\n\nOne project's choices, delivery and outcome, read from the record.\n\n## Why\n\nThe decisions and their sources, or an explicit absence of a decision record.\n\n## What was delivered\n\nThe contracts, work packages, documents and artefacts, each citing its row.\n\n## Outcome\n\nThe benefit realisation or the closure evidence, citing its rows.\n\n## Links\n\nThe row ids and paths the sections derive from.\n",
+      "standard": "Delivery",
+      "level": "project",
+      "subject_kind": "project",
+      "mandatory": false,
+      "spec": "§8.1",
+      "document_category": "project-dossier",
+      "due": false,
+      "sources": {
+        "Why": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "What was delivered": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Outcome": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Links": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "project-dossier",
+              "scope": "subject"
+            }
+          }
+        ]
+      },
+      "document_authored": true,
+      "verifier": "generate-standards.py --check-category project-dossier"
+    },
+    "tranche-summary": {
+      "required": [
+        "Decisions",
+        "Reviews",
+        "Metrics",
+        "Exceptions"
+      ],
+      "optional": [
+        "Links"
+      ],
+      "skeleton": "# Tranche summary\n\nOne tranche's decisions, reviews and gate integrity, read from the record.\n\n## Decisions\n\nThe tranche's decisions, each citing its row.\n\n## Reviews\n\nThe tranche's reviews, verdicts and reviewers.\n\n## Metrics\n\nThe gate metrics, each naming the rows it counts.\n\n## Exceptions\n\nEvery exception, with its disposition or its open gap.\n\n## Links\n\nThe row ids the sections derive from.\n",
+      "standard": "Delivery",
+      "level": "programme",
+      "subject_kind": "tranche",
+      "mandatory": false,
+      "spec": "§8.1",
+      "document_category": "tranche-summary",
+      "due": false,
+      "sources": {
+        "Decisions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Reviews": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Metrics": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ],
+        "Exceptions": [
+          {
+            "kind": "documents",
+            "file": "artefacts.json",
+            "pointer": "/documents",
+            "match": {
+              "category": "tranche-summary",
+              "scope": "subject"
+            }
+          }
+        ]
+      },
+      "document_authored": true,
+      "verifier": "generate-standards.py --check-category tranche-summary"
     }
   },
   "on_demand": [
@@ -5980,6 +6164,8 @@
     "project-context-diagram",
     "benefits-diagram",
     "gap-analysis",
-    "epic"
+    "epic",
+    "project-dossier",
+    "tranche-summary"
   ]
 }

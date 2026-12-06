@@ -231,10 +231,18 @@ async fn satisfy_mandatory_set(
         let body = conveyor_domain::output_standard::template(category)
             .map(|template| template.skeleton)
             .unwrap_or_else(|| format!("# {category}\n\nWritten by the close gate test.\n"));
+        // #1460 (SPEC_V2 §8.3 independent acceptance): a set whose every required document the
+        // builder — here, the close requester — authored is refused `closure_acceptance_missing`.
+        // The brief is composed by the second principal; publishing stays the PM's admin act.
+        let composer = if category == "project-brief" {
+            support::REVIEWER
+        } else {
+            PM
+        };
         let (status, body) = running
             .invoke(
                 "documents.compose",
-                PM,
+                composer,
                 json!({
                     "title": format!("{category} of {project}"),
                     "project_id": project,

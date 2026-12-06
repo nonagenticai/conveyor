@@ -1,0 +1,208 @@
+# projects.update — DESIGN-PUBLISH
+
+at: 2026-12-04T14:47:17.897199+00:00
+if-match: 12
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-04T05:51:58.140132+00:00",
+     "contract_kind": "request_for_architecture",
+     "id": "01a23f9b-f0d8-7949-9494-33ba46b79ad1",
+     "kind": "contract",
+     "status": "live",
+     "title": "Request for Architecture Work \u2014 DESIGN-PUBLISH"
+    },
+    {
+     "approved_at": "2026-12-03T17:29:08.404243+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cf3-caea-7b0c-b957-365c4f4fd3d6",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 DESIGN-PUBLISH: the published studio design pack"
+    },
+    {
+     "approved_at": "2026-12-04T05:41:13.963156+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f92-1c67-7c9b-bb7a-bdd3c16da97d",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 DESIGN-PUBLISH"
+    },
+    {
+     "approved_at": "2026-12-03T17:28:39.707231+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cf3-58d8-7a01-a1f6-870ebf5da705",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 DESIGN-PUBLISH (retrospective, 2026-11-26)"
+    },
+    {
+     "id": "01a22793-6885-771d-9be3-22fe3ccddd55",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T13:51:41.685805+00:00"
+    },
+    {
+     "id": "01a1ff3f-2d51-7091-bacb-e7a5cb7b016c",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-21T17:54:52.581386+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e686-6efd-7683-9d5a-27e5b05081de",
+     "kind": "document",
+     "title": "Evidence \u2014 DESIGN-PUBLISH Publish the SPEC_V2 studio design pack, live"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23f9b-f0d8-7949-9494-33ba46b79ad1`, `01a23cf3-caea-7b0c-b957-365c4f4fd3d6`, `01a23f92-1c67-7c9b-bb7a-bdd3c16da97d`, `01a23cf3-58d8-7a01-a1f6-870ebf5da705`; Phase-G review(s): `01a22793-6885-771d-9be3-22fe3ccddd55` (compliant), `01a1ff3f-2d51-7091-bacb-e7a5cb7b016c` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-b8ed-78c7-81a7-e72b1059ceb7",
+   "name": "Board",
+   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Programme-level unit (plan: docs/design/STUDIO-SPEC.md)",
+  "id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+  "key": "DESIGN-PUBLISH",
+  "meta": {
+   "adm_phase": "Preliminary",
+   "close_reason": "the retrospective rework of tranche 0 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 0 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-04T05:51:58.140132+00:00",
+      "contract_kind": "request_for_architecture",
+      "id": "01a23f9b-f0d8-7949-9494-33ba46b79ad1",
+      "kind": "contract",
+      "status": "live",
+      "title": "Request for Architecture Work \u2014 DESIGN-PUBLISH"
+     },
+     {
+      "approved_at": "2026-12-03T17:29:08.404243+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cf3-caea-7b0c-b957-365c4f4fd3d6",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 DESIGN-PUBLISH: the published studio design pack"
+     },
+     {
+      "approved_at": "2026-12-04T05:41:13.963156+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f92-1c67-7c9b-bb7a-bdd3c16da97d",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 DESIGN-PUBLISH"
+     },
+     {
+      "approved_at": "2026-12-03T17:28:39.707231+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cf3-58d8-7a01-a1f6-870ebf5da705",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 DESIGN-PUBLISH (retrospective, 2026-11-26)"
+     },
+     {
+      "id": "01a22793-6885-771d-9be3-22fe3ccddd55",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T13:51:41.685805+00:00"
+     },
+     {
+      "id": "01a1ff3f-2d51-7091-bacb-e7a5cb7b016c",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-21T17:54:52.581386+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e686-6efd-7683-9d5a-27e5b05081de",
+      "kind": "document",
+      "title": "Evidence \u2014 DESIGN-PUBLISH Publish the SPEC_V2 studio design pack, live"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) is closed. The recorded close reason: the retrospective rework of tranche 0 (#526) The delivery was contracted in `01a23f9b-f0d8-7949-9494-33ba46b79ad1`, `01a23cf3-caea-7b0c-b957-365c4f4fd3d6`, `01a23f92-1c67-7c9b-bb7a-bdd3c16da97d`, `01a23cf3-58d8-7a01-a1f6-870ebf5da705`; Phase-G review(s): `01a22793-6885-771d-9be3-22fe3ccddd55` (compliant), `01a1ff3f-2d51-7091-bacb-e7a5cb7b016c` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    32,
+    33,
+    36,
+    37,
+    89,
+    97,
+    103,
+    149
+   ],
+   "measured_status": "built",
+   "plan": "docs/design/STUDIO-SPEC.md",
+   "plan_status": "active",
+   "plateau": "definition",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 0 (#526)",
+   "reopened_at": "2026-11-21T17:51:30.731777+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "programme",
+   "tranche": 0,
+   "viability": "rework"
+  },
+  "name": "Publish the SPEC_V2 studio design pack, live",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 13
+ }
+}
+```

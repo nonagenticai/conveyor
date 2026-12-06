@@ -1277,6 +1277,136 @@ async fn read_sop(
     Ok(sop)
 }
 
+/// The judge's case input: the step's Request document plus the coach triage evidence.
+///
+/// A triage step commits its class, confidence and narrative to `coach_interruption` through
+/// `coach.triage`, not to its `AgentRunOut` output — the output carries only the agent's final
+/// text, turns and tool calls. The judge cannot verify the triage criteria against that output
+/// alone, so this loads the interruption row the step's input names, the two cards it binds and
+/// the failed run behind it, and merges them into the Request document the prompt also saw.
+///
+/// The interruption id comes from the step's resolved input (the v2 step-1 input template
+/// carries `interruption_id` as a structured field), with the run's own inputs as the fallback.
+/// A step that names no interruption — every process that is not the coach triage — gets its
+/// Request document unchanged, so an ordinary judge call pays only the two lookup reads.
+pub async fn judge_case_input(
+    pool: &PgPool,
+    tenant: TenantId,
+    request: Value,
+    row_input: &Value,
+    run_id: Uuid,
+) -> Result<Value, StepFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+    let mut interruption_id = interruption_id_of(row_input);
+    if interruption_id.is_none()
+        && let Some(detail) = store::run::get_run_detail_tx(&mut tx, tenant, run_id)
+            .await
+            .map_err(database)?
+    {
+        // A step that ran without the template still names the interruption on its run.
+        interruption_id = interruption_id_of(&detail.inputs);
+    }
+    let Some(interruption_id) = interruption_id else {
+        tx.commit().await.map_err(database)?;
+        return Ok(request);
+    };
+    let Some(interruption) = store::coach::get_interruption_tx(&mut tx, tenant, interruption_id)
+        .await
+        .map_err(database)?
+    else {
+        // The input names an interruption this tenant does not hold. The judge gets the Request
+        // it always got, never an invented row.
+        tx.commit().await.map_err(database)?;
+        return Ok(request);
+    };
+    let coach_card = store::card::get_card_record_tx(&mut tx, tenant, interruption.coach_card_id)
+        .await
+        .map_err(database)?;
+    let interrupted_card =
+        store::card::get_card_record_tx(&mut tx, tenant, interruption.interrupted_card_id)
+            .await
+            .map_err(database)?;
+    let failed_run = match interruption.failed_run_id {
+        Some(failed_run_id) => {
+            let run = store::run::get_run_tx(&mut tx, tenant, failed_run_id)
+                .await
+                .map_err(database)?;
+            let failed_step_position =
+                store::coach::failing_step_position_tx(&mut tx, tenant, failed_run_id)
+                    .await
+                    .map_err(database)?;
+            match run {
+                Some(run) => json!({
+                    "run_id": run.id,
+                    "card_id": run.card_id,
+                    "status": run.status.as_str(),
+                    "error_class": run.error_class,
+                    "error_message": run.error_message,
+                    "failed_step_position": failed_step_position,
+                }),
+                None => json!({
+                    "run_id": failed_run_id,
+                    "failed_step_position": failed_step_position,
+                }),
+            }
+        }
+        None => Value::Null,
+    };
+    tx.commit().await.map_err(database)?;
+    let evidence = json!({
+        "triage": {
+            "interruption_id": interruption.id,
+            "class": interruption.triage_class,
+            "confidence": interruption.confidence.and_then(|value| value.to_f64()),
+            "narrative": interruption.narrative,
+            "trigger_kind": interruption.trigger_kind,
+            "signature": interruption.signature,
+            "signature_parts": interruption.signature_parts,
+            "state": interruption.state,
+        },
+        "coach_card": card_evidence(coach_card),
+        "interrupted_card": card_evidence(interrupted_card),
+        "failed_run": failed_run,
+    });
+    Ok(with_evidence(request, evidence))
+}
+
+/// The interruption a step input names, when it names one.
+fn interruption_id_of(input: &Value) -> Option<Uuid> {
+    input
+        .get("interruption_id")
+        .and_then(Value::as_str)
+        .and_then(|text| Uuid::parse_str(text).ok())
+}
+
+/// One card as the judge reads it: identity and content, never the lifecycle stamps.
+fn card_evidence(card: Option<store::card::CardRecord>) -> Value {
+    match card {
+        Some(record) => json!({
+            "id": record.card.id,
+            "name": record.name,
+            "description": record.description,
+            "card_type_code": record.card_type_code,
+        }),
+        None => Value::Null,
+    }
+}
+
+/// Merge the Request and the evidence into one case-input object.
+///
+/// A Request is always an object (or `null` for a synthetic step); a non-object request keeps the
+/// evidence under its own key rather than dropping either half.
+fn with_evidence(request: Value, evidence: Value) -> Value {
+    let mut merged = match request {
+        Value::Object(object) => object,
+        other => return json!({"request": other, "triage_evidence": evidence}),
+    };
+    if let Value::Object(evidence) = evidence {
+        merged.extend(evidence);
+    }
+    Value::Object(merged)
+}
+
 /// Ask laya to judge one output through the registered `laya.judge` action.
 #[allow(clippy::too_many_arguments)]
 async fn laya_verdict(
@@ -1290,9 +1420,11 @@ async fn laya_verdict(
     acceptance_criteria: &Value,
     threshold: Option<f64>,
 ) -> Result<JudgeCall, StepFailure> {
-    // The judge sees the same Request document the prompt rendered (S21 step 8, CONTRACT §26):
-    // the resolved input, the declared outputs, the action text and the gate. One builder
-    // (`StepFacts::request`) serves the prompt and the judge, so L1 and L2 cannot disagree.
+    // The judge sees the Request document the prompt rendered (S21 step 8, CONTRACT §26) — the
+    // resolved input, the declared outputs, the action text and the gate — plus the coach triage
+    // the step committed (#1613). The triage lives in `coach_interruption`, never in the step
+    // output, so it is loaded and merged into the case input; `StepFacts::request` itself is
+    // unchanged, so L1 and L2 still read one Request.
     let facts = conveyor_domain::prompt::StepFacts {
         position: row.position,
         attempt: row.attempt,
@@ -1305,7 +1437,9 @@ async fn laya_verdict(
         gate: step.gate_kind.clone(),
     };
     let request_document = facts.request().unwrap_or(Value::Null);
-    let request_body = judge::request(None, output, acceptance_criteria, Some(&request_document));
+    let case_input =
+        judge_case_input(pool, tenant, request_document, &row.input, row.run_id).await?;
+    let request_body = judge::request(None, output, acceptance_criteria, Some(&case_input));
     let request = InvokeRequest {
         credential_alias: None,
         action: "laya.judge".to_owned(),
@@ -2046,16 +2180,43 @@ async fn chain_after_record(
         return Ok(());
     }
     match recorded.status.as_str() {
-        "succeeded" | "skipped" => {
-            if let Some(next) = next_position {
-                store::process::enqueue_process_step_tx(conn, tenant, context.id, next, 1)
-                    .await
-                    .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-                Ok(())
-            } else {
-                finish_run_succeeded(conn, tenant, context).await
+        "succeeded" | "skipped" => match routed_target(step, recorded.status.as_str()) {
+            Err(message) => {
+                // The step ran (or was skipped) but the process declares no honest successor:
+                // fail the run with the refusal rather than invent a linear next position.
+                fail_run_with(conn, tenant, context, "process_route_failed", &message).await
             }
-        }
+            Ok(Some(RouteTarget::End(end))) => {
+                finish_run_succeeded(conn, tenant, context, Some(&end)).await
+            }
+            Ok(Some(RouteTarget::Position(target))) => {
+                let bound = step
+                    .routing
+                    .get("max_traversals")
+                    .and_then(Value::as_i64)
+                    .unwrap_or(i64::from(20));
+                if i64::from(recorded.attempt) > bound {
+                    let gateway = step.action_text.as_deref().unwrap_or("(unnamed)");
+                    return fail_run_with(
+                        conn,
+                        tenant,
+                        context,
+                        "process_route_bound",
+                        &format!(
+                            "process.route_bound: gateway `{gateway}` exceeded max_traversals \
+                             {bound} at position {}",
+                            step.position
+                        ),
+                    )
+                    .await;
+                }
+                route_to_position(conn, tenant, context, target).await
+            }
+            Ok(None) => match next_position {
+                Some(next) => route_to_position(conn, tenant, context, next).await,
+                None => finish_run_succeeded(conn, tenant, context, None).await,
+            },
+        },
         "failed" => {
             let cap = step.max_attempts.clamp(1, 10);
             if step.on_result == "retry" && recorded.attempt < cap {
@@ -2080,6 +2241,103 @@ async fn chain_after_record(
             recorded.id
         ))),
     }
+}
+
+/// A routed outcome's target (#1577).
+enum RouteTarget {
+    /// A frozen step position, forward or backward (a loop).
+    Position(i32),
+    /// A named end event: the run succeeds and records which end it reached.
+    End(String),
+}
+
+/// The target the step's routing declares for the recorded status, or `None` for a step that
+/// declares no routing (the linear next position applies).
+fn routed_target(step: &ProcessStepRecord, status: &str) -> Result<Option<RouteTarget>, String> {
+    let Some(routing) = step.routing.as_object() else {
+        return Ok(None);
+    };
+    if routing.is_empty() {
+        return Ok(None);
+    }
+    let decision = match status {
+        "succeeded" => "approved",
+        "skipped" => "rejected",
+        _ => return Ok(None),
+    };
+    let outcomes = routing.get("outcomes").and_then(Value::as_object);
+    let declared: Vec<&str> = outcomes
+        .map(|map| map.keys().map(String::as_str).collect())
+        .unwrap_or_default();
+    let mut target = outcomes.and_then(|map| map.get(decision));
+    if target.is_none()
+        && let Some(default) = routing.get("default").and_then(Value::as_str)
+    {
+        target = outcomes.and_then(|map| map.get(default));
+    }
+    let gateway = step.action_text.as_deref().unwrap_or("(unnamed)");
+    let Some(target) = target else {
+        return Err(format!(
+            "process.route_unknown: gateway `{gateway}` at position {} has no route for \
+             \"{decision}\"; declared: {}",
+            step.position,
+            if declared.is_empty() {
+                "(none)".to_owned()
+            } else {
+                declared.join(", ")
+            }
+        ));
+    };
+    if let Some(position) = target.get("position").and_then(Value::as_i64) {
+        let position = i32::try_from(position).map_err(|_| {
+            format!(
+                "process.route_invalid: gateway `{gateway}` at position {} declares an \
+                 out-of-range position",
+                step.position
+            )
+        })?;
+        return Ok(Some(RouteTarget::Position(position)));
+    }
+    if let Some(end) = target.get("end").and_then(Value::as_str) {
+        return Ok(Some(RouteTarget::End(end.to_owned())));
+    }
+    Err(format!(
+        "process.route_invalid: gateway `{gateway}` at position {} declares a target that is \
+         neither a position nor an end",
+        step.position
+    ))
+}
+
+/// Enqueue a target position: attempt 1 when the run has never been there, the next attempt when
+/// it has (a loop re-entry keeps the run/position identity).
+async fn route_to_position(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    context: &RunContext,
+    target: i32,
+) -> Result<(), StepFailure> {
+    let latest = store::process::latest_run_step_at_position_tx(conn, tenant, context.id, target)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    let (position, attempt) = match latest {
+        // Every run materialises one queued row per step at attempt 1, so a target that has not
+        // executed yet already has its row: enqueue that attempt rather than manufacturing a
+        // second. Only a target whose latest row has a recorded outcome is a loop re-entry.
+        Some(row) if row.status == "queued" || row.status == "running" => {
+            (row.position, row.attempt)
+        }
+        Some(row) => {
+            let next = store::process::append_attempt_tx(conn, tenant, row.id)
+                .await
+                .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+            (next.position, next.attempt)
+        }
+        None => (target, 1),
+    };
+    store::process::enqueue_process_step_tx(conn, tenant, context.id, position, attempt)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    Ok(())
 }
 
 /// True while the run is still `running`; a terminal or `waiting_approval` run means the chain
@@ -2201,7 +2459,20 @@ async fn ensure_gate_open(
     )
     .await
     {
-        Ok(_) => Ok(true),
+        Ok(_) => {
+            // conveyor#1453 P1: opening the gate moved the run to `waiting_approval`. Append the
+            // tenant-wide presence pointer in this same transaction, as every other run
+            // transition does, so the stream announces the parked run at the instant it parks.
+            crate::control::presence::publish_from_event_tx(
+                conn,
+                tenant,
+                context.id,
+                "run.waiting_approval",
+            )
+            .await
+            .map_err(|error| StepFailure::retryable(format!("presence: {error}")))?;
+            Ok(true)
+        }
         Err(store::ApprovalStoreError::Conflict) => Ok(true),
         Err(store::ApprovalStoreError::Run(
             RunStoreError::Illegal(_) | RunStoreError::NotFound,
@@ -2358,17 +2629,25 @@ async fn finish_run_succeeded(
     conn: &mut PgConnection,
     tenant: TenantId,
     context: &RunContext,
+    end: Option<&str>,
 ) -> Result<(), StepFailure> {
     match store::run::transition_run_tx(conn, tenant, context.id, RunStatus::Succeeded).await {
         Ok(run) => {
-            emit_run_event(
-                conn,
-                tenant,
-                context,
-                "run.succeeded",
-                json!({ "run_id": run.id, "outcome": "succeeded", "attempt": run.attempt }),
-            )
-            .await
+            // A routed end names which of the model's end events the run reached (#1577).
+            let payload = match end {
+                Some(end) => json!({
+                    "run_id": run.id,
+                    "outcome": "succeeded",
+                    "attempt": run.attempt,
+                    "end": end,
+                }),
+                None => json!({
+                    "run_id": run.id,
+                    "outcome": "succeeded",
+                    "attempt": run.attempt,
+                }),
+            };
+            emit_run_event(conn, tenant, context, "run.succeeded", payload).await
         }
         // Cancelled while the step ran: the cancel owns the terminal state and its event.
         Err(RunStoreError::Illegal(_) | RunStoreError::NotFound) => Ok(()),
@@ -2384,13 +2663,6 @@ async fn fail_run(
     step: &ProcessStepRecord,
     recorded: &RunStepRecord,
 ) -> Result<(), StepFailure> {
-    let skipped = store::process::skip_queued_run_steps_tx(conn, tenant, context.id)
-        .await
-        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
-    for row in &skipped {
-        emit_step_changed(conn, tenant, context, row.position, row.attempt, "skipped").await?;
-    }
-
     let message = format!(
         "step {} ({}) failed{}",
         step.position,
@@ -2401,14 +2673,25 @@ async fn fail_run(
             .map(|error| format!(": {error}"))
             .unwrap_or_default()
     );
-    match store::run::fail_run_tx(
-        conn,
-        tenant,
-        context.id,
-        Some("process_step_failed"),
-        Some(&message),
-    )
-    .await
+    fail_run_with(conn, tenant, context, "process_step_failed", &message).await
+}
+
+/// Fail the run with a class and message: skip every queued step, record the failure and emit
+/// both events. Shared by an ordinary step failure and the routed-gate refusals (#1577).
+async fn fail_run_with(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    context: &RunContext,
+    error_class: &str,
+    message: &str,
+) -> Result<(), StepFailure> {
+    let skipped = store::process::skip_queued_run_steps_tx(conn, tenant, context.id)
+        .await
+        .map_err(|error| StepFailure::retryable(format!("database: {error}")))?;
+    for row in &skipped {
+        emit_step_changed(conn, tenant, context, row.position, row.attempt, "skipped").await?;
+    }
+    match store::run::fail_run_tx(conn, tenant, context.id, Some(error_class), Some(message)).await
     {
         Ok(Some(run)) => {
             emit_run_event(
@@ -2418,7 +2701,7 @@ async fn fail_run(
                 "run.failed",
                 json!({
                     "run_id": run.id,
-                    "error_class": "process_step_failed",
+                    "error_class": error_class,
                     "attempt": run.attempt,
                 }),
             )
