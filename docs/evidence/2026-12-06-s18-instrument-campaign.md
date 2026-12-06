@@ -45,13 +45,31 @@ The published `swebench-fix` process (`01a249cc-8530-7bf3-b288-28cba1d991dd`, se
   the model every seeded process agent names (`seed/processes/named.yaml`) — is not in the
   catalogue. Router log: `requested_model=claude-sonnet-5-5 served_provider=None status=404`.
 
-## Why the comparison cannot decide
+## Why the comparison could not decide (before the repair)
 
-`benchmark_runs.compare` pairs only cases graded in **both** arms. The candidate's produce rate is
+`benchmark_runs.compare` pairs only cases graded in **both** arms. The candidate's produce rate was
 the binding constraint: 3/50 for the capability arm, 0/3 for the process arm (platform-blocked).
 McNemar needs one direction of discordant pairs to reach p < 0.05 (six such pairs at minimum); a
-paired denominator of at most 3 makes `inconclusive` structural, exactly as the 2026-11-23 run
+paired denominator of at most 3 made `inconclusive` structural, exactly as the 2026-11-23 run
 measured (p = 1.0).
+
+## The source-parity run — the denominator is repaired, the verdict is not (2026-12-06)
+
+#1700 / PR #1701 (merged `d8bb574bb`, deployed 21:03Z) gives the pipeline arm the direct arm's
+`source_context`. The next capability-arm run — `01a24d2c-bc8e-7c3b-9d96-47f497b94576`, 21:05–21:52Z
+on deployed `d8bb574bb`, 50 cases, agent v5, c=6 — measured:
+
+| item | value |
+|---|---|
+| counts | **47 graded** (6 resolved, 6 unresolved, 35 apply_failed), 3 withheld |
+| comparison with `01a23348` | `a_only 4`, `b_only 9`, `both 1`, `neither 17`, `missing_in_one 17`, `discordant 13` |
+| verdict | **inconclusive**, p = 0.2668 |
+
+The paired denominator is now 31 (vs 3): the instrument can reach significance when the pipeline
+differs from the direct arm by enough. It does not yet: with source parity and no tools, the agent
+resolves 6 of 50 against the baseline's 10, and 13 discordant pairs split 9–4 — p = 0.267. The
+remaining lever is the loop's own capability: **executor tools** (file read/edit and the case's
+test command inside the sandbox), the next increment of the repair the owner chose.
 
 ## What the repair must deliver
 
@@ -59,10 +77,9 @@ measured (p = 1.0).
    tests inside the case's sandbox, bound and budgeted like any model call — the "executor-backed
    producer" S18's title promises. Today no file/exec/sandbox action exists in the registry, and
    the producer's agent request is tool-less by construction.
-2. **Source parity while the tools are absent**: the pipeline arm should carry the same
-   `source_context` the direct arm gets, so a comparison measures the loop rather than the
-   information gap (a small producer change; not yet made — it is the first increment of the
-   repair).
+2. **Source parity while the tools are absent** — **delivered** (#1700 / PR #1701, deployed
+   `d8bb574bb`): the pipeline arm carries the same `source_context` the direct arm gets; the
+   paired denominator moved from 3 to 31 (see § The source-parity run).
 3. Then re-run: one capability-arm candidate against `01a23348`, and when its yield reaches the
    paired denominator the McNemar rule needs, the improvement job records keep or revert.
 
