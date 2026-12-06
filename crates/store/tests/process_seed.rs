@@ -465,7 +465,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert_eq!(agent.1.as_deref(), Some("development_bug_fix"));
     assert_eq!(agent.2, "active");
     assert_eq!(agent.3.as_deref(), Some("agent@1"));
-    assert_eq!(agent.4, "claude-sonnet-5-5");
+    assert_eq!(agent.4, "local-llm");
     assert_eq!(agent.5, 12);
     assert_eq!(agent.6, 300);
     let tools: Vec<String> = sqlx::query_scalar(
@@ -940,4 +940,39 @@ fn the_manifest_matches_the_type_files_exactly() {
         "four processes for each of the 70 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
+}
+
+/// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
+///
+/// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
+/// "the model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
+/// unrunnable agents into a fresh tenant (#1661's drill: the coach run failed `404
+/// (configuration)`), while the live tenant had been hand-edited to `local-llm`. This pins the
+/// alias so the shipped catalogue cannot drift back to a model nothing serves.
+#[test]
+fn every_seeded_agent_names_the_served_model() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+
+    let mut agents: Vec<(&str, &str)> = Vec::new();
+    for file in &catalogue.types {
+        for agent in &file.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    if let Some(named) = &catalogue.named {
+        for agent in &named.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    assert!(!agents.is_empty(), "the seed defines agents");
+
+    let wrong: Vec<(&str, &str)> = agents
+        .iter()
+        .copied()
+        .filter(|(_, model)| *model != "local-llm")
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "every seeded agent must name the served alias `local-llm`; found: {wrong:?}"
+    );
 }
