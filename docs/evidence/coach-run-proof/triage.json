@@ -1,0 +1,18 @@
+{
+  "interruption_id": "01a249bd-77db-7451-843d-f45cc92a63ca",
+  "triage_class": "job_defect",
+  "confidence": 0.95,
+  "narrative": "The conveyor serve rollout failed because the deployment revision referenced a non-existent image tag (ghcr.io/nonagenticai/conveyor:t12-live-drill-nonexistent). The new ReplicaSet's pod entered ErrImagePull, stalling the rollout, while the previous ReplicaSet continued serving 2/2 with health 200. This is a job_defect: the deployment specification contained an invalid image reference, a configuration error in the job's deployment manifest, not a transient infrastructure fault or external dependency failure. The mitigation (ops.rollback to revision 42c1ee91) was approved and executed successfully, restoring service to 2/2 healthy pods.",
+  "state": "remedied",
+  "trigger_kind": "failed_run",
+  "recorded_at": "2026-12-06T06:32:37+01",
+  "remedy": {
+    "id": "01a249d7-607f-7855-9b71-99abee4df187",
+    "remedy_class": "repull",
+    "effect": {
+      "kind": "repull",
+      "job_id": "01a249d7-6049-7ff5-be5c-4e18ec1fe655",
+      "board_id": "01a21af4-f101-7096-ac79-4f14d0832008"
+    }
+  }
+}
