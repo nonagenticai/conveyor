@@ -17,6 +17,7 @@ pub mod kata;
 pub mod lesson;
 pub mod proof;
 pub mod redis;
+pub mod work_package;
 
 use std::net::SocketAddr;
 use std::process::{Command, Stdio};

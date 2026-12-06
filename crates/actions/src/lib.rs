@@ -123,6 +123,8 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// SPEC_V2 §5.8 (conveyor#1693): the actions whose runner attempt may prove a `@verify` scenario.
+pub mod scenario_executor;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;

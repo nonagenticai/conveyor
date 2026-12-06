@@ -879,7 +879,7 @@ async fn derive_scenario_evidence(
             if !step.scenario_keys.iter().any(|key| key == &scenario.key) {
                 continue;
             }
-            if step_proves_scenario(&mut *conn, tenant, step).await? {
+            if step_proves_scenario(&mut *conn, tenant, step, scenario).await? {
                 verified = Some(step.step_id);
                 break;
             }
@@ -904,34 +904,32 @@ async fn derive_scenario_evidence(
     Ok(Some(evidence))
 }
 
-/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
-///
-/// The actions whose runner attempt can prove a scenario (conveyor#1589, owner 2026-12-06).
-///
-/// Deliberately one entry: the browser executor, whose job runs the scenario and writes the
-/// `report.json` the attempt must carry. A wider list is a decision about what a `@verify`
-/// command may be, not a side effect of an action happening to return a job id — several
-/// actions do (`publish.status`, `positions.get`) without dispatching anything. A future
-/// generic test-command executor adds itself here with its own acceptance.
-const SCENARIO_EXECUTORS: &[&str] = &[crate::media::RUN_GHERKIN];
-
-/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+/// Whether a succeeded step's declaration is enough evidence for `scenario`.
 ///
 /// Executed evidence requires the scenario executor's own runner attempt: a step's declaration
 /// is the workflow author's claim, and a succeeded in-process action — a read-only `cards.get`,
-/// or a `publish.status` naming some other job — proves nothing. The step's action must be an
-/// allow-listed executor, its output must name the job it dispatched, and that job's latest
-/// attempt must have succeeded with the executor's report. A failing scenario fails the job
-/// (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
-/// attempt's status is the verdict — a failed job never proves a scenario, report or no report.
+/// or a `publish.status` naming some other job — proves nothing. The step's action must be
+/// registered as a scenario executor, its output must name the job it dispatched, and that job's
+/// latest attempt must have succeeded carrying the executor's report.
+///
+/// The attempt's **instruction** is what the pod was told to run, so it is also the binding
+/// (conveyor#1693): the instruction must name the executor's job kind and carry exactly this
+/// card's scenario — `params.feature` equal to the scenario's selected feature and
+/// `params.scenario` equal to its own name. The payload carries no card id; the selected feature
+/// is card-specific, which is what binds an attempt to this card rather than a sibling's. A job
+/// dispatched for another card, one that ran a sibling scenario, and a scenario the card's spec
+/// does not declare all prove nothing. The report's bytes are not read here — they live in
+/// object storage; under the runner contract a succeeded attempt that ran exactly this scenario
+/// means the report records it passed.
 async fn step_proves_scenario(
     conn: &mut PgConnection,
     tenant: TenantId,
     step: &store::work_package_spec::SucceededStep,
+    scenario: &conveyor_domain::work_package_spec::Scenario,
 ) -> Result<bool, ActionError> {
-    if !SCENARIO_EXECUTORS.contains(&step.action.as_str()) {
+    let Some(executor) = crate::scenario_executor::for_action(&step.action) else {
         return Ok(false);
-    }
+    };
     let Some(job_id) = step
         .output
         .as_ref()
@@ -950,15 +948,29 @@ async fn step_proves_scenario(
     if attempt.status != "succeeded" {
         return Ok(false);
     }
+    let instruction = &attempt.instruction;
+    if instruction.get("kind").and_then(Value::as_str) != Some(executor.job_kind) {
+        return Ok(false);
+    }
+    let params = instruction.get("params");
+    let bound_feature = params
+        .and_then(|params| params.get("feature"))
+        .and_then(Value::as_str);
+    let bound_scenario = params
+        .and_then(|params| params.get("scenario"))
+        .and_then(Value::as_str);
+    let selected = conveyor_domain::work_package_spec::selected_scenario_feature(scenario);
+    if bound_feature != Some(selected.as_str()) || bound_scenario != Some(scenario.name.as_str()) {
+        return Ok(false);
+    }
     Ok(attempt
         .result
         .as_ref()
         .and_then(|result| result.get("artefacts"))
         .and_then(Value::as_array)
         .is_some_and(|rows| {
-            rows.iter().any(|row| {
-                row.get("name").and_then(Value::as_str) == Some(crate::media::GHERKIN_REPORT)
-            })
+            rows.iter()
+                .any(|row| row.get("name").and_then(Value::as_str) == Some(executor.report))
         }))
 }
 
