@@ -53,6 +53,13 @@ line.
   that cannot share a PR is the one exception; a defect found mid-flight is another commit on the
   lane. This is the owner's project/work-package branch model; it is **not** a WBS `wp:<uuid>`
   work package, which stays a plan node.
+
+**One rule covers both.** The unit of delivery is the issue of record: a single unit, or a work
+package of 2–10 former units. In both cases it is one lane and exactly one PR; anything absorbed —
+a former unit, a slice, a defect found mid-flight — is a checklist item or a commit on that lane
+and never gets its own branch or PR. The PR body carries `Closes #<issue>` and one `Closes #<unit>`
+line per absorbed unit. "One plan = one issue" is the same rule at plan granularity, and
+`07-BDD-DELIVERY.md` states the unit-level contract the record enforces.
 - ⭐ **The queue does not regenerate (owner direction, 2026-12-01).** A new audit finding, kata or
   plan remainder joins an open work package or a register row; it never opens a new unit. A
   standalone unit is opened only when no package fits, and the reason is written in the issue. The
@@ -123,8 +130,9 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   `path::test`. A scenario without an observable outcome or a verification is not acceptance; "works
   correctly" is not a criterion. A deployment-gated scenario says so and names its gate.
 - **Forward-only.** The user story, the Gherkin acceptance and the per-scenario DoD apply to units
-  created on/after 2026-11-28, except #930, which predates the merge; an existing unit gains the
-  shape at its next claim, in the same edit as the `## Claim` block.
+  created on/after the **contract baseline, 2026-11-28** (`07-BDD-DELIVERY.md` § The standard),
+  except #930, which predates the merge; an existing unit gains the shape at its next claim, in the
+  same edit as the `## Claim` block. The corpus names the same date; there is no second baseline.
 - **Dependencies — four relations, never one.** `blocked-by` (cannot start), `acceptance-blocked-by`
   (build now, the live scenario waits), `blocks`, `related`. Each edge cites its source (plan
   `depends_on`, the `00-INDEX.md` row, a quoted plan precondition, the audit's order). Blockers are

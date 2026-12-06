@@ -56,6 +56,16 @@ impl StepKind {
         }
     }
 
+    /// Whether a judge rejection reruns the step's position (D28).
+    ///
+    /// The rerun hands the reject reason to the next attempt so the model can improve. A
+    /// computed step's action has already applied its effect in the transaction that produced
+    /// the output, so a second invocation can only double the effect or be refused; its reject
+    /// is final and the executor fails on the verdict (conveyor#1642).
+    pub fn reruns_on_judge_reject(self) -> bool {
+        !matches!(self, Self::Computed)
+    }
+
     /// Parse the stored spelling; `None` for anything else.
     pub fn parse(text: &str) -> Option<Self> {
         match text {

@@ -1,0 +1,15 @@
+# Live coverage read after the #1633 retire (2026-12-06T05:45Z)
+
+The harness's `--coverage --report|--live` modes read the fetched pack
+(`docs/design/data/architecture.json` + `programme.json`), which is a build output and absent
+from this checkout; the measured count below is taken from the live record through the operator
+path instead.
+
+Command: `architecture.artifacts_list` with an empty input (all tenant artefacts), then:
+approved rows = 431; approved rows with `project_id` null = 1 (the PF-1 principles catalogue —
+`principles_catalog`, not a diagram); approved rows with `project_id` null and
+`artifact_kind == "diagram"` = 0.
+
+The two legacy principle diagrams read `superseded` against their P0 replacements
+(`01a249dd-2c20-771f-bffa-766cc304ca12`, `01a249dd-a224-7921-a842-1f7f2a2ad4e6`), so the
+coverage report's project-less anomaly set is empty.

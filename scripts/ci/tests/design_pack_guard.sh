@@ -5,7 +5,10 @@
 # packages; writing the record there would have shipped packages the register did not carry.
 # This test materialises that state hermetically: it copies the built pack, empties the published
 # register, and runs the real publish-standards.sh in write mode. The guard must exit 1, name a
-# derived key, and write no record, pages, register or manifest.
+# derived key, and write no record, pages, register or manifest. The fixture also pins one
+# seed/live status drift (S06) in its copied seed, because the estate's own seed must not drift
+# (scripts/ci/tests/seed_status_drift.sh enforces that zero) and the derived set would otherwise
+# carry no `seed_live_drift:` key for the assertion below to find.
 #
 # Run after scripts/ci/build-design-pack.sh (design-pack.sh --data builds the pack first):
 #   bash scripts/ci/tests/design_pack_guard.sh
@@ -29,6 +32,27 @@ mkdir -p "$tmp/docs/design/scripts" "$tmp/docs/design/docs" "$tmp/docs/evidence/
 
 cp -a "$repo/scripts" "$repo/governance" "$repo/seed" "$tmp/"
 cp -a "$repo/docs/design/data" "$tmp/docs/design/data"
+
+# Pin the drift the refused pack derived: set S06's fixture seed status away from its snapshot
+# status. The audit's seed_live_drift rule then names S06, so the refusal below names a derived
+# package key deterministically rather than relying on the live estate to drift.
+python3 - "$tmp/seed/programme.json" "$repo/docs/design/data/programme.json" <<'PY'
+import json
+import sys
+
+seed_path, live_path = sys.argv[1], sys.argv[2]
+seed = json.load(open(seed_path, encoding="utf-8"))
+live = {
+    row.get("key"): row.get("status")
+    for row in json.load(open(live_path, encoding="utf-8")).get("projects", [])
+}
+rows = [row for row in seed.get("projects", []) if row.get("key") == "S06"]
+if not rows or live.get("S06") is None:
+    sys.exit("design_pack_guard: no S06 project in the fixture seed/snapshot to pin drift on")
+rows[0]["status"] = "active" if live["S06"] != "active" else "closed"
+with open(seed_path, "w", encoding="utf-8") as handle:
+    json.dump(seed, handle, indent=2, sort_keys=True)
+PY
 cp "$repo/docs/design/scripts/publish-standards.sh" "$tmp/docs/design/scripts/"
 for f in outputs.js documents.json documents.js; do
   [ -f "$repo/docs/design/docs/$f" ] && cp "$repo/docs/design/docs/$f" "$tmp/docs/design/docs/"
@@ -56,11 +80,21 @@ grep -q 'the snapshot derives packages the published register lacks' "$tmp/guard
   cat "$tmp/guard.log" >&2
   exit 1
 }
-grep -q 'seed_live_drift:' "$tmp/guard.log" || {
+# @verify=PG.1 — the refusal names the derived keys, not the first ten. The old witness was a
+# `seed_live_drift:` key; the 2026-12-06 refresh closed that drift and the derived set no longer
+# carries one. Witness the key list itself: a rule:subject key after `lacks: `, and more than ten
+# keys (the truncation the card names).
+grep -qE 'the snapshot derives packages the published register lacks: [a-z0-9_.-]+:' "$tmp/guard.log" || {
   echo "FAIL: the refusal did not name a derived package key" >&2
   cat "$tmp/guard.log" >&2
   exit 1
 }
+listed="$(sed -n 's/.*lacks: //p' "$tmp/guard.log" | tr ',' '\n' | grep -cE '^[[:space:]]*[a-z0-9_.-]+:' || true)"
+if [ "$listed" -le 10 ]; then
+  echo "FAIL: the refusal named only $listed derived key(s)" >&2
+  cat "$tmp/guard.log" >&2
+  exit 1
+fi
 [ ! -e "$tmp/docs/design/data/standards.json" ] || {
   echo "FAIL: the refused publish wrote a record" >&2
   exit 1

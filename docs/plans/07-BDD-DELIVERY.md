@@ -111,11 +111,17 @@ name the skill.
 | E | nonagentic_homepage#156 | the game's work-package spec panel and the two refusals |
 
 Order: A → B → C → D in the conveyor; E in a parallel homepage session. One branch and one PR per
-unit; the issues carry the story, Gherkin, INVEST and DoD.
+unit — a work package is one such unit (`03-DELIVERY.md` § The unit, "One rule covers both"); the
+issues carry the story, Gherkin, INVEST and DoD.
 
 ## The standard
 
 `docs/SPEC_V2.md` §5.8 (D69) is the normative text. In short:
+
+**Contract baseline: 2026-11-28.** The user story, the Gherkin acceptance and the per-scenario DoD
+apply to units created on or after this date; an earlier unit gains the shape at its next claim,
+and #930 is the recorded exception. The 2026-12-02 directions are amendments to this contract, not
+a second baseline.
 
 1. **Scope** — a work package is a card of the `delivery` card type, or a card linked from a
    `wbs_node(kind='work_package')`; meeting/coach/system cards are outside it.
