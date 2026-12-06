@@ -7,6 +7,11 @@
 //! 2026-11-26 directory holds this gate run, the 2026-11-25 files beside it hold the scale and
 //! outage drill.
 //!
+//! A later gate run is filed under **its own date** and never rewrites an old directory: a toolkit
+//! published after 2026-11-26 (webscraper, #1672) is proved by the run that measured it, while the
+//! six toolkits published on 2026-11-26 keep their rows there. The gate is per published toolkit,
+//! not per date.
+//!
 //! A toolkit is "published" exactly as the manifest declares it; a draft toolkit is outside the
 //! clause (the gate names published toolkits).
 
@@ -18,8 +23,30 @@ fn live_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/t14/live")
 }
 
+/// The 2026-11-26 gate run: the scale, zero-use and outage drills live in and beside it.
 fn day_dir() -> PathBuf {
     live_dir().join("2026-11-26")
+}
+
+/// Every dated gate run, newest first. A new measurement is filed under its own date; an older
+/// directory is never rewritten, so the per-toolkit clause is satisfied by the run that measured
+/// that toolkit (webscraper 2026-12-06, the first six 2026-11-26).
+fn dated_dirs() -> Vec<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(live_dir())
+        .unwrap_or_else(|error| panic!("{} is not readable: {error}", live_dir().display()))
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir() && path.join("01-probe.json").exists())
+        .collect();
+    dirs.sort();
+    dirs.reverse();
+    dirs
+}
+
+/// A receipt older runs legitimately lack. Absent is `None`; a file that is present but unreadable
+/// or unparseable still panics — a corrupt receipt must never read as a pass.
+fn read_json_if_present(path: &Path) -> Option<serde_json::Value> {
+    path.exists().then(|| read_json(path))
 }
 
 fn read_json(path: &Path) -> serde_json::Value {
@@ -34,11 +61,12 @@ fn read_json(path: &Path) -> serde_json::Value {
 /// names the toolkit that is unproved.
 #[test]
 fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
-    let probe = read_json(&day_dir().join("01-probe.json"));
-    let probe_rows = probe
-        .get("toolkits")
-        .and_then(serde_json::Value::as_array)
-        .unwrap_or_else(|| panic!("01-probe.json has no toolkits array: {probe}"));
+    let days = dated_dirs();
+    assert!(
+        !days.is_empty(),
+        "no dated gate run under {}: a probe receipt is required",
+        live_dir().display()
+    );
     let mut published = 0;
     for manifest in manifests().expect("the embedded toolkit manifests parse") {
         if manifest.status != "published" {
@@ -51,23 +79,41 @@ fn every_published_toolkit_carries_a_live_probe_and_one_live_call() {
             continue;
         }
         published += 1;
-        let live = probe_rows.iter().any(|row| {
-            row.get("key").and_then(serde_json::Value::as_str) == Some(manifest.key.as_str())
-                && row.get("probe").and_then(serde_json::Value::as_str) == Some("live")
+        let live = days.iter().any(|day| {
+            read_json_if_present(&day.join("01-probe.json")).is_some_and(|probe| {
+                probe
+                    .get("toolkits")
+                    .and_then(serde_json::Value::as_array)
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "{}/01-probe.json has no toolkits array: {probe}",
+                            day.display()
+                        )
+                    })
+                    .iter()
+                    .any(|row| {
+                        row.get("key").and_then(serde_json::Value::as_str)
+                            == Some(manifest.key.as_str())
+                            && row.get("probe").and_then(serde_json::Value::as_str) == Some("live")
+                    })
+            })
         });
         assert!(
             live,
-            "published toolkit {:?} has no live probe in 01-probe.json",
-            manifest.key
+            "published toolkit {:?} has no live probe in any dated gate run under {}",
+            manifest.key,
+            live_dir().display()
         );
 
-        let call_path = day_dir().join(format!("14-call-{}.json", manifest.key));
-        let call = read_json(&call_path);
+        let called = days.iter().any(|day| {
+            read_json_if_present(&day.join(format!("14-call-{}.json", manifest.key)))
+                .is_some_and(|call| call.as_object().is_some_and(|object| !object.is_empty()))
+        });
         assert!(
-            call.as_object().is_some_and(|object| !object.is_empty()),
-            "published toolkit {:?} has an empty live-call receipt at {}",
+            called,
+            "published toolkit {:?} has no non-empty live-call receipt in any dated gate run under {}",
             manifest.key,
-            call_path.display()
+            live_dir().display()
         );
     }
     assert!(
