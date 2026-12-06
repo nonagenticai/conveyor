@@ -707,7 +707,7 @@
     {
       "table": "business_capability",
       "context": "delivery",
-      "created_in": "0143_safe_work_items.sql",
+      "created_in": "0144_safe_work_items.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1373,7 +1373,7 @@
     {
       "table": "epic",
       "context": "delivery",
-      "created_in": "0143_safe_work_items.sql",
+      "created_in": "0144_safe_work_items.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1574,7 +1574,7 @@
     {
       "table": "feature",
       "context": "delivery",
-      "created_in": "0143_safe_work_items.sql",
+      "created_in": "0144_safe_work_items.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -1612,7 +1612,7 @@
     {
       "table": "gate_kind",
       "context": "spine",
-      "created_in": "0147_gate_kind.sql",
+      "created_in": "0148_gate_kind.sql",
       "tenancy": "none",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -2451,7 +2451,7 @@
     {
       "table": "nonfunctional_requirement",
       "context": "delivery",
-      "created_in": "0146_safe_runway.sql",
+      "created_in": "0147_safe_runway.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2532,7 +2532,7 @@
     {
       "table": "pi_confidence_vote",
       "context": "delivery",
-      "created_in": "0144_safe_cadence.sql",
+      "created_in": "0145_safe_cadence.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2551,7 +2551,7 @@
     {
       "table": "pi_objective",
       "context": "delivery",
-      "created_in": "0144_safe_cadence.sql",
+      "created_in": "0145_safe_cadence.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -2570,7 +2570,7 @@
     {
       "table": "pi_risk",
       "context": "delivery",
-      "created_in": "0144_safe_cadence.sql",
+      "created_in": "0145_safe_cadence.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3626,7 +3626,7 @@
     {
       "table": "strategic_theme",
       "context": "delivery",
-      "created_in": "0145_safe_portfolio_governance.sql",
+      "created_in": "0146_safe_portfolio_governance.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3671,7 +3671,7 @@
     {
       "table": "team",
       "context": "delivery",
-      "created_in": "0142_safe_levels.sql",
+      "created_in": "0143_safe_levels.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3881,7 +3881,7 @@
     {
       "table": "tranche_team",
       "context": "delivery",
-      "created_in": "0142_safe_levels.sql",
+      "created_in": "0143_safe_levels.sql",
       "tenancy": "force",
       "lifecycle": "append-only (created, never updated)",
       "core": false,
@@ -3900,7 +3900,7 @@
     {
       "table": "value_stream",
       "context": "delivery",
-      "created_in": "0142_safe_levels.sql",
+      "created_in": "0143_safe_levels.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
@@ -3919,7 +3919,7 @@
     {
       "table": "value_stream_budget",
       "context": "delivery",
-      "created_in": "0145_safe_portfolio_governance.sql",
+      "created_in": "0146_safe_portfolio_governance.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,
