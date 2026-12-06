@@ -1191,14 +1191,7 @@ impl RunGherkinIn {
                     },
                 )
                 .map_err(|error| {
-                    ActionError::new(
-                        422,
-                        "work_package_scenarios_missing",
-                        format!(
-                            "the work package's stored feature yields no acceptance scenario: \
-                             {error}"
-                        ),
-                    )
+                    crate::board::work_package_specs::unsupported_stored_spec(spec.card_id, &error)
                 })?;
                 let resolved = scenarios
                     .iter()

@@ -340,8 +340,28 @@ fn spec_out(
     }
 }
 
-/// Re-parse a stored feature. A stored row that no longer validates is corruption, not a caller
-/// error: it was validated when written, so this is a `500` with the row's id in the log.
+/// The typed refusal for a stored spec that no longer validates (conveyor#1694).
+///
+/// A row written before the validator refused a construct (a `Background:` step, say) is not a
+/// caller error and not a `500`: every re-parse of a stored spec answers this one `409`, naming
+/// the card and carrying the validator's own message, so a reader can tell a legacy row from a
+/// corrupt read.
+pub(crate) fn unsupported_stored_spec(card_id: Uuid, error: &SpecError) -> ActionError {
+    tracing::error!(
+        card_id = %card_id,
+        %error,
+        "a stored work-package spec no longer validates"
+    );
+    ActionError::new(
+        409,
+        "work_package_spec_unsupported",
+        format!("the stored work-package spec of card {card_id} no longer validates: {error}"),
+    )
+}
+
+/// Re-parse a stored feature. A row that no longer validates is the typed `409`
+/// [`unsupported_stored_spec`] — the row was validated when written, but a later validator may
+/// refuse it, and that is a refusal about the stored data, never a `500`.
 fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionError> {
     let input = WorkPackageSpecIn {
         story_persona: record.story_persona.clone(),
@@ -350,14 +370,7 @@ fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionE
         feature: record.feature.clone(),
         dor: record.dor.clone(),
     };
-    validate(&input).map_err(|error| {
-        tracing::error!(
-            card_id = %record.card_id,
-            %error,
-            "a stored work-package spec no longer validates"
-        );
-        ActionError::internal()
-    })
+    validate(&input).map_err(|error| unsupported_stored_spec(record.card_id, &error))
 }
 
 /// The approved `card_done` gate's whole `meta`, or `None` when no gate has been approved.
