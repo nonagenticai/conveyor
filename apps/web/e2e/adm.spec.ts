@@ -114,3 +114,78 @@ test("an empty tenant gets the honest empty or permission state, never a fixture
     /no profile|forbidden|permission|allowed/i,
   );
 });
+
+// conveyor#1702 D3 — the artefact repository's detail and lifecycle. dev-a holds no tailored
+// standard from which to create a real artefact, so the detail is proven against a stubbed
+// read while the create refusal is the real server's.
+test("@verify=D3.4 the artefact repository opens its lifecycle and the create refusal is verbatim", async ({
+  page,
+}) => {
+  await page.goto("/design/adm");
+  await page.getByRole("button", { name: "Artefact repository" }).click();
+  await expect(page.getByTestId("adm-artefacts")).toBeVisible();
+
+  await page.getByTestId("create-artifact").click();
+  const sheet = page.getByTestId("action-sheet");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^phase_code\b/ })
+    .locator("input")
+    .fill("Preliminary");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^plateau\b/ })
+    .locator("input")
+    .fill("psa");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^artifact_kind\b/ })
+    .locator("input")
+    .fill("catalog");
+  await sheet
+    .locator("label.form-row")
+    .filter({ hasText: /^title\b/ })
+    .locator("input")
+    .fill("E2E artefact");
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(sheet.getByRole("alert")).toContainText("project_id");
+
+  const artefact = {
+    id: "00000000-0000-4000-8000-0000000e2e01",
+    title: "E2E artefact",
+    artifact_kind: "catalog",
+    phase_code: "Preliminary",
+    plateau: "psa",
+    status: "draft",
+    version: 1,
+    artifact_version: 1,
+  };
+  const output = (body: unknown) => ({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ output: body }),
+  });
+  await page.route("**/api/actions/architecture.repository_search/invocations", (route) =>
+    route.fulfill(output({ items: [artefact], next_cursor: null })),
+  );
+  await page.route("**/api/actions/architecture.artifacts_get/invocations", (route) =>
+    route.fulfill(output(artefact)),
+  );
+  await page.route("**/api/actions/architecture.artifacts_entries/invocations", (route) =>
+    route.fulfill(output({ items: [], next_cursor: null })),
+  );
+  await page.route("**/api/actions/architecture.artifacts_links/invocations", (route) =>
+    route.fulfill(output({ items: [], next_cursor: null })),
+  );
+
+  await page.goto("/design/adm");
+  await page.getByRole("button", { name: "Artefact repository" }).click();
+  await page.getByText("E2E artefact").first().click();
+  const detail = page.getByTestId("adm-artifact-detail");
+  await expect(detail).toContainText("E2E artefact");
+  await expect(
+    detail
+      .getByTestId("record-actions")
+      .locator("option", { hasText: "architecture.artifacts_approve" }),
+  ).toHaveCount(1);
+});
