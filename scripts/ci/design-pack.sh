@@ -38,6 +38,12 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1633: P0's standing notation findings are asserted over the committed models (the
+  # profile check does not police layer-skipping serving, parallel edges, row layers or the
+  # pinned motivation edges of the two principle views), and the two live scenarios assert
+  # their committed evidence (the operator path cannot run in CI).
+  "bash scripts/ci/tests/check-p0-notation.sh"
+  "bash scripts/ci/tests/check-p0-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
@@ -114,6 +120,8 @@ DATA=(
   "bash scripts/ci/tests/asset_authoring_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   "bash scripts/ci/tests/design_pack.sh"
+  # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
+  "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
   # refused, an on-disk stale copy cannot affect the check, and two builds are byte-identical.
   "bash scripts/ci/tests/gap_ledger_group_test.sh"
@@ -132,6 +140,8 @@ DATA=(
   "bash scripts/ci/tests/image_cache_auth.sh"
   # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
   "bash scripts/ci/tests/live_contract_reviews.sh"
+  # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
+  "bash scripts/ci/tests/role_bindings.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

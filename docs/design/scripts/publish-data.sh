@@ -168,6 +168,14 @@ test -f "$tmp/data/rework.json" || {
   exit 1
 }
 
+# 3b-2. The delivery record carries the unit corpus (#1579 P1.2). Both snapshot passes have now
+#       written delivery.json; its `units` are the governed database rows. The proof corpus is a
+#       committed artefact under docs/evidence/units/<run>/delivery.json, and this adds it as
+#       `delivery.corpus` so the published record lists the units the guarantees were measured
+#       on. No committed corpus leaves the file untouched; a malformed one fails the publish.
+python3 "$root/scripts/proof/merge-delivery-corpus.py" \
+  --data "$tmp/data" --evidence "$root/docs/evidence/units"
+
 # 3c. Strict is the default: a new or worsened P0/P1, an expired ledger entry, or a ledger entry
 #     with no live gap fails the publish. The final gap register is what gets published.
 if [ "${CONFORMANCE_STRICT:-1}" = "1" ]; then
