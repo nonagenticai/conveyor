@@ -39,6 +39,21 @@
       "issue": 891,
       "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
       "merged_at": "2026-11-14T09:36:36Z"
+    },
+    "493": {
+      "issue": 1651,
+      "merged": "7d4e0d2757bf9cd14e2515c6950d5b3e20311988",
+      "merged_at": "2026-11-20T11:46:01Z"
+    },
+    "495": {
+      "issue": 1652,
+      "merged": "d2d6d348de4bcf8d20315fe8ebe90a9b47466f76",
+      "merged_at": "2026-11-20T12:36:47Z"
+    },
+    "946": {
+      "issue": 1653,
+      "merged": "9be99bc9c30114aec2aefea5904a34eb22010cc5",
+      "merged_at": "2026-11-29T10:55:59Z"
     }
   },
   "comment": "Adopted deliveries (#869, owner decision 2026-11-27): merged PRs that carried no closing keyword. Each entry pairs the PR with its closed retro unit record. This map is the PR's closing reference and is read by scripts/proof/collect_units.py; the merged PR bodies are not rewritten."
