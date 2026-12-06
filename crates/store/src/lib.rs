@@ -103,6 +103,9 @@ pub mod positions;
 // T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface — one accountable and at least
 // one responsible seat per subject, and no holder as both.
 pub mod raci;
+// #1595 P9 (SAFe 6.0, SPEC_V2 §8.2 D79): the architectural runway — non-functional requirements
+// scoped to exactly one programme, project or enabler feature.
+pub mod runway;
 // #450: the host registry read — the inventory of hosts the conveyor may reach (§10.4.1).
 pub mod host;
 pub mod idempotency;

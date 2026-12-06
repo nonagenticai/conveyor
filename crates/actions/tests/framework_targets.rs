@@ -13,6 +13,37 @@ use serde_json::Value;
 
 const STANDARD: &str = include_str!("../../../seed/output-standard.json");
 
+/// The SAFe 6.0 concept set this unit's conformance claim rests on: every one must appear in
+/// the map (implemented, or excluded with a reason). A concept that quietly vanishes from the
+/// map fails here even though every remaining claim still resolves — that is the completeness
+/// half of the pin.
+const REQUIRED_CONCEPTS: [&str; 24] = [
+    "portfolio",
+    "programme",
+    "project",
+    "story",
+    "cadence",
+    "tranche",
+    "business_capability",
+    "epic",
+    "feature",
+    "system_demo_credit",
+    "approval_gate",
+    "traceability",
+    "solution_train",
+    "solution_intent",
+    "supplier_coordination",
+    "value_stream",
+    "team",
+    "strategic_theme",
+    "value_stream_budget",
+    "pi_objective",
+    "pi_risk",
+    "pi_confidence_vote",
+    "nonfunctional_requirement",
+    "architectural_runway",
+];
+
 fn standard() -> Value {
     serde_json::from_str(STANDARD).expect("seed/output-standard.json is a JSON document")
 }
@@ -70,7 +101,7 @@ fn pinned_standards_and_claims_resolve() {
     let standard = standard();
     assert_eq!(
         standard["version"].as_u64(),
-        Some(6),
+        Some(7),
         "the standard version carries the D79 pin"
     );
 
@@ -170,5 +201,11 @@ fn pinned_standards_and_claims_resolve() {
             }
             other => panic!("concept {key} has status {other:?}, expected implemented or excluded"),
         }
+    }
+    for required in REQUIRED_CONCEPTS {
+        assert!(
+            keys.contains(required),
+            "the concept map omits required concept {required}"
+        );
     }
 }

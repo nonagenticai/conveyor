@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "scope": {
     "through_tranche": 8,
     "note": "Tranches 0-8 are due, including the next two as forward evidence; 9-13 are scheduled and produce no finding."
@@ -143,6 +143,69 @@
         "level": "large_solution",
         "status": "excluded",
         "reason": "No supplier or solution-train chain is modelled; the programme supplies its own delivery."
+      },
+      {
+        "key": "value_stream",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "value_stream"}
+      },
+      {
+        "key": "team",
+        "standard": "SAFe",
+        "level": "team",
+        "status": "implemented",
+        "implementation": {"table": "team"}
+      },
+      {
+        "key": "strategic_theme",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "strategic_theme"}
+      },
+      {
+        "key": "value_stream_budget",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "value_stream_budget"}
+      },
+      {
+        "key": "pi_objective",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_objective"}
+      },
+      {
+        "key": "pi_risk",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_risk"}
+      },
+      {
+        "key": "pi_confidence_vote",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_confidence_vote"}
+      },
+      {
+        "key": "nonfunctional_requirement",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {"table": "nonfunctional_requirement"}
+      },
+      {
+        "key": "architectural_runway",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"actions": ["features.create", "trace_links.create"]}
       }
     ]
   },

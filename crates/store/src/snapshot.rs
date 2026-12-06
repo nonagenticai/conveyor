@@ -900,6 +900,19 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #1595 P9: the architectural runway's non-functional requirements, one typed row scoped to
+    // exactly one programme, project or enabler feature.
+    let nonfunctional_requirements = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.quality_attribute, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, project_id, feature_id, key, name, description,
+                    quality_attribute, target, measurement, status, meta, version,
+                    created_at, updated_at
+               FROM nonfunctional_requirement WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     // The incident lifecycle (T7, SPEC_V2 §9.2). An incident is an ordinary `incident` card whose
     // `meta` carries the record — so the public section selects those named keys only, never the
     // whole object: `triage_narrative`, `mitigation` and `evidence` are the operator's text. The
@@ -1331,6 +1344,7 @@ pub async fn snapshot_tx(
             "board": architecture_board,
             "maturity": architecture_maturity,
             "skills": architecture_skills,
+            "nonfunctional_requirements": nonfunctional_requirements,
             "phase_progress": phase_progress_section
         }),
         ops: json!({

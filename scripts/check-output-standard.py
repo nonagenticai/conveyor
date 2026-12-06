@@ -176,8 +176,8 @@ def read_json(path: Path) -> dict:
 
 def validate(std: dict) -> list[str]:
     errors: list[str] = []
-    if std.get("version") != 6:
-        errors.append(f"standard version is {std.get('version')!r}, expected 6")
+    if std.get("version") != 7:
+        errors.append(f"standard version is {std.get('version')!r}, expected 7")
 
     categories = std.get("categories")
     if not isinstance(categories, list) or not categories:
