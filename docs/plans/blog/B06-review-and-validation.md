@@ -139,7 +139,8 @@ referenced, not restated.
 
 ## Acceptance criteria
 
-Feature: Review and fact/statement validation for a blog article
+The scenarios below prove the review rung split: mechanical rows fail deterministically, and only
+the judgement rows reach a fresh editor.
 
 ```
 Feature: Review and fact/statement validation for a blog article
