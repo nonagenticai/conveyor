@@ -1599,6 +1599,37 @@ def approve_artefact(live: Live, binding: dict, project_id: str) -> None:
 
 # ── apply: BPMN ─────────────────────────────────────────────────────────────────────────
 
+STEP_CRITERION_PREFIX = "step {position} `"
+STEP_CRITERION_SUFFIX = "` executes and its declared effect holds"
+
+
+def derive_steps(procedure: dict) -> list[dict]:
+    """The steps of a process-less SOP (#1639, #1724).
+
+    `procedures.get` carries no steps, and a human BPMN derives no process. The converter writes
+    one acceptance criterion per step, exactly
+    `step <n> `<action text>` executes and its declared effect holds`. The action text is sliced
+    between the exact prefix (which pins the position) and the exact suffix, so a hand-edited,
+    truncated or reordered list fails closed instead of silently losing a step; backticks inside
+    the action text survive because neither delimiter depends on them.
+    """
+    criteria = procedure.get("acceptance_criteria")
+    if not isinstance(criteria, list) or not criteria:
+        raise Refusal("the process-less SOP carries no acceptance criteria; its steps are unknown")
+    steps = []
+    for index, entry in enumerate(criteria):
+        position = index + 1
+        text = entry.get("criterion") if isinstance(entry, dict) else None
+        prefix = STEP_CRITERION_PREFIX.format(position=position)
+        if (not isinstance(text, str) or not text.startswith(prefix)
+                or not text.endswith(STEP_CRITERION_SUFFIX)
+                or len(text) <= len(prefix) + len(STEP_CRITERION_SUFFIX)):
+            raise Refusal(f"acceptance criterion {position} is not the converter's step sentence: "
+                          f"{text!r}")
+        steps.append({"position": position,
+                      "action_text": text[len(prefix):-len(STEP_CRITERION_SUFFIX)]})
+    return steps
+
 
 def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str, dict],
                   approval_id: str | None) -> None:
@@ -1624,16 +1655,26 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
     else:
         print(f"RESUME process {binding['process_key']}: draft procedure {ingested['procedure_id']}")
     procedure_id = ingested["procedure_id"]
-    process_id = ingested["process_id"]
+    # #1639: a human BPMN derives the SOP and no process, so the field is omitted entirely.
+    process_id = ingested.get("process_id")
     asset_id = ingested["source_asset_id"]
     procedure = live.read("procedures.get", {"procedure_id": procedure_id})
     if procedure.get("status") != "published":
-        validated = live.write(
-            "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
-            header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
-            read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
-        if not validated.get("valid"):
-            raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
+        if process_id is None:
+            # `procedures.validate` takes a process_id only (`ValidateIn`, deny_unknown_fields)
+            # and 404s a missing process, so there is nothing to call for a process-less SOP.
+            # The converter's checks ran at ingest; the source review and the human publication
+            # gate carry the draft from here (#1724).
+            print(f"SKIP   validate {binding['process_key']}: the action accepts only a "
+                  f"process_id; the converter's checks ran at ingest and the source review and "
+                  f"publication gate carry")
+        else:
+            validated = live.write(
+                "procedures.validate", {"process_id": process_id}, key=binding["process_key"],
+                header=f"# Validate the {binding['process_key']} draft\n\nAction `procedures.validate`.",
+                read_action="procedures.get", read_input=read_input_file({"procedure_id": procedure_id}))
+            if not validated.get("valid"):
+                raise Refusal(f"{binding['process_key']}: the draft does not validate: {validated.get('checks')}")
         asset = live.read("governed_assets.get", {"id": asset_id})
         if asset.get("status") != "approved":
             reviewed = live.write(
@@ -1667,16 +1708,21 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
             raise Refusal(f"{binding['process_key']}: publish did not read back published: {published}")
     else:
         print(f"SKIP   publish {binding['process_key']}: procedure {procedure_id} is published")
-    process = live.read("processes.get", {"process_id": process_id})
-    steps = process.get("steps") or []
+    if process_id is None:
+        steps = derive_steps(procedure)
+    else:
+        process = live.read("processes.get", {"process_id": process_id})
+        steps = process.get("steps") or []
     body = render_step_table(binding, steps)
     document = live.write(
         "documents.compose",
         {"title": f"{title} — step table", "project_id": project_id, "body": body,
          "category": CATEGORY, "unit": binding["project_key"],
-         "meta": {"authoring_key": binding["authoring_key"], "process_id": process_id,
+         "meta": {"authoring_key": binding["authoring_key"],
                   "source_asset_id": asset_id, "process_key": binding["process_key"],
-                  "converter_version": ingested.get("converter_version")}},
+                  "procedure_id": procedure_id,
+                  "converter_version": ingested.get("converter_version"),
+                  **({"process_id": process_id} if process_id is not None else {})}},
         key=binding["authoring_key"],
         header=f"# {title} — the step table\n\nAction `documents.compose` from the published "
                f"procedure {procedure_id}.",
@@ -1700,12 +1746,13 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         "viewpoint": "process flow",
         "notation": "BPMN 2.0",
         "renderer": "none",
-        "process_id": process_id,
         "source_asset_id": asset_id,
         "converter_version": ingested.get("converter_version"),
         "process_key": binding["process_key"],
         "procedure_id": procedure_id,
     }
+    if process_id is not None:
+        meta["process_id"] = process_id
     entries = [{"axis_a": f"step:{step['position']}", "axis_b": step.get("kind") or "computed",
                 "value": {"name": step.get("action_text") or f"step {step['position']}",
                           "action_text": step.get("action_text")},
@@ -1857,13 +1904,22 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
             problems.append("meta.renderer must be none")
         if meta.get("graph_hash"):
             problems.append("a BPMN artefact must not claim graph_hash")
-        if not str(meta.get("process_id") or "").strip():
-            problems.append("meta.process_id is empty")
+        if not str(meta.get("procedure_id") or "").strip():
+            problems.append("meta.procedure_id is empty")
         procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
         if procedure.get("status") != "published":
             problems.append(f"procedure is {procedure.get('status')!r}, not published")
-        process = live.read("processes.get", {"process_id": meta.get("process_id")})
-        steps = process.get("steps") or []
+        if str(meta.get("process_id") or "").strip():
+            process = live.read("processes.get", {"process_id": meta.get("process_id")})
+            steps = process.get("steps") or []
+        else:
+            # #1639/#1724: a process-less SOP carries its steps as acceptance criteria; a
+            # hand-edited list is a problem to report, never an exception that aborts the run.
+            try:
+                steps = derive_steps(procedure)
+            except Refusal as refusal:
+                problems.append(f"the process-less SOP's steps are not derivable: {refusal}")
+                steps = []
         if len(entries) != len(steps):
             problems.append(f"entries {len(entries)} != steps {len(steps)}")
         else:
@@ -1994,8 +2050,9 @@ def row_backed(row: dict) -> bool:
     """
     meta = row.get("meta") or {}
     if row.get("key") == "process_flow" or meta.get("renderer") == "none":
-        return (meta.get("renderer") == "none" and bool(str(meta.get("process_id") or "").strip())
-                and bool(str(meta.get("procedure_id") or "").strip()) and bool(row.get("entries")))
+        # A process-less SOP has no process_id (#1639); the procedure is the row's anchor.
+        return (meta.get("renderer") == "none" and bool(str(meta.get("procedure_id") or "").strip())
+                and bool(row.get("entries")))
     return (bool(row.get("document_id"))
             and all(str(meta.get(field) or "").strip() for field in MODEL_META)
             and bool(row.get("entries")) and bool(row.get("linked", True)))
@@ -2923,6 +2980,10 @@ def self_test() -> int:
                                                            "procedure_id": "q"}, "entries": [1]}):
             print("FAIL: the BPMN backing predicate refused a procedure-backed row", file=sys.stderr)
             return 1
+        if not row_backed({"key": "process_flow", "meta": {"renderer": "none",
+                                                           "procedure_id": "q"}, "entries": [1]}):
+            print("FAIL: the BPMN backing predicate refused a process-less row", file=sys.stderr)
+            return 1
         if row_backed({"key": "process_flow", "meta": {"renderer": "none", "process_id": "p"},
                        "entries": [1]}):
             print("FAIL: the BPMN backing predicate accepted a row with no procedure_id",
@@ -3296,6 +3357,127 @@ def self_test() -> int:
             print("FAIL: a completed record with a different placement was resumed",
                   file=sys.stderr)
             return 1
+
+    # conveyor#1724 — #1639 derives a procedure and no process for a human BPMN, and omits
+    # `process_id` from the ingest output. The harness must apply that draft: no
+    # `procedures.validate` (the action takes a process_id only), steps from the procedure's
+    # acceptance criteria, no process_id in either meta, and `verify` must accept the row.
+    class ProcesslessLive:
+        def __init__(self, procedure: dict, *, status: str, documents: dict | None = None):
+            self.journal_path = Path(tempfile.mkdtemp()) / "absent.jsonl"
+            self.procedure = {**procedure, "status": status}
+            self.documents = documents or {}
+            self.reads: list = []
+            self.writes: list = []
+
+        def read(self, action, payload):
+            self.reads.append((action, payload))
+            if action in ("procedures.list", "processes.list"):
+                return {"items": []}
+            if action == "procedures.get":
+                return self.procedure
+            if action == "governed_assets.get":
+                return {"id": "asset-1", "status": "pending"}
+            if action == "architecture.artifacts_list":
+                return {"items": []}
+            if action == "architecture.artifacts_entries":
+                return self.documents.get("entries", {"items": []})
+            if action == "architecture.artifacts_links":
+                return self.documents.get("links", {"items": []})
+            if action == "documents.get":
+                return self.documents.get("row", {})
+            raise AssertionError(f"unexpected read {action}")
+
+        def write(self, action, payload, **kwargs):
+            self.writes.append((action, payload))
+            if action == "procedures.ingest_process":
+                # #1639: the field is omitted, not null — the shape #1724 must not index.
+                return {"procedure_id": "proc-2", "source_asset_id": "asset-1",
+                        "converter_version": "bpmn-v2", "steps": 2}
+            if action == "procedures.review_source":
+                return {"status": "approved"}
+            if action == "procedures.publish":
+                return {"status": "published"}
+            if action == "documents.compose":
+                return {"id": "doc-1", "version": 1}
+            if action == "documents.request_publish":
+                return {"id": "doc-1", "version": 2}
+            if action == "documents.publish":
+                return {"id": "doc-1", "version": 3}
+            if action == "architecture.artifacts_create":
+                return {"id": "art-1", "version": 1}
+            raise AssertionError(f"unexpected write {action}")
+
+    processless_procedure = {
+        "id": "proc-2", "key": "human_sop", "title": "Human SOP",
+        "acceptance_criteria": [
+            {"criterion": "step 1 `Inspect` executes and its declared effect holds"},
+            {"criterion": "step 2 `Release` executes and its declared effect holds"},
+        ],
+    }
+    with tempfile.TemporaryDirectory() as processless_dir:
+        processless_xml = Path(processless_dir) / "human_sop.bpmn"
+        processless_xml.write_text(
+            '<?xml version="1.0"?><definitions '
+            'xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">'
+            '<startEvent id="s"/><task id="t"/></process></definitions>')
+        processless_binding = {
+            "artifact_type_key": "process_flow", "authoring_key": "human-sop",
+            "process_key": "human_sop", "source_key": "human-sop-v1", "title": "Human SOP",
+            "xml": "processes/human_sop.bpmn", "project_key": "HUMAN",
+            "_path": Path("processes/human_sop.json"), "_xml_path": processless_xml,
+            "_sha256": "processless-source-sha",
+        }
+        processless_live = ProcesslessLive(processless_procedure, status="draft")
+        apply_process(processless_live, processless_binding, "project-h",
+                      {"process_flow": {"id": "t-bpmn", "phase_code": "c", "plateau": "hld",
+                                        "artifact_kind": "diagram"}},
+                      "approval-1")
+        written = [action for action, _payload in processless_live.writes]
+        if "procedures.validate" in written:
+            print("FAIL: SOPNP.1 a process-less SOP called procedures.validate", file=sys.stderr)
+            return 1
+        if any(action == "processes.get" for action, _payload in processless_live.reads):
+            print("FAIL: SOPNP.1 a process-less SOP read processes.get", file=sys.stderr)
+            return 1
+        expected_writes = ["procedures.ingest_process", "procedures.review_source",
+                           "procedures.publish", "documents.compose",
+                           "documents.request_publish", "documents.publish",
+                           "architecture.artifacts_create"]
+        if written != expected_writes:
+            print(f"FAIL: SOPNP.1 the process-less apply wrote {written}", file=sys.stderr)
+            return 1
+        compose = next(payload for action, payload in processless_live.writes
+                       if action == "documents.compose")
+        create = next(payload for action, payload in processless_live.writes
+                      if action == "architecture.artifacts_create")
+        for label, meta in (("document", compose["meta"]), ("artefact", create["meta"])):
+            if "process_id" in meta or meta.get("procedure_id") != "proc-2":
+                print(f"FAIL: SOPNP.1 the {label} meta is not procedure-backed: {meta}",
+                      file=sys.stderr)
+                return 1
+        positions = [(entry["position"], entry["value"]["name"]) for entry in create["entries"]]
+        if positions != [(1, "Inspect"), (2, "Release")]:
+            print(f"FAIL: SOPNP.1 the entries are not the criteria's steps: {positions}",
+                  file=sys.stderr)
+            return 1
+        steps = derive_steps(processless_procedure)
+        body = render_step_table(processless_binding, steps)
+        row = {"id": "art-1", "artifact_type_id": "t-bpmn", "status": "approved",
+               "artifact_version": 1, "document_id": "doc-1", "meta": create["meta"],
+               "entries": create["entries"]}
+        verify_live = ProcesslessLive(
+            processless_procedure, status="published",
+            documents={"entries": {"items": create["entries"]}, "links": {"items": []},
+                       "row": {"id": "doc-1", "published_at": "2026-12-06T00:00:00Z",
+                               "content_hash": hashlib.sha256(body.encode()).hexdigest()}})
+        problems = verify_binding(verify_live, processless_binding, StubProject(None), [row],
+                                  {"process_flow": {"id": "t-bpmn"}})
+        if problems:
+            print(f"FAIL: SOPNP.1 the process-less row did not verify: {problems}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: SOPNP.1 a process-less SOP applies and verifies without a process")
     print("self-test: ok")
     return 0
 
