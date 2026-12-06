@@ -201,7 +201,7 @@ def expected(source: dict) -> dict:
             for artefact in source["standards"]["artefacts"]
             if artefact["status"] == "absent"
             and artefact.get("mandatory")
-            and artefact.get("due_state") == "due"
+            and str(artefact.get("due_state") or "due") == "due"
             and str(artefact["subject"].get("project_key") or "") not in archived
         },
         "stale": {

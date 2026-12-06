@@ -252,6 +252,50 @@ async fn a_non_destructive_gate_honours_a_caller_added_requirement() {
     assert_eq!(outcome.status, 200, "{}", outcome.body);
 }
 
+/// A reason supplied to a gate that does not store one is ignored — and the approval must not
+/// claim the evidence was asserted, because there is no evidence to source.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ignored_waiver_does_not_claim_asserted_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let project = project(&pg, seeded.tenant_id).await;
+
+    let outcome = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request_as(
+            seeded.user_id,
+            "approvals.request",
+            json!({
+                "project_id": project,
+                "gate": "deploy",
+                "kind": "gate",
+                "evidence": [],
+                "require_evidence": false,
+                "evidence_waiver_reason": "there is nothing to waive here",
+            }),
+            None,
+        ),
+    )
+    .await
+    .expect("a non-destructive gate with no requirement opens");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    let id: Uuid = outcome.body["output"]["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .unwrap_or_else(|| panic!("no approval id: {}", outcome.body));
+    let meta = gate_meta(&pg, seeded.tenant_id, id).await;
+    assert!(
+        meta.get("evidence_waiver").is_none(),
+        "a gate with nothing to waive stores no reason: {meta}"
+    );
+    assert!(
+        meta.get("evidence_source").is_none(),
+        "no source is claimed when no evidence was supplied or stored: {meta}"
+    );
+}
+
 /// `false` cannot remove a destructive gate's requirement, and an empty reason is not a waiver.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn require_evidence_false_cannot_bypass_a_destructive_gate() {

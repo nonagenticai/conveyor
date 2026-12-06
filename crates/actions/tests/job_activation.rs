@@ -160,6 +160,7 @@ async fn a_draft_job_cannot_be_published() {
 }
 
 #[tokio::test]
+// @verify=AGEST.5
 async fn an_approved_activation_flips_draft_to_active_then_publish_succeeds() {
     let fixture = fixture().await;
     let (job_id, version) = create_job(&fixture, "curated_job").await;

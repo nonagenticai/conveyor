@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "artifact_type_key": "principle_realization",
+  "authoring_key": "p0-principle_realization-v1",
+  "model": "models/preliminary_psa.archimate.json",
+  "view": "view-principle-realization",
+  "title": "P0 — Principle realization",
+  "purpose": "Show which of P0's governance elements realize each PF-1 principle, so a principle without a realizing element is visible.",
+  "scope": "P0 — the conveyor image, the governance record, the definition set, the unit ledger and architecture assurance against P1–P10.",
+  "stakeholders": [
+    "The Architecture Board",
+    "the programme office",
+    "the delivery team"
+  ],
+  "building_block": "implementation",
+  "viewpoint": "Motivation",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "principle_derivation",
+      "kind": "realization"
+    }
+  ]
+}

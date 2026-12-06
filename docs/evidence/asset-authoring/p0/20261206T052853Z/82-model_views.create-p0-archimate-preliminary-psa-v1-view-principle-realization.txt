@@ -1,0 +1,3 @@
+# View P0 — Principle realization
+
+Action `model_views.create` (archimate_view) in model 01a249d5-54de-758e-aedf-a67c406fa4d6. Source docs/architecture/p0/models/preliminary_psa.archimate.json.
