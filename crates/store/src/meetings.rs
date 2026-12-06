@@ -565,6 +565,7 @@ pub async fn schedule_tx(
             assignee_id: None,
             created_by: Some(actor.id),
             job_binding_id: None,
+            feature_id: None,
             meta: json!({
                 "meeting_type": meeting_type.key,
                 "meeting_type_version": meeting_type.version,
@@ -1549,6 +1550,7 @@ async fn outcome_card_tx(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: json!({
                 "meeting_id": meeting_id,
                 "agenda_item_id": agenda_item_id,

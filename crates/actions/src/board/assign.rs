@@ -26,7 +26,9 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::board::cards::{card_json, ensure_card_binding, read_card, stale_card};
+use crate::board::cards::{
+    card_json, card_store_error, ensure_card_binding, read_card, stale_card,
+};
 use crate::board::events::{CARD_UPDATED, card_event};
 use crate::board::views::{CardOut, card_out};
 use crate::board::{require_precondition_with, store_error};
@@ -225,11 +227,12 @@ async fn cards_assign(
         due_at: None,
         due_done: None,
         job_binding_id: Some(job_binding_id),
+        feature_id: None,
     };
     let record =
         match store::card::update_card_tx(&mut *tx, ctx.tenant, current.card.id, &patch, expected)
             .await
-            .map_err(|error| store_error(error, action))?
+            .map_err(|error| card_store_error(error, action))?
         {
             Some(record) => record,
             None => return Err(stale_card(&mut *tx, ctx.tenant, current.card.id, action).await?),

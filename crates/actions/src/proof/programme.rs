@@ -40,11 +40,13 @@ use super::render;
 /// request carries the four delivery artefacts, owner 2026-12-02), and again at the #1244
 /// merge (the work-package spec artefact and `run.work_package_spec_version`), and again at
 /// the #1237 merge, where this lane's §5.8 public-record edit met main's walk-coverage, D78
-/// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer). The Lean
+/// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer), and at
+/// the #1595 lane merge (the SAFe 6.0 pin: §8.2 rewritten to the tranche-as-ART model, §8.6,
+/// D79). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "fab4e4a8da2c7db419893417611b56696171c5a372d4682d4c9794f372bc43de";
+pub const SPEC_V2_SHA256: &str = "ccd6eec91a35dafcdc2186faf1b8f55711ebcd774fb7480132cc564faf4dab55";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
