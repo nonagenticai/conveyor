@@ -618,6 +618,10 @@ mod tests {
                 // GUC, because its UPDATE ran without one and FORCE RLS matched zero rows
                 // (0142_project_stage_backfill_rls.sql).
                 (142, "project stage backfill rls".to_owned()),
+                // conveyor#1660: the inference refusal ledger — the upstream `status_code` and
+                // its four-class `cause` on the existing `inference_call` row
+                // (0143_inference_refusal_ledger.sql).
+                (143, "inference refusal ledger".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
