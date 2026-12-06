@@ -680,7 +680,7 @@ fn ThreadsPanel(
                                             <td>
                                                 <button
                                                     class="btn small"
-                                                    data-testid="thread-notes"
+                                                    data-testid="thread-notes-open"
                                                     on:click=move |_| selected.set(notes_id.clone())
                                                 >"Notes"</button>
                                                 {show_post.then(|| view! {

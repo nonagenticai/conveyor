@@ -226,7 +226,8 @@ test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbat
   const sprintRecord = page.getByTestId("cadence-record");
   await sprintRecord.getByTestId("record-actions").selectOption("cadences.approve_plan");
   await page.getByTestId("action-sheet").getByRole("button", { name: "Invoke" }).click();
-  await expect(sprintRecord.getByTestId("record-problem")).toContainText("cadence_wrong_kind");
+  await expect(sprintRecord.getByTestId("record-problem")).toContainText("a plan approval needs a pi cadence");
+  await page.getByTestId("action-sheet").getByRole("button", { name: "Close" }).click();
 
   // The pi cadence opens the gate; with no decision the state is awaiting_approval.
   await table
@@ -236,7 +237,7 @@ test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbat
   const piRecord = page.getByTestId("cadence-record");
   await piRecord.getByTestId("record-actions").selectOption("cadences.approve_plan");
   await page.getByTestId("action-sheet").getByRole("button", { name: "Invoke" }).click();
-  await expect(table.locator("tr", { hasText: `PI-${tag}` })).toContainText("awaiting_approval");
+  await expect(table.locator("tr", { hasText: `PI-${tag}` })).toContainText("awaiting approval");
 });
 
 test("@verify=D2.3 the capacity commitment is named honestly", async ({ page }) => {

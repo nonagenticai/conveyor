@@ -181,9 +181,23 @@ test("@verify=D1.2 the benefits map, transitions and measurements render", async
   const name = `Map programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
   const benefit = await createBenefit(request, programme.id, `BEN-${tag}`);
+  // The map's output level resolves to a WBS node of a project in this programme.
+  const project = await invoke<{ id: string }>(request, "projects.create", {
+    title: `Map project ${tag}`,
+    project_type_code: "delivery",
+    programme_id: programme.id,
+    test_row: true,
+  });
+  const node = await invoke<{ id: string }>(request, "wbs.create", {
+    project_id: project.id,
+    kind: "deliverable",
+    title: `Map deliverable ${tag}`,
+  });
   await invoke(request, "benefits.link", {
     programme_id: programme.id,
     benefit_id: benefit.id,
+    output_ref: node.id,
+    capability_ref: "delivery capability",
     operational_outcome: `fewer handoffs ${tag}`,
     strategic_objective: "delivery excellence",
     kind: "benefit",
@@ -201,6 +215,7 @@ test("@verify=D1.2 the benefits map, transitions and measurements render", async
     target_value: 8,
     unit: `handoffs-${tag}`,
     method: "weekly log",
+    evidence: { source: "e2e" },
   });
 
   await page.goto("/programme");
