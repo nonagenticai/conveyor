@@ -170,7 +170,7 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                         }
                     >
                         {kinds.iter().cloned().map(|value| view! {
-                            <option value=value.clone()>{value}</option>
+                            <option value=value.clone()>{value.clone()}</option>
                         }).collect_view()}
                     </select>
                 </label>

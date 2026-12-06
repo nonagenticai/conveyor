@@ -421,6 +421,7 @@ def build_report(
             "actions": "source seam: a literal in a 5-line window around invoke(/read_rows( is a control; any other literal is a gate; an unreferenced action is palette-reachable",
             "routes": "an e2e file that visits the pattern (a parameterised route by same-segment template; a static sibling never credits it); NAV from status.rs; static + absent = missing-nav",
             "kinds": "a prefix with .list and .get; dedicated list/detail from the action classes, record-sheet from a literal kind= argument, generic_inspector from the records module runtime derivation",
+            "machine_only": "the compiled role table grants Admin every tenant scope, so the live machine-only set is empty; the class is exercised by the self-test's KataExecutor-only arm",
             "limits": "a dynamic ctx.invoke(action, …) counts only when the literal that feeds it is in the window; the record is a source proof, not a browser run",
         },
         "summary": summary,
