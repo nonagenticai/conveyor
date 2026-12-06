@@ -9,10 +9,11 @@ instead.
 ## Expand/contract is mandatory
 
 Every migration must be **expand/contract**: backward-compatible with the immediately prior
-release. The runtime migrator (`crates/store/src/migrate.rs::runtime_migrator`) tolerates
-applied versions the running binary does not embed, so an application-only rollback can start
-the prior release against the newer schema (issue #669). That tolerance is only sound under
-this obligation:
+release. The runtime migrator (`crates/store/src/migrate.rs`) takes its tolerance from the one
+rule table, `APPLIED_VERSION_RULES` in `crates/domain/src/development.rs`: a successfully
+applied version the running binary does not embed is tolerated, so an application-only rollback
+can start the prior release against the newer schema (issue #669). That tolerance is only sound
+under this obligation:
 
 - **Allowed (expand):** new tables, new nullable columns or columns with defaults, new
   indexes, new constraints that old rows satisfy.
@@ -23,7 +24,9 @@ this obligation:
 
 ## Rollback across a migration
 
-A deploy's rollback plan records `backward_compatible` (`crates/actions/src/development.rs`):
+A deploy's rollback plan records `backward_compatible`, which `RollbackBoundary::decide`
+(`crates/domain/src/development.rs`) turns into the one typed boundary decision the deploy gate
+and the rollback action both read:
 
 - `true` — the deploy's migrations are additive; an application-only rollback may serve the
   prior digest, and its evidence names **both digests and the applied migration generation**

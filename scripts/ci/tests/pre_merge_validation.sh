@@ -46,7 +46,7 @@ chk_has "PRE.2 the fetch log names the full SHA" 'pack from $source ($(git rev-p
 # ── PRE.3 — report all, then exit 1; the default stays fail-fast ──────────────────────────────
 run_fn="$(mktemp "${TMPDIR:-/tmp}/run-list.XXXXXX")"
 trap 'rm -f "$run_fn"' EXIT
-sed -n '/^run_list() {$/,/^}$/p' scripts/ci/design-pack.sh > "$run_fn"
+sed -n '/^timed() {$/,/^}$/p;/^run_list() {$/,/^}$/p' scripts/ci/design-pack.sh > "$run_fn"
 if [ ! -s "$run_fn" ]; then
   bad "PRE.3 run_list could not be extracted from design-pack.sh"
 else

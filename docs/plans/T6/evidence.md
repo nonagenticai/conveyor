@@ -30,6 +30,12 @@ and the schema generation.
 - `::a_deploy_without_a_tested_rollback_is_refused`,
   `::an_exercised_rollback_records_both_digests_and_the_schema_generation`,
   `::an_application_rollback_across_a_non_additive_migration_is_refused`
+- `crates/store/tests/migrate_tolerance.rs::the_runtime_migrator_tolerates_successful_applied_versions_it_does_not_embed`
+  (tolerance), `::a_known_migration_with_a_changed_checksum_is_still_refused` and
+  `::a_failed_applied_version_the_binary_does_not_embed_is_still_refused` (refusal);
+  `crates/domain/src/development.rs::tests::the_step_evidence_shapes_are_typed` pins the typed
+  `RollbackBoundary` and the `APPLIED_VERSION_RULES` table — the one tolerance/boundary
+  decision `runtime_migrator()`, the deploy gate and the rollback action all read.
 - `::auto_merge_defaults_off_and_reads_the_tenant_policy_row`
 - Migration `0068_development_project.sql`; merges `00094194` (PR #658) and `a8c22f8e` (PR #672).
 - **Live rollback (2026-11-27, #669):** a binary embedding migrations through 0080 ran against a
@@ -39,14 +45,23 @@ and the schema generation.
 
 ## Verification
 
-Run `cargo test -p conveyor-actions --test development_project` on a checked-out main; the CI
-equivalent is the PRs' `preflight` and `ci-public` at the merge commits above.
+Run `cargo test -p conveyor-actions --test development_project` and
+`cargo test -p conveyor-store --test migrate_tolerance` on a checked-out main; the CI equivalent
+is the PR's `preflight` and `ci-public` at its head.
+
+## Re-check (read-only)
+
+The live run is re-read, never re-run: the destructive `kubectl rollout undo` is not repeated.
+`git show 8913abee3 -- docs/evidence/2026-11-27-rollback-migration-boundary.md
+docs/plans/T6/evidence.md` re-reads the recorded digests, `CONVEYOR_GIT_SHA`s and schema
+generation (`81`) without touching the cluster.
 
 ## Links
 
 - `docs/plans/inception/T6/00-project-brief.md`, `01-inception-analysis.md`,
   `02-architecture-design.md`
-- Issue #80; PRs #658 and #672; issue #669 (the evidence correction).
+- Issue #80; PRs #658, #672 and #902 (the live half); issue #669 (the evidence correction);
+  re-delivered by #1656 P6.
 
 ## Gap
 

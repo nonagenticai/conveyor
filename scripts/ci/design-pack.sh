@@ -121,6 +121,9 @@ DATA=(
   "bash scripts/ci/tests/asset_authoring_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   "bash scripts/ci/tests/design_pack.sh"
+  # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
+  # and the per-check elapsed output are asserted at the head, in this list.
+  "bash scripts/ci/tests/design_pack_cap.sh"
   # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
   "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
@@ -142,6 +145,16 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
+  "bash scripts/ci/tests/media_images.sh"
+  # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
+  # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
+  "bash scripts/ci/tests/scientific_cutover.sh"
+  # #1656 P4 (#1475): the PR contract binds every @verify id to a tagged test and refuses a bare
+  # DoD cell; the merge verdict reads the checks-shard jobs at the merge SHA and refuses a red or
+  # skipped shard. Both harnesses run their own case tables (the shard helper's included).
+  "bash scripts/ci/tests/pr_contract.sh"
+  "bash scripts/ci/tests/merge_verdict.sh"
   # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
@@ -206,17 +219,28 @@ playwright_local() {
   [ -f node_modules/playwright/package.json ]
 }
 
+# timed — run one listed command and print its elapsed seconds on BOTH paths (#1415). A killed
+# job used to report the step as UNKNOWN STEP with no check named; one line per command makes
+# the slow or killed check identifiable from the run log. The format lives here once so the
+# runner, the self-test and the cap test all witness the same output.
+timed() {
+  local cmd="$1" start=$SECONDS rc=0 elapsed
+  echo "==> $cmd"
+  bash -c "$cmd" || rc=$?
+  elapsed=$((SECONDS - start))
+  if [ "$rc" -eq 0 ]; then
+    echo "==> [${elapsed}s] $cmd"
+  else
+    echo "==> [${elapsed}s] $cmd (FAILED)" >&2
+  fi
+  return "$rc"
+}
+
 run_list() {
   local label="$1"; shift
-  local cmd start elapsed failures=() failed
+  local cmd start=$SECONDS failures=() failed
   for cmd in "$@"; do
-    echo "==> $cmd"
-    start=$SECONDS
-    if ! bash -c "$cmd"; then
-      elapsed=$((SECONDS - start))
-      # #1415: a killed job used to report the step as UNKNOWN STEP with no check named. The
-      # elapsed seconds make the slow or killed command identifiable from the run log.
-      echo "==> [${elapsed}s] $cmd (FAILED)" >&2
+    if ! timed "$cmd"; then
       echo "design-pack: FAILED ($label) — $cmd" >&2
       # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
       # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
@@ -226,8 +250,6 @@ run_list() {
       fi
       exit 1
     fi
-    elapsed=$((SECONDS - start))
-    echo "==> [${elapsed}s] $cmd"
   done
   if [ "${#failures[@]}" -ne 0 ]; then
     # Recycle the format per failure: passing the whole array to one printf consumes two
@@ -239,12 +261,20 @@ run_list() {
     echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
     exit 1
   fi
+  # The list's own elapsed time, so a job killed between checks still names the phase (#1415).
+  echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
   bash scripts/ci/build-design-pack.sh
 }
+
+# DESIGN_PACK_LIB_ONLY=1: definitions only. scripts/ci/tests/design_pack_cap.sh sources this
+# file to exercise `timed`/`run_list` without running a mode; sourcing returns, executing exits.
+if [ "${DESIGN_PACK_LIB_ONLY:-0}" = "1" ]; then
+  return 0 2>/dev/null || exit 0
+fi
 
 case "$MODE" in
   --data)
@@ -289,8 +319,9 @@ case "$MODE" in
     check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
     # #1415: a completed command reports its elapsed seconds; a killed job can then name the
     # slow check instead of reporting UNKNOWN STEP.
-    timed="$(run_list probe "true" 2>&1 || true)"
-    check "a listed command reports its elapsed seconds" "$(printf '%s\n' "$timed" | grep -cE '^==> \[[0-9]+s\] true$' || true)" "1"
+    probe="$(run_list probe "true" 2>&1 || true)"
+    check "a listed command reports its elapsed seconds" "$(printf '%s\n' "$probe" | grep -cE '^==> \[[0-9]+s\] true$' || true)" "1"
+    check "the list reports its own elapsed total" "$(printf '%s\n' "$probe" | grep -cE '^==> \[[0-9]+s\] probe list complete' || true)" "1"
     echo "design-pack self-test: passed=$pass failed=$failed"
     [ "$failed" -eq 0 ]
     ;;

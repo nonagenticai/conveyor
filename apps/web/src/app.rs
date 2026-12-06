@@ -13,6 +13,7 @@ use wasm_bindgen::JsCast;
 use crate::api::{ApiError, Manifest};
 use crate::auth;
 use crate::palette::Palette;
+use crate::records::RecordsOverlay;
 use crate::screens::admin::AdminScreen;
 use crate::screens::agents::AgentsScreen;
 use crate::screens::approvals::Approvals;
@@ -271,6 +272,7 @@ fn Shell() -> impl IntoView {
                 </div>
                 <Toast/>
                 <Palette/>
+                <RecordsOverlay/>
                 <DestinationMap/>
             </div>
         </Router>

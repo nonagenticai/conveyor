@@ -10,25 +10,6 @@ use walk_world::{
     RoomKey, TIMESTEP, WalkWorld,
 };
 
-/// The horizontal direction from the avatar to the first view node of `kind`.
-fn aim(world: &WalkWorld, kind: &str) -> (f32, f32) {
-    let view = world.view();
-    let avatar = view
-        .nodes
-        .iter()
-        .find(|node| node.kind == "avatar")
-        .expect("the view always carries the avatar");
-    let target = view
-        .nodes
-        .iter()
-        .find(|node| node.kind == kind)
-        .unwrap_or_else(|| panic!("no {kind} node on the active floor"));
-    (
-        target.transform[0] - avatar.transform[0],
-        target.transform[2] - avatar.transform[2],
-    )
-}
-
 #[test]
 fn building_is_consistent() {
     let building = BuildingGraph::embedded();
@@ -77,13 +58,21 @@ fn building_is_consistent() {
 
 #[test]
 fn stairs_connect_only_adjacent_floors() {
-    let mut world = WalkWorld::new(common::building_config(0));
-    world.advance(Duration::ZERO);
+    let mut config = common::building_config(0);
+    let target = config.building.level_index("B1").unwrap();
+    let entry = walk_world::scene::STAIR_DOWN;
+    let lobby = config
+        .building
+        .rooms
+        .iter_mut()
+        .find(|room| room.id == "operations")
+        .unwrap();
+    lobby.x = entry.x;
+    lobby.z = entry.z + 0.5;
+    let mut world = WalkWorld::new(config);
     let start = world.loaded_floor();
-    let (dx, dz) = aim(&world, "stair");
-
-    for _ in 0..400 {
-        world.push_input(Input::Move { x: dx, z: dz });
+    world.push_input(Input::Move { x: 0.0, z: -1.0 });
+    for _ in 0..200 {
         world.advance(TIMESTEP);
         if world.loaded_floor() != start {
             break;
@@ -91,12 +80,11 @@ fn stairs_connect_only_adjacent_floors() {
     }
 
     let to = world.loaded_floor();
-    assert_ne!(to, start, "walking the stair changes the floor");
     assert_eq!(
-        to.0.abs_diff(start.0),
-        1,
-        "a stair reaches only an adjacent floor"
+        to, target,
+        "the lobby's descending stair reaches Basement 1"
     );
+    assert_eq!(to.0.abs_diff(start.0), 1);
 }
 
 #[test]
