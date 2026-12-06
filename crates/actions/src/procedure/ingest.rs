@@ -1710,15 +1710,22 @@ async fn procedures_ingest_process(
     }
     let mut notes = draft.notes.clone();
     // The conversion derives a process only when every activity names an executable step. A
-    // human lifecycle names none: the procedure is the human contract, and the record states
-    // that no process executor exists (#1639).
+    // diagram of human tasks is the human contract, and the record says so; a diagram with
+    // automatable activities but no executable step gets the neutral record instead (#1639).
     let derive_process = derives_process(&steps);
     if !derive_process {
-        notes.push(
+        let human_only = draft
+            .steps
+            .iter()
+            .all(|step| step.kind == "gate" || step.human);
+        notes.push(if human_only {
             "human lifecycle: no activity names an executable action; the procedure is the human \
              contract and no process is derived"
-                .to_owned(),
-        );
+                .to_owned()
+        } else {
+            "no executable step: no activity names a registered action; no process is derived"
+                .to_owned()
+        });
     }
     let meta = json!({
         "source_kind": input.source.kind,
@@ -2412,5 +2419,38 @@ async fn procedures_review_source(
             asset_id: updated.id,
             status: "draft".to_owned(),
         }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DraftStep, derives_process};
+    use serde_json::json;
+
+    /// One draft step with the fields the derivation predicate reads.
+    fn step(kind: &str, action: &str) -> DraftStep {
+        DraftStep {
+            kind: kind.to_owned(),
+            action: action.to_owned(),
+            action_text: String::new(),
+            actor: None,
+            preconditions: Vec::new(),
+            effects: json!({"add": [], "delete": []}),
+            routing: json!({}),
+        }
+    }
+
+    /// #1639: the publishable branch of the conversion. A BPMN source cannot reach it today —
+    /// the converter assigns no action — so the predicate is proved here and the record states
+    /// the impossibility; a future action-bearing converter takes this branch.
+    #[test]
+    fn a_process_is_derived_only_when_every_activity_names_an_action() {
+        assert!(derives_process(&[step("computed", "cards.get")]));
+        assert!(derives_process(&[
+            step("gate", ""),
+            step("computed", "cards.get")
+        ]));
+        assert!(!derives_process(&[step("computed", "")]));
+        assert!(!derives_process(&[step("gate", "")]));
     }
 }

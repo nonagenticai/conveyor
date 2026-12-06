@@ -127,6 +127,20 @@ async fn a_call_activity_is_a_step_or_refused() {
         criteria[1],
         "step 2 `Call billing` executes and its declared effect holds"
     );
+
+    // The activities here are generic/automatable, not human tasks: the record must not claim a
+    // human lifecycle (the independent audit's finding).
+    let source_asset_id = field(&body, "source_asset_id").to_owned();
+    let (_, meta) = asset_row(&pg, &source_asset_id).await;
+    let notes = notes_of(&meta);
+    assert!(
+        notes.iter().any(|note| note.contains("no executable step")),
+        "a non-human diagram gets the neutral record: {meta}"
+    );
+    assert!(
+        !notes.iter().any(|note| note.contains("human lifecycle")),
+        "a non-human diagram is not recorded as a human lifecycle: {meta}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

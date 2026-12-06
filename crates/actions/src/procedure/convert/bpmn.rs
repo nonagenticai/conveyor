@@ -67,6 +67,9 @@ pub struct BpmnStep {
     pub action_text: String,
     /// The outcomes a gateway declares (#1577); empty for an activity.
     pub routing: BpmnRouting,
+    /// A human task (`userTask`/`manualTask`): a person's work, never a registered action.
+    /// The ingest states the human-SOP record only for a diagram built of these (#1639).
+    pub human: bool,
 }
 
 /// One outcome a gateway declares: the label the engine resolves and where it goes.
@@ -751,6 +754,7 @@ impl Element {
             kind: self.kind,
             action_text: self.id.clone().unwrap_or_default(),
             routing: BpmnRouting::default(),
+            human: self.human,
         }
     }
 }
