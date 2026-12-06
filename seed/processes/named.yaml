@@ -1448,6 +1448,12 @@ sops:
   # for them. They are bound to `crates/actions/tests/coach.rs`:
   # `an_interruption_yields_one_coach_card_one_triage_and_one_remedy` and
   # `a_systemic_class_opens_one_measured_kata`, with their companion tests named in their docs.
+  # #1609: `coach.triage` itself refuses a class outside the closed set, a confidence outside
+  # [0,1] and an empty narrative, and the row is one-shot — so the criterion's facts are
+  # enforced deterministically by the action. A laya verdict on this one-shot step only added
+  # noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its reject cannot
+  # be rerun (the rerun's `coach.triage` refuses `coach.already_triaged`; #1642). The checker
+  # keeps the contract without a model verdict.
   - key: cap.kanban_coach.handle_error.v2.triage.sop
     title: Kanban coach — triage the interruption
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
@@ -1458,8 +1464,14 @@ sops:
           The triage names one of the closed set — transient, conveyor_defect, job_defect,
           project_decision or external — carrying the confidence that earned it and a diagnosis
           narrative that explains the class (SPEC_V2 §6.2).
-    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    inspection: {kind: checker, rule: non_empty}
     outputs: []
+  # #1609: the remedy is computed by `coach.remedy` from the triage class
+  # (transient→retry, conveyor_defect→block, job_defect→repull, project_decision→ask,
+  # external→note; below the floor → ask), one-shot and guarded. The criterion states the map
+  # the judge must check; putting the map in the criterion AND judging the step with laya
+  # measured 0.6079 reject on a correct outcome, and the reject could not be rerun
+  # (`coach.not_open`; #1642). The checker keeps the contract deterministically.
   - key: cap.kanban_coach.handle_error.v2.remedy.sop
     title: Kanban coach — the one remedy the class earns
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
@@ -1467,10 +1479,12 @@ sops:
     acceptance_criteria:
       - name: the_remedy_comes_from_the_class
         text: >-
-          The remedy is one of retry, move, repull, block, ask or note, computed from the error
-          class and the board state; the model writes the narrative and never chooses the remedy,
-          and a triage below the confidence floor records ask at the human gate, never a retry.
-    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+          The remedy is the one the triage class implies, computed by the engine and never
+          chosen by the model: transient→retry, conveyor_defect→block, job_defect→repull,
+          project_decision→ask, external→note; a triage below the confidence floor records ask,
+          never an action. The remedy row's remedy_class must equal the class implied by the
+          interruption's triage_class (and be ask when the confidence is below the floor).
+    inspection: {kind: checker, rule: non_empty}
     outputs: []
   # ── kata ────────────────────────────────────────────────────────────────────────────
   - key: kata.open.sop

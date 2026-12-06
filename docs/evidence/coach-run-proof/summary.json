@@ -1,0 +1,28 @@
+{
+  "unit": "conveyor#1609",
+  "recorded_at": "2026-12-06T05:33:01Z",
+  "tenant": "nonagentic",
+  "deployed_git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
+  "deployed_build_time": "2026-12-05T22:33:58Z",
+  "schema_version": 141,
+  "refusal": {
+    "endpoint": "http://inference-router.inference-router.svc.cluster.local:8150",
+    "credential_present": true,
+    "status_counts": {
+      "400": 358,
+      "401": 215
+    },
+    "first_400": "2026-11-15T23:44:13+01",
+    "last_400": "2026-11-16T00:11:45+01",
+    "first_401": "2026-11-15T23:21:21+01",
+    "last_401": "2026-11-15T23:36:34+01",
+    "cause": "entitlement",
+    "cause_detail": "the 401 runs end 3m25s before the tenant inference.token was created (2026-11-15T23:39:59+01; rotated 2026-11-23) - entitlement; the 400 runs carry no recoverable upstream body (the pods that logged them have rotated), stopped 2026-11-16T00:11:45+01, and the class has not recurred since the internal endpoint was set on 2026-12-01",
+    "upstream_body": "unrecoverable",
+    "class_recurred": false
+  },
+  "scenarios": {
+    "AGINF.1": "the refusal class is named from the live ledger and the endpoint read: 215 x 401 (entitlement, ended before the token existed), 358 x 400 (body unrecoverable, not recurred), endpoint internal, credential present",
+    "AGINF.2": "one coach v2 run reached succeeded on the published process v4: run 01a249d6-877a-722c-8cf9-3130a9d53698, 3 inference calls all ok, triage job_defect 0.95, remedy repull applied"
+  }
+}
