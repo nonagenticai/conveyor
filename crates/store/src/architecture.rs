@@ -1506,6 +1506,22 @@ pub async fn supersede_artifact_tx(
         .bind(author)
         .fetch_one(&mut *conn)
         .await?;
+    // A supersede carries the artefact's body (#1628): a catalog, principles catalog or matrix
+    // is its entries, and the approve refuses an empty one. The copy is in this transaction, so
+    // a failure leaves the source approved and no bodyless draft behind. A new artefact has no
+    // entries, so the insert is idempotent by construction.
+    sqlx::query(
+        "INSERT INTO architecture_artifact_entry
+            (tenant_id, artifact_id, axis_a, axis_b, value, position)
+         SELECT tenant_id, $3, axis_a, axis_b, value, position
+           FROM architecture_artifact_entry
+          WHERE tenant_id = $1 AND artifact_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(record.id)
+    .execute(&mut *conn)
+    .await?;
     sqlx::query(
         "UPDATE architecture_artifact
             SET status = 'superseded', superseded_by_id = $3, version = version + 1,
