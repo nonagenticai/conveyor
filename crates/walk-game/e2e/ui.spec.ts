@@ -331,7 +331,7 @@ test("P4.1 every widget family renders and accepts input", async ({ page }) => {
   await waitNode(page, "lab.toast.info");
   await clickNode(page, "lab.toast.info");
   await waitUi(page, { toastText: "a toast from the shell" });
-  await waitUi(page, { toastEmpty: true }, 30_000);
+  await waitUi(page, { toastEmpty: true }, t(30_000));
 
   // A destructive confirmation refuses without the approval id, verbatim, and then confirms.
   // (The Feedback tab's "Open confirm" is the plain, non-destructive confirm; the approval
