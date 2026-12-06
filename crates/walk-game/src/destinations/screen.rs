@@ -327,7 +327,10 @@ fn spawn_read(
             );
         }
         ReadStatus::Failed(message) => {
-            style::spawn_line(commands, block, tokens, TextRole::Body, message);
+            let line = style::spawn_line(commands, block, tokens, TextRole::Body, message);
+            commands
+                .entity(line)
+                .insert(UiKey::new(format!("dest.read.{index}.problem")));
         }
         ReadStatus::Ready(value) => {
             let rows = screens::rows(&value);
