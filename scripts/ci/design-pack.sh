@@ -138,6 +138,11 @@ DATA=(
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
   # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
   "bash scripts/ci/tests/scientific_cutover.sh"
+  # #1656 P4 (#1475): the PR contract binds every @verify id to a tagged test and refuses a bare
+  # DoD cell; the merge verdict reads the checks-shard jobs at the merge SHA and refuses a red or
+  # skipped shard. Both harnesses run their own case tables (the shard helper's included).
+  "bash scripts/ci/tests/pr_contract.sh"
+  "bash scripts/ci/tests/merge_verdict.sh"
   # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
