@@ -90,6 +90,13 @@ const DESTINATIONS: &[Destination] = &[
         runtime: "Rust",
         evidence: "apps/lean4-prover (Rust); licence-gated /api/* behind a sealed bearer — 2026-11-24",
     },
+    // #1673: the media binary of the same workspace — `conveyor-research-media`, live in
+    // namespace `media-discovery` behind `research-media:8809`, licence-gated on `licence.token`.
+    Destination {
+        service: "media_discovery",
+        runtime: "Rust",
+        evidence: "apps/research/src/media (Rust, `conveyor-research-media`); licence-gated /api/* — 2026-12-06",
+    },
 ];
 
 fn external_services(registry: &Registry) -> BTreeSet<&str> {
