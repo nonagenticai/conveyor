@@ -6,6 +6,7 @@
 //! explicitly; the default exists so `cargo run -p conveyor-server -- migrate` works on a
 //! fresh checkout without a shell full of exports.
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 
 use conveyor_auth::{AuthConfig, AuthConfigError};
@@ -132,8 +133,9 @@ pub struct Config {
     /// permanent failure rather than a guess at a default key (#144, ADR 0007 §Decision 4).
     pub job_token_key: Option<conveyor_auth::job_token::JobTokenKey>,
     /// `CONVEYOR_RUNNER_IMAGES` — `kind=image[,kind=image]`. The dispatch resolves a job's kind
-    /// here; a kind that is absent has no image and is refused, never defaulted.
-    pub runner_images: Vec<(String, String)>,
+    /// through this map; a key exists at most once, so one instruction kind selects exactly one
+    /// image. A kind that is absent has no image and is refused, never defaulted.
+    pub runner_images: BTreeMap<String, String>,
     /// `CONVEYOR_RUNNER_BASE_URL` — the in-cluster address a dispatched pod calls back on. Unset is
     /// fail-closed: an instruction without a callable base URL is never dispatched.
     pub runner_base_url: Option<String>,
@@ -240,10 +242,7 @@ impl Config {
 
     /// The image a job of `kind` runs in, when the deployment configured one.
     pub fn runner_image(&self, kind: &str) -> Option<&str> {
-        self.runner_images
-            .iter()
-            .find(|(configured, _)| configured == kind)
-            .map(|(_, image)| image.as_str())
+        self.runner_images.get(kind).map(String::as_str)
     }
 
     /// The secure-apps credential (`conveyor-backend`). `Err` names the missing setting —
@@ -438,13 +437,13 @@ fn game_public_url(raw: Option<String>, hosts: Option<String>) -> Option<String>
 }
 
 /// `kind=image[,kind=image]`. An empty value is "no runner configured", not an error; a malformed
-/// entry is, because silently dropping a kind would turn a dispatch into a confusing permanent
-/// failure much later.
-fn parse_runner_images(raw: Option<String>) -> Result<Vec<(String, String)>, ConfigError> {
+/// entry or a repeated kind is, because either would leave a dispatch selecting the wrong image —
+/// or silently dropping one — much later.
+fn parse_runner_images(raw: Option<String>) -> Result<BTreeMap<String, String>, ConfigError> {
     let Some(raw) = raw else {
-        return Ok(Vec::new());
+        return Ok(BTreeMap::new());
     };
-    let mut images = Vec::new();
+    let mut images = BTreeMap::new();
     for entry in raw.split(',') {
         let entry = entry.trim();
         if entry.is_empty() {
@@ -463,16 +462,12 @@ fn parse_runner_images(raw: Option<String>) -> Result<Vec<(String, String)>, Con
                 reason: format!("{entry:?} has an empty kind or image"),
             });
         }
-        if images
-            .iter()
-            .any(|(configured, _): &(String, String)| configured == kind)
-        {
+        if images.insert(kind.to_owned(), image.to_owned()).is_some() {
             return Err(ConfigError::Invalid {
                 name: "CONVEYOR_RUNNER_IMAGES",
                 reason: format!("{kind:?} is configured twice"),
             });
         }
-        images.push((kind.to_owned(), image.to_owned()));
     }
     Ok(images)
 }
@@ -488,6 +483,37 @@ mod tests {
             .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
             .collect();
         Config::from_lookup(|k| map.get(k).cloned())
+    }
+
+    #[test]
+    fn runner_images_select_one_image_per_kind() {
+        let c = cfg(&[(
+            "CONVEYOR_RUNNER_IMAGES",
+            "media.render_html=registry.invalid/browser:test, \
+             media.probe_video=registry.invalid/ffmpeg:test",
+        )])
+        .unwrap();
+        assert_eq!(
+            c.runner_image("media.render_html"),
+            Some("registry.invalid/browser:test")
+        );
+        assert_eq!(
+            c.runner_image("media.probe_video"),
+            Some("registry.invalid/ffmpeg:test")
+        );
+        assert_eq!(
+            c.runner_image("media.unknown"),
+            None,
+            "an unconfigured kind is absent, never defaulted"
+        );
+        assert!(
+            cfg(&[(
+                "CONVEYOR_RUNNER_IMAGES",
+                "media.render_html=one,media.render_html=two"
+            )])
+            .is_err(),
+            "a repeated kind would make the selected image ambiguous"
+        );
     }
 
     #[test]

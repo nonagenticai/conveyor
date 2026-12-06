@@ -146,11 +146,9 @@ async fn a_tenant(pool: &PgPool) -> TenantId {
 }
 
 async fn a_claimed_job(pool: &PgPool, tenant: TenantId) -> store::jobs::Job {
-    store::jobs::enqueue(
+    a_claimed_job_with(
         pool,
         tenant,
-        "media.compile",
-        &format!("run-{}", Uuid::now_v7()),
         json!({
             "params": { "profile": "720p" },
             "outputs": [{ "name": "report.txt", "content_type": "text/plain", "max_bytes": 1024 }],
@@ -161,6 +159,19 @@ async fn a_claimed_job(pool: &PgPool, tenant: TenantId) -> store::jobs::Job {
                 "max_output_bytes": 1024,
             },
         }),
+    )
+    .await
+}
+
+/// The same claim with a caller-supplied payload, so a test can prove the dispatch refuses a
+/// payload the producer should never have written.
+async fn a_claimed_job_with(pool: &PgPool, tenant: TenantId, payload: Value) -> store::jobs::Job {
+    store::jobs::enqueue(
+        pool,
+        tenant,
+        "media.compile",
+        &format!("run-{}", Uuid::now_v7()),
+        payload,
         None,
         // Two attempts: one dispatch plus the single infrastructure retry.
         2,
@@ -282,7 +293,7 @@ async fn dispatch_then_poll_finishes_the_job() {
 async fn a_kind_without_an_image_is_permanent() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db.runtime).await;
-    let (_, api_url) = start_stub().await;
+    let (stub, api_url) = start_stub().await;
     let cluster = cluster(&api_url);
     let configured = config();
     let mut config = configured.clone();
@@ -299,10 +310,64 @@ async fn a_kind_without_an_image_is_permanent() {
         failure.message
     );
     assert!(
+        failure.message.contains("media.compile"),
+        "the failure names the kind: {}",
+        failure.message
+    );
+    assert!(
+        stub.job_names().is_empty(),
+        "an unconfigured kind never creates a Kubernetes Job"
+    );
+    assert!(
         !runner_dispatch::handles(&config, "media.compile"),
         "a kind absent from the map is not a runner kind"
     );
     assert!(runner_dispatch::handles(&configured, "media.compile"));
+}
+
+/// A payload the producer should never have written is refused before any pod is dispatched.
+///
+/// The dispatcher reads the SAME `JobEnvelope` type the media actions serialize. A malformed byte
+/// list used to be an absent-key shrug (`inputs: []`), which is how a job that could not read its
+/// input still reported success — the #185 defect. Now it is one typed refusal.
+#[tokio::test]
+async fn a_malformed_envelope_is_permanent() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db.runtime).await;
+    let (stub, api_url) = start_stub().await;
+    let cluster = cluster(&api_url);
+    let config = config();
+
+    let job = a_claimed_job_with(
+        &db.runtime,
+        tenant,
+        json!({
+            "params": { "profile": "720p" },
+            "inputs": "not-a-list",
+            "outputs": [],
+        }),
+    )
+    .await;
+    let failure = runner_dispatch::step_with(&db.runtime, &config, tenant, &job, &cluster)
+        .await
+        .expect_err("a malformed envelope is not dispatchable");
+    assert!(failure.permanent, "a malformed envelope is never retried");
+    assert!(
+        failure.message.contains("envelope"),
+        "the failure names the boundary: {}",
+        failure.message
+    );
+    assert!(
+        stub.job_names().is_empty(),
+        "no Kubernetes Job is created for an unreadable envelope"
+    );
+    assert!(
+        store::runner::attempt(&db.runtime, tenant, job.id, job.attempts)
+            .await
+            .expect("read the attempt")
+            .is_none(),
+        "no attempt row records a dispatch that never happened"
+    );
 }
 
 /// Cancelling deletes the attempt's objects and dead-letters the row, which is what makes the pod's

@@ -19,6 +19,7 @@
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use uuid::Uuid;
 
 /// The one schema tag this build speaks.
@@ -85,6 +86,35 @@ pub struct Output {
     pub content_type: String,
     /// The largest acceptable body for this artefact.
     pub max_bytes: i64,
+}
+
+/// The producer half of runner/v1: the `job.payload` an action enqueues, and the dispatcher
+/// lifts into an [`Instruction`].
+///
+/// This is deliberately one type on both sides of the boundary (#185). Before it, a producer
+/// wrote `{"params": …}` and the dispatcher read `inputs`/`outputs`; neither side could see the
+/// disagreement, and every media job shipped with an empty input set and an empty output set while
+/// still reporting success. A typed envelope makes that drift a deserialization error: unknown keys
+/// are refused, and `inputs`/`outputs` are always present (empty when the kind moves no bytes), so
+/// "no inputs" is a declared fact rather than an absent key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JobEnvelope {
+    /// The kind-versioned parameters the executor reads.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub params: Option<Value>,
+    /// Inputs the executor downloads before it runs. Always present on the wire.
+    #[serde(default)]
+    pub inputs: Vec<Input>,
+    /// The closed set of artefacts the executor may write. Always present on the wire.
+    #[serde(default)]
+    pub outputs: Vec<Output>,
+    /// The caps the Job spec is built from; absent means the dispatcher's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<Limits>,
+    /// Groups the attempts of one logical request; absent means the job id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub correlation_id: Option<Uuid>,
 }
 
 /// Caps carried into the Job spec.
@@ -559,5 +589,68 @@ mod tests {
         let mut value = serde_json::to_value(instruction()).unwrap();
         value["surprise"] = serde_json::json!(true);
         assert!(serde_json::from_value::<Instruction>(value).is_err());
+    }
+
+    fn envelope() -> JobEnvelope {
+        JobEnvelope {
+            params: Some(serde_json::json!({ "html": "<p>hi</p>" })),
+            inputs: vec![Input {
+                name: "source".to_owned(),
+                document_id: Uuid::now_v7(),
+                sha256: sha('a'),
+                content_type: "text/html".to_owned(),
+                bytes: 11,
+            }],
+            outputs: vec![Output {
+                name: "page.pdf".to_owned(),
+                content_type: "application/pdf".to_owned(),
+                max_bytes: 1024,
+            }],
+            limits: None,
+            correlation_id: None,
+        }
+    }
+
+    /// The producer's serialization and the dispatcher's deserialization are the same type.
+    #[test]
+    fn a_job_envelope_round_trips_through_the_dispatchers_type() {
+        let encoded = serde_json::to_value(envelope()).unwrap();
+        let decoded: JobEnvelope = serde_json::from_value(encoded.clone()).unwrap();
+        assert_eq!(decoded, envelope());
+        assert_eq!(encoded["params"]["html"], "<p>hi</p>");
+        assert_eq!(encoded["inputs"][0]["name"], "source");
+        assert_eq!(encoded["outputs"][0]["name"], "page.pdf");
+    }
+
+    /// The byte lists are declared, not inferred from an absent key.
+    #[test]
+    fn an_empty_job_envelope_still_declares_both_byte_lists() {
+        let encoded = serde_json::to_value(JobEnvelope {
+            params: Some(serde_json::json!({ "profile": "720p" })),
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            limits: None,
+            correlation_id: None,
+        })
+        .unwrap();
+        assert_eq!(encoded["inputs"], serde_json::json!([]));
+        assert_eq!(encoded["outputs"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn a_job_envelope_refuses_an_unknown_key() {
+        let mut encoded = serde_json::to_value(envelope()).unwrap();
+        encoded["surprise"] = serde_json::json!(true);
+        assert!(serde_json::from_value::<JobEnvelope>(encoded).is_err());
+    }
+
+    #[test]
+    fn a_job_envelope_refuses_a_malformed_byte_list() {
+        let encoded = serde_json::json!({
+            "params": {},
+            "inputs": "not-a-list",
+            "outputs": [],
+        });
+        assert!(serde_json::from_value::<JobEnvelope>(encoded).is_err());
     }
 }

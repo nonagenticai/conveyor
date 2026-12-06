@@ -26,7 +26,7 @@
 //! row, so a call after the job has finished starts a new job; `idempotent = true` declares exactly
 //! the live-window coalescing that is implemented.
 
-use conveyor_domain::runner::{Input, Output};
+use conveyor_domain::runner::{Input, JobEnvelope, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -176,17 +176,20 @@ fn require_media_source(field: &str, value: &str) -> Result<(), ActionError> {
 /// compress/record kinds were captured with; a kind that can exceed it must say so here.
 const MAX_ARTEFACT_BYTES: i64 = 256 * 1024 * 1024;
 
-/// The job envelope the runner dispatch reads: the params, the documents, the closed output set.
+/// The typed envelope the runner dispatch reads: the params, the inputs and the closed output set.
 ///
-/// `Instruction.inputs` and `Instruction.outputs` are the only way bytes cross the pod boundary
-/// (`apps/server/src/runner_dispatch.rs::instruction_for` reads exactly these two keys), and the
-/// executor uploads ONLY a declared name (`apps/media/src/common/runner.rs`). An action that
-/// emitted neither produced a job that could not read a file and could not persist one.
-fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> Value {
-    if inputs.is_empty() && outputs.is_empty() {
-        return json!({ "params": params });
+/// `JobEnvelope` is the SAME type `apps/server/src/runner_dispatch.rs::instruction_for`
+/// deserializes, so a key cannot be written here and ignored there (the #185 defect: `params` went
+/// out, `inputs`/`outputs` never did). The byte lists are always serialized, empty included, so the
+/// dispatcher sees a declared empty set rather than an absent key.
+fn job_payload(params: Value, inputs: Vec<Input>, outputs: Vec<Output>) -> JobEnvelope {
+    JobEnvelope {
+        params: Some(params),
+        inputs,
+        outputs,
+        limits: None,
+        correlation_id: None,
     }
-    json!({ "params": params, "inputs": inputs, "outputs": outputs })
 }
 
 /// Resolve the caller's `documents` map into `runner/v1` inputs.
@@ -343,7 +346,10 @@ async fn enqueue_job(
             max_bytes: MAX_ARTEFACT_BYTES,
         })
         .collect();
-    let payload = job_payload(params, inputs, outputs);
+    let payload = serde_json::to_value(job_payload(params, inputs, outputs)).map_err(|error| {
+        tracing::error!(%error, kind, "media: the job payload does not serialise");
+        ActionError::internal()
+    })?;
     let encoded = serde_json::to_vec(&payload).map_err(|error| {
         tracing::error!(%error, kind, "media: the job payload does not serialise");
         ActionError::internal()
