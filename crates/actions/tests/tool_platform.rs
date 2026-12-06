@@ -723,6 +723,64 @@ async fn tools_retire_unbinds_a_zero_use_toolkit() {
     fixture.running.shutdown().await;
 }
 
+/// #1610: a live-only draft residue (a manifest #450 removed) retires with its owner decision, by
+/// its explicit version — the `toolkit_by_key_version` read and the draft → retired transition.
+// @verify=AGEST.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tools_retire_a_draft_residue_by_version() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new(
+        "coding",
+        "jobs.create",
+        "coding_jobs.create",
+        "write",
+        "write",
+        coding_schema(),
+    )
+    .await;
+    let decision = owner_decision(&fixture).await;
+    {
+        let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("a scoped write");
+        sqlx::query("UPDATE toolkit SET status = 'draft' WHERE tenant_id = $1 AND key = $2")
+            .bind(fixture.tenant.as_uuid())
+            .bind("coding")
+            .execute(&mut *tx)
+            .await
+            .expect("flip the residue to draft");
+        tx.commit().await.expect("commit the draft");
+    }
+
+    let (status, body) = fixture
+        .invoke_action(
+            "tools.retire",
+            json!({"toolkit_key": "coding", "toolkit_version": 1, "decision_ref": decision}),
+        )
+        .await;
+    assert_eq!(status, 200, "a draft residue retires: {body}");
+    assert_eq!(body["output"]["calls"], 0, "{body}");
+
+    let state: String = {
+        let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("a scoped read");
+        let state = sqlx::query_scalar(
+            "SELECT status FROM toolkit WHERE tenant_id = $1 AND key = $2 AND toolkit_version = 1",
+        )
+        .bind(fixture.tenant.as_uuid())
+        .bind("coding")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the toolkit row");
+        tx.commit().await.expect("commit");
+        state
+    };
+    assert_eq!(state, "retired");
+
+    fixture.running.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn tools_retire_refuses_a_toolkit_used_in_the_window() {
     let _serial = SERIAL.lock().await;

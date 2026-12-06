@@ -2,4 +2,6 @@ OK     solution_concept
 OK     business_capability_map
 OK     benefits_diagram
 OK     project_context_diagram
+OK     principle_derivation
+OK     principle_realization
 verify P0: ok

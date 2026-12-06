@@ -12,7 +12,8 @@
 //!
 //! - **Every SOP names its judge.** An empty `inspection` is refused — a step whose output is
 //!   never inspected is the silent-accept this model exists to remove.
-//! - **A rejected output reruns, bounded.** `max_rejects` is capped; an exhausted budget is a
+//! - **A rejected agent output reruns, bounded; a computed step's reject is final.**
+//!   `max_rejects` is capped and an exhausted budget is a
 //!   block, never an infinite loop (S13 §8 trap "a judge reject is not a retry storm").
 
 use serde::{Deserialize, Serialize};

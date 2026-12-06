@@ -28,6 +28,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::views::{EmptyIn, Page};
@@ -588,13 +589,48 @@ async fn approvals_request(
     // scenario (`{scenario, run_id|step_id}`). The typed `{kind, id}` list has no product writer
     // for that shape, so it is validated here — ownership included, at request time — and
     // appended to the same `meta.evidence` array the done gate reads.
-    let scenario = resolve_scenario_evidence(
+    let mut scenario = resolve_scenario_evidence(
         &mut *tx,
         ctx.tenant,
         input.card_id,
         &input.scenario_evidence,
     )
     .await?;
+    // §5.8 (conveyor#1589): when the caller names no evidence, the card's own succeeded steps
+    // are the evidence. The derivation runs before `require_typed`, so a `card_done` request
+    // with `require_evidence: true` is not refused `gate_evidence_missing` on its way to being
+    // satisfied (or refused `work_package_evidence_unmet`). A hand-typed list is an assertion;
+    // the derivation is an execution.
+    let mut evidence_source = if scenario.is_empty() {
+        None
+    } else {
+        Some("asserted")
+    };
+    // §5.8 (conveyor#1589): the derivation is for a request that names NO evidence at all.
+    // Typed evidence is the caller's evidence; letting the derivation run over it turned a
+    // supplied-evidence close into a 422 against the card's unverified spec.
+    if scenario.is_empty()
+        && input.evidence.is_empty()
+        && waiver.is_none()
+        && gate == CARD_DONE_GATE
+        && let Some(card_id) = input.card_id
+        && let Some(derived) = derive_scenario_evidence(&mut *tx, ctx.tenant, card_id).await?
+    {
+        scenario = derived;
+        evidence_source = Some("executed");
+    }
+    // A waiver is stored only when the gate can hold one — a gate that requires evidence, or
+    // the close gate's own reason — and nothing else supplies evidence. The source marker is
+    // keyed on that same condition: a reason the gate ignores must not claim the evidence was
+    // asserted, because no evidence was supplied or stored.
+    let scenario_supplied = !scenario.is_empty();
+    let waiver_stored = (require || (gate == CARD_DONE_GATE && input.card_id.is_some()))
+        && !scenario_supplied
+        && input.evidence.is_empty()
+        && waiver.is_some();
+    if waiver_stored {
+        evidence_source = Some("asserted");
+    }
     // The typed resolution refuses only an empty typed list, so it is asked to require evidence
     // only when nothing else supplies it: scenario evidence counts, and a waiver excuses the
     // requirement only when there is no evidence at all. Scenario evidence is appended to
@@ -611,16 +647,23 @@ async fn approvals_request(
         input.pinned_spec_sha256.as_deref(),
     )
     .await?;
-    let scenario_supplied = !scenario.is_empty();
     evidence.extend(scenario);
     if !evidence.is_empty() {
         meta.insert("evidence".to_owned(), Value::Array(evidence));
     }
-    if require
-        && !scenario_supplied
-        && input.evidence.is_empty()
-        && let Some(reason) = waiver
-    {
+    // The override metric reads this marker: `executed` evidence was derived from a run,
+    // `asserted` evidence was supplied by a person (a hand-typed list or a stored waiver).
+    if let Some(source) = evidence_source {
+        meta.insert(
+            "evidence_source".to_owned(),
+            Value::String(source.to_owned()),
+        );
+    }
+    // A `card_done` waiver is the close gate's one override; it is stored whether or not the
+    // request asked for evidence, because the done move requires one either way (§5.8). For
+    // every other gate `require` remains the condition, so a reason supplied to a gate with
+    // nothing to waive is still ignored.
+    if waiver_stored && let Some(reason) = waiver {
         meta.insert(
             "evidence_waiver".to_owned(),
             Value::String(reason.to_owned()),
@@ -778,6 +821,145 @@ async fn resolve_scenario_evidence(
         });
     }
     Ok(out)
+}
+
+/// Derive one evidence object per acceptance scenario from the card's succeeded steps.
+///
+/// `None` means the card has no work-package spec — there is nothing to derive, and the
+/// type-level Definition of Done applies. A spec scenario with no succeeded step that proves it
+/// is refused by name (`422 work_package_evidence_unmet`), so the close gate cannot open on a
+/// partial run. The caller marks a `Some` result `"executed"`.
+async fn derive_scenario_evidence(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Vec<Value>>, ActionError> {
+    // §5.8 is the work package's rule. A card that merely holds a spec is not closed per
+    // scenario, so there is nothing to derive and nothing to refuse when the request names no
+    // evidence.
+    if !store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+    {
+        return Ok(None);
+    }
+    let Some(spec) = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, card_id = %card_id, "approvals.request: read the spec");
+            ActionError::internal()
+        })?
+    else {
+        return Ok(None);
+    };
+    let scenarios = conveyor_domain::work_package_spec::validate(
+        &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: spec.story_persona,
+            story_action: spec.story_action,
+            story_benefit: spec.story_benefit,
+            feature: spec.feature,
+            dor: spec.dor,
+        },
+    )
+    .map_err(|error| {
+        ActionError::new(
+            422,
+            "work_package_scenarios_missing",
+            format!("the work package's stored feature yields no acceptance scenario: {error}"),
+        )
+    })?;
+    let steps = store::work_package_spec::succeeded_steps_for_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let mut evidence = Vec::with_capacity(scenarios.len());
+    let mut missing = Vec::new();
+    for scenario in &scenarios {
+        let mut verified = None;
+        for step in &steps {
+            if !step.scenario_keys.iter().any(|key| key == &scenario.key) {
+                continue;
+            }
+            if step_proves_scenario(&mut *conn, tenant, step).await? {
+                verified = Some(step.step_id);
+                break;
+            }
+        }
+        match verified {
+            Some(step_id) => {
+                evidence.push(json!({ "scenario": scenario.key, "step_id": step_id }));
+            }
+            None => missing.push(scenario.key.clone()),
+        }
+    }
+    if !missing.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "work_package_evidence_unmet",
+            format!(
+                "the work package's scenario(s) {} have no succeeded step that proves them",
+                missing.join(", ")
+            ),
+        ));
+    }
+    Ok(Some(evidence))
+}
+
+/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+///
+/// The actions whose runner attempt can prove a scenario (conveyor#1589, owner 2026-12-06).
+///
+/// Deliberately one entry: the browser executor, whose job runs the scenario and writes the
+/// `report.json` the attempt must carry. A wider list is a decision about what a `@verify`
+/// command may be, not a side effect of an action happening to return a job id — several
+/// actions do (`publish.status`, `positions.get`) without dispatching anything. A future
+/// generic test-command executor adds itself here with its own acceptance.
+const SCENARIO_EXECUTORS: &[&str] = &[crate::media::RUN_GHERKIN];
+
+/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+///
+/// Executed evidence requires the scenario executor's own runner attempt: a step's declaration
+/// is the workflow author's claim, and a succeeded in-process action — a read-only `cards.get`,
+/// or a `publish.status` naming some other job — proves nothing. The step's action must be an
+/// allow-listed executor, its output must name the job it dispatched, and that job's latest
+/// attempt must have succeeded with the executor's report. A failing scenario fails the job
+/// (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
+/// attempt's status is the verdict — a failed job never proves a scenario, report or no report.
+async fn step_proves_scenario(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    step: &store::work_package_spec::SucceededStep,
+) -> Result<bool, ActionError> {
+    if !SCENARIO_EXECUTORS.contains(&step.action.as_str()) {
+        return Ok(false);
+    }
+    let Some(job_id) = step
+        .output
+        .as_ref()
+        .and_then(|output| output.get("job_id"))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+    else {
+        return Ok(false);
+    };
+    let Some(attempt) = store::runner::latest_tx(&mut *conn, tenant, job_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+    else {
+        return Ok(false);
+    };
+    if attempt.status != "succeeded" {
+        return Ok(false);
+    }
+    Ok(attempt
+        .result
+        .as_ref()
+        .and_then(|result| result.get("artefacts"))
+        .and_then(Value::as_array)
+        .is_some_and(|rows| {
+            rows.iter().any(|row| {
+                row.get("name").and_then(Value::as_str) == Some(crate::media::GHERKIN_REPORT)
+            })
+        }))
 }
 
 /// The gate an action passes before it reaches its effect.

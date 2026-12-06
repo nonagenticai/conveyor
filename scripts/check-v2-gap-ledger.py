@@ -188,15 +188,21 @@ def expected(source: dict) -> dict:
     gap_keys = {(gap["rule"], gap.get("subject")) for gap in source["gaps"]}
     archived = source.get("archived") or set()
     return {
-        # The standard holds an artefact to account only when it is MANDATORY and its project
-        # is not archived — the same two filters `build_findings` applies before it emits a
-        # finding. An on-demand artefact with no trigger is not a gap (SPEC_V2 §8 / plan v6
-        # W3.1); charging it produced 65 phantom gaps and 88 rows with no severity.
+        # The standard holds an artefact to account only when it is MANDATORY, its project is
+        # not archived, and it is DUE — the same three filters `build_findings` applies before
+        # it emits a finding. An on-demand artefact with no trigger is not a gap (SPEC_V2 §8 /
+        # plan v6 W3.1); charging it produced 65 phantom gaps and 88 rows with no severity. A
+        # scheduled artefact (a project beyond the standard's `scope.through_tranche`) is not
+        # yet due, so the generator emits no finding for it and carries no severity: counting
+        # it would put an `unassigned` severity on a gap that does not exist. The 2026-12-06
+        # refresh exposed this with tranche 14 (M0/T20); the ledger must exclude it.
         "absent": {
             artefact["id"]: artefact
             for artefact in source["standards"]["artefacts"]
             if artefact["status"] == "absent"
+            and artefact.get("due_state") != "scheduled"
             and artefact.get("mandatory")
+            and str(artefact.get("due_state") or "due") == "due"
             and str(artefact["subject"].get("project_key") or "") not in archived
         },
         "stale": {
@@ -619,6 +625,24 @@ def self_test(ledger: dict, source: dict) -> list[str]:
             failures.append(f"negative control not refused: {name}")
         else:
             print(f"  self-test refused: {name}")
+    # A scheduled artefact (a project beyond the standard's declared scope) is not due, so the
+    # generator emits no finding for it. The ledger must exclude it; otherwise the row's
+    # severity is `unassigned` and the check refuses a gap that does not exist.
+    injected = copy.deepcopy(source)
+    injected["standards"]["artefacts"].append({
+        "id": "std-self-test-scheduled",
+        "status": "absent",
+        "due_state": "scheduled",
+        "mandatory": True,
+        "subject": {
+            "id": "self-test", "kind": "project", "key": "SELF",
+            "programme_id": "", "project_key": "SELF", "title": "self test",
+        },
+    })
+    if "std-self-test-scheduled" in expected(injected)["absent"]:
+        failures.append("a scheduled artefact was counted as an absent gap")
+    else:
+        print("  self-test excluded: a scheduled artefact is not an absent gap")
     print(f"  self-test: {len(mutations)} negative controls")
     return failures
 
