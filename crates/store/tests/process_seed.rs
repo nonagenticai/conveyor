@@ -942,10 +942,10 @@ fn the_manifest_matches_the_type_files_exactly() {
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 }
 
-/// conveyor#1704: every agent the seed defines names the model the estate router serves.
+/// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
 ///
-/// The router's `claude` provider is disabled, and its registry names `local-llm` "the
-/// model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
+/// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
+/// "the model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
 /// unrunnable agents into a fresh tenant (#1661's drill: the coach run failed `404
 /// (configuration)`), while the live tenant had been hand-edited to `local-llm`. This pins the
 /// alias so the shipped catalogue cannot drift back to a model nothing serves.
