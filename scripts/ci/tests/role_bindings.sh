@@ -106,6 +106,19 @@ for row in releases:
     assert is_str(row["executor_kind"]), f"{release_id}: executor_kind"
     release[release_id] = row
 
+procedure_refs = {}
+for row in releases:
+    job_key = row["job_key"]
+    assert job_key in ROLES, f"release for unknown job_key: {job_key}"
+    assert job_key not in procedure_refs, f"release repeated for job_key: {job_key}"
+    procedure_refs[job_key] = row["procedure_ref"]
+assert set(procedure_refs) == ROLES, sorted(procedure_refs)
+assert procedure_refs == {
+    "pm": "cap.project_management.select_type.sop",
+    "kanban_coach": "cap.kanban_coach.handle_error.v2.triage.sop",
+    "sre": None,
+}, procedure_refs
+
 for job_key, row in role.items():
     assert row["status"] == "active", f"{job_key}: binding is not active"
     assert is_uuid(row["binding_id"]), f"{job_key}: binding_id is not a uuid"
@@ -124,6 +137,8 @@ assert agent["key"] == "sre", agent["key"]
 assert agent["capability"] == "operations", agent["capability"]
 assert agent["status"] == "active", "the sre capability agent is not active"
 assert is_str(agent["model_ref"]), "the sre capability agent has no model_ref"
+assert role["sre"]["capability_agent_id"] == agent["id"], (
+    "the sre binding does not pin the capability agent the receipt describes")
 
 approvals = load("approvals.json")
 assert isinstance(approvals, list) and len(approvals) == 4, "approvals.json is not 4 rows"
@@ -180,10 +195,28 @@ for row in authorities:
     assert row["allowed"] is True, f"{row['meta_role']}/{row['action']} is not allowed"
     assert is_str(row["updated_by"]), f"{row['meta_role']}/{row['action']}: updated_by"
     matrix[(row["meta_role"], row["action"])] = row
-for meta_role, action in (("pm", "projects.create"),
-                          ("coach", "coach.remedy"),
-                          ("ops", "ops.incident")):
-    assert (meta_role, action) in matrix, f"authority missing: {meta_role}/{action}"
+expected_authorities = {
+    ("pm", "projects.create"),
+    ("pm", "projects.baseline"),
+    ("pm", "wbs.update"),
+    ("pm", "approvals.request"),
+    ("coach", "cards.create"),
+    ("coach", "cards.move"),
+    ("coach", "coach.triage"),
+    ("coach", "coach.remedy"),
+    ("ops", "ops.incident"),
+    ("ops", "ops.triage"),
+    ("ops", "ops.mitigate"),
+    ("ops", "ops.restart"),
+    ("ops", "ops.scale"),
+    ("ops", "ops.rollback"),
+    ("ops", "ops.flag_flip"),
+    ("ops", "ops.postmortem"),
+    ("ops", "ops.resolve"),
+}
+assert set(matrix) == expected_authorities, (
+    f"authority matrix mismatch: missing={sorted(expected_authorities - set(matrix))} "
+    f"extra={sorted(set(matrix) - expected_authorities)}")
 
 # ---------------------------------------------------------------------------------------------
 # The receipt's own identity.
