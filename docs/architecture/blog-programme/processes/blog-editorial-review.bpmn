@@ -10,7 +10,7 @@
     <userTask id="verdict" name="Editor records a quoted verdict" />
     <sequenceFlow id="f4" sourceRef="verdict" targetRef="gate" />
     <exclusiveGateway id="gate" name="Every row passes?" />
-    <sequenceFlow id="f5" sourceRef="gate" targetRef="fix" />
+    <sequenceFlow id="f5" name="no" sourceRef="gate" targetRef="fix" />
     <task id="fix" name="Fix only the failing sections" />
     <sequenceFlow id="f6" sourceRef="fix" targetRef="end_pass" />
     <endEvent id="end_pass" name="Article is publishable" />

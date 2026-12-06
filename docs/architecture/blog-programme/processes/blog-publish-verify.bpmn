@@ -10,7 +10,7 @@
     <serviceTask id="ci" name="Read the PR checks" />
     <sequenceFlow id="f4" sourceRef="ci" targetRef="merged" />
     <exclusiveGateway id="merged" name="PR merged?" />
-    <sequenceFlow id="f5" sourceRef="merged" targetRef="verify" />
+    <sequenceFlow id="f5" name="yes" sourceRef="merged" targetRef="verify" />
     <task id="verify" name="Verify on the merge SHA" />
     <sequenceFlow id="f6" sourceRef="verify" targetRef="retrieval" />
     <serviceTask id="retrieval" name="Probe the site chat" />

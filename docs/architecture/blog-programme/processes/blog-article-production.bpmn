@@ -20,7 +20,7 @@
     <task id="review" name="Mechanical and editorial review" />
     <sequenceFlow id="f9" sourceRef="review" targetRef="decide" />
     <exclusiveGateway id="decide" name="Review passed?" />
-    <sequenceFlow id="f10" sourceRef="decide" targetRef="publish" />
+    <sequenceFlow id="f10" name="yes" sourceRef="decide" targetRef="publish" />
     <task id="publish" name="Open the publish PR" />
     <sequenceFlow id="f11" sourceRef="publish" targetRef="end" />
     <endEvent id="end" name="PR open; verify runs after merge" />
