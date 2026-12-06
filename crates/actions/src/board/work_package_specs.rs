@@ -79,6 +79,21 @@ pub struct WorkPackageSpecView {
     pub version: i64,
 }
 
+/// One parsed step with the structure Gherkin attaches to it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ScenarioStepOut {
+    /// The resolved step type: `given`, `when` or `then` (an `And`/`But` keeps its context).
+    pub kind: String,
+    /// The step text, outline placeholders substituted.
+    pub text: String,
+    /// The step's docstring, when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub docstring: Option<String>,
+    /// The step's data table rows (first row = header), when it carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<Vec<Vec<String>>>,
+}
+
 /// One parsed acceptance scenario.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ScenarioOut {
@@ -94,6 +109,8 @@ pub struct ScenarioOut {
     pub then: Vec<String>,
     /// The id named by the scenario's `@verify=<id>` tag.
     pub verify: String,
+    /// The scenario's steps in order, each with its docstring and data table.
+    pub steps: Vec<ScenarioStepOut>,
 }
 
 /// One derived Definition-of-Done row: exactly one per scenario.
@@ -304,6 +321,16 @@ fn scenario_out(scenario: &Scenario) -> ScenarioOut {
         when: scenario.when.clone(),
         then: scenario.then.clone(),
         verify: scenario.verify.clone(),
+        steps: scenario
+            .steps
+            .iter()
+            .map(|step| ScenarioStepOut {
+                kind: step.kind.clone(),
+                text: step.text.clone(),
+                docstring: step.docstring.clone(),
+                table: step.table.clone(),
+            })
+            .collect(),
     }
 }
 

@@ -332,3 +332,100 @@ async fn run_start_refuses_a_stored_background_spec_with_the_typed_409() {
     assert_unsupported(&refused, &card);
     assert_eq!(run_count(&pg, &seeded).await, 0, "a refusal wrote no run");
 }
+
+/// A feature whose scenario carries a docstring on its Given and a data table on its Then: the
+/// structure the read model must carry (conveyor#1694 C2).
+const STRUCTURED_FEATURE: &str = r#"Feature: structured steps
+
+  @verify=S2-one
+  Scenario: a reviewed scenario reads back as written
+    Given a card with a spec
+      """
+      the authored docstring
+      """
+    When the spec is read
+    Then the step carries its table
+      | column | value |
+      | kind   | then  |
+    And the arrays are unchanged
+"#;
+
+/// @verify=spec-structure — `cards.spec_put` then `cards.spec_get` returns each scenario step
+/// with its docstring and data table, additively to the given/when/then text arrays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn spec_put_then_get_returns_each_steps_structure() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (_project, board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let card = create_delivery_card(&pg, &seeded, &board, &active).await;
+
+    let put = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "cards.spec_put",
+            json!({
+                "card_id": card,
+                "story_persona": "a delivery team",
+                "story_action": "read a reviewed scenario as written",
+                "story_benefit": "the structure survives the round trip",
+                "feature": STRUCTURED_FEATURE,
+                "dor": ready_dor(),
+            }),
+        ),
+    )
+    .await
+    .expect("write the structured spec");
+    assert_eq!(put.status, 200, "{}", put.body);
+
+    let got = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "cards.spec_get", json!({"card_id": card})),
+    )
+    .await
+    .expect("read the structured spec");
+    assert_eq!(got.status, 200, "{}", got.body);
+    let scenario = &output(&got.body)["scenarios"][0];
+    assert_eq!(
+        scenario["key"],
+        json!("a-reviewed-scenario-reads-back-as-written")
+    );
+    let steps = scenario["steps"].as_array().expect("the scenario's steps");
+    assert_eq!(steps.len(), 4, "{steps:?}");
+
+    assert_eq!(steps[0]["kind"], json!("given"));
+    assert_eq!(steps[0]["text"], json!("a card with a spec"));
+    assert_eq!(
+        steps[0]["docstring"].as_str().map(str::trim),
+        Some("the authored docstring"),
+        "the Given's docstring is read back: {:?}",
+        steps[0]
+    );
+    assert!(steps[0].get("table").is_none(), "{}", steps[0]);
+
+    assert_eq!(steps[1]["kind"], json!("when"));
+    assert_eq!(steps[1]["text"], json!("the spec is read"));
+    assert!(steps[1].get("docstring").is_none(), "{}", steps[1]);
+
+    assert_eq!(steps[2]["kind"], json!("then"));
+    assert_eq!(steps[2]["text"], json!("the step carries its table"));
+    assert_eq!(
+        steps[2]["table"],
+        json!([["column", "value"], ["kind", "then"]]),
+        "the Then's data table is read back with its header row"
+    );
+
+    // `And` resolves to the preceding `Then` and keeps its context.
+    assert_eq!(steps[3]["kind"], json!("then"));
+    assert_eq!(steps[3]["text"], json!("the arrays are unchanged"));
+
+    // Additive: the three text arrays stay exactly as they were.
+    assert_eq!(scenario["given"], json!(["a card with a spec"]));
+    assert_eq!(scenario["when"], json!(["the spec is read"]));
+    assert_eq!(
+        scenario["then"],
+        json!(["the step carries its table", "the arrays are unchanged"])
+    );
+}
