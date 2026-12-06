@@ -1,42 +1,51 @@
 {
   "unit": "conveyor#1609",
   "recorded_at": "2026-12-06T05:33:01Z",
+  "recovered_at": "2026-12-06T18:09:50Z",
   "tenant": "nonagentic",
   "deployed_git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
   "deployed_build_time": "2026-12-05T22:33:58Z",
   "schema_version": 141,
   "refusal": {
     "service": "inference-router",
-    "endpoint_note": "the internal cluster service; its FQDN is deliberately not recorded because this repository is public",
+    "endpoint_note": "the in-cluster router; the tenant held no inference endpoint row at the incident (the first row is 2026-11-16T22:10:32+01, updated 2026-12-01T08:32:31+01). Its FQDN is deliberately not recorded because this repository is public.",
     "credential_present": true,
-    "total": 573,
+    "total": 574,
     "classes": [
       {
         "status": 401,
         "count": 215,
-        "first_at": "2026-11-15T23:21:21+01",
+        "first_at": "2026-11-15T23:20:55+01",
         "last_at": "2026-11-15T23:36:34+01",
         "cause": "entitlement",
-        "evidence": "the last 401 ends 3m25s before the tenant inference.token was created (2026-11-15T23:39:59+01; rotated 2026-11-23); the class has not recurred"
+        "evidence": "the last 401 ends 3m25s before the tenant inference.token was created (2026-11-15T23:39:59+01; rotated 2026-11-23); the class has not recurred. All 215 are run_step messages on card 01a1e14c-b5bf-7fd2-9798-4e788545c5ed."
       },
       {
         "status": 400,
-        "count": 358,
+        "count": 359,
         "first_at": "2026-11-15T23:44:13+01",
         "last_at": "2026-11-16T00:11:45+01",
-        "cause": "unclassified",
-        "upstream_body": "unrecoverable",
+        "cause": "request_shape",
+        "detail": "the model request carried an empty tools array; the pinned provider (the estate's GPU-host vLLM behind the router, model alias local-llm) rejected it with HTTP 400 invalid_request_error (parameter=tools), and the router propagated the answer with no failover. The exact upstream body is recorded in router.json.",
+        "breakdown": "359 failed runs in the window: 357 carry the `inference refused the call with 400` step message and 2 are idempotency-conflict retries of the same refusal; the router recorded 359 provider 400s in the same window.",
+        "upstream_body": "recorded (benign parameter-validation text) — see router.json",
         "class_recurred": false,
-        "evidence": "the pods that logged the upstream body rotated before it could be read; the class stopped 2026-11-16T00:11:45+01 and has not recurred since the internal service was set on 2026-12-01. No cause is invented for this subset."
+        "fix": "daf52d370 (2026-11-16T03:37:31+01) omits an empty tools array from the model request; the deployed build fd52619e carries it; covered by crates/actions/tests/agent_run_resolved.rs::an_executor_with_no_tools_omits_the_field_from_the_model_request"
       }
     ]
+  },
+  "process_step_failed": {
+    "total": 636,
+    "refusals": 574,
+    "other": 62,
+    "note": "the 636 process_step_failed class also holds timeouts, tool limits, judge rejections and idempotency conflicts; this unit classifies the 574 inference refusals"
   },
   "judge_noise": {
     "receipt": "judges.json",
     "claim": "equivalent triage content scored 0.8796 accept, 0.6093 reject and 0.1001 reject across runs 01a249cd and 01a249d0; a rejected one-shot step cannot be retried (#1642), which is why both coach SOPs moved to a deterministic checker"
   },
   "scenarios": {
-    "AGINF.1": "the refusal class is split and named from the live ledger: 215 x 401 (entitlement, ended 3m25s before the token existed) and 358 x 400 (upstream body unrecoverable, not recurred, cause not invented); the service is the internal router and the credential was present",
+    "AGINF.1": "the refusals are classified from the retained live record: 215 x 401 entitlement (ended 3m25s before the token was created) and 359 x 400 request shape (the request carried an empty tools array; the pinned provider rejected it with invalid_request_error and the router propagated with no failover). Status, body and endpoint are recorded; the engine has omitted an empty tools array since daf52d370, carried by the deployed build.",
     "AGINF.2": "one coach v2 run reached succeeded on the published process v4: run 01a249d6-877a-722c-8cf9-3130a9d53698, 3 inference calls all ok, triage job_defect 0.95, remedy repull applied"
   }
 }

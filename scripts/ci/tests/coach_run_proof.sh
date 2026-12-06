@@ -7,12 +7,14 @@
 # run id) therefore fails; parse success alone proves nothing.
 #
 # The unit's scenarios and where this test witnesses them:
-#   @verify=AGINF.1  the inference refusal is classified from the recorded live receipt set: the
-#                    endpoint is the internal inference-router (whose cluster-local FQDN is not
-#                    recorded), the credential was present, exactly two refusal classes were
-#                    observed with exact counts and causes, the upstream body is unrecoverable,
-#                    the class recurrence is recorded as false, and the receipt names the
-#                    40-hex deployed commit.
+#   @verify=AGINF.1  the inference refusal is classified from the retained live record: the
+#                    endpoint is the in-cluster inference-router (FQDN not recorded), the tenant
+#                    held no endpoint row at the incident, the credential was present, exactly
+#                    two refusal classes were observed with exact counts and causes (215 x 401
+#                    entitlement; 359 x 400 request shape — the request carried an empty tools
+#                    array), the exact upstream body is retained (router.json), the engine has
+#                    omitted an empty tools array since daf52d370 and the deployed build carries
+#                    it, and the class recurrence is recorded as false.
 #   @verify=AGINF.2  the coach run took the lawful path: the published v2 error-handling process
 #                    (version 4, exact content hash) triaged the interrupted card through the
 #                    agent step and computed the remedy from exactly one input field, the coach
@@ -73,7 +75,7 @@ refusal = summary.get("refusal")
 assert isinstance(refusal, dict), "summary.refusal is not an object"
 assert refusal.get("service") == "inference-router", refusal.get("service")
 assert refusal.get("credential_present") is True, "summary.refusal.credential_present is not true"
-assert refusal.get("total") == 573, f"summary.refusal.total: expected 573, got {refusal.get('total')!r}"
+assert refusal.get("total") == 574, f"summary.refusal.total: expected 574, got {refusal.get('total')!r}"
 
 classes = refusal.get("classes")
 assert isinstance(classes, list), "summary.refusal.classes is not a list"
@@ -91,16 +93,61 @@ assert is_int(c401.get("count")) and c401["count"] == 215, \
 assert c401.get("cause") == "entitlement", f"401 cause: {c401.get('cause')!r}"
 
 c400 = by_status[400]
-assert is_int(c400.get("count")) and c400["count"] == 358, \
-    f"400 count: expected 358, got {c400.get('count')!r}"
-assert c400.get("cause") == "unclassified", f"400 cause: {c400.get('cause')!r}"
-assert c400.get("upstream_body") == "unrecoverable", \
+assert is_int(c400.get("count")) and c400["count"] == 359, \
+    f"400 count: expected 359, got {c400.get('count')!r}"
+assert c400.get("cause") == "request_shape", f"400 cause: {c400.get('cause')!r}"
+assert c400.get("upstream_body") == "recorded (benign parameter-validation text) — see router.json", \
     f"400 upstream_body: {c400.get('upstream_body')!r}"
 assert c400.get("class_recurred") is False, f"400 class_recurred: {c400.get('class_recurred')!r}"
+assert "empty tools array" in c400.get("detail", ""), c400.get("detail")
+assert "daf52d370" in c400.get("fix", ""), c400.get("fix")
 
 judge_noise = summary.get("judge_noise")
 assert isinstance(judge_noise, dict), "summary.judge_noise is not an object"
 assert judge_noise.get("receipt") == "judges.json", judge_noise.get("receipt")
+
+# --- the 636 class reconciles to the 574 refusals plus 62 other failures ----------------------
+
+psf = summary.get("process_step_failed")
+assert isinstance(psf, dict), "summary.process_step_failed is not an object"
+assert psf.get("total") == 636, psf.get("total")
+assert psf.get("refusals") == 574, psf.get("refusals")
+assert psf.get("other") == 62, psf.get("other")
+
+# --- the retained evidence: the exact upstream body, the router census and the engine fix -----
+
+router_path = base / "router.json"
+assert router_path.is_file(), f"missing evidence: {router_path}"
+router_text = router_path.read_text(encoding="utf-8")
+assert "svc.cluster.local" not in router_text, \
+    "router.json records a cluster-local hostname"
+assert "pgx-local" not in router_text, \
+    "router.json records the private provider key"
+router = json.loads(router_text)
+assert router.get("unit") == "conveyor#1609", router.get("unit")
+rcalls = router.get("calls")
+assert isinstance(rcalls, dict), "router.calls is not an object"
+assert rcalls.get("400", {}).get("count") == 359, rcalls.get("400")
+assert rcalls.get("503", {}).get("count") == 5, rcalls.get("503")
+assert rcalls.get("499", {}).get("count") == 1, rcalls.get("499")
+upstream = router.get("upstream_body")
+assert isinstance(upstream, dict), "router.upstream_body is not an object"
+assert upstream.get("status") == 400, upstream.get("status")
+assert upstream.get("type") == "invalid_request_error", upstream.get("type")
+assert upstream.get("message") == (
+    "`tools` must not be an empty array. Either provide at least one tool or omit the field "
+    "entirely. (parameter=tools)"
+), upstream.get("message")
+assert "no prompt, credential, host or URL" in upstream.get("benign", ""), upstream.get("benign")
+fix = router.get("engine_fix")
+assert isinstance(fix, dict), "router.engine_fix is not an object"
+assert fix.get("commit") == "daf52d370", fix.get("commit")
+assert fix.get("in_deployed_build") == summary.get("deployed_git_sha"), \
+    (fix.get("in_deployed_build"), summary.get("deployed_git_sha"))
+assert fix.get("test") == (
+    "crates/actions/tests/agent_run_resolved.rs::"
+    "an_executor_with_no_tools_omits_the_field_from_the_model_request"
+), fix.get("test")
 
 # --- AGINF.2: the exact lawful coach-run path -------------------------------------------------
 
@@ -262,7 +309,9 @@ assert seed.get("deployed_git_sha") == summary.get("deployed_git_sha"), \
 print(
     f"coach-run proof: refusal service={refusal['service']} total={refusal['total']} "
     f"401={c401['count']} ({c401['cause']}) 400={c400['count']} ({c400['cause']}, "
-    f"{c400['upstream_body']}, recurred={c400['class_recurred']}); "
+    f"body={upstream['status']} {upstream['type']}, recurred={c400['class_recurred']}); "
+    f"router 400={rcalls['400']['count']} 503={rcalls['503']['count']} "
+    f"499={rcalls['499']['count']}; fix={fix['commit']} in the deployed build; "
     f"process v{process['version']} {process['process_id']} ({len(steps)} steps); "
     f"run {run['run_id']} with {len(calls)} ok inference calls; "
     f"triage {triage['triage_class']} @ {triage['confidence']} -> {remedy['remedy_class']}; "
