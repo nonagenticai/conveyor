@@ -452,6 +452,16 @@ async fn the_producer_drives_the_real_loop_and_records_the_patch() {
         !text.contains("tests/test_core.py::test_fix"),
         "fail_to_pass must never reach the model: {text}"
     );
+    // @verify=S18SRC-P1.1 — the pipeline arm sees the same case source as the direct arm, so
+    // the loop is measured instead of an information gap (measured 2026-12-06, #1687).
+    assert!(
+        text.contains("SOURCE-MARKER"),
+        "the case source reached the model: {text}"
+    );
+    assert!(
+        text.contains("## Source files at the base commit"),
+        "the source block is the direct arm's layout: {text}"
+    );
     assert_eq!(request["model"], json!("test-model"));
     assert!(
         request.get("tools").is_none(),

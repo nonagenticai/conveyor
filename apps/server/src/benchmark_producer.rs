@@ -256,10 +256,26 @@ pub async fn produce(
                         ));
                     }
                 };
+            // The comparison rests on the two arms seeing the same task. The direct arm gets the
+            // case's source (bounded by `source_context`); until the pipeline has executor tools,
+            // its agent gets the same material or the loop measures an information gap rather
+            // than itself (measured 2026-12-06, #1687: 3 of 50 graded without it).
+            let source = match source_context(&instance).await {
+                Ok(source) => source,
+                Err(note) => {
+                    return record(pool, tenant, case_id, "no_attempt", None, &note).await;
+                }
+            };
             let mut request = json!({
                 "model": model,
                 "messages": [
-                    { "role": "user", "content": format!("{}\n\n{}", INSTRUCTION, instance.problem_statement) }
+                    {
+                        "role": "user",
+                        "content": format!(
+                            "{}\n\n{}\n\n## Source files at the base commit\n\n{}",
+                            INSTRUCTION, instance.problem_statement, source
+                        )
+                    }
                 ],
                 "tools": [],
                 "max_turns": max_iterations,
