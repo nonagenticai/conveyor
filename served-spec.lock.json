@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "107823d4a66b808f2d22b5fa41273d2d4a68586028cfd5768d8cde56667f9f62",
+    "GET /api/actions": "7df8c3518325a8b2359ee6306dfe578b1a1cf6cca0ad553455d57c72912b9b81",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -701,6 +701,7 @@
     "POST /api/actions/tranches.review/invocations": "b8e06c139694c329f3a9dbdeb319926da9337f7d454a9d469f6cdcd2227426af",
     "POST /api/actions/tranches.review_list/invocations": "9a55db1e35acea0f3a59b75fda5fed90eba8b3c3a1a8dd88c8afe6107e24b5c8",
     "POST /api/actions/tranches.update/invocations": "5b4891d4af01881270aafeeb7149f4ef92de9ddda290d4b2fb95ec427ad69246",
+    "POST /api/actions/verify.command/invocations": "b80641daa4864e7d04ac0b33a1bc772dcceb217c1ee68dc8073940c04ca5dd60",
     "POST /api/actions/view_connections.create/invocations": "8b795a8f7d5f70d194260808719b4da637e4e1380a89ba76bcfac148bc914c6b",
     "POST /api/actions/view_connections.delete/invocations": "7298b23433561ec3b61914daee48ce6ab1ac58eebca6f9a61e2a1b66b6b364b1",
     "POST /api/actions/view_connections.update/invocations": "d6fd7cee0dd251bf536e994bf255fb6b5c7b19601730ebdadf5b2d0a7d591243",

@@ -677,6 +677,7 @@
     "tranches.review",
     "tranches.review_list",
     "tranches.update",
+    "verify.command",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",

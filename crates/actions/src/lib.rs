@@ -139,6 +139,8 @@ pub mod tool_authoring;
 // T2 (SPEC_V2 §7): the decision ladder — `ladder.*` over `decision_policies.*`,
 // `refinements.*` and `laya_configs.*`.
 pub mod ladder;
+// #1693: `verify.command` — the second scenario executor, a non-browser argv command.
+pub mod verify;
 pub mod views;
 // #450 (SPEC_V2 §11.2): the worker and provider inventory — the durable queue and the host
 // registry, served where the retired `worker-management` external used to be read.

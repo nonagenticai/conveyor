@@ -28,13 +28,20 @@ pub struct ScenarioExecutor {
 /// The registered executors.
 ///
 /// Deliberately explicit, one entry per executor: the browser executor runs the scenario and
-/// writes the `report.json` the attempt must carry, and a second executor adds itself here with
-/// its own registration once its producer and report exist (conveyor#1693).
-pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[ScenarioExecutor {
-    action: crate::media::RUN_GHERKIN,
-    job_kind: crate::media::RUN_GHERKIN,
-    report: crate::media::GHERKIN_REPORT,
-}];
+/// writes the `report.json` the attempt must carry; the command executor runs the card's scenario
+/// as its argv and writes the same report shape (conveyor#1693).
+pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[
+    ScenarioExecutor {
+        action: crate::media::RUN_GHERKIN,
+        job_kind: crate::media::RUN_GHERKIN,
+        report: crate::media::GHERKIN_REPORT,
+    },
+    ScenarioExecutor {
+        action: crate::verify::VERIFY_COMMAND,
+        job_kind: crate::verify::VERIFY_COMMAND,
+        report: crate::verify::VERIFY_REPORT,
+    },
+];
 
 /// The registration for `action`, or `None` when it is not a scenario executor.
 pub fn for_action(action: &str) -> Option<&'static ScenarioExecutor> {

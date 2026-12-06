@@ -400,6 +400,50 @@ fn parse_stored(record: &WorkPackageSpecRecord) -> Result<Vec<Scenario>, ActionE
     validate(&input).map_err(|error| unsupported_stored_spec(record.card_id, &error))
 }
 
+/// Resolve one of a card's stored scenarios by its scenario key or its `@verify` id.
+///
+/// Shared by every action that runs a card's §5.8 scenario (`media.run_gherkin`,
+/// `verify.command`), so two producers cannot disagree about what the card declares. A card with
+/// no spec and a citation that is neither a key nor a `@verify` id are both
+/// `422 work_package_scenario_unknown`, naming the action; a stored spec the validator now
+/// refuses is the typed `409` [`unsupported_stored_spec`] (conveyor#1694).
+pub(crate) async fn resolve_card_scenario(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    cited: &str,
+    action: &str,
+) -> Result<Scenario, ActionError> {
+    let spec = store::work_package_spec::get_tx(&mut *tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %card_id, %action, "read the card's work-package spec");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!("{action} names a card with no work-package spec"),
+            )
+        })?;
+    let scenarios = parse_stored(&spec)?;
+    scenarios
+        .iter()
+        .find(|candidate| candidate.key == cited || candidate.verify == cited)
+        .cloned()
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                format!(
+                    "scenario {cited:?} is neither a scenario key nor an @verify id \
+                     of the card's spec"
+                ),
+            )
+        })
+}
+
 /// The approved `card_done` gate's whole `meta`, or `None` when no gate has been approved.
 ///
 /// Both the evidence and the recorded waiver come from this one snapshot, so the read model

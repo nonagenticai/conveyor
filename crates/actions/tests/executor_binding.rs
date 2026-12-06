@@ -254,3 +254,119 @@ async fn an_attempt_without_the_scenario_binding_proves_nothing() {
         .expect_err("an unbound instruction proves nothing");
     assert_unmet(&refused, "one-spec-per-card");
 }
+
+/// @verify=exec-command-derived — a `verify.command` attempt derives evidence and closes the card.
+///
+/// The producer resolves the card's cited scenario, enqueues a `verify.command` job whose params
+/// carry the selected feature and the scenario's own name, and the close gate accepts a succeeded
+/// attempt instructed with exactly that payload. The instruction is built from the job's own
+/// payload, never hand-written, so the producer and the gate cannot disagree about the binding.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_verify_command_attempt_derives_evidence_and_closes_the_card() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
+
+    let invoked = call(
+        &pg,
+        &seeded,
+        request(
+            seeded.user_id,
+            "verify.command",
+            json!({
+                "card_id": card,
+                "scenario": "one-spec-per-card",
+                "command": ["cargo", "test", "-p", "conveyor-actions"],
+                "timeout_ms": 60000,
+            }),
+        ),
+    )
+    .await
+    .expect("verify.command resolves the card's scenario and enqueues");
+    let out = output(&invoked.body);
+    assert_eq!(out["kind"], json!("verify.command"));
+    let job_id = text(out, "job_id");
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (payload,): (serde_json::Value,) = sqlx::query_as("SELECT payload FROM job WHERE id = $1")
+        .bind(Uuid::parse_str(&job_id).expect("job id"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the action enqueued the verify.command job");
+    tx.commit().await.expect("commit");
+
+    let params = &payload["params"];
+    assert_eq!(params["scenario"], json!("one spec per card"), "{payload}");
+    let feature = params["feature"].as_str().unwrap_or_default();
+    assert!(feature.contains("@verify=P2-one"), "{payload}");
+    assert!(feature.contains("Scenario: one spec per card"), "{payload}");
+    assert_eq!(
+        params["command"],
+        json!(["cargo", "test", "-p", "conveyor-actions"]),
+        "{payload}"
+    );
+    assert_eq!(params["timeout_ms"], json!(60000), "{payload}");
+    assert_eq!(
+        payload["outputs"][0]["name"],
+        json!("report.json"),
+        "{payload}"
+    );
+    assert_eq!(
+        payload["outputs"][0]["content_type"],
+        json!("application/json"),
+        "{payload}"
+    );
+
+    let step = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "one-spec-per-card",
+        "verify.command",
+        json!({"job_id": job_id.clone(), "kind": "verify.command"}),
+    )
+    .await;
+    let instruction = bound_instruction(
+        Uuid::parse_str(&job_id).expect("job id"),
+        "verify.command",
+        params,
+    );
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'verify', 'ns', 'job', $3, 'succeeded', '{}'::jsonb, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&job_id).expect("job id"))
+    .bind(instruction)
+    .bind(json!({"artefacts": [{"name": "report.json"}]}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("the runner attempt");
+
+    let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the bound verify.command attempt derives evidence");
+    assert_eq!(gate.status, 200, "{}", gate.body);
+    let (evidence, source) = approval_meta(&pg, &seeded, &text(output(&gate.body), "id")).await;
+    let evidence = evidence.expect("the derived evidence is on the approval");
+    let rows = evidence.as_array().expect("evidence is an array");
+    assert_eq!(rows.len(), 1, "{evidence}");
+    assert_eq!(rows[0]["scenario"], json!("one-spec-per-card"));
+    assert_eq!(rows[0]["step_id"], json!(step.to_string()));
+    assert_eq!(source.as_deref(), Some("executed"));
+
+    approve(&pg, &seeded, &text(output(&gate.body), "id")).await;
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the executed scenario closes the card");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+}

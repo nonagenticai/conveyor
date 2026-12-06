@@ -324,6 +324,12 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
             name: GHERKIN_REPORT.to_owned(),
             content_type: "application/json",
         }],
+        // `verify.command` writes the same per-scenario report for a non-browser command; the
+        // kind is registered in `crate::scenario_executor` as the second executor (conveyor#1693).
+        crate::verify::VERIFY_COMMAND => vec![Declared {
+            name: crate::verify::VERIFY_REPORT.to_owned(),
+            content_type: "application/json",
+        }],
         // ⛔ NOT DECLARED, with the reason, because a silent `[]` is how an artefact goes missing:
         //
         // `media.thumbnail` and `media.concat_audio` write under `{namespace}/` (thumbnail.rs:88,
@@ -340,7 +346,10 @@ fn declared_outputs(kind: &str, params: &Value) -> Vec<Declared> {
 /// The dedupe key is the SHA-256 of the exact payload the dispatcher will read. Two calls that
 /// differ in one parameter therefore produce two jobs, and two identical calls made while the
 /// first is live produce one.
-async fn enqueue_job(
+///
+/// Shared with `verify.command` ([`crate::verify`]): the one enqueue path, so the dedupe key and
+/// the payload shape cannot drift between runner actions (conveyor#1693).
+pub(crate) async fn enqueue_job(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     kind: &'static str,
@@ -1168,52 +1177,22 @@ impl RunGherkinIn {
         match (feature.as_deref(), card_id, scenario.as_deref()) {
             (Some(_), None, None) => Ok(()),
             (None, Some(card_id), Some(cited)) => {
-                let spec = store::work_package_spec::get_tx(&mut *tx, tenant, card_id)
-                    .await
-                    .map_err(|error| {
-                        tracing::error!(%error, %card_id, "media.run_gherkin: read the spec");
-                        ActionError::internal()
-                    })?
-                    .ok_or_else(|| {
-                        ActionError::new(
-                            422,
-                            "work_package_scenario_unknown",
-                            "media.run_gherkin names a card with no work-package spec",
-                        )
-                    })?;
-                let scenarios = conveyor_domain::work_package_spec::validate(
-                    &conveyor_domain::work_package_spec::WorkPackageSpecIn {
-                        story_persona: spec.story_persona.clone(),
-                        story_action: spec.story_action.clone(),
-                        story_benefit: spec.story_benefit.clone(),
-                        feature: spec.feature.clone(),
-                        dor: spec.dor.clone(),
-                    },
+                let resolved = crate::board::work_package_specs::resolve_card_scenario(
+                    tx,
+                    tenant,
+                    card_id,
+                    cited,
+                    RUN_GHERKIN,
                 )
-                .map_err(|error| {
-                    crate::board::work_package_specs::unsupported_stored_spec(spec.card_id, &error)
-                })?;
-                let resolved = scenarios
-                    .iter()
-                    .find(|candidate| candidate.key == cited || candidate.verify == cited)
-                    .ok_or_else(|| {
-                        ActionError::new(
-                            422,
-                            "work_package_scenario_unknown",
-                            format!(
-                                "scenario {cited:?} is neither a scenario key nor an @verify id \
-                                 of the card's spec"
-                            ),
-                        )
-                    })?;
+                .await?;
                 // The executor's grammar is a closed plain Feature/Scenario document: it refuses
                 // `Scenario Outline` by name, while the domain validator accepts and expands
                 // outlines. Send the selected scenario as its own plain document — the expanded
                 // steps, the same name the selector matches, and the @verify tag for provenance —
                 // so a valid §5.8 spec cannot enqueue a job that can never run.
                 self.feature =
-                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(resolved));
-                self.scenario = Some(resolved.name.clone());
+                    Some(conveyor_domain::work_package_spec::selected_scenario_feature(&resolved));
+                self.scenario = Some(resolved.name);
                 Ok(())
             }
             _ => Err(invalid(
