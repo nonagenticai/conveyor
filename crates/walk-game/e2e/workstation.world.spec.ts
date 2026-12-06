@@ -1,0 +1,373 @@
+import { expect, test, type Page, type Response, type TestInfo } from "@playwright/test";
+import { t } from "./timeouts";
+
+const CANVAS = "#walk-game-canvas";
+const ROOM = "op9";
+const COLLEAGUE = "Eli";
+const TODAY_URL = /#\/floor\/5\/dest\/$/;
+const ROOM_URL = /#\/floor\/5\/room\/op9$/;
+const WORKSTATION = "world.workstation";
+const PORTFOLIOS = "portfolios.list";
+const PROGRAMMES = "programmes.list";
+const CREATE = "programmes.create";
+
+type Rect = [number, number, number, number];
+type Tenant = { id: string; slug: string };
+type Read = { action: string; status: string };
+type Portfolio = { id: string; name: string; status: string; version: number };
+type Game = {
+  state: () => {
+    floor: number;
+    avatar: [number, number];
+    prompt: string;
+    dialogue: string;
+    selected: string | null;
+    sheetOpen: boolean;
+    look: { gltf: boolean; graph: boolean; targets: number; wired: number };
+  };
+  inventory: () => {
+    code: string;
+    people: { room: string; name: string; x: number }[];
+  };
+  platform: () => {
+    status: string;
+    authMode: string;
+    manifestCount: number;
+    tenant: Tenant | null;
+  };
+  ui: () => {
+    focus: string | null;
+    nodes: Record<string, Rect>;
+    texts: Record<string, string>;
+    directory: { open: boolean; floor: number; rooms: string[] };
+    palette: { open: boolean; query: string; results: string[] };
+  };
+  destinations: () => {
+    title: string | null;
+    open: string | null;
+    reads: Read[];
+    write: { action: string; state: string } | null;
+  };
+};
+
+function inspect<K extends keyof Game>(page: Page, key: K): Promise<ReturnType<Game[K]>> {
+  return page.evaluate((name) => {
+    const game = (window as unknown as { __walkGame: Game }).__walkGame;
+    return game[name]();
+  }, key) as Promise<ReturnType<Game[K]>>;
+}
+
+async function clickNode(page: Page, key: string) {
+  await expect.poll(async () => (await inspect(page, "ui")).nodes?.[key], {
+    timeout: t(10_000),
+  }).toBeDefined();
+  const [x, y, width, height] = (await inspect(page, "ui")).nodes[key];
+  const canvas = (await page.locator(CANVAS).boundingBox())!;
+  await page.mouse.move(canvas.x + x + width / 2, canvas.y + y + height / 2);
+  // Give the canvas renderer separate frames for the move, down and up events.
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}
+
+async function signIn(page: Page): Promise<Tenant> {
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const game = (window as unknown as { __walkGame?: Game }).__walkGame;
+    return game?.platform().status === "signed-out";
+  }, undefined, { timeout: t(25_000) });
+  await clickNode(page, "platform.signin");
+  await page.waitForFunction(() => {
+    const game = (window as unknown as { __walkGame?: Game }).__walkGame;
+    const platform = game?.platform();
+    return platform?.status === "signed-in" && platform.manifestCount > 0;
+  }, undefined, { timeout: t(25_000) });
+  const platform = await inspect(page, "platform");
+  expect(platform.authMode).toBe("dev");
+  expect(platform.tenant?.slug).toBe("dev-a");
+  expect(platform.tenant?.id).toBeTruthy();
+  await page.locator(CANVAS).focus();
+  return platform.tenant!;
+}
+
+async function walkUntil(
+  page: Page,
+  key: string,
+  reached: (state: ReturnType<Game["state"]>) => boolean,
+) {
+  await page.keyboard.down(key);
+  try {
+    await expect.poll(async () => reached(await inspect(page, "state")), {
+      intervals: [35, 40, 50],
+      timeout: t(10_000),
+    }).toBe(true);
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
+async function expectRoomSheet(page: Page) {
+  await expect(page).toHaveURL(ROOM_URL);
+  await expect.poll(async () => {
+    const state = await inspect(page, "state");
+    return { selected: state.selected, sheetOpen: state.sheetOpen };
+  }).toEqual({ selected: ROOM, sheetOpen: true });
+}
+
+async function approachColleague(page: Page) {
+  await expect.poll(async () => {
+    const look = (await inspect(page, "state")).look;
+    return !!look?.gltf && look.graph && look.targets > 0 && look.targets === look.wired;
+  }, { timeout: t(35_000) }).toBe(true);
+  const inventory = await inspect(page, "inventory");
+  expect(inventory.code).toBe("O1");
+  const colleague = inventory.people.find((person) => person.room === ROOM);
+  expect(colleague?.name).toBe(COLLEAGUE);
+  const x = colleague!.x;
+  await walkUntil(page, "KeyA", ({ avatar }) => Math.abs(avatar[0] - x) < 0.23);
+  await walkUntil(page, "KeyW", ({ prompt }) => prompt.includes(`Talk to ${COLLEAGUE}`));
+  await page.keyboard.press("KeyE");
+  await expect.poll(async () => (await inspect(page, "state")).dialogue)
+    .toContain(`${COLLEAGUE} · You can open my workstation`);
+  await page.keyboard.press("KeyE");
+  await expectRoomSheet(page);
+}
+
+async function expectFocus(page: Page, key: string) {
+  await expect.poll(async () => (await inspect(page, "ui")).focus).toBe(key);
+}
+
+async function openRoomFromDirectory(page: Page) {
+  await page.keyboard.press("F3");
+  await expectFocus(page, "directory.floors");
+  await expect.poll(async () => (await inspect(page, "ui")).directory)
+    .toMatchObject({ open: true, floor: 5, rooms: expect.arrayContaining([ROOM]) });
+  const index = (await inspect(page, "ui")).directory.rooms.indexOf(ROOM);
+  await page.keyboard.press("Tab");
+  await expectFocus(page, "directory.rooms");
+  for (let step = 0; step < index; step += 1) {
+    // The list initializes with its first row active on focus.
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(45);
+  }
+  await page.keyboard.press("Enter");
+  await expectRoomSheet(page);
+  await expectFocus(page, WORKSTATION);
+}
+
+async function openFromPalette(page: Page) {
+  await page.keyboard.press("Control+Shift+P");
+  await expectFocus(page, "palette.search");
+  await page.keyboard.type("today");
+  await expect.poll(async () => (await inspect(page, "ui")).palette)
+    .toMatchObject({ open: true, query: "today", results: ["dest:/"] });
+  await page.keyboard.press("Enter");
+}
+
+function actionPath(action: string) {
+  return `/api/actions/${action}/invocations`;
+}
+
+function watchRead(page: Page, action: string): Promise<Response> {
+  return page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === actionPath(action) &&
+      response.request().method() === "POST",
+    { timeout: t(35_000) },
+  );
+}
+
+async function openToday(page: Page, open: () => Promise<unknown>) {
+  const [portfolio, programme] = await Promise.all([
+    watchRead(page, PORTFOLIOS),
+    watchRead(page, PROGRAMMES),
+    open(),
+  ]);
+  await expect(page).toHaveURL(TODAY_URL);
+  return { portfolio, programme };
+}
+
+async function expectReads(page: Page, programmeStatus: "ready" | "error") {
+  await expect.poll(() => inspect(page, "destinations")).toMatchObject({
+    open: "/",
+    title: "Today",
+    reads: [
+      { action: PORTFOLIOS, status: "ready" },
+      { action: PROGRAMMES, status: programmeStatus },
+    ],
+  });
+}
+
+async function expectProgrammesReady(response: Response, tenant: Tenant) {
+  expect(response.status()).toBe(200);
+  expect(await response.request().headerValue("x-active-tenant")).toBe(tenant.id);
+  const body = await response.json();
+  expect(Array.isArray(body.output.items)).toBe(true);
+}
+
+async function expectPortfolioRow(page: Page, response: Response, tenant: Tenant) {
+  expect(response.status()).toBe(200);
+  expect(await response.request().headerValue("x-active-tenant")).toBe(tenant.id);
+  const { output: { items } } = await response.json() as { output: { items: Portfolio[] } };
+  const index = items.findIndex((row) => row.name === "Default portfolio");
+  expect(index).toBeGreaterThanOrEqual(0);
+  const row = items[index];
+  const key = `dest.read.0.table.row.${index}.cell`;
+  await expect.poll(async () => {
+    const { texts } = await inspect(page, "ui");
+    return [texts?.[`${key}.0`], texts?.[`${key}.1`], texts?.[`${key}.2`]];
+  }).toEqual([row.name, row.status, String(row.version)]);
+  return { row, nameCell: `${key}.0` };
+}
+
+async function attachToday(page: Page, testInfo: TestInfo, name: string, keys: string[]) {
+  const bounds = async () => {
+    const { nodes } = await inspect(page, "ui");
+    const screen = nodes["dest.screen"];
+    const top = Math.min(...keys.map((key) => nodes[key][1]));
+    const bottom = Math.max(...keys.map((key) => nodes[key][1] + nodes[key][3]));
+    return { screen, top, bottom };
+  };
+  const { screen: [x, y, , height], top, bottom } = await bounds();
+  const screenBottom = y + height;
+  if (top < y || bottom > screenBottom) {
+    const canvas = (await page.locator(CANVAS).boundingBox())!;
+    await page.mouse.move(canvas.x + x + 16, canvas.y + y + height / 2);
+    await page.mouse.wheel(0, top < y ? top - y - 16 : bottom - screenBottom + 16);
+  }
+  await expect.poll(async () => {
+    const visible = await bounds();
+    return visible.top >= y && visible.bottom <= screenBottom;
+  }).toBe(true);
+  await testInfo.attach(name, {
+    body: await page.locator(CANVAS).screenshot(),
+    contentType: "image/png",
+  });
+}
+
+test("@verify=WALK-O1.1 Eli's O1 workstation renders the selected tenant's real portfolio", async ({ page }, testInfo) => {
+  test.setTimeout(t(100_000));
+  const tenant = await signIn(page);
+  await approachColleague(page);
+  const { portfolio, programme } = await openToday(page, () => clickNode(page, WORKSTATION));
+  await expectReads(page, "ready");
+  await expectProgrammesReady(programme, tenant);
+  const { nameCell } = await expectPortfolioRow(page, portfolio, tenant);
+  await attachToday(page, testInfo, "Today from Eli's workstation", [nameCell]);
+});
+
+test("@verify=WALK-O1.2 the directory, Back, palette and reload keep the authenticated Today usable", async ({ page }, testInfo) => {
+  test.setTimeout(t(120_000));
+  const tenant = await signIn(page);
+  await openRoomFromDirectory(page);
+  const fromDirectory = await openToday(page, () => page.keyboard.press("Enter"));
+  await expectReads(page, "ready");
+  await expectProgrammesReady(fromDirectory.programme, tenant);
+  const { row } = await expectPortfolioRow(page, fromDirectory.portfolio, tenant);
+
+  await page.goBack();
+  await expectRoomSheet(page);
+  await expect.poll(async () => (await inspect(page, "destinations")).open).toBeNull();
+  await expectFocus(page, WORKSTATION);
+
+  const fromPalette = await openToday(page, () => openFromPalette(page));
+  await expectReads(page, "ready");
+  await expectProgrammesReady(fromPalette.programme, tenant);
+  expect((await expectPortfolioRow(page, fromPalette.portfolio, tenant)).row).toEqual(row);
+
+  const fromReload = await openToday(page, () => page.reload());
+  await expectReads(page, "ready");
+  await expectProgrammesReady(fromReload.programme, tenant);
+  const reloaded = await expectPortfolioRow(page, fromReload.portfolio, tenant);
+  expect(reloaded.row).toEqual(row);
+  expect((await inspect(page, "platform")).tenant).toEqual(tenant);
+  await expect.poll(async () => (await inspect(page, "ui")).nodes["dest.-.write.submit"])
+    .toBeDefined();
+  await attachToday(page, testInfo, "Today after reloading the palette route", [reloaded.nameCell]);
+
+  await page.locator(CANVAS).focus();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#\/floor\/5$/);
+  await expect.poll(async () => (await inspect(page, "destinations")).open).toBeNull();
+  const start = (await inspect(page, "state")).avatar;
+  await walkUntil(page, "KeyS", ({ avatar }) => avatar[1] > start[1] + 0.25);
+});
+
+test("@verify=WALK-O1.3 Today hides an ungranted write and shows a controlled programme refusal alongside real data", async ({ page }, testInfo) => {
+  test.setTimeout(t(95_000));
+  const problem = {
+    type: "action-forbidden",
+    status: 403,
+    title: "Forbidden",
+    detail: "The selected tenant does not grant this programme read.",
+    request_id: "walk-o1-programmes-refusal",
+  };
+  // Keep the real dev sign-in and portfolio response. Control only the create grant
+  // and the programme refusal, since both reads share a grant on the seeded server.
+  await page.route("**/api/actions", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json() as { actions: { name: string }[] };
+    body.actions = body.actions.filter((action) => action.name !== CREATE);
+    await route.fulfill({ response, json: body });
+  });
+  await page.route(`**${actionPath(PROGRAMMES)}`, (route) => route.fulfill({
+    status: problem.status,
+    contentType: "application/problem+json",
+    json: problem,
+  }));
+  const createRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === actionPath(CREATE) ||
+      (path === actionPath("actions.describe") && request.postDataJSON()?.input?.name === CREATE)
+    ) {
+      createRequests.push(path);
+    }
+  });
+
+  const tenant = await signIn(page);
+  const { portfolio, programme } = await openToday(page, () => openFromPalette(page));
+  expect(programme.status()).toBe(problem.status);
+  expect(await programme.request().headerValue("x-active-tenant")).toBe(tenant.id);
+  await expectReads(page, "error");
+  const { nameCell } = await expectPortfolioRow(page, portfolio, tenant);
+  const problemNode = "dest.read.1.problem";
+  await expect.poll(async () => (await inspect(page, "ui")).texts[problemNode])
+    .toContain(`${problem.type} - ${problem.detail}`);
+  expect((await inspect(page, "destinations")).write).toBeNull();
+  expect((await inspect(page, "ui")).nodes["dest.-.write.submit"]).toBeUndefined();
+  expect(createRequests).toEqual([]);
+  await attachToday(page, testInfo, "Today with the controlled programme refusal", [nameCell, problemNode]);
+});
+
+test("@verify=WALK-O1.4 a signed-out operator is not served Today's tenant data", async ({ page }) => {
+  test.setTimeout(t(120_000));
+  // A fresh context carries no dev cookie: this is the signed-out state the game boots from.
+  // The game has no sign-out control, so the negative starts where a stranger does.
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path === "/api" || path.startsWith("/api/")) apiRequests.push(path);
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const game = (window as unknown as { __walkGame?: Game }).__walkGame;
+    return game?.platform().status === "signed-out";
+  }, undefined, { timeout: t(25_000) });
+  // The same physical entry as WALK-O1.1: an O1 colleague's workstation. Signed out, both
+  // reads must be refused and no portfolio row may render.
+  await approachColleague(page);
+  await clickNode(page, WORKSTATION);
+  await expect(page).toHaveURL(TODAY_URL);
+  await expect.poll(async () => {
+    const { reads } = await inspect(page, "destinations");
+    return (reads ?? []).map((read) => [read.action, read.status]);
+  }).toEqual([[PORTFOLIOS, "denied"], [PROGRAMMES, "denied"]]);
+  const { nodes, texts } = await inspect(page, "ui");
+  expect(nodes["dest.read.0.table.row.0.cell"]).toBeUndefined();
+  expect(texts["dest.read.0.table.row.0.cell.0"]).toBeUndefined();
+  expect((await inspect(page, "platform")).status).toBe("signed-out");
+  // Signed out, the game sends no action traffic at all: the demo spec's contract.
+  expect(apiRequests).toEqual([]);
+});
