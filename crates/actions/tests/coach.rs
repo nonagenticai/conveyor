@@ -257,6 +257,108 @@ async fn a_coach_card_cannot_be_created_through_the_public_path() {
     assert_eq!(cards, 0, "no orphan coach card exists");
 }
 
+/// A laya-inspected SOP: the judge contract `the_judge_request_carries_the_triage...` exercises.
+///
+/// The shipped coach SOPs are checker-judged (the actions enforce the triage facts and a laya
+/// reject on a one-shot step cannot be retried, coach#1642), so the judge-evidence test repoints
+/// the coached step at this SOP to keep proving `laya_verdict`'s case-input merge.
+async fn publish_laya_sop(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("SOP {key}"),
+                "acceptance_criteria": [
+                    {"name": "the_output_is_complete", "text": "The step output is complete."}
+                ],
+                "inspection": {"kind": "laya", "threshold": 0.5, "max_rejects": 1},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            TOKEN,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// Repoint the seeded coach process's step 1 at `sop`, published as a new version of the key.
+async fn repoint_coach_triage(running: &support::Running, sop: &str) {
+    let key = "cap.kanban_coach.handle_error.v2";
+    let (status, body) = running
+        .invoke(
+            "processes.get",
+            TOKEN,
+            json!({"key": key}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let published = output(&body);
+    let mut steps = published["steps"]
+        .as_array()
+        .expect("the published process carries its steps")
+        .clone();
+    steps[0]["procedure_id"] = json!(sop);
+    let title = text(published, "title");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({"key": key, "title": title}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let draft = output(&body);
+    let id = text(draft, "id");
+    let lock = draft["lock_version"]
+        .as_i64()
+        .expect("the draft's lock_version")
+        .to_string();
+    let (status, body) = running
+        .invoke(
+            "processes.update",
+            TOKEN,
+            json!({"process_id": id, "steps": steps}),
+            Some(lock.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
 async fn publish_sop(running: &support::Running, key: &str) -> String {
     let (status, body) = running
         .invoke(
@@ -1588,6 +1690,12 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
     let (laya, recorded) = laya_stub_recording().await;
     support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
     seal_laya_token(&pg, &seeded).await;
+
+    // The shipped coach SOPs are checker-judged (#1609). This test proves the laya judge-evidence
+    // contract, so step 1 is repointed at a laya-inspected SOP; the coach process itself stays the
+    // shipped catalogue's row, with only that one step's SOP re-versioned.
+    let laya_triage_sop = publish_laya_sop(&running, "coach.test.triage.laya").await;
+    repoint_coach_triage(&running, &laya_triage_sop).await;
 
     // Only the interrupted card's process is a stand-in; the coach process and its SOP are the
     // shipped catalogue's own rows.
