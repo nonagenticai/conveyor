@@ -23,6 +23,7 @@ path = "src/media/main.rs"
 axum = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
+encoding_rs = "0.8"
 regex = { workspace = true }
 reqwest = { workspace = true }
 scraper = "0.29"
