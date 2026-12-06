@@ -35,10 +35,27 @@ import argparse
 import json
 import sys
 
+# The two media executor images (conveyor#190, ADR 0007 §1–3): one package, two
+# binaries, one image each. This is the single declaration both the matrix rows
+# and the affected mapping are derived from — never a second copy. ``tools`` is
+# what the binary shells out to (the Dockerfile's TOOLS build arg), and an
+# executor has no version flag, so every media row is smoked on its own ``--list``.
+MEDIA_PACKAGE = "conveyor-media"
+MEDIA_EXECUTORS = (("browser", "chromium"), ("ffmpeg", "ffmpeg"))
+MEDIA_ROWS = tuple(
+    {
+        "package": MEDIA_PACKAGE,
+        "bin": f"{MEDIA_PACKAGE}-{name}",
+        "image": f"{MEDIA_PACKAGE}-{name}",
+        "tools": tools,
+        "smoke": "--list",
+    }
+    for name, tools in MEDIA_EXECUTORS
+)
+
 # One row per service image, in the order the matrix has always published them.
-# The two research rows share a package (one package, two binaries); the two
-# media executor rows share one too, and an executor's smoke is ``--list``
-# because it has no version flag.
+# The two research rows share a package (one package, two binaries); the media
+# executor rows come from the declaration above.
 ROWS = (
     {
         "package": "conveyor-inference-router",
@@ -69,21 +86,7 @@ ROWS = (
         "bin": "conveyor-scientific",
         "image": "conveyor-scientific",
     },
-    {
-        "package": "conveyor-media",
-        "bin": "conveyor-media-browser",
-        "image": "conveyor-media-browser",
-        "tools": "chromium",
-        "smoke": "--list",
-    },
-    {
-        "package": "conveyor-media",
-        "bin": "conveyor-media-ffmpeg",
-        "image": "conveyor-media-ffmpeg",
-        "tools": "ffmpeg",
-        "smoke": "--list",
-    },
-)
+) + MEDIA_ROWS
 
 ALL_BINS = tuple(row["bin"] for row in ROWS)
 
@@ -101,7 +104,8 @@ APP_ROWS = {
     "apps/licenses/": ("conveyor-licenses",),
     "apps/research/": ("conveyor-research", "conveyor-research-media"),
     "apps/scientific/": ("conveyor-scientific",),
-    "apps/media/": ("conveyor-media-browser", "conveyor-media-ffmpeg"),
+    # Derived from MEDIA_ROWS: the declaration above is the only copy.
+    "apps/media/": tuple(row["bin"] for row in MEDIA_ROWS),
 }
 
 
