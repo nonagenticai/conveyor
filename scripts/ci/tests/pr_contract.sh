@@ -383,6 +383,18 @@ else
   bad "PC.1 expected exit 1 naming CI-x1, got exit $rc: $out"
 fi
 
+# PC.1b — a prose mention of the id is not a binding: only the `@verify` tag binds.
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/scripts/ci/tests"
+printf '# CI-x1 is discussed here but no test tags it\n' >"$prose_tree/scripts/ci/tests/test_prose.sh"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$prose_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.1b a prose mention without the @verify tag does not bind"
+else
+  bad "PC.1b expected exit 1 naming CI-x1, got exit $rc: $out"
+fi
+
 bound_tree="$tmp/bound-tree"
 mkdir -p "$bound_tree/scripts/ci/tests"
 printf '# @verify=CI-x1\n' >"$bound_tree/scripts/ci/tests/fixture_ids.sh"
@@ -390,6 +402,18 @@ if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1); then
   ok "PC.2 a bound verify id passes"
 else
   bad "PC.2 a bound verify id was refused: $out"
+fi
+
+# PC.2a — the tag is the binding: a second file that only mentions the id in prose is not an
+# ambiguous binding, so the tagged test alone resolves it.
+tagged_tree="$tmp/tagged-tree"
+mkdir -p "$tagged_tree/scripts/ci/tests"
+printf '# @verify=CI-x1\n' >"$tagged_tree/scripts/ci/tests/test_tagged.sh"
+printf '# CI-x1 is discussed here in prose\n' >"$tagged_tree/scripts/ci/tests/test_prose.sh"
+if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$tagged_tree" 2>&1); then
+  ok "PC.2a the tagged test resolves the id; a prose mention elsewhere is not ambiguous"
+else
+  bad "PC.2a a tagged id was refused because prose mentioned it: $out"
 fi
 
 # The recorded-run escape hatch: a cited successful run satisfies an unbound id.
@@ -439,10 +463,12 @@ open(sys.argv[2], "w", encoding="utf-8").write(text)
 PY
 rc=0
 out=$(C "$bare_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
-if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
-  ok "PC.3 a bare DoD cell is refused and names the row"
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]] \
+    && [[ "$out" == *"a command"* ]] && [[ "$out" == *"a passing result"* ]] \
+    && [[ "$out" == *"the PR head SHA"* ]]; then
+  ok "PC.3 a bare DoD cell is refused and names every missing evidence part"
 else
-  bad "PC.3 expected exit 1 naming CI-x1, got exit $rc: $out"
+  bad "PC.3 expected exit 1 naming CI-x1 and the missing parts, got exit $rc: $out"
 fi
 
 resolvable_pr="$tmp/pc-resolvable-pr.md"
@@ -459,6 +485,26 @@ if out=$(C "$resolvable_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1); the
   ok "PC.4 a row naming its command, result and the head SHA passes"
 else
   bad "PC.4 a resolvable row was refused: $out"
+fi
+
+# PC.4b — command and result without the head SHA: the evidence rule table refuses the row and
+# names the missing part, so a row can never pass on a result it did not record at this head.
+no_sha_pr="$tmp/pc-no-sha-pr.md"
+python3 - "$pc_pr" "$no_sha_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | deadbee |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$no_sha_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR head SHA"* ]] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.4b a row without the PR head SHA is refused and names it"
+else
+  bad "PC.4b expected exit 1 naming the head SHA and CI-x1, got exit $rc: $out"
 fi
 
 # A PR naming no issue (a small fix) is not applicable, not red.

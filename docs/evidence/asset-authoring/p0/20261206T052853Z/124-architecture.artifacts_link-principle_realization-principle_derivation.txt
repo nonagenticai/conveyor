@@ -1,0 +1,3 @@
+# principle_realization -realization-> principle_derivation
+
+Action `architecture.artifacts_link`.

@@ -7,6 +7,20 @@
 //! This module owns the trait and the event shape; the Redis writer and the field-for-field wire
 //! mapping are the ledger slice's, and the shape here was taken from the oracle's own
 //! `billing:costs` entry (`contract/golden/cost_*.txt`), not from the Python source.
+//!
+//! ## The zero-attempt case (measured 2026-12-06)
+//!
+//! A request the router refuses BEFORE dispatch — a policy refusal, a budget refusal, or a route
+//! refusal — makes no attempt, so it emits no event and owes nothing. What it does hold is the
+//! reservation the budget gate took at admission; there is no release call, so billing frees it at
+//! the reservation's own TTL (5..=600 s, default 60), which is the bound on the hold.
+//!
+//! That is correct, but it used to be *invisible*: over 7 days the router served 296 requests and
+//! made 257 attempts, and nothing in the scrape could see the ~39 that made none. Every
+//! zero-attempt ending now increments
+//! `inference_router_requests_unrouted_total{reason="budget|policy|route"}` (see
+//! [`crate::metrics::record_unrouted`]), so "no cost event" is a stated, counted outcome rather
+//! than an unexplained absence.
 
 use crate::provider::BoxFuture;
 

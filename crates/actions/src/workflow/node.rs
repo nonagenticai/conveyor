@@ -76,6 +76,20 @@ fn retryable(error: impl std::fmt::Display) -> NodeFailure {
     NodeFailure::retryable(format!("database: {error}"))
 }
 
+/// A step write that retrying cannot fix is permanent: an out-of-plan scenario key is a property
+/// of the definition and the run's recorded plan, and a CHECK violation (`Invalid`) is a property
+/// of the row itself — the same insert fails identically on every retry. A doctored or stale plan
+/// must fail the run rather than retry forever; every other store failure stays retryable.
+fn step_write_failure(error: store::workflow::WorkflowStoreError) -> NodeFailure {
+    match error {
+        store::workflow::WorkflowStoreError::ScenarioKeyOutsidePlan { .. }
+        | store::workflow::WorkflowStoreError::Invalid { .. } => {
+            NodeFailure::permanent(format!("run_step: {error}"))
+        }
+        other => NodeFailure::retryable(format!("run_step: {other}")),
+    }
+}
+
 /// Drive one attempt of `run_id`. Called by the `workflow.node` worker arm.
 pub async fn execute_node(
     pool: &PgPool,
@@ -333,6 +347,19 @@ async fn persist_tick(
         .node(&row.node_id)
         .map(node_action)
         .unwrap_or_else(|| ACTION.to_owned());
+    // §5.8 (conveyor#1589): the node's own declaration reaches the attempt's row. The store
+    // refuses a key outside the run's plan before the INSERT, so an undeclared or unknown key
+    // writes no row rather than writing one the close gate cannot trust.
+    //
+    // A gate row is the one exception: `Plan::Gate` records the decision through this function,
+    // and a gate records a decision, not an acceptance. Suppressing here — at the row writer —
+    // is what makes P1.3 true; the `start_row` guard never sees a gate (`Plan::Gate` calls
+    // `gate`, not `execute`).
+    let scenario_keys = definition
+        .node(&row.node_id)
+        .filter(|node| node.kind != conveyor_workflow::NodeKindTag::Gate)
+        .map(|node| node.scenario_keys.clone())
+        .unwrap_or_default();
     start_step_tx(
         &mut tx,
         tenant,
@@ -344,13 +371,11 @@ async fn persist_tick(
             action,
             input: row.input.clone(),
             input_hash: Some(hash_value(&row.input)),
-            // The node declares no scenario keys yet (§5.8's per-step declaration is a later
-            // unit); the run's plan is recorded and the store guard is in place for it.
-            scenario_keys: Vec::new(),
+            scenario_keys,
         },
     )
     .await
-    .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+    .map_err(step_write_failure)?;
     finish_step_tx(
         &mut tx,
         tenant,
@@ -606,13 +631,19 @@ impl Host<'_> {
                 }),
                 input: request.input.clone(),
                 input_hash: Some(hash_value(&request.input)),
-                // No scenario keys are declared by the node yet; the store guard rejects any
-                // key outside the run's plan once a caller names them.
-                scenario_keys: Vec::new(),
+                // §5.8 (conveyor#1589): the attempt carries the node's own declaration. A gate is
+                // excluded by kind, not by hope — `execute` starts the row before it matches on
+                // the kind, so a gate row exists even though the host never runs one, and a gate
+                // records a decision rather than an acceptance. The store still refuses any key
+                // outside the run's plan before the INSERT.
+                scenario_keys: match request.kind {
+                    conveyor_workflow::NodeKindTag::Gate => Vec::new(),
+                    _ => request.scenario_keys.clone(),
+                },
             },
         )
         .await
-        .map_err(|error| NodeFailure::retryable(format!("run_step: {error}")))?;
+        .map_err(step_write_failure)?;
         tx.commit().await.map_err(retryable)?;
         Ok(id)
     }

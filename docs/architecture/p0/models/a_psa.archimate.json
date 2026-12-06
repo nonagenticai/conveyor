@@ -83,13 +83,13 @@
     },
     {
       "key": "ts-console",
-      "kind": "technology_service",
+      "kind": "application_service",
       "name": "The console record service",
       "documentation": "The record surface the console reads and writes (P0 § 1; the record's project-context entry)."
     },
     {
       "key": "ts-site",
-      "kind": "technology_service",
+      "kind": "application_service",
       "name": "The design site",
       "documentation": "The public face of the same set: the artefacts are stored on P0 in the console and published on the design site (P0 § 1; the record's solution-concept entry)."
     },
@@ -97,7 +97,7 @@
       "key": "ts-store",
       "kind": "technology_service",
       "name": "The record store",
-      "documentation": "The live rows the console reads: Postgres 18 on the cluster (P0 § 3 item 3 — the data model and deployment estate)."
+      "documentation": "The live rows the console reads: Postgres 19 on the cluster (P0 § 3 item 3 — the data model and deployment estate)."
     },
     {
       "key": "sw-conveyor",
@@ -108,7 +108,7 @@
     {
       "key": "sw-postgres",
       "kind": "system_software",
-      "name": "Postgres 18",
+      "name": "Postgres 19",
       "documentation": "The record store's database (P0 § 3 item 3 — the deployment estate)."
     },
     {
@@ -195,7 +195,7 @@
       "key": "a-s8",
       "kind": "serving",
       "source": "ac-console",
-      "target": "ba-office"
+      "target": "bs-define"
     },
     {
       "key": "a-s9",
@@ -238,6 +238,12 @@
       "kind": "flow",
       "source": "ac-console",
       "target": "ac-defset"
+    },
+    {
+      "key": "a-s12",
+      "kind": "serving",
+      "source": "bs-define",
+      "target": "ba-office"
     }
   ],
   "views": [
@@ -294,8 +300,8 @@
         {
           "element": "bs-define",
           "bounds": {
-            "x": 1160,
-            "y": 40,
+            "x": 40,
+            "y": 200,
             "w": 220,
             "h": 80
           },
@@ -304,7 +310,7 @@
         {
           "element": "bs-govern",
           "bounds": {
-            "x": 40,
+            "x": 320,
             "y": 200,
             "w": 220,
             "h": 80
@@ -314,7 +320,7 @@
         {
           "element": "bs-assure",
           "bounds": {
-            "x": 320,
+            "x": 600,
             "y": 200,
             "w": 220,
             "h": 80
@@ -324,8 +330,8 @@
         {
           "element": "ac-defset",
           "bounds": {
-            "x": 600,
-            "y": 200,
+            "x": 40,
+            "y": 360,
             "w": 220,
             "h": 80
           },
@@ -334,8 +340,8 @@
         {
           "element": "ac-govrecord",
           "bounds": {
-            "x": 880,
-            "y": 200,
+            "x": 320,
+            "y": 360,
             "w": 220,
             "h": 80
           },
@@ -344,8 +350,8 @@
         {
           "element": "ac-ledger",
           "bounds": {
-            "x": 1160,
-            "y": 200,
+            "x": 600,
+            "y": 360,
             "w": 220,
             "h": 80
           },
@@ -354,7 +360,7 @@
         {
           "element": "ac-console",
           "bounds": {
-            "x": 40,
+            "x": 880,
             "y": 360,
             "w": 220,
             "h": 80
@@ -364,7 +370,7 @@
         {
           "element": "do-defset",
           "bounds": {
-            "x": 320,
+            "x": 1160,
             "y": 360,
             "w": 220,
             "h": 80
@@ -374,8 +380,8 @@
         {
           "element": "ts-console",
           "bounds": {
-            "x": 600,
-            "y": 360,
+            "x": 40,
+            "y": 520,
             "w": 220,
             "h": 80
           },
@@ -384,8 +390,8 @@
         {
           "element": "ts-site",
           "bounds": {
-            "x": 880,
-            "y": 360,
+            "x": 320,
+            "y": 520,
             "w": 220,
             "h": 80
           },
@@ -394,8 +400,8 @@
         {
           "element": "ts-store",
           "bounds": {
-            "x": 1160,
-            "y": 360,
+            "x": 40,
+            "y": 680,
             "w": 220,
             "h": 80
           },
@@ -405,7 +411,7 @@
           "element": "sw-conveyor",
           "bounds": {
             "x": 40,
-            "y": 520,
+            "y": 840,
             "w": 220,
             "h": 80
           },
@@ -415,7 +421,7 @@
           "element": "sw-postgres",
           "bounds": {
             "x": 320,
-            "y": 520,
+            "y": 840,
             "w": 220,
             "h": 80
           },
@@ -425,7 +431,7 @@
           "element": "node-cluster",
           "bounds": {
             "x": 600,
-            "y": 520,
+            "y": 840,
             "w": 220,
             "h": 80
           },
@@ -452,7 +458,8 @@
         "a-ac1",
         "a-ac2",
         "a-ac3",
-        "a-f1"
+        "a-f1",
+        "a-s12"
       ]
     }
   ]
