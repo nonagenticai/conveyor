@@ -51,7 +51,9 @@ if [ ! -s "$run_fn" ]; then
   bad "PRE.3 run_list could not be extracted from design-pack.sh"
 else
   set +e
-  out_fast=$(bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_fast=$?
+  # The job exports DESIGN_PACK_REPORT_ALL=1 for the data list (ci-public.yml), so the default
+  # case must clear it explicitly or it would inherit the report-all mode and report both.
+  out_fast=$(DESIGN_PACK_REPORT_ALL=0 bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_fast=$?
   out_all=$(DESIGN_PACK_REPORT_ALL=1 bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_all=$?
   set -e
   chk_eq "PRE.3 the default exits 1" "1" "$rc_fast"
