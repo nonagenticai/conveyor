@@ -1,0 +1,3 @@
+# P0 — Principle derivation — the render
+
+Action `documents.create` (image/svg+xml, 9613 bytes) of the published graph 3336cb7eaa5a.

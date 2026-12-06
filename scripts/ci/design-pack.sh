@@ -38,6 +38,12 @@ DATA=(
   # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1633: P0's standing notation findings are asserted over the committed models (the
+  # profile check does not police layer-skipping serving, parallel edges, row layers or the
+  # pinned motivation edges of the two principle views), and the two live scenarios assert
+  # their committed evidence (the operator path cannot run in CI).
+  "bash scripts/ci/tests/check-p0-notation.sh"
+  "bash scripts/ci/tests/check-p0-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
