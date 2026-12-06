@@ -13,7 +13,7 @@
       "key": "stk-sponsor",
       "kind": "stakeholder",
       "name": "The sponsoring group",
-      "documentation": "Values the benefit and decides continue, pause or stop at each tranche review (the record's project-context entry; P0 § 7)."
+      "documentation": "Values the benefit and decides continue, pause, stop or close at each tranche review (close only on the last tranche; the record's project-context entry; P0 § 7)."
     },
     {
       "key": "drv-benefits",
@@ -121,7 +121,7 @@
       "key": "bs-governance",
       "kind": "business_service",
       "name": "Tranche governance",
-      "documentation": "The tranche review's continue, pause or stop decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
+      "documentation": "The tranche review's continue, pause, stop or close decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
     }
   ],
   "relationships": [
