@@ -1,0 +1,19 @@
+{
+ "admin_user_id": "01a24d9d-5dec-7ef1-bd82-5fbbb8a0e8ec",
+ "created_admin": true,
+ "knowledge": [],
+ "schedules": [
+  "run.reap",
+  "runner.reap",
+  "validation.prune"
+ ],
+ "seed": {
+  "agents": 125,
+  "card_types": 1,
+  "maps": 3,
+  "processes": 336,
+  "sops": 409
+ },
+ "slug": "seedproof2",
+ "tenant_id": "01a24d26-8a01-71d6-80d5-8cb00a3fbe6a"
+}

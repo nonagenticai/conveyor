@@ -177,7 +177,7 @@ assert receipt["failing_run.json"].get("status") == "failed", (
 
 licence = receipt["licence.json"]
 assert licence.get("plan") == "standard", licence.get("plan")
-assert licence.get("tenant_name") == "seedproof-conveyor", licence.get("tenant_name")
+assert licence.get("tenant_name") == f"{receipt['install.json'].get('slug')}-conveyor", licence.get("tenant_name")
 cleanup = licence.get("cleanup")
 assert isinstance(cleanup, dict) and cleanup.get("licence_revoked") is True, (
     "the licence was not revoked")
