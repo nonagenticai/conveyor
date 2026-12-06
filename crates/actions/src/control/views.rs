@@ -1060,3 +1060,16 @@ pub struct ApprovalPolicySetIn {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub required_decisions: Option<u16>,
 }
+
+/// One row of the global gate vocabulary, as `gate_kinds.list` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct GateKindOut {
+    /// The gate key every `approval.gate` names.
+    pub key: String,
+    /// The SAFe value boundary: `team | programme_increment | portfolio | other`.
+    pub boundary: String,
+    /// How many approving decisions the gate needs.
+    pub required_decisions: i32,
+    /// What the gate decides; empty when absent.
+    pub description: String,
+}

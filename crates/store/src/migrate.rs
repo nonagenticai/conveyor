@@ -598,6 +598,10 @@ mod tests {
                 // non-functional requirements scoped to exactly one programme, project or
                 // enabler feature (0146_safe_runway.sql).
                 (146, "safe runway".to_owned()),
+                // #1595 P8 (SAFe 6.0, SPEC_V2 §8.2 D79): the global approval-gate vocabulary,
+                // its auto-register trigger and the approval.gate foreign key
+                // (0147_gate_kind.sql).
+                (147, "gate kind".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
