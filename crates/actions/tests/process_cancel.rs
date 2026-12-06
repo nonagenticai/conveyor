@@ -3,7 +3,8 @@
 //! The public cancel is S06's `runs.cancel`; S11 composes it rather than adding a second cancel
 //! surface. These tests pin what the process layer adds: every remaining `run_step` is
 //! `skipped` and announced, a pending gate is voided (so it can never be answered), and a run
-//! that is already terminal is untouched.
+//! that is already terminal is untouched. The last test pins the boundary an estate reaper
+//! relies on: no tenant's cancel or list can reach another tenant's run (#1610 AGEST.2).
 
 mod support;
 
@@ -11,6 +12,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 const TOKEN: &str = "dev:alice";
+const BOB: &str = "dev:bob";
 
 async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
     let pg = support::Pg::fresh().await;
@@ -34,11 +36,11 @@ fn text(value: &Value, field: &str) -> String {
 }
 
 /// A project with its template board, and that board's `active` lane.
-async fn board_and_lane(running: &support::Running) -> (String, String) {
+async fn board_and_lane(running: &support::Running, token: &str) -> (String, String) {
     let (status, created) = running
         .invoke(
             "projects.create",
-            TOKEN,
+            token,
             json!({"title": format!("Cancel test {}", Uuid::now_v7().simple()), "project_type_code": "delivery"}),
             None,
             None,
@@ -51,7 +53,7 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
     let (status, view) = running
         .invoke(
             "projects.get",
-            TOKEN,
+            token,
             json!({"id": project_id}),
             None,
             None,
@@ -64,7 +66,7 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
     let (status, board) = running
         .invoke(
             "boards.get",
-            TOKEN,
+            token,
             json!({"id": board_id}),
             None,
             None,
@@ -81,11 +83,11 @@ async fn board_and_lane(running: &support::Running) -> (String, String) {
     (board_id, text(&lane["list"], "id"))
 }
 
-async fn create_card(running: &support::Running, board: &str, lane: &str) -> String {
+async fn create_card(running: &support::Running, token: &str, board: &str, lane: &str) -> String {
     let (status, created) = running
         .invoke(
             "cards.create",
-            TOKEN,
+            token,
             json!({
                 "board_id": board,
                 "list_id": lane,
@@ -101,7 +103,13 @@ async fn create_card(running: &support::Running, board: &str, lane: &str) -> Str
     text(output(&created), "id")
 }
 
-async fn create_process(running: &support::Running, key: &str, sop: &str, steps: Value) -> String {
+async fn create_process(
+    running: &support::Running,
+    token: &str,
+    key: &str,
+    sop: &str,
+    steps: Value,
+) -> String {
     // S13: every step names the published SOP it is judged against.
     let mut steps = steps;
     if let Some(items) = steps.as_array_mut() {
@@ -112,7 +120,7 @@ async fn create_process(running: &support::Running, key: &str, sop: &str, steps:
     let (status, body) = running
         .invoke(
             "processes.create",
-            TOKEN,
+            token,
             json!({"key": key, "title": format!("Process {key}"), "steps": steps}),
             None,
             None,
@@ -123,11 +131,11 @@ async fn create_process(running: &support::Running, key: &str, sop: &str, steps:
     text(output(&body), "id")
 }
 
-async fn publish(running: &support::Running, id: &str) {
+async fn publish(running: &support::Running, token: &str, id: &str) {
     let (status, body) = running
         .invoke(
             "processes.publish",
-            TOKEN,
+            token,
             json!({"process_id": id}),
             None,
             None,
@@ -137,11 +145,11 @@ async fn publish(running: &support::Running, id: &str) {
     assert_eq!(status, 200, "{body}");
 }
 
-async fn start(running: &support::Running, card: &str, key: &str) -> String {
+async fn start(running: &support::Running, token: &str, card: &str, key: &str) -> String {
     let (status, body) = running
         .invoke(
             "process_runs.start",
-            TOKEN,
+            token,
             json!({"card_id": card, "process_key": key, "inputs": {}}),
             None,
             None,
@@ -150,6 +158,43 @@ async fn start(running: &support::Running, card: &str, key: &str) -> String {
         .await;
     assert_eq!(status, 201, "{body}");
     text(output(&body), "id")
+}
+
+/// `support::publish_sop` is bound to `dev:alice`; a second tenant's process needs its own
+/// published SOP, because S13 validates every pinned procedure inside the process's tenant.
+async fn publish_sop_for(running: &support::Running, token: &str, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            token,
+            json!({
+                "key": key,
+                "title": key,
+                "definition_of_ready": {},
+                "definition_of_done": {},
+                "acceptance_criteria": ["the output is present"],
+                "inspection": {"kind": "checker", "rule": "non_empty"},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "procedures.create {key}: {body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            token,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "procedures.publish {key}: {body}");
+    id
 }
 
 async fn execute(pg: &support::Pg, seeded: &support::Seeded, run: &str, position: i32) {
@@ -200,14 +245,14 @@ async fn events(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> Vec<St
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-// @verify=AGEST.2
 async fn cancel_skips_the_remaining_steps_and_announces_each() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-cancel-sop").await;
-    let (board, lane) = board_and_lane(&running).await;
-    let card = create_card(&running, &board, &lane).await;
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
     let process = create_process(
         &running,
+        TOKEN,
         "dev-cancel",
         &sop,
         json!([
@@ -217,8 +262,8 @@ async fn cancel_skips_the_remaining_steps_and_announces_each() {
         ]),
     )
     .await;
-    publish(&running, &process).await;
-    let run = start(&running, &card, "dev-cancel").await;
+    publish(&running, TOKEN, &process).await;
+    let run = start(&running, TOKEN, &card, "dev-cancel").await;
 
     execute(&pg, &seeded, &run, 1).await;
     assert_eq!(run_status(&pg, &seeded, &run).await, "running");
@@ -263,6 +308,91 @@ async fn cancel_skips_the_remaining_steps_and_announces_each() {
     );
 }
 
+/// The estate reconciliation's live receipt cancelled three stale `running` runs with
+/// `runs.cancel` and read back `runs.list {"status":"running"} == []`. Those calls are
+/// tenant-scoped: this pins the boundary that makes them safe, so a reaper in one tenant can
+/// never cancel, or even see, another tenant's run (#1610 AGEST.2).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=AGEST.2
+async fn a_cancel_and_list_are_tenant_scoped() {
+    let (pg, running, _seeded) = fixture().await;
+    // The second dev tenant: its own licence, membership and catalogue rows.
+    let bob = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed for the second tenant");
+
+    // Tenant B owns a run that is genuinely running: step 1 done, step 2 still queued.
+    let sop = publish_sop_for(&running, BOB, "process-tenant-b").await;
+    let (board, lane) = board_and_lane(&running, BOB).await;
+    let card = create_card(&running, BOB, &board, &lane).await;
+    let process = create_process(
+        &running,
+        BOB,
+        "tenant-b",
+        &sop,
+        json!([
+            {"action": "cards.get", "input_template": {"id": "{{card.id}}"}},
+            {"action": "cards.get", "input_template": {"id": "{{card.id}}"}}
+        ]),
+    )
+    .await;
+    publish(&running, BOB, &process).await;
+    let run = start(&running, BOB, &card, "tenant-b").await;
+    execute(&pg, &bob, &run, 1).await;
+    assert_eq!(run_status(&pg, &bob, &run).await, "running");
+
+    // Tenant A's running list does not show B's run.
+    let (status, body) = running
+        .invoke(
+            "runs.list",
+            TOKEN,
+            json!({"status": "running"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let rows = output(&body)["items"].as_array().expect("items");
+    assert!(
+        rows.iter().all(|row| row["id"] != run),
+        "a neighbour's run is listed: {body}"
+    );
+
+    // Tenant A's cancel cannot reach it, and writes nothing.
+    let (status, body) = running
+        .invoke(
+            "runs.cancel",
+            TOKEN,
+            json!({"id": run, "reason": "cross-tenant cancel"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_ne!(status, 200, "a cross-tenant cancel succeeded: {body}");
+    assert_eq!(run_status(&pg, &bob, &run).await, "running");
+
+    // The owning tenant cancels its own run; the remaining step is skipped.
+    let (status, body) = running
+        .invoke(
+            "runs.cancel",
+            BOB,
+            json!({"id": run, "reason": "owner cancel"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(run_status(&pg, &bob, &run).await, "cancelled");
+    assert_eq!(
+        step_statuses(&pg, &bob, &run).await,
+        vec![(1, "succeeded".to_owned()), (2, "skipped".to_owned())]
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancel_voids_a_pending_gate_and_the_gate_can_no_longer_be_answered() {
     let (pg, running, seeded) = fixture().await;
@@ -276,10 +406,11 @@ async fn cancel_voids_a_pending_gate_and_the_gate_can_no_longer_be_answered() {
     .execute(&pg.super_pool)
     .await
     .expect("seed the gate code");
-    let (board, lane) = board_and_lane(&running).await;
-    let card = create_card(&running, &board, &lane).await;
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
     let process = create_process(
         &running,
+        TOKEN,
         "dev-cancel-gate",
         &sop,
         json!([
@@ -289,8 +420,8 @@ async fn cancel_voids_a_pending_gate_and_the_gate_can_no_longer_be_answered() {
         ]),
     )
     .await;
-    publish(&running, &process).await;
-    let run = start(&running, &card, "dev-cancel-gate").await;
+    publish(&running, TOKEN, &process).await;
+    let run = start(&running, TOKEN, &card, "dev-cancel-gate").await;
 
     execute(&pg, &seeded, &run, 1).await;
     assert_eq!(run_status(&pg, &seeded, &run).await, "waiting_approval");
@@ -345,6 +476,7 @@ async fn cancel_voids_a_pending_gate_and_the_gate_can_no_longer_be_answered() {
 async fn child_process(running: &support::Running, key: &str, sop: &str) {
     let child = create_process(
         running,
+        TOKEN,
         key,
         sop,
         json!([
@@ -353,7 +485,7 @@ async fn child_process(running: &support::Running, key: &str, sop: &str) {
         ]),
     )
     .await;
-    publish(running, &child).await;
+    publish(running, TOKEN, &child).await;
 }
 
 /// Cancelling a parent is a cancel of the whole tree: the child's own queued steps are as
@@ -366,16 +498,17 @@ async fn cancelling_a_parent_skips_its_childrens_steps_too() {
     child_process(&running, "cancel-child", &sop).await;
     let parent = create_process(
         &running,
+        TOKEN,
         "cancel-parent",
         &sop,
         json!([{"kind": "call", "child_process_key": "cancel-child",
                 "input_template": {"id": "{{card.id}}"}}]),
     )
     .await;
-    publish(&running, &parent).await;
-    let (board, lane) = board_and_lane(&running).await;
-    let card = create_card(&running, &board, &lane).await;
-    let run = start(&running, &card, "cancel-parent").await;
+    publish(&running, TOKEN, &parent).await;
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
+    let run = start(&running, TOKEN, &card, "cancel-parent").await;
 
     // The call step starts the child and returns waiting on it; the child sits with two queued
     // steps because nothing drives it in this test.
@@ -435,6 +568,7 @@ async fn a_process_run_cannot_be_finished_by_hand() {
     let sop = support::publish_sop(&running, "process-finish-guard").await;
     let process = create_process(
         &running,
+        TOKEN,
         "finish-guard",
         &sop,
         json!([
@@ -443,10 +577,10 @@ async fn a_process_run_cannot_be_finished_by_hand() {
         ]),
     )
     .await;
-    publish(&running, &process).await;
-    let (board, lane) = board_and_lane(&running).await;
-    let card = create_card(&running, &board, &lane).await;
-    let run = start(&running, &card, "finish-guard").await;
+    publish(&running, TOKEN, &process).await;
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
+    let run = start(&running, TOKEN, &card, "finish-guard").await;
 
     let (status, body) = running
         .invoke(

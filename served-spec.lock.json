@@ -681,7 +681,7 @@
     "POST /api/actions/tools.list/invocations": "0831e17db1938d4739810c7071b0d723b48ea8315d36d83a5e645d28d1af9c54",
     "POST /api/actions/tools.probe/invocations": "e831a20b263e16d0b00bb89e466b3984525f2db804606599f34bd0805a30df37",
     "POST /api/actions/tools.resume/invocations": "3cc0c610def2194bfe26693d8ecb8b2a8046a28905506c2e6d690f2355b06053",
-    "POST /api/actions/tools.retire/invocations": "a0897bc514803d86bf6706e4c151f87efd32aa410ba6eedcf9290d8ae251f091",
+    "POST /api/actions/tools.retire/invocations": "44d830db5344cf0499094d41a7314bf6ef8dfb29feb51cd81dd704ea2f974ece",
     "POST /api/actions/tools.usage/invocations": "6f659c5d7ef220fbfe1b03b560e59c0376b6f4c1e3e04bda382ff0b7e9e055b5",
     "POST /api/actions/trace_links.create/invocations": "f5614186ec5bb98ede5d50aa500461c352b56caba217651035536c1e22fad175",
     "POST /api/actions/trace_links.delete/invocations": "7bd39285451b996c50b049f484c52facb4a9949d5f443e2cc83c6e3ed80743cf",

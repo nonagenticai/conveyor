@@ -35,6 +35,12 @@ const COMPLETE_VISION: &str = "# Vision\n\n## Purpose\n\nWhy the programme exist
 /// Missing Outcomes, Boundary and Who it serves.
 const INCOMPLETE_VISION: &str = "# Vision\n\n## Purpose\n\nWhy.\n";
 
+/// The decision category's four required headings (Context, Decision, Consequences, Evidence),
+/// carrying the dormancy statement the estate reconciliation published for #1610.
+const COMPLETE_DORMANCY_DECISION: &str = "# Decision record\n\n## Context\n\nThe toolkit catalogue carries two platform mechanisms with zero rows.\n\n## Decision\n\ntool_promotion and tool_source are deliberately dormant: no toolkit is promoted by the platform and no external source is registered.\n\n## Consequences\n\nNothing depends on either table until a toolkit needs platform promotion or an external source, and the decision is revisited then.\n\n## Evidence\n\nThe live record: tool_promotion 0 rows, tool_source 0 rows, and the catalogue decision document 01a249c2-3204-708c-b3b2-ba0d36bdbec4.\n";
+/// Missing Consequences and Evidence.
+const INCOMPLETE_DORMANCY_DECISION: &str = "# Decision record\n\n## Context\n\nThe toolkit catalogue carries two platform mechanisms with zero rows.\n\n## Decision\n\ntool_promotion and tool_source are deliberately dormant.\n";
+
 async fn compose(running: &support::Running, token: &str, input: Value) -> (u16, Value) {
     running
         .invoke("documents.compose", token, input, None, None, None)
@@ -81,7 +87,6 @@ async fn add_member(pg: &support::Pg, seeded: &support::Seeded) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-// @verify=AGEST.4
 async fn an_incomplete_output_cannot_be_published() {
     let (_pg, running, _seeded) = fixture().await;
     let (status, created) = compose(
@@ -128,6 +133,65 @@ async fn an_incomplete_output_cannot_be_published() {
         false,
         "a refused publish leaves the row private"
     );
+}
+
+/// The estate reconciliation recorded `tool_promotion` and `tool_source` as deliberately
+/// dormant in a published `decision` document. This pins the category gate that made that
+/// record publishable: the four headings are required, so a dormancy decision cannot become
+/// public without them (#1610 AGEST.4).
+#[tokio::test(flavor = "multi_thread")]
+// @verify=AGEST.4
+async fn a_dormancy_decision_needs_the_category_headings() {
+    let (_pg, running, _seeded) = fixture().await;
+    let (status, created) = compose(
+        &running,
+        "dev:alice",
+        json!({"title": "Tool promotion and tool source are deliberately dormant", "body": INCOMPLETE_DORMANCY_DECISION, "category": "decision"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{created}");
+    let document = output(&created);
+    let id = document["id"].as_str().expect("id").to_owned();
+    let version = etag(document);
+    let (status, refused) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": true}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    let text = refused.to_string();
+    assert!(text.contains("output_incomplete"), "{refused}");
+    assert!(text.contains("Consequences"), "{refused}");
+    assert!(text.contains("Evidence"), "{refused}");
+
+    // The complete decision record publishes.
+    let (status, created) = compose(
+        &running,
+        "dev:alice",
+        json!({"title": "Tool promotion and tool source are deliberately dormant", "body": COMPLETE_DORMANCY_DECISION, "category": "decision"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{created}");
+    let document = output(&created);
+    let id = document["id"].as_str().expect("id").to_owned();
+    let version = etag(document);
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            "dev:alice",
+            json!({"id": id, "publish": true}),
+            Some(&version),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(output(&published)["publishable"], true);
 }
 
 #[tokio::test(flavor = "multi_thread")]

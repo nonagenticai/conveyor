@@ -214,7 +214,6 @@ async fn seed_failures(
 
 /// @verify=AGLW.2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-// @verify=AGEST.1
 async fn a_repeated_run_signature_is_refused() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "repeat-guard-sop").await;
