@@ -1065,14 +1065,20 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
     let mut tx = store::begin_scoped(&db.runtime, fixture.tenant)
         .await
         .expect("scoped");
-    // The host is the run's own project/board/list, keyed by the run id.
-    let project: Uuid =
-        sqlx::query_scalar("SELECT id FROM project WHERE tenant_id = $1 AND key = $2")
+    // The host is the run's own project/board/list, keyed by the run id, marked as test
+    // residue so the public programme never counts it (#1705).
+    let (project, project_meta): (Uuid, Value) =
+        sqlx::query_as("SELECT id, meta FROM project WHERE tenant_id = $1 AND key = $2")
             .bind(fixture.tenant.as_uuid())
             .bind(format!("benchmark-{}", fixture.run_id))
             .fetch_one(&mut *tx)
             .await
             .expect("the host project");
+    assert_eq!(
+        project_meta["test_row"],
+        json!(true),
+        "the host project is test residue, not programme work"
+    );
     let board: Uuid =
         sqlx::query_scalar("SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2")
             .bind(fixture.tenant.as_uuid())
