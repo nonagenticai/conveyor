@@ -53,7 +53,11 @@ impl Core {
     }
 
     pub async fn get(&self, id: &Identifier) -> Result<Option<Work>, AdapterError> {
-        // CORE only answers its own numeric work ids.
+        // CORE only answers its own numeric work ids; asking with a DOI would
+        // be a guaranteed 404, which reads as a failure to ask.
+        if !id.value.chars().all(|character| character.is_ascii_digit()) {
+            return Ok(None);
+        }
         let native = id.value.clone();
         let request = self.context.request(&format!("/works/{native}"));
         let body = self.context.send_json(self.with_bearer(request)).await?;

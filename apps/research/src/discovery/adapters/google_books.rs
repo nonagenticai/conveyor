@@ -55,6 +55,11 @@ impl GoogleBooks {
     }
 
     pub async fn get(&self, id: &Identifier) -> Result<Option<Work>, AdapterError> {
+        // A volume id is opaque and never one of the standard schemes; asking
+        // with a DOI would be a guaranteed 404.
+        if id.value.chars().all(|character| character.is_ascii_digit()) {
+            return Ok(None);
+        }
         let request = self.context.request(&format!("/volumes/{}", id.value));
         let body = self.context.send_json(self.with_key(request)).await?;
         Ok(parse_volume(&body))

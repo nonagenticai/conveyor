@@ -44,6 +44,10 @@ impl OpenLibrary {
     }
 
     pub async fn get(&self, id: &Identifier) -> Result<Option<Work>, AdapterError> {
+        // Open Library only answers its own `OL…W` work keys.
+        if !id.value.starts_with("OL") && !id.value.starts_with("/works/") {
+            return Ok(None);
+        }
         let key = id.value.trim_start_matches('/');
         let key = key.strip_prefix("works/").unwrap_or(key);
         let request = self.context.request(&format!("/works/{key}.json"));
