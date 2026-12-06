@@ -113,14 +113,14 @@ each part confirms the next free number.
 | Part | Gap | Delivers | Acceptance |
 |---|---|---|---|
 | **P1 — Pin & statement** | W12, W11, W9 (docs) | SPEC_V2 §8.2 rewritten to the tranche-as-ART model, §8.6 updated, §15.1 **D79** (proposed); `standards` editions + concept→implementation map in `seed/output-standard.json` (version 5→6); `crates/actions/tests/framework_targets.rs`; in-repo plan + analysis; SPEC digest re-pin | `framework_targets.rs`; `check-output-standard.py`; `seed-adr-register.py --check`; docs link check |
-| **P2 — Levels** | W1 | migration 0143: `value_stream`, `team`, `tranche_team`; `programme.value_stream_id`; `programme_tranche.name`; `project.tranche_id` (backfilled from `meta.tranche`); position scopes `value_stream|tranche|team`; 11 actions (`value_streams.*`, `teams.*`, `tranche_teams.*`); snapshot rows; safe-portfolio/safe-art sources | round-trip + backfill + position-scope tests; `--check-category safe-portfolio` |
-| **P3 — Work items** | W2, W3 | migration 0144: `business_capability`, `epic`, `feature`, `card.feature_id`; `COMMENT ON TABLE capability`; 12 actions + `cards.remove_feature` (P3.4, the unlink the absent-means-unchanged convention could not express); snapshot; epic template sources | epic→feature→card chain; feature-team membership refused outside the tranche; a card's feature link is clearable; `--check-category epic` |
-| **P4 — Cadence & PI commitments** | W4, W5 | migration 0145: cadence `tranche_id`, `starts_on`/`ends_on` + window CHECK, `release` kind; `pi_objective`, `pi_risk`, `pi_confidence_vote`; 10 actions; snapshot; pi-plan/pi-objectives sources | PI in a tranche with per-team objectives/risks/votes; `--check-category pi-plan`, `pi-objectives` |
-| **P5 — Portfolio governance** | W6 | migration 0146: `strategic_theme`, `value_stream_budget` (whole cents: `amount_cents`), epic horizon/business case/funding (`funded_cents`) + the guardrail; 9 actions; snapshot; safe-portfolio sources | budget guardrail refuses over-allocation; epic transition state machine |
+| **P2 — Levels** | W1 | migration 0144: `value_stream`, `team`, `tranche_team`; `programme.value_stream_id`; `programme_tranche.name`; `project.tranche_id` (backfilled from `meta.tranche`); position scopes `value_stream|tranche|team`; 11 actions (`value_streams.*`, `teams.*`, `tranche_teams.*`); snapshot rows; safe-portfolio/safe-art sources | round-trip + backfill + position-scope tests; `--check-category safe-portfolio` |
+| **P3 — Work items** | W2, W3 | migration 0145: `business_capability`, `epic`, `feature`, `card.feature_id`; `COMMENT ON TABLE capability`; 12 actions + `cards.remove_feature` (P3.4, the unlink the absent-means-unchanged convention could not express); snapshot; epic template sources | epic→feature→card chain; feature-team membership refused outside the tranche; a card's feature link is clearable; `--check-category epic` |
+| **P4 — Cadence & PI commitments** | W4, W5 | migration 0146: cadence `tranche_id`, `starts_on`/`ends_on` + window CHECK, `release` kind; `pi_objective`, `pi_risk`, `pi_confidence_vote`; 10 actions; snapshot; pi-plan/pi-objectives sources | PI in a tranche with per-team objectives/risks/votes; `--check-category pi-plan`, `pi-objectives` |
+| **P5 — Portfolio governance** | W6 | migration 0147: `strategic_theme`, `value_stream_budget` (whole cents: `amount_cents`), epic horizon/business case/funding (`funded_cents`) + the guardrail; 9 actions; snapshot; safe-portfolio sources | budget guardrail refuses over-allocation; epic transition state machine |
 | **P6 — Roles** | W7 | nine SAFe jobs in `seed/organisation.json` (draft catalogue rows, `definition: {}`) | `cargo test -p conveyor-store --test organisation --test seed_organisation_limits` |
 | **P7 — Flow & predictability** | W8 | `metrics.flow` accepts `programme_id`/`tranche_id`/`team_id`; `metrics.predictability` (planned vs actual objective value, team breakdown, nulls never zeros), computed on read; snapshot `msp.predictability` | fixture: two teams, two PIs → expected velocity and predictability; no stored metric rows |
-| **P8 — Gates as schema** | W13 | migration 0148: global `gate_kind` (key PK, boundary CHECK, required_decisions); backfill distinct gates; trigger auto-registers unknown gates as `other`; FK; SAFe value-boundary kinds; `gate_kinds.list` | arbitrary gate inserts and registers; seeded SAFe kinds carry their boundary |
-| **P9 — Runway & NFR** | W10 | migration 0147: `nonfunctional_requirement` profile (ISO 25010 quality attribute, exactly-one scope, target, measurement, status) + 4 actions; enabler→artefact trace endpoint types; snapshot; §8.2 | NFR round-trip; enabler→artefact trace resolves; completeness assertion on the concept map |
+| **P8 — Gates as schema** | W13 | migration 0149: global `gate_kind` (key PK, boundary CHECK, required_decisions); backfill distinct gates; trigger auto-registers unknown gates as `other`; FK; SAFe value-boundary kinds; `gate_kinds.list` | arbitrary gate inserts and registers; seeded SAFe kinds carry their boundary |
+| **P9 — Runway & NFR** | W10 | migration 0148: `nonfunctional_requirement` profile (ISO 25010 quality attribute, exactly-one scope, target, measurement, status) + 4 actions; enabler→artefact trace endpoint types; snapshot; §8.2 | NFR round-trip; enabler→artefact trace resolves; completeness assertion on the concept map |
 
 Build order rationale: P1 pins the target; P2 precedes P5 (budgets hang off value streams) and P3
 (features may reference teams); P4 needs P2+P3; P7 needs P4 (predictability reads PI objectives);
@@ -140,6 +140,10 @@ renumbers again if the head collides.
 lane moved up one: P2 = `0143_safe_levels`, P3 = `0144_safe_work_items`, P4 =
 `0145_safe_cadence`, P5 = `0146_safe_portfolio_governance`, P9 = `0147_safe_runway`, P8 =
 `0148_gate_kind` (files, headers and the embedded ledger).
+
+**S13 renumber (2026-12-06):** main then landed `0143_inference_refusal_ledger.sql` (#1660), so the
+six moved again: P2 = `0144_safe_levels`, P3 = `0145_safe_work_items`, P4 = `0146_safe_cadence`,
+P5 = `0147_safe_portfolio_governance`, P9 = `0148_safe_runway`, P8 = `0149_gate_kind`.
 
 ## Session protocol (sequential sessions, one lane, one worktree)
 

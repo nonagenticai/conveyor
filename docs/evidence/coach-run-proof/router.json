@@ -1,0 +1,48 @@
+{
+  "unit": "conveyor#1609",
+  "source": "the cluster Loki streams (conveyor, inference-router, istio-system) and the router's inference_call rows, read 2026-12-06; hosts, URLs and credentials are deliberately not recorded because this repository is public",
+  "window": ["2026-11-15T23:44:13.675634+01", "2026-11-16T00:11:45.150364+01"],
+  "calls": {
+    "400": {
+      "count": 359,
+      "first_at": "2026-11-15T23:44:13.675634+01",
+      "last_at": "2026-11-16T00:11:45.150364+01",
+      "meaning": "the pinned provider rejected the chat-completions request; the router propagated it with no failover"
+    },
+    "503": {
+      "count": 5,
+      "first_at": "2026-11-15T23:41:12.507194+01",
+      "last_at": "2026-11-15T23:43:27.73937+01",
+      "meaning": "provider unavailable at the boundary; not a run refusal class"
+    },
+    "499": {
+      "count": 1,
+      "first_at": "2026-11-15T23:49:06.236013+01",
+      "meaning": "the client closed the request; not a run refusal class"
+    },
+    "200": {
+      "count": 28,
+      "first_at": "2026-11-16T03:59:21.790174+01",
+      "last_at": "2026-11-16T22:43:03.360293+01",
+      "meaning": "successful later calls; the incident window ended before these"
+    }
+  },
+  "upstream_body": {
+    "status": 400,
+    "type": "invalid_request_error",
+    "message": "`tools` must not be an empty array. Either provide at least one tool or omit the field entirely. (parameter=tools)",
+    "benign": "the retained body carries only this parameter-validation message: no prompt, credential, host or URL"
+  },
+  "records": {
+    "conveyor_line": "2026-11-15T23:11:45.043214Z (UTC), target conveyor_actions::invoke: action=inference.chat, status=400, with the upstream body above",
+    "router_line": "2026-11-15T23:11:44.994106Z (UTC): the pinned provider returned HTTP 400; the router propagated it with no failover (no remaining providers)",
+    "gateway_line": "2026-11-15T23:11:44.568Z (UTC): POST /v1/chat/completions 400 via_upstream, 190 response bytes"
+  },
+  "engine_fix": {
+    "commit": "daf52d370",
+    "merged_at": "2026-11-16T03:37:31+01",
+    "change": "an agent with no tool surface sends no tools field at all; an empty array is rejected upstream",
+    "test": "crates/actions/tests/agent_run_resolved.rs::an_executor_with_no_tools_omits_the_field_from_the_model_request",
+    "in_deployed_build": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066"
+  }
+}

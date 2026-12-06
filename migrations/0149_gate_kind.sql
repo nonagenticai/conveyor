@@ -1,4 +1,4 @@
--- 0148_gate_kind.sql — approval gates as an enumerated vocabulary (#1595 P8; SPEC_V2 §8.2
+-- 0149_gate_kind.sql — approval gates as an enumerated vocabulary (#1595 P8; SPEC_V2 §8.2
 -- D79, proposed).
 --
 -- `approval.gate` was free text (0002_domain.sql:196), so a value-boundary gate could not be

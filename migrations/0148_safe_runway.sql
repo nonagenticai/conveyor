@@ -1,4 +1,4 @@
--- 0147_safe_runway.sql — SAFe 6.0's architectural runway and non-functional requirements
+-- 0148_safe_runway.sql — SAFe 6.0's architectural runway and non-functional requirements
 -- (issue #1595 P9; SPEC_V2 §8.2 D79, proposed).
 --
 -- A **non-functional requirement** is a measurable quality constraint on exactly one scope: a

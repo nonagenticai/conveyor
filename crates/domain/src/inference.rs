@@ -1,8 +1,9 @@
 //! Inference usage and the prompt audit's pure shapes (S16, D23).
 //!
 //! Pure: the provider's `usage` parse, the four-way cache class, the model identity the ledger
-//! stores, and the usage report's arithmetic. No IO — [`conveyor_store::inference`] owns the
-//! rows and [`conveyor_store::prompt_audit`] the audit state.
+//! stores, the refusal arm's cause classification, and the usage report's arithmetic. No IO —
+//! [`conveyor_store::inference`] owns the rows and [`conveyor_store::prompt_audit`] the audit
+//! state.
 //!
 //! **Cache is four values, never two** (SPEC D23). A write is a deliberate warm priced above a
 //! miss's saving, so folding it into "miss" would make every optimisation look like a regression.
@@ -154,6 +155,53 @@ impl CallerKind {
     /// Read a stored or requested caller kind.
     pub fn parse(raw: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|value| value.as_str() == raw)
+    }
+}
+
+/// Why a model call was refused, matching `inference_call.cause`'s CHECK.
+///
+/// The refusal arm classifies the upstream provider's HTTP status into four causes, because the
+/// operator's response differs: an entitlement fault needs a credential or plan change, a
+/// request fault needs the caller fixed, a configuration fault needs the route/model fixed, and
+/// an outage needs a retry or a wait. The vocabulary is deliberately small — a fifth class would
+/// be a bucket nobody actions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalCause {
+    /// 401/402/403/407: the credential or plan cannot make this call.
+    Entitlement,
+    /// 400/409/413/415/422 and every other status not named above: the request itself is wrong.
+    Request,
+    /// 404/405/410: the route, model or deployment the request names does not exist.
+    Configuration,
+    /// 408/425/429, every 5xx, and no status at all: the provider failed or was throttled.
+    Outage,
+}
+
+impl RefusalCause {
+    /// The stored `inference_call.cause`.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            RefusalCause::Entitlement => "entitlement",
+            RefusalCause::Request => "request",
+            RefusalCause::Configuration => "configuration",
+            RefusalCause::Outage => "outage",
+        }
+    }
+}
+
+/// Classify a refused call from the upstream provider's HTTP status.
+///
+/// `None` is an outage: no status means the request never got an HTTP answer (a transport
+/// failure or timeout), which is the provider's side of the contract, not the caller's. Every
+/// status the rule does not name — including the unlisted 4xx — is the request's fault.
+pub fn classify_upstream_status(status: Option<u16>) -> RefusalCause {
+    match status {
+        None => RefusalCause::Outage,
+        Some(401 | 402 | 403 | 407) => RefusalCause::Entitlement,
+        Some(404 | 405 | 410) => RefusalCause::Configuration,
+        Some(408 | 425 | 429 | 500..=599) => RefusalCause::Outage,
+        Some(_) => RefusalCause::Request,
     }
 }
 
@@ -478,5 +526,45 @@ mod tests {
         let b = json!({"messages": [{"content": "hi", "role": "user"}]});
         assert_eq!(prompt_sha256(&a), prompt_sha256(&b));
         assert_ne!(prompt_sha256(&a), prompt_sha256(&json!({"messages": []})));
+    }
+
+    #[test]
+    fn upstream_status_classifies_the_refusal_arm() {
+        assert_eq!(
+            classify_upstream_status(Some(401)),
+            RefusalCause::Entitlement
+        );
+        assert_eq!(
+            classify_upstream_status(Some(403)),
+            RefusalCause::Entitlement
+        );
+        assert_eq!(
+            classify_upstream_status(Some(407)),
+            RefusalCause::Entitlement
+        );
+        assert_eq!(classify_upstream_status(Some(400)), RefusalCause::Request);
+        assert_eq!(classify_upstream_status(Some(409)), RefusalCause::Request);
+        assert_eq!(classify_upstream_status(Some(422)), RefusalCause::Request);
+        assert_eq!(
+            classify_upstream_status(Some(404)),
+            RefusalCause::Configuration
+        );
+        assert_eq!(
+            classify_upstream_status(Some(410)),
+            RefusalCause::Configuration
+        );
+        assert_eq!(classify_upstream_status(Some(408)), RefusalCause::Outage);
+        assert_eq!(classify_upstream_status(Some(429)), RefusalCause::Outage);
+        assert_eq!(classify_upstream_status(Some(502)), RefusalCause::Outage);
+        assert_eq!(classify_upstream_status(Some(599)), RefusalCause::Outage);
+        assert_eq!(classify_upstream_status(None), RefusalCause::Outage);
+    }
+
+    #[test]
+    fn refusal_causes_spell_the_stored_words() {
+        assert_eq!(RefusalCause::Entitlement.as_str(), "entitlement");
+        assert_eq!(RefusalCause::Request.as_str(), "request");
+        assert_eq!(RefusalCause::Configuration.as_str(), "configuration");
+        assert_eq!(RefusalCause::Outage.as_str(), "outage");
     }
 }
