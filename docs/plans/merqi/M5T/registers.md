@@ -30,7 +30,7 @@ and the plan's risk list.
 | R-M5T-06 | no local video service exists; the live video leg cannot be proven | solution-architect | medium | tenant-supplied external provider; the live leg recorded blocked until a provider is designated | the register row and the contract; the owner decision |
 | R-M5T-07 | the video stub is read as a live capability | quality-manager | low | the contract test names the stub; the live leg is blocked in the contract, the review and the issue DoD | every closure and tranche review |
 | R-M5T-08 | an external video provider's credentials or egress are not available when a live leg is wanted | platform owner | medium | tenant registers URL plus sealed token; the provider decision is the owner's, not a build claim | the owner decision; the live proof |
-| R-M5T-09 | the rolling migration 0144/0145 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
+| R-M5T-09 | the rolling migration 0150/0151 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
 | R-M5T-10 | a new action's mirrors drift (OpenAPI, MCP, manifest, served-spec lock, design data, counts, provenance) | delivery sessions | low | the full mirror set in the same commit as every action | registry count/name, parity, served-spec lock and coverage gates |
 | R-M5T-11 | one action reaches two destinations; metering and credential choice become ambiguous | solution-architect | low | one catalogue row = one destination; `produce.asset` splits | the catalogue review; the registry test |
 | R-M5T-12 | a blueprint gap is hidden as complete | quality-manager | low | `unresolved.json` empty, or every remaining row explicit out-of-v1 with an owner decision | the manifest test; the P8 gate |
@@ -75,7 +75,7 @@ and the plan's risk list.
 | D-M5T-03 | the live, approved M5T delivery contract | blocked-by (governance) | Architecture Board / owner | pending |
 | D-M5T-04 | M2, the live platform contract | related — gates M5A–M5C only, not M5T | programme-architect | open |
 | D-M5T-05 | #1290, the programme parent and tranche 15 | related | programme-manager | open (parent) |
-| D-M5T-06 | migrations head 0143, the expand/contract starting point | delivered at the baseline | delivery sessions | delivered |
+| D-M5T-06 | migrations head 0149, the expand/contract starting point | delivered at the baseline | delivery sessions | delivered |
 | D-M5T-07 | the registry, count and served-spec lock files | sequence (internal) — every action slice moves them | programme-manager | inherent |
 
 ## Benefits

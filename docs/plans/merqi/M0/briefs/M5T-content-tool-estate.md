@@ -26,7 +26,7 @@ decision.
 ## Boundary
 
 **In:** the published tool catalogue (one row per action with kind, effect and service); the
-per-tenant service endpoint registry (migrations 0144 expand / 0145 contract after head 0143, the
+per-tenant service endpoint registry (migrations 0150 expand / 0151 contract after head 0149, the
 store module, `service_endpoint.get|set|list|delete`, the engine's resolution and credential order,
 and the `/settings/services` surface); the new creation tools (`produce.brief`, `produce.storyboard`,
 `produce.still`, `produce.source_ingest`, `produce.asset_search`, `produce.qc`, `produce.render`,

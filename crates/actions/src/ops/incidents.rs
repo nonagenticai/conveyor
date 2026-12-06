@@ -374,6 +374,7 @@ async fn ops_incident(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 META_SERVICE: service,
                 META_SEVERITY: severity,

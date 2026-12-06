@@ -24,7 +24,7 @@ document. A baseline change is a change request (`change-control.md`), never an 
 | Fact | Measurement |
 |---|---|
 | Action registry | 714 actions = 684 internal + 30 external (`crates/actions/tests/registry.rs:165-166,1018`) |
-| Migrations | head 0143 (141 files) in `migrations/` |
+| Migrations | baseline head 0143 (141 files); after the merge, head 0151 (149 files) with M5T's migrations renumbered to 0150/0151 |
 | Blueprints | sixteen as data; 20 unresolved phase rows in `crates/produce/blueprints/unresolved.json` |
 | Programme counts | 54 projects / 55 created / 53 boards, moving to 55/56/54 when the M5T seed row lands |
 | Transports | twelve allowlisted files (`crates/api/tests/externals_declared.rs`); `scripts/check-egress.py` is the gate |
@@ -35,7 +35,7 @@ document. A baseline change is a change request (`change-control.md`), never an 
 register; the SAFe inception set; the delivery contract request, compliance review, WBS, baseline,
 registers and change control; the programme registration; the platform exposure and
 conveyor-tenant licences (an external change set, tracked as a dependency); the registry substrate
-(migrations 0144/0145, store, actions, engine, web); the production tools and the
+(migrations 0150/0151, store, actions, engine, web); the production tools and the
 assets/QC/render/deliver actions; the video transport and the analysis/website actions; the
 blueprint reconciliation; and the live proof with one PR.
 
@@ -58,7 +58,7 @@ moves the same registry, count and lock files.
 | S3 | architecture | architecture analysis, design, typed artefacts and render, SoAW (P2) | `model-artefacts.py --check --verify`; build-docs |
 | S4 | governance | contract request, compliance review, WBS, baseline, registers, change control (P3) | the docs gates; the contract is `pending` until signed |
 | S5 | platform + licences | licence tuples, ingress forward rules, route registry, conveyor-tenant mint (P5) | health 200 on `/tts/` and `/asr/`; token POST 200 |
-| S6 | registry substrate | migrations 0144/0145, store, vocabulary, `service_endpoint.*` (P6) | store/action/RLS tests; ledger and lock |
+| S6 | registry substrate | migrations 0150/0151, store, vocabulary, `service_endpoint.*` (P6) | store/action/RLS tests; ledger and lock |
 | S7 | registry engine + web | invoke precedence, `produce.script` credential, `/settings/services` e2e | tenant row wins; e2e green |
 | S8 | production core | `produce.brief`, `storyboard`, `still`, shared compose transport (P7) | registry counts; phases |
 | S9 | assets/QC/render/deliver | `source_ingest`, `asset_search`, `qc`, `render`, `deliver` (P7) | counts; QC test |

@@ -513,12 +513,15 @@ async fn msp_deletes_and_refusals() {
     let project = create_project(&running, "Delete project").await;
     let job = create_owner_job(&pg, &seeded).await;
 
-    // Cadence: create → update → delete.
+    // Cadence: create → update → delete. P4: a PI is a timeboxed commitment inside a tranche.
+    let (tranche_id, _tranche_etag) = create_tranche(&running, &programme, 0).await;
     let (status, headers, cadence) = running
         .invoke_full(
             "cadences.create",
             "dev:alice",
-            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1"}),
+            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1",
+                   "tranche_id": tranche_id, "starts_on": "2027-01-05",
+                   "ends_on": "2027-03-29"}),
             None,
             None,
             None,

@@ -73,9 +73,6 @@ use serde_json::{Value, json};
 /// **#173 adds 2 external**: `produce.speech` and `media.transcribe` (the audio hosts). 347 → **349**.
 /// **#160 adds 2 internal**: `inference_endpoint.get|set`, the tenant's registered inference
 /// destination and its sealed credential. 349 → **351**.
-/// **#1725 P6 replaces them with 4 internal**: `service_endpoint.get|set|list|delete` — the
-/// per-tenant service registry over `tenant_service_endpoint`, credentials still sealed as
-/// `<service>.token`. 351 → **353**; net +2, measured head 716 = 686 internal + 30 external.
 /// **T1 adds 27 internal**: the plan spine (wbs/baselines/registers/dependencies/in_flight/
 /// tranches/benefits/cadences/stakeholders). 351 → **378**.
 /// **#170 adds 6 internal**: the `ops.*` cluster read family (T7) —
@@ -166,7 +163,10 @@ use serde_json::{Value, json};
 /// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
 /// programme-stream actions and five architecture iteration actions). Measured at the merged
 /// head: 709 actions, 684 internal + 25 external.
-const EXPECTED: [&str; 716] = [
+/// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
+/// `inference_endpoint.get|set` (net +2 internal). Measured at the merged head: 765 actions,
+/// 735 internal + 30 external.
+const EXPECTED: [&str; 765] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -271,6 +271,10 @@ const EXPECTED: [&str; 716] = [
     "billing.summary",
     "boards.get",
     "boards.set_member",
+    "business_capabilities.create",
+    "business_capabilities.get",
+    "business_capabilities.list",
+    "business_capabilities.update",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -301,6 +305,7 @@ const EXPECTED: [&str; 716] = [
     "cards.list",
     "cards.move",
     "cards.release",
+    "cards.remove_feature",
     "cards.remove_label",
     "cards.renew",
     "cards.spec_get",
@@ -385,6 +390,11 @@ const EXPECTED: [&str; 716] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "epics.create",
+    "epics.get",
+    "epics.list",
+    "epics.transition",
+    "epics.update",
     "eval_audits.get",
     "eval_audits.list",
     "eval_audits.start",
@@ -428,12 +438,17 @@ const EXPECTED: [&str; 716] = [
     "evals.retire",
     "evals.update",
     "events.list",
+    "features.create",
+    "features.get",
+    "features.list",
+    "features.update",
     "feedback.create",
     "feedback.list",
     "fixtures.echo",
     "fixtures.fail",
     "fixtures.slow",
     "fixtures.timeout",
+    "gate_kinds.list",
     "governed_assets.approve",
     "governed_assets.bind_benefit",
     "governed_assets.compose",
@@ -553,6 +568,7 @@ const EXPECTED: [&str; 716] = [
     "metrics.flow",
     "metrics.job",
     "metrics.maturity",
+    "metrics.predictability",
     "metrics.programme",
     "metrics.reconcile",
     "metrics.reconciliation",
@@ -588,6 +604,10 @@ const EXPECTED: [&str; 716] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "nonfunctional_requirements.create",
+    "nonfunctional_requirements.get",
+    "nonfunctional_requirements.list",
+    "nonfunctional_requirements.update",
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
@@ -610,6 +630,16 @@ const EXPECTED: [&str; 716] = [
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
+    "pi_confidence_votes.cast",
+    "pi_confidence_votes.list",
+    "pi_objectives.create",
+    "pi_objectives.get",
+    "pi_objectives.list",
+    "pi_objectives.update",
+    "pi_risks.create",
+    "pi_risks.get",
+    "pi_risks.list",
+    "pi_risks.update",
     "pm.charter",
     "pm.close",
     "pm.get",
@@ -799,6 +829,10 @@ const EXPECTED: [&str; 716] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "strategic_themes.create",
+    "strategic_themes.get",
+    "strategic_themes.list",
+    "strategic_themes.update",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
@@ -806,6 +840,10 @@ const EXPECTED: [&str; 716] = [
     "tasks.delete",
     "tasks.move",
     "tasks.update",
+    "teams.create",
+    "teams.get",
+    "teams.list",
+    "teams.update",
     "tenants.get",
     "tenants.update_settings",
     "tool_authoring.draft",
@@ -837,6 +875,9 @@ const EXPECTED: [&str; 716] = [
     "trace_links.delete",
     "trace_links.list",
     "trace_links.view",
+    "tranche_teams.add",
+    "tranche_teams.list",
+    "tranche_teams.remove",
     "tranches.authorise",
     "tranches.create",
     "tranches.delete",
@@ -846,6 +887,14 @@ const EXPECTED: [&str; 716] = [
     "tranches.review",
     "tranches.review_list",
     "tranches.update",
+    "value_stream_budgets.create",
+    "value_stream_budgets.get",
+    "value_stream_budgets.list",
+    "value_stream_budgets.update",
+    "value_streams.create",
+    "value_streams.get",
+    "value_streams.list",
+    "value_streams.update",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",
@@ -1021,8 +1070,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // 683 internal + 25 external = 708.
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
-    // actions (all internal): 686 internal + 30 external = 716.
-    assert_eq!((internal, external), (686, 30));
+    // actions (all internal): 733 → 735 internal; 30 external = 765.
+    assert_eq!((internal, external), (735, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

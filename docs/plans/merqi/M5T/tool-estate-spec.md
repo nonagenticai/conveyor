@@ -175,7 +175,7 @@ commit. Every other new file is a declaration and must stay `reqwest::`-free.
 
 ## 5. Per-tenant service endpoint registry
 
-**Schema.** Migrations **0144 (expand)** and **0145 (contract)** follow the current head 0143.
+**Schema.** Migrations **0150 (expand)** and **0151 (contract)** follow the current head 0149.
 
 ```
 tenant_service_endpoint(
@@ -194,10 +194,10 @@ tenant_service_endpoint(
   environment, never by a tenant row.
 - RLS enabled **and forced**, policy `tenant_isolation` on `app.current_tenant`, matching the
   estate's other tenant tables.
-- 0144 creates the table, **copies** the existing inference-endpoint rows (service `inference`),
+- 0150 creates the table, **copies** the existing inference-endpoint rows (service `inference`),
   and creates a compatibility view over the retired single-purpose table so a rolling deploy
   (two replicas plus the migrate init container) never reads an empty destination.
-- 0145 drops the compatibility view and the retired table. **No dual-write** and no second secret
+- 0151 drops the compatibility view and the retired table. **No dual-write** and no second secret
   store at any point; the `set` action is the only writer.
 
 **Store** — `crates/store/src/tenant_service_endpoint.rs`: `destination(tenant, service)`,
@@ -356,7 +356,7 @@ Serial, because every action slice moves the same registry, count and lock files
 | P3 | delivery-contract request, Phase-G review, WBS, baseline, registers, change control | live + docs gates; Board/owner signs |
 | P4 | M5T registered: seed row, live project row, dossier/playbook/index, design pack | greps + live row + coverage |
 | P5 | platform exposure + conveyor-tenant licences | public health 200; token POST 200 |
-| P6 | registry substrate: migrations 0144/0145, store, vocabulary, `service_endpoint.*` | store/action/RLS tests; ledger |
+| P6 | registry substrate: migrations 0150/0151, store, vocabulary, `service_endpoint.*` | store/action/RLS tests; ledger |
 | P7 | production core (`brief`, `storyboard`, `still`, shared compose transport), then assets/QC/render/deliver | action counts; phases; QC test |
 | P8 | video, analysis actions, website family, blueprint closure | contract test; `unresolved` empty |
 | P9 | live proof, gates, one PR | verification table; PR `Closes` the unit |

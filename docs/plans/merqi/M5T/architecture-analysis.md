@@ -34,7 +34,7 @@ state; each row is a seam the design must move.
 | Toolkit binding | `seed/toolkits/*.json` and `crates/actions/src/toolkits/` bind service keys (speech→tts, transcription→asr, image_gen, webscraper, media_discovery, lean4, retrieval→strata_rag, coding, scientific); no per-tenant URL field exists |
 | Transports | twelve allowlisted transport files (`crates/api/tests/externals_declared.rs`); `scripts/check-egress.py` refuses `reqwest::` anywhere else |
 | Credential gap | `produce.script` reaches the inference service without a credential; the tenant token and the action secret are not yet ordered for any service |
-| Migrations | head 0143 (141 files) in `migrations/` |
+| Migrations | baseline head 0143 (141 files); the merge brought main to 0149 and M5T's migrations to 0150/0151 (149 files) |
 | Video | provider submission/status mappings exist (Kling/Runway/Veo/Seedance/Sora; WAN local with no HTTP) in `crates/analysis/src/providers/mod.rs:14-55,83-127`, with no credential and no transport; measured 2026-12-06: no video process, listener or route exists on any serving host |
 | Public platform routes | `/image-gen/` is exposed and bound to the `conveyor` app; `/tts/` and `/asr/` have no forward rule and their licence tuples bind other apps; there is no video route |
 | Settings surface | the web settings page covers the inference endpoint only |
@@ -76,7 +76,7 @@ The reuse decisions that follow:
 
 | Option | Shape | Cost | Verdict |
 |---|---|---|---|
-| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0144 expand (copy inference rows, compatibility view) and 0145 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
+| **A — generic `tenant_service_endpoint` with expand/contract (recommended)** | one row per `(tenant, service)`; migrations 0150 expand (copy inference rows, compatibility view) and 0151 contract; one sealed-token path reused | two migrations; a rolling window with a compatibility view | **chosen** — generalises the proven inference precedent without a second store |
 | B — add a URL field to each toolkit | destination stored with the toolkit binding | a write on a data file that is not tenant-scoped; credentials have no home | rejected — wrong ownership boundary and no RLS story |
 | C — one table per service | `tenant_tts_endpoint`, `tenant_asr_endpoint`, and so on | five tables, five stores, five policies, count drift | rejected — the generic table is the same shape with one policy |
 
@@ -106,7 +106,7 @@ appetite and review points.
 | path-bound metering bills speech and transcription as conveyor | cost attribution is wrong | recorded as a v1 accepted deviation; per-service metering is a follow-on decision |
 | ext_authz revocation is slow | a revoked licence still reaches the model | short expiry; the host's licence gate is the second check |
 | the edge's ~100 s first-byte cap | long synthesis or transcription fails at the edge while working locally | the direct internal path for long calls; the edge exposes health and short calls; the verified path is in the spec |
-| rolling migration 0144/0145 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
+| rolling migration 0150/0151 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
 | mirror drift on a new action | OpenAPI/MCP/manifest/lock/design-data red late | all mirrors in the same commit; registry count/name, parity and served-spec lock tests |
 | the video stub is read as a live capability | a contract test is reported as an end-to-end proof | the test names the stub; the live leg is recorded blocked in the contract and the compliance review |
 | secret leakage | a token in a response, log or event | `get` returns `credential_present` only; the outbox event carries no credential; a test asserts the value never appears |
@@ -127,7 +127,7 @@ The external dependencies sit beside the sequence and are never absorbed into th
 | P3 governance and contract request | P2 | the delivery contract commits to the design |
 | P4 registration | P3 | the project registers against the approved baseline |
 | P5 platform exposure and licences | the external platform change | the routes and the mint must exist before a live proof |
-| P6 registry substrate | P5; migrations head 0143 | the tenant row and the token need a destination to resolve to |
+| P6 registry substrate | P5; migrations head 0149 | the tenant row and the token need a destination to resolve to |
 | P7 production core and delivery tools | P6 | every action resolves a destination and a credential through the registry |
 | P8 video, analysis and blueprint closure | P7 | the video transport and the analysis actions complete the catalogue |
 | P9 live proof, gates, PR | P5–P8 | the proof table is the accumulation of every part |
