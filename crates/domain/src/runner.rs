@@ -614,9 +614,10 @@ mod tests {
     /// The producer's serialization and the dispatcher's deserialization are the same type.
     #[test]
     fn a_job_envelope_round_trips_through_the_dispatchers_type() {
-        let encoded = serde_json::to_value(envelope()).unwrap();
+        let original = envelope();
+        let encoded = serde_json::to_value(&original).unwrap();
         let decoded: JobEnvelope = serde_json::from_value(encoded.clone()).unwrap();
-        assert_eq!(decoded, envelope());
+        assert_eq!(decoded, original);
         assert_eq!(encoded["params"]["html"], "<p>hi</p>");
         assert_eq!(encoded["inputs"][0]["name"], "source");
         assert_eq!(encoded["outputs"][0]["name"], "page.pdf");
