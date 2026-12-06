@@ -567,9 +567,9 @@ async fn put_declaration_spec(running: &support::Running, card: &str) {
     assert_eq!(status, 200, "{body}");
 }
 
-/// @verify=bdd-decl-outside-plan — a workflow child started by a process `call` is a run too:
-/// it inherits the parent's plan, so a declaration outside that plan is refused before the child
-/// row exists.
+/// A workflow child started by a process `call` is a run too: it inherits the parent's plan, so a
+/// declaration outside that plan is refused before the child row exists. The `@verify` id itself
+/// binds one test file (the declaration suite); this is the process-call arm's proof.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_call_into_a_workflow_refuses_an_out_of_plan_declaration() {
     let (pg, running, seeded) = fixture().await;
