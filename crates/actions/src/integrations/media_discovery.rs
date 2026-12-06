@@ -65,9 +65,13 @@ fn passthrough_output() -> Schema {
     })
 }
 
-/// Build one media spec. The name is the first argument at every call site because the registry
-/// mirror is generated from this literal (`scripts/check-registry-invariants.py`).
-const fn spec(
+/// One media operation: where the call goes and what it is allowed to do.
+///
+/// Bundled into a struct rather than passed as eight positional arguments — `name, method, path`
+/// reads the same in every call, and the four that differ cannot be swapped by accident. The
+/// registry mirror is generated from the `name` literal in each call site
+/// (`scripts/check-registry-invariants.py`), so the literal must stay in the struct expression.
+struct Target {
     name: &'static str,
     method: &'static str,
     path: &'static str,
@@ -75,8 +79,19 @@ const fn spec(
     scopes: &'static [Scope],
     effect: Effect,
     idempotent: bool,
-    input: fn() -> Schema,
-) -> ActionSpec {
+}
+
+/// Build one media spec.
+const fn spec(target: Target, input: fn() -> Schema) -> ActionSpec {
+    let Target {
+        name,
+        method,
+        path,
+        timeout_ms,
+        scopes,
+        effect,
+        idempotent,
+    } = target;
     ActionSpec {
         name: Cow::Borrowed(name),
         version: 1,
@@ -192,13 +207,15 @@ fn score_input() -> Schema {
 /// `media_discovery.sources` — the source adapters this deployment can search.
 fn sources() -> ActionSpec {
     spec(
-        "media_discovery.sources",
-        "GET",
-        "/api/search/sources",
-        10_000,
-        READ,
-        Effect::Read,
-        true,
+        Target {
+            name: "media_discovery.sources",
+            method: "GET",
+            path: "/api/search/sources",
+            timeout_ms: 10_000,
+            scopes: READ,
+            effect: Effect::Read,
+            idempotent: true,
+        },
         no_input,
     )
 }
@@ -207,13 +224,15 @@ inventory::submit! { ActionRegistration::new(sources) }
 /// `media_discovery.search` — federated search across the enabled adapters.
 fn search() -> ActionSpec {
     spec(
-        "media_discovery.search",
-        "POST",
-        "/api/search",
-        60_000,
-        READ,
-        Effect::Read,
-        true,
+        Target {
+            name: "media_discovery.search",
+            method: "POST",
+            path: "/api/search",
+            timeout_ms: 60_000,
+            scopes: READ,
+            effect: Effect::Read,
+            idempotent: true,
+        },
         search_input,
     )
 }
@@ -222,13 +241,15 @@ inventory::submit! { ActionRegistration::new(search) }
 /// `media_discovery.collections` — the caller tenant's collections.
 fn collections() -> ActionSpec {
     spec(
-        "media_discovery.collections",
-        "GET",
-        "/api/collections",
-        10_000,
-        READ,
-        Effect::Read,
-        true,
+        Target {
+            name: "media_discovery.collections",
+            method: "GET",
+            path: "/api/collections",
+            timeout_ms: 10_000,
+            scopes: READ,
+            effect: Effect::Read,
+            idempotent: true,
+        },
         no_input,
     )
 }
@@ -237,13 +258,15 @@ inventory::submit! { ActionRegistration::new(collections) }
 /// `media_discovery.collection_create` — open a collection for the caller tenant.
 fn collection_create() -> ActionSpec {
     spec(
-        "media_discovery.collection_create",
-        "POST",
-        "/api/collections",
-        10_000,
-        WRITE,
-        Effect::Write,
-        false,
+        Target {
+            name: "media_discovery.collection_create",
+            method: "POST",
+            path: "/api/collections",
+            timeout_ms: 10_000,
+            scopes: WRITE,
+            effect: Effect::Write,
+            idempotent: false,
+        },
         create_collection_input,
     )
 }
@@ -252,13 +275,15 @@ inventory::submit! { ActionRegistration::new(collection_create) }
 /// `media_discovery.score` — score a set of items and persist the scores.
 fn score() -> ActionSpec {
     spec(
-        "media_discovery.score",
-        "POST",
-        "/api/score",
-        120_000,
-        WRITE,
-        Effect::Write,
-        false,
+        Target {
+            name: "media_discovery.score",
+            method: "POST",
+            path: "/api/score",
+            timeout_ms: 120_000,
+            scopes: WRITE,
+            effect: Effect::Write,
+            idempotent: false,
+        },
         score_input,
     )
 }
