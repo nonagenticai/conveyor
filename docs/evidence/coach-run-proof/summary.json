@@ -36,9 +36,11 @@
   },
   "process_step_failed": {
     "total": 636,
+    "measured_through": "2026-11-29",
     "refusals": 574,
     "other": 62,
-    "note": "the 636 process_step_failed class also holds timeouts, tool limits, judge rejections and idempotency conflicts; this unit classifies the 574 inference refusals"
+    "live_total": {"at_recorded_at": 646, "at_reread": 651, "reread_at": "2026-12-06T18:09:50Z"},
+    "note": "636 is the measurement's class total through 2026-11-29 (492+89+20+17+17+1). The class also holds timeouts, tool limits, judge rejections and idempotency conflicts; this unit classifies the 574 inference refusals. The live class has grown since (646 at this receipt's recorded_at; 651 at the re-read) without changing the refusal subset."
   },
   "judge_noise": {
     "receipt": "judges.json",

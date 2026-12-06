@@ -111,8 +111,13 @@ assert judge_noise.get("receipt") == "judges.json", judge_noise.get("receipt")
 psf = summary.get("process_step_failed")
 assert isinstance(psf, dict), "summary.process_step_failed is not an object"
 assert psf.get("total") == 636, psf.get("total")
+assert psf.get("measured_through") == "2026-11-29", psf.get("measured_through")
 assert psf.get("refusals") == 574, psf.get("refusals")
 assert psf.get("other") == 62, psf.get("other")
+live = psf.get("live_total")
+assert isinstance(live, dict), "summary.process_step_failed.live_total is not an object"
+assert live.get("at_recorded_at") == 646, live.get("at_recorded_at")
+assert live.get("at_reread") == 651, live.get("at_reread")
 
 # --- the retained evidence: the exact upstream body, the router census and the engine fix -----
 
