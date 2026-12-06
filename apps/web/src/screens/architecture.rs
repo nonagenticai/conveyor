@@ -806,7 +806,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                                 title=Signal::derive(move || title_for_sheet.clone())
                                                                 headline=Signal::derive(move || id_for_sheet.clone())
                                                                 version=Signal::derive(move || version)
-                                                                record=Some(binding)
+                                                                record=binding
                                                                 actions=manifest_actions(&ctx, &[
                                                                     "architecture.artifacts_update",
                                                                     "architecture.artifacts_approve",
@@ -814,7 +814,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                                                     "architecture.artifacts_retire",
                                                                     "architecture.artifacts_link",
                                                                 ])
-                                                                on_refresh=Some(Callback::new(move |_| refresh.update(|count| *count += 1)))
+                                                                on_refresh=Callback::new(move |_| refresh.update(|count| *count += 1))
                                                             />
                                                         </div>
                                                     }.into_any()

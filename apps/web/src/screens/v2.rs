@@ -738,9 +738,9 @@ fn PortfolioBody(
                                 title=Signal::derive(move || title.clone())
                                 headline=Signal::derive(move || headline.clone())
                                 version=Signal::derive(move || Some(version))
-                                record=Some(binding)
+                                record=binding
                                 actions=sel.candidates.clone()
-                                on_refresh=Some(refresh_cadences)
+                                on_refresh=refresh_cadences
                             />
                         </div>
                     }
@@ -1292,9 +1292,9 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                                     title=Signal::derive(move || title.clone())
                                     headline=Signal::derive(move || headline.clone())
                                     version=Signal::derive(move || Some(version))
-                                    record=Some(binding)
+                                    record=binding
                                     actions=sel.candidates.clone()
-                                    on_refresh=Some(refresh_all)
+                                    on_refresh=refresh_all
                                 />
                             </div>
                         }
@@ -1610,9 +1610,9 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                                     title=Signal::derive(move || title.clone())
                                     headline=Signal::derive(move || headline.clone())
                                     version=Signal::derive(move || Some(version))
-                                    record=Some(binding)
+                                    record=binding
                                     actions=sel.candidates.clone()
-                                    on_refresh=Some(refresh_all)
+                                    on_refresh=refresh_all
                                 />
                             </div>
                         }

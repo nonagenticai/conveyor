@@ -187,6 +187,7 @@ test("@verify=D4.2 a structured request renders and its answer is recorded", asy
     scope_kind: "programme",
     scope_id: programme.id,
     holder_user_id: people.items[0].user_id,
+    parent_position_id: from.id,
     title: `Addressee ${tag}`,
   });
 
@@ -216,6 +217,7 @@ test("@verify=D4.2 a structured request renders and its answer is recorded", asy
     .locator("input")
     .fill(programme.id);
   await sheet.getByRole("button", { name: "Invoke" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
 
   const table = page.getByTestId("organisation-requests");
   const row = table.locator("tr", { hasText: programme.id });
@@ -224,5 +226,6 @@ test("@verify=D4.2 a structured request renders and its answer is recorded", asy
   const answer = page.getByTestId("action-sheet");
   await answer.locator("label.form-row").filter({ hasText: /^verdict\b/ }).locator("input").fill("accepted");
   await answer.getByRole("button", { name: "Invoke" }).click();
+  await answer.getByRole("button", { name: "Close" }).click();
   await expect(table.locator("tr", { hasText: programme.id })).toContainText("accepted");
 });

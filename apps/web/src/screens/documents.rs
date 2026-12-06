@@ -184,9 +184,9 @@ pub fn DocumentsScreen() -> impl IntoView {
                     InvokeOptions::default(),
                 )
                 .await?;
-            let page: Page<RevisionRow> = serde_json::from_value(invocation.output)
+            let rows: Vec<RevisionRow> = serde_json::from_value(invocation.output)
                 .map_err(|error| ApiError::Network(format!("revisions: {error}")))?;
-            Ok(page.items)
+            Ok(rows)
         }
     });
     let retry_revisions = Callback::new(move |_| revisions.refetch());
@@ -384,11 +384,12 @@ pub fn DocumentsScreen() -> impl IntoView {
                                 </thead>
                                 <tbody>
                                     {rows.into_iter().map(|row| {
-                                        let id = row.id.clone();
+                                        let class_id = row.id.clone();
                                         let open = row.id.clone();
+                                        let button_id = row.id.clone();
                                         view! {
                                             <tr
-                                                class:selected=move || selected.get() == id
+                                                class:selected=move || selected.get() == class_id
                                                 style="cursor:pointer"
                                                 on:click=move |_| selected.set(open.clone())
                                             >
@@ -402,7 +403,7 @@ pub fn DocumentsScreen() -> impl IntoView {
                                                 <td>{row.updated_at.clone()}</td>
                                                 <td>
                                                     <button class="btn small"
-                                                        on:click=move |_| selected.set(id.clone())>
+                                                        on:click=move |_| selected.set(button_id.clone())>
                                                         "Open"
                                                     </button>
                                                 </td>

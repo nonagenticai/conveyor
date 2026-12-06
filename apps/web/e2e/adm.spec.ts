@@ -148,7 +148,7 @@ test("@verify=D3.4 the artefact repository opens its lifecycle and the create re
     .locator("input")
     .fill("E2E artefact");
   await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("alert")).toContainText("project_id");
+  await expect(sheet.locator("p.problem").first()).toContainText("an artefact must name the project");
 
   const artefact = {
     id: "00000000-0000-4000-8000-0000000e2e01",

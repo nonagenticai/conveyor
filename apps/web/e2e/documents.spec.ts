@@ -63,13 +63,22 @@ test("@verify=D3.2 the detail, revisions and publish window operate", async ({
     .locator("input")
     .fill(`${title} revised`);
   await update.getByRole("button", { name: "Invoke" }).click();
+  await update.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("documents-revisions")).toContainText("updated");
 
   // Publish (alice is an admin of dev-a): the server stamps the public window and the revision.
   await page.getByTestId("document-publish").click();
   const publish = page.getByTestId("action-sheet");
+  // `publish` is a required boolean: the operator ticks the box to publish, clear to unpublish.
+  await publish
+    .locator("label.form-row")
+    .filter({ hasText: /^publish\b/ })
+    .locator("input[type=checkbox]")
+    .check();
   await publish.getByRole("button", { name: "Invoke" }).click();
-  await expect(page.getByTestId("documents-revisions")).toContainText("published");
+  await publish.getByRole("button", { name: "Close" }).click();
+  // The publish writer stamps the row's public window; the detail shows the timestamp.
+  await expect(page.getByTestId("documents-detail")).toContainText(/published \d{4}-/);
 
   // Download returns the bytes the row hashes; the screen hands them over as a data link.
   await page.getByTestId("document-download").click();
@@ -103,5 +112,5 @@ test("@verify=D3.3 refusals and empty states are honest", async ({ page, request
   await page.getByTestId("document-request-publish").click();
   const sheet = page.getByTestId("action-sheet");
   await sheet.getByRole("button", { name: "Invoke" }).click();
-  await expect(sheet.getByRole("alert")).toContainText(/published/i);
+  await expect(sheet.getByRole("alert")).toContainText("already public");
 });
