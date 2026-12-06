@@ -10,6 +10,16 @@
       "probe": "live",
       "service": "webscraper",
       "toolkit_version": 1
+    },
+    {
+      "bindings_disabled": 0,
+      "bindings_restored": 0,
+      "http_status": 200,
+      "key": "media_discovery",
+      "latency_ms": 103,
+      "probe": "live",
+      "service": "media_discovery",
+      "toolkit_version": 1
     }
   ]
 }
