@@ -1,0 +1,3 @@
+# Render P0 — Programme definition solution concept
+
+Action `models.render` of view 01a249ca-c171-7262-9091-48047bdd95ef at graph baca2f27dd8b.

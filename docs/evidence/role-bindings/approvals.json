@@ -1,0 +1,42 @@
+[
+  {
+    "approval_id": "01a249d8-a7f4-7cb0-a47b-075a2695ea88",
+    "binding_id": "01a249d8-a7c0-7faa-b910-c7475a313adf",
+    "decision": "approve",
+    "decided_by": "conveyor-approver",
+    "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_actor_kind": "human",
+    "via": "web",
+    "decided_at": "2026-12-06T06:34:59+01"
+  },
+  {
+    "approval_id": "01a249d8-ba52-747a-ad27-703223559618",
+    "binding_id": "01a249d8-ba1c-7c64-9794-65eec12b8b8c",
+    "decision": "approve",
+    "decided_by": "conveyor-approver",
+    "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_actor_kind": "human",
+    "via": "web",
+    "decided_at": "2026-12-06T06:34:59+01"
+  },
+  {
+    "approval_id": "01a249d8-cc40-7568-894d-b8d8782b599c",
+    "binding_id": "01a249d8-cc0c-7edd-a03b-8f93485e5e3a",
+    "decision": "approve",
+    "decided_by": "conveyor-approver",
+    "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_actor_kind": "human",
+    "via": "web",
+    "decided_at": "2026-12-06T06:34:59+01"
+  },
+  {
+    "approval_id": "01a249da-7e3e-7de0-8704-ec062bf29f13",
+    "binding_id": "01a249da-7e09-7846-a638-d3e86c76c648",
+    "decision": "approve",
+    "decided_by": "conveyor-approver",
+    "approver_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+    "decided_actor_kind": "human",
+    "via": "web",
+    "decided_at": "2026-12-06T06:36:29+01"
+  }
+]

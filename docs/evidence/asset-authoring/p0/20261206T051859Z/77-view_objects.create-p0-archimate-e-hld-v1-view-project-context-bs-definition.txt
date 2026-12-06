@@ -1,0 +1,3 @@
+# bs-definition on P0 — Project context
+
+Action `view_objects.create`.

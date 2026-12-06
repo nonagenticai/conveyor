@@ -1861,7 +1861,8 @@ async fn record_success(
     Ok(())
 }
 
-/// Record a rejected attempt: rerun the same position with the reason, or block the run.
+/// Record a rejected attempt: an agent step reruns the same position with the reason; a
+/// computed step's verdict is final (its action already applied its effect); otherwise the run fails.
 ///
 /// The rerun budget is the SOP's `max_rejects`, not the step's `max_attempts`: a judge reject is
 /// a refusal of the output, not a transient failure. An exhausted budget leaves the ordinary
@@ -1927,6 +1928,16 @@ async fn record_reject(
     if !run_is_running(&mut tx, tenant, context.id).await? {
         // Cancelled while the judge ran: the record is honest and stays, but the run owns its
         // terminal state and no rerun or block follows.
+        tx.commit().await.map_err(database)?;
+        return Ok(());
+    }
+    // A computed step's action has already applied its effect; the verdict is final (see
+    // StepKind::reruns_on_judge_reject). The failed row above already names the judge's reason.
+    let reruns = conveyor_domain::process::StepKind::parse(&step.kind)
+        .map(conveyor_domain::process::StepKind::reruns_on_judge_reject)
+        .unwrap_or(true);
+    if !reruns {
+        fail_run(&mut tx, tenant, context, step, &recorded).await?;
         tx.commit().await.map_err(database)?;
         return Ok(());
     }

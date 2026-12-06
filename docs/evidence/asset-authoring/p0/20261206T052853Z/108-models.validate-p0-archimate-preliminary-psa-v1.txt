@@ -1,0 +1,3 @@
+# Validate P0 — Principles (Preliminary / PSA)
+
+Action `models.validate` for model 01a249d5-54de-758e-aedf-a67c406fa4d6.
