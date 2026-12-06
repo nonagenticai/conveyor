@@ -104,7 +104,7 @@ async fn seal(pg: &support::Pg, tenant: TenantId, name: &str, value: &str) {
     let mut tx = begin_scoped(&pg.runtime, tenant)
         .await
         .expect("scope the secret write");
-    conveyor_store::secret::create_secret_tx(&mut *tx, tenant, name, value.as_bytes(), "tenant")
+    conveyor_store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
         .await
         .expect("seal the credential");
     tx.commit().await.expect("commit the secret write");
@@ -143,7 +143,7 @@ async fn the_tenant_row_wins_and_the_credential_order_holds() {
     support::init_s09_env();
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let carol = support::seed(&pg, "dev-c", "carol", "Carol").await;
+    let _carol = support::seed(&pg, "dev-c", "carol", "Carol").await;
 
     let platform = Marker::start(completion("hi")).await;
     support::unset_env(INFERENCE_ENV);
