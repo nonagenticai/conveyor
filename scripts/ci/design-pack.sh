@@ -132,6 +132,8 @@ DATA=(
   "bash scripts/ci/tests/image_cache_auth.sh"
   # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
   "bash scripts/ci/tests/live_contract_reviews.sh"
+  # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
+  "bash scripts/ci/tests/coach_run_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

@@ -1,0 +1,42 @@
+{
+  "unit": "conveyor#1609",
+  "recorded_at": "2026-12-06T05:33:01Z",
+  "tenant": "nonagentic",
+  "deployed_git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
+  "deployed_build_time": "2026-12-05T22:33:58Z",
+  "schema_version": 141,
+  "refusal": {
+    "service": "inference-router",
+    "endpoint_note": "the internal cluster service; its FQDN is deliberately not recorded because this repository is public",
+    "credential_present": true,
+    "total": 573,
+    "classes": [
+      {
+        "status": 401,
+        "count": 215,
+        "first_at": "2026-11-15T23:21:21+01",
+        "last_at": "2026-11-15T23:36:34+01",
+        "cause": "entitlement",
+        "evidence": "the last 401 ends 3m25s before the tenant inference.token was created (2026-11-15T23:39:59+01; rotated 2026-11-23); the class has not recurred"
+      },
+      {
+        "status": 400,
+        "count": 358,
+        "first_at": "2026-11-15T23:44:13+01",
+        "last_at": "2026-11-16T00:11:45+01",
+        "cause": "unclassified",
+        "upstream_body": "unrecoverable",
+        "class_recurred": false,
+        "evidence": "the pods that logged the upstream body rotated before it could be read; the class stopped 2026-11-16T00:11:45+01 and has not recurred since the internal service was set on 2026-12-01. No cause is invented for this subset."
+      }
+    ]
+  },
+  "judge_noise": {
+    "receipt": "judges.json",
+    "claim": "equivalent triage content scored 0.8796 accept, 0.6093 reject and 0.1001 reject across runs 01a249cd and 01a249d0; a rejected one-shot step cannot be retried (#1642), which is why both coach SOPs moved to a deterministic checker"
+  },
+  "scenarios": {
+    "AGINF.1": "the refusal class is split and named from the live ledger: 215 x 401 (entitlement, ended 3m25s before the token existed) and 358 x 400 (upstream body unrecoverable, not recurred, cause not invented); the service is the internal router and the credential was present",
+    "AGINF.2": "one coach v2 run reached succeeded on the published process v4: run 01a249d6-877a-722c-8cf9-3130a9d53698, 3 inference calls all ok, triage job_defect 0.95, remedy repull applied"
+  }
+}

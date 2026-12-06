@@ -158,23 +158,24 @@ fn the_coach_steps_carry_their_own_sop() {
         ["the_remedy_comes_from_the_class"],
         "the remedy SOP carries only the remedy criterion"
     );
-    let inspection = &remedy_sop.inspection;
-    assert_eq!(
-        inspection["kind"],
-        serde_json::json!("laya"),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["threshold"],
-        serde_json::json!(0.7),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["max_rejects"],
-        serde_json::json!(2),
-        "{inspection}"
-    );
-
+    // Both coach steps are engine-enforced: `coach.triage` refuses an out-of-set class, an
+    // out-of-range confidence and an empty narrative, and `coach.remedy` computes the class's one
+    // remedy. The SOPs therefore carry a deterministic checker — a laya verdict on a one-shot
+    // step added noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its
+    // reject could not rerun the action (coach#1642). The criteria texts stay the contract.
+    for sop in [triage_sop, remedy_sop] {
+        let inspection = &sop.inspection;
+        assert_eq!(
+            inspection["kind"],
+            serde_json::json!("checker"),
+            "{inspection}"
+        );
+        assert_eq!(
+            inspection["rule"],
+            serde_json::json!("non_empty"),
+            "{inspection}"
+        );
+    }
     // The structural criteria are engine tests: no SOP may carry them as judge criteria.
     // `one_interruption_one_card` is bound to
     // crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy

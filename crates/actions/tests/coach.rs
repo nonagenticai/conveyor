@@ -257,6 +257,108 @@ async fn a_coach_card_cannot_be_created_through_the_public_path() {
     assert_eq!(cards, 0, "no orphan coach card exists");
 }
 
+/// A laya-inspected SOP: the judge contract `the_judge_request_carries_the_triage...` exercises.
+///
+/// The shipped coach SOPs are checker-judged (the actions enforce the triage facts and a laya
+/// reject on a one-shot step cannot be retried, coach#1642), so the judge-evidence test repoints
+/// the coached step at this SOP to keep proving `laya_verdict`'s case-input merge.
+async fn publish_laya_sop(running: &support::Running, key: &str) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("SOP {key}"),
+                "acceptance_criteria": [
+                    {"name": "the_output_is_complete", "text": "The step output is complete."}
+                ],
+                "inspection": {"kind": "laya", "threshold": 0.5, "max_rejects": 1},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            TOKEN,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+/// Repoint the seeded coach process's step 1 at `sop`, published as a new version of the key.
+async fn repoint_coach_triage(running: &support::Running, sop: &str) {
+    let key = "cap.kanban_coach.handle_error.v2";
+    let (status, body) = running
+        .invoke(
+            "processes.get",
+            TOKEN,
+            json!({"key": key}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let published = output(&body);
+    let mut steps = published["steps"]
+        .as_array()
+        .expect("the published process carries its steps")
+        .clone();
+    steps[0]["procedure_id"] = json!(sop);
+    let title = text(published, "title");
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({"key": key, "title": title}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let draft = output(&body);
+    let id = text(draft, "id");
+    let lock = draft["lock_version"]
+        .as_i64()
+        .expect("the draft's lock_version")
+        .to_string();
+    let (status, body) = running
+        .invoke(
+            "processes.update",
+            TOKEN,
+            json!({"process_id": id, "steps": steps}),
+            Some(lock.as_str()),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+}
+
 async fn publish_sop(running: &support::Running, key: &str) -> String {
     let (status, body) = running
         .invoke(
@@ -756,6 +858,40 @@ async fn an_out_of_set_triage_or_remedy_is_refused() {
     let (status, body) = remedy(&running, interruption, Some("explode")).await;
     assert_eq!(status, 422, "an out-of-set remedy is refused: {body}");
     assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
+}
+
+/// The narrative guard: `coach.triage` refuses a blank diagnosis. With the closed-set and
+/// confidence guards this is the action-side enforcement the triage SOP's criterion names —
+/// which is why the SOP's inspection is a deterministic checker (#1609) and a laya verdict on
+/// this one-shot step is neither needed nor retryable (#1642).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_empty_triage_narrative_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "empty narrative").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    let (status, body) = running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.9,
+                "narrative": "   ",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a blank narrative is refused: {body}");
+    let (_, _, _, class, _) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(class, None, "the refused triage wrote nothing");
 }
 
 // ── P1.3 — a low-confidence triage routes to ask ──────────────────────────────────────────
@@ -1588,6 +1724,12 @@ async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
     let (laya, recorded) = laya_stub_recording().await;
     support::set_env("CONVEYOR_EXTERNAL_LAYA_URL", &laya.base);
     seal_laya_token(&pg, &seeded).await;
+
+    // The shipped coach SOPs are checker-judged (#1609). This test proves the laya judge-evidence
+    // contract, so step 1 is repointed at a laya-inspected SOP; the coach process itself stays the
+    // shipped catalogue's row, with only that one step's SOP re-versioned.
+    let laya_triage_sop = publish_laya_sop(&running, "coach.test.triage.laya").await;
+    repoint_coach_triage(&running, &laya_triage_sop).await;
 
     // Only the interrupted card's process is a stand-in; the coach process and its SOP are the
     // shipped catalogue's own rows.

@@ -1,0 +1,53 @@
+{
+  "deployed_git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
+  "recorded_at": "2026-12-06T05:21:11Z",
+  "commands": [
+    {
+      "command": "conveyor migrate --seed --tenant nonagentic",
+      "result": {
+        "catalogue": {
+          "created": 0,
+          "updated": 0,
+          "skipped": 148
+        },
+        "benchmark_suites_created": 0,
+        "programme": {
+          "created": 0,
+          "updated": 0,
+          "skipped": 55,
+          "boards_created": 0
+        },
+        "organisation": {
+          "created": 0,
+          "skipped": 28,
+          "releases_published": 0
+        }
+      },
+      "note": "--seed does not import processes: apps/server/src/main.rs keeps the process catalogue behind its own flag"
+    },
+    {
+      "command": "conveyor migrate --process-catalogue --tenant nonagentic",
+      "result": {
+        "agents": 1,
+        "sops": 4,
+        "processes": 2
+      }
+    }
+  ],
+  "created": {
+    "sops": [
+      "cap.kanban_coach.handle_error.v2.triage.sop v1 (published)",
+      "cap.kanban_coach.handle_error.v2.remedy.sop v1 (published)",
+      "procedure.author.system v1 (published)",
+      "swebench-fix.sop v1 (published)"
+    ],
+    "processes": [
+      "procedure.author v1 (published)",
+      "swebench-fix v1 (published)"
+    ],
+    "agents": [
+      "swebench-fix (active)"
+    ]
+  },
+  "note": "Conveyor's two coach SOPs are this unit's; procedure.author and swebench-fix are the shipped catalogue's own catch-up and touch no role process."
+}
