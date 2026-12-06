@@ -215,6 +215,9 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: web reach-record fixtures and command-line contract
+        run: bash scripts/ci/tests/web_coverage.sh
+
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
 
