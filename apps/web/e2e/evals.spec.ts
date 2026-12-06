@@ -432,6 +432,12 @@ test("results page past one page and the whole-run score does not change", async
     )
     .toBe(56);
 
+  // conveyor#1641 P4: the base eval route is a destination of its own, not only a parent the
+  // report/tab routes are built from. The direct visit proves the route, not a sibling.
+  await page.goto(`/evals/${created.id}`);
+  await expect(page.getByRole("navigation", { name: "Eval tabs" })).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+
   await page.goto(`/evals/${created.id}/report`);
   const resultRows = page.locator('table[aria-label="Run results"] tbody tr');
   await expect(resultRows).toHaveCount(50);

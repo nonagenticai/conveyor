@@ -221,5 +221,11 @@ async fn the_served_routes_equal_the_capture() {
         media::SERVED.len(),
         "a green lock and a short route list cannot both be true"
     );
-    assert_eq!(media::SERVED.len(), 23, "the capture has 23 operations");
+    assert_eq!(
+        media::SERVED.len(),
+        23 + media::contract::EXTENSIONS.len(),
+        // 23 captured from the reference; #1674 adds one body-carrying twin per by-id read, and
+        // each is declared in `contract::EXTENSIONS` rather than written into the lock.
+        "the capture has 23 operations, plus the declared extensions"
+    );
 }

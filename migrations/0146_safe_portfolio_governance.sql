@@ -1,4 +1,4 @@
--- 0145_safe_portfolio_governance.sql — SAFe 6.0's portfolio governance instruments
+-- 0146_safe_portfolio_governance.sql — SAFe 6.0's portfolio governance instruments
 -- (issue #1595 P5; SPEC_V2 §8.2 D79, proposed).
 --
 -- Expand-only. A **strategic theme** is a portfolio-level organising theme; a **value-stream

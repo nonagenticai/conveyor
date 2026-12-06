@@ -136,6 +136,11 @@ ledger check compares sets (main already carries 134 -> 137), so the gap below 0
 Every later session re-checks main's and every open PR's highest migration before a push and
 renumbers again if the head collides.
 
+**S10 renumber (2026-12-06):** main landed `0142_project_stage_backfill_rls.sql` (#1644), so the
+lane moved up one: P2 = `0143_safe_levels`, P3 = `0144_safe_work_items`, P4 =
+`0145_safe_cadence`, P5 = `0146_safe_portfolio_governance`, P9 = `0147_safe_runway`, P8 =
+`0148_gate_kind` (files, headers and the embedded ledger).
+
 ## Session protocol (sequential sessions, one lane, one worktree)
 
 - Branch `issue/1595-safe-60-conformance`; work in `.worktrees/issue-1595`; never commit in the

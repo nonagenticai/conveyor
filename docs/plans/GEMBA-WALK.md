@@ -537,6 +537,26 @@ covers the world, every destination, the schema forms, the writes and refusals, 
 the wasm budgets; the JS client is the parity reference until retirement; the Leptos app remains the
 normal web UI and the accessible product; the game's canvas a11y limitation is recorded (ADR 0027).
 
+**The game e2e selection (#1581).** A dispatch runs the interaction project on the test-only low
+render profile and the render project at full quality, one project per dispatch
+(`e2e_project=interaction|render`), each report naming its specs: measured post-fix on the GPU-less
+runner at `8bb4f6268`, the interaction set (26 tests — the unit's 22 plus main's four `WALK-O1`
+workstation tests, measured at 16.7 min in run `47619802649`) runs 1.8 h (run `47622313190`) and
+the render set (15 tests) 45.5 min (run `47620087314`), each well inside the unchanged 240-min job.
+The split stays because the earlier measurement run (47495091196
+ran 21 of 40 tests in 236 min) and the ~2× run-to-run variance leave each half with large headroom
+and make a triage re-run cheap. Six scenarios are frame-bound at
+the runner's ~1 s/frame and are named with their budgets instead of leaving the dispatch red: the
+three look movement/collision scenarios ("a station stops the avatar", "a wall slides instead of
+sticking", "a floor change rebuilds the collision map"; 720 s budgets, 12.1 min each in run
+47428364105), the two demo scenarios (`WALK-DEMO.1`/`WALK-DEMO.2`; their own 60/85 s budgets in run
+47495091196, passed in 9.1 s / 43.6 s on GPU Chrome), and the keyboard traversal (`P4.2`; >90 min in
+CI, ~48 s on GPU Chrome). They sit in the config's `grepInvert`-excluded `FRAME_BOUND` set and the
+`default: false` `frame` project, whose metadata records the budgets and the evidence in
+`report.json`; they are part of the GPU-backed acceptance run and visual capture the visual plan
+records against the same candidate build, never silently dropped. The per-push smoke set is
+unchanged, and no spec's assertions are changed by the selection.
+
 **Docs** — `python3 docs/design/scripts/build-docs.py` and `node docs/design/scripts/check-docs.cjs`
 pass whenever a Markdown file changes.
 

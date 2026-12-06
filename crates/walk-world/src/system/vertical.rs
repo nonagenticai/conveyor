@@ -5,55 +5,125 @@ use bevy_ecs::prelude::*;
 
 use crate::building::LinkKind;
 use crate::component::{
-    Avatar, FloorId, LiftPhase, OnFloor, Position, Vec3, Velocity, VerticalLink,
+    Avatar, Collider, FloorId, LiftPhase, OnFloor, Position, Vec3, VerticalLink,
 };
 use crate::message::{FloorChanged, Input, InputIn};
-use crate::resource::{SessionState, WorldClock};
-use crate::scene::{STAIR_DOWN, STAIR_UP};
+use crate::resource::{SessionState, StairFlight, StairTransit, WorldClock};
 
-/// How close the avatar must be to the stair tread to take it.
-pub const STAIR_REACH: f32 = 0.8;
+// The east stairwell uses the rendered flight's dimensions. The lower mouth is north.
+pub(crate) const STAIR_LEFT: f32 = 8.9;
+pub(crate) const STAIR_RIGHT: f32 = 12.1;
+pub(crate) const STAIR_BOTTOM: f32 = 1.65;
+pub(crate) const STAIR_TOP: f32 = 7.25;
+/// The storey height one flight climbs.
+pub const STOREY_HEIGHT: f32 = 3.6;
 /// The lift's call, boarding and per-floor travel, in fixed ticks.
 pub const LIFT_CALL_TICKS: u64 = 20;
 pub const LIFT_BOARD_TICKS: u64 = 20;
 pub const LIFT_TRAVEL_TICKS: u64 = 30;
 
+/// Resolve the stair support after horizontal collision. Keep the active level until the avatar
+/// reaches a landing and express height relative to that level's plane.
 #[allow(clippy::type_complexity)]
 pub fn integrate_stairs(
-    mut avatar: Query<(&mut Position, &mut OnFloor, &Velocity), With<Avatar>>,
-    stairs: Query<(&Position, &VerticalLink), Without<Avatar>>,
+    mut avatar: Query<(&mut Position, &mut OnFloor, &Collider), With<Avatar>>,
+    stairs: Query<(&VerticalLink, &FloorId)>,
+    mut transit: ResMut<StairTransit>,
     mut session: ResMut<SessionState>,
     mut changed: MessageWriter<FloorChanged>,
 ) {
-    let Ok((mut position, mut on_floor, velocity)) = avatar.single_mut() else {
+    let Ok((mut position, mut on_floor, body)) = avatar.single_mut() else {
         return;
     };
-    if velocity.0.x == 0.0 && velocity.0.z == 0.0 {
-        // A stair is walked, not stood on.
-        return;
+    let from = on_floor.0;
+    let start = transit.step_origin;
+    let width = body.half_extents.x;
+    let rail_left = STAIR_LEFT + width;
+    let rail_right = STAIR_RIGHT - width;
+    let position = &mut position.0;
+
+    if transit.flight.is_none() {
+        let mut served = stairs
+            .iter()
+            .filter(|(link, floor)| {
+                link.kind == LinkKind::Stair
+                    && floor.0 == from
+                    && link.upper.0.checked_sub(link.lower.0) == Some(1)
+            })
+            .peekable();
+        if served.peek().is_none() {
+            return;
+        }
+        let mouth = if start.z <= STAIR_BOTTOM && position.z > STAIR_BOTTOM {
+            Some(STAIR_BOTTOM)
+        } else if start.z >= STAIR_TOP && position.z < STAIR_TOP {
+            Some(STAIR_TOP)
+        } else {
+            None
+        };
+        if let Some(mouth) = mouth {
+            let fraction = (mouth - start.z) / (position.z - start.z);
+            let crossing_x = start.x + (position.x - start.x) * fraction;
+            if (rail_left..=rail_right).contains(&crossing_x) {
+                transit.flight = served
+                    .find(|(link, _)| {
+                        let landing = if mouth == STAIR_BOTTOM {
+                            link.lower
+                        } else {
+                            link.upper
+                        };
+                        landing == from
+                    })
+                    .map(|(link, _)| StairFlight {
+                        lower: link.lower,
+                        upper: link.upper,
+                    });
+            }
+        }
+        if transit.flight.is_none() {
+            // The shaft edge blocks side entry and stair mouths with no connection.
+            let shaft_left = STAIR_LEFT - width;
+            let shaft_right = STAIR_RIGHT + width;
+            if (shaft_left..shaft_right).contains(&position.x)
+                && position.z > STAIR_BOTTOM
+                && position.z < STAIR_TOP
+            {
+                if start.z <= STAIR_BOTTOM || start.z >= STAIR_TOP {
+                    position.z = start.z.clamp(STAIR_BOTTOM, STAIR_TOP);
+                } else if start.x <= shaft_left || start.x >= shaft_right {
+                    position.x = start.x.clamp(shaft_left, shaft_right);
+                }
+            }
+            return;
+        }
     }
-    for (stair, link) in &stairs {
-        if link.kind != LinkKind::Stair {
-            continue;
+
+    if let Some(flight) = transit.flight {
+        position.x = position.x.clamp(rail_left, rail_right);
+        let landing = if position.z <= STAIR_BOTTOM {
+            Some(flight.lower)
+        } else if position.z >= STAIR_TOP {
+            Some(flight.upper)
+        } else {
+            None
+        };
+        if let Some(to) = landing {
+            transit.flight = None;
+            position.y = 0.0;
+            if from != to {
+                on_floor.0 = to;
+                session.floor = to;
+                changed.write(FloorChanged { from, to });
+            }
+        } else {
+            let slope = (position.z - STAIR_BOTTOM) / (STAIR_TOP - STAIR_BOTTOM);
+            let relative = if from == flight.lower {
+                slope
+            } else {
+                slope - 1.0
+            };
+            position.y = relative * STOREY_HEIGHT;
         }
-        if link.lower != on_floor.0 && link.upper != on_floor.0 {
-            continue;
-        }
-        let dx = stair.0.x - position.0.x;
-        let dz = stair.0.z - position.0.z;
-        if dx * dx + dz * dz > STAIR_REACH * STAIR_REACH {
-            continue;
-        }
-        let up = link.lower == on_floor.0;
-        let to = if up { link.upper } else { link.lower };
-        let from = on_floor.0;
-        on_floor.0 = to;
-        session.floor = to;
-        // Arrive beside the opposite stair on the new floor, clear of its tread.
-        let arrival = if up { STAIR_DOWN } else { STAIR_UP };
-        position.0 = Vec3::new(arrival.x, 0.0, arrival.z + 1.2);
-        changed.write(FloorChanged { from, to });
-        break;
     }
 }
 
@@ -66,6 +136,7 @@ pub fn lift_transit(
     mut lift: Query<(&mut VerticalLink, &Position), (Without<Avatar>, Without<FloorId>)>,
     mut avatar: Query<(&mut Position, &mut OnFloor), With<Avatar>>,
     mut session: ResMut<SessionState>,
+    mut transit: ResMut<StairTransit>,
     mut changed: MessageWriter<FloorChanged>,
 ) {
     let Ok((mut link, lift_position)) = lift.single_mut() else {
@@ -126,6 +197,7 @@ pub fn lift_transit(
             link.state.phase = LiftPhase::Idle;
             on_floor.0 = target;
             session.floor = target;
+            transit.flight = None;
             position.0 = Vec3::new(lift_position.0.x, 0.0, lift_position.0.z - 1.5);
             changed.write(FloorChanged { from, to: target });
         }

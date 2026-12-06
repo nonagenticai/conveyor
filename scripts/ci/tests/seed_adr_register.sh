@@ -8,6 +8,9 @@
 #   @verify=DR.6               a second claim for one decision still refuses (self-test fixture)
 #   @verify=DR.7               the published snapshot is the live store: every seed row is present
 #   @verify=DR.8               the checker reports no missing row and no content mismatch
+#   @verify=PACK.1             conveyor#1641: adr-0028's source resolves in this file's checks and
+#                              the register is the 28-source / 85-row pack; the ledger's due
+#                              filter is proved by its own --self-test under gate-affected
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
 #                              passes at 28 sources / 86 rows, and the published pack carries it
 #

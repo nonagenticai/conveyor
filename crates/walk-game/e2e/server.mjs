@@ -50,6 +50,17 @@ function shouldProxy(pathname) {
   );
 }
 
+// The test-only render profile (#1581). The interaction Playwright project sends
+// `x-walk-profile: low` on every request; the page request is answered with the global the
+// bridge passes to `run()`. The value is a fixed constant, never request text, and the header
+// is dropped below before anything is proxied upstream. Production never sends it.
+const PROFILE_TAG = '<script>window.__walkGameProfile="low";</script>';
+const BOOT_TAG = '<script type="module" src="./boot.js"></script>';
+
+function withProfile(html) {
+  return html.includes(BOOT_TAG) ? html.replace(BOOT_TAG, `${PROFILE_TAG}${BOOT_TAG}`) : html;
+}
+
 const upstream = new URL(api);
 
 function proxy(request, response) {
@@ -59,6 +70,8 @@ function proxy(request, response) {
   const incoming = new URL(request.url ?? "/", "http://127.0.0.1");
   const headers = { ...request.headers, host: proxyHost };
   delete headers["accept-encoding"];
+  // The suite's profile header is for the page, never for the conveyor server.
+  delete headers["x-walk-profile"];
   const forwarded = httpRequest(
     {
       protocol: upstream.protocol,
@@ -104,11 +117,14 @@ createServer(async (request, response) => {
   }
   try {
     const body = await readFile(target);
+    const isPage = pathname === "/" || pathname === "/index.html";
+    const low = request.headers["x-walk-profile"] === "low";
+    const payload = isPage && low ? withProfile(body.toString("utf8")) : body;
     response.writeHead(200, {
       "content-type": types[extname(target)] ?? "application/octet-stream",
       "cache-control": "no-store",
     });
-    response.end(body);
+    response.end(payload);
   } catch {
     response.writeHead(404).end("not found");
   }

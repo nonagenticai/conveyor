@@ -253,6 +253,129 @@ fn string_array(evidence: &Value, key: &str) -> Result<Vec<String>, EvidenceErro
         .collect()
 }
 
+// ── the rollback boundary (issue #669) ──────────────────────────────────────────────────
+
+/// One case a migration ledger can present to a running binary.
+///
+/// These cases are governance facts, not sqlx details: the runtime migrator
+/// (`conveyor_store::migrate`) takes its tolerance from [`APPLIED_VERSION_RULES`], and the
+/// deploy gate and rollback action take their boundary from [`RollbackBoundary`]. Keeping both
+/// here means one reviewer reads the whole rule instead of finding it restated in three
+/// places (issue #669).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppliedVersionCase {
+    /// `_sqlx_migrations` carries a version this binary does not embed — a newer release
+    /// applied it after this binary was built.
+    NewerThanEmbedded,
+    /// A migration this binary *does* embed has a different checksum in the ledger: an applied
+    /// migration was edited after it ran.
+    EmbeddedChecksumChanged,
+}
+
+/// One row of [`APPLIED_VERSION_RULES`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AppliedVersionRule {
+    /// The ledger case this row decides.
+    pub case: AppliedVersionCase,
+    /// What the runtime migrator does when it meets the case.
+    pub tolerated: bool,
+    /// Why. A row changes only with the reason it records.
+    pub reason: &'static str,
+}
+
+/// The one table the runtime migrator's tolerance is derived from.
+///
+/// The tolerance is a rollback requirement, not a sqlx convenience: an application-only
+/// rollback starts the prior release against the newer schema, so the prior binary must
+/// tolerate applied versions it does not embed. That is sound only under the expand/contract
+/// obligation every migration carries (`migrations/README.md`).
+pub const APPLIED_VERSION_RULES: &[AppliedVersionRule] = &[
+    AppliedVersionRule {
+        case: AppliedVersionCase::NewerThanEmbedded,
+        tolerated: true,
+        reason: "an application-only rollback starts the prior release against the newer \
+                 schema; safe only because every migration is expand/contract",
+    },
+    AppliedVersionRule {
+        case: AppliedVersionCase::EmbeddedChecksumChanged,
+        tolerated: false,
+        reason: "an edited applied migration is an integrity failure (VersionMismatch), never \
+                 a rollback case",
+    },
+];
+
+/// Whether the runtime migrator tolerates `case`, read from [`APPLIED_VERSION_RULES`].
+///
+/// Fail-closed: a case with no row is refused, so adding a case means adding its rule.
+#[must_use]
+pub fn applied_version_tolerated(case: AppliedVersionCase) -> bool {
+    APPLIED_VERSION_RULES
+        .iter()
+        .find(|rule| rule.case == case)
+        .is_some_and(|rule| rule.tolerated)
+}
+
+/// Which rollback a deploy's recorded plan permits, decided once and read by the deploy gate,
+/// the rollback action and their tests.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RollbackBoundary {
+    /// The deploy's migrations are expand/contract: the prior release may serve against the
+    /// newer schema, so an application-only rollback is allowed.
+    Application,
+    /// A non-additive migration: the prior release cannot serve against the newer schema.
+    /// Only a restore to the matching schema generation, through the named gated ops path,
+    /// rolls the change back.
+    SchemaRestore {
+        /// The plan's gated restore path.
+        restore_path: String,
+    },
+}
+
+impl RollbackBoundary {
+    /// Decide the boundary from a rollback plan's own declaration.
+    ///
+    /// `backward_compatible` is the plan's statement that every migration the deploy carries
+    /// is expand/contract. A `false` plan without a non-empty `restore_path` is invalid
+    /// evidence — there is no third, application-shaped answer.
+    pub fn decide(
+        backward_compatible: bool,
+        restore_path: Option<&str>,
+    ) -> Result<Self, EvidenceError> {
+        if backward_compatible {
+            return Ok(Self::Application);
+        }
+        let restore_path = restore_path
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .ok_or_else(|| {
+                EvidenceError(
+                    "`restore_path` is required when `backward_compatible` is false: a \
+                     non-additive migration requires a restore-based rollback through the \
+                     gated ops path, never an application-only rollback"
+                        .to_owned(),
+                )
+            })?;
+        Ok(Self::SchemaRestore {
+            restore_path: restore_path.to_owned(),
+        })
+    }
+
+    /// Whether the prior release may serve against the newer schema.
+    #[must_use]
+    pub fn application_only(&self) -> bool {
+        matches!(self, Self::Application)
+    }
+
+    /// The gated restore path a schema-incompatible boundary requires.
+    #[must_use]
+    pub fn restore_path(&self) -> Option<&str> {
+        match self {
+            Self::Application => None,
+            Self::SchemaRestore { restore_path } => Some(restore_path),
+        }
+    }
+}
+
 /// Validate one step's evidence document. The action calls this before any write; the store
 /// never sees a shape the step's own reader cannot use.
 pub fn validate_evidence(step: Step, evidence: &Value) -> Result<(), EvidenceError> {
@@ -312,23 +435,18 @@ pub fn validate_evidence(step: Step, evidence: &Value) -> Result<(), EvidenceErr
             // immediately prior release), because the runtime migrator lets the prior release
             // start against the newer schema. A deploy whose migrations are *not* additive
             // forbids an application-only rollback: the plan must name the restore path
-            // instead (issue #669; `migrations/README.md`).
+            // instead (issue #669; `migrations/README.md`). `RollbackBoundary::decide` is the
+            // one decision the deploy gate, the rollback action and their tests read.
             let backward_compatible = evidence
                 .get("backward_compatible")
                 .and_then(Value::as_bool)
                 .ok_or_else(|| {
                     EvidenceError("`backward_compatible` must be a boolean".to_owned())
                 })?;
-            if !backward_compatible {
-                non_empty(evidence, "restore_path").map_err(|_| {
-                    EvidenceError(
-                        "`restore_path` is required when `backward_compatible` is false: a \
-                         non-additive migration requires a restore-based rollback through the \
-                         gated ops path, never an application-only rollback"
-                            .to_owned(),
-                    )
-                })?;
-            }
+            RollbackBoundary::decide(
+                backward_compatible,
+                evidence.get("restore_path").and_then(Value::as_str),
+            )?;
         }
         Step::Deploy => {
             non_empty(evidence, "digest")?;
@@ -684,6 +802,37 @@ mod tests {
                 })
             )
             .is_ok()
+        );
+        // The typed decision is the one both the deploy gate and the rollback action read.
+        assert_eq!(
+            RollbackBoundary::decide(true, None).expect("an additive plan is application-only"),
+            RollbackBoundary::Application
+        );
+        let restore = RollbackBoundary::decide(false, Some("ops: restore the nightly dump"))
+            .expect("a non-additive plan names its restore path");
+        assert_eq!(
+            restore,
+            RollbackBoundary::SchemaRestore {
+                restore_path: "ops: restore the nightly dump".to_owned()
+            }
+        );
+        assert_eq!(
+            restore.restore_path(),
+            Some("ops: restore the nightly dump")
+        );
+        assert_eq!(RollbackBoundary::Application.restore_path(), None);
+        assert!(
+            RollbackBoundary::decide(false, None).is_err(),
+            "a non-additive plan with no restore path has no application-shaped answer"
+        );
+        assert!(
+            applied_version_tolerated(AppliedVersionCase::NewerThanEmbedded),
+            "an application-only rollback depends on the prior binary tolerating a newer \
+             applied version"
+        );
+        assert!(
+            !applied_version_tolerated(AppliedVersionCase::EmbeddedChecksumChanged),
+            "the tolerance must never mask an edited applied migration (VersionMismatch)"
         );
         assert!(
             validate_evidence(

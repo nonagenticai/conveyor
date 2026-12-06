@@ -298,3 +298,25 @@ console check and the design/docs/coverage gates pass; one PR `Closes #81` merge
 No TOGAF certification and no full ADM conformance; no ArchiMate editor or live metamodel; no
 renderer that derives a diagram from the model; no automatic conformance verdict (a review is a
 person's recorded decision with evidence); no portfolio optimiser or schedule solver.
+
+## 12. Re-delivery at the package head (#1656 P8)
+
+The capability is re-delivered on `issue/1656-redo-nine` as package #1656's P8. The merged
+capability is retained; the phase gate rules are now one explicit table instead of two literals in
+the gate, and the one-outcome rule is refused by name:
+
+- `crates/domain/src/architecture.rs` — `PhaseRule` and `PHASE_RULES`: one row per ADM phase in
+  order, naming the one phase that closes on the design gate (G) and the one that closes on a
+  typed outcome (H); `outcome_keys` is the table's answer to the keys each outcome kind may carry.
+  Unit tests hold the table to `PHASES` and to the two closing rules.
+- `crates/store/src/architecture.rs` — `advance_phase_tx` reads `PHASE_RULES` instead of naming G
+  and H inline; `record_review_tx` refuses a phase-H outcome that carries a second outcome's key,
+  and a project's second outcome review by name, before the table's partial unique index
+  (`architecture_compliance_review_one_outcome`) would see it.
+- `crates/api/tests/togaf_h_change.rs` — `a_second_phase_h_outcome_is_refused`: one review cannot
+  name both a change and a kata, and a project records exactly one outcome review.
+
+Evidence: the six API suites named in #81 P8's `Verify:` line, the store schema/seed suites and
+`node docs/design/scripts/check-v2.cjs` are the package PR's CI verdict at this head; this plan
+records no live pass result of its own. The #81 → #1656 supersede entry is the package map's
+(`scripts/proof/superseded.json`), not this plan's.

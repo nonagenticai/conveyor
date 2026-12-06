@@ -1,4 +1,4 @@
--- 0143_safe_work_items.sql — SAFe 6.0's work-item taxonomy (issue #1595 P3; SPEC_V2 §8.2 D79,
+-- 0144_safe_work_items.sql — SAFe 6.0's work-item taxonomy (issue #1595 P3; SPEC_V2 §8.2 D79,
 -- proposed).
 --
 -- Expand-only. A **business capability** is a portfolio-level ability the organisation needs

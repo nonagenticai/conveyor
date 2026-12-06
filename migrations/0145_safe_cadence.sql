@@ -1,4 +1,4 @@
--- 0144_safe_cadence.sql — SAFe 6.0's PI timebox and the commitment half (issue #1595 P4;
+-- 0145_safe_cadence.sql — SAFe 6.0's PI timebox and the commitment half (issue #1595 P4;
 -- SPEC_V2 §8.2 D79, proposed).
 --
 -- Expand-only. A **cadence** gains its ART (`tranche_id`), its timebox (`starts_on`/`ends_on`)
