@@ -11,6 +11,15 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
+MODE=all
+for arg in "$@"; do
+  case "$arg" in
+    --docs-only) MODE=docs-only ;;
+    *) echo "gate_affected_scope: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
 fail=0
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
@@ -97,6 +106,7 @@ run_gate() { # $1 = the affected closure the stub returns
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
+if [ "$MODE" = all ]; then
 # 1. the measured shape is selected through its package, and the test file runs.
 if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; else
   bad "the consistent #1596 shape must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
@@ -124,6 +134,7 @@ grep -q 'gate-affected: REFUSED' "$SB/out.log" \
   || bad "the gate must refuse after a failed package test"
 printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" checkout -q -- . 2>/dev/null || true
+fi
 
 # 3. a docs-only diff runs no test target.
 git -C "$REPO" checkout -q main
