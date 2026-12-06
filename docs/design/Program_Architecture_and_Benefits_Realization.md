@@ -144,38 +144,37 @@ deployed engine (manifest migration 133, git sha `a39a73393`). The command, the 
 digests and the sha256 of the four source projections are committed in
 `docs/evidence/study-snapshot-2026-12-05/figures.json`; no count below is typed from memory.
 
-- **The programme carries 52 projects**: 48 closed, 3 active and 1 archived. 47 are declared at
-  ADM phase G and 5 at Preliminary. The programme stage still lives in the legacy `meta.plateau`
-  at this measurement — delivery 26, capability 21, definition 5; migration 0141 moves the same
-  values to the CHECK-constrained `project.programme_stage` on deploy.
-- **P0's definition set is published** — all **21** declared outputs, plus its `closure-review`.
-  The earlier 27-of-27 figure was the pre-2026-12 record; the live declaration is 21, and 1,740 of
-  1,740 documents are published.
-- **All 14 live tranches (numbers 0–13) are closed.** Sixteen tranche reviews record 13 `continue`,
-  1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries tranches 0–16 and 54
-  projects; the extra tranches and projects are not live rows until a seed refresh, and this study
-  measures the record, not the seed.
-- **The benefit profiles are live.** Nine profiles (4 active, 3 realized, 2 draft), 11
-  benefits-map links, 18 measurements and 8 transitions; the realization projection reads 4
-  `transitioned`, 3 `baselined` and 2 `realised`. The unmeasured-baseline rule still refuses a
+- **The programme carries 54 projects**: 46 closed, 7 active and 1 archived. 48 are declared at
+  ADM phase G and 6 at Preliminary. The programme stage is the CHECK-constrained
+  `project.programme_stage` — delivery 26, capability 22, definition 6; the 0142 repair removed the
+  last legacy `meta.plateau` keys, so no project carries one.
+- **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
+  `closure-review` closure outputs. 1,746 of 1,746 documents are published.
+- **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
+  record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
+  the same 17 tranches and 54 projects; this study measures the record, not the seed.
+- **The benefit profiles are live.** Nine profiles (4 active, 3 realized, 2 draft), 12
+  benefits-map links, 22 measurements and 9 transitions; the realization projection reads 4
+  `transitioned`, 1 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **265 architecture contracts: 148 live and 117 superseded.** 51 of the 52 projects carry a live
-  contract; the one without is the open gap. 124 compliance reviews cover 51 of the 148 live
-  contracts, so **97 live contracts carry no compliance review** — the Phase-G gap the #526
-  rework lane tracks.
+- **265 architecture contracts: 148 live and 117 superseded.** 51 of the 54 projects carry a live
+  contract; M0, S06a and T20 do not. 124 compliance reviews cover 51 of the 148 live contracts, so
+  **97 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 132 issues
   (94 open, 21 accepted, 16 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
 - **One `benefits_realization_plan` is live and approved**
   (`benefits_realization_plan_programme_definition`), alongside the eight approved strategy assets
-  (the seven governance strategies and the benefits strategy). The 0136 binding table arrives with
-  this merge; the plan carries no binding rows until the programme office binds it, and the
-  approval gate is forward-only — it refuses a **new** approval, never backfills history.
-- **Streams and iterations are write paths, not backfilled data.** `programme_stream` and the
-  stream × tranche matrix (0140) and the architecture iterations (0141) have no live rows at this
-  measurement; `programmes.stream_matrix` reports every project unassigned until the
-  programme-manager data act, which is the unit's stated scope.
+  (the seven governance strategies and the benefits strategy). The 0136 binding table is live; the
+  plan carries **0** profile bindings until the programme office binds it, and the approval gate
+  is forward-only — it refuses a **new** approval, never backfills history.
+- **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
+  matrix (0140) reports **0 streams, 0 cells, 17 tranches and 54 unassigned projects**; the
+  architecture iterations (0141) and the benefit dependency edges (0136) are **0** live rows. The
+  matrix and iteration actions are the write paths; the programme-manager and BCM data acts are
+  the unit's stated scope. The public snapshot carries no iteration section — the read actions are
+  the surface — and that gap is a recorded follow-up, not a hidden claim.
 
 The historical decision-forum chains remain live: T19 (decision forums) closed at tranche 4 with
 its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 assertions; T19F
@@ -184,8 +183,9 @@ its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 asse
 
 The units that deepened the model are rows in the same programme: #1590 adds the register's
 assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
-#1592 the streams and the stream × tranche matrix, #1593 the programme-stage field and the
-iteration focus matrix, and #1594 this re-measure and the mapping below.
+#1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
+iteration focus matrix. #1594 was the first re-measure and #1637 is this one, with the mapping
+below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -289,8 +289,8 @@ metamodel, a portfolio optimiser, a schedule solver or a benefit-forecasting mod
 replace the charging system: `billing_service` remains the charging authority, and the conveyor's
 reconciliation compares its own derived figures with that roll-up and opens an incident on a
 difference; the transport and its TLS policy belong to the platform's external-action path. And it
-does not claim that every programme benefit is yet realized: the 2026-12-05 record reads 2
-`realised`, 4 `transitioned` and 3 `baselined` profiles, and a transitioned benefit is not promoted
+does not claim that every programme benefit is yet realized: the 2026-12-06 record reads 4
+`realised`, 4 `transitioned` and 1 `baselined` profiles, and a transitioned benefit is not promoted
 to realized without a post-transition reading — exactly what a benefits discipline is supposed to
 make visible.
 
@@ -304,7 +304,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-05/` — the measured figures behind §5, the command, the
+- `docs/evidence/study-snapshot-2026-12-06/` — the measured figures behind §5, the command, the
   deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
