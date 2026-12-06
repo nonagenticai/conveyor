@@ -190,10 +190,12 @@ def expected(source: dict) -> dict:
     return {
         # The standard holds an artefact to account only when it is MANDATORY, its project is
         # not archived, and it is DUE — the same filters `build_findings` applies before it
-        # emits a finding. A scheduled/excluded artefact is outside the standard's declared
-        # scope (`scope.through_tranche`), so it has no work package and no severity; charging
-        # it produced 88 severity-less rows and a finding queue of not-yet-due noise
-        # (SPEC_V2 §8 / plan v6 W3.1).
+        # emits a finding (scripts/generate-standards.py: `if artefact.get("due_state") !=
+        # "due": continue`). That filter skips every non-due state: `scheduled` (a project
+        # beyond the standard's `scope.through_tranche`) and `excluded` both produce no
+        # finding and carry no severity, so charging either would put an `unassigned` severity
+        # on a gap that does not exist — the 10 severity-less rows the 2026-12-06 refresh
+        # exposed. The self-test proves the filter in both directions on a fixture.
         "absent": {
             artefact["id"]: artefact
             for artefact in source["standards"]["artefacts"]
@@ -555,8 +557,8 @@ def self_test(ledger: dict, source: dict) -> list[str]:
     failures: list[str] = []
 
     # The due filter is proved on a fixture in both directions, independent of the live pack:
-    # a scheduled artefact is outside the standard's declared scope and a due one is inside it.
-    # A mutant that drops `due_state == "due"` admits the scheduled row and fails here; the live
+    # only `due` is inside `build_findings`'s queue — `scheduled` and `excluded` both produce no
+    # finding. A mutant that drops `due_state == "due"` admits them and fails here; the live
     # ledger alone cannot show this while the pack carries no due artefact.
     due_fixture = {
         "gaps": [],
@@ -566,6 +568,8 @@ def self_test(ledger: dict, source: dict) -> list[str]:
              "subject": {"project_key": "p"}},
             {"id": "scheduled", "status": "absent", "mandatory": True,
              "due_state": "scheduled", "subject": {"project_key": "p"}},
+            {"id": "excluded", "status": "absent", "mandatory": True,
+             "due_state": "excluded", "subject": {"project_key": "p"}},
             {"id": "optional", "status": "absent", "mandatory": False, "due_state": "due",
              "subject": {"project_key": "p"}},
         ]},
@@ -578,6 +582,8 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         failures.append("negative control: the due filter dropped a due mandatory artefact")
     if "scheduled" in due_absent:
         failures.append("negative control: the due filter admitted a scheduled artefact")
+    if "excluded" in due_absent:
+        failures.append("negative control: the due filter admitted an excluded artefact")
     if "optional" in due_absent:
         failures.append("negative control: the due filter admitted a non-mandatory artefact")
 
@@ -650,6 +656,24 @@ def self_test(ledger: dict, source: dict) -> list[str]:
             failures.append(f"negative control not refused: {name}")
         else:
             print(f"  self-test refused: {name}")
+    # A scheduled artefact (a project beyond the standard's declared scope) is not due, so the
+    # generator emits no finding for it. The ledger must exclude it; otherwise the row's
+    # severity is `unassigned` and the check refuses a gap that does not exist.
+    injected = copy.deepcopy(source)
+    injected["standards"]["artefacts"].append({
+        "id": "std-self-test-scheduled",
+        "status": "absent",
+        "due_state": "scheduled",
+        "mandatory": True,
+        "subject": {
+            "id": "self-test", "kind": "project", "key": "SELF",
+            "programme_id": "", "project_key": "SELF", "title": "self test",
+        },
+    })
+    if "std-self-test-scheduled" in expected(injected)["absent"]:
+        failures.append("a scheduled artefact was counted as an absent gap")
+    else:
+        print("  self-test excluded: a scheduled artefact is not an absent gap")
     print(f"  self-test: {len(mutations)} negative controls")
     return failures
 

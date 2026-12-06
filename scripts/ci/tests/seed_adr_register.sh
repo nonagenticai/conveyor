@@ -12,6 +12,8 @@
 #                              the register at 28 sources / 85 rows, and the ledger's due scope
 #   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
 #                              passes at 28 sources / 85 rows, and the published pack carries it
+#   @verify=AGPRM.5.1          the per-role prompt decision (ADR 0028) is in the seed, the check
+#                              passes at 28 sources / 85 rows, and the published pack carries it
 #
 # Usage: bash scripts/ci/tests/seed_adr_register.sh [pack-dir]
 set -euo pipefail

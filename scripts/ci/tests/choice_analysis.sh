@@ -30,6 +30,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 "$py" -I scripts/build-choice-analysis.py --self-test >/dev/null
 
 # CHA.1 + CHA.2 — the plan builds from the record the pack carries: 54 dossiers and 17 summaries.
+# The 2026-12-06 refresh added M0/T20 and tranches 14–16; the pins follow the record.
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
 echo "$plan" | head -1 | grep -q "dossiers: 54 · tranche summaries: 17"
 echo "$plan" | grep -c "^  project-dossier" | grep -q "^54$"
