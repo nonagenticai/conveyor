@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-06",
-    "git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
+    "git_sha": "e4766af5bf6840aea0a3b41852ded6858f2c4be4",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 60,
-    "actions": 757,
-    "attrs": 729,
+    "actions": 758,
+    "attrs": 730,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "8dc84deaef4588dd06f6b15b552399765032b3b7d3f4440f6af9ad8b6f630b8a",
-    "actions_sha256": "f9fe06fdbd01930d4f3b36ebdb805503c12f61ae46a1da53a5ffac3c76b0001d",
-    "actions_json_sha256": "12c21e476b3ff760c2a8be4bdfbcead302f7b58ce270f9c68292a5631464207d",
+    "actions_sha256": "03c85b1cdc4912710ff3d2a77fc350e6b7d8e9ba82c696cf06ecb456c717848a",
+    "actions_json_sha256": "28d80a10dc14ba30fb1715b2bce5d5d6bf43e90ad808440c94e39eb5f0b073ee",
     "scope_map_entries": 80
   },
   "routes": [
@@ -4777,6 +4777,21 @@
       "timeout_ms": 30000,
       "scopes": null,
       "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "gate_kinds.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:read"
+      ],
+      "metadata_complete": true,
       "status": "absent"
     },
     {

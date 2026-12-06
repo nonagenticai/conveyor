@@ -18,6 +18,7 @@
   "tenancy_allowlist": {
     "app_user": "global identity row; the tenant scope is carried by membership",
     "commercial_price": "global commercial price list; shared by every tenant",
+    "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
     "tenant": "the tenant root itself: its id is the scoping key, not a scoped row"
@@ -117,6 +118,10 @@
         },
         {
           "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "gate_kind",
           "kind": "foreign_key"
         },
         {
@@ -1603,6 +1608,16 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "gate_kind",
+      "context": "spine",
+      "created_in": "0147_gate_kind.sql",
+      "tenancy": "none",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
     },
     {
       "table": "gate_refusal",

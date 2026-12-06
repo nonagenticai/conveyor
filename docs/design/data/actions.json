@@ -281,6 +281,7 @@
     "fixtures.fail",
     "fixtures.slow",
     "fixtures.timeout",
+    "gate_kinds.list",
     "governed_assets.approve",
     "governed_assets.bind_benefit",
     "governed_assets.compose",

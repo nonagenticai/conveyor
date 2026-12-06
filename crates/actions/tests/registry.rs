@@ -163,7 +163,7 @@ use serde_json::{Value, json};
 /// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
 /// programme-stream actions and five architecture iteration actions). Measured at the merged
 /// head: 709 actions, 684 internal + 25 external.
-const EXPECTED: [&str; 757] = [
+const EXPECTED: [&str; 758] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -445,6 +445,7 @@ const EXPECTED: [&str; 757] = [
     "fixtures.fail",
     "fixtures.slow",
     "fixtures.timeout",
+    "gate_kinds.list",
     "governed_assets.approve",
     "governed_assets.bind_benefit",
     "governed_assets.compose",
@@ -1058,7 +1059,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
     // 683 internal + 25 external = 708.
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
-    assert_eq!((internal, external), (732, 25));
+    assert_eq!((internal, external), (733, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

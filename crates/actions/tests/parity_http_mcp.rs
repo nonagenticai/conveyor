@@ -4594,6 +4594,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.get", json!({}), None),
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
+        plain("gate_kinds.list", json!({}), None),
         plain("metrics.predictability", json!({}), None),
         plain("nonfunctional_requirements.create", json!({}), None),
         plain("nonfunctional_requirements.get", json!({}), None),
