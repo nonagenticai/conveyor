@@ -385,7 +385,7 @@
       "disposition": "ALREADY-PRESENT", "target": "tool:media_discovery.search", "measured": "2026-12-06", "query": "re-measured for #1673: #688 (2026-11-25) made the media service accept the licence bearer in X-Tenant-Id and Authorization (apps/research/src/media/tenant.rs:71-95) and the engine sends it (crates/actions/src/invoke.rs:2483-2501), so the 2026-11-24 header objection is superseded" },
     { "source": "research-and-lean-services", "operation": "media.score", "method": "POST", "path": "/api/score",
       "consumer": "apps/research", "sample": "apps/research/contract/media/openapi.lock.json",
-      "disposition": "ALREADY-PRESENT", "target": "tool:media_discovery.score", "measured": "2026-12-06", "query": "re-measured for #1673: the 2026-11-24 header objection is superseded by #688; the POST persists scores and is declared Effect::Write with the integrations.write scope, not as a read" },
+      "disposition": "ALREADY-PRESENT", "target": "action:media_discovery.score", "measured": "2026-12-06", "query": "re-measured for #1673: the 2026-11-24 header objection is superseded by #688; the POST persists scores and is declared Effect::Write with the integrations.write scope, not as a read" },
     { "source": "research-and-lean-services", "operation": "media.collections", "method": "GET", "path": "/api/collections",
       "consumer": "apps/research", "sample": "apps/research/contract/media/openapi.lock.json",
       "disposition": "ALREADY-PRESENT", "target": "tool:media_discovery.collections", "measured": "2026-12-06", "query": "re-measured for #1673: the 2026-11-24 header objection is superseded by #688; only the by-id collection reads remain unexpressible, and they are recorded by media.collection_by_id" },

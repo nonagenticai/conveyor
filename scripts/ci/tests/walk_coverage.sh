@@ -51,8 +51,9 @@ fi
 #    incidents.list, runbooks.mark and runbooks.list, for T20's three organisation routes
 #    (#1182, which add no action), for #1420's six `dev.*` composition actions, for
 #    #1466's console recipes route (the sixtieth route, no new action), for #1452's
-#    actions.available, for #1606's capability_agents.usage, and for #1590–#1594's fifteen
-#    MSP/TOGAF actions; --freeze is the instrument's
+#    actions.available, for #1606's capability_agents.usage, for #1590–#1594's fifteen
+#    MSP/TOGAF actions, and for #1673's five media_discovery.* actions; --freeze is the
+#    instrument's
 #    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
@@ -61,7 +62,7 @@ c = d["counts"]
 assert c["routes"] == 60, c
 assert c["actions"] == 714, c
 assert c["attrs"] == 681, c
-assert c["manual"] == 28, c
+assert c["manual"] == 33, c
 assert len(d["routes"]) == 60, len(d["routes"])
 assert len(d["actions"]) == 714, len(d["actions"])
 '; then
