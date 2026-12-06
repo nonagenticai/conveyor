@@ -3,7 +3,7 @@
 //! The game bar, the palette and the directory are the UI part's (`crate::shell`); this is the
 //! room record the world opens when a desk is picked or the directory chooses a room.
 
-use bevy::input_focus::tab_navigation::TabGroup;
+use bevy::input_focus::{AutoFocus, tab_navigation::TabGroup};
 use bevy::prelude::*;
 use bevy::ui::GlobalZIndex;
 use bevy::ui_widgets::Activate;
@@ -132,7 +132,7 @@ fn spawn_sheet(commands: &mut Commands, building: &Building, room: &Room, theme:
             },
         );
         let path = screen.path;
-        commands.entity(open).observe(
+        commands.entity(open).insert(AutoFocus).observe(
             move |_: On<Activate>, mut pending: ResMut<PendingDestination>| {
                 pending.0 = Some(path.clone());
             },
