@@ -970,7 +970,8 @@ def apply_project(key: str, *, approval_id: str | None, project_id: str | None,
         rows = live.read("architecture.artifacts_list", {"project_id": target_project}).get("items", [])
         own = find_artefact(rows, binding)
         if own and own.get("status") == "approved" \
-                and (own.get("meta") or {}).get("authoring_source_sha256") == binding["_sha256"]:
+                and (own.get("meta") or {}).get("authoring_source_sha256") == binding["_sha256"] \
+                and process_artefact_current(live, own, binding):
             print(f"SKIP   process {binding['process_key']}: artefact is current and approved")
             continue
         apply_process(live, binding, target_project, standard, approval_id)
@@ -1629,6 +1630,31 @@ def derive_steps(procedure: dict) -> list[dict]:
         steps.append({"position": position,
                       "action_text": text[len(prefix):-len(STEP_CRITERION_SUFFIX)]})
     return steps
+
+
+def process_artefact_current(live: Live, own: dict, binding: dict) -> bool:
+    """Whether a process artefact's entries are exactly the steps its procedure derives (#1724).
+
+    The source hash alone cannot see a stale entry: the store upserts by (axis_a, axis_b) and a
+    supersede copies the predecessor's rows, so a kind-keyed row a changed source no longer draws
+    survives (measured: T10's head carried 18 entries for 15 steps). A process-backed artefact
+    keeps the source-hash test here; its entries are the process's, and the store's replace mode
+    is #1736. A row with no procedure is not current: nothing can prove its step set.
+    """
+    meta = own.get("meta") or {}
+    if str(meta.get("process_id") or "").strip():
+        return True
+    procedure_id = meta.get("procedure_id")
+    if not procedure_id:
+        return False
+    procedure = live.read("procedures.get", {"procedure_id": procedure_id})
+    try:
+        steps = derive_steps(procedure)
+    except Refusal:
+        return False
+    expected = {(f"step:{step['position']}", step.get("kind") or "computed") for step in steps}
+    entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+    return {(entry.get("axis_a"), entry.get("axis_b")) for entry in entries} == expected
 
 
 def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str, dict],
@@ -3530,7 +3556,7 @@ def self_test() -> int:
         # retires the predecessor against it — never a supersede/update that would keep them.
         old_row = {"id": "art-0", "artifact_type_id": "t-bpmn", "status": "approved",
                    "artifact_version": 2, "version": 2, "title": "Human SOP",
-                   "meta": {"authoring_key": "human-sop"}}
+                   "meta": {"authoring_key": "human-sop", "procedure_id": "proc-2"}}
         stale_live = ProcesslessLive(
             processless_procedure, status="draft", rows=[old_row],
             own_entries=[{"axis_a": "step:2", "axis_b": "gate", "position": 2,
@@ -3559,6 +3585,22 @@ def self_test() -> int:
         if len(fresh["entries"]) != 2:
             print(f"FAIL: SOPNP.2 the fresh row carried {len(fresh['entries'])} entries",
                   file=sys.stderr)
+            return 1
+        # The currency test the apply's skip reads: an exact-entried head is current, and a head
+        # that kept a key the source no longer draws is not — otherwise the repair never runs.
+        exact_entries = [{"axis_a": "step:1", "axis_b": "computed"},
+                         {"axis_a": "step:2", "axis_b": "computed"}]
+        current_live = ProcesslessLive(processless_procedure, status="published",
+                                       rows=[old_row], own_entries=exact_entries)
+        if not process_artefact_current(current_live, old_row, processless_binding):
+            print("FAIL: SOPNP.2 an exact-entried head was not current", file=sys.stderr)
+            return 1
+        stale_current = ProcesslessLive(
+            processless_procedure, status="published", rows=[old_row],
+            own_entries=[{"axis_a": "step:1", "axis_b": "computed"},
+                         {"axis_a": "step:2", "axis_b": "gate"}])
+        if process_artefact_current(stale_current, old_row, processless_binding):
+            print("FAIL: SOPNP.2 a stale-entried head was current", file=sys.stderr)
             return 1
         print("  self-test: SOPNP.2 a stale predecessor is replaced by a fresh "
               "procedure-backed row")
