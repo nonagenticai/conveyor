@@ -2,9 +2,9 @@
 //!
 //! It publishes the frame's UI facts: the focused control's key, the open modal, the live widget
 //! families (read from the marker components on spawned entities, never from a plan), every text
-//! field's value, the toast queue, zoom and contrast, the palette/directory/lab state, and each
-//! keyed node's rectangle in logical pixels so the spec can click the real controls. Nothing here
-//! reads input or changes UI state.
+//! field's value, keyed display text, the toast queue, zoom and contrast, the palette/directory/lab
+//! state, and each keyed node's rectangle in logical pixels so the spec can click the real
+//! controls. Nothing here reads input or changes UI state.
 //!
 //! The two [`SystemParam`] groups keep the publish system inside Bevy's sixteen-parameter
 //! system arity while still naming every dependency.
@@ -98,6 +98,7 @@ struct Snapshot {
     modal: Option<&'static str>,
     widgets: Vec<&'static str>,
     values: BTreeMap<String, String>,
+    texts: BTreeMap<String, String>,
     toasts: Vec<ToastRow>,
     zoom: f32,
     contrast: &'static str,
@@ -182,7 +183,7 @@ impl Markers<'_, '_> {
 pub(crate) fn publish(
     state: UiResources,
     markers: Markers,
-    keyed: Query<(&UiKey, &ComputedNode, &UiGlobalTransform)>,
+    keyed: Query<(&UiKey, &ComputedNode, &UiGlobalTransform, Option<&Text>)>,
     inputs: Query<(&UiKey, &EditableText)>,
     scroll_areas: Query<(&UiKey, &ScrollPosition)>,
     hud: Query<&BackgroundColor, With<HudRoot>>,
@@ -196,7 +197,8 @@ pub(crate) fn publish(
     }
 
     let mut nodes: BTreeMap<String, [f32; 4]> = BTreeMap::new();
-    for (key, computed, transform) in &keyed {
+    let mut texts: BTreeMap<String, String> = BTreeMap::new();
+    for (key, computed, transform, text) in &keyed {
         let factor = computed.inverse_scale_factor;
         let size = computed.size() * factor;
         let centre = transform.affine().translation * factor;
@@ -209,6 +211,9 @@ pub(crate) fn publish(
                 size.y,
             ],
         );
+        if let Some(text) = text {
+            texts.insert(key.0.clone(), text.0.clone());
+        }
     }
 
     let mut scrolls: BTreeMap<String, f32> = BTreeMap::new();
@@ -250,6 +255,7 @@ pub(crate) fn publish(
         modal: state.stack.top(),
         widgets: markers.families(),
         values,
+        texts,
         toasts: state
             .toasts
             .items
