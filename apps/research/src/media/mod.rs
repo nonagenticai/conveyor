@@ -48,18 +48,26 @@ pub const SERVED: &[(&str, &str)] = &[
     ("GET", "/api/items/{item_id}/transcript"),
     ("GET", "/api/items/{item_id}/score"),
     ("POST", "/api/items/{item_id}/score"),
+    // #1674: the body-carrying twins of the by-id item reads (see `contract::EXTENSIONS`)
+    ("POST", "/api/items/lookup"),
+    ("POST", "/api/items/related"),
+    ("POST", "/api/items/transcript"),
     // collections
     ("GET", "/api/collections"),
     ("POST", "/api/collections"),
     ("POST", "/api/collections/import"),
     ("GET", "/api/collections/{collection_id}"),
     ("DELETE", "/api/collections/{collection_id}"),
+    // #1674: the body-carrying twin of the by-id collection read
+    ("POST", "/api/collections/lookup"),
     ("POST", "/api/collections/{collection_id}/items"),
     ("DELETE", "/api/collections/{collection_id}/items/{item_id}"),
     // scoring
     ("POST", "/api/score"),
     ("POST", "/api/score/batch"),
     ("GET", "/api/score/report/{session_id}"),
+    // #1674: the body-carrying twin of the score report
+    ("POST", "/api/score/report"),
     // search
     ("POST", "/api/search"),
 ];
@@ -191,7 +199,9 @@ impl AppState {
 
 /// The document this service serves: the capture, verbatim.
 pub fn openapi() -> Value {
-    contract::lock().unwrap_or(Value::Null)
+    // The captured document plus the declared extensions (#1674): the served document must name
+    // every route the service serves, and the capture never carries a route the reference lacked.
+    contract::extended_lock()
 }
 
 pub fn build_app(state: AppState) -> Router {
@@ -207,6 +217,15 @@ pub fn build_app(state: AppState) -> Router {
             get(routes::downloads::downloads_get),
         )
         .route("/api/items/{item_id}", get(routes::items::get_item))
+        // #1674: the body-carrying twins of the by-id reads. `HandlerRef` has no path templating
+        // and a GET carries no body, so these are the only shape an action can dispatch. The
+        // path routes above stay, so an outside caller sees no change.
+        .route("/api/items/lookup", post(routes::items::lookup_item))
+        .route("/api/items/related", post(routes::items::lookup_related))
+        .route(
+            "/api/items/transcript",
+            post(routes::items::lookup_transcript),
+        )
         .route(
             "/api/items/{item_id}/related",
             get(routes::items::get_related),
@@ -228,6 +247,8 @@ pub fn build_app(state: AppState) -> Router {
             "/api/collections/{collection_id}",
             get(routes::collections::get).delete(routes::collections::delete),
         )
+        // #1674: the body-carrying twin of the by-id collection read (see the item twins above).
+        .route("/api/collections/lookup", post(routes::collections::lookup))
         .route(
             "/api/collections/{collection_id}/items",
             post(routes::collections::add_items),
@@ -242,6 +263,8 @@ pub fn build_app(state: AppState) -> Router {
             "/api/score/report/{session_id}",
             get(routes::scoring::report),
         )
+        // #1674: the body-carrying twin of the score report (see the item twins above).
+        .route("/api/score/report", post(routes::scoring::report_lookup))
         .route("/api/search", post(routes::search::search));
 
     let router = if state.config.enable_docs {

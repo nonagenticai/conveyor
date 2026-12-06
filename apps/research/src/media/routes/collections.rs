@@ -6,7 +6,9 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
+use serde::Deserialize;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use crate::media::AppState;
 use crate::media::db::collections as store;
@@ -56,7 +58,16 @@ pub async fn get(
     Tenant(tenant): Tenant,
     Path(collection_id): Path<String>,
 ) -> Result<Json<Collection>, ApiError> {
-    let (row, members) = store::get(state.pool()?, &collection_id, tenant)
+    collection_of(&state, &collection_id, tenant).await
+}
+
+/// The collection with its members, as both the path route and its body-carrying twin answer it.
+async fn collection_of(
+    state: &AppState,
+    collection_id: &str,
+    tenant: Uuid,
+) -> Result<Json<Collection>, ApiError> {
+    let (row, members) = store::get(state.pool()?, collection_id, tenant)
         .await?
         .ok_or_else(|| ApiError::not_found("Collection not found"))?;
     let items: Vec<MediaItem> = members
@@ -64,6 +75,26 @@ pub async fn get(
         .map(|member| member.into_response())
         .collect();
     Ok(Json(row.into_response(Some(items))))
+}
+
+/// The body the collection twin carries: the id the path would have named.
+///
+/// The conveyor's action engine cannot template a path and a GET carries no body
+/// (`crates/actions/src/integrations/external.rs:17-20`), so the by-id read is reachable from an
+/// action only as a POST with the id in the document.
+#[derive(Debug, Deserialize)]
+pub struct CollectionLookup {
+    /// The collection id the GET twin would take from its path.
+    pub collection_id: String,
+}
+
+/// `POST /api/collections/lookup` — the twin of `GET /api/collections/{collection_id}`.
+pub async fn lookup(
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
+    Json(body): Json<CollectionLookup>,
+) -> Result<Json<Collection>, ApiError> {
+    collection_of(&state, &body.collection_id, tenant).await
 }
 
 /// `DELETE /api/collections/{collection_id}`
