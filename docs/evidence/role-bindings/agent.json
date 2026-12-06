@@ -1,0 +1,20 @@
+{
+  "id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+  "key": "sre",
+  "capability": "operations",
+  "capability_id": "01a249bc-329a-77bf-aef3-c8b8089203db",
+  "status": "active",
+  "model_ref": "router/medium",
+  "prompt_ref": "agent@1",
+  "allowed_actions": [
+    "ops.incident",
+    "ops.triage",
+    "ops.mitigate",
+    "ops.restart",
+    "ops.scale",
+    "ops.rollback",
+    "ops.flag_flip",
+    "ops.postmortem",
+    "ops.resolve"
+  ]
+}
