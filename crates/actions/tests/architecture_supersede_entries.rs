@@ -12,6 +12,7 @@ mod arch;
 
 use serde_json::json;
 
+/// @verify=arch-supersede-entries.2
 #[tokio::test]
 async fn the_action_supersede_keeps_the_catalogue_complete() {
     let f = arch::fixture().await;

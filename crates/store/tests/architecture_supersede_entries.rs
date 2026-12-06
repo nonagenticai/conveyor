@@ -59,6 +59,7 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     }
 }
 
+/// @verify=arch-supersede-entries.1
 #[tokio::test]
 async fn the_supersede_copies_the_entries() {
     let db = support::TestDb::fresh().await;
