@@ -1988,7 +1988,9 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         snapshot_path = pathlib.Path(tmp) / "snapshot.json"
         snapshot_path.write_text(json.dumps(snapshot))
-        rendered = render(snapshot_path, pathlib.Path(tmp) / "out")
+        rendered = render(
+            snapshot_path, pathlib.Path(tmp) / "out", waivers={}, superseded={}
+        )
         delivery = json.loads((pathlib.Path(tmp) / "out" / "delivery.json").read_text())
     rows = delivery["corpus"]["units"]
     assert len(rows) == rendered["counts"]["completed"] == 6, len(rows)
