@@ -1757,8 +1757,54 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
                 "value": {"name": step.get("action_text") or f"step {step['position']}",
                           "action_text": step.get("action_text")},
                 "position": step["position"]} for step in steps]
+    create_payload = {
+        "project_id": project_id, "artifact_type_id": type_row["id"],
+        "phase_code": type_row["phase_code"], "plateau": type_row["plateau"],
+        "artifact_kind": type_row["artifact_kind"], "title": binding["title"],
+        "purpose": binding.get("purpose"), "scope": binding.get("scope"),
+        "stakeholders": binding.get("stakeholders"), "document_id": document_id,
+        "meta": meta, "entries": entries}
+    create_header = (f"# {binding['title']}\n\nAction `architecture.artifacts_create` for type "
+                     f"{key} at {type_row['phase_code']}/{type_row['plateau']}. Procedure "
+                     f"{procedure_id}, document {document_id}.")
     rows = live.read("architecture.artifacts_list", {"project_id": project_id}).get("items", [])
     own = find_artefact(rows, binding)
+    if own is not None and process_id is None and own.get("status") != "superseded":
+        # The entry store upserts by (axis_a, axis_b) and never removes a key the payload does
+        # not name, while a supersede copies the predecessor's entries. A predecessor whose step
+        # kinds differ therefore leaks stale kind-keyed rows into the new head (measured: T10's
+        # head carried 18 entries for a 15-step SOP, three of them `gate`). A fresh row carries
+        # exactly the derived set, so it is authored and approved first and the predecessor is
+        # retired against it — the retire action's documented "legacy row against its typed
+        # replacement". A predecessor whose keys are all in the derived set keeps the ordinary
+        # supersede/update path; the process-backed path is untouched.
+        own_entries = live.read("architecture.artifacts_entries", {"id": own["id"]}).get("items", [])
+        derived = {(entry["axis_a"], entry["axis_b"]) for entry in entries}
+        stale = [entry for entry in own_entries
+                 if (entry.get("axis_a"), entry.get("axis_b")) not in derived]
+        if stale:
+            created = live.write(
+                "architecture.artifacts_create", create_payload, key=key, header=create_header,
+                read_action="architecture.artifacts_get", read_id_from_output="id")
+            live.write(
+                "architecture.artifacts_approve", {"id": created["id"]}, key=key,
+                if_match=created.get("version") or 1,
+                header=f"# Approve {binding['title']}\n\nAction `architecture.artifacts_approve` "
+                       f"for the fresh procedure-backed row {created['id']}; it replaces the "
+                       f"predecessor whose entries carry keys this source no longer draws.",
+                read_action="architecture.artifacts_get", read_input={"id": created["id"]})
+            live.write(
+                "architecture.artifacts_retire",
+                {"id": own["id"], "replaced_by_id": created["id"],
+                 "reason": "the procedure-backed replacement carries exactly the steps the "
+                           "process-less SOP derives; the predecessor's entries kept keys this "
+                           "source no longer draws (#1639/#1724)"},
+                key=key, if_match=own["version"],
+                header=f"# Retire {own['title']}\n\nAction `architecture.artifacts_retire` at "
+                       f"If-Match {own['version']}, replaced by the approved row "
+                       f"{created['id']}.",
+                read_action="architecture.artifacts_get", read_input={"id": own["id"]})
+            return
     if own and own.get("status") == "approved":
         target = live.write(
             "architecture.artifacts_supersede", {"id": own["id"]}, key=key,
@@ -1770,17 +1816,7 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         target = own
     else:
         live.write(
-            "architecture.artifacts_create",
-            {"project_id": project_id, "artifact_type_id": type_row["id"],
-             "phase_code": type_row["phase_code"], "plateau": type_row["plateau"],
-             "artifact_kind": type_row["artifact_kind"], "title": binding["title"],
-             "purpose": binding.get("purpose"), "scope": binding.get("scope"),
-             "stakeholders": binding.get("stakeholders"), "document_id": document_id,
-             "meta": meta, "entries": entries},
-            key=key,
-            header=f"# {binding['title']}\n\nAction `architecture.artifacts_create` for type "
-                   f"{key} at {type_row['phase_code']}/{type_row['plateau']}. Procedure "
-                   f"{procedure_id}, document {document_id}.",
+            "architecture.artifacts_create", create_payload, key=key, header=create_header,
             read_action="architecture.artifacts_get", read_id_from_output="id")
         return
     live.write(
@@ -3363,10 +3399,13 @@ def self_test() -> int:
     # `procedures.validate` (the action takes a process_id only), steps from the procedure's
     # acceptance criteria, no process_id in either meta, and `verify` must accept the row.
     class ProcesslessLive:
-        def __init__(self, procedure: dict, *, status: str, documents: dict | None = None):
+        def __init__(self, procedure: dict, *, status: str, documents: dict | None = None,
+                     rows: list | None = None, own_entries: list | None = None):
             self.journal_path = Path(tempfile.mkdtemp()) / "absent.jsonl"
             self.procedure = {**procedure, "status": status}
             self.documents = documents or {}
+            self.rows = rows or []
+            self.own_entries = own_entries
             self.reads: list = []
             self.writes: list = []
 
@@ -3379,8 +3418,10 @@ def self_test() -> int:
             if action == "governed_assets.get":
                 return {"id": "asset-1", "status": "pending"}
             if action == "architecture.artifacts_list":
-                return {"items": []}
+                return {"items": self.rows}
             if action == "architecture.artifacts_entries":
+                if self.own_entries is not None and payload.get("id") == "art-0":
+                    return {"items": self.own_entries}
                 return self.documents.get("entries", {"items": []})
             if action == "architecture.artifacts_links":
                 return self.documents.get("links", {"items": []})
@@ -3406,6 +3447,10 @@ def self_test() -> int:
                 return {"id": "doc-1", "version": 3}
             if action == "architecture.artifacts_create":
                 return {"id": "art-1", "version": 1}
+            if action == "architecture.artifacts_approve":
+                return {"id": payload["id"], "status": "approved", "version": 2}
+            if action == "architecture.artifacts_retire":
+                return {"id": payload["id"], "status": "superseded"}
             raise AssertionError(f"unexpected write {action}")
 
     processless_procedure = {
@@ -3478,6 +3523,45 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
         print("  self-test: SOPNP.1 a process-less SOP applies and verifies without a process")
+
+        # A predecessor whose entry keys this source no longer draws (the old process marked
+        # positions 4/8/12 as `gate`; the process-less set is all `computed`). The store's
+        # upsert cannot remove those rows, so the harness authors a fresh row, approves it, and
+        # retires the predecessor against it — never a supersede/update that would keep them.
+        old_row = {"id": "art-0", "artifact_type_id": "t-bpmn", "status": "approved",
+                   "artifact_version": 2, "version": 2, "title": "Human SOP",
+                   "meta": {"authoring_key": "human-sop"}}
+        stale_live = ProcesslessLive(
+            processless_procedure, status="draft", rows=[old_row],
+            own_entries=[{"axis_a": "step:2", "axis_b": "gate", "position": 2,
+                          "value": {"name": "Release", "action_text": "Release"}}])
+        apply_process(stale_live, processless_binding, "project-h",
+                      {"process_flow": {"id": "t-bpmn", "phase_code": "c", "plateau": "hld",
+                                        "artifact_kind": "diagram"}},
+                      "approval-1")
+        stale_writes = [action for action, _payload in stale_live.writes]
+        expected_stale = ["procedures.ingest_process", "procedures.review_source",
+                          "procedures.publish", "documents.compose",
+                          "documents.request_publish", "documents.publish",
+                          "architecture.artifacts_create", "architecture.artifacts_approve",
+                          "architecture.artifacts_retire"]
+        if stale_writes != expected_stale:
+            print(f"FAIL: SOPNP.2 a stale predecessor took {stale_writes}", file=sys.stderr)
+            return 1
+        retire = next(payload for action, payload in stale_live.writes
+                      if action == "architecture.artifacts_retire")
+        if retire.get("id") != "art-0" or retire.get("replaced_by_id") != "art-1":
+            print(f"FAIL: SOPNP.2 the retire does not name the fresh row: {retire}",
+                  file=sys.stderr)
+            return 1
+        fresh = next(payload for action, payload in stale_live.writes
+                     if action == "architecture.artifacts_create")
+        if len(fresh["entries"]) != 2:
+            print(f"FAIL: SOPNP.2 the fresh row carried {len(fresh['entries'])} entries",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: SOPNP.2 a stale predecessor is replaced by a fresh "
+              "procedure-backed row")
     print("self-test: ok")
     return 0
 
