@@ -136,13 +136,14 @@ certification or full conformance; what is claimed is testable: the artefacts an
 organisation uses are rows, the process runs, and a deviation is a decision record rather than a
 silent fork.
 
-## 5. The buildout under its own capability — measured 2026-12-05
+## 5. The buildout under its own capability — measured 2026-12-06
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-05T10:02Z**, produced by the
-deployed engine (manifest migration 133, git sha `a39a73393`). The command, the image and binary
-digests and the sha256 of the four source projections are committed in
-`docs/evidence/study-snapshot-2026-12-05/figures.json`; no count below is typed from memory.
+from a fresh, read-only snapshot of the live programme at **2026-12-06T17:37Z**, produced by the
+deployed engine (manifest migration 142, git sha `336d20e5d`; the record's generated stamp is
+2026-12-06T05:39Z). The command, the image and binary digests and the sha256 of the four source
+projections are committed in `docs/evidence/study-snapshot-2026-12-06/figures.json`; no count
+below is typed from memory.
 
 - **The programme carries 54 projects**: 46 closed, 7 active and 1 archived. 48 are declared at
   ADM phase G and 6 at Preliminary. The programme stage is the CHECK-constrained
