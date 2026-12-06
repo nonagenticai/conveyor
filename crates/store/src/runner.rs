@@ -20,7 +20,7 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use serde_json::Value;
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, PgPool, Row};
 use uuid::Uuid;
 
 use crate::scope::begin_scoped;
@@ -144,6 +144,27 @@ pub async fn latest(
             .fetch_optional(&mut *tx)
             .await?;
     tx.commit().await?;
+    Ok(row)
+}
+
+/// The latest attempt row for a job, on the caller's connection.
+///
+/// A close gate reads this inside its own transaction; the pool-owning [`latest`] would open a
+/// second, unscoped one. The explicit tenant predicate keeps the read inside the caller's scope.
+pub async fn latest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    job_id: Uuid,
+) -> Result<Option<Run>, sqlx::Error> {
+    let row: Option<Run> = sqlx::query_as(
+        "SELECT * FROM runner_run
+          WHERE tenant_id = $1 AND job_id = $2
+          ORDER BY attempt DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_id)
+    .fetch_optional(&mut *conn)
+    .await?;
     Ok(row)
 }
 
