@@ -7,9 +7,11 @@
 //!
 //! 1. **accept** — a readable verdict ends the attempt `succeeded` with
 //!    `run_step.judge.decision = 'accept'`;
-//! 2. **reject → rerun** — a refused output records `judge.decision = 'reject'`, the attempt
-//!    fails with `process.judge_rejected`, and the SAME position gets a fresh attempt whose
-//!    persisted input carries `_judge_reason` for the rerun to read;
+//! 2. **reject → rerun (agent; a computed step's reject is final, RETRY.1)** — a refused agent
+//!    output records `judge.decision = 'reject'`, the attempt fails with `process.judge_rejected`,
+//!    and the SAME position gets a fresh attempt whose persisted input carries `_judge_reason`
+//!    for the rerun to read; a computed step's action already applied its effect, so its reject
+//!    fails the run and appends nothing;
 //! 3. **budget exhausted** — `max_rejects` rejects block the run (the ordinary `fail_run` path:
 //!    one `run.failed` event and the card's coach started exactly once), and no further attempt
 //!    is appended;
@@ -648,6 +650,12 @@ async fn a_computed_step_reject_fails_without_rerunning() {
             .as_deref()
             .is_some_and(|error| error.starts_with("process.judge_rejected:")),
         "the record names the judge refusal, got {error:?}"
+    );
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.contains("checker `non_empty`")),
+        "the failure carries the judge's own reason, got {error:?}"
     );
     let judge = judge.expect("attempt 1's verdict");
     assert_eq!(judge["decision"], "reject");

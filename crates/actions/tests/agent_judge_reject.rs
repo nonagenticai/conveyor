@@ -326,6 +326,30 @@ async fn step_row(
     .expect("the run_step row")
 }
 
+async fn live_jobs(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    position: i32,
+    attempt: i32,
+) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+            AND payload->>'run_id' = $2
+            AND payload->>'position' = $3
+            AND payload->>'attempt' = $4
+            AND status IN ('pending', 'running')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .bind(position.to_string())
+    .bind(attempt.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("live job count")
+}
+
 async fn attempt_count(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position = 1",
@@ -385,6 +409,11 @@ async fn an_agent_step_reruns_a_judge_reject_with_the_reason() {
         attempt_count(&pg, &seeded, &run).await,
         2,
         "the agent rerun is appended"
+    );
+    assert_eq!(
+        live_jobs(&pg, &seeded, &run, 1, 2).await,
+        1,
+        "the rerun's job is queued for the next attempt"
     );
     assert_eq!(bodies.lock().expect("bodies").len(), 1);
     assert_eq!(laya.hits.get(), 1);

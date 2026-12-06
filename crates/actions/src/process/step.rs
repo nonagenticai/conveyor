@@ -1861,7 +1861,8 @@ async fn record_success(
     Ok(())
 }
 
-/// Record a rejected attempt: rerun the same position with the reason, or block the run.
+/// Record a rejected attempt: an agent step reruns the same position with the reason; a
+/// computed step's verdict is final (its action already applied its effect); otherwise the run fails.
 ///
 /// The rerun budget is the SOP's `max_rejects`, not the step's `max_attempts`: a judge reject is
 /// a refusal of the output, not a transient failure. An exhausted budget leaves the ordinary
