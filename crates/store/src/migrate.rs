@@ -16,35 +16,45 @@
 //! embedded migrations, then re-applies the runtime grants.
 //!
 //! ⚠️ **Every migration must be expand/contract** — backward-compatible with the immediately
-//! prior release. The runtime migrator ([`runtime_migrator`]) tolerates applied versions the
-//! binary does not embed, so an application-only rollback can bring the prior release up
-//! against the newer schema (issue #669). That tolerance is only sound under the
-//! expand/contract obligation: a non-additive migration (a rename, a drop, a narrowing type
-//! change) forbids an application-only rollback and requires a restore-based rollback through
-//! the gated ops path. See `migrations/README.md`.
+//! prior release. The runtime migrator ([`runtime_migrator`]) takes its tolerance from the one
+//! rule table in `conveyor_domain::development::APPLIED_VERSION_RULES`, so an application-only
+//! rollback can bring the prior release up against the newer schema (issue #669). That
+//! tolerance is only sound under the expand/contract obligation: a non-additive migration (a
+//! rename, a drop, a narrowing type change) forbids an application-only rollback and requires
+//! a restore-based rollback through the gated ops path. See `migrations/README.md`; the typed
+//! boundary is `conveyor_domain::development::RollbackBoundary`.
 
+use conveyor_domain::development::{AppliedVersionCase, applied_version_tolerated};
 use sqlx::PgPool;
 use sqlx::migrate::{MigrateError, Migrator};
 
 /// The embedded migrations, from the workspace root `migrations/`.
 pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
 
-/// The migrator [`migrate`] runs: the same embedded set, with sqlx's tolerance for applied
-/// versions this binary does not embed switched on.
+/// The migrator [`migrate`] runs: the same embedded set, with the tolerance for applied
+/// versions this binary does not embed read from
+/// `conveyor_domain::development::APPLIED_VERSION_RULES` (the row for
+/// [`AppliedVersionCase::NewerThanEmbedded`]).
 ///
-/// Without it, `sqlx` fails closed with `VersionMissing(version)` when the database carries a
-/// migration a newer release applied (sqlx-core 0.9's `validate_applied_migrations`). An
-/// application-only rollback — the prior image started against the newer schema — would then
-/// never reach Ready (issue #669). With it, the older release starts and ignores *newer*
-/// applied versions.
+/// Without the tolerance, `sqlx` fails closed with `VersionMissing(version)` when the database
+/// carries a migration a newer release applied (sqlx-core 0.9's
+/// `validate_applied_migrations`). An application-only rollback — the prior image started
+/// against the newer schema — would then never reach Ready (issue #669). With it, the older
+/// release starts and ignores *newer* applied versions.
 ///
 /// This does **not** weaken checksum validation: a version this binary does embed whose
 /// checksum changed is still refused with `VersionMismatch` (`sqlx` checks that in its apply
-/// loop, which `ignore_missing` does not skip). It is only safe because every migration is
-/// expand/contract (module docs and `migrations/README.md`).
+/// loop, which `ignore_missing` does not skip — the table's
+/// [`AppliedVersionCase::EmbeddedChecksumChanged`] row is the recorded reason it stays that
+/// way). It is only safe because every migration is expand/contract (module docs and
+/// `migrations/README.md`).
 pub fn runtime_migrator() -> Migrator {
     let mut migrator = Migrator::with_migrations(MIGRATOR.iter().cloned().collect());
-    migrator.set_ignore_missing(true);
+    // One decision, read from the rule table rather than written here: the deployment actions
+    // and the tolerance suite read the same rows.
+    migrator.set_ignore_missing(applied_version_tolerated(
+        AppliedVersionCase::NewerThanEmbedded,
+    ));
     migrator
 }
 
@@ -130,15 +140,42 @@ mod tests {
             "the runtime migrator must carry the same embedded set as MIGRATOR; a second \
              sqlx::migrate! path is how the two drift"
         );
-        assert!(
+        assert_eq!(
             runtime.ignore_missing,
-            "the runtime migrator must tolerate applied versions a newer release added, or an \
-             application-only rollback dies on VersionMissing (issue #669)"
+            applied_version_tolerated(AppliedVersionCase::NewerThanEmbedded),
+            "runtime_migrator() must take its tolerance from APPLIED_VERSION_RULES, not a \
+             literal: an application-only rollback dies on VersionMissing without it (issue #669)"
         );
         assert!(
             !MIGRATOR.ignore_missing,
             "the control used by the store integration test keeps sqlx's fail-closed default"
         );
+    }
+
+    #[test]
+    fn the_applied_version_rule_table_is_the_single_tolerance_decision() {
+        use conveyor_domain::development::APPLIED_VERSION_RULES;
+
+        assert!(
+            applied_version_tolerated(AppliedVersionCase::NewerThanEmbedded),
+            "the prior release must tolerate an applied version it does not embed"
+        );
+        assert!(
+            !applied_version_tolerated(AppliedVersionCase::EmbeddedChecksumChanged),
+            "the tolerance must not mask an edited applied migration (VersionMismatch)"
+        );
+        assert_eq!(
+            APPLIED_VERSION_RULES.len(),
+            2,
+            "a new applied-version case needs its row, and its reader, in this table"
+        );
+        for rule in APPLIED_VERSION_RULES {
+            assert!(
+                !rule.reason.trim().is_empty(),
+                "every rule row records why it tolerates or refuses: {:?}",
+                rule.case
+            );
+        }
     }
 
     #[test]
