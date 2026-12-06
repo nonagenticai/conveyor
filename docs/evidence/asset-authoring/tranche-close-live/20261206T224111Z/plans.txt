@@ -1,0 +1,4 @@
+# plan summaries at the tranche-close-live evidence point
+plan SPEC-V2: no writes
+plan T10: no writes
+plan P0: no writes

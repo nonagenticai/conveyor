@@ -1,0 +1,3 @@
+# T10 — Programme cadence and tranche-review lifecycle
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a24d43-1f28-7bb1-afe6-78f74a396ae3, document 01a24d82-8a5a-71a5-9561-8a6feddf052e.
