@@ -1,0 +1,3814 @@
+{
+  "schema_version": "data-entities/v1",
+  "contexts": {
+    "spine": "Tenancy, identity, the control plane, messaging and the approval ladder",
+    "architecture": "ADM artefacts, models, governance, requirements and their revisions",
+    "delivery": "Programme, tranche, project and unit delivery records",
+    "organisation": "Jobs, departments, positions, authority and decision forums",
+    "work": "Boards, cards, runs, processes and conversations",
+    "knowledge": "Documents, authoring, procedures (SOPs) and knowledge retrieval",
+    "inference": "Model providers, prompts, tools, runners and agent capabilities",
+    "benefits": "Benefit profiles, links, measurements and transitions",
+    "kata": "Continuous-improvement cycles and their measurements",
+    "operations": "Andon, coaching, feedback and operational metrics",
+    "benchmark": "Benchmark suites, cases and runs",
+    "eval": "Evaluation cases, runs, grades and traces",
+    "licensing": "App licences and commercial pricing"
+  },
+  "tenancy_allowlist": {
+    "app_user": "global identity row; the tenant scope is carried by membership",
+    "commercial_price": "global commercial price list; shared by every tenant",
+    "host_registry": "estate host registry; operator documentation, never tenant data",
+    "platform_admin": "platform operator grant; deliberately not tenant-scoped",
+    "tenant": "the tenant root itself: its id is the scoping key, not a scoped row"
+  },
+  "entities": [
+    {
+      "table": "action_invocation",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "action_registry",
+      "context": "spine",
+      "created_in": "0003_action_registry.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "adm_profile",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "andon_state",
+      "context": "operations",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "app_licence",
+      "context": "licensing",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "app_user",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "approval",
+      "context": "spine",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "approval_decision",
+      "context": "spine",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "approval_policy",
+      "context": "spine",
+      "created_in": "0050_approval_policies.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_artifact",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_artifact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "artifact_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_artifact_entry",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "architecture_artifact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_artifact_link",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "architecture_artifact",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_compliance_review",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_contract",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_contract",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_iteration",
+      "context": "architecture",
+      "created_in": "0141_project_stage_iterations.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_iteration_focus",
+      "context": "architecture",
+      "created_in": "0141_project_stage_iterations.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "architecture_iteration",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "artifact_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_maturity",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_skill_assessment",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "architecture_waiver",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "architecture_compliance_review",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "artifact_type",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "async_invocation",
+      "context": "spine",
+      "created_in": "0063_async_invocation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "audit_event",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "authoring_asset",
+      "context": "knowledge",
+      "created_in": "0064_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "authoring_intake",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "authoring_intake",
+      "context": "knowledge",
+      "created_in": "0064_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benchmark_case",
+      "context": "benchmark",
+      "created_in": "0025_s17_benchmark.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benchmark_run",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benchmark_instance",
+      "context": "benchmark",
+      "created_in": "0025_s17_benchmark.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benchmark_suite",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benchmark_run",
+      "context": "benchmark",
+      "created_in": "0025_s17_benchmark.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benchmark_suite",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benchmark_suite",
+      "context": "benchmark",
+      "created_in": "0025_s17_benchmark.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "benefit_dependency",
+      "context": "benefits",
+      "created_in": "0136_benefit_plan_structures.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benefit_link",
+      "context": "benefits",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benefit_measurement",
+      "context": "benefits",
+      "created_in": "0089_benefit_measurement.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benefit_profile",
+      "context": "benefits",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project_register_item",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "benefit_transition",
+      "context": "benefits",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "board",
+      "context": "work",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "board_membership",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "capability",
+      "context": "inference",
+      "created_in": "0020_capability.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "capability_agent",
+      "context": "inference",
+      "created_in": "0020_capability.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "capability_knowledge",
+      "context": "inference",
+      "created_in": "0020_capability.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "capability_relation",
+      "context": "inference",
+      "created_in": "0020_capability.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "card",
+      "context": "work",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "list",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "card_label",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "label",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "card_ledger",
+      "context": "work",
+      "created_in": "0053_card_ledger.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "card_type",
+      "context": "work",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "catalogue_entry",
+      "context": "spine",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "channel_action_grant",
+      "context": "spine",
+      "created_in": "0038_s06d_connector_standard.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "channel_binding",
+      "context": "spine",
+      "created_in": "0005_control_plane.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "channel_preference",
+      "context": "spine",
+      "created_in": "0005_control_plane.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "coach_interruption",
+      "context": "operations",
+      "created_in": "0057_coach.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "coach_remedy",
+      "context": "operations",
+      "created_in": "0057_coach.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "coach_interruption",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "collaboration_request",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "comment",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "commercial_price",
+      "context": "licensing",
+      "created_in": "0045_commercial_price.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "conversation",
+      "context": "work",
+      "created_in": "0018_copilot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "conversation_turn",
+      "context": "work",
+      "created_in": "0018_copilot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "conversation",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "custom_field",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "custom_field_value",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "custom_field",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision",
+      "context": "spine",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "action_invocation",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "decision_option_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "decision_policy",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "decision_policy_refinement",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "laya_inference_config",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision_option",
+      "context": "spine",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "decision",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision_option_entry",
+      "context": "spine",
+      "created_in": "0071_ladder_option_sets.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "decision_option_set",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "renamed_in": "0103_ladder_option_set_union.sql"
+    },
+    {
+      "table": "decision_option_refinement",
+      "context": "spine",
+      "created_in": "0103_ladder_option_set_union.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "decision_option_entry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision_option_set",
+      "context": "spine",
+      "created_in": "0071_ladder_option_sets.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision_policy",
+      "context": "spine",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "decision_policy_refinement",
+      "context": "spine",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "decision_policy",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "laya_inference_config",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "delivery",
+      "context": "spine",
+      "created_in": "0005_control_plane.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "message",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "department",
+      "context": "organisation",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "industry",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "development_closure",
+      "context": "delivery",
+      "created_in": "0068_development_project.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "development_project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "development_project",
+      "context": "delivery",
+      "created_in": "0068_development_project.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "development_step",
+      "context": "delivery",
+      "created_in": "0068_development_project.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "development_project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "document",
+      "context": "knowledge",
+      "created_in": "0013_documents.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "eval_attempt_error",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "eval_audit",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_audit_finding",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval_audit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_case",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_case_result",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "eval_climb",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_grade",
+      "context": "eval",
+      "created_in": "0036_s19_output_grade.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_metric",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_run",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "eval_trace",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "eval_version",
+      "context": "eval",
+      "created_in": "0026_s19_eval.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "event",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "feedback",
+      "context": "operations",
+      "created_in": "0080_feedback.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "gate_refusal",
+      "context": "spine",
+      "created_in": "0105_gate_refusal_ledger.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "governance_body",
+      "context": "architecture",
+      "created_in": "0054_architecture.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "governed_asset",
+      "context": "architecture",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "governed_asset_benefit_binding",
+      "context": "benefits",
+      "created_in": "0136_benefit_plan_structures.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benefit_profile",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "host_registry",
+      "context": "spine",
+      "created_in": "0048_host_registry.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "idempotency_key",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "industry",
+      "context": "organisation",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "inference_call",
+      "context": "inference",
+      "created_in": "0024_s16_inference_audit.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "interaction_dispatch",
+      "context": "spine",
+      "created_in": "0038_s06d_connector_standard.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "channel_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "message",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "invite",
+      "context": "spine",
+      "created_in": "0028_rbac_provisioning.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "job",
+      "context": "organisation",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "job_authority",
+      "context": "organisation",
+      "created_in": "0095_job_authority.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "job_binding",
+      "context": "organisation",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_release",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "job_catalogue",
+      "context": "organisation",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "industry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "job_department",
+      "context": "organisation",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "job_release",
+      "context": "organisation",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata",
+      "context": "kata",
+      "created_in": "0066_kata.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "procedure",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_adoption",
+      "context": "kata",
+      "created_in": "0067_kata_gate.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_candidate",
+      "context": "kata",
+      "created_in": "0094_kata_union.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_get",
+      "context": "kata",
+      "created_in": "0066_kata.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_measurement",
+      "context": "kata",
+      "created_in": "0066_kata.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "benchmark_run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "eval_version",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "kata_candidate",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_propagation",
+      "context": "kata",
+      "created_in": "0094_kata_union.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "kata_revert",
+      "context": "kata",
+      "created_in": "0067_kata_gate.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "kata",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "procedure",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "knowledge_retrieval",
+      "context": "knowledge",
+      "created_in": "0104_knowledge_retrieval_ledger.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "label",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "laya_inference_config",
+      "context": "inference",
+      "created_in": "0040_organisation.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "lesson",
+      "context": "delivery",
+      "created_in": "0056_cadence_tranche.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_cadence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "list",
+      "context": "work",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "meeting",
+      "context": "organisation",
+      "created_in": "0065_meetings.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governance_body",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_cadence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "meeting_agenda_item",
+      "context": "organisation",
+      "created_in": "0065_meetings.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "meeting",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "meeting_attendance",
+      "context": "organisation",
+      "created_in": "0065_meetings.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting_attendance",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "meeting_position",
+      "context": "organisation",
+      "created_in": "0065_meetings.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "meeting",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "meeting_agenda_item",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "meeting_type",
+      "context": "organisation",
+      "created_in": "0065_meetings.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "membership",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "message",
+      "context": "spine",
+      "created_in": "0005_control_plane.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "message_thread",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "message_thread",
+      "context": "organisation",
+      "created_in": "0122_collaboration.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "metric_reconciliation",
+      "context": "operations",
+      "created_in": "0059_metrics.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "metric_threshold",
+      "context": "operations",
+      "created_in": "0059_metrics.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "model",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "revision",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "model_element",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "model_element",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "model_relationship",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "model_validation_run",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "revision",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "model_view",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "organisation_layer",
+      "context": "organisation",
+      "created_in": "0074_organisation_layers.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "industry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "organisation_layer_setting",
+      "context": "organisation",
+      "created_in": "0109_release_layers.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "industry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "platform_admin",
+      "context": "spine",
+      "created_in": "0028_rbac_provisioning.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "portfolio",
+      "context": "delivery",
+      "created_in": "0123_portfolio_hierarchy.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "first-class portfolio (D78): holds programmes and solo projects; membership is stored on programme and project",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "position",
+      "context": "organisation",
+      "created_in": "0119_organisation_position.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "department",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "position_authority",
+      "context": "organisation",
+      "created_in": "0119_organisation_position.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "position_delegation",
+      "context": "organisation",
+      "created_in": "0119_organisation_position.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "principle_conflict",
+      "context": "architecture",
+      "created_in": "0007_requirements.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "procedure",
+      "context": "knowledge",
+      "created_in": "0035_process_tree.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "process",
+      "context": "work",
+      "created_in": "0015_s11_procedure.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card_type",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "catalogue_entry",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "governed_asset",
+          "kind": "foreign_key"
+        }
+      ],
+      "renamed_in": "0035_process_tree.sql"
+    },
+    {
+      "table": "process_map",
+      "context": "work",
+      "created_in": "0035_process_tree.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "catalogue_entry",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "process_step",
+      "context": "work",
+      "created_in": "0015_s11_procedure.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "procedure",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tool",
+          "kind": "foreign_key"
+        }
+      ],
+      "renamed_in": "0035_process_tree.sql"
+    },
+    {
+      "table": "programme",
+      "context": "delivery",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_baseline",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_cadence",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_demo_credit",
+      "context": "delivery",
+      "created_in": "0056_cadence_tranche.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme_cadence",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_stream",
+      "context": "delivery",
+      "created_in": "0140_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_tranche",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_baseline",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche_review",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "programme_tranche_review",
+      "context": "delivery",
+      "created_in": "0051_tranche_review.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "document",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project",
+      "context": "delivery",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "portfolio",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_baseline",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project_register_item",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_dependency",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_register_item",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job_catalogue",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project_baseline",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project_register_item",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_repository",
+      "context": "delivery",
+      "created_in": "0013_documents.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "repository",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_request",
+      "context": "delivery",
+      "created_in": "0007_requirements.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_stakeholder",
+      "context": "delivery",
+      "created_in": "0008_s08_portfolio.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_stream_membership",
+      "context": "delivery",
+      "created_in": "0140_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_stream",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "project_tranche_membership",
+      "context": "delivery",
+      "created_in": "0140_programme_streams.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme_tranche",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "prompt",
+      "context": "inference",
+      "created_in": "0030_prompt_catalogue.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "prompt_audit",
+      "context": "inference",
+      "created_in": "0024_s16_inference_audit.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "prompt_audit_finding",
+      "context": "inference",
+      "created_in": "0024_s16_inference_audit.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "prompt_audit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "prompt_section",
+      "context": "inference",
+      "created_in": "0030_prompt_catalogue.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "prompt",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "proof",
+      "context": "delivery",
+      "created_in": "0076_lean_proof.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "proof_policy",
+      "context": "delivery",
+      "created_in": "0081_unit_proof_policy.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "development_project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "quality_evaluation",
+      "context": "architecture",
+      "created_in": "0007_requirements.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "raci_assignment",
+      "context": "organisation",
+      "created_in": "0121_organisation_raci.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "position",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_page",
+      "context": "delivery",
+      "created_in": "0133_record_page.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_refresh",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_snapshot",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "record_state",
+      "context": "delivery",
+      "created_in": "0126_record_snapshot.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "record_snapshot",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "repository",
+      "context": "delivery",
+      "created_in": "0013_documents.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "secret",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "revision",
+      "context": "architecture",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run",
+      "context": "work",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "process_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "workflow",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run_nudge",
+      "context": "work",
+      "created_in": "0128_run_nudge.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "run_step",
+      "context": "work",
+      "created_in": "0015_s11_procedure.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "process_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "runner_artefact",
+      "context": "inference",
+      "created_in": "0041_runner.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "runner_run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "runner_run",
+      "context": "inference",
+      "created_in": "0041_runner.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "job",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "schedule",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "secret",
+      "context": "spine",
+      "created_in": "0013_documents.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "stakeholder_profile",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "task",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "task_list",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "task_list",
+      "context": "work",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tenant",
+      "context": "spine",
+      "created_in": "0001_platform.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "tenant_inference_endpoint",
+      "context": "inference",
+      "created_in": "0043_tenant_inference_endpoint.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tenant_role_scope",
+      "context": "spine",
+      "created_in": "0028_rbac_provisioning.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool",
+      "context": "inference",
+      "created_in": "0055_tool_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tool_source",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "toolkit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_binding",
+      "context": "inference",
+      "created_in": "0055_tool_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability_agent",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "job_binding",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "toolkit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_call",
+      "context": "inference",
+      "created_in": "0055_tool_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run_step",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tool",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tool_binding",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_promotion",
+      "context": "inference",
+      "created_in": "0070_tool_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "approval",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "development_project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "toolkit",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "tool_source",
+      "context": "inference",
+      "created_in": "0070_tool_authoring.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "toolkit",
+      "context": "inference",
+      "created_in": "0055_tool_platform.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "trace_link",
+      "context": "architecture",
+      "created_in": "0002_domain.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": []
+    },
+    {
+      "table": "view_connection",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model_relationship",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "model_view",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "view_object",
+      "context": "architecture",
+      "created_in": "0009_s08_models.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "model_element",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "model_view",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "view_object",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "wbs_node",
+      "context": "delivery",
+      "created_in": "0044_plan_spine.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": true,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "wbs_node",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "webhook_subscription",
+      "context": "spine",
+      "created_in": "0004_board.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "board",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "work_package_memory",
+      "context": "inference",
+      "created_in": "0020_capability.sql",
+      "tenancy": "force",
+      "lifecycle": "append-only (created, never updated)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "capability",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "run",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "work_package_memory",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "work_package_spec",
+      "context": "delivery",
+      "created_in": "0112_work_package_spec.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
+      "table": "workflow",
+      "context": "work",
+      "created_in": "0019_s13_workflow.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "revision",
+          "kind": "foreign_key"
+        }
+      ]
+    }
+  ]
+}

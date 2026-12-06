@@ -8,6 +8,7 @@ pub mod interaction;
 pub mod locomotion;
 pub mod mood;
 pub mod outbox;
+pub mod vertical;
 
 use bevy_ecs::prelude::SystemSet;
 
@@ -17,6 +18,12 @@ pub struct IntentSet;
 pub struct LocomotionSet;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CollisionSet;
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct VerticalSet;
+/// Floor scene activation, in the fixed tick after the vertical systems: the landing tick and any
+/// later tick of the same frame see the new floor (ECS §6).
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SceneSet;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InteractionSet;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]

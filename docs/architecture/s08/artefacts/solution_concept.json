@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S08",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s08-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S08 — Governance, modelling, render and export solution concept",
+  "purpose": "The slice at a glance: portfolio registers and TOC actions over S03's spine, one model shape with the frozen ArchiMate and UML profiles, the render and XMI byte paths, and the post-commit validation and retention jobs.",
+  "scope": "S08 — Governance, modelling, render and export: the 68 actions, the seven model tables, the renderer and the exchange codecs (docs/plans/slices/S08-governance-modelling.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the programme architect",
+    "the Architecture Board",
+    "the delivering teams (S03, S04, S07)",
+    "the S12 UI team",
+    "model authors and tenants"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

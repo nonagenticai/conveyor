@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T2 Decision ladder (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

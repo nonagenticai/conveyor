@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use conveyor_auth::Role;
+use conveyor_domain::RunStatus;
 use conveyor_domain::TenantId;
 use conveyor_domain::inference::CallerKind;
 use conveyor_domain::organisation::ReleaseAnatomy;
@@ -748,6 +749,62 @@ fn budget_spent(started: Instant, cap_ms: i64) -> ActionError {
     })
 }
 
+/// Read the run's status and pending nudges at one loop boundary (D78, conveyor#1259 P3).
+///
+/// One store call on the caller's scoped connection. The loop runs this at the top of every
+/// iteration, before the next model or tool call.
+///
+/// `None` means the id names no row in `run` — a benchmark producer or eval run drives a
+/// `benchmark_run`/eval row, and this table holds only the workflow runs a walk steers. That is
+/// not a dead run: a steered run's stop IS a terminal status on its row, which the caller still
+/// checks. Reporting `None` as "not live" refused every producer tick before its first model
+/// call (measured 2026-12-03, `benchmark_producer`: zero calls, `no_attempt`).
+async fn read_boundary(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<Option<store::run::RunBoundaryRecord>, ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "agent.run: begin the boundary read");
+        ActionError::internal()
+    })?;
+    let boundary = store::run::run_boundary_tx(&mut tx, tenant, run_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "agent.run: read the run boundary");
+            ActionError::internal()
+        })?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "agent.run: commit the boundary read");
+        ActionError::internal()
+    })?;
+    Ok(boundary)
+}
+
+/// Mark the nudges the loop just applied, before the next call (design §4: inject, mark, resume).
+async fn mark_nudges_injected(
+    pool: &PgPool,
+    tenant: TenantId,
+    run_id: Uuid,
+    ids: &[Uuid],
+) -> Result<(), ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "agent.run: begin the nudge mark");
+        ActionError::internal()
+    })?;
+    store::run::mark_nudges_injected_tx(&mut tx, tenant, run_id, ids)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, run = %run_id, "agent.run: mark the nudges injected");
+            ActionError::internal()
+        })?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, run = %run_id, "agent.run: commit the nudge mark");
+        ActionError::internal()
+    })?;
+    Ok(())
+}
+
 /// Drive one loop to its end. Every effect goes through [`invoke`], so each model call and tool
 /// call is an `action_invocation` on the run's trace id with the engine's idempotency and audit.
 pub(crate) async fn drive(
@@ -756,25 +813,39 @@ pub(crate) async fn drive(
     run: &RunTrace<'_>,
     config: AgentConfig,
 ) -> Result<AgentRunOut, ActionError> {
+    let agent_id = config.capability_agent_id;
     let (mut agent, mut plan) = Agent::start(config).map_err(typed)?;
-    // CONTRACT §17: an internal invocation still acts as a real principal. The loop has no user,
-    // so it resolves the tenant's service actor once — the same actor the operator CLI uses — and
-    // every model and tool call carries it. Without this the call runs as the nil uuid, and an
-    // action that records its author fails its foreign key (`documents.compose` →
-    // `document.created_by`, measured live 2026-11-17).
-    let actor_id = store::identity::tenant_actor(pool, tenant)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "agent.run: resolve the tenant actor");
-            ActionError::internal()
-        })?
-        .ok_or_else(|| {
-            ActionError::new(
-                422,
-                "agent.no_actor",
-                "the tenant has no active member for an agent run to act as",
-            )
-        })?;
+    // CONTRACT §17: an internal invocation still acts as a real principal. When the run names an
+    // agent, its own `app_user` is the principal — the agent is never a borrowed human. Only an
+    // agent with no minted principal (installed before the backfill) falls back to the tenant's
+    // service actor. Without an actor the call runs as the nil uuid, and an action that records
+    // its author fails its foreign key (`documents.compose` → `document.created_by`, measured live
+    // 2026-11-17).
+    let agent_actor = match agent_id {
+        Some(agent_id) => store::identity::agent_actor(pool, tenant, agent_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the agent principal");
+                ActionError::internal()
+            })?,
+        None => None,
+    };
+    let actor_id = match agent_actor {
+        Some(id) => id,
+        None => store::identity::tenant_actor(pool, tenant)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "agent.run: resolve the tenant actor");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "agent.no_actor",
+                    "the tenant has no active member for an agent run to act as",
+                )
+            })?,
+    };
     let started = Instant::now();
     let cap_ms = agent.caps().timeout_ms;
     let allowed: Vec<String> = agent
@@ -785,17 +856,54 @@ pub(crate) async fn drive(
     let prompt_ref = agent.prompt_ref().map(str::to_owned);
     let prompt_version = agent.prompt_version().map(str::to_owned);
     let prompt_sha256 = agent.prompt_sha256().map(str::to_owned);
+    // The steering turns `runs.nudge` accepted while this run was live. A nudge is executor
+    // input, not a delivered conversation (D78 §4), so it is kept beside the loop and appended
+    // to every model call after it lands — it never enters the loop's canonical history.
+    let mut steering: Vec<Message> = Vec::new();
 
     loop {
+        // D78 §3–§4, the pause boundary: one store call reads the stop and any pending nudge
+        // before the next Plan::CallModel/Plan::CallTool. An in-flight call is never interrupted;
+        // the check only runs between calls, and a terminal run stops the loop before it spends.
+        //
+        // An absent row is not a dead run: a benchmark producer or eval run names a
+        // `benchmark_run`/eval row, so there is nothing here to stop or inject and the loop
+        // continues. A steered run's stop is its row's terminal status, checked below.
+        if let Some(boundary) = read_boundary(pool, tenant, run.run_id).await? {
+            if RunStatus::TERMINAL.contains(&boundary.status) {
+                return Err(ActionError::new(
+                    409,
+                    "run_not_live",
+                    format!(
+                        "run {} is {}; the executor stopped at the step boundary",
+                        run.run_id, boundary.status
+                    ),
+                ));
+            }
+            // A loop that is already finishing has no model call left to steer: leave a late
+            // nudge pending rather than claim an injection the model never saw.
+            if matches!(&plan, Plan::CallModel { .. } | Plan::CallTool(_))
+                && !boundary.nudges.is_empty()
+            {
+                let ids: Vec<Uuid> = boundary.nudges.iter().map(|nudge| nudge.id).collect();
+                for nudge in &boundary.nudges {
+                    steering.push(Message::text("user", nudge.message.clone()));
+                }
+                mark_nudges_injected(pool, tenant, run.run_id, &ids).await?;
+            }
+        }
         let Some(remaining) = budget_remaining(started, cap_ms) else {
             return Err(budget_spent(started, cap_ms));
         };
         match plan {
             Plan::CallModel {
                 model,
-                messages,
+                mut messages,
                 tools,
             } => {
+                // The steering turns follow the loop's own history, so the model reads them as
+                // the latest user instruction at the boundary and keeps them as the loop resumes.
+                messages.extend(steering.iter().cloned());
                 let turn = u32::from(agent.turns()) + 1;
                 // An agent with NO tool surface sends no `tools` field at all, never
                 // `"tools": []`. `CompletionIn` already omits an empty array

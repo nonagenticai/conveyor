@@ -51,6 +51,12 @@
 //! sign-off gates are ordinary `approval` rows carrying `eval_id`, so [`approval`] changes by one
 //! nullable column and the readiness predicate lives in [`eval::evals`].
 
+// The shared integration-test harness (`apps/server/tests/common/mod.rs`, included by path in
+// the `record_page` unit test) names this crate by its public name. Production builds never
+// need the alias; test builds do, because a unit test is compiled INSIDE the crate.
+#[cfg(test)]
+extern crate self as conveyor_store;
+
 pub mod actions;
 pub mod andon;
 pub mod approval;
@@ -74,6 +80,9 @@ pub mod card;
 pub mod catalogue;
 pub mod channel;
 pub mod coach;
+// T20 U4 (#1169, SPEC_V2 §4.7, §10.3): the collaboration layer — structured requests, the
+// card/approval-anchored threads and the seat-addressed notes over S06's `message`.
+pub mod collaboration;
 pub mod comment;
 pub mod copilot;
 pub mod custom_field;
@@ -91,6 +100,9 @@ pub mod progress;
 // T20 U1 (#1130, SPEC_V2 §4.7): the position graph, the chain-of-command ancestry and the
 // seat's authority and delegation rows.
 pub mod positions;
+// T20 U3 (#1141, SPEC_V2 §4.7 D72): the RACI assignment surface — one accountable and at least
+// one responsible seat per subject, and no holder as both.
+pub mod raci;
 // #450: the host registry read — the inventory of hosts the conveyor may reach (§10.4.1).
 pub mod host;
 pub mod idempotency;
@@ -164,6 +176,8 @@ pub mod rbac;
 pub mod repository;
 pub mod retire;
 pub mod revision;
+// #1212: the served standards record's version, snapshot and refresh outbox.
+pub mod record;
 // T0 (SPEC_V2 §4, §10.3): industry, job catalogue, immutable release, binding and the
 // `organisation` snapshot section.
 pub mod organisation;
@@ -200,7 +214,7 @@ pub use actions::{
     AuditRow, DepartmentRow, EventRowOut, InvocationRecord, JobRow, MemberRow, RegistryRow,
     ScheduleRowOut, TenantRow, VersionMismatch,
 };
-pub use andon::{AndonState, AndonStoreError};
+pub use andon::{ANDON_SCOPE_KINDS, AndonScope, AndonState, AndonStoreError, AndonTransition};
 pub use approval::{
     ApprovalStoreError, NewApproval, expire_due_tx, insert_approval_tx, record_decision_tx,
 };

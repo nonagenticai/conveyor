@@ -1,0 +1,3 @@
+# S07 — Requirements and search solution concept — the render
+
+Action `documents.create` (image/svg+xml, 11717 bytes) of the published graph 23fcc795c108.

@@ -1,0 +1,23 @@
+{
+  "seed_live_drift": 1555,
+  "register_findings": {
+    "benefit_group_incomplete": 853,
+    "benefit_post_missing": 1478
+  },
+  "measured_code": {
+    "publish_guard_truncation": {
+      "issue": 1547,
+      "test": "bash scripts/ci/tests/design_pack_guard.sh",
+      "severity": "P1",
+      "subject": "publish-standards.sh prints missing[:10]",
+      "detail": "the publish guard truncates the missing list to ten sorted names, so seed_live_drift can be pushed out of the refusal the design-pack guard test asserts"
+    },
+    "instrument_followups": {
+      "issue": 1556,
+      "test": "python3 -I scripts/check-v2-gap-ledger.py --self-test",
+      "severity": "P2",
+      "subject": "acceptance command paths; zero-gap self-test",
+      "detail": "the published register's acceptance commands carry the publishing run's temp paths, and the zero-gap ledger's self-test asserts no control on a zero-open ledger"
+    }
+  }
+}

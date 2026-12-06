@@ -1,0 +1,3 @@
+# Verify render T2 — Decision ladder capability map
+
+Action `models.render` as the verification probe.

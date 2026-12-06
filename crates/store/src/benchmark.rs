@@ -961,6 +961,30 @@ pub async fn begin_produce_tx(
     Ok(attempts.unwrap_or(MAX_PRODUCE_ATTEMPTS))
 }
 
+/// Return a producer attempt the case spent on a wait, not on a produce (S18 step 1).
+///
+/// An `idempotency-conflict` whose key is still held is a **wait**: the case made no model call
+/// of its own, and the call that holds the key may still settle. Counting that tick against
+/// [`MAX_PRODUCE_ATTEMPTS`] let waiting alone exhaust the budget — measured 2026-12-01, six of
+/// twelve direct-arm cases were written `no_attempt` while their first 1200 s call was still
+/// running after a pod roll leaked the claims. The refund leaves the budget for real produces.
+pub async fn refund_produce_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+) -> Result<(), BenchmarkStoreError> {
+    sqlx::query(
+        "UPDATE benchmark_case
+            SET attempts = GREATEST(attempts - 1, 0), updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND produce_status = 'pending'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// How many producer attempts one case gets before the driver gives up on it.
 pub const MAX_PRODUCE_ATTEMPTS: i32 = 3;
 
@@ -1101,36 +1125,60 @@ pub async fn touch_run_tx(
 }
 
 /// Recompute the run counters from its cases (the derived-only rule).
+///
+/// A case is classified once, and the classification decides both the buckets and the
+/// denominator (CONTRACT §19). A `no_attempt` case is **withheld** — never `pending`, never
+/// graded: a broken producer must not publish an outage as a model result. An `infra_error`
+/// verdict is withheld too (an infra fault is never a model failure). Everything else is
+/// graded, including `apply_failed` and `eval_timeout`, so a 50-case run with 21 apply failures
+/// publishes `n_resolved / 32`, never `10 / 11`. `counts.pending` names only a genuinely
+/// ungraded case, so the driver's terminal rule reads it and cannot finish a run while one
+/// remains.
 pub async fn refresh_run_counts_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     run_id: Uuid,
 ) -> Result<Run, BenchmarkStoreError> {
-    let rows: Vec<(String, i64)> = sqlx::query_as(
-        "SELECT verdict, count(*)::bigint
+    let rows: Vec<(String, bool, i64)> = sqlx::query_as(
+        "SELECT verdict, (produce_status = 'no_attempt') AS withheld, count(*)::bigint
            FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-          GROUP BY verdict",
+          GROUP BY verdict, withheld",
     )
     .bind(tenant.as_uuid())
     .bind(run_id)
     .fetch_all(&mut *conn)
     .await?;
     let mut counts = Map::new();
-    for (verdict, n) in &rows {
-        counts.insert(verdict.clone(), json!(n));
+    let mut n: i64 = 0;
+    let mut n_graded: i64 = 0;
+    let mut n_resolved: i64 = 0;
+    let mut n_pending: i64 = 0;
+    let mut n_withheld: i64 = 0;
+    for (verdict, no_attempt, count) in &rows {
+        n += *count;
+        if *no_attempt {
+            // The producer spent its budget: the case is withheld, not an ungraded pending one.
+            n_withheld += *count;
+            let withheld = counts
+                .get("withheld")
+                .and_then(Value::as_i64)
+                .unwrap_or_default();
+            counts.insert("withheld".to_owned(), json!(withheld + *count));
+            continue;
+        }
+        counts.insert(verdict.clone(), json!(count));
+        match verdict.as_str() {
+            "pending" => n_pending += *count,
+            // CONTRACT §19: an infra fault is never published as a model failure.
+            "infra_error" => n_withheld += *count,
+            "resolved" => {
+                n_resolved += *count;
+                n_graded += *count;
+            }
+            _ => n_graded += *count,
+        }
     }
-    let n: i64 = rows.iter().map(|(_, n)| *n).sum();
-    let n_graded: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved" || verdict == "unresolved")
-        .map(|(_, n)| *n)
-        .sum();
-    let n_resolved: i64 = rows
-        .iter()
-        .filter(|(verdict, _)| verdict == "resolved")
-        .map(|(_, n)| *n)
-        .sum();
     let n_no_attempt: i64 = sqlx::query_scalar(
         "SELECT count(*)::bigint FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2 AND produce_status = 'no_attempt'",
@@ -1139,6 +1187,11 @@ pub async fn refresh_run_counts_tx(
     .bind(run_id)
     .fetch_one(&mut *conn)
     .await?;
+    debug_assert_eq!(
+        n,
+        n_graded + n_withheld + n_pending,
+        "every case is graded, withheld or pending"
+    );
 
     sqlx::query(
         "UPDATE benchmark_run
@@ -1241,8 +1294,13 @@ pub async fn compare_cases_tx(
              ON b.tenant_id = a.tenant_id AND b.instance_id = a.instance_id
           WHERE a.tenant_id = $1
             AND a.benchmark_run_id = $2 AND b.benchmark_run_id = $3
-            AND a.verdict IN ('resolved','unresolved')
-            AND b.verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and
+            -- an infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a pair is named rather than dropped.
+            AND a.produce_status <> 'no_attempt'
+            AND b.produce_status <> 'no_attempt'
+            AND a.verdict NOT IN ('pending', 'infra_error')
+            AND b.verdict NOT IN ('pending', 'infra_error')
           ORDER BY a.instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1262,7 +1320,11 @@ pub async fn graded_verdicts_tx(
     let rows: Vec<String> = sqlx::query_scalar(
         "SELECT instance_id FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())
@@ -1284,7 +1346,11 @@ pub async fn graded_cases_tx(
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT instance_id, verdict FROM benchmark_case
           WHERE tenant_id = $1 AND benchmark_run_id = $2
-            AND verdict IN ('resolved','unresolved')
+            -- The graded population (CONTRACT §19, #1495): a no_attempt case is withheld and an
+            -- infra_error is not a model failure; apply_failed and eval_timeout are graded
+            -- failures, so a comparison names them rather than dropping the pair.
+            AND produce_status <> 'no_attempt'
+            AND verdict NOT IN ('pending', 'infra_error')
           ORDER BY instance_id",
     )
     .bind(tenant.as_uuid())

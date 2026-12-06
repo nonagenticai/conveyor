@@ -1,0 +1,3 @@
+# SPEC-V2 — Solution concept (A / PSA)
+
+Action `models.create` for project SPEC-V2, archimate 3.2 at a/psa. Source docs/architecture/spec-v2/models/a_psa.archimate.json (500c26d2baaf).

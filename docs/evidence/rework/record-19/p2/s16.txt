@@ -1,0 +1,149 @@
+# P2 — S16: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 12; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-7bc1-7ce8-957f-839f2cdbde15",
+      "name": "Board",
+      "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S16-inference-audit.md",
+    "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+    "key": "S16",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 7 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        10
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S16-inference-audit.md",
+      "plan_status": "built 2026-11-09",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+      "reopened_at": "2026-11-29T20:54:35.278286+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "Inference ledger and prompt audit",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-7bc1-7ce8-957f-839f2cdbde15",
+      "name": "Board",
+      "project_id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S16-inference-audit.md",
+    "id": "01a1d039-0d30-72a1-9bba-29fadf6170cf",
+    "key": "S16",
+    "meta": {
+      "adm_phase": "G",
+      "close_reason": "the retrospective rework of tranche 7 (#526)",
+      "closure_outputs": [
+        "closure-review"
+      ],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S02"
+        },
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        },
+        {
+          "kind": "needs",
+          "to": "S10"
+        },
+        {
+          "kind": "needs",
+          "to": "S11"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [
+        10
+      ],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S16-inference-audit.md",
+      "plan_status": "built 2026-11-09",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 7 (#526)",
+      "reopened_at": "2026-11-29T20:54:35.278286+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 7,
+      "viability": "rework"
+    },
+    "name": "Inference ledger and prompt audit",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "closed",
+    "version": 13
+  }
+}

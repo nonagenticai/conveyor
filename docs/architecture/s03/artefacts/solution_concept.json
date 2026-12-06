@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S03",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s03-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S03 — Domain and schema solution concept",
+  "purpose": "The domain schema at a glance: the fourteen tenant-isolated tables, the claim/lease discipline, the run and card state machines, approval dual control, asset revisions, the trace and catalogue vocabulary, the andon row and the may_move function.",
+  "scope": "S03 — Domain and schema: aggregates, state machines, baseline domain migration (docs/plans/slices/S03-domain-schema.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the programme architect",
+    "the Architecture Board",
+    "the independent schema reviewer",
+    "the delivery teams (S04–S06)",
+    "the later slices (S07–S13)",
+    "the operators and tenants"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

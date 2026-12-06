@@ -1,0 +1,3 @@
+# r-03 on S06c — MCP tasks solution concept
+
+Action `view_connections.create`.

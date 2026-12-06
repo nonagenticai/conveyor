@@ -1,0 +1,3 @@
+# S06d — Interaction connector standard solution concept — the render
+
+Action `documents.create` (image/svg+xml, 12730 bytes) of the published graph 1d6c5f220a0e.

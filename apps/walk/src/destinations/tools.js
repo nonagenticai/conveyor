@@ -54,7 +54,7 @@ export async function render(ctx) {
         el("h1", { text: "Tools is planned" }),
         el("p", {
           class: "field-hint",
-          text: "tools.list is not in this role's manifest; the screen appears when T13 lands.",
+          text: "tools.list is not in this role's manifest; the screen appears when the tool family is granted.",
         }),
       ),
       title: "Tools is planned",
@@ -109,6 +109,21 @@ export async function render(ctx) {
     }
     if (ctx.hasAction("toolkits.import_openapi")) {
       actions.append(button("toolkits.import_openapi", "Import OpenAPI"));
+    }
+    // #1457 P2: the tool lifecycle and the authoring family are named affordances, not a JSON
+    // hunt. §4.2 names probe/call/retire; publishing a tool is tool_authoring or toolkits.
+    if (ctx.hasAction("tools.probe")) actions.append(button("tools.probe", "Probe toolkits"));
+    if (ctx.hasAction("tools.call")) actions.append(button("tools.call", "Call a tool"));
+    if (ctx.hasAction("tools.retire")) actions.append(button("tools.retire", "Retire a toolkit"));
+    for (const [label, name] of [
+      ["Draft a tool", "tool_authoring.draft"],
+      ["Review a draft", "tool_authoring.review"],
+      ["Publish a draft", "tool_authoring.publish"],
+      ["Test a draft", "tool_authoring.test"],
+      ["Validate a draft", "tool_authoring.validate"],
+      ["Promote a draft", "tool_authoring.promote"],
+    ]) {
+      if (ctx.hasAction(name)) actions.append(button(name, label));
     }
 
     body.replaceChildren();

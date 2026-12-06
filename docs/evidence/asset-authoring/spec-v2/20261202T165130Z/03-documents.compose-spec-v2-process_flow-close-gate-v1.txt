@@ -1,0 +1,3 @@
+# SPEC-V2 — Close gate — the step table
+
+Action `documents.compose` from the published procedure 01a237a7-1e7e-72d9-a0f0-dc313c979e7d.

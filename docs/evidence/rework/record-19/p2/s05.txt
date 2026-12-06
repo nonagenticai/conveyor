@@ -1,0 +1,115 @@
+# P2 — S05: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 8; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-54ad-7c55-b70f-43dd2f139507",
+      "name": "Board",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S05-board.md",
+    "id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+    "key": "S05",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S05-board.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T20:44:06.524097+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-54ad-7c55-b70f-43dd2f139507",
+      "name": "Board",
+      "project_id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "Plan: docs/plans/slices/S05-board.md",
+    "id": "01a1d039-0d29-796d-967b-1e819a4dd40a",
+    "key": "S05",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "S03"
+        },
+        {
+          "kind": "needs",
+          "to": "S04"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "issues": [],
+      "measured_status": "built",
+      "plan": "docs/plans/slices/S05-board.md",
+      "plan_status": "planned",
+      "plateau": "delivery",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+      "reopened_at": "2026-11-28T20:44:06.524097+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v1",
+      "tranche": 4,
+      "viability": "rework"
+    },
+    "name": "Board \u2014 projects, boards, lists, cards, labels, comments, tasks, custom fields, webhooks, SSE",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 9
+  }
+}

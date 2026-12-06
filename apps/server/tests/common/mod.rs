@@ -218,6 +218,16 @@ pub struct TestDb {
 impl TestDb {
     /// Create a database, bootstrap the roles exactly as a developer does, and migrate.
     pub async fn fresh() -> TestDb {
+        Self::fresh_with(None).await
+    }
+
+    /// As [`TestDb::fresh`], but apply only the embedded migrations with a version at or
+    /// below `version` — the schema the prior release left, for a migration's backfill test.
+    pub async fn fresh_at(version: i64) -> TestDb {
+        Self::fresh_with(Some(version)).await
+    }
+
+    async fn fresh_with(target: Option<i64>) -> TestDb {
         let _setup = DB_SETUP.lock().await;
         let server = server().await;
         let admin = PgPool::connect(&server.base)
@@ -253,9 +263,25 @@ impl TestDb {
         let owner = PgPool::connect(&owner_url)
             .await
             .expect("connect as conveyor_migrate");
-        conveyor_store::migrate(&owner)
-            .await
-            .expect("migrate as the schema owner");
+        match target {
+            Some(version) => {
+                conveyor_store::assert_runtime_role(&owner, conveyor_store::RUNTIME_ROLE)
+                    .await
+                    .expect("assert the runtime role before a partial migration");
+                conveyor_store::MIGRATOR
+                    .run_to(version, &owner)
+                    .await
+                    .expect("migrate through the target version");
+                conveyor_store::apply_runtime_grants(&owner)
+                    .await
+                    .expect("re-apply the runtime grants");
+            }
+            None => {
+                conveyor_store::migrate(&owner)
+                    .await
+                    .expect("migrate as the schema owner");
+            }
+        }
 
         let runtime_url =
             with_credentials(&server.base, "conveyor_runtime", RUNTIME_PASSWORD, &name);

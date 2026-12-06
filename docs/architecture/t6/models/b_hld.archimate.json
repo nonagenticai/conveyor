@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T6",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t6-archimate-b-hld-v1",
+  "title": "T6 — Development project capability map (B / HLD)",
+  "description": "The two capabilities the development project establishes: governed self-development — the conveyor changes itself under its own gates — and auditable delivery — every step and approver is a row, not a memory. Source: the record's business_capability_map row (Phase B); docs/SPEC_V2.md § 9.1, § 9.3.",
+  "elements": [
+    {"key": "cap-selfdev", "kind": "capability", "name": "Governed self-development", "documentation": "The conveyor changes itself under its own gates (the record's business_capability_map entry, Phase B; docs/SPEC_V2.md § 9.1)."},
+    {"key": "cap-audit", "kind": "capability", "name": "Auditable delivery", "documentation": "Every step and approver is a row, not a memory (the record's business_capability_map entry, Phase B; docs/SPEC_V2.md § 9.1 step 9)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-selfdev", "target": "cap-audit"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T6 — Development project capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-selfdev", "bounds": {"x": 40, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-audit", "bounds": {"x": 340, "y": 40, "w": 240, "h": 90}, "position": 1}
+      ],
+      "connections": ["c-01"]
+    }
+  ]
+}

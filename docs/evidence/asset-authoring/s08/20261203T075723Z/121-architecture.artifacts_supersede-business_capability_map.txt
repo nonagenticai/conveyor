@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S08 Governance and Modelling (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

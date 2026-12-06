@@ -67,7 +67,10 @@ approves — you prepare and never sign.
    entity/component catalog (`data_entity_catalog`), the data entity/business-function matrix
    (`data_entity_business_function`), the application/data matrix (`application_data`), and the
    conceptual (`conceptual_data`), logical (`logical_data`) and data dissemination
-   (`data_dissemination`) diagrams; one catalog does not satisfy Phase C.
+   (`data_dissemination`) diagrams; one catalog does not satisfy Phase C. The platform's own
+   record model is the canonical case: `docs/design/architecture/data-entities.json` with its
+   generated ERD is the Phase C data set, and a schema change that leaves it stale is drift, not
+   an architecture change (`scripts/check-data-architecture.py`).
 4. **Prepare the Board act.** `architecture.contracts_request` (or the existing draft), then
    `architecture.board_decide` with the evidence and a `delegation_ref`, then
    `architecture.contracts_approve` by a **distinct approver** (never the requester). Read the

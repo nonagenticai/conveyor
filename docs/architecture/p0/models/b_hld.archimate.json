@@ -1,0 +1,357 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "p0-archimate-b-hld-v1",
+  "title": "P0 — Programme definition capability map (B / HLD)",
+  "description": "The six capabilities the programme's definition exercises — programme definition, architecture governance, benefits management, tranche governance, reuse analysis and stakeholder engagement — each with the sub-capabilities the plan and the record name. Source: the record's business-capability-map entries and docs/plans/P0-programme-definition.md § 3, § 6 and § 7.",
+  "elements": [
+    {
+      "key": "cap-definition",
+      "kind": "capability",
+      "name": "Programme definition",
+      "documentation": "The mandate, brief, blueprint, business case, benefits, dossier, plan and governance (the record's capability entry 1; P0 § 3)."
+    },
+    {
+      "key": "cap-architecture",
+      "kind": "capability",
+      "name": "Architecture governance",
+      "documentation": "Principles, ADM profile, artefact standard, board charter and the contract baseline (the record's capability entry 2; P0 § 3 item 14)."
+    },
+    {
+      "key": "cap-benefits",
+      "kind": "capability",
+      "name": "Benefits management",
+      "documentation": "Six-group profiles, map paths, measurement methods and realisation (the record's capability entry 3; P0 § 6)."
+    },
+    {
+      "key": "cap-tranche",
+      "kind": "capability",
+      "name": "Tranche governance",
+      "documentation": "Entry and exit criteria, review dates and the continue, pause, stop or close decision (close only on the last tranche; the record's capability entry 4; P0 § 7)."
+    },
+    {
+      "key": "cap-reuse",
+      "kind": "capability",
+      "name": "Reuse analysis",
+      "documentation": "The V1 tree, the estate services and modules, and the upstream crates (the record's capability entry 5; P0 § 3 item 11)."
+    },
+    {
+      "key": "cap-stakeholder",
+      "kind": "capability",
+      "name": "Stakeholder engagement",
+      "documentation": "The six groups, their concerns and their support (the record's capability entry 6; P0 § 3 item 9)."
+    },
+    {
+      "key": "cap-briefs",
+      "kind": "capability",
+      "name": "The project briefs",
+      "documentation": "One brief per delivery project, with the analysis and architecture inception units the brief requires (P0 § 3 item 12, § 4, § 5)."
+    },
+    {
+      "key": "cap-blueprint",
+      "kind": "capability",
+      "name": "The blueprint",
+      "documentation": "The target architecture and operating model the projects deliver: aggregates, services, the action registry, the data model and the deployment estate (P0 § 3 item 3)."
+    },
+    {
+      "key": "cap-principles",
+      "kind": "capability",
+      "name": "The principles and the artefact standard",
+      "documentation": "Principles 01a1e9cf-f6c3-745f-8cfe-69a178d287b5, the tailored ADM profile 01a1e9d1-1c5c-75b2-80bd-bfc18c8b02cc and the artefact standard 01a1e9d1-2720-776c-9741-a5deb322086e (the record's capability entry 2)."
+    },
+    {
+      "key": "cap-contract",
+      "kind": "capability",
+      "name": "The architecture contract",
+      "documentation": "The live architecture_contract each delivery project's inception must satisfy; a deviation is a decision record, not a silent fork (P0 § 5, § 3 item 14)."
+    },
+    {
+      "key": "cap-profiles",
+      "kind": "capability",
+      "name": "The six-group benefit profiles",
+      "documentation": "Identification, performance, cost, conditions, uncertainty and responsibility; a profile missing a baseline, target, method or owner is refused (P0 § 6; the record's benefits entry 5)."
+    },
+    {
+      "key": "cap-map",
+      "kind": "capability",
+      "name": "The benefits map",
+      "documentation": "Every path from project output to capability, outcome, benefit or disbenefit and strategic objective, with the dependencies between them (P0 § 6; the record's benefits entry 2)."
+    },
+    {
+      "key": "cap-review",
+      "kind": "capability",
+      "name": "The end-of-tranche review",
+      "documentation": "An approval on evidence: baselines, benefit status, the risk and issue register and blueprint alignment; a review with no evidence is refused (P0 § 7)."
+    },
+    {
+      "key": "cap-authorisation",
+      "kind": "capability",
+      "name": "The first-tranche authorisation",
+      "documentation": "The tranche-review output: tranche 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 authorised 2026-11-21 under review 01a1ed84-e111-7082-9fa8-7fe77ccc9024 (the record's solution-concept entry 3)."
+    },
+    {
+      "key": "cap-v1",
+      "kind": "capability",
+      "name": "The V1 and estate reuse map",
+      "documentation": "What exists and may be reused — the V1 tree, the estate's services and modules, the seeded catalogues and the upstream crates — with each boundary and licence constraint (P0 § 3 item 11; reuse map 01a1e006-fa29-756e-a710-90db4a232343)."
+    },
+    {
+      "key": "cap-groups",
+      "kind": "capability",
+      "name": "The six stakeholder groups",
+      "documentation": "Concerns, importance, influence, interest, exposure, support level and trend, and the benefits and disbenefits distributed to each group (P0 § 3 item 9; the record's stakeholder profiles 01a1e9e1-d583-74cc-bc8c-097fbe79c1ed)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-c1",
+      "kind": "composition",
+      "source": "cap-definition",
+      "target": "cap-briefs"
+    },
+    {
+      "key": "b-c2",
+      "kind": "composition",
+      "source": "cap-definition",
+      "target": "cap-blueprint"
+    },
+    {
+      "key": "b-c3",
+      "kind": "composition",
+      "source": "cap-architecture",
+      "target": "cap-principles"
+    },
+    {
+      "key": "b-c4",
+      "kind": "composition",
+      "source": "cap-architecture",
+      "target": "cap-contract"
+    },
+    {
+      "key": "b-c5",
+      "kind": "composition",
+      "source": "cap-benefits",
+      "target": "cap-profiles"
+    },
+    {
+      "key": "b-c6",
+      "kind": "composition",
+      "source": "cap-benefits",
+      "target": "cap-map"
+    },
+    {
+      "key": "b-c7",
+      "kind": "composition",
+      "source": "cap-tranche",
+      "target": "cap-review"
+    },
+    {
+      "key": "b-c8",
+      "kind": "composition",
+      "source": "cap-tranche",
+      "target": "cap-authorisation"
+    },
+    {
+      "key": "b-c9",
+      "kind": "composition",
+      "source": "cap-reuse",
+      "target": "cap-v1"
+    },
+    {
+      "key": "b-c10",
+      "kind": "composition",
+      "source": "cap-stakeholder",
+      "target": "cap-groups"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "P0 — Programme definition capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-definition",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-architecture",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-benefits",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-tranche",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-reuse",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-stakeholder",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-briefs",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-blueprint",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "cap-principles",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "cap-contract",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "cap-profiles",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "cap-map",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "cap-review",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "cap-authorisation",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "cap-v1",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "cap-groups",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        }
+      ],
+      "connections": [
+        "b-c1",
+        "b-c2",
+        "b-c3",
+        "b-c4",
+        "b-c5",
+        "b-c6",
+        "b-c7",
+        "b-c8",
+        "b-c9",
+        "b-c10"
+      ]
+    }
+  ]
+}

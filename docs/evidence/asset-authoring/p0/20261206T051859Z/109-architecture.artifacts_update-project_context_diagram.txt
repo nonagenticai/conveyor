@@ -1,0 +1,3 @@
+# P0 — Programme definition project context — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a249d2-f384-7056-b45f-44b547ec11e0, graph bebab5b3edae.

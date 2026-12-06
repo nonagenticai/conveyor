@@ -211,11 +211,15 @@ pub enum Scope {
     CardsRead,
     CardsWrite,
     // S06 — the control plane. Nine resource:verb pairs across the slice's six action
-    // families; `cards.claim`/`.renew`/`.release` reuse `CardsWrite`.
+    // families; `cards.claim`/`.renew`/`.release` reuse `CardsWrite`. #1258 P2 adds
+    // `andon:read` for the scoped cord's state and history reads.
     RunsRead,
     RunsWrite,
     ApprovalsRead,
     ApprovalsWrite,
+    /// Read the andon cord's current state and its transitions.
+    AndonRead,
+    /// Pull or release the andon cord.
     AndonWrite,
     MessagesWrite,
     NotificationsRead,
@@ -286,6 +290,8 @@ pub enum Scope {
     // an approved approval (see `control::approvals::require_approval_tx`).
     /// Restart, scale and roll back cluster workloads.
     OpsWrite,
+    /// Read the tenant's incident queue and its runbook set (#1388, U9).
+    OpsRead,
     // S11 — executable processes: ordered registry actions on one card.
     /// Read process templates, their steps and their published revisions.
     ProcessesRead,
@@ -351,10 +357,16 @@ pub enum Scope {
     KataRead,
     /// Open a kata and record its Gets and its held-out measurement.
     KataWrite,
+    // T4/T10 (#1308): the Kanban Coach's queue and the lessons are readable by every role;
+    // the writes stay on their own scopes.
+    /// Read the coach queue: flow interruptions and their remedies.
+    CoachRead,
     // T8 (SPEC_V2 §7.6, §10.3, §10.4, §12 T8, D36; issue #79): organisational memory. A job's
     // executor proposes a lesson (`lessons:write`); only a person may review or promote it
     // (`lessons:review`, granted to the two human roles literally — never the machine
     // `kata_executor`).
+    /// Read lessons and their evidence.
+    LessonsRead,
     /// Propose a lesson with its independent evidence references.
     LessonsWrite,
     /// Review a lesson and promote it to a knowledge-source draft — a person's act.
@@ -371,7 +383,7 @@ impl Scope {
     }
 
     /// Every scope this build knows.
-    pub const ALL: [Scope; 76] = [
+    pub const ALL: [Scope; 80] = [
         Scope::ActionsRead,
         Scope::ActionsWrite,
         Scope::MeRead,
@@ -400,6 +412,7 @@ impl Scope {
         Scope::RunsWrite,
         Scope::ApprovalsRead,
         Scope::ApprovalsWrite,
+        Scope::AndonRead,
         Scope::AndonWrite,
         Scope::MessagesWrite,
         Scope::NotificationsRead,
@@ -443,11 +456,14 @@ impl Scope {
         Scope::CapabilitiesWrite,
         Scope::OrganisationRead,
         Scope::OrganisationWrite,
+        Scope::CoachRead,
         Scope::KataRead,
         Scope::KataWrite,
+        Scope::LessonsRead,
         Scope::LessonsWrite,
         Scope::LessonsReview,
         Scope::OpsWrite,
+        Scope::OpsRead,
     ];
 
     /// The wire spelling (`<resource>:<verb>`).
@@ -481,6 +497,7 @@ impl Scope {
             Self::RunsWrite => "runs:write",
             Self::ApprovalsRead => "approvals:read",
             Self::ApprovalsWrite => "approvals:write",
+            Self::AndonRead => "andon:read",
             Self::AndonWrite => "andon:write",
             Self::MessagesWrite => "messages:write",
             Self::NotificationsRead => "notifications:read",
@@ -508,6 +525,7 @@ impl Scope {
             Self::ToolsRead => "tools:read",
             Self::ToolsWrite => "tools:write",
             Self::OpsWrite => "ops:write",
+            Self::OpsRead => "ops:read",
             Self::ProcessesRead => "processes:read",
             Self::ProcessesWrite => "processes:write",
             Self::PromptsRead => "prompts:read",
@@ -527,6 +545,8 @@ impl Scope {
             Self::OrganisationWrite => "organisation:write",
             Self::KataRead => "kata:read",
             Self::KataWrite => "kata:write",
+            Self::CoachRead => "coach:read",
+            Self::LessonsRead => "lessons:read",
             Self::LessonsWrite => "lessons:write",
             Self::LessonsReview => "lessons:review",
         }
@@ -569,6 +589,7 @@ impl Scope {
             | Self::CardsRead
             | Self::RunsRead
             | Self::ApprovalsRead
+            | Self::AndonRead
             | Self::NotificationsRead
             | Self::GovernanceRead
             | Self::CataloguesRead
@@ -588,7 +609,10 @@ impl Scope {
             | Self::CapabilitiesRead
             | Self::ToolsRead
             | Self::OrganisationRead
-            | Self::KataRead => true,
+            | Self::CoachRead
+            | Self::LessonsRead
+            | Self::KataRead
+            | Self::OpsRead => true,
             Self::RunsWrite
             | Self::ApprovalsWrite
             | Self::AndonWrite
@@ -859,12 +883,29 @@ pub enum ArtefactEncoding {
     Utf8,
 }
 
-/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4).
+/// How a destructive call's approval target is computed from its input (#282, SPEC_V2 §11.4),
+/// and the name the action declares for that computation.
 ///
-/// A plain function pointer: the `#[crate::action]` macro wraps the action's own typed target
-/// function, so the spec carries `fn(&Value) -> Result<String, String>` and the invoke boundary
-/// can compute the target for any destructive action without knowing its input type.
-pub type ApprovalTarget = fn(&serde_json::Value) -> Result<String, String>;
+/// The `#[crate::action]` macro wraps the action's own typed target function, so `compute` is a
+/// plain `fn(&Value) -> Result<String, String>` and the invoke boundary can compute the target
+/// for any destructive action without knowing its input type. `name` is the `approval_target`
+/// attribute's value: the computed target depends on an invocation input, so `actions.describe`
+/// — which has no input to compute one from — reports the declared target name instead.
+#[derive(Clone, Copy)]
+pub struct ApprovalTarget {
+    /// The target function's declared name (`approval_target = "<name>"`).
+    pub name: &'static str,
+    /// Computes the canonical target from an invocation's input.
+    pub compute: fn(&serde_json::Value) -> Result<String, String>,
+}
+
+impl std::fmt::Debug for ApprovalTarget {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ApprovalTarget")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
+    }
+}
 
 /// One invocable operation. Exactly §5.1's fields.
 #[derive(Clone, Debug)]
@@ -1152,6 +1193,7 @@ mod tests {
         assert_eq!(Scope::RunsWrite.as_str(), "runs:write");
         assert_eq!(Scope::ApprovalsRead.as_str(), "approvals:read");
         assert_eq!(Scope::ApprovalsWrite.as_str(), "approvals:write");
+        assert_eq!(Scope::AndonRead.as_str(), "andon:read");
         assert_eq!(Scope::AndonWrite.as_str(), "andon:write");
         assert_eq!(Scope::MessagesWrite.as_str(), "messages:write");
         assert_eq!(Scope::NotificationsRead.as_str(), "notifications:read");
@@ -1191,12 +1233,14 @@ mod tests {
         assert_eq!(Scope::OrganisationWrite.as_str(), "organisation:write");
         assert_eq!(Scope::KataRead.as_str(), "kata:read");
         assert_eq!(Scope::KataWrite.as_str(), "kata:write");
+        assert_eq!(Scope::CoachRead.as_str(), "coach:read");
+        assert_eq!(Scope::LessonsRead.as_str(), "lessons:read");
         assert_eq!(Scope::LessonsWrite.as_str(), "lessons:write");
         assert_eq!(Scope::LessonsReview.as_str(), "lessons:review");
         assert_eq!(Scope::OpsWrite.as_str(), "ops:write");
         assert_eq!(Scope::FeedbackRead.as_str(), "feedback:read");
         assert_eq!(Scope::FeedbackWrite.as_str(), "feedback:write");
-        assert_eq!(Scope::ALL.len(), 76);
+        assert_eq!(Scope::ALL.len(), 80);
     }
 
     #[test]

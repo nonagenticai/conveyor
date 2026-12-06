@@ -1,8 +1,8 @@
 //! The V2 destinations: the shell's route targets for SPEC_V2 §10.5.
 //!
-//! T18-1 lands the route registry, the Portfolio and Programme reads, and the L1–L4 delivery
-//! view. Every other V2 destination is a [`DestinationGate`]: an honest "not yet live" page
-//! that names its owning slice. No fixture data is rendered — the reads are the app's existing
+//! T18 lands the route registry and the V2 destinations; each destination renders its real
+//! screen, and the coverage record decides `exists` from the route and its spec (SPEC_V2
+//! §10.5, D65). No fixture data is rendered — the reads are the app's existing
 //! literal GETs (`/api/projects`, `/api/projects/{id}`, `/api/boards/{id}`,
 //! `/api/boards/{id}/cards`) and the existing actions (`programmes.list`,
 //! `inference_usage.report`).
@@ -12,11 +12,16 @@ use std::collections::HashMap;
 use chrono::{Duration, Utc};
 use leptos::prelude::*;
 use leptos_router::components::A;
+use leptos_router::hooks::use_params_map;
 use serde_json::json;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, age, fmt_int};
-use crate::models::{BoardView, CardOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport};
+use crate::models::{
+    BoardView, CardOut, PortfolioOut, ProgrammeOut, ProjectOut, ProjectView, UsageReport,
+};
+use crate::screens::org_chart::{refusal, select_value};
+use crate::screens::v2_data::{read_rows, text};
 use crate::state::AppCtx;
 
 /// One project's 30-day inference spend, as the ledger grouped it.
@@ -32,7 +37,26 @@ struct Spend {
 struct PortfolioData {
     projects: Vec<ProjectOut>,
     programmes: Vec<ProgrammeOut>,
+    portfolios: Vec<PortfolioOut>,
     spend: HashMap<String, Spend>,
+    /// The server's in-flight set; `None` when `portfolio.in_flight` is absent from the
+    /// manifest — the screen then names the absent read instead of deriving a count.
+    in_flight: Option<InFlightView>,
+}
+
+/// `portfolio.in_flight`'s rows, as the screen renders them.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+struct InFlightView {
+    #[serde(default)]
+    items: Vec<InFlightItem>,
+}
+
+/// One in-flight project row.
+#[derive(Clone, Debug, serde::Deserialize)]
+struct InFlightItem {
+    key: String,
+    name: String,
+    status: String,
 }
 
 /// The selected project's board and cards: L3 and L4 of the delivery view.
@@ -124,10 +148,47 @@ async fn load_portfolio(ctx: AppCtx) -> Result<PortfolioData, ApiError> {
         }
     }
 
+    let mut portfolios = Vec::new();
+    if ctx.has_action("portfolios.list")
+        && let Ok(invocation) = client
+            .invoke(
+                "portfolios.list",
+                json!({ "limit": 200 }),
+                InvokeOptions::default(),
+            )
+            .await
+        && let Ok(parsed) = page::<PortfolioOut>(invocation.output, "portfolios")
+    {
+        portfolios = parsed.items;
+    }
+
+    // The in-flight set is a server read (#1454 P1): the client never derives it from the
+    // project list. An absent action stays absent, so the panel can name it.
+    let mut in_flight = None;
+    if ctx.has_action("portfolio.in_flight") {
+        match client
+            .invoke("portfolio.in_flight", json!({}), InvokeOptions::default())
+            .await
+        {
+            Ok(invocation) => {
+                in_flight = Some(
+                    serde_json::from_value::<InFlightView>(invocation.output)
+                        .map_err(|error| ApiError::Network(format!("in-flight: {error}")))?,
+                );
+            }
+            // A tenant with no portfolio row refuses the read (404). That is an empty set,
+            // not a page failure: the action's server contract is out of this unit's scope.
+            Err(ApiError::NotFound(_)) => in_flight = Some(InFlightView::default()),
+            Err(error) => return Err(error),
+        }
+    }
+
     Ok(PortfolioData {
         projects,
         programmes,
+        portfolios,
         spend,
+        in_flight,
     })
 }
 
@@ -220,7 +281,7 @@ fn spend_label(spend: Option<&Spend>) -> (String, String) {
 }
 
 #[component]
-fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
+pub(crate) fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
     view! {
         <div class="panel planned-panel">
             <h2>"Not yet live"</h2>
@@ -231,55 +292,18 @@ fn NotYetLive(slice: &'static str, detail: &'static str) -> impl IntoView {
     }
 }
 
-/// A V2 destination whose slice has not landed. The route is reserved; a deep link is honest.
-#[component]
-pub fn DestinationGate(title: &'static str, slice: &'static str) -> impl IntoView {
-    view! {
-        <section class="screen">
-            <header class="screen-head">
-                <div><h1>{title}</h1></div>
-            </header>
-            <NotYetLive
-                slice=slice
-                detail="This destination is not wired in the app yet; its screen and actions are absent"
-            />
-        </section>
-    }
-}
-
-#[component]
-pub fn OrganisationGate() -> impl IntoView {
-    view! { <DestinationGate title="Organisation" slice="T0 · T2"/> }
-}
-
-#[component]
-pub fn ProceduresGate() -> impl IntoView {
-    view! { <DestinationGate title="Procedures" slice="T16"/> }
-}
-
-#[component]
-pub fn AuthoringGate() -> impl IntoView {
-    view! { <DestinationGate title="Authoring" slice="T17"/> }
-}
-
-#[component]
-pub fn PlanGate() -> impl IntoView {
-    view! { <DestinationGate title="Plan" slice="T1"/> }
-}
-
-#[component]
-pub fn AdmGate() -> impl IntoView {
-    view! { <DestinationGate title="Architecture capability" slice="T9"/> }
-}
-
-#[component]
-pub fn KnowledgeGate() -> impl IntoView {
-    view! { <DestinationGate title="Knowledge & memory" slice="T8 · T15"/> }
-}
-
 #[component]
 pub fn PortfolioScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let params = use_params_map();
+    // `/portfolio/:programme_id` names the programme the view is scoped to; `/portfolio` leaves
+    // it None. The parameter is consumed here so the route's URL means what it says.
+    let programme_scope = move || {
+        params
+            .get()
+            .get("programme_id")
+            .filter(|id| !id.trim().is_empty())
+    };
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move { load_portfolio(ctx).await }
@@ -308,9 +332,17 @@ pub fn PortfolioScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! {
-                    <PortfolioBody data=data selected=selected detail=detail/>
-                }.into_any(),
+                Some(Ok(mut data)) => {
+                    let scope = programme_scope();
+                    if let Some(programme_id) = scope.as_deref() {
+                        data.projects.retain(|project| {
+                            project.programme_id.as_deref() == Some(programme_id)
+                        });
+                    }
+                    view! {
+                        <PortfolioBody data=data selected=selected detail=detail scoped=scope.is_some()/>
+                    }.into_any()
+                }
             }}
         </section>
     }
@@ -321,21 +353,31 @@ fn PortfolioBody(
     data: PortfolioData,
     selected: RwSignal<Option<String>>,
     detail: LocalResource<Result<Option<DeliveryDetail>, ApiError>>,
+    #[prop(optional)] scoped: bool,
 ) -> impl IntoView {
     let mut projects = data.projects;
     projects.sort_by(|left, right| left.key.cmp(&right.key));
     let programmes = data.programmes;
+    let portfolios = data.portfolios;
     let spend = data.spend;
-    let in_flight = projects
-        .iter()
-        .filter(|project| matches!(project.status.as_str(), "active" | "draft" | "paused"))
-        .count();
+    let in_flight = data.in_flight;
     let programme_name = |project: &ProjectOut| -> String {
+        match project.programme_id.as_ref() {
+            // D78: a project with no programme is a solo project of its portfolio.
+            None => "solo".to_owned(),
+            Some(id) => programmes
+                .iter()
+                .find(|programme| &programme.id == id)
+                .map(|programme| programme.name.clone())
+                .unwrap_or_else(|| "—".to_owned()),
+        }
+    };
+    let portfolio_name = |project: &ProjectOut| -> String {
         project
-            .programme_id
+            .portfolio_id
             .as_ref()
-            .and_then(|id| programmes.iter().find(|programme| &programme.id == id))
-            .map(|programme| programme.name.clone())
+            .and_then(|id| portfolios.iter().find(|portfolio| &portfolio.id == id))
+            .map(|portfolio| portfolio.name.clone())
             .unwrap_or_else(|| "—".to_owned())
     };
     let programme_count = |id: &str| {
@@ -346,24 +388,101 @@ fn PortfolioBody(
     };
     let project_rows = projects.clone();
     let programme_rows = programmes.clone();
+    let portfolio_rows = portfolios.clone();
     let detail_retry = Callback::new(move |_| detail.refetch());
 
     view! {
         <div class="grid-3">
             <Tile label="Projects".to_owned() value=fmt_int(projects.len() as i64) detail="tenant rows".to_owned()/>
-            <Tile label="In flight".to_owned() value=fmt_int(in_flight as i64) detail="active · draft · paused".to_owned()/>
+            {match in_flight.as_ref() {
+                Some(set) => view! {
+                    <Tile label="In flight".to_owned() value=fmt_int(set.items.len() as i64) detail="portfolio.in_flight".to_owned()/>
+                }.into_any(),
+                None => view! {
+                    <Tile label="In flight".to_owned() value="—".to_owned() detail="portfolio.in_flight unavailable to this role".to_owned()/>
+                }.into_any(),
+            }}
             <Tile label="Programmes".to_owned() value=fmt_int(programmes.len() as i64) detail="tenant rows".to_owned()/>
         </div>
-        <h2 id="l1">"L1 · Portfolio"</h2>
-        {if project_rows.is_empty() {
-            view! { <Empty message="No projects in this tenant yet.".to_owned()/> }.into_any()
+        {match in_flight {
+            None => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                    </header>
+                    <p class="muted">
+                        "portfolio.in_flight is unavailable to this role; no client-derived count is shown."
+                    </p>
+                </section>
+            }.into_any(),
+            Some(set) if set.items.is_empty() => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                    </header>
+                    <p class="muted">"No project is in flight."</p>
+                </section>
+            }.into_any(),
+            Some(set) => view! {
+                <section class="panel" id="in-flight">
+                    <header class="panel-head">
+                        <h2>"In flight"</h2>
+                        <p class="muted">"portfolio.in_flight"</p>
+                    </header>
+                    <ul>
+                        {set.items.into_iter().map(|item| view! {
+                            <li>
+                                <span class="mono">{item.key}</span> " · " {item.name} " "
+                                <StatusPill status=item.status/>
+                            </li>
+                        }).collect_view()}
+                    </ul>
+                </section>
+            }.into_any(),
+        }}
+        <h2 id="portfolios">"Portfolios"</h2>
+        {if portfolio_rows.is_empty() {
+            view! { <Empty message="No first-class portfolios in this tenant yet.".to_owned()/> }.into_any()
         } else {
             view! {
                 <table class="table">
                     <thead>
                         <tr>
+                            <th>"Key"</th><th>"Name"</th><th>"Status"</th><th>"Owner"</th><th>"Version"</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {portfolio_rows.into_iter().map(|portfolio| {
+                            let owner = portfolio.owner_user_id.unwrap_or_else(|| "—".to_owned());
+                            view! {
+                                <tr>
+                                    <td class="mono">{portfolio.key}</td>
+                                    <td>{portfolio.name}</td>
+                                    <td><StatusPill status=portfolio.status/></td>
+                                    <td class="mono">{owner}</td>
+                                    <td>{fmt_int(portfolio.version)}</td>
+                                </tr>
+                            }
+                        }).collect_view()}
+                    </tbody>
+                </table>
+            }.into_any()
+        }}
+        <h2 id="l1">"L1 · Portfolio"</h2>
+        {if project_rows.is_empty() {
+            let message = if scoped {
+                "No projects in this programme yet."
+            } else {
+                "No projects in this tenant yet."
+            };
+            view! { <Empty message=message.to_owned()/> }.into_any()
+        } else {
+            view! {
+                <table class="table" id="l1-projects">
+                    <thead>
+                        <tr>
                             <th>"Key"</th><th>"Project"</th><th>"Status"</th><th>"Programme"</th>
-                            <th>"Plan"</th><th>"Spend (30d)"</th><th></th>
+                            <th>"Portfolio"</th><th>"Plan"</th><th>"Spend (30d)"</th><th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -372,12 +491,14 @@ fn PortfolioBody(
                             let plan = plan_label(&project);
                             let (amount, note) = spend_label(spend.get(&project.id));
                             let programme = programme_name(&project);
+                            let portfolio = portfolio_name(&project);
                             view! {
                                 <tr data-project-id=project.id.clone()>
                                     <td class="mono">{project.key.clone()}</td>
                                     <td>{project.name.clone()}</td>
                                     <td><StatusPill status=project.status.clone()/></td>
                                     <td>{programme}</td>
+                                    <td>{portfolio}</td>
                                     <td>{plan}</td>
                                     <td>
                                         <span class="mono">{amount}</span>
@@ -552,7 +673,7 @@ pub fn ProgrammeScreen() -> impl IntoView {
                 view! {
                     <NotYetLive
                         slice="T10"
-                        detail="The programme definition read is not in this principal's manifest"
+                        detail="programmes.list is unavailable to this role; the programme definition read is absent."
                     />
                 }.into_any()
             } else {
@@ -566,11 +687,72 @@ pub fn ProgrammeScreen() -> impl IntoView {
     }
 }
 
+/// One programme's benefits and, per benefit, the accountable seat the server resolves.
+async fn load_benefits(
+    ctx: AppCtx,
+    programme: String,
+) -> Result<Vec<(serde_json::Value, String)>, ApiError> {
+    if programme.is_empty() {
+        return Ok(Vec::new());
+    }
+    let client = ctx.client();
+    let benefits = read_rows(
+        &client,
+        "benefits.list",
+        json!({ "programme_id": programme }),
+    )
+    .await?;
+    let mut out = Vec::new();
+    for benefit in benefits {
+        let id = text(&benefit, "id");
+        let seat = if ctx.has_action("benefits.accountable_seat") {
+            match client
+                .invoke(
+                    "benefits.accountable_seat",
+                    json!({ "id": id }),
+                    InvokeOptions::default(),
+                )
+                .await
+            {
+                Ok(invocation) => {
+                    let seat = invocation.output;
+                    let scope = seat["scope_id"].as_str().unwrap_or("—");
+                    format!(
+                        "{} · {} · {} {}",
+                        text(&seat, "title"),
+                        text(&seat, "holder_user_id"),
+                        text(&seat, "scope_kind"),
+                        scope
+                    )
+                }
+                Err(error) => refusal(&error),
+            }
+        } else {
+            "—".to_owned()
+        };
+        out.push((benefit, seat));
+    }
+    Ok(out)
+}
+
 #[component]
 fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
     let mut programmes = data.programmes;
     programmes.sort_by(|left, right| left.name.cmp(&right.name));
     let projects = data.projects;
+    let names: Vec<(String, String)> = programmes
+        .iter()
+        .map(|programme| (programme.id.clone(), programme.name.clone()))
+        .collect();
+    let selected = RwSignal::new(names.first().map(|(id, _)| id.clone()).unwrap_or_default());
+    let has_benefits = move || ctx.has_action("benefits.list");
+    let benefits = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let programme = selected.get();
+        async move { load_benefits(ctx, programme).await }
+    });
+    let retry_benefits = Callback::new(move |_| benefits.refetch());
     let count = |id: &str| {
         projects
             .iter()
@@ -602,9 +784,53 @@ fn ProgrammeBody(data: ProgrammeData) -> impl IntoView {
                 </table>
             }.into_any()
         }}
+        {move || (has_benefits() && !names.is_empty()).then(|| view! {
+            <section>
+                <h2>"Benefits and their accountable seats"</h2>
+                <label class="field">
+                    <span>"Programme"</span>
+                    <select on:change=move |event| selected.set(select_value(&event))>
+                        {names
+                            .iter()
+                            .map(|(id, name)| view! { <option value=id.clone()>{name.clone()}</option> })
+                            .collect_view()}
+                    </select>
+                </label>
+                {move || match benefits.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_benefits/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No benefits on this programme yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => view! {
+                        <table class="table" data-testid="programme-benefits">
+                            <thead>
+                                <tr>
+                                    <th>"Reference"</th>
+                                    <th>"Outcome"</th>
+                                    <th>"Accountable seat"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows
+                                    .into_iter()
+                                    .map(|(benefit, seat)| view! {
+                                        <tr>
+                                            <td>{text(&benefit, "reference")}</td>
+                                            <td>{text(&benefit, "observable_outcome")}</td>
+                                            <td>{seat}</td>
+                                        </tr>
+                                    })
+                                    .collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }}
+            </section>
+        })}
         <NotYetLive
             slice="T10"
-            detail="The benefit profiles, the benefits map and the tranche reviews are not rendered here yet"
+            detail="The benefits map and the tranche reviews are not rendered here yet"
         />
     }
 }

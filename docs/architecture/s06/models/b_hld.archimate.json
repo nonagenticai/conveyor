@@ -1,0 +1,204 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "s06-control-plane-archimate-b-hld-v1",
+  "title": "S06 — Business capability map (B / HLD)",
+  "description": "The nine capabilities the control-plane slice delivers, composed under the control plane itself. Source: docs/plans/slices/S06-control-plane.md § 5.4–§ 5.6 and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-control-plane",
+      "kind": "capability",
+      "name": "The control plane",
+      "documentation": "Claims, runs, approvals, andon, comms and notifications on one durable row set: one conditional UPDATE per claim, one job row per period, one message plus N delivery rows per notification."
+    },
+    {
+      "key": "cap-claim",
+      "kind": "capability",
+      "name": "Claim and lease",
+      "documentation": "One conditional UPDATE, claim_fence, deduped waiter and lease sweep."
+    },
+    {
+      "key": "cap-runs",
+      "kind": "capability",
+      "name": "Run lifecycle",
+      "documentation": "runs.create/start/finish/cancel/list, one live run, reap and retry."
+    },
+    {
+      "key": "cap-approvals",
+      "kind": "capability",
+      "name": "Dual-control approvals",
+      "documentation": "required_decisions, one pending per (run, gate), decided_by_kind and via."
+    },
+    {
+      "key": "cap-andon",
+      "kind": "capability",
+      "name": "Andon",
+      "documentation": "andon_state singleton, 409 refusal, poller pause and worker-scraped gauge."
+    },
+    {
+      "key": "cap-comms",
+      "kind": "capability",
+      "name": "Comms and notifications",
+      "documentation": "One message plus N delivery rows, delivery.send retry, inbox and preferences."
+    },
+    {
+      "key": "cap-channels",
+      "kind": "capability",
+      "name": "Channel bindings and Telegram",
+      "documentation": "channels.bind/unbind, secret-token inbound, reply to the shared actions."
+    },
+    {
+      "key": "cap-sse",
+      "kind": "capability",
+      "name": "Control-plane SSE",
+      "documentation": "run:{id}, approval:{id} and tenant topics with replay."
+    },
+    {
+      "key": "cap-jobs",
+      "kind": "capability",
+      "name": "Scheduled job kinds",
+      "documentation": "11 legacy timers replaced, three deleted, idempotent on (kind, dedupe_key)."
+    },
+    {
+      "key": "cap-identity",
+      "kind": "capability",
+      "name": "Human and agent decision identity",
+      "documentation": "decided_by_kind human or agent through the one approvals.decide."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b-c1",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-claim"
+    },
+    {
+      "key": "b-c2",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-runs"
+    },
+    {
+      "key": "b-c3",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-approvals"
+    },
+    {
+      "key": "b-c4",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-andon"
+    },
+    {
+      "key": "b-c5",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-comms"
+    },
+    {
+      "key": "b-c6",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-channels"
+    },
+    {
+      "key": "b-c7",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-sse"
+    },
+    {
+      "key": "b-c8",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-jobs"
+    },
+    {
+      "key": "b-c9",
+      "kind": "composition",
+      "source": "cap-control-plane",
+      "target": "cap-identity"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "S06 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-control-plane",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-claim",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-runs",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-approvals",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-andon",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-comms",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-channels",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "cap-sse",
+          "bounds": {"x": 1600, "y": 180, "w": 220, "h": 80},
+          "position": 7
+        },
+        {
+          "element": "cap-jobs",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 8
+        },
+        {
+          "element": "cap-identity",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 9
+        }
+      ],
+      "connections": [
+        "b-c1",
+        "b-c2",
+        "b-c3",
+        "b-c4",
+        "b-c5",
+        "b-c6",
+        "b-c7",
+        "b-c8",
+        "b-c9"
+      ]
+    }
+  ]
+}

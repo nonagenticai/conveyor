@@ -1,0 +1,96 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t19f-archimate-b-hld-v1",
+  "title": "T19F — Business capability map (B / HLD)",
+  "description": "The three capabilities the decision forum serves, the outcome each realises and the engine that serves it. Derived from docs/plans/T19F/architecture-design.md § Business capability map.",
+  "elements": [
+    {
+      "key": "cap-governed-assets",
+      "kind": "capability",
+      "name": "Governed tenant assets",
+      "documentation": "A tenant asset is a draft behind a review gate and a release; T17's authoring route extended with the policy payload."
+    },
+    {
+      "key": "cap-deliberated-decisions",
+      "kind": "capability",
+      "name": "Deliberated decisions",
+      "documentation": "A decision is taken in a recorded forum with positions, conditions and dissent; T19's meeting reused by the board sitting."
+    },
+    {
+      "key": "cap-cadence-forums",
+      "kind": "capability",
+      "name": "Cadence-driven forums",
+      "documentation": "A cadence slot names its meeting type and materialises exactly one meeting; T10's cadence row binding to the type."
+    },
+    {
+      "key": "out-policy-integrity",
+      "kind": "outcome",
+      "name": "Policy versions are governed and immutable",
+      "documentation": "Every policy change is a new version published through a recorded review; an in-flight meeting keeps its pinned version."
+    },
+    {
+      "key": "out-recorded-deliberation",
+      "kind": "outcome",
+      "name": "Every board decision carries its deliberation",
+      "documentation": "A sitting writes one approval_decision per qualifying seat with via='meeting' and the recorded dissent."
+    },
+    {
+      "key": "out-scheduled-forums",
+      "kind": "outcome",
+      "name": "Every cadence slot materialises its forum",
+      "documentation": "The cadence row resolves its meeting type explicitly and the materialisation is idempotent."
+    },
+    {
+      "key": "res-authoring-route",
+      "kind": "resource",
+      "name": "T17 authoring route",
+      "documentation": "The intake, draft, review and publish path the policy payload travels."
+    },
+    {
+      "key": "res-meeting-engine",
+      "kind": "resource",
+      "name": "T19 meeting engine",
+      "documentation": "The meeting aggregate and its outcome arithmetic over positions and the linked approval."
+    },
+    {
+      "key": "res-cadence-engine",
+      "kind": "resource",
+      "name": "T10 cadence engine",
+      "documentation": "The programme cadence row and its slot; the meeting-type binding is the T19F seam."
+    }
+  ],
+  "relationships": [
+    { "key": "c01", "kind": "realization", "source": "cap-governed-assets", "target": "out-policy-integrity" },
+    { "key": "c02", "kind": "realization", "source": "cap-deliberated-decisions", "target": "out-recorded-deliberation" },
+    { "key": "c03", "kind": "realization", "source": "cap-cadence-forums", "target": "out-scheduled-forums" },
+    { "key": "c04", "kind": "serving", "source": "res-authoring-route", "target": "cap-governed-assets" },
+    { "key": "c05", "kind": "serving", "source": "res-meeting-engine", "target": "cap-deliberated-decisions" },
+    { "key": "c06", "kind": "serving", "source": "res-cadence-engine", "target": "cap-cadence-forums" }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T19F — Business capability map",
+      "meta": { "viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2" },
+      "objects": [
+        { "element": "cap-governed-assets", "bounds": { "x": 40, "y": 40, "w": 240, "h": 80 }, "position": 0 },
+        { "element": "cap-deliberated-decisions", "bounds": { "x": 320, "y": 40, "w": 240, "h": 80 }, "position": 1 },
+        { "element": "cap-cadence-forums", "bounds": { "x": 600, "y": 40, "w": 240, "h": 80 }, "position": 2 },
+        { "element": "out-policy-integrity", "bounds": { "x": 40, "y": 170, "w": 240, "h": 80 }, "position": 3 },
+        { "element": "out-recorded-deliberation", "bounds": { "x": 320, "y": 170, "w": 240, "h": 80 }, "position": 4 },
+        { "element": "out-scheduled-forums", "bounds": { "x": 600, "y": 170, "w": 240, "h": 80 }, "position": 5 },
+        { "element": "res-authoring-route", "bounds": { "x": 40, "y": 300, "w": 240, "h": 80 }, "position": 6 },
+        { "element": "res-meeting-engine", "bounds": { "x": 320, "y": 300, "w": 240, "h": 80 }, "position": 7 },
+        { "element": "res-cadence-engine", "bounds": { "x": 600, "y": 300, "w": 240, "h": 80 }, "position": 8 }
+      ],
+      "connections": ["c01", "c02", "c03", "c04", "c05", "c06"]
+    }
+  ]
+}

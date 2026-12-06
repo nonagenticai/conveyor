@@ -1,0 +1,123 @@
+[package]
+name = "walk-game"
+description = "The Gemba Walk game: the Bevy-only web client for the nine-floor building (wasm; native holds the shared model only)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The browser build is a cdylib consumed by wasm-bindgen; the rlib keeps the native
+# type-check of the model half (`cargo clippy --all-targets`).
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dev-dependencies]
+# The look-asset test hashes the committed bake against its manifest; `sha2` is already a
+# workspace dependency (the action registry uses it), so this adds no resolution.
+sha2 = { workspace = true }
+bevy_app = { version = "=0.20.1", default-features = false, features = ["std"] }
+bevy_time = { version = "=0.20.1", default-features = false, features = ["std"] }
+
+[dependencies]
+# The building data and the status snapshot: serde derives and JSON are the model's own
+# dependency, not the renderer's — the native tests parse `data/building.json` with them.
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The ECS derive macros (`#[derive(Resource)]`, `#[derive(Component)]`) expand to
+# `bevy_ecs::…`, resolved by reading THIS manifest's `[dependencies]`/`[dev-dependencies]`
+# only — and `bevy` itself is a wasm-target dependency here, so without this entry the macro
+# cannot see it and the wasm build fails with "cannot find module or crate `bevy_ecs`"
+# (measured: bevy run 46918324835). `default-features = false` keeps this entry from adding
+# features bevy did not enable; bevy's own `std`/`bevy_reflect` features set the real set.
+bevy_ecs = { version = "=0.20.1", default-features = false }
+bevy_math = { version = "=0.20.1", default-features = false, features = ["std"] }
+
+# The renderer is wasm-only (ECS §2): the native simulation build never links it, and the
+# native half of this crate is `model`. Exact pin; the feature set was resolved against the
+# real 0.20.1 sources, never guessed (memory: conveyor-bevy-0201-wasm-probe). The ui, text
+# and default_font features are the spike's one work sheet; they render through
+# `bevy_ui_render`, which the probe's set did not yet include.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# The `Asset`/`TypePath` derives on the look's custom sky asset expand to `bevy_asset::…` and
+# `bevy_reflect::…` paths resolved against THIS manifest; without these entries the custom
+# asset loader cannot compile (the same macro-resolution rule as the `bevy_ecs` entry above).
+bevy_asset = { version = "=0.20.1", default-features = false }
+bevy_reflect = { version = "=0.20.1", default-features = false }
+bevy = { version = "=0.20.1", default-features = false, features = [
+  "std",
+  # Bevy 0.20's scene spawner reflects components from the AppTypeRegistry; with
+  # default-features off, nothing registers the reflected types unless this feature is on
+  # (measured: "unregistered type bevy_transform::...::Transform" at scene spawn).
+  "reflect_auto_register",
+  "web",
+  "webgl2",
+  "bevy_winit",
+  "bevy_window",
+  "bevy_render",
+  "bevy_core_pipeline",
+  # The camera sets `Tonemapping::None`: the flat-shaded direction needs no filmic curve, so
+  # the TonyMcMapFace/AgX LUT assets (ktx2, ~5 MB of incompressible data) and their ktx2/
+  # zstd backends stay out of the build. Measured as part of the F-UI0 byte prune.
+  "bevy_pbr",
+  "bevy_light",
+  # The bloom pass (look): `Bloom` lives in `bevy_post_process`, and DefaultPlugins registers
+  # its plugin only when this feature is on. The tonemapping curve stays analytic (ACES fitted),
+  # so `tonemapping_luts` is still out of the build.
+  "bevy_post_process",
+  "bevy_asset",
+  # LOOK-2 (#1407): the rigged characters. `bevy_gltf` loads the model and its clips,
+  # `bevy_animation` plays them, `bevy_scene` is what a glTF produces. Measured cost is
+  # part of the unit's byte record.
+  "bevy_gltf",
+  # The loader's clip support: `bevy_animation` alone only gives the player, and the glb
+  # registered 31 assets with no Animation0 until this feature was on (measured 2026-12-03).
+  "gltf_animation",
+  "bevy_animation",
+  "bevy_scene",
+  # The glTF's world asset is spawned by the world-serialization plugin (`WorldAssetRoot`);
+  # without this feature the component exists but nothing spawns it (measured: players 0,
+  # targets 0).
+  "bevy_world_serialization",
+  # LOOK-3 (#1407): the real surface maps are served as JPEG from `web/assets/look`; the decoder
+  # is the cost of trading generated 256 px patterns for CC0 photographic PBR. The character's
+  # glb still ships no texture (its stripe map stays stripped).
+  "jpeg",
+  "png", # Alpha masks on the character hair and detail meshes.
+  "bevy_image",
+  "bevy_text",
+  "bevy_ui",
+  "bevy_ui_render",
+  # The UI part (F-UI4): the official headless widget behaviours (button, list, tabs, dialog,
+  # scroll area, text input with IME) and the clipboard the text input's copy/paste uses. Both
+  # crates were already resolved in the lock as bevy's optional dependencies, so this enables
+  # them without a lock resolution change.
+  "bevy_ui_widgets",
+  "bevy_input_focus",
+  "bevy_clipboard",
+  "default_font",
+  "bevy_picking",
+  # The pointer pipeline alone does not compile bevy_ui's picking backend: `ui_picking` is the
+  # feature that turns on `bevy_ui/bevy_picking` and registers `UiPickingPlugin`. Without it the
+  # UI renders and keys work, but every pointer hit falls through to the 3D world (measured:
+  # HUD and list-row clicks did nothing and cleared focus).
+  "ui_picking",
+  # Mesh picking is a bevy_picking feature, not part of the crate feature: without it the
+  # `MeshPickingPlugin` type does not exist (the pointer pipeline alone still compiles).
+  "mesh_picking",
+  "bevy_log",
+  # `bevy_state`, `bevy_scene`, `bevy_camera_controller` and `png` were in the probe set and are
+  # unused by the world part (plain resources, a hand-written boom, no scene files, no textures);
+  # the F-UI0 byte prune removed them rather than shipping their code and data.
+  "bevy_camera",
+  "bevy_color",
+  "bevy_mesh",
+  "bevy_shader",
+] }
+wasm-bindgen = "=0.2.130"
+# The platform bridge (F-UI6): `js_sys` reaches the host page's `__platform` module, and
+# `wasm-bindgen-futures` awaits its promises inside `spawn_local`. Both were already in the
+# lock through bevy; these entries make them direct dependencies without a resolution change.
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+console_error_panic_hook = "0.1.7"

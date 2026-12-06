@@ -108,6 +108,21 @@ export async function render(ctx) {
         }),
       );
     }
+    // #1457 P1: the synchronous draft check is a named control; the server names the process.
+    if (ctx.hasAction("prompt_audits.check")) {
+      actions.append(
+        el("button", {
+          class: "button",
+          type: "button",
+          text: "Check a draft",
+          onClick: () =>
+            ctx.shell.openAction("prompt_audits.check", {
+              title: "Check a draft for obsolete prompt text",
+              onDone: load,
+            }),
+        }),
+      );
+    }
     try {
       const result = await ctx.api.invoke("prompt_audits.list", { limit: 100 });
       const audits = rows(result.output);
@@ -122,13 +137,27 @@ export async function render(ctx) {
         body.append(
           table(
             "Audits",
-            ["Audit", "Status", "Findings", "Model", "When"],
+            ["Audit", "Status", "Findings", "Model", "When", ""],
             audits.map((audit) => [
               shortId(audit?.id),
               text(audit, "status"),
               num(audit, "finding_count"),
               text(audit, "target_model"),
               text(audit, "created_at"),
+              // #1457 P1: one audit's full record (audit + findings) is a named control.
+              ctx.hasAction("prompt_audits.get")
+                ? el("button", {
+                    class: "button ghost",
+                    type: "button",
+                    text: "Detail",
+                    onClick: () =>
+                      ctx.shell.openAction("prompt_audits.get", {
+                        title: `Audit ${shortId(audit?.id)}`,
+                        initial: { id: audit.id },
+                        onDone: load,
+                      }),
+                  })
+                : "",
             ]),
             "prompt-audits",
           ),

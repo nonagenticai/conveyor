@@ -233,6 +233,36 @@ async fn fixture() -> (common::TestDb, Fixture) {
         tx.commit().await.expect("commit the bare project");
         bare.id
     };
+    // #1191: the initiative's card carries a work-package spec — the story, a Gherkin feature
+    // with a `@verify` scenario and the six INVEST criteria — so the public pack can carry it.
+    // The bound and incident cards stay spec-less: a card with no spec must publish none.
+    {
+        let mut tx = store::begin_scoped(&db.owner, tenant)
+            .await
+            .expect("scoped tx");
+        store::work_package_spec::upsert_tx(
+            &mut tx,
+            tenant,
+            initiative_card,
+            &store::work_package_spec::NewWorkPackageSpec {
+                story_persona: "a programme owner".to_owned(),
+                story_action: "read the work package's spec".to_owned(),
+                story_benefit: "the public record shows the delivery standard".to_owned(),
+                feature: SPEC_FEATURE.to_owned(),
+                dor: serde_json::json!({
+                    "independent": {"met": true, "evidence": "no dependency"},
+                    "negotiable": {"met": true, "evidence": "the layout settles at delivery"},
+                    "valuable": {"met": true, "evidence": "the gap is the missing panel"},
+                    "estimable": {"met": true, "evidence": "the baseline and files are named"},
+                    "small": {"met": true, "evidence": "one card, one projection"},
+                    "testable": {"met": true, "evidence": "@verify=SPEC.1"},
+                }),
+            },
+        )
+        .await
+        .expect("insert the work-package spec");
+        tx.commit().await.expect("commit the spec");
+    }
     (
         db,
         Fixture {
@@ -582,5 +612,245 @@ async fn the_work_section_carries_the_scenario_binding() {
         step_row["scenario_keys"],
         serde_json::json!(["the-first-part"]),
         "the step's keys reach the public work section"
+    );
+}
+
+/// The authored feature the initiative card carries (#1191): one tagged scenario.
+const SPEC_FEATURE: &str = "Feature: the published spec
+
+  @verify=SPEC.1
+  Scenario: the spec is published
+    Given a card with a spec
+    When the snapshot is assembled
+    Then the card row carries it
+";
+
+/// #1191 (SPEC_V2 §5.8): the public pack carries a work package's spec — the story, its parsed
+/// scenarios with their `@verify` ids, the six INVEST rows and one derived DoD row per
+/// scenario — and a card without one carries none, never another card's.
+#[tokio::test]
+async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
+    let (db, f) = fixture().await;
+    let data = snapshot(&db, f.tenant).await;
+    let cards = data.work["cards"].as_array().expect("cards");
+    let card_row = |id: Uuid| {
+        cards
+            .iter()
+            .find(|row| row.get("id").and_then(Value::as_str) == Some(id.to_string().as_str()))
+            .cloned()
+            .expect("the card is public")
+    };
+
+    let spec = card_row(f.initiative_card)
+        .get("spec")
+        .cloned()
+        .expect("the initiative card carries its spec");
+    assert_eq!(
+        spec["story"]["persona"],
+        serde_json::json!("a programme owner"),
+        "the story's persona clause is published"
+    );
+    assert_eq!(
+        spec["story"]["action"],
+        serde_json::json!("read the work package's spec"),
+        "the story's action clause is published"
+    );
+    assert_eq!(
+        spec["story"]["benefit"],
+        serde_json::json!("the public record shows the delivery standard"),
+        "the story's benefit clause is published"
+    );
+    assert_eq!(
+        spec["feature"],
+        serde_json::json!(SPEC_FEATURE),
+        "the authored feature is published verbatim"
+    );
+    let scenarios = spec["scenarios"].as_array().expect("the parsed scenarios");
+    assert_eq!(scenarios.len(), 1, "one scenario parsed");
+    assert_eq!(
+        scenarios[0]["key"],
+        serde_json::json!("the-spec-is-published"),
+        "the scenario key is the stable slug"
+    );
+    assert_eq!(
+        scenarios[0]["verify"],
+        serde_json::json!("SPEC.1"),
+        "the scenario carries its @verify id"
+    );
+    assert_eq!(
+        scenarios[0]["given"],
+        serde_json::json!(["a card with a spec"]),
+        "the scenario's Given step is published as typed fields"
+    );
+    assert!(
+        spec["dor"].get("independent").is_some(),
+        "the INVEST rows are published: {}",
+        spec["dor"]
+    );
+    let dod = spec["dod"].as_array().expect("the derived DoD");
+    assert_eq!(dod.len(), 1, "one DoD row per scenario");
+    assert_eq!(
+        dod[0]["scenario"],
+        serde_json::json!("the-spec-is-published"),
+        "the DoD row names the scenario key"
+    );
+    assert_eq!(
+        dod[0]["verified"],
+        serde_json::json!(false),
+        "no approved card_done evidence verifies it yet"
+    );
+
+    for other in [f.bound_card, f.initiative_incident] {
+        assert!(
+            card_row(other).get("spec").is_none(),
+            "a card without a spec carries none"
+        );
+    }
+}
+
+/// @verify=bdd-served-executed — the served snapshot's DoD row states how its evidence was
+/// obtained. The action's `DodRowOut.source` is the application projection; this is the record
+/// P4's live probe reads.
+#[tokio::test]
+async fn the_public_dod_row_states_the_evidence_source() {
+    let (db, f) = fixture().await;
+    // A succeeded run of the card, and a succeeded step whose own scenario_keys carry the spec's
+    // one scenario. The approved card_done gate cites the STEP — P4's clause — and records that
+    // the evidence was derived from it.
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, 'succeeded', ARRAY['the-spec-is-published']::text[],
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(f.initiative_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the succeeded run");
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let step = store::workflow::run::start_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        &store::workflow::run::NewWorkflowStep {
+            position: 1,
+            attempt: 1,
+            node_id: Some("verify".to_owned()),
+            action: "media.run_gherkin".to_owned(),
+            input: serde_json::json!({}),
+            input_hash: None,
+            scenario_keys: vec!["the-spec-is-published".to_owned()],
+        },
+    )
+    .await
+    .expect("start the step");
+    // A runner-backed step: the action dispatched a media job, and the succeeded attempt below
+    // (with the report) is what turns its declaration into executed evidence
+    // (conveyor#1589, owner 2026-12-06).
+    let job_id = store::jobs::enqueue_tx(
+        &mut tx,
+        f.tenant,
+        "media.run_gherkin",
+        &Uuid::now_v7().to_string(),
+        serde_json::json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the media job")
+    .expect("a fresh job");
+    store::workflow::run::finish_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        1,
+        1,
+        "succeeded",
+        &serde_json::json!({"job_id": job_id.to_string(), "kind": "media.run_gherkin"}),
+        None,
+        Some(0),
+        None,
+    )
+    .await
+    .expect("finish the step");
+    tx.commit().await.expect("commit the step");
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'media', 'ns', 'job', '{}'::jsonb, 'succeeded', '{}'::jsonb,
+                 jsonb_build_object('artefacts',
+                                    jsonb_build_array(jsonb_build_object('name', 'report.json'))))",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(job_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("the succeeded attempt carries the report");
+    // The fixture is the state the derivation produces: the step names the job and that job's
+    // attempt succeeded. Asserted here so the fixture cannot rot into a label with no runner.
+    let step_output: serde_json::Value =
+        sqlx::query_scalar("SELECT output FROM run_step WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(step)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the step output");
+    assert_eq!(
+        step_output["job_id"],
+        serde_json::json!(job_id.to_string()),
+        "the step names the job it dispatched"
+    );
+    let attempt_status: String =
+        sqlx::query_scalar("SELECT status FROM runner_run WHERE tenant_id = $1 AND job_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(job_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the attempt status");
+    assert_eq!(attempt_status, "succeeded");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(serde_json::json!({
+        "evidence": [{"scenario": "the-spec-is-published", "step_id": step.to_string()}],
+        "evidence_source": "executed",
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("the approved card_done gate");
+
+    let data = snapshot(&db, f.tenant).await;
+    let cards = data.work["cards"].as_array().expect("cards");
+    let card = cards
+        .iter()
+        .find(|row| {
+            row.get("id").and_then(Value::as_str) == Some(f.initiative_card.to_string().as_str())
+        })
+        .expect("the card is public");
+    let dod = card["spec"]["dod"].as_array().expect("the DoD rows");
+    assert_eq!(dod.len(), 1, "{dod:?}");
+    assert_eq!(
+        dod[0]["verified"],
+        serde_json::json!(true),
+        "the succeeded step's evidence verifies the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["evidence"][0]["step_id"],
+        serde_json::json!(step.to_string()),
+        "the served row cites the step whose scenario_keys carry the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["source"],
+        serde_json::json!("executed"),
+        "the served DoD row states the evidence was executed: {dod:?}"
     );
 }

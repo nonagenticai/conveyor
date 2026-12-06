@@ -1,0 +1,150 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T17",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t17-tenant-asset-authoring-archimate-b-hld-v1",
+  "title": "T17 — Business capability map (B / HLD)",
+  "description": "The six capabilities tenant asset authoring needs: record the brief, draft the asset, review it through a human decision, publish it, read the live catalogue, and prove the flow end to end. Source: docs/plans/T17/evidence.md, docs/plans/T17/closure-review.md and the record's capability map entries.",
+  "elements": [
+    {
+      "key": "cap-tenant-asset-authoring",
+      "kind": "capability",
+      "name": "Tenant asset authoring",
+      "documentation": "A short brief plus its documents drafts a reviewed catalogue of departments, jobs, procedures and policies, which publishes with its decisions; no asset can publish itself and none can widen a tool grant."
+    },
+    {
+      "key": "cap-intake",
+      "kind": "capability",
+      "name": "Record the brief and its documents",
+      "documentation": "authoring.intake and authoring.intakes: an intake row carrying the tenant's brief and its sources."
+    },
+    {
+      "key": "cap-draft",
+      "kind": "capability",
+      "name": "Draft one asset from an intake",
+      "documentation": "authoring.draft: authoring_asset rows in the §5.7 dependency order, with the payload checks that refuse any authority grant."
+    },
+    {
+      "key": "cap-review",
+      "kind": "capability",
+      "name": "Review through a human decision",
+      "documentation": "authoring.review: a reviewed or rejected asset, set only by a human decision on the exact row's approval."
+    },
+    {
+      "key": "cap-publish",
+      "kind": "capability",
+      "name": "Publish the reviewed asset",
+      "documentation": "authoring.publish: one published row per (tenant, kind, key), from reviewed only."
+    },
+    {
+      "key": "cap-catalogue",
+      "kind": "capability",
+      "name": "Read the live catalogue",
+      "documentation": "authoring.assets plus the web screen: the live set of authored assets."
+    },
+    {
+      "key": "cap-prove",
+      "kind": "capability",
+      "name": "Prove the flow end to end",
+      "documentation": "apps/web/e2e/authoring.spec.ts: the Playwright proof the slice's evidence names."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "k-c1",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-intake"
+    },
+    {
+      "key": "k-c2",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-draft"
+    },
+    {
+      "key": "k-c3",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-review"
+    },
+    {
+      "key": "k-c4",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-publish"
+    },
+    {
+      "key": "k-c5",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-catalogue"
+    },
+    {
+      "key": "k-c6",
+      "kind": "composition",
+      "source": "cap-tenant-asset-authoring",
+      "target": "cap-prove"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T17 — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-tenant-asset-authoring",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "cap-intake",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "cap-draft",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "cap-review",
+          "bounds": {"x": 560, "y": 180, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "cap-publish",
+          "bounds": {"x": 820, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "cap-catalogue",
+          "bounds": {"x": 1080, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "cap-prove",
+          "bounds": {"x": 1340, "y": 180, "w": 220, "h": 80},
+          "position": 6
+        }
+      ],
+      "connections": [
+        "k-c1",
+        "k-c2",
+        "k-c3",
+        "k-c4",
+        "k-c5",
+        "k-c6"
+      ]
+    }
+  ]
+}

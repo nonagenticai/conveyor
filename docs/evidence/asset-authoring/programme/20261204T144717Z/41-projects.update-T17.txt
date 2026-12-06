@@ -1,0 +1,201 @@
+# projects.update — T17
+
+at: 2026-12-04T14:47:50.663727+00:00
+if-match: 16
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "T17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:20:46.320444+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac6-ce65-7ad2-9531-f21d3caf8390",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:28.412747+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f95-ff9f-7023-957e-0be810737f0e",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T17"
+    },
+    {
+     "approved_at": "2026-12-03T07:21:04.743165+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac7-045d-7014-a414-d8b4ab0fd62a",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a23ac7-17a7-7f29-8361-bdebd0fc7379",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:20:55.656399+00:00"
+    },
+    {
+     "id": "01a2284a-f769-79e4-8168-9b43edc27945",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:12:10.886016+00:00"
+    },
+    {
+     "category": "closure-review",
+     "id": "01a2121b-930f-7634-b3a6-2344a165371a",
+     "kind": "document",
+     "title": "Closure review \u2014 T17 Tenant asset authoring"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T17 (Tenant asset authoring) is closed. The recorded close reason: T17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23ac6-ce65-7ad2-9531-f21d3caf8390`, `01a23f95-ff9f-7023-957e-0be810737f0e`, `01a23ac7-045d-7014-a414-d8b4ab0fd62a`; Phase-G review(s): `01a23ac7-17a7-7f29-8361-bdebd0fc7379` (compliant), `01a2284a-f769-79e4-8168-9b43edc27945` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-b671-7213-8559-5d212a56c15b",
+   "name": "Board",
+   "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T17 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+  "key": "T17",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "T17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "T17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:20:46.320444+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac6-ce65-7ad2-9531-f21d3caf8390",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:28.412747+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f95-ff9f-7023-957e-0be810737f0e",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T17"
+     },
+     {
+      "approved_at": "2026-12-03T07:21:04.743165+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac7-045d-7014-a414-d8b4ab0fd62a",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T17 Tenant Asset Authoring (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a23ac7-17a7-7f29-8361-bdebd0fc7379",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:20:55.656399+00:00"
+     },
+     {
+      "id": "01a2284a-f769-79e4-8168-9b43edc27945",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:12:10.886016+00:00"
+     },
+     {
+      "category": "closure-review",
+      "id": "01a2121b-930f-7634-b3a6-2344a165371a",
+      "kind": "document",
+      "title": "Closure review \u2014 T17 Tenant asset authoring"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T17 (Tenant asset authoring) is closed. The recorded close reason: T17 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23ac6-ce65-7ad2-9531-f21d3caf8390`, `01a23f95-ff9f-7023-957e-0be810737f0e`, `01a23ac7-045d-7014-a414-d8b4ab0fd62a`; Phase-G review(s): `01a23ac7-17a7-7f29-8361-bdebd0fc7379` (compliant), `01a2284a-f769-79e4-8168-9b43edc27945` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T16"
+    },
+    {
+     "kind": "needs",
+     "to": "T3"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant",
+   "issues": [
+    87,
+    629,
+    655
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+   "reopened_at": "2026-11-29T17:07:24.378674+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 5,
+   "viability": "rework"
+  },
+  "name": "Tenant asset authoring",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 17
+ }
+}
+```

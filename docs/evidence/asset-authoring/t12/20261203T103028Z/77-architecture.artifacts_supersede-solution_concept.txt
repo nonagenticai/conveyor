@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T12 One organisation loop (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

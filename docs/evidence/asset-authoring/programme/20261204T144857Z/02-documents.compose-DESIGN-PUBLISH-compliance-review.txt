@@ -1,0 +1,56 @@
+# documents.compose — DESIGN-PUBLISH-compliance-review
+
+at: 2026-12-04T14:48:59.816323+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 DESIGN-PUBLISH\n## Relationship\n\n`compliant`. Review `01a22793-6885-771d-9be3-22fe3ccddd55` (reviewed 2026-11-29T13:51:41.685805+00:00) records the Phase-G relationship of DESIGN-PUBLISH's delivery to its governing contract `01a22792-3fbd-7f23-878d-77f87b8386c8`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract review 01a1ff3f-2d51-7091-bacb-e7a5cb7b016c is compliant and cites the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and no active waiver exists. The closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 was decided by an approver distinct from its requester, and the scope baseline is approved. Against that, the 2026-11-25 acceptance record at 37f99108 is red: 12 mandatory artefact packages are open, four of them unresolved P0/P1 (benefits-diagram, candidate-solutions, phase-h, project-context-diagram), and the project is closed on a red manifest. The finding of this review is that the governance record is sound while the artefact set is incomplete; this content pack authors the missing E\u2013H bodies and the delivery records, and it does not claim the red is cleared until the batch re-runs.\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a22793-6885-771d-9be3-22fe3ccddd55`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publishable": true,
+ "title": "Compliance Review \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 DESIGN-PUBLISH\n## Relationship\n\n`compliant`. Review `01a22793-6885-771d-9be3-22fe3ccddd55` (reviewed 2026-11-29T13:51:41.685805+00:00) records the Phase-G relationship of DESIGN-PUBLISH's delivery to its governing contract `01a22792-3fbd-7f23-878d-77f87b8386c8`.\n\n## Findings\n\nThis retrospective Phase-G review, dated 2026-11-26, carries the level the record supports: the live delivery contract review 01a1ff3f-2d51-7091-bacb-e7a5cb7b016c is compliant and cites the standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14, and no active waiver exists. The closure gate 01a1ff3f-cc40-7000-bce5-85f41c4c0b13 was decided by an approver distinct from its requester, and the scope baseline is approved. Against that, the 2026-11-25 acceptance record at 37f99108 is red: 12 mandatory artefact packages are open, four of them unresolved P0/P1 (benefits-diagram, candidate-solutions, phase-h, project-context-diagram), and the project is closed on a red manifest. The finding of this review is that the governance record is sound while the artefact set is incomplete; this content pack authors the missing E\u2013H bodies and the delivery records, and it does not claim the red is cleared until the batch re-runs.\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a22793-6885-771d-9be3-22fe3ccddd55`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "ef7de39c3ac6822823e95db8cdc7f99c1e9b527ff38d699548d3f2b564bf064e",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:48:59.801622Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-aa9d-75c3-b7fb-410b40876285",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "ef7de39c3ac6822823e95db8cdc7f99c1e9b527ff38d699548d3f2b564bf064e",
+  "size_bytes": 1413,
+  "unit": "DESIGN-PUBLISH"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:48:59.801622Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1413,
+ "status": "active",
+ "title": "Compliance Review \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH",
+ "updated_at": "2026-12-04T14:48:59.801622Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

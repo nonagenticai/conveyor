@@ -16,35 +16,45 @@
 //! embedded migrations, then re-applies the runtime grants.
 //!
 //! ⚠️ **Every migration must be expand/contract** — backward-compatible with the immediately
-//! prior release. The runtime migrator ([`runtime_migrator`]) tolerates applied versions the
-//! binary does not embed, so an application-only rollback can bring the prior release up
-//! against the newer schema (issue #669). That tolerance is only sound under the
-//! expand/contract obligation: a non-additive migration (a rename, a drop, a narrowing type
-//! change) forbids an application-only rollback and requires a restore-based rollback through
-//! the gated ops path. See `migrations/README.md`.
+//! prior release. The runtime migrator ([`runtime_migrator`]) takes its tolerance from the one
+//! rule table in `conveyor_domain::development::APPLIED_VERSION_RULES`, so an application-only
+//! rollback can bring the prior release up against the newer schema (issue #669). That
+//! tolerance is only sound under the expand/contract obligation: a non-additive migration (a
+//! rename, a drop, a narrowing type change) forbids an application-only rollback and requires
+//! a restore-based rollback through the gated ops path. See `migrations/README.md`; the typed
+//! boundary is `conveyor_domain::development::RollbackBoundary`.
 
+use conveyor_domain::development::{AppliedVersionCase, applied_version_tolerated};
 use sqlx::PgPool;
 use sqlx::migrate::{MigrateError, Migrator};
 
 /// The embedded migrations, from the workspace root `migrations/`.
 pub static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
 
-/// The migrator [`migrate`] runs: the same embedded set, with sqlx's tolerance for applied
-/// versions this binary does not embed switched on.
+/// The migrator [`migrate`] runs: the same embedded set, with the tolerance for applied
+/// versions this binary does not embed read from
+/// `conveyor_domain::development::APPLIED_VERSION_RULES` (the row for
+/// [`AppliedVersionCase::NewerThanEmbedded`]).
 ///
-/// Without it, `sqlx` fails closed with `VersionMissing(version)` when the database carries a
-/// migration a newer release applied (sqlx-core 0.9's `validate_applied_migrations`). An
-/// application-only rollback — the prior image started against the newer schema — would then
-/// never reach Ready (issue #669). With it, the older release starts and ignores *newer*
-/// applied versions.
+/// Without the tolerance, `sqlx` fails closed with `VersionMissing(version)` when the database
+/// carries a migration a newer release applied (sqlx-core 0.9's
+/// `validate_applied_migrations`). An application-only rollback — the prior image started
+/// against the newer schema — would then never reach Ready (issue #669). With it, the older
+/// release starts and ignores *newer* applied versions.
 ///
 /// This does **not** weaken checksum validation: a version this binary does embed whose
 /// checksum changed is still refused with `VersionMismatch` (`sqlx` checks that in its apply
-/// loop, which `ignore_missing` does not skip). It is only safe because every migration is
-/// expand/contract (module docs and `migrations/README.md`).
+/// loop, which `ignore_missing` does not skip — the table's
+/// [`AppliedVersionCase::EmbeddedChecksumChanged`] row is the recorded reason it stays that
+/// way). It is only safe because every migration is expand/contract (module docs and
+/// `migrations/README.md`).
 pub fn runtime_migrator() -> Migrator {
     let mut migrator = Migrator::with_migrations(MIGRATOR.iter().cloned().collect());
-    migrator.set_ignore_missing(true);
+    // One decision, read from the rule table rather than written here: the deployment actions
+    // and the tolerance suite read the same rows.
+    migrator.set_ignore_missing(applied_version_tolerated(
+        AppliedVersionCase::NewerThanEmbedded,
+    ));
     migrator
 }
 
@@ -130,15 +140,42 @@ mod tests {
             "the runtime migrator must carry the same embedded set as MIGRATOR; a second \
              sqlx::migrate! path is how the two drift"
         );
-        assert!(
+        assert_eq!(
             runtime.ignore_missing,
-            "the runtime migrator must tolerate applied versions a newer release added, or an \
-             application-only rollback dies on VersionMissing (issue #669)"
+            applied_version_tolerated(AppliedVersionCase::NewerThanEmbedded),
+            "runtime_migrator() must take its tolerance from APPLIED_VERSION_RULES, not a \
+             literal: an application-only rollback dies on VersionMissing without it (issue #669)"
         );
         assert!(
             !MIGRATOR.ignore_missing,
             "the control used by the store integration test keeps sqlx's fail-closed default"
         );
+    }
+
+    #[test]
+    fn the_applied_version_rule_table_is_the_single_tolerance_decision() {
+        use conveyor_domain::development::APPLIED_VERSION_RULES;
+
+        assert!(
+            applied_version_tolerated(AppliedVersionCase::NewerThanEmbedded),
+            "the prior release must tolerate an applied version it does not embed"
+        );
+        assert!(
+            !applied_version_tolerated(AppliedVersionCase::EmbeddedChecksumChanged),
+            "the tolerance must not mask an edited applied migration (VersionMismatch)"
+        );
+        assert_eq!(
+            APPLIED_VERSION_RULES.len(),
+            2,
+            "a new applied-version case needs its row, and its reader, in this table"
+        );
+        for rule in APPLIED_VERSION_RULES {
+            assert!(
+                !rule.reason.trim().is_empty(),
+                "every rule row records why it tolerates or refuses: {:?}",
+                rule.case
+            );
+        }
     }
 
     #[test]
@@ -502,6 +539,85 @@ mod tests {
                 // it pinned, and each attempt's own keys (0120_run_scenario_binding.sql,
                 // renumbered at the merge above #1130's 0119).
                 (120, "run scenario binding".to_owned()),
+                // #1141 (T20 U3, SPEC_V2 §4.7 D72): the RACI assignment surface — the per-subject
+                // letters over the position graph, the exactly-one-accountable partial index and
+                // the tenant-isolation policy (0121_organisation_raci.sql, renumbered at this
+                // integration merge above #1099's 0120).
+                (121, "organisation raci".to_owned()),
+                // T20 U4 (#1169): the collaboration layer.
+                (122, "collaboration".to_owned()),
+                // #1257 (U8, SPEC_V2 D78): the first-class portfolio — the row, the
+                // `portfolio_id` memberships on programme and project with their backfill, and
+                // the portfolio position scope (0123_portfolio_hierarchy.sql, renumbered above
+                // #1169's 0122 at this merge).
+                (123, "portfolio hierarchy".to_owned()),
+                // #1257 (U8, D78 expand/contract): the default portfolio for a writer that
+                // does not name one (0124_portfolio_default.sql).
+                (124, "portfolio default".to_owned()),
+                // #1258 (SPEC_V2 D78): the andon cord's scope — `scope_kind`/`scope_id` on
+                // `andon_state`, today's row backfilled to the tenant scope, and the one row
+                // per (tenant, kind, scope row) index (0125_andon_scope.sql, renumbered above
+                // #1257's 0123/0124 at this rebase).
+                (125, "andon scope".to_owned()),
+                // #1212: the served record's version, snapshot and refresh outbox (renumbered
+                // above #1258's 0125 at this merge).
+                (126, "record snapshot".to_owned()),
+                // #1313: the last tranche's terminal close — the review vocabulary gains
+                // `close`, applied by the store only to the last tranche (0127_tranche_close.sql).
+                (127, "tranche close".to_owned()),
+                // conveyor#1259 P3 (D78 §4): the pause-inject-resume nudge — one row per
+                // `runs.nudge` call, `pending` -> `injected` at the executor's step boundary,
+                // with the tenant-isolation policy (0128_run_nudge.sql, renumbered above
+                // #1313's 0127 at this integration merge).
+                (128, "run nudge".to_owned()),
+                (129, "card hot index archive exclusion".to_owned()),
+                // #1388 (U9 P2, SPEC_V2 §9.2): the marker that makes a published procedure a
+                // runbook (0130_runbook_marker.sql).
+                (130, "runbook marker".to_owned()),
+                // conveyor#1495: a terminal run's stored counters reclassify its cases
+                // (0131_benchmark_run_counts_backfill.sql).
+                (131, "benchmark run counts backfill".to_owned()),
+                // #1460 (CR.2): the review's published document link
+                // (0132_tranche_review_document.sql, renumbered above conveyor#1495's 0131 at
+                // this integration merge).
+                (132, "tranche review document".to_owned()),
+                // #1567 (T13): the rendered standards pages of a record version, stored by the
+                // record worker and served before the baked pack (0133_record_page.sql,
+                // renumbered above main's 0131/0132 at this integration merge).
+                (133, "record page".to_owned()),
+                // conveyor#1575 P3/P4.2: the typed architecture.* actions a contract declares it
+                // enacts, and the terminal reason of a superseded contract with no successor
+                // (0134_architecture_contract_invariants.sql).
+                (134, "architecture contract invariants".to_owned()),
+                // #1590 (T10, MSP U1): the guide's risk/issue assurance fields on the one
+                // register (0135_register_msp_depth.sql, renumbered above conveyor#1575's 0134
+                // at this integration merge).
+                (135, "register msp depth".to_owned()),
+                // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
+                // benefit-on-benefit dependency edge (0136_benefit_plan_structures.sql).
+                (136, "benefit plan structures".to_owned()),
+                // conveyor#1577: a converted BPMN gateway carries the outcomes its model
+                // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
+                (137, "process step routing".to_owned()),
+                // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
+                // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql).
+                (138, "tool binding agent target".to_owned()),
+                // conveyor#1622: the same terminal-reason backfill, run per tenant under the
+                // tenant GUC so FORCE RLS admits the rows
+                // (0139_architecture_terminal_reason_rls.sql, renumbered above main's 0138).
+                (139, "architecture terminal reason rls".to_owned()),
+                // #1592 (T10, MSP U3): programme streams and the project stream/tranche
+                // membership history (0140_programme_streams.sql, renumbered above main's 0139
+                // at this integration merge).
+                (140, "programme streams".to_owned()),
+                // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
+                // focus matrix (0141_project_stage_iterations.sql, renumbered above main's 0139
+                // at this integration merge).
+                (141, "project stage iterations".to_owned()),
+                // conveyor#1644: the 0141 stage backfill repeated per tenant under the tenant
+                // GUC, because its UPDATE ran without one and FORCE RLS matched zero rows
+                // (0142_project_stage_backfill_rls.sql).
+                (142, "project stage backfill rls".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

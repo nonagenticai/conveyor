@@ -1,0 +1,3 @@
+# T3 — PM job lifecycle
+
+Action `procedures.ingest_process` from processes/pm_job_lifecycle.bpmn (1c85eaff8308). The source lands as a governed sop_source asset.

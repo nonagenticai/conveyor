@@ -128,6 +128,63 @@ export async function render(ctx) {
     if (ctx.hasAction("tenants.update_settings")) {
       actions.append(button("tenants.update_settings", "Update settings", { settings }, tenant?.version));
     }
+    // #1457 P2: the admin panels §4.2 names are named affordances on the admin tab.
+    if (ctx.hasAction("audit.list")) actions.append(button("audit.list", "Audit log"));
+    if (ctx.hasAction("licences.get")) actions.append(button("licences.get", "Licence"));
+    if (ctx.hasAction("billing.summary")) actions.append(button("billing.summary", "Billing summary"));
+    if (ctx.hasAction("billing.rollup")) actions.append(button("billing.rollup", "Billing rollup"));
+    await loadRuntime();
+  }
+
+  /**
+   * The application-runtime read (#1317): the live leases and the build answering. Its absence
+   * or refusal is named here, and never blanks the tenant above it.
+   */
+  async function loadRuntime() {
+    const block = el("div", { "data-testid": "settings-runtime" }, el("h2", { text: "Runtime" }));
+    body.append(block);
+    if (!ctx.hasAction("workers.leases")) {
+      block.append(el("p", { class: "field-hint", text: "workers.leases is not in this principal's manifest" }));
+      return;
+    }
+    try {
+      const output = (await ctx.api.invoke("workers.leases", {})).output ?? {};
+      const build = output.build ?? {};
+      block.append(
+        el(
+          "p",
+          { class: "field-hint" },
+          el("span", { text: "Build " }),
+          el("span", { class: "mono", text: build.git_sha ?? "not stamped" }),
+          el("span", { text: ` · ${build.build_time ?? "—"}` }),
+        ),
+      );
+      const leases = rows(output);
+      if (leases.length === 0) {
+        block.append(el("p", { class: "field-hint", text: "No live lease. This is the empty state, not an error." }));
+      } else {
+        block.append(
+          table(
+            "Live leases",
+            ["Job", "Kind", "Status", "Attempts", "Lease until", "Runner", "Run"],
+            leases.map((lease) => [
+              text(lease, "id"),
+              text(lease, "kind"),
+              text(lease, "status"),
+              `${text(lease, "attempts")}/${text(lease, "max_attempts")}`,
+              text(lease, "lease_until"),
+              lease.runner
+                ? `${text(lease.runner, "image")} · ${text(lease.runner, "job_name")} · ${text(lease.runner, "status")}`
+                : "—",
+              lease.run_id ?? "—",
+            ]),
+            "settings-leases",
+          ),
+        );
+      }
+    } catch (error) {
+      block.append(ctx.shell.problemPanel(error));
+    }
   }
 
   async function loadInference() {
@@ -233,6 +290,10 @@ export async function render(ctx) {
         ),
       );
     }
+    // #1457 P2: the invite lifecycle is a named affordance on the members tab.
+    if (ctx.hasAction("invites.create")) actions.append(button("invites.create", "Invite a member"));
+    if (ctx.hasAction("invites.list")) actions.append(button("invites.list", "Invitations"));
+    if (ctx.hasAction("invites.revoke")) actions.append(button("invites.revoke", "Revoke an invitation"));
   }
 
   async function loadRoles() {
@@ -266,6 +327,9 @@ export async function render(ctx) {
     }
     if (ctx.hasAction("roles.policy_set")) {
       actions.append(button("roles.policy_set", "Set the policy"));
+    }
+    if (ctx.hasAction("roles.policy_reset")) {
+      actions.append(button("roles.policy_reset", "Reset the policy"));
     }
   }
 

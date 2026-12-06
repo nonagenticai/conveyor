@@ -1,0 +1,3 @@
+# T15 — Tool authoring and BYO lifecycle
+
+Action `procedures.ingest_process` from processes/tool_authoring_lifecycle.bpmn (ec7eaa1aa3a8). The source lands as a governed sop_source asset.

@@ -1,0 +1,3 @@
+# Publish the kata_improvement_loop procedure
+
+Action `procedures.publish` with approval 01a23bba-7f71-7ffa-9518-952ab8e51cf5.

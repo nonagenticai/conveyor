@@ -50,13 +50,6 @@ def load(name: str, filename: str):
 commit_guard = load("block_shared_root_commit", "block-shared-root-commit.py")
 pr_guard = load("block_unissued_pr", "block-unissued-pr.py")
 
-# The admission cap (#1111) reads GitHub at create time. The suite proves the decision against a
-# stubbed read; every pre-existing case runs with zero open PRs. The live reads themselves fail
-# open (the hook's contract), so an unreadable GitHub never blocks a create.
-pr_guard.open_issue_pr_heads = lambda: []
-pr_guard.programme_issue = lambda number: False
-
-
 def linked_worktree() -> tuple[str, bool]:
     """(path, created_by_us). Prefer an existing linked worktree; create one only if absent."""
     out = subprocess.run(
@@ -122,6 +115,13 @@ def main() -> int:
     add("pr-no-closes-deny", pr_guard, "gh pr create --head issue/39-x --body 'nothing'", SHARED_ROOT,False)
     add("pr-ok-body-allow", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT,True)
     add("pr-ok-fixes-allow", pr_guard, "gh pr create --head issue/39-x --body 'Fixes #39'", SHARED_ROOT,True)
+    add(
+        "pr-multi-closes-inline-allow",
+        pr_guard,
+        "gh pr create --head issue/39-x --body 'Closes #39; Closes #40'",
+        SHARED_ROOT,
+        True,
+    )
     add("pr-body-stdin-allow", pr_guard, "gh pr create --head issue/39-x --body-file -", SHARED_ROOT,True)
     add("pr-other-repo-allow", pr_guard, "gh pr create -R other/repo --head lane/x --body 'x'", SHARED_ROOT,True)
     add("pr-mention-allow", pr_guard, "echo gh pr create", SHARED_ROOT, True)
@@ -149,23 +149,13 @@ def main() -> int:
     add("pr-abs-gh-deny", pr_guard, "/opt/homebrew/bin/gh pr create --head lane/x --body 'Closes #1'", SHARED_ROOT, False)
     add("pr-unparseable-allow", pr_guard, "gh pr create --head \"unterminated", SHARED_ROOT,True)
 
-    # ---- admission cap (#1111) ------------------------------------------------------------
-    # The stubbed GitHub reads are applied per case in the loop below, keyed by case name.
-    admission = {
-        "admission-4-open-deny": (["issue/1-a", "issue/2-b", "issue/3-c", "issue/4-d"], False),
-        "admission-3-open-allow": (["issue/1-a", "issue/2-b", "issue/3-c"], False),
-        "admission-programme-exempt-allow": ([f"issue/{n}-x" for n in range(1, 6)], True),
-        "admission-unreadable-allow": (None, False),
-    }
-    create = "gh pr create --head issue/50-x --body 'Closes #50'"
-    add("admission-4-open-deny", pr_guard, create, SHARED_ROOT, False)
-    add("admission-3-open-allow", pr_guard, create, SHARED_ROOT, True)
-    add("admission-programme-exempt-allow", pr_guard, create, SHARED_ROOT, True)
-    add("admission-unreadable-allow", pr_guard, create, SHARED_ROOT, True)
-
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
         fh.write("Closes #39\n")
         body_file = fh.name
+    # A delivery work package closes its parent and every absorbed unit (2026-12-01).
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as fh:
+        fh.write("Closes #39\n\nCloses #40\n")
+        package_body_file = fh.name
     try:
         add(
             "pr-body-file-allow",
@@ -181,16 +171,16 @@ def main() -> int:
             ROOT,
             True,  # unreadable body file = fail open
         )
+        add(
+            "pr-package-multi-closes-allow",
+            pr_guard,
+            f"gh pr create --head issue/39-x --body-file {package_body_file}",
+            ROOT,
+            True,
+        )
 
         failures = 0
         for name, mod, command, cwd, expect_allow in cases:
-            if name in admission:
-                heads, prog = admission[name]
-                pr_guard.open_issue_pr_heads = (lambda h: (lambda: h))(heads)
-                pr_guard.programme_issue = (lambda p: (lambda number: p))(prog)
-            else:
-                pr_guard.open_issue_pr_heads = lambda: []
-                pr_guard.programme_issue = lambda number: False
             ok, reason = mod.decide(command, cwd)
             verdict = "PASS" if ok == expect_allow else "FAIL"
             if verdict == "FAIL":
@@ -198,16 +188,18 @@ def main() -> int:
             print(f"{verdict:4} {name:34} expected={'allow' if expect_allow else 'deny ':5} "
                   f"got={'allow' if ok else 'deny ':5} {reason}")
 
-        # The plan's terminal: the denial names the count and the open heads, not just "denied".
-        pr_guard.open_issue_pr_heads = lambda: ["issue/1-a", "issue/2-b", "issue/3-c", "issue/4-d"]
-        pr_guard.programme_issue = lambda number: False
-        ok, reason = pr_guard.decide(create, SHARED_ROOT)
-        named = not ok and "4 open issue PRs" in reason and "issue/1-a" in reason
-        print(f"{'PASS' if named else 'FAIL':4} {'admission-names-count':34} "
-              f"reason carries the count and the heads")
-        if not named:
+        # No admission cap (owner decision 2026-12-01, #1168, supersedes #1111/#1113). The
+        # guard's surface must not carry the count read at all, so a later edit cannot quietly
+        # restore a rule the delivery authority says does not exist.
+        cap_surface = [
+            name
+            for name in ("ADMISSION_CAP", "open_issue_pr_heads", "programme_issue")
+            if hasattr(pr_guard, name)
+        ]
+        print(f"{'PASS' if not cap_surface else 'FAIL':4} {'cap-surface-absent':34} "
+              f"removed={'none' if not cap_surface else cap_surface}")
+        if cap_surface:
             failures += 1
-        pr_guard.open_issue_pr_heads = lambda: []
     finally:
         os.unlink(body_file)
         if created:
@@ -228,7 +220,7 @@ def main() -> int:
     if not registered:
         failures += 1
 
-    total = len(cases) + 2  # the settings-registration check and the admission-names-count check
+    total = len(cases) + 2  # the settings-registration check and the cap-surface check
     print(f"\n{total - failures}/{total} cases passed")
     return 1 if failures else 0
 

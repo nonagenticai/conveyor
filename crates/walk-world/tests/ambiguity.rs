@@ -11,5 +11,5 @@ fn no_schedule_ambiguity() {
     for _ in 0..5 {
         world.advance(TIMESTEP);
     }
-    assert!(!world.view().sprites.is_empty());
+    assert!(!world.view().nodes.is_empty());
 }

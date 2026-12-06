@@ -1,0 +1,3 @@
+# Verify render T0 — Model and contracts capability map
+
+Action `models.render` as the verification probe.

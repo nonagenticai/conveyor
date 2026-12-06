@@ -3,8 +3,8 @@
 //!
 //! `422 HTTPValidationError` is on every operation with a request body. The Rust service rejects a
 //! malformed body with axum's own rejection (see the tolerance note in `tokens.rs`), but the
-//! published contract must still describe the captured 422 body: `--check-lock` compares the
-//! response schemas, and dropping the entry would be document drift, not a simplification.
+//! published document still describes the 422 body, so a client generated against it keeps its
+//! error handling.
 
 use serde::Serialize;
 use utoipa::ToSchema;

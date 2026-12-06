@@ -1,0 +1,3 @@
+# s07 on T10 — SAFe cadence and MSP tranches solution concept
+
+Action `view_connections.create`.

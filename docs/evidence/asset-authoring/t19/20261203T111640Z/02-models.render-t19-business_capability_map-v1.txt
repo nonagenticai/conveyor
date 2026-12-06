@@ -1,0 +1,3 @@
+# Verify render T19 — Decision forums capability map
+
+Action `models.render` as the verification probe.

@@ -1,0 +1,60 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T19F",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t19f-uml-b-hld-v1",
+  "title": "T19F — Business use case (B / HLD)",
+  "description": "Who uses the decision forum and to what goal. The actors are the seats the forum serves; the use cases are the goals T19/T19F expose. Derived from docs/plans/T19/architecture-design.md and docs/plans/T19F-meeting-bindings.md.",
+  "elements": [
+    { "key": "actor-chair", "kind": "actor", "name": "Board chair", "documentation": "Adopts the agenda, closes the items, publishes the minutes." },
+    { "key": "actor-member", "kind": "actor", "name": "Board member", "documentation": "A department seat; records a position and a dissent on each item." },
+    { "key": "actor-pm", "kind": "actor", "name": "Programme manager", "documentation": "Authors the policy version and materialises the cadence forum." },
+    { "key": "actor-sro", "kind": "actor", "name": "SRO / sponsoring group", "documentation": "Convenes the board and answers for the coherent capability." },
+    { "key": "uc-open-sitting", "kind": "use_case", "name": "Open a board sitting", "documentation": "Open a meeting for a governance body and adopt its agenda.", "owner": "meetings.open" },
+    { "key": "uc-record-position", "kind": "use_case", "name": "Record a position", "documentation": "One qualifying seat records approve, reject, conditions or dissent.", "owner": "meetings.position" },
+    { "key": "uc-close-item", "kind": "use_case", "name": "Close an agenda item", "documentation": "Resolve the linked approval by the forum's arithmetic over the recorded positions.", "owner": "meetings.close_item" },
+    { "key": "uc-resolve-approval", "kind": "use_case", "name": "Resolve the linked approval", "documentation": "The item's outcome resolves the approval it links; the stricter policy wins.", "owner": "meetings.close_item" },
+    { "key": "uc-defer-item", "kind": "use_case", "name": "Defer an inquorate item", "documentation": "A missing required department defers the item inquorate; it cannot be decided.", "owner": "meetings.defer" },
+    { "key": "uc-publish-minutes", "kind": "use_case", "name": "Publish the minutes", "documentation": "The minutes publish behind the chair's gate and the record becomes evidence.", "owner": "meetings.minutes_publish" },
+    { "key": "uc-author-policy", "kind": "use_case", "name": "Author a policy version", "documentation": "Publish a new immutable meeting_type version through the reviewed authoring route.", "owner": "authoring.publish" },
+    { "key": "uc-materialise-cadence", "kind": "use_case", "name": "Materialise a cadence meeting", "documentation": "A cadence slot names its meeting type and materialises exactly one meeting.", "owner": "cadences.materialise" }
+  ],
+  "relationships": [
+    { "key": "u01", "kind": "association", "source": "actor-chair", "target": "uc-open-sitting" },
+    { "key": "u02", "kind": "association", "source": "actor-chair", "target": "uc-close-item" },
+    { "key": "u03", "kind": "association", "source": "actor-chair", "target": "uc-publish-minutes" },
+    { "key": "u04", "kind": "association", "source": "actor-member", "target": "uc-record-position" },
+    { "key": "u05", "kind": "association", "source": "actor-pm", "target": "uc-author-policy" },
+    { "key": "u06", "kind": "association", "source": "actor-pm", "target": "uc-materialise-cadence" },
+    { "key": "u07", "kind": "association", "source": "actor-sro", "target": "uc-open-sitting" },
+    { "key": "u08", "kind": "include", "source": "uc-close-item", "target": "uc-resolve-approval" },
+    { "key": "u09", "kind": "extend", "source": "uc-defer-item", "target": "uc-close-item" }
+  ],
+  "views": [
+    {
+      "key": "view-use-case",
+      "artifact_type_key": "business_use_case",
+      "kind": "uml_diagram",
+      "name": "T19F — Business use case",
+      "meta": { "diagram_kind": "use_case", "viewpoint": "Use Case", "metamodel": "UML 2.5.1" },
+      "objects": [
+        { "element": "actor-chair", "bounds": { "x": 40, "y": 40, "w": 180, "h": 70 }, "position": 0 },
+        { "element": "actor-member", "bounds": { "x": 260, "y": 40, "w": 180, "h": 70 }, "position": 1 },
+        { "element": "actor-pm", "bounds": { "x": 480, "y": 40, "w": 180, "h": 70 }, "position": 2 },
+        { "element": "actor-sro", "bounds": { "x": 700, "y": 40, "w": 180, "h": 70 }, "position": 3 },
+        { "element": "uc-open-sitting", "bounds": { "x": 40, "y": 160, "w": 200, "h": 70 }, "position": 4 },
+        { "element": "uc-record-position", "bounds": { "x": 280, "y": 160, "w": 200, "h": 70 }, "position": 5 },
+        { "element": "uc-close-item", "bounds": { "x": 520, "y": 160, "w": 200, "h": 70 }, "position": 6 },
+        { "element": "uc-publish-minutes", "bounds": { "x": 760, "y": 160, "w": 200, "h": 70 }, "position": 7 },
+        { "element": "uc-resolve-approval", "bounds": { "x": 520, "y": 280, "w": 200, "h": 70 }, "position": 8 },
+        { "element": "uc-defer-item", "bounds": { "x": 280, "y": 280, "w": 200, "h": 70 }, "position": 9 },
+        { "element": "uc-author-policy", "bounds": { "x": 40, "y": 280, "w": 200, "h": 70 }, "position": 10 },
+        { "element": "uc-materialise-cadence", "bounds": { "x": 760, "y": 280, "w": 200, "h": 70 }, "position": 11 }
+      ],
+      "connections": ["u01", "u02", "u03", "u04", "u05", "u06", "u07", "u08", "u09"]
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "spec-v2-organisational-operating-model-archimate-a-psa-v1",
+  "title": "SPEC-V2 — Solution concept (A / PSA)",
+  "description": "The organisational operating model at a glance: the deciding humans, a job as a configured position with a pinned release, gated work as the business service, and the one service, action registry, record and identity realm beneath it. Source: docs/SPEC_V2.md §4.1–§4.7 (the organisational model) and §5.1–§5.5 (the work model); the record's solution concept row.",
+  "elements": [
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "The owner / sponsoring group",
+      "documentation": "The deciding humans; governance gates default to a human decision and dual control needs distinct approvers (§5.4)."
+    },
+    {
+      "key": "ba-tenant-member",
+      "kind": "business_actor",
+      "name": "The tenant's human members",
+      "documentation": "The people who curate the catalogue, hold the gates and do line-management work; customer care stays with the agent platform (§4.6)."
+    },
+    {
+      "key": "ro-position",
+      "kind": "business_role",
+      "name": "A configured position (job)",
+      "documentation": "A job sits in one industry and ordered departments; its immutable release pins procedure, model, tools, knowledge and gates (§4.1–§4.4)."
+    },
+    {
+      "key": "bs-gated-work",
+      "kind": "business_service",
+      "name": "Gated work execution",
+      "documentation": "A card names a binding; the run executes the pinned release and stops at the approval rows the gate set requires (§4.4, §5.4)."
+    },
+    {
+      "key": "ac-service",
+      "kind": "application_component",
+      "name": "The conveyor service",
+      "documentation": "One service owning the typed action registry behind /api and /mcp; every change is an action, never a table edit (§10.4)."
+    },
+    {
+      "key": "ac-registry",
+      "kind": "application_service",
+      "name": "The action registry",
+      "documentation": "The typed action families the service exposes to jobs, pages and agents (§10.4)."
+    },
+    {
+      "key": "ts-postgres",
+      "kind": "technology_service",
+      "name": "Postgres — the one record",
+      "documentation": "Jobs, releases, bindings, cards, runs, approvals and register items are rows in one database (§10.1)."
+    },
+    {
+      "key": "ts-keycloak",
+      "kind": "technology_service",
+      "name": "Keycloak",
+      "documentation": "The identity realm: humans and agent principals are different kinds of decider (§5.4)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "a1",
+      "kind": "assignment",
+      "source": "ba-tenant-member",
+      "target": "ro-position"
+    },
+    {
+      "key": "c1",
+      "kind": "composition",
+      "source": "ac-service",
+      "target": "ac-registry"
+    },
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "bs-gated-work"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ba-tenant-member"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "ac-service",
+      "target": "ba-owner"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "ts-postgres",
+      "target": "ac-service"
+    },
+    {
+      "key": "s5",
+      "kind": "serving",
+      "source": "ts-keycloak",
+      "target": "ac-service"
+    },
+    {
+      "key": "t1",
+      "kind": "triggering",
+      "source": "ba-owner",
+      "target": "bs-gated-work"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "SPEC-V2 — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-owner",
+          "bounds": {"x": 40, "y": 40, "w": 220, "h": 80},
+          "position": 0
+        },
+        {
+          "element": "ba-tenant-member",
+          "bounds": {"x": 300, "y": 40, "w": 220, "h": 80},
+          "position": 1
+        },
+        {
+          "element": "ro-position",
+          "bounds": {"x": 560, "y": 40, "w": 220, "h": 80},
+          "position": 2
+        },
+        {
+          "element": "bs-gated-work",
+          "bounds": {"x": 820, "y": 40, "w": 220, "h": 80},
+          "position": 3
+        },
+        {
+          "element": "ac-service",
+          "bounds": {"x": 40, "y": 180, "w": 220, "h": 80},
+          "position": 4
+        },
+        {
+          "element": "ac-registry",
+          "bounds": {"x": 300, "y": 180, "w": 220, "h": 80},
+          "position": 5
+        },
+        {
+          "element": "ts-postgres",
+          "bounds": {"x": 40, "y": 320, "w": 220, "h": 80},
+          "position": 6
+        },
+        {
+          "element": "ts-keycloak",
+          "bounds": {"x": 300, "y": 320, "w": 220, "h": 80},
+          "position": 7
+        }
+      ],
+      "connections": [
+        "a1",
+        "c1",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "t1"
+      ]
+    }
+  ]
+}

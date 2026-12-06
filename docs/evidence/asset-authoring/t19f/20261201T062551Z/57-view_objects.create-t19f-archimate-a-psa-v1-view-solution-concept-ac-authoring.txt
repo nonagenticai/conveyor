@@ -1,0 +1,3 @@
+# ac-authoring on T19F — Solution concept
+
+Action `view_objects.create`.

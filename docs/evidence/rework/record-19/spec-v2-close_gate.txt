@@ -1,0 +1,16 @@
+# SPEC-V2 — process_flow —realization-> solution_concept (close_gate)
+
+Action `architecture.artifacts_link`; the row reported no Links.
+
+== live read-back: architecture.artifacts_links ==
+{
+  "items": [
+    {
+      "from_artifact_id": "01a237ab-c400-70d2-973b-4ac4cde3b687",
+      "id": "01a23d24-fbaa-70d1-b43f-378eb9a9f1e2",
+      "kind": "realization",
+      "to_artifact_id": "01a23b4b-aadc-7284-8049-5c5f5c195e2c",
+      "version": 1
+    }
+  ]
+}

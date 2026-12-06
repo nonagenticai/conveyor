@@ -1,0 +1,3 @@
+# Validate S20 — Eval hillclimb capability map (B / HLD)
+
+Action `models.validate` for model 01a23b45-32f4-797c-8a12-f5accef7e20c.

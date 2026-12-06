@@ -1,0 +1,3 @@
+# Render SPEC-V2 — Benefits diagram
+
+Action `models.render` of view 01a23b4d-d824-7d96-a8df-a470ee0ba6c8 at graph 67266eeef133.

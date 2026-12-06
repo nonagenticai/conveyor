@@ -9,10 +9,11 @@ instead.
 ## Expand/contract is mandatory
 
 Every migration must be **expand/contract**: backward-compatible with the immediately prior
-release. The runtime migrator (`crates/store/src/migrate.rs::runtime_migrator`) tolerates
-applied versions the running binary does not embed, so an application-only rollback can start
-the prior release against the newer schema (issue #669). That tolerance is only sound under
-this obligation:
+release. The runtime migrator (`crates/store/src/migrate.rs`) takes its tolerance from the one
+rule table, `APPLIED_VERSION_RULES` in `crates/domain/src/development.rs`: a successfully
+applied version the running binary does not embed is tolerated, so an application-only rollback
+can start the prior release against the newer schema (issue #669). That tolerance is only sound
+under this obligation:
 
 - **Allowed (expand):** new tables, new nullable columns or columns with defaults, new
   indexes, new constraints that old rows satisfy.
@@ -23,7 +24,9 @@ this obligation:
 
 ## Rollback across a migration
 
-A deploy's rollback plan records `backward_compatible` (`crates/actions/src/development.rs`):
+A deploy's rollback plan records `backward_compatible`, which `RollbackBoundary::decide`
+(`crates/domain/src/development.rs`) turns into the one typed boundary decision the deploy gate
+and the rollback action both read:
 
 - `true` — the deploy's migrations are additive; an application-only rollback may serve the
   prior digest, and its evidence names **both digests and the applied migration generation**
@@ -37,15 +40,19 @@ The `migrate` init container also re-applies `scripts/grants-runtime.sql` after 
 new table is invisible to `conveyor_runtime` until that happens, so never grant from inside a
 migration.
 
-## A new file moves two ledger tests
+## A new file moves one ledger
 
-Adding a migration changes both assertions that pin the embedded set — miss one and the shard
-that owns it goes red after the push, not before:
+Adding a migration changes one assertion that pins the embedded set — miss it and the shard that
+owns it goes red after the push, not before:
 
 - `crates/store/src/migrate.rs` — the expected `MIGRATOR` vector in
-  `embedded_migrations_are_exactly_the_s0_set`.
-- `crates/store/tests/s07_schema.rs` — the applied-set vector in
-  `the_migration_ledger_is_gapless_apart_from_the_reserved_six`.
+  `embedded_migrations_are_exactly_the_s0_set`; `scripts/check-migration-ledger.py` checks it
+  against the files before the push.
+
+`crates/store/tests/s07_schema.rs` carries no list (#1426): it reads the directory at test time
+and asserts order, uniqueness, the applied set equal to the directory, and that every version up
+to its `KNOWN_MAX` still exists. A migration above `KNOWN_MAX` needs no edit there; deleting one
+it knows fails.
 
 A new action moves a third: every registered action needs a sample in
 `crates/actions/tests/parity_http_mcp.rs` (`samples(&ctx)`), or the parity sweep names it as

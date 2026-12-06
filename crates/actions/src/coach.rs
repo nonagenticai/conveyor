@@ -39,7 +39,7 @@
 //! one. An absent row is the safe default, never "no policy": 24 h, 0.7 and
 //! `conveyor_defect` systemic.
 
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use conveyor_domain::{ListKind, RunStatus, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
@@ -55,6 +55,7 @@ use crate::invoke::{ActionError, HandlerCtx, invoke};
 use crate::process::views::ProcessRunStartIn;
 use crate::registry::registry;
 use crate::spec::{HandlerOutput, HandlerRef};
+use crate::views::{Page, PageIn};
 
 /// The decision-policy kind the coach reads its window, floor and systemic classes from.
 pub const COACH_POLICY_KIND: &str = "coach.window";
@@ -189,6 +190,46 @@ pub struct RemedyOut {
     /// The measured kata opened for a systemic class, if any (a systemic class without a
     /// policy-pinned instrument escalates instead and names no kata).
     pub kata_id: Option<String>,
+}
+
+/// `coach.list` — one page of the coach queue.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+pub struct CoachListIn {
+    /// One of `open | remedied | escalated | closed`; omitted means every state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One queue row: the interruption and its one remedy, when it has been recorded.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct QueueItemOut {
+    /// The interruption's own fields.
+    #[serde(flatten)]
+    pub interruption: InterruptionOut,
+    /// When the repeat window ends.
+    pub window_ends_at: DateTime<Utc>,
+    /// When a repeat escalated it.
+    pub escalated_at: Option<DateTime<Utc>>,
+    /// When it was opened.
+    pub created_at: DateTime<Utc>,
+    /// The interruption's one remedy, when recorded.
+    pub remedy: Option<QueueRemedyOut>,
+}
+
+/// The remedy as the queue shows it.
+#[derive(Clone, Debug, Serialize, JsonSchema)]
+pub struct QueueRemedyOut {
+    /// The remedy row.
+    pub id: String,
+    /// One of [`store::coach::REMEDY_CLASSES`].
+    pub remedy_class: String,
+    /// The remedy's own detail document.
+    pub detail: Value,
+    /// When it was recorded.
+    pub created_at: DateTime<Utc>,
 }
 
 /// `coach.escalate`.
@@ -664,6 +705,101 @@ async fn view_with_reason(
     Ok(out)
 }
 
+// ── coach.list ──────────────────────────────────────────────────────────────────────────
+
+/// One page of the coach queue: the tenant's interruptions, newest first.
+#[crate::action(
+    name = "coach.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["coach:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn coach_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: CoachListIn,
+) -> Result<Page<QueueItemOut>, ActionError> {
+    if let Some(state) = input
+        .state
+        .as_deref()
+        .filter(|state| !store::coach::INTERRUPTION_STATES.contains(state))
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!(
+                "{state:?} is not one of {}",
+                store::coach::INTERRUPTION_STATES.join(", ")
+            ),
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::coach::queue_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.state.as_deref(),
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_failure("coach.list: read the queue", error))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.id))
+    } else {
+        None
+    };
+    let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
+    let mut remedies = if ids.is_empty() {
+        Vec::new()
+    } else {
+        store::coach::list_remedies_tx(&mut *tx, ctx.tenant, &ids)
+            .await
+            .map_err(|error| store_failure("coach.list: read the remedies", error))?
+    };
+    let items = rows
+        .iter()
+        .map(|interruption| {
+            let remedy = remedies
+                .iter()
+                .position(|row| row.interruption_id == interruption.id)
+                .map(|index| {
+                    let row = remedies.swap_remove(index);
+                    QueueRemedyOut {
+                        id: row.id.to_string(),
+                        remedy_class: row.remedy_class,
+                        detail: row.detail,
+                        created_at: row.created_at,
+                    }
+                });
+            QueueItemOut {
+                interruption: view(interruption),
+                window_ends_at: interruption.window_ends_at,
+                escalated_at: interruption.escalated_at,
+                created_at: interruption.created_at,
+                remedy,
+            }
+        })
+        .collect();
+    Ok(Page { items, next_cursor })
+}
+
 // ── coach.interrupt ──────────────────────────────────────────────────────────────────────
 
 /// Admit one interruption: one coach card, one interruption row, one coach run.
@@ -948,6 +1084,11 @@ async fn coach_interrupt(
             process_key: Some(crate::board::pull::COACH_ERROR_PROCESS.to_owned()),
             inputs: json!({
                 "interruption_id": interruption.id,
+                // #1613: the triage run reads the INTERRUPTED card, never the coach card it runs
+                // on. The card id and name travel as run inputs so the step-1 template can put
+                // them in the agent's input; the agent cannot derive either from the coach card.
+                "interrupted_card_id": interrupted_card_id,
+                "interrupted_card_name": card.name.clone(),
                 // One triage turn is the coach's whole spend; declare it, never inherit it.
                 "limits": { "cost_budget_usd": 1.0 },
             }),

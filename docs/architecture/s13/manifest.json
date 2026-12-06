@@ -1,0 +1,54 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S13",
+  "project_id": "01a1d039-0d2e-7ed4-9cda-a7fce9fffa8e",
+  "order": 31,
+  "sources": [
+    "docs/plans/slices/S13-n8n-engine.md § 1 — the objective",
+    "docs/plans/slices/S13-n8n-engine.md § 5.2 — the process/SOP definitions and publish validation",
+    "docs/plans/slices/S13-n8n-engine.md § 5.3 — the run tree",
+    "docs/plans/slices/S13-n8n-engine.md § 5.4 — the step executor",
+    "docs/plans/slices/S13-n8n-engine.md § 5.5 — the judge",
+    "docs/plans/slices/S13-n8n-engine.md § 5.6 — the process map",
+    "docs/plans/slices/S13-n8n-engine.md § 5.7 — the bus",
+    "docs/plans/slices/S13-n8n-engine.md § 5.9 — the dispositions ledger",
+    "docs/plans/slices/S13-n8n-engine.md § 6 — the build order",
+    "the record's nine solution_concept entries and seven business_capability_map entries (S13, order 31)"
+  ],
+  "models": [
+    {"path": "models/a_psa.archimate.json"},
+    {"path": "models/b_hld.archimate.json"}
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [
+    "processes/process_execution_lifecycle.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The design names an engine and executor architecture and a run lifecycle, not an actor-goal use-case set: the tenants, the coach, the PM and the gate approver are business roles drawn as elements of the approved solution concept, and the record carries no business_use_case or application_use_case row.",
+      "sources": [
+        "docs/plans/slices/S13-n8n-engine.md § 1 — the objective (the process is the executor; a run is a tree)",
+        "docs/plans/slices/S13-n8n-engine.md § 5.4 — the step executor",
+        "the record's approved rows for S13 (business_capability_map and solution_concept only)"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": [
+        "process_flow"
+      ],
+      "reason": "The design names the run's own ordered lifecycle with decisions, actors and events: an attempt loads the run and step, executes by kind and judges the output; an accept advances, a reject re-runs the same step with the reason (at most 2 rejects) then moves the card BLOCKED to the coach, and an outage waits. A gate parks and resumes. No approved process_flow recorded it. The 348 old flows are re-authored as runtime catalogue data, not modelled here as this project's process.",
+      "sources": [
+        "docs/plans/slices/S13-n8n-engine.md § 5.4 — process.step drives an attempt: load the run and step, write run_step, execute by kind, then judge the output, append the outcome and enqueue the next step",
+        "docs/plans/slices/S13-n8n-engine.md § 5.5 — Reject then rerun the same step with the reason (at most 2 rejects), then the card goes BLOCKED to the coach; an outage waits and is never counted as a reject",
+        "docs/plans/slices/S13-n8n-engine.md § 5.3 — a gate opens the approval and parks; a call starts the child and polls",
+        "docs/plans/slices/S13-n8n-engine.md § 5.2 — the 280 processes are a default catalogue a tenant may instantiate, override or replace (runtime data)"
+      ]
+    }
+  }
+}

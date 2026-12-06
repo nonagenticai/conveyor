@@ -161,6 +161,7 @@ pub(crate) fn service_ctx(
         app_key: app_key.to_owned(),
         approval_id: None,
         usage: None,
+        build: crate::build::BuildIdentity::from_env(),
     }
 }
 
@@ -530,9 +531,20 @@ pub async fn execute_run(
         .await
         .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
 
-    let actor_id = store::identity::tenant_actor(pool, tenant)
-        .await
-        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    // The run's executor is a principal in its own right (CONTRACT §17); only an agent with no
+    // minted principal falls back to the tenant's first active human.
+    let agent_actor = match binding.capability_agent_id {
+        Some(agent_id) => store::identity::agent_actor(pool, tenant, agent_id)
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?,
+        None => None,
+    };
+    let actor_id = match agent_actor {
+        Some(id) => Some(id),
+        None => store::identity::tenant_actor(pool, tenant)
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?,
+    };
     let handler = runtime.require(&kind).expect("the kind was required above");
     handler
         .execute(RunRequest {

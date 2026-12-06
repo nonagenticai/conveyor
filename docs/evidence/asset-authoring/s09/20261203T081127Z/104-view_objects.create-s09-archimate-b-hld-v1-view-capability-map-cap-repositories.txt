@@ -1,0 +1,3 @@
+# cap-repositories on S09 — Documents and integrations capability map
+
+Action `view_objects.create`.

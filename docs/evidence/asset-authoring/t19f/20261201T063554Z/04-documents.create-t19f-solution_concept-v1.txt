@@ -1,0 +1,3 @@
+# T19F — Solution concept diagram — the render
+
+Action `documents.create` (image/svg+xml, 13490 bytes) of the published graph 61e9615cff80.

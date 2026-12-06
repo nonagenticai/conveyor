@@ -1,0 +1,3 @@
+# S08 — Governance, modelling, render and export capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23af1-b584-70fd-845e-9a68db86beaa, graph bc4afcceacf5.

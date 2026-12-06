@@ -1,0 +1,485 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "p0-archimate-e-hld-v1",
+  "title": "P0 — Programme definition benefits and project context (E / HLD)",
+  "description": "The B1 auditable-decisions benefit chain and the definition work in its context: the sponsoring group and the programme office, the definition-set and review work packages, the definition set, the briefs and the tranche authorisation as deliverables, and the console record that stores them. Source: the record's benefits and project-context entries and docs/plans/P0-programme-definition.md §§ 3, 6 and 7.",
+  "elements": [
+    {
+      "key": "stk-sponsor",
+      "kind": "stakeholder",
+      "name": "The sponsoring group",
+      "documentation": "Values the benefit and decides continue, pause, stop or close at each tranche review (close only on the last tranche; the record's project-context entry; P0 § 7)."
+    },
+    {
+      "key": "drv-benefits",
+      "kind": "driver",
+      "name": "The programme is judged on realized benefits",
+      "documentation": "Operations realizes the benefits after the projects close; a capability gives a team a new option, not a benefit (P0 § 6)."
+    },
+    {
+      "key": "goal-audit",
+      "kind": "goal",
+      "name": "B1 Auditable decisions",
+      "documentation": "Benefit profile 01a1e9e0-1b2e-7353-9361-16a81a99d354, published 2026-11-18T08:17:51Z (the record's benefits entry 1)."
+    },
+    {
+      "key": "out-reviewed",
+      "kind": "outcome",
+      "name": "A decision can be reviewed after the fact",
+      "documentation": "B1's stated outcome: a decision recorded so that it can be reviewed after the fact (the record's benefits entry 1)."
+    },
+    {
+      "key": "asm-baseline",
+      "kind": "assessment",
+      "name": "The measurement baseline",
+      "documentation": "Measured while the old practice is still observable; a benefit whose baseline was never measured cannot claim an improvement (P0 § 6; the record's benefits entry 3)."
+    },
+    {
+      "key": "asm-licence",
+      "kind": "assessment",
+      "name": "The public and opt-in licensing frame",
+      "documentation": "A condition of the benefits, not a footnote to the business case (P0 § 3 item 4; the record's benefits entry 4)."
+    },
+    {
+      "key": "del-profiles",
+      "kind": "deliverable",
+      "name": "The six-group benefit profiles",
+      "documentation": "One profile per benefit, each with identification, performance, cost, conditions, uncertainty and responsibility; published 2026-11-18 (the record's benefits entries 1 and 5; P0 § 6)."
+    },
+    {
+      "key": "del-map",
+      "kind": "deliverable",
+      "name": "The benefits map",
+      "documentation": "Records every path and the dependencies between benefits, outputs and capabilities (the record's benefits entry 2; benefits map 01a1e9e0-750d-71b9-8230-177eebe80e95)."
+    },
+    {
+      "key": "ba-sponsor",
+      "kind": "business_actor",
+      "name": "The sponsoring group",
+      "documentation": "The programme's decision body; the end-of-tranche review is its approval and the first tranche is authorised only after the definition set is accepted (P0 § 7; the record's project-context entry)."
+    },
+    {
+      "key": "ba-office",
+      "kind": "business_actor",
+      "name": "The programme office",
+      "documentation": "Runs the unit protocol and the issue ledger the review reads (P0 § 5; the record's project-context entry 2)."
+    },
+    {
+      "key": "ba-projects",
+      "kind": "business_actor",
+      "name": "The delivery projects (T1–T19)",
+      "documentation": "Blocked by P0; each consumes its brief and the blueprint, and its build units are not claimed until its two inception documents are published (P0 § 5; the record's project-context entry 4)."
+    },
+    {
+      "key": "wp-definition",
+      "kind": "work_package",
+      "name": "The definition-set authoring",
+      "documentation": "The P0 units that authored, published and baselined the definition set (P0 § 3; the record's solution-concept entry 1)."
+    },
+    {
+      "key": "wp-review",
+      "kind": "work_package",
+      "name": "The tranche reviews",
+      "documentation": "The end-of-tranche review is an approval on evidence — baselines, benefit status, risks and issues, blueprint alignment — and a review with no evidence is refused (P0 § 7)."
+    },
+    {
+      "key": "del-defset",
+      "kind": "deliverable",
+      "name": "The definition set",
+      "documentation": "The 21 output categories published on P0 and the design site (the record's solution-concept entry 1; P0 § 8)."
+    },
+    {
+      "key": "del-briefs",
+      "kind": "deliverable",
+      "name": "The project briefs and the inception standard",
+      "documentation": "One brief per delivery project carrying the analysis and architecture inception units and the ADM phase and plateau its inception must satisfy (P0 § 3 item 12, § 4, § 5)."
+    },
+    {
+      "key": "del-authorisation",
+      "kind": "deliverable",
+      "name": "The tranche-review authorisation",
+      "documentation": "Tranche 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 authorised 2026-11-21T01:11:46Z under review 01a1ed84-e111-7082-9fa8-7fe77ccc9024 (the record's solution-concept entry 3)."
+    },
+    {
+      "key": "ac-console",
+      "kind": "application_component",
+      "name": "The console record",
+      "documentation": "Stores the definition set on P0 and carries the unit ledger the review reads (the record's project-context entries 2 and 5; P0 § 1, § 5)."
+    },
+    {
+      "key": "bs-definition",
+      "kind": "business_service",
+      "name": "Programme definition",
+      "documentation": "The definition set and the project briefs exposed to the delivery projects (P0 § 3; the record's project-context entries)."
+    },
+    {
+      "key": "bs-governance",
+      "kind": "business_service",
+      "name": "Tranche governance",
+      "documentation": "The tranche review's continue, pause, stop or close decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "e-i1",
+      "kind": "influence",
+      "source": "drv-benefits",
+      "target": "goal-audit"
+    },
+    {
+      "key": "e-i2",
+      "kind": "influence",
+      "source": "asm-baseline",
+      "target": "goal-audit"
+    },
+    {
+      "key": "e-i3",
+      "kind": "influence",
+      "source": "asm-licence",
+      "target": "goal-audit"
+    },
+    {
+      "key": "e-r1",
+      "kind": "realization",
+      "source": "out-reviewed",
+      "target": "goal-audit"
+    },
+    {
+      "key": "e-r2",
+      "kind": "realization",
+      "source": "del-profiles",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "e-r3",
+      "kind": "realization",
+      "source": "wp-definition",
+      "target": "del-profiles"
+    },
+    {
+      "key": "e-r4",
+      "kind": "realization",
+      "source": "wp-definition",
+      "target": "del-map"
+    },
+    {
+      "key": "e-t1",
+      "kind": "triggering",
+      "source": "ba-sponsor",
+      "target": "wp-review"
+    },
+    {
+      "key": "e-t2",
+      "kind": "triggering",
+      "source": "ba-office",
+      "target": "wp-definition"
+    },
+    {
+      "key": "e-r5",
+      "kind": "realization",
+      "source": "wp-definition",
+      "target": "del-defset"
+    },
+    {
+      "key": "e-r6",
+      "kind": "realization",
+      "source": "wp-definition",
+      "target": "del-briefs"
+    },
+    {
+      "key": "e-r7",
+      "kind": "realization",
+      "source": "wp-review",
+      "target": "del-authorisation"
+    },
+    {
+      "key": "e-s1",
+      "kind": "serving",
+      "source": "del-defset",
+      "target": "bs-definition"
+    },
+    {
+      "key": "e-s2",
+      "kind": "serving",
+      "source": "del-briefs",
+      "target": "bs-definition"
+    },
+    {
+      "key": "e-s3",
+      "kind": "serving",
+      "source": "wp-review",
+      "target": "bs-governance"
+    },
+    {
+      "key": "e-ac1",
+      "kind": "access",
+      "source": "ac-console",
+      "target": "del-defset"
+    },
+    {
+      "key": "e-s4",
+      "kind": "serving",
+      "source": "bs-definition",
+      "target": "ba-projects"
+    },
+    {
+      "key": "e-s5",
+      "kind": "serving",
+      "source": "bs-governance",
+      "target": "ba-sponsor"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "P0 — Benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stk-sponsor",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "drv-benefits",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "goal-audit",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "out-reviewed",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "asm-baseline",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "asm-licence",
+          "bounds": {
+            "x": 1440,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "wp-definition",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "del-profiles",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "del-map",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "e-i1",
+        "e-i2",
+        "e-i3",
+        "e-r1",
+        "e-r2",
+        "e-r3",
+        "e-r4"
+      ]
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "P0 — Project context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-sponsor",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-office",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ba-projects",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "bs-definition",
+          "bounds": {
+            "w": 220,
+            "h": 80,
+            "x": 40,
+            "y": 200
+          },
+          "position": 3
+        },
+        {
+          "element": "bs-governance",
+          "bounds": {
+            "w": 220,
+            "h": 80,
+            "x": 320,
+            "y": 200
+          },
+          "position": 4
+        },
+        {
+          "element": "wp-review",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "wp-definition",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "del-defset",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "del-briefs",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "del-authorisation",
+          "bounds": {
+            "x": 1160,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ac-console",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        }
+      ],
+      "connections": [
+        "e-t1",
+        "e-t2",
+        "e-r5",
+        "e-r6",
+        "e-r7",
+        "e-s1",
+        "e-s2",
+        "e-s3",
+        "e-s4",
+        "e-s5",
+        "e-ac1"
+      ]
+    }
+  ]
+}

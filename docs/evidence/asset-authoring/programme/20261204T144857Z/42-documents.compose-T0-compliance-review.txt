@@ -1,0 +1,56 @@
+# documents.compose — T0-compliance-review
+
+at: 2026-12-04T14:49:33.460008+00:00
+
+## input
+
+```json
+{
+ "body": "# Compliance review \u2014 T0\n## Relationship\n\n`compliant`. Review `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` (reviewed 2026-11-21T18:04:39.175268+00:00) records the Phase-G relationship of T0's delivery to its governing contract `01a1ff47-1159-707b-a737-582f894cc956`.\n\n## Findings\n\n[{'code': 'mandatory_artefacts', 'note': 'The P1 finding recorded in docs/evidence/conformance-baseline.json: the seven Phase A\u2013D mandatory artefacts were missing at the close. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (A), business_capability_map (B), data_entity_catalog (C) and technology_standards (D); the finding is closed.'}, {'code': 'retrospective-provenance', 'note': 'The original Phase-G compliance review is not recoverable: T0 closed on 2026-11-14 without one. This review is recorded retrospectively under the published standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; it records the evidence that exists and does not attest contemporaneous intent.'}, {'code': 'executor-seam', 'note': 'T0 ships the Executor contract and binding validation only; step execution is T2 by design (crates/domain/src/executor.rs). No gap against the T0 gate, which asks only that a third kind registers without editing the run path.'}]\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c`.\n",
+ "category": "compliance-review",
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publishable": true,
+ "title": "Compliance Review \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Compliance review \u2014 T0\n## Relationship\n\n`compliant`. Review `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c` (reviewed 2026-11-21T18:04:39.175268+00:00) records the Phase-G relationship of T0's delivery to its governing contract `01a1ff47-1159-707b-a737-582f894cc956`.\n\n## Findings\n\n[{'code': 'mandatory_artefacts', 'note': 'The P1 finding recorded in docs/evidence/conformance-baseline.json: the seven Phase A\u2013D mandatory artefacts were missing at the close. This rework produces and publishes stakeholder_map, driver_goal_objective, requirements_catalog and solution_concept (A), business_capability_map (B), data_entity_catalog (C) and technology_standards (D); the finding is closed.'}, {'code': 'retrospective-provenance', 'note': 'The original Phase-G compliance review is not recoverable: T0 closed on 2026-11-14 without one. This review is recorded retrospectively under the published standing delegation 01a1ff1f-e4ba-72dc-9c1a-13049933cf14; it records the evidence that exists and does not attest contemporaneous intent.'}, {'code': 'executor-seam', 'note': 'T0 ships the Executor contract and binding validation only; step execution is T2 by design (crates/domain/src/executor.rs). No gap against the T0 gate, which asks only that a third kind registers without editing the run path.'}]\n\n## Waivers\n\nNone recorded: the tenant's architecture waivers are empty for this project.\n\n## Decision\n\n`compliant`, recorded on the review row `01a1ff48-20c6-77d2-b0d1-5fd0ca2b7d9c`.\n",
+ "card_id": null,
+ "category": "compliance-review",
+ "content_hash": "d1109d20ffd63df5cf886bc6a4b99b9b6ba25ce873f439cf3aab6eb63477754e",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:33.439460Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24188-2e03-7662-8087-b89d6b6a3c72",
+ "kind": "document",
+ "meta": {
+  "category": "compliance-review",
+  "content_type": "text/markdown",
+  "sha256": "d1109d20ffd63df5cf886bc6a4b99b9b6ba25ce873f439cf3aab6eb63477754e",
+  "size_bytes": 1478,
+  "unit": "T0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:33.439460Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1478,
+ "status": "active",
+ "title": "Compliance Review \u2014 T0 (Model and contracts) (retrospective, issue #1468)",
+ "unit": "T0",
+ "updated_at": "2026-12-04T14:49:33.439460Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

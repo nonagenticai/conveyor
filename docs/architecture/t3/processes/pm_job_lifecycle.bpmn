@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="t3-pm-job-definitions"
+                  targetNamespace="urn:conveyor:bpmn:t3">
+  <bpmn:process id="pm_job_lifecycle" name="T3 - PM job lifecycle" isExecutable="false">
+    <bpmn:startEvent id="start-request" name="A request arrives"/>
+    <bpmn:userTask id="task-charter" name="Charter the project"/>
+    <bpmn:userTask id="task-wbs" name="Decompose the scope into WBS deliverables with WSJF inputs"/>
+    <bpmn:userTask id="task-baseline" name="Take the scope baseline"/>
+    <bpmn:exclusiveGateway id="gate-change" name="Baseline change requested?" default="flow-to-staffing"/>
+    <bpmn:userTask id="task-change" name="Record the change request and its approval"/>
+    <bpmn:userTask id="task-staffing" name="Name an owner for every deliverable"/>
+    <bpmn:userTask id="task-gate" name="Route the gate to an approver other than the requester"/>
+    <bpmn:userTask id="task-close" name="Publish the closure outputs and close on the record"/>
+    <bpmn:endEvent id="end-closed" name="Project closed"/>
+    <bpmn:sequenceFlow id="flow-1" sourceRef="start-request" targetRef="task-charter"/>
+    <bpmn:sequenceFlow id="flow-2" sourceRef="task-charter" targetRef="task-wbs"/>
+    <bpmn:sequenceFlow id="flow-3" sourceRef="task-wbs" targetRef="task-baseline"/>
+    <bpmn:sequenceFlow id="flow-4" sourceRef="task-baseline" targetRef="gate-change"/>
+    <bpmn:sequenceFlow id="flow-5" sourceRef="gate-change" targetRef="task-change" name="change requested"/>
+    <bpmn:sequenceFlow id="flow-6" sourceRef="task-change" targetRef="change_approved"/>
+    <bpmn:sequenceFlow id="flow-to-staffing" sourceRef="gate-change" targetRef="task-staffing" name="baseline frozen"/>
+    <bpmn:sequenceFlow id="flow-8" sourceRef="task-staffing" targetRef="task-gate"/>
+    <bpmn:sequenceFlow id="flow-9" sourceRef="task-gate" targetRef="gate_approved"/>
+    <bpmn:sequenceFlow id="flow-10" sourceRef="task-close" targetRef="end-closed"/>
+    <bpmn:exclusiveGateway id="change_approved" name="Change approved?"/>
+    <bpmn:userTask id="task-rollback" name="Roll back to the approved baseline and re-plan"/>
+    <bpmn:exclusiveGateway id="gate_approved" name="Gate approved?"/>
+    <bpmn:userTask id="task-refuse" name="Refuse the gate and record the reason"/>
+    <bpmn:endEvent id="end-refused" name="Gate refused"/>
+    <bpmn:sequenceFlow id="flow-11" sourceRef="change_approved" targetRef="task-staffing" name="change approved"/>
+    <bpmn:sequenceFlow id="flow-12" sourceRef="change_approved" targetRef="task-rollback" name="roll back the baseline"/>
+    <bpmn:sequenceFlow id="flow-13" sourceRef="task-rollback" targetRef="task-baseline"/>
+    <bpmn:sequenceFlow id="flow-14" sourceRef="gate_approved" targetRef="task-close" name="gate approved"/>
+    <bpmn:sequenceFlow id="flow-15" sourceRef="gate_approved" targetRef="task-refuse" name="gate refused"/>
+    <bpmn:sequenceFlow id="flow-16" sourceRef="task-refuse" targetRef="end-refused"/>
+  </bpmn:process>
+</bpmn:definitions>

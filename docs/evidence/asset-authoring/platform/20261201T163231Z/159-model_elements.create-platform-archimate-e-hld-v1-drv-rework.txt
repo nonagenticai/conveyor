@@ -1,0 +1,3 @@
+# Rework in the delivery system
+
+Action `model_elements.create` (driver) in model 01a23278-3823-73fc-8a3e-0ec216c097ff. Source docs/architecture/platform/models/e_hld.archimate.json.

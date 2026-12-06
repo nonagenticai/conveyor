@@ -1,0 +1,56 @@
+# documents.compose — P0-evidence
+
+at: 2026-12-04T17:42:21.502720+00:00
+
+## input
+
+```json
+{
+ "body": "# Choice analysis \u2014 the programme's choices, the gate metrics and the shortcut register\n\n## Claim\n\nEvery project's choices are analysable from one dossier, every tranche's decisions are readable in one summary, and every measured shortcut in the record has exactly one owner or a recorded determination.\n\n## Evidence\n\n- Projects: 52 ({'active': 3, 'archived': 1, 'closed': 48}).\n- Tranches: 14; tranche reviews: 16.\n- Compliance reviews: 124, of which 3 non-conformant; active waivers: 0.\n- Published documents the record carries: 1737.\n- The shortcut register: `docs/evidence/choice-analysis/shortcut-register.json` \u2014 18 findings, 11 owned by issues #853, #1478, #1547, #1555, #1556.\n\n## Verification\n\n- `python3 -I scripts/build-choice-analysis.py --check --snapshot docs/design/data` \u2014 the register builds and every finding has one disposition.\n- `python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --report` \u2014 the audit's gap register the analysis reads.\n- `python3 scripts/check-registers.py --snapshot docs/design/data` \u2014 the register checker's findings the analysis reads.\n- `bash scripts/ci/tests/choice_analysis.sh` \u2014 the unit's bound test.\n\n## Links\n\n- The per-project dossiers (category `project-dossier`, 52) and the per-tranche summaries (category `tranche-summary`, 14) are authored by `scripts/publish-choice-documents.py` and published by the post-deploy run.\n- The register: `docs/evidence/choice-analysis/shortcut-register.json`.\n\n## Gap\n\n- The three benefit findings (B1 identification, B8 responsibility, B7 post) are owned by #853 and #1478; the register gate flip (#1485 P5) waits on them and is its own issue.\n- The 66 choice documents publish after the image that carries their categories deploys.\n",
+ "category": "evidence",
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publishable": true,
+ "title": "Choice analysis \u2014 the programme's choices, the gate metrics and the shortcut register (issue #1485)",
+ "unit": "P0"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Choice analysis \u2014 the programme's choices, the gate metrics and the shortcut register\n\n## Claim\n\nEvery project's choices are analysable from one dossier, every tranche's decisions are readable in one summary, and every measured shortcut in the record has exactly one owner or a recorded determination.\n\n## Evidence\n\n- Projects: 52 ({'active': 3, 'archived': 1, 'closed': 48}).\n- Tranches: 14; tranche reviews: 16.\n- Compliance reviews: 124, of which 3 non-conformant; active waivers: 0.\n- Published documents the record carries: 1737.\n- The shortcut register: `docs/evidence/choice-analysis/shortcut-register.json` \u2014 18 findings, 11 owned by issues #853, #1478, #1547, #1555, #1556.\n\n## Verification\n\n- `python3 -I scripts/build-choice-analysis.py --check --snapshot docs/design/data` \u2014 the register builds and every finding has one disposition.\n- `python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --report` \u2014 the audit's gap register the analysis reads.\n- `python3 scripts/check-registers.py --snapshot docs/design/data` \u2014 the register checker's findings the analysis reads.\n- `bash scripts/ci/tests/choice_analysis.sh` \u2014 the unit's bound test.\n\n## Links\n\n- The per-project dossiers (category `project-dossier`, 52) and the per-tranche summaries (category `tranche-summary`, 14) are authored by `scripts/publish-choice-documents.py` and published by the post-deploy run.\n- The register: `docs/evidence/choice-analysis/shortcut-register.json`.\n\n## Gap\n\n- The three benefit findings (B1 identification, B8 responsibility, B7 post) are owned by #853 and #1478; the register gate flip (#1485 P5) waits on them and is its own issue.\n- The 66 choice documents publish after the image that carries their categories deploys.\n",
+ "card_id": null,
+ "category": "evidence",
+ "content_hash": "f9d23b42f80ea1f323a76e744581de80910bad07903c432601346b80b8c447e7",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T17:42:20.812744Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24226-5feb-7743-80b8-63371b437ed6",
+ "kind": "document",
+ "meta": {
+  "category": "evidence",
+  "content_type": "text/markdown",
+  "sha256": "f9d23b42f80ea1f323a76e744581de80910bad07903c432601346b80b8c447e7",
+  "size_bytes": 1761,
+  "unit": "P0"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T17:42:20.812744Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1761,
+ "status": "active",
+ "title": "Choice analysis \u2014 the programme's choices, the gate metrics and the shortcut register (issue #1485)",
+ "unit": "P0",
+ "updated_at": "2026-12-04T17:42:20.812744Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

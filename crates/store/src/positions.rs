@@ -23,8 +23,8 @@
 //!   this primitive into `precheck`; U1 ships and proves it.
 //!
 //! `chain_of_command` is the only ancestry read (the migration's recursive view).
-//! `positions.chart` assembles its nodes and edges from the same rows, so a chart is a
-//! projection, never a second store.
+//! `positions.chart` assembles its nodes and edges from the same rows, and overlays the scope's
+//! RACI letters in the same read, so a chart is a projection, never a second store.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -72,6 +72,8 @@ pub struct PositionRow {
     pub scope_kind: String,
     /// The department row when `scope_kind = 'department'`.
     pub department_id: Option<Uuid>,
+    /// The portfolio row when `scope_kind = 'portfolio'`.
+    pub portfolio_id: Option<Uuid>,
     /// The programme row when `scope_kind = 'programme'`.
     pub programme_id: Option<Uuid>,
     /// The project row when `scope_kind = 'project'`.
@@ -107,6 +109,7 @@ impl PositionRow {
     pub fn scope_id(&self) -> Option<Uuid> {
         match self.scope_kind.as_str() {
             "department" => self.department_id,
+            "portfolio" => self.portfolio_id,
             "programme" => self.programme_id,
             "project" => self.project_id,
             "work_package" => self.work_package_id,
@@ -172,6 +175,19 @@ pub enum PositionDecision {
     NoGrant,
 }
 
+/// The decision read with the row's effect ceiling (T20 U2, #1136; SPEC_V2 §4.7).
+///
+/// U1 proved [`PositionDecision`] alone; the gate also needs the largest effect a grant carries,
+/// so the ceiling travels with the decision rather than in a second read.
+#[derive(Clone, Debug)]
+pub struct PositionGrant {
+    /// The decision the seat resolves.
+    pub decision: PositionDecision,
+    /// The largest effect a granted row carries; `None` when the row sets no ceiling (and for a
+    /// delegation, whose authority class *is* the grant).
+    pub max_effect: Option<String>,
+}
+
 /// A new seat.
 #[derive(Clone, Debug)]
 pub struct NewPosition {
@@ -181,6 +197,8 @@ pub struct NewPosition {
     pub scope_kind: String,
     /// The department row when the kind is `department`.
     pub department_id: Option<Uuid>,
+    /// The portfolio row when the kind is `portfolio`.
+    pub portfolio_id: Option<Uuid>,
     /// The programme row when the kind is `programme`.
     pub programme_id: Option<Uuid>,
     /// The project row when the kind is `project`.
@@ -221,7 +239,7 @@ pub struct PositionPatch {
 /// The chart read's scope.
 #[derive(Clone, Debug)]
 pub struct ChartScope {
-    /// `tenant | department | programme | project | work_package | capability`.
+    /// `tenant | department | portfolio | programme | project | work_package | capability`.
     pub scope_kind: String,
     /// The scope row; absent for the tenant chart.
     pub scope_id: Option<Uuid>,
@@ -236,14 +254,30 @@ pub struct ChartEdge {
     pub child_id: Uuid,
 }
 
-/// The graph at one scope: the nodes and their command edges. The RACI overlay is U3's; it is
-/// empty here rather than invented.
+/// One RACI letter over a chart's scope: the seat, the letter and the subject it covers.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct ChartOverlay {
+    /// The seat that carries the letter.
+    pub position_id: Uuid,
+    /// `R | A | C | I`.
+    pub letter: String,
+    /// The subject kind (the chart's scope kind).
+    pub subject_kind: String,
+    /// The subject row (the chart's scope row).
+    pub subject_id: Uuid,
+}
+
+/// The graph at one scope: the nodes, their command edges, and the RACI letters over that scope,
+/// all read on the same connection.
 #[derive(Clone, Debug)]
 pub struct PositionChart {
     /// The seats in the scope.
     pub nodes: Vec<PositionRow>,
     /// The parent→child edges among the returned seats.
     pub edges: Vec<ChartEdge>,
+    /// The RACI letters over the chart's own scope; empty for the tenant and portfolio charts,
+    /// which have no RACI subject.
+    pub overlay: Vec<ChartOverlay>,
 }
 
 /// A new authority row.
@@ -278,14 +312,14 @@ pub struct NewDelegation {
     pub ends_at: DateTime<Utc>,
 }
 
-const POSITION_COLUMNS: &str = "id, chain, scope_kind, department_id, programme_id, project_id, \
-                                work_package_id, capability_id, job_id, parent_position_id, \
-                                holder_user_id, binding_id, title, status, meta, version, \
-                                created_at, updated_at";
+const POSITION_COLUMNS: &str = "id, chain, scope_kind, department_id, portfolio_id, programme_id, \
+                                project_id, work_package_id, capability_id, job_id, \
+                                parent_position_id, holder_user_id, binding_id, title, status, \
+                                meta, version, created_at, updated_at";
 /// The same list qualified to `c`, for the chart's recursive term (which also sees `down`).
-const POSITION_COLUMNS_C: &str = "c.id, c.chain, c.scope_kind, c.department_id, c.programme_id, \
-                                  c.project_id, c.work_package_id, c.capability_id, c.job_id, \
-                                  c.parent_position_id, c.holder_user_id, c.binding_id, \
+const POSITION_COLUMNS_C: &str = "c.id, c.chain, c.scope_kind, c.department_id, c.portfolio_id, \
+                                  c.programme_id, c.project_id, c.work_package_id, c.capability_id, \
+                                  c.job_id, c.parent_position_id, c.holder_user_id, c.binding_id, \
                                   c.title, c.status, c.meta, c.version, c.created_at, \
                                   c.updated_at";
 const DELEGATION_COLUMNS: &str = "id, position_id, from_user_id, to_user_id, authority_class, \
@@ -323,10 +357,10 @@ pub async fn position_create_tx(
 
     let sql = format!(
         "INSERT INTO position
-            (tenant_id, chain, scope_kind, department_id, programme_id, project_id,
+            (tenant_id, chain, scope_kind, department_id, portfolio_id, programme_id, project_id,
              work_package_id, capability_id, job_id, parent_position_id, holder_user_id,
              binding_id, title, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING {POSITION_COLUMNS}"
     );
     let row = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -334,6 +368,7 @@ pub async fn position_create_tx(
         .bind(&input.chain)
         .bind(&input.scope_kind)
         .bind(input.department_id)
+        .bind(input.portfolio_id)
         .bind(input.programme_id)
         .bind(input.project_id)
         .bind(input.work_package_id)
@@ -381,8 +416,8 @@ pub async fn positions_list_tx(
     }
     if let Some(kind) = scope_kind {
         scope_column(kind).ok_or(PositionStoreError::InvalidScope(
-            "scope_kind must be one of tenant, department, programme, project, work_package, \
-             capability",
+            "scope_kind must be one of tenant, department, portfolio, programme, project, \
+             work_package, capability",
         ))?;
     }
     let sql = format!(
@@ -392,6 +427,7 @@ pub async fn positions_list_tx(
             AND ($3::text IS NULL OR scope_kind = $3)
             AND ($4::uuid IS NULL
                  OR ($5 = 'department' AND department_id = $4)
+                 OR ($5 = 'portfolio' AND portfolio_id = $4)
                  OR ($5 = 'programme' AND programme_id = $4)
                  OR ($5 = 'project' AND project_id = $4)
                  OR ($5 = 'work_package' AND work_package_id = $4)
@@ -537,8 +573,8 @@ pub async fn position_chart_tx(
         "id"
     } else {
         scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
-            "scope_kind must be one of tenant, department, programme, project, work_package, \
-             capability",
+            "scope_kind must be one of tenant, department, portfolio, programme, project, \
+             work_package, capability",
         ))?
     };
     if !tenant_chart && scope.scope_id.is_none() {
@@ -551,7 +587,7 @@ pub async fn position_chart_tx(
             SELECT {POSITION_COLUMNS} FROM position
              WHERE tenant_id = $1
                AND ($2 = 'tenant' OR (scope_kind = $2 AND {column} = $3))
-            UNION ALL
+            UNION
             SELECT {POSITION_COLUMNS_C} FROM position c
               JOIN down d ON c.parent_position_id = d.id
              WHERE c.tenant_id = $1
@@ -576,7 +612,30 @@ pub async fn position_chart_tx(
                 })
         })
         .collect();
-    Ok(PositionChart { nodes, edges })
+    // The overlay is the RACI letters over the chart's own scope, read on the same connection.
+    // The tenant chart has no RACI subject, and portfolio is not one of §4.7's RACI subject
+    // kinds, so those charts carry none rather than inventing a letter.
+    let overlay: Vec<ChartOverlay> =
+        if tenant_chart || !crate::raci::SUBJECT_KINDS.contains(&scope.scope_kind.as_str()) {
+            Vec::new()
+        } else {
+            sqlx::query_as(
+                "SELECT position_id, letter, subject_kind, subject_id
+                   FROM raci_assignment
+                  WHERE tenant_id = $1 AND subject_kind = $2 AND subject_id = $3
+                  ORDER BY letter, position_id",
+            )
+            .bind(tenant.as_uuid())
+            .bind(&scope.scope_kind)
+            .bind(scope.scope_id)
+            .fetch_all(&mut *conn)
+            .await?
+        };
+    Ok(PositionChart {
+        nodes,
+        edges,
+        overlay,
+    })
 }
 
 /// Set (or replace) one authority row.
@@ -643,6 +702,25 @@ pub async fn position_delegation_create_tx(
         .await?)
 }
 
+/// Every delegation of one seat, newest first. A lapsed or revoked row is still returned, with
+/// its window, so the seat page can show the expiry; the resolver ignores it.
+pub async fn position_delegations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Vec<DelegationRow>, PositionStoreError> {
+    let sql = format!(
+        "SELECT {DELEGATION_COLUMNS} FROM position_delegation
+          WHERE tenant_id = $1 AND position_id = $2
+          ORDER BY created_at DESC, id"
+    );
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(position_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
 /// The live delegation for one seat and class, if any. Live means not revoked, started, and not
 /// lapsed — a lapsed row is simply not returned.
 pub async fn live_delegation_tx(
@@ -680,15 +758,37 @@ pub async fn position_decision_tx(
     action: &str,
     decision_class: &str,
 ) -> Result<PositionDecision, PositionStoreError> {
+    Ok(
+        position_decision_grant_tx(conn, tenant, position_id, action, decision_class)
+            .await?
+            .decision,
+    )
+}
+
+/// [`position_decision_tx`] plus the grant's `max_effect` ceiling.
+///
+/// The ceiling is part of the grant (SPEC_V2 §4.7: a position may lower an authority, never
+/// raise it): the resolver refuses an action whose effect sits above it. A delegation carries no
+/// ceiling — its `authority_class` is the whole grant.
+pub async fn position_decision_grant_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    action: &str,
+    decision_class: &str,
+) -> Result<PositionGrant, PositionStoreError> {
     let seat = position_get_tx(conn, tenant, position_id).await?;
     if seat.holder_user_id.is_none() {
         return Err(PositionStoreError::Vacant);
     }
     if seat.status == "closed" {
-        return Ok(PositionDecision::NoGrant);
+        return Ok(PositionGrant {
+            decision: PositionDecision::NoGrant,
+            max_effect: None,
+        });
     }
-    let allowed: Option<bool> = sqlx::query_scalar(
-        "SELECT allowed FROM position_authority
+    let row: Option<(bool, Option<String>)> = sqlx::query_as(
+        "SELECT allowed, max_effect FROM position_authority
           WHERE tenant_id = $1 AND position_id = $2 AND action = $3 AND decision_class = $4",
     )
     .bind(tenant.as_uuid())
@@ -697,20 +797,289 @@ pub async fn position_decision_tx(
     .bind(decision_class)
     .fetch_optional(&mut *conn)
     .await?;
-    match allowed {
-        Some(true) => Ok(PositionDecision::Granted { via: "position" }),
-        Some(false) => Ok(PositionDecision::Withheld),
+    match row {
+        Some((true, max_effect)) => Ok(PositionGrant {
+            decision: PositionDecision::Granted { via: "position" },
+            max_effect,
+        }),
+        Some((false, max_effect)) => Ok(PositionGrant {
+            decision: PositionDecision::Withheld,
+            max_effect,
+        }),
         None => {
             if live_delegation_tx(conn, tenant, position_id, decision_class)
                 .await?
                 .is_some()
             {
-                Ok(PositionDecision::Granted { via: "delegation" })
+                Ok(PositionGrant {
+                    decision: PositionDecision::Granted { via: "delegation" },
+                    max_effect: None,
+                })
             } else {
-                Ok(PositionDecision::NoGrant)
+                Ok(PositionGrant {
+                    decision: PositionDecision::NoGrant,
+                    max_effect: None,
+                })
             }
         }
     }
+}
+
+/// The caller's active seat for one authority class (T20 U2, #1136).
+///
+/// Eligible seats are the tenant's `active` seats where the caller is the holder, or where a
+/// live delegation for `decision_class` names the caller. When the action names a target scope,
+/// exactly one exact-scope match selects; otherwise the caller's sole active seat selects;
+/// otherwise no seat resolves and the existing path applies. Ambiguity never resolves on its own.
+pub async fn active_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    actor_id: Uuid,
+    decision_class: &str,
+    scope: Option<&ChartScope>,
+) -> Result<Option<Uuid>, PositionStoreError> {
+    if let Some(scope) = scope
+        && scope.scope_kind != "tenant"
+    {
+        scope_column(&scope.scope_kind).ok_or(PositionStoreError::InvalidScope(
+            "scope_kind must be one of tenant, department, portfolio, programme, project, \
+             work_package, capability",
+        ))?;
+        if scope.scope_id.is_none() {
+            return Err(PositionStoreError::InvalidScope(
+                "a non-tenant seat scope requires its row",
+            ));
+        }
+    }
+    let sql = format!(
+        "SELECT {POSITION_COLUMNS} FROM position p
+          WHERE p.tenant_id = $1 AND p.status = 'active'
+            AND (p.holder_user_id = $2
+                 OR EXISTS (SELECT 1 FROM position_delegation d
+                             WHERE d.tenant_id = p.tenant_id AND d.position_id = p.id
+                               AND d.to_user_id = $2 AND d.authority_class = $3
+                               AND d.revoked_at IS NULL
+                               AND d.starts_at <= now() AND d.ends_at > now()))
+          ORDER BY p.created_at, p.id"
+    );
+    let rows: Vec<PositionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(actor_id)
+        .bind(decision_class)
+        .fetch_all(&mut *conn)
+        .await?;
+    let matches = |row: &PositionRow| match scope {
+        None => true,
+        Some(scope) if scope.scope_kind == "tenant" => {
+            row.scope_kind == "tenant" && row.scope_id().is_none()
+        }
+        Some(scope) => row.scope_kind == scope.scope_kind && row.scope_id() == scope.scope_id,
+    };
+    let exact: Vec<&PositionRow> = rows.iter().filter(|row| matches(row)).collect();
+    if exact.len() == 1 {
+        return Ok(Some(exact[0].id));
+    }
+    if rows.len() == 1 {
+        return Ok(Some(rows[0].id));
+    }
+    Ok(None)
+}
+
+/// Does this seat hold a decision class itself? An allowed `position_authority` row for the
+/// class grants it; a live delegation for the class grants it only when the seat has no row for
+/// the class at all — an explicit withhold always wins. The escalation walk applies the same
+/// predicate to every ancestor, and the benefit accountable-seat read (T20 U7, #1194) applies it
+/// to the governing subject's seat before escalating.
+pub async fn position_holds_class_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    decision_class: &str,
+) -> Result<bool, PositionStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM position_authority
+                         WHERE tenant_id = $1 AND position_id = $2
+                           AND decision_class = $3 AND allowed)
+             OR (NOT EXISTS (SELECT 1 FROM position_authority
+                              WHERE tenant_id = $1 AND position_id = $2
+                                AND decision_class = $3)
+                 AND EXISTS (SELECT 1 FROM position_delegation
+                              WHERE tenant_id = $1 AND position_id = $2
+                                AND authority_class = $3 AND revoked_at IS NULL
+                                AND starts_at <= now() AND ends_at > now()))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(decision_class)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// The lowest ancestor holding a decision class (T20 U2, #1136; SPEC_V2 §4.7).
+///
+/// Walks `chain_of_command` nearest first. A closed seat is skipped; the first `active` ancestor
+/// with an allowed authority row for the class, or a live delegation for it, resolves. A resolved
+/// seat with no holder refuses [`PositionStoreError::Vacant`] — a vacancy loses its vote, it never
+/// moves it up the chain. `None` when no active ancestor holds the class.
+pub async fn position_escalate_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    decision_class: &str,
+) -> Result<Option<(Uuid, i32)>, PositionStoreError> {
+    position_get_tx(&mut *conn, tenant, position_id).await?;
+    for (ancestor_id, depth) in position_ancestors_tx(&mut *conn, position_id).await? {
+        let seat = position_get_tx(&mut *conn, tenant, ancestor_id).await?;
+        if seat.status != "active" {
+            continue;
+        }
+        if !position_holds_class_tx(&mut *conn, tenant, ancestor_id, decision_class).await? {
+            continue;
+        }
+        if seat.holder_user_id.is_none() {
+            return Err(PositionStoreError::Vacant);
+        }
+        return Ok(Some((ancestor_id, depth)));
+    }
+    Ok(None)
+}
+
+/// The root of the seat's chain: the ancestor with no parent (the seat itself at a root).
+///
+/// The escalation refusal names the root as well as the class (SPEC_V2 §4.7), so the caller
+/// learns where the chain actually ends. The walk is nearest-first over `parent_position_id`,
+/// under the tenant's RLS.
+pub async fn position_root_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Uuid, PositionStoreError> {
+    let sql = format!(
+        "WITH RECURSIVE up AS (
+            SELECT {POSITION_COLUMNS} FROM position
+             WHERE tenant_id = $1 AND id = $2
+            UNION ALL
+            SELECT {POSITION_COLUMNS_C} FROM position c
+              JOIN up u ON c.id = u.parent_position_id
+             WHERE c.tenant_id = $1
+         )
+         SELECT id FROM up WHERE parent_position_id IS NULL LIMIT 1"
+    );
+    sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(position_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("position"))
+}
+
+/// The authority rows of the tenant, filtered by seat, action and class.
+pub async fn position_authority_list_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Option<Uuid>,
+    action: Option<&str>,
+    decision_class: Option<&str>,
+) -> Result<Vec<AuthorityRow>, PositionStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT position_id, action, decision_class, allowed, max_effect, updated_by, updated_at
+           FROM position_authority
+          WHERE tenant_id = $1
+            AND ($2::uuid IS NULL OR position_id = $2)
+            AND ($3::text IS NULL OR action = $3)
+            AND ($4::text IS NULL OR decision_class = $4)
+          ORDER BY position_id, action, decision_class",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(action.map(str::to_owned))
+    .bind(decision_class.map(str::to_owned))
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
+/// Remove one authority row; the seat falls back to the meta-role default. Replays as a no-op.
+pub async fn position_authority_revoke_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+    action: &str,
+    decision_class: &str,
+) -> Result<(), PositionStoreError> {
+    sqlx::query(
+        "DELETE FROM position_authority
+          WHERE tenant_id = $1 AND position_id = $2 AND action = $3 AND decision_class = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .bind(action)
+    .bind(decision_class)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Read one delegation by id, revoked or not. The wire's revoke check needs the row's
+/// `from_user_id` before it may end it; a delegation is the holder's act, never an admin's.
+pub async fn position_delegation_get_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<DelegationRow, PositionStoreError> {
+    let sql = format!(
+        "SELECT {DELEGATION_COLUMNS} FROM position_delegation WHERE tenant_id = $1 AND id = $2"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("delegation"))
+}
+
+/// Revoke one delegation. `revoked_at` is set once; a replay returns the same row.
+pub async fn position_delegation_revoke_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<DelegationRow, PositionStoreError> {
+    let sql = format!(
+        "UPDATE position_delegation SET revoked_at = COALESCE(revoked_at, now())
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING {DELEGATION_COLUMNS}"
+    );
+    sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or(PositionStoreError::NotFound("delegation"))
+}
+
+/// The meta-role family of the seat's job, when the seat has one (`job_catalogue.family`).
+///
+/// This is the §4.7 "job's meta-role default": the resolver reads it after the position's own
+/// grant and before the compiled scope, and `authority.grant` refuses a grant above it.
+pub async fn position_job_family_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    position_id: Uuid,
+) -> Result<Option<String>, PositionStoreError> {
+    let row: Option<(Option<Uuid>, Option<String>)> = sqlx::query_as(
+        "SELECT p.job_id, j.family
+           FROM position p
+           LEFT JOIN job_catalogue j ON j.id = p.job_id AND j.tenant_id = p.tenant_id
+          WHERE p.tenant_id = $1 AND p.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(position_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let (job_id, family) = row.ok_or(PositionStoreError::NotFound("position"))?;
+    if job_id.is_none() {
+        return Ok(None);
+    }
+    Ok(family.filter(|value| !value.trim().is_empty()))
 }
 
 // ── the rules ───────────────────────────────────────────────────────────────────────────────
@@ -719,6 +1088,7 @@ pub async fn position_decision_tx(
 fn scope_column(scope_kind: &str) -> Option<&'static str> {
     match scope_kind {
         "department" => Some("department_id"),
+        "portfolio" => Some("portfolio_id"),
         "programme" => Some("programme_id"),
         "project" => Some("project_id"),
         "work_package" => Some("work_package_id"),
@@ -732,6 +1102,7 @@ fn scope_column(scope_kind: &str) -> Option<&'static str> {
 fn validate_shape(input: &NewPosition) -> Result<(), PositionStoreError> {
     let named = [
         input.department_id,
+        input.portfolio_id,
         input.programme_id,
         input.project_id,
         input.work_package_id,
@@ -744,6 +1115,7 @@ fn validate_shape(input: &NewPosition) -> Result<(), PositionStoreError> {
         ("line" | "change", "tenant") if named == 0 => Ok(()),
         ("line", "department") if named == 1 && input.department_id.is_some() => Ok(()),
         ("line", "capability") if named == 1 && input.capability_id.is_some() => Ok(()),
+        ("change", "portfolio") if named == 1 && input.portfolio_id.is_some() => Ok(()),
         ("change", "programme") if named == 1 && input.programme_id.is_some() => Ok(()),
         ("change", "project") if named == 1 && input.project_id.is_some() => Ok(()),
         ("change", "work_package") if named == 1 && input.work_package_id.is_some() => Ok(()),
@@ -761,12 +1133,13 @@ fn validate_shape(input: &NewPosition) -> Result<(), PositionStoreError> {
         )),
         (
             "line" | "change",
-            "department" | "programme" | "project" | "work_package" | "capability",
+            "department" | "portfolio" | "programme" | "project" | "work_package" | "capability",
         ) => Err(PositionStoreError::InvalidScope(
             "the seat must name exactly the one scope row its kind names",
         )),
         ("line" | "change", _) => Err(PositionStoreError::InvalidScope(
-            "scope_kind must be tenant, department, programme, project, work_package or capability",
+            "scope_kind must be tenant, department, portfolio, programme, project, work_package \
+             or capability",
         )),
         (_, _) => Err(PositionStoreError::InvalidScope(
             "chain must be line or change",
@@ -782,6 +1155,9 @@ async fn ensure_scope_rows_tx(
 ) -> Result<(), PositionStoreError> {
     if let Some(id) = input.department_id {
         ensure_in_tenant_tx(conn, tenant, "department", id, "department").await?;
+    }
+    if let Some(id) = input.portfolio_id {
+        ensure_in_tenant_tx(conn, tenant, "portfolio", id, "portfolio").await?;
     }
     if let Some(id) = input.programme_id {
         ensure_in_tenant_tx(conn, tenant, "programme", id, "programme").await?;
@@ -823,6 +1199,7 @@ async fn ensure_in_tenant_tx(
     debug_assert!(
         [
             "department",
+            "portfolio",
             "programme",
             "project",
             "capability",
@@ -911,7 +1288,7 @@ async fn ensure_parent_tx(
         };
     }
     let child_rank = change_rank(child_scope_kind).ok_or(PositionStoreError::InvalidScope(
-        "the change chain's scopes are programme, project and work_package",
+        "the change chain's scopes are portfolio, programme, project and work_package",
     ))?;
     let parent_rank = change_rank(&parent.scope_kind).ok_or(PositionStoreError::ScopeViolation(
         "the parent seat is not in the change chain's scope order",
@@ -925,13 +1302,14 @@ async fn ensure_parent_tx(
     }
 }
 
-/// The change chain's order: tenant (portfolio root) < programme < project < work_package.
+/// The change chain's order: tenant < portfolio < programme < project < work_package.
 fn change_rank(scope_kind: &str) -> Option<u8> {
     match scope_kind {
         "tenant" => Some(0),
-        "programme" => Some(1),
-        "project" => Some(2),
-        "work_package" => Some(3),
+        "portfolio" => Some(1),
+        "programme" => Some(2),
+        "project" => Some(3),
+        "work_package" => Some(4),
         _ => None,
     }
 }

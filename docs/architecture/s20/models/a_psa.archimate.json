@@ -1,0 +1,74 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S20",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s20-archimate-a-psa-v1",
+  "title": "S20 — Eval hillclimb solution concept (A / PSA)",
+  "description": "The eval hillclimb at a glance: one loop over one eval, its state row, the round action under S19's existing tick, the plan and per-round approval gates, the paired comparison calling S17's exact McNemar, the stall-triage round and the regrade job, with screen 21 declared for S12. Source: docs/plans/slices/S20-eval-hillclimb.md § 1, § 3, § 5; the record's solution_concept and business_capability_map entries.",
+  "elements": [
+    {"key": "ba-caller", "kind": "business_actor", "name": "The caller (an agent over /mcp or a person)", "documentation": "Proposes change_md and change_patch to eval_climbs.round under evals:write; the plan was signed once (the record's solution entry 1; plan § 3)."},
+    {"key": "ba-plan-approver", "kind": "business_actor", "name": "The plan approver (evals:approve)", "documentation": "Signs gate='eval_climb_plan' carrying the goal, the will/won't-change table and the stop condition before round 1 (the record's solution entry 4; plan § 5)."},
+    {"key": "ba-round-approver", "kind": "business_actor", "name": "The round approver when approve_each_round", "documentation": "Decides gate='eval_round'; the run is refused until it is decided. The default cadence is one round per call (the record's solution entry 5; plan § 9)."},
+    {"key": "ba-s12", "kind": "business_actor", "name": "S12 UI — screen 21 Eval hillclimb", "documentation": "Consumes the declared read model and SSE events eval_climb.changed and eval_climb.round_completed; S20 ships no UI (the record's solution entry 9; plan § 5)."},
+    {"key": "bs-climb", "kind": "business_service", "name": "The eval hillclimb method", "documentation": "One loop over one eval: a goal, a stopping condition, a fixed train/test split, and rounds kept or reverted on the held-out number (plan § 1)."},
+    {"key": "ac-climbs", "kind": "application_component", "name": "crates/actions/src/eval/climbs.rs", "documentation": "The six actions and the regrade action that carry the loop (plan § 5)."},
+    {"key": "ac-start", "kind": "application_component", "name": "eval_climbs.start | get | list | stop", "documentation": "Fixes the goal, the budget and the stopping condition under evals:approve, and names the winner on stop (the record's solution entry 4; plan § 5)."},
+    {"key": "ac-round", "kind": "application_component", "name": "eval_climbs.round", "documentation": "Writes one eval_run row (variant v<N>, round, change_md, change_patch, prediction, summary.suspicious) and starts the run under evals:write (the record's solution entry 3; plan § 5)."},
+    {"key": "ac-compare", "kind": "application_component", "name": "eval_climbs.compare", "documentation": "Computes the paired per-case delta, the CI and the exact McNemar, refusing across versions, graders or splits with 409 not_comparable (the record's solution entry 6)."},
+    {"key": "ac-stall", "kind": "application_component", "name": "The stall-triage round", "documentation": "After two consecutive flat test deltas requires a buckets payload (artifact_gap | grader_disagreement | harness | structural | variance) and refuses a fourth content round (the record's solution entry 7; plan § 6 step 6)."},
+    {"key": "ac-regrade", "kind": "application_component", "name": "eval_runs.regrade", "documentation": "A grader fix re-grades stored transcripts into a new run under the current version, one eval.regrade job per stored slot, then re-runs the comparison (the record's solution entry 8)."},
+    {"key": "ac-driver", "kind": "application_component", "name": "S19's eval.run.tick and eval_runs", "documentation": "A round adds no job kind: it is an eval_run row driven by the existing tick, so the climb inherits S19's reaper (the record's solution entry 3; plan § 5)."},
+    {"key": "ac-mcnemar", "kind": "application_component", "name": "S17 benchmark::mcnemar (called, not copied)", "documentation": "One implementation of the exact two-sided test in the estate; a second would be a silent divergence in a published number (plan § 9)."},
+    {"key": "ac-state", "kind": "data_object", "name": "The eval_climb row", "documentation": "The method's state: goal, direction, reps, stopping, plateau_k, delta, cost ceiling, current round, status; spend is summed from results, never a column (the record's solution entry 2; plan § 5)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "The record of eval_climb and eval_runs, RLS-forced (plan § 5 and § 7)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-climb", "target": "ba-caller"},
+    {"key": "r-02", "kind": "serving", "source": "bs-climb", "target": "ba-plan-approver"},
+    {"key": "r-03", "kind": "serving", "source": "bs-climb", "target": "ba-round-approver"},
+    {"key": "r-04", "kind": "serving", "source": "bs-climb", "target": "ba-s12"},
+    {"key": "r-05", "kind": "realization", "source": "ac-climbs", "target": "bs-climb"},
+    {"key": "r-06", "kind": "composition", "source": "ac-climbs", "target": "ac-start"},
+    {"key": "r-07", "kind": "composition", "source": "ac-climbs", "target": "ac-round"},
+    {"key": "r-08", "kind": "composition", "source": "ac-climbs", "target": "ac-compare"},
+    {"key": "r-09", "kind": "composition", "source": "ac-climbs", "target": "ac-stall"},
+    {"key": "r-10", "kind": "composition", "source": "ac-climbs", "target": "ac-regrade"},
+    {"key": "r-11", "kind": "composition", "source": "ac-climbs", "target": "ac-state"},
+    {"key": "r-12", "kind": "triggering", "source": "ac-round", "target": "ac-driver"},
+    {"key": "r-13", "kind": "serving", "source": "ac-compare", "target": "ac-mcnemar"},
+    {"key": "r-14", "kind": "access", "source": "ac-state", "target": "node-postgres"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S20 — Eval hillclimb solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-caller", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-plan-approver", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-round-approver", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-s12", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "bs-climb", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ac-climbs", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 5},
+        {"element": "ac-start", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-round", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-compare", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-stall", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-regrade", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-driver", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-mcnemar", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-state", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "node-postgres", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 14}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07",
+        "r-08", "r-09", "r-10", "r-11", "r-12", "r-13", "r-14"
+      ]
+    }
+  ]
+}

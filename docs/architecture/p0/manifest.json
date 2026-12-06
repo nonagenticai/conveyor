@@ -1,0 +1,60 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+  "order": 15,
+  "sources": [
+    "docs/plans/P0-programme-definition.md § 3 — the definition set",
+    "docs/plans/P0-programme-definition.md § 6 — benefit profiles and the benefits map",
+    "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
+    "the live register's row 15",
+    "docs/SPEC_V2.md § 8.1 — a diagram artefact names its building block and viewpoint",
+    "the record's six typed rows and their entries (5 + 6 + 5 + 6 + 14 + 15)",
+    "the live PF-1 principles catalogue (row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0) and its P1–P10 entries"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    },
+    {
+      "path": "models/preliminary_psa.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json",
+    "artefacts/principle_derivation.json",
+    "artefacts/principle_realization.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "P0 is a programme-definition project: its design names documents, decisions and a governance structure, not a software structure or an actor-goal use case for a system to implement. The four approved diagram keys are ArchiMate subjects; the UML sources examined are named beside this reason.",
+      "sources": [
+        "docs/plans/P0-programme-definition.md § 3 — the definition set (documents and decisions)",
+        "docs/plans/P0-programme-definition.md § 5 — the inception standard (analysis and architecture documents)",
+        "the record's four approved diagram rows (no business_use_case or application_use_case among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The one multi-step process the design names — the end-of-tranche review with its continue, pause, stop or close decision on evidence (close only on the last tranche; P0 § 7) — is already modelled as SPEC-V2's process_flow artefact (authoring key `spec-v2-process_flow-tranche-review-v1`, delivery unit #1312). It is cited and linked, not duplicated on P0.",
+      "sources": [
+        "docs/plans/P0-programme-definition.md § 7 — tranches and end-of-tranche reviews",
+        "docs/SPEC_V2.md § 5.6–§ 5.7 — process documents ingest as procedure drafts",
+        "the live process_flow row (authoring key `spec-v2-process_flow-tranche-review-v1`) on SPEC-V2 (#1315)"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Publish S10 — Copilot / AG-UI capability map (B / HLD)
+
+Action `models.publish` for model 01a23b11-8e61-7107-924a-d47663c9170d at If-Match 1 after validation dd531aea9f70.

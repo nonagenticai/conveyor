@@ -2,18 +2,6 @@
   "version": 1,
   "note": "Curated verdicts where the mechanical answer is misleading. Every override carries the reason it exists; the generator appends its own mechanical evidence.",
   "overrides": {
-    "table:department": {
-      "verdict": "extend",
-      "note": "V1 has department (0001_platform). V2 adds industry_id, ordinal and is_primary instead of forking the concept (T0, SPEC §4.1)."
-    },
-    "actions:decision": {
-      "verdict": "new",
-      "note": "V1's decisions.* actions write governance ADRs (governed_asset kind=adr). The V2 decision ladder (decision/decision_option/decision_policy/refinement) is absent (T2)."
-    },
-    "actions:kata": {
-      "verdict": "new",
-      "note": "V1 ships the kata instruments (eval/benchmark/kata-arm tables, S17-S20) but no kata.* action family; the V2 kata workflow is T5."
-    },
     "destination:Organisation": {
       "note": "The mock page is a design study; the app's /organisation route renders the T0/T2 organisation reads, and the write verbs remain T0/T2's."
     },
@@ -33,13 +21,13 @@
       "note": "V1 /evals/improvement carries the improvement campaigns; the coach/kata/lessons path is T4/T5."
     },
     "destination:Operations": {
-      "note": "No route and no operations actions; the incident/runbook/postmortem path is T7."
+      "note": "The /operations route renders the incident register and operates the ops.* family: open, triage, mitigate, resolve and postmortem, beside the flag changes, the andon cord, the cluster reads and the host unit status."
     },
     "destination:Tools": {
       "note": "V1 /tools is a legacy coding-action catalogue; the tool/toolkit/binding/call rows are T13–T15."
     },
     "destination:Programme": {
-      "note": "No route; the MSP definition reads are T10."
+      "note": "The /programme route renders the tenant's programmes (name, status, project count, owner, version) from programmes.list, with its empty, error and refusal states asserted by programme.spec.ts. The benefit profiles, the benefits map and the tranche reviews are not rendered here yet; they are #853."
     },
     "destination:Architecture": {
       "note": "V1 /architecture is the system map; the ADM capability at /design/adm and its actions are T9."

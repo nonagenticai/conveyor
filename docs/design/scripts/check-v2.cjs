@@ -17,6 +17,115 @@ const { pathToFileURL } = require("node:url");
 const base = pathToFileURL(path.resolve(__dirname, "../studio.html")).href;
 const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), name);
 
+// #1568: the Build Control page's publish-time snapshot. It is stubbed here because the page is
+// opened over file:// (fetch of a local file is refused) — the same pattern the Standards live
+// record uses. The fixture carries one REAL failure, one cancelled-only pull request, one
+// still-running one, a clean one and a hold; the stale fixture marks the queue and units
+// unreadable so "unknown" handling is exercised too.
+const controlFixture = (() => {
+  const sha = (letter) => letter.repeat(40);
+  const at = new Date().toISOString();
+  // Five minutes old: the ribbon must name the age ("5 min ago"), not the "just now" edge, so the
+  // explicit-age assertion below is deterministic rather than dependent on how fast the check runs.
+  const measuredAt = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const pass = { name: "checks", kind: "check", status: "completed", conclusion: "success", bucket: "success", completed_at: at, id: 1 };
+  const counts = (extra) => ({ failure: 0, cancelled: 0, "in-progress": 0, skipped: 0, success: 1, unknown: 0, ...extra });
+  return {
+    schema: "conveyor-control/v1",
+    measured_at: measuredAt,
+    stale_after_seconds: 21600,
+    source_sha: sha("c"),
+    wip: {
+      open_pull_requests: 5,
+      holds: 1,
+      open_units: 3,
+      claim_branches: 2,
+      queue_entries: 2,
+      failing_pull_requests: 1,
+      cancelled_only_pull_requests: 1,
+    },
+    check_counts: { failure: 1, cancelled: 1, "in-progress": 1, skipped: 0, success: 4, unknown: 0 },
+    pull_requests: [
+      {
+        number: 900, title: "the real red", head: "issue/900-real-red", head_sha: sha("a"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "checks", kind: "check", status: "completed", conclusion: "failure", bucket: "failure", completed_at: at, id: 2 }, pass],
+        counts: counts({ failure: 1 }), state: "failure",
+      },
+      {
+        number: 901, title: "the cancelled run", head: "issue/901-cancelled", head_sha: sha("b"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "label-contract", kind: "check", status: "completed", conclusion: "cancelled", bucket: "cancelled", completed_at: at, id: 3 }, pass],
+        counts: counts({ cancelled: 1 }), state: "cancelled",
+      },
+      {
+        number: 902, title: "the running check", head: "issue/902-running", head_sha: sha("d"),
+        draft: false, labels: [], hold: false,
+        checks: [{ name: "walk", kind: "check", status: "in_progress", conclusion: null, bucket: "in-progress", started_at: at, id: 4 }, pass],
+        counts: counts({ "in-progress": 1 }), state: "in-progress",
+      },
+      {
+        number: 903, title: "the clean pull request", head: "issue/903-clean", head_sha: sha("e"),
+        draft: false, labels: [], hold: false, checks: [pass], counts: counts({}), state: "success",
+      },
+      {
+        number: 904, title: "the hold", head: "issue/904-hold", head_sha: sha("f"),
+        draft: false, labels: ["hold"], hold: true, checks: [pass], counts: counts({}), state: "success",
+      },
+    ],
+    holds: [{ number: 904, title: "the hold", labels: ["hold"], head: "issue/904-hold", head_sha: sha("f") }],
+    units: {
+      open: 3,
+      by_status: { "status:claimed": 2, "status:ready": 1 },
+      items: [
+        { number: 1568, title: "the control page", labels: ["unit", "status:claimed"], status: "status:claimed" },
+        { number: 1569, title: "the reaper", labels: ["unit", "status:claimed"], status: "status:claimed" },
+        { number: 1570, title: "the next unit", labels: ["unit", "status:ready"], status: "status:ready" },
+      ],
+    },
+    claims: {
+      branch_count: 2,
+      branches: [
+        { ref: "issue/1568-control-page", head_sha: sha("c"), issue: 1568 },
+        { ref: "issue/900-real-red", head_sha: sha("a"), issue: 900 },
+      ],
+    },
+    merge_queue: {
+      count: 2,
+      entries: [
+        { position: 1, state: "AWAITING_CHECKS", number: 1552, title: "queued one", head: "issue/1552", enqueued_at: at, wait_seconds: 1200 },
+        { position: 2, state: "UNMERGEABLE", number: 1560, title: "queued two", head: "issue/1560", enqueued_at: at, wait_seconds: 600 },
+      ],
+    },
+    merge_latency: { sample_size: 30, median_open_to_merge_seconds: 7200, source: "stub" },
+    errors: [],
+  };
+})();
+
+const controlStaleFixture = {
+  schema: "conveyor-control/v1",
+  measured_at: "2020-01-01T00:00:00Z",
+  stale_after_seconds: 21600,
+  source_sha: "d".repeat(40),
+  wip: {
+    open_pull_requests: 1,
+    holds: null,
+    open_units: null,
+    claim_branches: null,
+    queue_entries: null,
+    failing_pull_requests: 0,
+    cancelled_only_pull_requests: 0,
+  },
+  check_counts: { failure: 0, cancelled: 1, "in-progress": 0, skipped: 0, success: 1, unknown: 0 },
+  pull_requests: controlFixture.pull_requests.filter((pr) => pr.number === 901),
+  holds: null,
+  units: null,
+  claims: null,
+  merge_queue: null,
+  merge_latency: null,
+  errors: ["merge queue: the queue could not be read", "units: the unit list could not be read"],
+};
+
 (async () => {
   const browser = await chromium.launch({
     executablePath:
@@ -34,13 +143,39 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     await page.addInitScript(() => {
       window.CONVEYOR_QA_NO_SNAPSHOT = true;
     });
+    // #1568: serve the control snapshot to the page. Registered before the Standards stub so a
+    // later wrapper delegates to this one; a test can replace the payload by setting
+    // window.__CONTROL_FIXTURE__ in a later init script.
+    await page.addInitScript((fixture) => {
+      const realFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (String(url).includes("control.json")) {
+          const body = window.__CONTROL_FIXTURE__ || fixture;
+          return Promise.resolve(
+            new Response(JSON.stringify(body), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+      };
+    }, controlFixture);
     const errors = [],
       failed = [],
       external = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("requestfailed", (r) => {
-      if (r.failure()?.errorText !== "net::ERR_ABORTED")
-        failed.push(r.url() + ": " + r.failure()?.errorText);
+      if (r.failure()?.errorText === "net::ERR_ABORTED") return;
+      // #1167: the Standards destination asks for the publisher's live record and falls back to
+      // the pack's static global when the fetch fails. Under file:// it always fails; that is the
+      // tested fallback path, not a missing asset.
+      try {
+        if (new URL(r.url()).pathname.endsWith("/data/standards.json")) return;
+      } catch {
+        // An unparseable URL is a real failure; fall through to the report below.
+      }
+      failed.push(r.url() + ": " + r.failure()?.errorText);
     });
     page.on("request", (r) => {
       if (!/^(file:|data:|blob:)/.test(r.url())) external.push(r.url());
@@ -58,6 +193,19 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     const action = async (name, filter = "") =>
       page.locator(`[data-v2="${name}"]${filter}`).first().click();
     const content = async () => page.locator("#main").innerText();
+    // The L1 summary is rendered after the shell's h1; on a cold runner the read below can
+    // outrun it (measured: design-pack red on #1176 while 392/392 passed locally; again on the
+    // #1328 merge group, run 47038138459, where the 5 s bound lost while the same check passed
+    // on the PR run). Wait, bounded, for the expected text; a genuine failure still fails the
+    // check that follows.
+    const waitForText = async (text, timeout = 20000) =>
+      page
+        .waitForFunction(
+          (t) => (document.querySelector("#main")?.innerText || "").includes(t),
+          text,
+          { timeout },
+        )
+        .catch(() => {});
     const sidebar = async () => page.locator("#sidebar").innerText();
     const overflow = async () =>
       page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -77,8 +225,10 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
@@ -116,8 +266,10 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       ["outputs", "Outputs"],
       ["plan", "Plan & WBS"],
       ["validation", "Validation"],
+      ["standards", "Standards"],
       ["procedures", "Procedures"],
       ["execution", "Execution room"],
+      ["control", "Build control"],
       ["documents", "Documents"],
       ["contribute", "Contribute"],
       ["architecture", "System architecture"],
@@ -125,6 +277,313 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       await nav(id);
       check((await page.locator("h1").innerText()) === title, `${id} renders its title`);
       check((await page.locator("#crumb").innerText()) === title, `${id} breadcrumb matches`);
+    }
+
+    // 3a. The Standards destination enumerates the whole record (#1167). The pack's own record is
+    // the source here; the deployed page serves the same schema from the live publisher.
+    await nav("standards");
+    const standardsRecord = await page.evaluate(() => {
+      const record = window.CONVEYOR_STANDARDS || {};
+      const artefacts = Array.isArray(record.artefacts) ? record.artefacts : [];
+      const requiredAbsent = artefacts.find(
+        (artefact) => artefact.mandatory !== false && artefact.status === "absent",
+      );
+      return {
+        total: artefacts.length,
+        mandatory: artefacts.filter((artefact) => artefact.mandatory !== false).length,
+        scheduled: artefacts.filter((artefact) => (artefact.due_state || "due") === "scheduled")
+          .length,
+        required_due: artefacts.filter(
+          (artefact) => artefact.mandatory !== false && (artefact.due_state || "due") === "due",
+        ).length,
+        required_scheduled: artefacts.filter(
+          (artefact) =>
+            artefact.mandatory !== false && (artefact.due_state || "due") === "scheduled",
+        ).length,
+        summary: record.summary || {},
+        required_absent_id: requiredAbsent ? requiredAbsent.id : null,
+      };
+    });
+    check(standardsRecord.total > 0, "the pack publishes a standards record");
+    const standardsRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      standardsRows === standardsRecord.total,
+      `the Standards page lists every artefact (${standardsRows} of ${standardsRecord.total})`,
+    );
+    const standardsText = await content();
+    const stdSummary = standardsRecord.summary;
+    check(
+      standardsText.includes(
+        `${stdSummary.artefacts} · ${stdSummary.evidenced} evidenced · ${stdSummary.partial} partial · ${stdSummary.absent} absent`,
+      ),
+      "the destination's counts equal the record's own summary",
+    );
+    check(
+      standardsText.includes(`${stdSummary.required_evidenced}/${stdSummary.required_due} evidenced`),
+      "the required-due count equals the record's summary",
+    );
+    const optionalChip = await page
+      .locator(".rail-chip", { hasText: "Optional · due" })
+      .first()
+      .innerText();
+    check(
+      optionalChip.includes(`/${stdSummary.optional_due} evidenced`) &&
+        optionalChip.includes(`${stdSummary.optional_absent} absent`),
+      "the optional tier is enumerated, not collapsed to a bare total",
+    );
+
+    // 3b. The filters are deep links and the absent class is findable — the symptom that started
+    // this unit: an absent artefact was only discoverable through a stale static index.
+    await nav("standards/all/absent/all/all");
+    const absentRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      absentRows === stdSummary.absent,
+      `the absent filter lists every absent artefact (${absentRows})`,
+    );
+    if (standardsRecord.required_absent_id) {
+      check(
+        (await page
+          .locator(`#main a[href="docs/standards/${standardsRecord.required_absent_id}.html"]`)
+          .count()) === 1,
+        "the required absence is findable by filter",
+      );
+    }
+    await nav("standards/all/all/scheduled/all");
+    const scheduledRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      scheduledRows === stdSummary.scheduled,
+      `the scheduled filter lists every not-due artefact (${scheduledRows})`,
+    );
+    await nav("standards/all/all/all/optional");
+    const optionalRows = await page.locator("#main table.e-table tbody tr").count();
+    check(
+      optionalRows === standardsRecord.total - standardsRecord.mandatory,
+      `the optional filter lists every optional artefact (${optionalRows})`,
+    );
+
+    // 3d. Every filter chip labels the rows it would show, and the label is the destination
+    // (#1350): the count is computed under the other active filters, the class chips carry the
+    // all-due-state counts the summary names its scope around, and the label equals the table
+    // the reader lands on.
+    const chips = async () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#main a.rail-chip")].map((chip) => ({
+          text: (chip.textContent || "").replace(/\s+/g, " ").trim(),
+          href: chip.getAttribute("href") || "",
+        })),
+      );
+    const rowsAt = async (href) => {
+      await page.goto(base + href);
+      await page.reload();
+      await page.waitForSelector("h1");
+      const rows = await page.locator("#main table.e-table tbody tr").count();
+      const showing = await page.evaluate(() => {
+        const text = document.querySelector("#main")?.innerText || "";
+        const match = text.match(/Showing\s+(\d+)\s+of\s+(\d+)\s+artefacts/);
+        return match ? Number(match[1]) : null;
+      });
+      return { rows, showing };
+    };
+    const labelCount = (text) => {
+      const match = text.match(/(\d+)\s*$/);
+      return match ? Number(match[1]) : NaN;
+    };
+    const everyChipIsItsDestination = async (route, label) => {
+      await nav(route);
+      const listed = await chips();
+      check(listed.length > 0, `${label}: the destination renders filter chips`);
+      for (const chip of listed) {
+        const wanted = labelCount(chip.text);
+        const { rows, showing } = await rowsAt(chip.href);
+        check(Number.isFinite(wanted) && rows === wanted, `${label}: "${chip.text}" lists ${rows}`);
+        check(showing === wanted, `${label}: "${chip.text}" says Showing ${showing}`);
+      }
+    };
+    await everyChipIsItsDestination("standards", "every standards chip counts its destination");
+    await everyChipIsItsDestination(
+      "standards/all/absent/all/all",
+      "a status filter still counts every chip's destination",
+    );
+    await nav("standards/all/all/all/required");
+    const requiredChips = await chips();
+    const dueChip = requiredChips.find((chip) => /^due \d+$/.test(chip.text));
+    const scheduledChip = requiredChips.find((chip) => /^scheduled \d+$/.test(chip.text));
+    check(
+      dueChip && labelCount(dueChip.text) === stdSummary.required_due,
+      "the class required view labels the required-and-due count",
+    );
+    check(
+      scheduledChip && labelCount(scheduledChip.text) === standardsRecord.required_scheduled,
+      "the class required view labels the required-but-scheduled count",
+    );
+    check(
+      standardsText.includes("Required · due only") &&
+        standardsText.includes("Optional · due only"),
+      "the summary states its due scope",
+    );
+    check(
+      standardsText.match(/Scheduled\s+(\d+)\s+not due/)?.[1] ===
+        String(standardsRecord.scheduled),
+      "the Scheduled summary counts the record's scheduled rows",
+    );
+
+    // P3.2's Given: a record that actually carries a third `due_state`. The probe page loads the
+    // pack's record through a setter that appends one deferred row, so the Scheduled summary and
+    // the Due=scheduled chip must agree by excluding it — not because the fixture happens to
+    // contain only two values.
+    const probeContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const probePage = await probeContext.newPage();
+      await probePage.addInitScript(() => {
+        let record;
+        Object.defineProperty(window, "CONVEYOR_STANDARDS", {
+          configurable: true,
+          get: () => record,
+          set: (value) => {
+            if (
+              value &&
+              Array.isArray(value.artefacts) &&
+              value.artefacts.length &&
+              !value.artefacts.some((artefact) => artefact.id === "std-third-state-probe")
+            ) {
+              value.artefacts.push({
+                ...value.artefacts[0],
+                id: "std-third-state-probe",
+                due_state: "deferred",
+              });
+            }
+            record = value;
+          },
+        });
+      });
+      await probePage.goto(`${base}#standards`);
+      await probePage.waitForFunction(
+        () => (document.querySelector("#main")?.innerText || "").includes("Scheduled"),
+        { timeout: 20000 },
+      );
+      const probe = await probePage.evaluate(() => {
+        const text = document.querySelector("#main")?.innerText || "";
+        const summary = text.match(/Scheduled\s+(\d+)\s+not due/);
+        const chip = [...document.querySelectorAll("#main a.rail-chip")]
+          .map((element) => (element.textContent || "").replace(/\s+/g, " ").trim())
+          .find((label) => /^scheduled \d+$/.test(label));
+        const current = window.CONVEYOR_STANDARDS || {};
+        return {
+          summary: summary ? Number(summary[1]) : null,
+          chip: chip ? Number(chip.match(/(\d+)$/)[1]) : null,
+          expected: (current.artefacts || []).filter(
+            (artefact) => (artefact.due_state || "due") === "scheduled",
+          ).length,
+          hasProbe: (current.artefacts || []).some(
+            (artefact) => artefact.id === "std-third-state-probe",
+          ),
+        };
+      });
+      check(probe.hasProbe, "the probe record carries a third due_state");
+      check(
+        probe.summary === probe.expected && probe.chip === probe.expected,
+        "a third due_state leaves the Scheduled summary and the Due chip equal",
+      );
+    } finally {
+      await probeContext.close();
+    }
+
+    // 3c. One stamp: the summary rail and the destination state the same provenance (#1167 P2.1).
+    // The QA init script above suppresses the snapshot (the fixtures' shape), and the programme
+    // rail renders from the snapshot, so this pair is asserted on a page without that flag.
+    const liveContext = await browser.newContext({ viewport: { width: 1440, height: 1060 } });
+    try {
+      const livePage = await liveContext.newPage();
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const railStampCount = await livePage.locator("#main .std-stamp").count();
+      const railStamp = railStampCount
+        ? await livePage.locator("#main .std-stamp").first().innerText()
+        : "";
+      check(railStampCount > 0, "the programme rail carries the record's stamp");
+      check(
+        (await livePage.locator('#main a[href="#standards"]').count()) >= 1,
+        "the standards rail links the full record",
+      );
+      await livePage.goto(`${base}#standards`);
+      await livePage.waitForSelector("#main .std-stamp");
+      const pageStamp = await livePage.locator("#main .std-stamp").first().innerText();
+      check(
+        railStamp.length > 0 && railStamp === pageStamp,
+        "the rail and the destination share one stamp",
+      );
+
+      // 3e. Every standards rail count is a destination (#1522 P2). The Scheduled chip names the
+      // filtered route that lists exactly its rows, and the project rollup's remainder carries the
+      // remaining projects' keys so its destination is the project-filtered record, never the
+      // unfiltered one. Both are asserted by following the chip, not by re-deriving its count.
+      // The @verify binding is scripts/ci/tests/documents_library.sh.
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const scheduledChip = livePage.locator("#main .rail-chip", { hasText: "Scheduled" }).first();
+      const scheduledTag = await scheduledChip.evaluate((node) => node.tagName);
+      const scheduledHref = await scheduledChip.getAttribute("href");
+      check(
+        scheduledTag === "A" && /^#standards\/all\/all\/scheduled\//.test(scheduledHref || ""),
+        "the Scheduled chip is an anchor into its filtered destination",
+      );
+      const scheduledCount = await livePage.evaluate(
+        () =>
+          ((window.CONVEYOR_STANDARDS || {}).artefacts || []).filter(
+            (artefact) => (artefact.due_state || "due") === "scheduled",
+          ).length,
+      );
+      await livePage.goto(`${base}${scheduledHref}`);
+      await livePage.waitForSelector("#main table.e-table");
+      // One `a.std-link` per artefact row; the page also carries a three-row pack-sources
+      // table in #main, so a bare `table tbody tr` count would include it.
+      const scheduledShown = await livePage.locator("#main a.std-link").count();
+      check(
+        scheduledCount > 0 && scheduledShown === scheduledCount,
+        `the Scheduled chip opens exactly the rows it counts (${scheduledShown} of ${scheduledCount})`,
+      );
+
+      await livePage.goto(`${base}#portfolio`);
+      await livePage.waitForSelector("h1");
+      const programmeHref = await livePage.evaluate(() => {
+        const link = document.querySelector('#main a[href^="#portfolio/"]');
+        return link ? link.getAttribute("href") : "";
+      });
+      check(Boolean(programmeHref), "the portfolio links a programme with its artefact rollup");
+      if (programmeHref) {
+        await livePage.goto(`${base}${programmeHref}`);
+        await livePage.waitForSelector("#main .std-rail");
+        const rollup = livePage
+          .locator("#main .rail-chip", { hasText: "projects · filtered artefact record" })
+          .first();
+        const rollupTag = (await rollup.count())
+          ? await rollup.evaluate((node) => node.tagName)
+          : "";
+        const rollupHref = (await rollup.count()) ? await rollup.getAttribute("href") : "";
+        check(
+          rollupTag === "A" && /^#standards\/all\/all\/all\/all\/./.test(rollupHref || ""),
+          "the project rollup remainder is an anchor into a project-filtered destination",
+        );
+        if (rollupTag === "A") {
+          const keys = decodeURIComponent(String(rollupHref).split("/")[5] || "").split(",");
+          const expected = await livePage.evaluate(
+            (wanted) =>
+              ((window.CONVEYOR_STANDARDS || {}).artefacts || []).filter((artefact) =>
+                wanted.includes((artefact.subject || {}).project_key),
+              ).length,
+            keys,
+          );
+          await livePage.goto(`${base}${rollupHref}`);
+          await livePage.waitForSelector("#main table.e-table");
+          const rendered = await livePage.locator("#main a.std-link").count();
+          check(
+            expected > 0 && rendered === expected,
+            `the project-filtered destination lists every row it names (${rendered} of ${expected})`,
+          );
+        }
+      }
+    } finally {
+      await liveContext.close();
     }
 
     // 4. A design-study hash is a sign-in gate publicly; ?design=1 is the reviewer's mode.
@@ -343,8 +802,10 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
@@ -395,6 +856,67 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       (await page.locator('a[href="docs/output-o-1.html"]').count()) === 1,
       "the published output links its standalone page",
     );
+
+    // 7a. The Documents library indexes the standards record (#1522 P1): one row per artefact,
+    // each linking its published page, and the toolbar total counts them. The counts are read from
+    // the same globals the page reads, so the assertion follows the record rather than a copy.
+    // The @verify binding is scripts/ci/tests/documents_library.sh.
+    const library = await page.evaluate(() => {
+      const docs = (window.CONVEYOR_DOCUMENTS || {}).documents;
+      const outputs = (window.CONVEYOR_OUTPUTS || {}).outputs;
+      const record = window.CONVEYOR_STANDARDS || {};
+      const artefacts = Array.isArray(record.artefacts) ? record.artefacts : [];
+      return {
+        docs: Array.isArray(docs) ? docs.length : 0,
+        outputs: Array.isArray(outputs) ? outputs.length : 0,
+        standards: artefacts.length,
+        paths: artefacts.filter((artefact) => artefact.document && artefact.document.path).length,
+      };
+    });
+    check(library.standards > 0, "the pack publishes the standards record the library indexes");
+    const standardRows = await page.locator("#docs-standards .docs-item").count();
+    check(
+      standardRows === library.standards,
+      `the Documents Standards group lists every artefact (${standardRows} of ${library.standards})`,
+    );
+    check(
+      Number(await page.locator("#docs-standards .docs-count").innerText()) === library.standards,
+      "the Standards group header carries the record's count",
+    );
+    check(
+      (await page.locator("#docs-standards .docs-item a").count()) === library.paths,
+      "every standards row links its published page",
+    );
+    const toolbarTotal = Number(
+      ((await page.locator("#docs-shown").innerText()) || "").match(/^\d+/)?.[0],
+    );
+    check(
+      toolbarTotal === library.docs + library.outputs + library.standards,
+      `the Documents toolbar total includes the standards rows (${toolbarTotal})`,
+    );
+
+    await page.evaluate(() => {
+      window.__standardsSaved = window.CONVEYOR_STANDARDS;
+      window.CONVEYOR_STANDARDS = null;
+    });
+    await page.locator('#sidebar [data-page="documents"]').first().click();
+    await page.waitForTimeout(200);
+    check(
+      (await content()).includes("index absent"),
+      "an absent standards record says index absent",
+    );
+    check(
+      (await page.locator("#docs-standards").count()) === 0,
+      "an absent standards record renders no standards group",
+    );
+    check(
+      (await page.locator(".docs-item").count()) === library.docs + library.outputs,
+      "the tracked and output groups still render without the standards record",
+    );
+    await page.evaluate(() => {
+      window.CONVEYOR_STANDARDS = window.__standardsSaved;
+    });
+
     await page.locator('#sidebar [data-page="outputs"]').first().click();
     await page.waitForTimeout(200);
     check(
@@ -406,6 +928,95 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "the public Outputs page links the output's page",
     );
 
+    // 7b. Build Control (#1568) reads the publish-time snapshot: open pull requests grouped by
+    // terminal state, with a cancelled run kept out of the failure group, holds, units by status,
+    // claims and the queue; a stale snapshot is named and an unread field is unknown, never zero.
+    await nav("control");
+    await page.waitForFunction(
+      () => (document.querySelector("#control-body")?.innerText || "").includes("Cancelled"),
+      null,
+      { timeout: 10000 },
+    );
+    check((await page.locator("h1").innerText()) === "Build control", "control renders its title");
+    const controlText = await content();
+    check(
+      (await page.locator("#control-group-cancelled").count()) === 1,
+      "control renders the cancelled group",
+    );
+    check(
+      (await page.locator("#control-group-cancelled").innerText()).includes("#901"),
+      "a cancelled-only pull request is in the cancelled group",
+    );
+    check(
+      !(await page.locator("#control-group-failure").innerText()).includes("#901"),
+      "a cancelled-only pull request is not in the failure group",
+    );
+    check(
+      (await page.locator("#control-group-failure").innerText()).includes("#900"),
+      "a real failing check is in the failure group",
+    );
+    check(
+      (await page.locator("#control-group-in-progress").innerText()).includes("#902"),
+      "a still-running pull request is in the in-progress group",
+    );
+    check(
+      (await page.locator("#control-group-success").innerText()).includes("#903"),
+      "a green pull request is in the success group",
+    );
+    check(controlText.includes("hold"), "the hold label is shown");
+    check(
+      controlText.includes("status:claimed") && controlText.includes("status:ready"),
+      "units are grouped by status",
+    );
+    check(controlText.includes("issue/1568-control-page"), "claim branches name their heads");
+    check(
+      controlText.includes("AWAITING_CHECKS") && controlText.includes("#1552"),
+      "merge-queue entries are shown",
+    );
+    check(controlText.includes("2.0 h"), "merge latency is rendered");
+    check(
+      (await page.locator("#control-state").innerText()) === "MEASURED",
+      "a fresh snapshot is marked measured",
+    );
+    check(
+      (await page.locator("#control-age").innerText()).includes("ago"),
+      "the snapshot age is explicit",
+    );
+
+    // 7b-1. Phone width: the control page must not scroll horizontally at 390 px.
+    await page.setViewportSize({ width: 390, height: 1060 });
+    await nav("control");
+    await page.waitForFunction(
+      () => (document.querySelector("#control-body")?.innerText || "").includes("Cancelled"),
+      null,
+      { timeout: 10000 },
+    );
+    check(!(await overflow()), "control has no page overflow at 390px");
+    await page.screenshot({ path: shot("conveyor-v2-control-390.png") });
+    await page.setViewportSize({ width: 1440, height: 1060 });
+
+    // 7b-2. A stale snapshot is named; an unread section is unknown, never a fabricated zero.
+    await page.addInitScript((fixture) => {
+      window.__CONTROL_FIXTURE__ = fixture;
+    }, controlStaleFixture);
+    await nav("control");
+    await page.waitForSelector("#control-stale");
+    const staleText = await content();
+    check(
+      (await page.locator("#control-state").innerText()) === "STALE",
+      "a stale snapshot is marked STALE",
+    );
+    check(
+      staleText.includes("STALE READING") && staleText.includes("older than"),
+      "a stale reading is named, not presented as current",
+    );
+    check(staleText.includes("2020-01-01T00:00:00Z"), "the stale snapshot states its measurement time");
+    check(
+      (await page.locator("#control-body").innerText()).includes("unknown — could not be read"),
+      "an unread section is unknown, never zero",
+    );
+    check(staleText.includes("KNOWN UNKNOWN"), "the unread fields are listed");
+
     // 8. Responsive: every public destination at 1440, 1024 and 390.
     const destinations = [
       "portfolio",
@@ -413,8 +1024,10 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "outputs",
       "plan",
       "validation",
+      "standards",
       "procedures",
       "execution",
+      "control",
       "documents",
       "contribute",
       "architecture",
@@ -798,6 +1411,7 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
                     state: "in_progress",
                     execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
                     scenarios: { evidenced: 2, total: 3 },
+                    specs: { authored: 2, total: 4 },
                     unproven: 1,
                     inconsistent: 0,
                   },
@@ -1036,6 +1650,43 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
         },
       });
     }, { linked: UNIT_DETAIL, registryIssues, deliveryUnits });
+    // #1129: a reload-time mutation of the served snapshot. The studio renders each route from a
+    // full load (no hash router), so the override rides sessionStorage — which survives the
+    // reload — into an init script registered AFTER the fixture's, before v2.js reads it.
+    // The fixture defines CONVEYOR_SNAPSHOT as a getter returning a FRESH object, so a mutation
+    // must wrap that getter: the override is applied to each instance just before v2.js reads it.
+    await page.addInitScript(() => {
+      try {
+        const mode = sessionStorage.getItem("qa-progress");
+        if (!mode) return;
+        const descriptor = Object.getOwnPropertyDescriptor(window, "CONVEYOR_SNAPSHOT");
+        const base = descriptor && descriptor.get;
+        if (!base) return;
+        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+          configurable: true,
+          set() {},
+          get() {
+            const snapshot = base();
+            const progress = snapshot && snapshot.work ? snapshot.work.progress : null;
+            if (progress) {
+              const empty = {
+                execution: { queued: 0, running: 0, succeeded: 0, failed: 0, cancelled: 0 },
+                scenarios: { evidenced: 0, total: 0 },
+                unproven: 0,
+                inconsistent: 0,
+              };
+              if (mode === "mutated") {
+                progress.portfolio = { ...empty, done: 3, total: 5, state: "in_progress" };
+              }
+              if (mode === "empty") {
+                progress.portfolio = { ...empty, done: 0, total: 0, state: "empty" };
+              }
+            }
+            return snapshot;
+          },
+        });
+      } catch {}
+    });
 
     // 10a. L1: in-flight first, completed history below it, with the observed span and spend.
     await page.setViewportSize({ width: 1440, height: 1060 });
@@ -1096,6 +1747,31 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     );
     check(!l1.includes("$0.00"), "no L1 row prices an unpriced call as $0.00");
 
+    // #1129: the L1 summary reads the snapshot's portfolio entry and each programme row carries
+    // its integrity counts; a mutation in the read model moves the displayed total, and an empty
+    // portfolio says exactly that — never 0% or 100%.
+    check(l1.includes("2/4 work packages"), "L1 carries the portfolio's derived total");
+    check(l1.includes("1 done_unproven"), "a programme row names its unproven work packages");
+    await page.evaluate(() => sessionStorage.setItem("qa-progress", "mutated"));
+    await nav("portfolio");
+    await waitForText("3/5 work packages");
+    const l1Mutated = await content();
+    check(
+      l1Mutated.includes("3/5 work packages"),
+      "a change in the derived counts reaches the L1 summary",
+    );
+    await page.evaluate(() => sessionStorage.setItem("qa-progress", "empty"));
+    await nav("portfolio");
+    await waitForText("no work packages");
+    const l1Empty = await content();
+    check(l1Empty.includes("no work packages"), "an empty portfolio is an explicit empty state");
+    check(
+      !l1Empty.includes("0%") && !l1Empty.includes("100%"),
+      "an empty portfolio authors no percentage",
+    );
+    await page.evaluate(() => sessionStorage.removeItem("qa-progress"));
+    await nav("portfolio");
+
     // 10b. L2: a programme with two tranches.
     await nav(`portfolio/${LIVE_PROG}`);
     const l2 = await content();
@@ -1122,14 +1798,29 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
       "L2's timeline lists only this programme's projects",
     );
     // #1112 P1.2: the tranche group carries the snapshot's derived counts, and an empty level is
-    // an explicit zero, never a percentage.
+    // an explicit zero, never a percentage. #1231: the group also carries the delivery standard's
+    // own measure — its scenarios and specs — beside the work-package count.
     check(
-      l2.includes("1 project · 0 completed · 1/2 work packages · 1 done_unproven"),
-      "a tranche group carries the derived work-package count and the unproven name",
+      l2.includes(
+        "1 project · 0 completed · 1/2 work packages · 2/3 scenarios · 2/4 specs · 1 done_unproven",
+      ),
+      "a tranche group carries the derived work-package count, its scenarios and specs, and the unproven name",
     );
     check(
       l2.includes("1 project · 0 completed · 0/0 work packages"),
       "an empty tranche level is an explicit zero, not a percentage",
+    );
+    // #1322: the table view lists the tranche level too, with the same record measure — a
+    // table-only reader otherwise sees no tranche row at all.
+    const tableGroups = await page.locator("#main .gantt-table-group").allTextContents();
+    check(
+      tableGroups.some(
+        (text) =>
+          text.includes("Tranche 1 · closed") &&
+          text.includes("2/3 scenarios") &&
+          text.includes("2/4 specs"),
+      ),
+      "the table view lists the closed tranche with its record measure",
     );
 
     // 10c. L3: the project kanban with a work package and a loose card.
@@ -1380,6 +2071,80 @@ const shot = (name) => path.join(process.env.CONVEYOR_QA_OUTPUT || os.tmpdir(), 
     check(
       unrecorded.includes("notation not recorded") && unrecorded.includes("no document linked"),
       "an unrecorded notation and an unlinked document are said so, never guessed",
+    );
+
+    // 9. The destination prefers the live record (#1167 P4.1). `data/standards.js` is the build's
+    // static copy; `/design/data/standards.json` is the publisher's rolling record. The stub
+    // stands in for the server here (the harness loads file://): a newer record must replace the
+    // static global and re-render. The sections above ran with the fetch failing — that is the
+    // fallback path, and the static record rendered.
+    await page.addInitScript(() => {
+      // This page asks for the fixtures' shape and a stubbed live record; it must not also render
+      // the snapshot's data panel, which would add a table beside the record (#1167).
+      window.CONVEYOR_QA_NO_SNAPSHOT = true;
+      const realFetch = window.fetch;
+      window.fetch = (url, options) => {
+        if (String(url).includes("standards.json")) {
+          const live = {
+            schema: "design-standards/v1",
+            generated_at: "2099-01-01T00:00:00Z",
+            git_sha: "probe",
+            summary: {
+              artefacts: 1,
+              mandatory: 1,
+              evidenced: 1,
+              partial: 0,
+              absent: 0,
+              due: 1,
+              required_due: 1,
+              required_evidenced: 1,
+              required_partial: 0,
+              required_absent: 0,
+              optional_due: 0,
+              optional_absent: 0,
+              scheduled: 0,
+              standard_version: 4,
+              scope_through_tranche: 8,
+            },
+            artefacts: [
+              {
+                id: "std-probe-liveness",
+                standard: "MSP",
+                category: "liveness probe",
+                level: "programme",
+                mandatory: true,
+                due_state: "due",
+                status: "evidenced",
+                subject: { title: "probe" },
+                sections: [{ heading: "Provenance", status: "evidenced" }],
+                package_key: "",
+              },
+            ],
+          };
+          return Promise.resolve(
+            new Response(JSON.stringify(live), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
+        }
+        return realFetch ? realFetch(url, options) : Promise.reject(new Error("no fetch"));
+      };
+    });
+    await nav("standards");
+    await page.waitForFunction(
+      () => (document.querySelector("#main")?.innerText || "").includes("liveness probe"),
+      null,
+      { timeout: 5000 },
+    );
+    const freshnessState = await page.evaluate(() => ({
+      stamp: (window.CONVEYOR_STANDARDS || {}).generated_at || "",
+      rows: document.querySelectorAll("#main table.e-table tbody tr").length,
+      hasText: (document.querySelector("#main")?.innerText || "").includes("liveness probe"),
+    }));
+    check(
+      freshnessState.hasText && freshnessState.rows === 1,
+      "a newer live record replaces the static global and re-renders",
     );
 
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));

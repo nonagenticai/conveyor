@@ -1,0 +1,48 @@
+# governed_assets.submit — monitoring_strategy_programme_definition
+
+at: 2026-12-04T14:40:29.276428+00:00
+
+## input
+
+```json
+{
+ "id": "01a2417f-dd31-73ba-9b7d-54f408c4782e"
+}
+```
+
+## result
+
+```json
+{
+ "acceptance": [],
+ "body": "# Monitoring strategy \u2014 programme definition\n\nRetrospective MSP definition asset (SPEC_V2 \u00a78.3), composed from **Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)** (`01a21a15-98f9-708c-8b5c-cb8a937f5956`).\n\n## Monitoring strategy\n\nThe section derives from 20 cadence records: five tranches (`tranche-0` to `tranche-4`) across four kinds (`demo`, `pi`, `refinement`, `retro`). The five `demo` records are `materialised`; the other fifteen are `planned`. Every record references delegation `01a1ff1f-e4ba-72dc-9c1a-13049933cf14` and is marked retrospective.\n\n| Period | Kind | State | Tranche id | Version |\n|---|---|---|---|---|\n| tranche-0 | demo | materialised | 01a1e9e0-ced2-7769-b12f-f6fba0997914 | 2 |\n| tranche-1 | demo | materialised | 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 | 2 |\n| tranche-2 | demo | materialised | 01a1e9e0-e2ac-786b-ac48-3b8bcdf12188 | 2 |\n| tranche-3 | demo | materialised | 01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52 | 2 |\n| tranche-4 | demo | materialised | 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce | 2 |\n| tranche-0 | pi | planned | 01a1e9e0-ced2-7769-b12f-f6fba0997914 | 1 |\n| tranche-1 | pi | planned | 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 | 2 |\n| tranche-2 | pi | planned | 01a1e9e0-e2ac-786b-ac48-3b8bcdf12188 | 1 |\n| tranche-3 | pi | planned | 01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52 | 1 |\n| tranche-4 | pi | planned | 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce | 1 |\n| tranche-0 | refinement | planned | 01a1e9e0-ced2-7769-b12f-f6fba0997914 | 1 |\n| tranche-1 | refinement | planned | 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 | 1 |\n| tranche-2 | refinement | planned | 01a1e9e0-e2ac-786b-ac48-3b8bcdf12188 | 1 |\n| tranche-3 | refinement | planned | 01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52 | 1 |\n| tranche-4 | refinement | planned | 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce | 1 |\n| tranche-0 | retro | planned | 01a1e9e0-ced2-7769-b12f-f6fba0997914 | 1 |\n| tranche-1 | retro | planned | 01a1e9e0-d787-7f5c-b5ed-15b05f3dc531 | 1 |\n| tranche-2 | retro | planned | 01a1e9e0-e2ac-786b-ac48-3b8bcdf12188 | 1 |\n| tranche-3 | retro | planned | 01a1e9e0-eb54-74d8-a2b5-44fb2b87eb52 | 1 |\n| tranche-4 | retro | planned | 01a1e9e0-f4c0-727d-9afb-bb5b1e9783ce | 1 |\n\n_Source: msp.json#/cadences_\n",
+ "created_at": "2026-12-04T14:40:28.462384Z",
+ "id": "01a2417f-dd31-73ba-9b7d-54f408c4782e",
+ "key": "monitoring_strategy_programme_definition",
+ "kind": "monitoring_strategy",
+ "lens": {},
+ "links": {},
+ "meta": {
+  "derived_from": [
+   {
+    "category": "programme-strategies",
+    "id": "01a21a15-98f9-708c-8b5c-cb8a937f5956",
+    "kind": "document",
+    "title": "Programme Strategies \u2014 conveyor buildout (retrospective, 2026-11-22)"
+   }
+  ],
+  "plan_ref": "docs/plans/P0-programme-definition.md \u00a73",
+  "provenance": "retrospective",
+  "standard": "SPEC_V2 \u00a78.3"
+ },
+ "owner_user_id": null,
+ "phase_code": null,
+ "project_id": "01a1dcb8-d24b-76de-b901-56fd56e001bc",
+ "status": "in_review",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "Monitoring strategy \u2014 programme definition",
+ "updated_at": "2026-12-04T14:40:29.268838Z",
+ "version": 2
+}
+```

@@ -1,0 +1,3 @@
+# Render S09 — Documents and integrations capability map
+
+Action `models.render` of view 01a23afe-51f7-79fb-aaa2-98d444f60f66 at graph 3bc8729dc3b4.

@@ -1,0 +1,691 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "GEMBA-WALK",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "gemba-walk-archimate-a-psa-v1",
+  "title": "GEMBA-WALK — Solution concept (A / PSA)",
+  "description": "The walk client and its contract at a glance: the seats, the shell, the action sheet, the world port and the game host. Source: docs/plans/inception/GEMBA-WALK/02-architecture-design.md §A5 and §D1.",
+  "elements": [
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "Owner / sponsoring group",
+      "documentation": "The primacy decision is theirs; the instrument is reviewed by them. (§B2)"
+    },
+    {
+      "key": "br-product-owner",
+      "kind": "business_role",
+      "name": "Delivery seat (product owner)",
+      "documentation": "Lands on plan/board; emphasises cards, runs and approvals. (§B2)"
+    },
+    {
+      "key": "br-programme",
+      "kind": "business_role",
+      "name": "Programme seat (project office)",
+      "documentation": "Tranche, benefits, ADM and registers. (§B2)"
+    },
+    {
+      "key": "br-tenant-owner",
+      "kind": "business_role",
+      "name": "Owner seat (tenant owner)",
+      "documentation": "Approvals, members and tenant settings; destructive actions show refusals. (§B2)"
+    },
+    {
+      "key": "br-reviewer",
+      "kind": "business_role",
+      "name": "Reviewer seat (observer)",
+      "documentation": "Read-only evidence and decisions; write affordances are absent. (§B2)"
+    },
+    {
+      "key": "bs-walk",
+      "kind": "business_service",
+      "name": "Game-style operator client",
+      "documentation": "The walk at game.nonagentic.ai. (§A5, ADR 0024)"
+    },
+    {
+      "key": "bs-contract",
+      "kind": "business_service",
+      "name": "UI-independent action contract",
+      "documentation": "Every read and write is the existing route or action. (§A5)"
+    },
+    {
+      "key": "ac-shell",
+      "kind": "application_component",
+      "name": "Walk shell",
+      "documentation": "Seats, HUD, palette, map and the sheet host. (§A5)"
+    },
+    {
+      "key": "ac-router",
+      "kind": "application_component",
+      "name": "Router registry",
+      "documentation": "A route row carries the walk path, the app path, the room and the spec. (§A5)"
+    },
+    {
+      "key": "ac-destinations",
+      "kind": "application_component",
+      "name": "Destination modules",
+      "documentation": "One module per wing; reads a read model or a read action. (§A5)"
+    },
+    {
+      "key": "ac-sheets",
+      "kind": "application_component",
+      "name": "DOM sheet host",
+      "documentation": "Every record, form and decision is a sheet. (§A5)"
+    },
+    {
+      "key": "ac-actionsheet",
+      "kind": "application_component",
+      "name": "Schema-driven action sheet",
+      "documentation": "actions.describe to a form, with a labelled JSON fallback. (§A5)"
+    },
+    {
+      "key": "ac-api",
+      "kind": "application_component",
+      "name": "API client",
+      "documentation": "Manifest, describe and the invocation envelope with If-Match and Idempotency-Key. (§A5)"
+    },
+    {
+      "key": "ac-sse",
+      "kind": "application_component",
+      "name": "SSE client",
+      "documentation": "Fetch stream, Last-Event-ID and resync. (§A5)"
+    },
+    {
+      "key": "ac-auth",
+      "kind": "application_component",
+      "name": "Authentication",
+      "documentation": "Auth-code + PKCE S256; the token stays in memory. (§A5, R5)"
+    },
+    {
+      "key": "ac-world",
+      "kind": "application_component",
+      "name": "WorldView port",
+      "documentation": "Rooms, figures and state; never a work surface. (§A5)"
+    },
+    {
+      "key": "as-actions",
+      "kind": "application_service",
+      "name": "Action invocation",
+      "documentation": "POST /api/actions/{name}/invocations with the standard envelope. (§A5)"
+    },
+    {
+      "key": "as-reads",
+      "kind": "application_service",
+      "name": "Read routes",
+      "documentation": "GET /api/... read routes and read actions. (§A5)"
+    },
+    {
+      "key": "as-events",
+      "kind": "application_service",
+      "name": "Event stream",
+      "documentation": "GET /api/events?topics= over SSE. (§A5)"
+    },
+    {
+      "key": "ai-http",
+      "kind": "application_interface",
+      "name": "Browser ↔ API",
+      "documentation": "Same origin, bearer token and X-Active-Tenant; no CORS. (§D1)"
+    },
+    {
+      "key": "ai-oidc",
+      "kind": "application_interface",
+      "name": "Browser ↔ Keycloak",
+      "documentation": "Public client conveyor-game, standard flow + PKCE S256. (§D1, ADR 0024)"
+    },
+    {
+      "key": "do-manifest",
+      "kind": "data_object",
+      "name": "Action manifest and actions.describe",
+      "documentation": "Name, effect, scopes, schema, confirm, tenancy and the spec hash. (§C1)"
+    },
+    {
+      "key": "do-readmodel",
+      "kind": "data_object",
+      "name": "Destination read model",
+      "documentation": "The rows a destination renders. (§C1)"
+    },
+    {
+      "key": "do-route",
+      "kind": "data_object",
+      "name": "Frozen route census",
+      "documentation": "The 52 routes and 598 actions the gate compares to. (§A5, plan §6)"
+    },
+    {
+      "key": "ts-conveyor",
+      "kind": "technology_service",
+      "name": "conveyor service",
+      "documentation": "One Deployment and Service on :8930; no second image, port or runtime. (§D1)"
+    },
+    {
+      "key": "ts-keycloak",
+      "kind": "technology_service",
+      "name": "Keycloak conveyor-game",
+      "documentation": "The realm's public client with the conveyor audience. (§D1)"
+    },
+    {
+      "key": "sys-canvas",
+      "kind": "system_software",
+      "name": "canvas-2D projection",
+      "documentation": "Selected by ADR 0023; WebGL2 remains behind the port. (§D1)"
+    },
+    {
+      "key": "art-bevy",
+      "kind": "artifact",
+      "name": "bevy_ecs 0.20.1 (wasm32)",
+      "documentation": "The simulation behind WorldView. (§D1, ADR 0022)"
+    },
+    {
+      "key": "node-game",
+      "kind": "node",
+      "name": "game.nonagentic.ai host",
+      "documentation": "Cloudflare → cloudflared → istio → conveyor-public-vs. (§D1)"
+    }
+  ],
+  "relationships": [
+    {
+      "key": "r01",
+      "kind": "assignment",
+      "source": "ba-owner",
+      "target": "br-tenant-owner"
+    },
+    {
+      "key": "r02",
+      "kind": "assignment",
+      "source": "br-product-owner",
+      "target": "ac-shell"
+    },
+    {
+      "key": "r03",
+      "kind": "assignment",
+      "source": "br-programme",
+      "target": "ac-shell"
+    },
+    {
+      "key": "r04",
+      "kind": "assignment",
+      "source": "br-reviewer",
+      "target": "ac-shell"
+    },
+    {
+      "key": "r05",
+      "kind": "composition",
+      "source": "ac-shell",
+      "target": "ac-router"
+    },
+    {
+      "key": "r06",
+      "kind": "composition",
+      "source": "ac-shell",
+      "target": "ac-sheets"
+    },
+    {
+      "key": "r07",
+      "kind": "composition",
+      "source": "ac-shell",
+      "target": "ac-world"
+    },
+    {
+      "key": "r08",
+      "kind": "composition",
+      "source": "ac-router",
+      "target": "ac-destinations"
+    },
+    {
+      "key": "r09",
+      "kind": "composition",
+      "source": "ac-sheets",
+      "target": "ac-actionsheet"
+    },
+    {
+      "key": "r10",
+      "kind": "serving",
+      "source": "ac-shell",
+      "target": "bs-walk"
+    },
+    {
+      "key": "r11",
+      "kind": "serving",
+      "source": "as-actions",
+      "target": "bs-contract"
+    },
+    {
+      "key": "r12",
+      "kind": "serving",
+      "source": "ac-actionsheet",
+      "target": "as-actions"
+    },
+    {
+      "key": "r13",
+      "kind": "serving",
+      "source": "ac-api",
+      "target": "as-actions"
+    },
+    {
+      "key": "r14",
+      "kind": "serving",
+      "source": "ac-api",
+      "target": "as-reads"
+    },
+    {
+      "key": "r15",
+      "kind": "serving",
+      "source": "ac-sse",
+      "target": "as-events"
+    },
+    {
+      "key": "r16",
+      "kind": "serving",
+      "source": "ai-http",
+      "target": "ac-api"
+    },
+    {
+      "key": "r17",
+      "kind": "serving",
+      "source": "ai-oidc",
+      "target": "ac-auth"
+    },
+    {
+      "key": "r18",
+      "kind": "access",
+      "source": "ac-actionsheet",
+      "target": "do-manifest"
+    },
+    {
+      "key": "r19",
+      "kind": "access",
+      "source": "ac-destinations",
+      "target": "do-readmodel"
+    },
+    {
+      "key": "r20",
+      "kind": "access",
+      "source": "ac-router",
+      "target": "do-route"
+    },
+    {
+      "key": "r21",
+      "kind": "access",
+      "source": "as-reads",
+      "target": "do-readmodel"
+    },
+    {
+      "key": "r22",
+      "kind": "serving",
+      "source": "ts-conveyor",
+      "target": "as-actions"
+    },
+    {
+      "key": "r23",
+      "kind": "serving",
+      "source": "ts-conveyor",
+      "target": "as-reads"
+    },
+    {
+      "key": "r24",
+      "kind": "serving",
+      "source": "ts-conveyor",
+      "target": "as-events"
+    },
+    {
+      "key": "r25",
+      "kind": "serving",
+      "source": "ts-keycloak",
+      "target": "ai-oidc"
+    },
+    {
+      "key": "r26",
+      "kind": "serving",
+      "source": "sys-canvas",
+      "target": "ac-world"
+    },
+    {
+      "key": "r27",
+      "kind": "serving",
+      "source": "art-bevy",
+      "target": "ac-world"
+    },
+    {
+      "key": "r28",
+      "kind": "serving",
+      "source": "node-game",
+      "target": "ts-conveyor"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "GEMBA-WALK — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "br-product-owner",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "br-programme",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "br-tenant-owner",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "br-reviewer",
+          "bounds": {
+            "x": 40,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "bs-walk",
+          "bounds": {
+            "x": 300,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "bs-contract",
+          "bounds": {
+            "x": 560,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-shell",
+          "bounds": {
+            "x": 820,
+            "y": 170,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "ac-router",
+          "bounds": {
+            "x": 40,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "ac-destinations",
+          "bounds": {
+            "x": 300,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ac-sheets",
+          "bounds": {
+            "x": 560,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ac-actionsheet",
+          "bounds": {
+            "x": 820,
+            "y": 300,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "ac-api",
+          "bounds": {
+            "x": 40,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "ac-sse",
+          "bounds": {
+            "x": 300,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "ac-auth",
+          "bounds": {
+            "x": 560,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        },
+        {
+          "element": "ac-world",
+          "bounds": {
+            "x": 820,
+            "y": 430,
+            "w": 220,
+            "h": 80
+          },
+          "position": 15
+        },
+        {
+          "element": "as-actions",
+          "bounds": {
+            "x": 40,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 16
+        },
+        {
+          "element": "as-reads",
+          "bounds": {
+            "x": 300,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 17
+        },
+        {
+          "element": "as-events",
+          "bounds": {
+            "x": 560,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 18
+        },
+        {
+          "element": "ai-http",
+          "bounds": {
+            "x": 820,
+            "y": 560,
+            "w": 220,
+            "h": 80
+          },
+          "position": 19
+        },
+        {
+          "element": "ai-oidc",
+          "bounds": {
+            "x": 40,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 20
+        },
+        {
+          "element": "do-manifest",
+          "bounds": {
+            "x": 300,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 21
+        },
+        {
+          "element": "do-readmodel",
+          "bounds": {
+            "x": 560,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 22
+        },
+        {
+          "element": "do-route",
+          "bounds": {
+            "x": 820,
+            "y": 690,
+            "w": 220,
+            "h": 80
+          },
+          "position": 23
+        },
+        {
+          "element": "ts-conveyor",
+          "bounds": {
+            "x": 40,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 24
+        },
+        {
+          "element": "ts-keycloak",
+          "bounds": {
+            "x": 300,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 25
+        },
+        {
+          "element": "sys-canvas",
+          "bounds": {
+            "x": 560,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 26
+        },
+        {
+          "element": "art-bevy",
+          "bounds": {
+            "x": 820,
+            "y": 820,
+            "w": 220,
+            "h": 80
+          },
+          "position": 27
+        },
+        {
+          "element": "node-game",
+          "bounds": {
+            "x": 40,
+            "y": 950,
+            "w": 220,
+            "h": 80
+          },
+          "position": 28
+        }
+      ],
+      "connections": [
+        "r01",
+        "r02",
+        "r03",
+        "r04",
+        "r05",
+        "r06",
+        "r07",
+        "r08",
+        "r09",
+        "r10",
+        "r11",
+        "r12",
+        "r13",
+        "r14",
+        "r15",
+        "r16",
+        "r17",
+        "r18",
+        "r19",
+        "r20",
+        "r21",
+        "r22",
+        "r23",
+        "r24",
+        "r25",
+        "r26",
+        "r27",
+        "r28"
+      ]
+    }
+  ]
+}

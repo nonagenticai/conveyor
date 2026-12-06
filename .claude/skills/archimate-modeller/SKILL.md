@@ -12,6 +12,10 @@ allowed-actions:
   - models.render
   - models.compare
   - models.import_xmi
+  - models.export_xmi
+  - architecture.artifacts_get
+  - architecture.artifacts_entries
+  - architecture.artifacts_links
   - model_elements.create
   - model_elements.update
   - model_relationships.create
@@ -21,6 +25,7 @@ allowed-actions:
   - view_connections.create
   - documents.create
   - documents.request_publish
+  - documents.publish
   - architecture.artifacts_create
   - architecture.artifacts_update
   - architecture.artifacts_link
@@ -39,8 +44,7 @@ full ArchiMate 3.2 conformance (SPEC_V2 §8.6).
 
 One profile-legal model, one validated and published revision, one rendered document, one typed
 diagram artefact with `meta.building_block`, `meta.viewpoint`, `meta.model_id`, `meta.view_id`,
-`meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse
-links. The distinct approver signs; you prepare.
+`meta.graph_hash`, `meta.render_sha256`, non-empty entries and its derivation/realization/reuse links.
 
 ## Authority (read first)
 
@@ -53,7 +57,7 @@ links. The distinct approver signs; you prepare.
 | The action surface | `crates/actions/src/model/`, `crates/actions/src/architecture.rs` |
 | The render contract | `crates/render/src/lib.rs` — deterministic SVG/PNG/PDF |
 | The tenant's standard and profile | `architecture.profile_get` (never a hardcoded type id) |
-| Transport | `POST $CONVEYOR_URL/api/actions/<name>/invocations`, session bearer |
+| Transport | the operator path: `scripts/programme-record.py` runs `conveyor admin action invoke` in the deployed pod. The machine channel does not grant the model family, and `documents.create` needs the pod's object storage, so the session bearer is not the route for these writes. |
 
 ## Decision rights
 
@@ -67,8 +71,6 @@ links. The distinct approver signs; you prepare.
 ## Notation
 
 ### Element kinds
-
-The profile accepts these **30** kinds and refuses everything else at the door with a 422.
 
 | Layer | Kinds |
 |---|---|
@@ -88,8 +90,10 @@ The profile accepts these **30** kinds and refuses everything else at the door w
 | Any layer | `assignment`, `realization`, `serving`, `access`, `influence`, `triggering`, `flow` |
 
 A same-layer relationship whose ends sit on different layers is a validation finding, not an
-acceptable shortcut. A `principle` or `requirement` element carries `meta.governed_asset_id`; the
-validator resolves it in-tenant with the same title.
+acceptable shortcut.
+
+**Direction is the edge's meaning.** `source -[kind]-> target` points realizer → realized in every view; a view's left-to-right order is layout, never direction.
+A `principle`/`requirement` carries `meta.governed_asset_id` only when the record reports a governed asset; absent is valid.
 
 ### Viewpoints
 
@@ -99,17 +103,33 @@ unless the adopted profile names another subject:
 
 | Diagram key | Viewpoint |
 |---|---|
-| `principle_derivation`, `principle_realization` | Motivation |
+| `principle_derivation`, `principle_realization` | Motivation — the edges carry the semantics; see the pinned edges below, at the project's phase/plateau (`preliminary`/`psa` for Preliminary) |
 | `solution_concept` | Solution Concept |
 | `business_capability_map` | Capability Map |
+| `conceptual_data`, `logical_data`, `data_dissemination` | Data |
+| `application_communication` | Application Communication |
+| `process_application_realization` | Implementation & Migration / Realization |
+| `application_migration` | Implementation & Migration / Migration |
+| `software_distribution` | Technology |
 | `project_context_diagram` | Implementation & Migration / Project |
 | `benefits_diagram` | Benefits |
 
+`business_use_case` and `application_use_case` are UML subjects and `process_flow` is a BPMN
+subject; hand those keys to their skills rather than drawing them here.
+
+The motivation keys draw these edges; kinds are the profile's, direction semantic:
+
+| Diagram key | Edges (source -[kind]-> target) |
+|---|---|
+| `benefits_diagram` | `driver\|assessment\|stakeholder -[influence]-> goal`; `outcome -[realization]-> goal`; `work_package\|deliverable\|application_component\|business_service -[realization]-> outcome` |
+| `principle_derivation` | `driver\|assessment -[influence]-> goal`; `outcome -[realization]-> goal`; `principle -[influence]-> goal\|outcome` |
+| `principle_realization` | `requirement -[realization]-> principle`; without a governed requirement element, the realizing core element (`application_component`, `system_software`, `artifact`, `business_service`, …) `-[realization]-> principle` directly |
+| `project_context_diagram` | `work_package`/`deliverable` against the organisations, systems and technology they touch: `composition` in the Implementation layer, `triggering` inbound, `serving`/`flow` outward |
+
 ### Deferred
 
-The other 31 of the registry's 61 concepts are out: the physical layer, collaborations, product,
-contract, representation, meaning, value, implementation_event, plateau and junctions. Add one
-only as a profile data change, never as a free text kind.
+The other 31 of the registry's 61 concepts are out; add one only as a profile data change, never
+as a free text kind.
 
 ## Procedure
 
@@ -126,13 +146,12 @@ only as a profile data change, never as a free text kind.
 3. **Author the graph.** `model_elements.create` (`{model_id, kind, name, documentation, meta}`)
    and `model_relationships.create` (`{model_id, kind, source_id, target_id}`) with profile kinds
    only. Name each element by its business name; put the long description in `documentation`;
-   link a principle/requirement through `meta.governed_asset_id`.
-4. **Create the view.** `model_views.create` with `kind="archimate_view"`,
-   `meta.viewpoint` and `meta.metamodel`. `model_views.generate` lays out every element and is
-   only for an all-elements overview; a viewpoint diagram places its subset with
-   `view_objects.create` (`{view_id, element_id, bounds, position, label}`) and draws the
-   relationships among them with `view_connections.create` (`{view_id, relationship_id,
-   source_object_id, target_object_id, bendpoints}`).
+   link a principle/requirement through `meta.governed_asset_id` when the record reports one.
+4. **Create the view.** `model_views.create` with `kind="archimate_view"`, `meta.viewpoint` and
+   `meta.metamodel`. `model_views.generate` lays out all elements (overview only); a viewpoint
+   places its subset with `view_objects.create` (`{view_id, element_id, bounds, position,
+   label}`) and draws their relationships with `view_connections.create` (`{view_id,
+   relationship_id, source_object_id, target_object_id, bendpoints}`).
 5. **Validate, then wait.** `models.validate` returns the graph's `content_hash`. Poll
    `models.get` (bounded, ≤60 s) until `latest_validation_run.content_hash` equals it; stop on a
    timeout, a newer hash, or any finding whose severity is `error`. Do not publish around a
@@ -143,10 +162,12 @@ only as a profile data change, never as a free text kind.
 7. **Render the published graph.** `models.render` with the `view_id` and `format` `svg` (or
    `png`/`pdf`); assert the returned `graph_hash` equals the publish `content_hash`. A mismatch
    means the graph changed after publish: re-publish or restore, never ship the older document.
-8. **Store the document.** `documents.create` with `category="architecture-artifact-instance"`,
-   `content_type` `image/svg+xml`, `image/png` or `application/pdf`, the base64 bytes, the project
-   and `meta={model_id, view_id, graph_hash, renderer_version}`. Then
-   `documents.request_publish`; an admin publishes, you never call `documents.publish`.
+8. **Store and publish the document.** `documents.create` with
+   `category="architecture-artifact-instance"`, `content_type` `image/svg+xml`, `image/png` or
+   `application/pdf`, the base64 bytes, the project and `meta={model_id, view_id, graph_hash,
+   renderer_version}`. Publish the byte-backed render with `documents.request_publish` then
+   `documents.publish` (If-Match each version); the pack lists it and serves `attachment-<id>`.
+   The image is the artefact's public output; a row with neither body nor bytes still refuses.
 9. **Create the artefact.** `architecture.artifacts_create` with the standard row's ids,
    `artifact_kind="diagram"`, `document_id`, `purpose`/`stakeholders`/`scope`, the `meta` above
    plus `meta.ruleset="conveyor-archimate-3.2-v1"`, and non-empty `entries`: one row per drawn
@@ -154,26 +175,30 @@ only as a profile data change, never as a free text kind.
    view_object_id}`. An empty entries list is a skeleton and is refused.
 10. **Link and hand off.** `architecture.artifacts_link` the derivation, realization, reuse and
     dependency edges the design states. Hand the artefact to a distinct approver with
-    `architecture.artifacts_approve`; if you are the author you do not approve your own diagram.
+    `architecture.artifacts_approve`: the tenant's `conveyor-approver` seat under its published
+    standing delegation, named on the operator CLI's `--actor-id`; you never approve your own
+    diagram and never forge a human actor.
+
+**Register unit.** Author the key set under `docs/architecture/<project>/` (manifest, models, one
+binding per key; aliases only — a private hostname reds `no-private-refs`) and drive it with
+`scripts/model-artefacts.py --check|--plan|--apply|--verify --project <KEY>` (second apply: `writes=0`).
 
 **Updating.** An approved artefact is immutable: `architecture.artifacts_supersede` it, update the
 new draft's `document_id`/`meta`/`entries`, and hand it back for approval. Model, view, element,
-document and artefact edits carry `If-Match`; a `412` means re-read and retry once, never overwrite.
+document and artefact edits carry `If-Match`; a `412` means re-read and retry once.
 
-**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft** revision, never a publication.
-Compare it with `models.compare` against the published revision, validate the graph, and publish
-only after review. `models.export_xmi` is the interchange path back to a modelling tool.
+**Importing.** `models.import_xmi` (≤1 MiB) writes a **draft**, never a publication; compare with
+`models.compare`, validate, and publish only after review. `models.export_xmi` is the interchange
+path back to a modelling tool.
 
 ## Record
 
 | Output | Where |
 |---|---|
-| Model and revision | `models.create`/`publish`; read back with `models.get` |
+| Model, revision and validation | `models.create`/`publish`; `models.validate` → `models.get.latest_validation_run` |
 | View and layout | `model_views.create`/`generate`, `view_objects.create`, `view_connections.create` |
-| Validation | `models.validate` → `models.get.latest_validation_run` |
-| Document | `documents.create` → `documents.request_publish` → an admin's publish |
-| Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links |
-| Approval | the distinct approver's `architecture.artifacts_approve` — never yours |
+| Document | `documents.create` → `documents.request_publish` → `documents.publish` — the published byte-backed render, served as `attachment-<id>` |
+| Artefact | `architecture.artifacts_create` (then `artifacts_get`) with entries and links; the distinct approver approves, never you |
 
 ## Refusals
 
@@ -190,16 +215,14 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
   model changed after publish.**
 - **Refused: the artefact type is not in this tenant's `profile_get` standard, or its
   phase/plateau is not the project's; never invent `artifact_type_id`.**
-- **Refused: self-approval; the author prepares and the distinct approver signs.**
-- Never claim a live ArchiMate metamodel, full 3.2 conformance, or a renderer that derives a
-  diagram from a model other than the published `ModelSnapshot`.
+- **Refused: self-approval; the author prepares and the distinct approver signs.** Never claim a
+  live ArchiMate metamodel, full 3.2 conformance, or a diagram from anything but the published `ModelSnapshot`.
 
 ## Handoffs
 
 | When | Hand to |
 |---|---|
-| The artefact is software structure or behaviour (use case, class, component, sequence) | `uml-modeller` |
-| The artefact is a process flow or an SOP | `bpmn-modeller` |
+| The artefact is software structure/behaviour, or a process flow/SOP | `uml-modeller` / `bpmn-modeller` |
 | The artefact is a catalog or matrix | `standards-author` |
 | The phase's mandatory set, the contract or the compliance review is the question | `programme-architect` |
 | The diagram's content is a delivery-level design option | `solution-architect` |
@@ -208,14 +231,10 @@ only after review. `models.export_xmi` is the interchange path back to a modelli
 ## Verify
 
 ```bash
-test -f .claude/skills/archimate-modeller/SKILL.md
 python3 -I scripts/ci/check-modelling-skills.py --skill archimate
 python3 -I scripts/ci/check-modelling-skills.py --actions archimate
-conveyor auth token --tenant nonagentic
-TOKEN=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' ~/.conveyor/nonagentic.token)
-curl -fsS -X POST "$CONVEYOR_URL/api/actions/architecture.profile_get/invocations" \
-  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"input":{}}'
+# with CONVEYOR_SSH_KEY and CONVEYOR_HOST in the environment:
+python3 scripts/programme-record.py --action architecture.profile_get --input '{}'
 ```
 
-A `403 action-forbidden` is a missing grant — the operator's one `channels.policy_set` call, never
-a different route or tenant.
+A `403` there is the seat's or a gate's refusal, never a missing channel grant (see Authority).

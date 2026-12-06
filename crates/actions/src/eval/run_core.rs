@@ -162,12 +162,13 @@ pub(crate) async fn start_or_resume_run_tx(
                 ),
             ));
         }
-        let spent = ledger_spend_tx(&mut *tx, ctx.tenant, run.id, &version.prices, true)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "read the run's inference ledger");
-                ActionError::internal()
-            })?;
+        let (spent, _unpriced) =
+            ledger_spend_tx(&mut *tx, ctx.tenant, run.id, &version.prices, true)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the run's inference ledger");
+                    ActionError::internal()
+                })?;
         if spent >= ceiling as f64 {
             return Err(ActionError::new(
                 409,

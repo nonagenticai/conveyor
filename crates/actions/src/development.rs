@@ -34,8 +34,8 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
-    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES, Step,
-    auto_merge_in_force, validate_evidence,
+    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
+    RollbackBoundary, Step, auto_merge_in_force, validate_evidence,
 };
 use conveyor_store as store;
 use conveyor_store::approval::ApprovalRecord;
@@ -59,6 +59,17 @@ pub const REVIEW_GATE: &str = "development_projects.review";
 pub const MERGE_GATE: &str = "development_projects.merge_gate";
 /// The deploy gate's name. §9.3: a separate decision from the merge, always a person's.
 pub const DEPLOY_GATE: &str = "development_projects.deploy_gate";
+
+/// The specification's lifecycle vocabulary (§10.4, §12 T6/D34). A `dev.*` response names the
+/// development stage — `review`, `merge`, `deploy` — while the persisted approval row keeps the
+/// store's internal `development_projects.*` key. Only the `dev.*` wrappers map: the
+/// `development_projects.*` responses keep their existing vocabulary, so their consumers see no
+/// change (`conveyor#1553`).
+pub const DEV_REVIEW_STAGE: &str = "review";
+/// The merge stage, in the specification's vocabulary.
+pub const DEV_MERGE_STAGE: &str = "merge";
+/// The deploy stage, in the specification's vocabulary.
+pub const DEV_DEPLOY_STAGE: &str = "deploy";
 /// The `approval.kind` every development gate carries. The decision writer uses it (together
 /// with `meta.development_project_id`) to refuse the implementer.
 pub const GATE_KIND: &str = "development";
@@ -527,6 +538,32 @@ async fn load_step(
         .map_err(|error| development_error(error, "development_projects"))
 }
 
+/// The rollback plan's typed boundary (issue #669).
+///
+/// The deploy gate, the rollback action and the domain's evidence validator all read
+/// [`RollbackBoundary::decide`], so the plan has one reader and no caller restates the
+/// `backward_compatible`/`restore_path` rule. A plan that does not declare the boundary is
+/// refused rather than defaulted.
+fn rollback_boundary(plan: &DevelopmentStepRow) -> Result<RollbackBoundary, ActionError> {
+    let backward_compatible = plan
+        .evidence
+        .get("backward_compatible")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "rollback_plan_incomplete",
+                "the rollback plan carries no `backward_compatible` declaration; the schema \
+                 boundary it crosses cannot be decided",
+            )
+        })?;
+    RollbackBoundary::decide(
+        backward_compatible,
+        plan.evidence.get("restore_path").and_then(Value::as_str),
+    )
+    .map_err(|error| ActionError::new(409, "rollback_plan_incomplete", error.to_string()))
+}
+
 fn parse_step(raw: &str) -> Result<Step, ActionError> {
     raw.parse::<Step>()
         .map_err(|error| invalid("step", "invalid_value", error.to_string()))
@@ -942,6 +979,7 @@ async fn development_projects_charter(
             description: input.description.unwrap_or_default(),
             status: Some("active".to_owned()),
             programme_id: None,
+            portfolio_id: None,
             project_type_code: Some("development".to_owned()),
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -1400,26 +1438,19 @@ async fn development_projects_deploy_gate(
              without a tested rollback is refused",
         ));
     }
-    let restore_path = plan
-        .evidence
-        .get("restore_path")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|path| !path.is_empty());
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-        && restore_path.is_none()
-    {
+    // One typed boundary decision (issue #669): a plan that declares the deploy's migrations
+    // non-additive must name the gated restore path, and a plan that declares nothing is
+    // refused rather than defaulted.
+    if let Err(error) = rollback_boundary(&plan) {
         return Err(ActionError::new(
             422,
             "restore_path_missing",
-            "the deploy gate is refused: the rollback plan declares the deploy's migrations \
-             non-additive (`backward_compatible: false`) but names no restore path. A non-additive \
-             migration requires a restore-based rollback through the gated ops path; an \
-             application-only rollback is refused",
+            format!(
+                "the deploy gate is refused: {}. A non-additive migration requires a \
+                 restore-based rollback through the gated ops path; an application-only \
+                 rollback is refused",
+                error.detail
+            ),
         ));
     }
     if plan
@@ -1522,9 +1553,9 @@ async fn development_projects_rollback(
             ),
         ));
     }
-    // The rollback plan is schema-aware (issue #669): a plan that declares the deploy's
-    // migrations non-additive forbids an application-only rollback. The prior release cannot be
-    // trusted against a schema it was not built for; the plan names the restore path instead.
+    // The rollback plan is schema-aware (issue #669): the plan's typed boundary decides
+    // whether the prior release may serve against the newer schema. A schema-incompatible
+    // boundary has no application-only answer; the plan names the restore path instead.
     let plan = load_step(&mut *tx, ctx.tenant, project.id, Step::RollbackPlan)
         .await?
         .ok_or_else(|| {
@@ -1534,17 +1565,7 @@ async fn development_projects_rollback(
                 "a rollback plan exists before the deploy (§9.1 8)",
             )
         })?;
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-    {
-        let restore = plan
-            .evidence
-            .get("restore_path")
-            .and_then(Value::as_str)
-            .unwrap_or("the gated ops restore path");
+    if let RollbackBoundary::SchemaRestore { restore_path } = rollback_boundary(&plan)? {
         return Err(ActionError::new(
             409,
             "schema_restore_required",
@@ -1552,7 +1573,7 @@ async fn development_projects_rollback(
                 "the application rollback is refused: the recorded rollback plan declares the \
                  deploy's migrations non-additive, so the prior release cannot serve against the \
                  newer schema. Restore the database to the matching generation through the gated \
-                 ops path and record that as the rollback evidence: {restore}"
+                 ops path and record that as the rollback evidence: {restore_path}"
             ),
         ));
     }
@@ -2157,4 +2178,143 @@ async fn change_proof_required(
     Ok(HandlerOutput::ok(DevelopmentJudgingChangeOut {
         refused: false,
     }))
+}
+
+// ── the dev.* composition family (#1420) ─────────────────────────────────────────────────
+//
+// §10.4 names the development family `dev.open|implement|verify|merge|release|rollback` as the
+// one that "composes coding/git/CI actions". The composition here is over the project's own
+// store and gate path — one store, one gate path, never a second lifecycle. Owner decision
+// 2026-12-03: the spec stays as written; these actions carry its names.
+
+// ── dev.open ────────────────────────────────────────────────────────────────────────────
+/// `dev.open`, composing `development_projects.charter` (§6.4: one repo, one lane, one issue).
+#[crate::action(
+    name = "dev.open",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_open(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentCharterIn,
+) -> Result<HandlerOutput<DevelopmentProjectOut>, ActionError> {
+    development_projects_charter(tx, ctx, input).await
+}
+
+// ── dev.implement ───────────────────────────────────────────────────────────────────────
+/// `dev.implement`, composing `development_projects.record_step`.
+#[crate::action(
+    name = "dev.implement",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_implement(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentStepIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_record_step(tx, ctx, input).await
+}
+
+// ── dev.verify ──────────────────────────────────────────────────────────────────────────
+/// `dev.verify`, composing `development_projects.review_gate` with the CI verdict evidence.
+#[crate::action(
+    name = "dev.verify",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_verify(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_review_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_REVIEW_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.merge ───────────────────────────────────────────────────────────────────────────
+/// `dev.merge`, composing `development_projects.merge_gate`.
+#[crate::action(
+    name = "dev.merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_merge_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_MERGE_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.release ─────────────────────────────────────────────────────────────────────────
+/// `dev.release`, composing `development_projects.deploy_gate`.
+#[crate::action(
+    name = "dev.release",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write", "approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_release(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentGateIn,
+) -> Result<HandlerOutput<DevelopmentGateOut>, ActionError> {
+    let mut out = development_projects_deploy_gate(tx, ctx, input).await?;
+    out.value.gate = DEV_DEPLOY_STAGE.to_owned();
+    Ok(out)
+}
+
+// ── dev.rollback ────────────────────────────────────────────────────────────────────────
+/// `dev.rollback`, composing `development_projects.rollback`.
+#[crate::action(
+    name = "dev.rollback",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn dev_rollback(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DevelopmentRollbackIn,
+) -> Result<HandlerOutput<DevelopmentStepOut>, ActionError> {
+    development_projects_rollback(tx, ctx, input).await
 }

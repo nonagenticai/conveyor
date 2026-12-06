@@ -43,6 +43,8 @@ pub struct ProjectOut {
     pub status: String,
     /// The programme this project rolls up to.
     pub programme_id: Option<String>,
+    /// The first-class portfolio this project belongs to (D78).
+    pub portfolio_id: String,
     /// The project-type code (the matrix row's `code`).
     pub project_type_code: Option<String>,
     /// The current delivery phase.
@@ -102,6 +104,10 @@ pub struct ProjectCreateIn {
     /// A programme id, resolved under the caller's tenant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub programme_id: Option<Uuid>,
+    /// A portfolio id for a solo project; a project under a programme takes the programme's
+    /// portfolio and an explicit id that disagrees is refused. Absent means the tenant default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub portfolio_id: Option<Uuid>,
     /// An explicit key; absent means derived (`slug(title)`, uppercased, collision-suffixed).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
@@ -201,6 +207,10 @@ pub struct ProjectUpdateIn {
     /// The source repository.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repo_url: Option<String>,
+    /// The programme stage: `definition`, `capability` or `delivery` (0138). It is the
+    /// programme's stage, not the architecture plateau (`psa`/`hld`/`sd`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub programme_stage: Option<String>,
     /// Metadata merged into the row (keys absent from the patch are preserved).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
@@ -1072,6 +1082,7 @@ pub fn project_out(project: &Project) -> ProjectOut {
         description: project.description.clone(),
         status: project.status.clone(),
         programme_id: project.programme_id.map(|id| id.to_string()),
+        portfolio_id: project.portfolio_id.to_string(),
         project_type_code: project.project_type_code.clone(),
         phase_code: project.phase_code.clone(),
         owner_user_id: project.owner_user_id.map(|id| id.to_string()),

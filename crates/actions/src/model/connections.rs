@@ -130,6 +130,27 @@ async fn view_connections_update(
     let before = read_connection(&mut *tx, &ctx, input.id).await?;
     let expected = require_precondition_with(&ctx, action, connection_json(&before))?;
 
+    // A new end must be drawn on this connection's own view; the store refuses it at insert,
+    // and the update names the field rather than leaving a connector to another view.
+    for (field, object_id) in [
+        ("source_object_id", input.source_object_id),
+        ("target_object_id", input.target_object_id),
+    ] {
+        let Some(object_id) = object_id else {
+            continue;
+        };
+        if !store::view::object_in_view_tx(&mut *tx, ctx.tenant, before.view_id, object_id)
+            .await
+            .map_err(|error| model_error(error, action))?
+        {
+            return Err(invalid(
+                field,
+                "invalid_value",
+                "the object is missing or belongs to another view",
+            ));
+        }
+    }
+
     let after = match store::view::update_connection_tx(
         &mut *tx,
         ctx.tenant,
@@ -138,6 +159,8 @@ async fn view_connections_update(
         &ConnectionPatch {
             bendpoints: input.bendpoints,
             style: input.style,
+            source_object_id: input.source_object_id,
+            target_object_id: input.target_object_id,
         },
     )
     .await

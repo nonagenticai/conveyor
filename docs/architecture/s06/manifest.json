@@ -1,0 +1,45 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06",
+  "project_id": "01a1d039-0d2a-7007-bcd8-29bb24f36b54",
+  "order": 5,
+  "sources": [
+    "docs/plans/slices/S06-control-plane.md",
+    "the live register",
+    "docs/SPEC_V2.md § 8.1"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json"
+  ],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The control plane's design names the actions and records it owns, not an actor-goal use-case set; the actors' goals are recorded in the approved business capability map.",
+      "sources": [
+        "docs/plans/slices/S06-control-plane.md § 5.4 — approvals `pending → approved` / `pending → rejected`",
+        "the record's two approved diagram rows (no use-case key among them)"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The card → claim → run → gate → decide → done flow and the approval state machine are the delivery-unit lifecycle and its gates, already recorded as SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2; the control plane executes that process, so it is cited, not duplicated.",
+      "sources": [
+        "docs/plans/slices/S06-control-plane.md § 7 gate property (a) — `card → claim → run → gate → decide → cards.move(done)`",
+        "docs/plans/slices/S06-control-plane.md § 5.4 — the approval state machine",
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S06c",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s06c-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S06c — MCP tasks solution concept",
+  "purpose": "The MCP tasks surface at a glance: an MCP client that declares io.modelcontextprotocol/tasks calls projects.execute and receives resultType task, polls tasks/get through a project that waits on an approval, answers it with tasks/update, and reads a terminal result — the task is the run and the input is the approval, with no Python service in the path and no new table.",
+  "scope": "S06c — MCP tasks: enable_tasks, the three hooks, projects.execute, the run to task and approval to input-request mapping, cancel, TTL and actor provenance (docs/plans/slices/S06c-mcp-tasks.md; the record's solution_concept and stakeholder_map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the MCP client author",
+    "the agent-platform owner",
+    "the Architecture Board"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T11",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t11-archimate-b-hld-v1",
+  "title": "T11 — Metrics, metering and maturity capability map (B / HLD)",
+  "description": "The twelve capabilities T11 establishes: flow, cost, governance, quality (approval- and run-derived, and eval- and benchmark-backed), MSP programme metrics, metering roll-ups, drill-down, C0–C5 maturity, billing reconciliation, console reporting and knowledge metrics — each a computed read model over ledger rows. Source: the record's approved business_capability_map row; SPEC_V2's T11 tranche row and D37.",
+  "elements": [
+    {"key": "cap-metrics", "kind": "capability", "name": "Metrics, metering and maturity", "documentation": "The T11 capability: every metric recomputed from rows, every metering level summing to its children, the C0–C5 ladder and exact reconciliation (the record's business_capability_map entries; SPEC_V2's T11 row)."},
+    {"key": "cap-flow", "kind": "capability", "name": "Flow metrics", "documentation": "WIP, throughput, lead, cycle, queue and block time, and flow efficiency (the record's capability entry; metrics.flow)."},
+    {"key": "cap-cost", "kind": "capability", "name": "Cost metrics", "documentation": "Tokens, derived cost, and priced vs unpriced calls (the record's capability entry; metrics.usage and the commercial_price join at read time)."},
+    {"key": "cap-governance", "kind": "capability", "name": "Governance metrics", "documentation": "Approval rate, evidence completeness, gate latency and never-refused gates (the record's capability entry; metrics.programme and metrics.maturity)."},
+    {"key": "cap-quality-derived", "kind": "capability", "name": "Quality metrics — approval- and run-derived", "documentation": "Approval rate, rejection count and runs failed, over the nine-name evidence vocabulary (the record's capability entry)."},
+    {"key": "cap-quality-eval", "kind": "capability", "name": "Quality metrics — eval- and benchmark-backed", "documentation": "First-pass yield, rework rate, defect escapes, eval score and benchmark delta; the eval slices S17–S20 own those ledgers and T11 does not claim them (the record's capability entry, maturity elsewhere)."},
+    {"key": "cap-programme", "kind": "capability", "name": "MSP programme metrics", "documentation": "Benefits realised vs planned, benefit-at-risk, tranche decisions, tokens and runs (the record's capability entry; metrics.programme)."},
+    {"key": "cap-rollups", "kind": "capability", "name": "Metering roll-ups", "documentation": "Tenant, department, programme, project and job, each summing to its children; department attribution goes through the primary job_department (the record's capability entry; metrics.usage)."},
+    {"key": "cap-drilldown", "kind": "capability", "name": "Drill-down", "documentation": "Run, step and call; the steps and calls sum to the run (the record's capability entry; metrics.job)."},
+    {"key": "cap-maturity", "kind": "capability", "name": "C0–C5 maturity", "documentation": "A contiguous ladder over versioned thresholds; a level moves only when the measured evidence crosses its recorded minimum, and a missing metric never lifts it (the record's capability entry; metrics.threshold_get, metrics.threshold_update and metrics.maturity)."},
+    {"key": "cap-reconcile", "kind": "capability", "name": "Billing reconciliation", "documentation": "Matched, difference or unavailable at six decimals; divergence opens an incident card carrying both figures, and an unreachable service is unavailable, never zero (the record's capability entry; metrics.reconcile)."},
+    {"key": "cap-console", "kind": "capability", "name": "Console reporting", "documentation": "Live inference aggregates from the published snapshot, with no fixture fallback (the record's capability entry; measure.inference and #458)."},
+    {"key": "cap-knowledge", "kind": "capability", "name": "Knowledge metrics", "documentation": "Pack hit rate and lesson promotion rate; reported as unavailable with a reason because no lesson or knowledge-retrieval ledger exists (the record's capability entry; T8)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-metrics", "target": "cap-flow"},
+    {"key": "c-02", "kind": "composition", "source": "cap-metrics", "target": "cap-cost"},
+    {"key": "c-03", "kind": "composition", "source": "cap-metrics", "target": "cap-governance"},
+    {"key": "c-04", "kind": "composition", "source": "cap-metrics", "target": "cap-quality-derived"},
+    {"key": "c-05", "kind": "composition", "source": "cap-metrics", "target": "cap-quality-eval"},
+    {"key": "c-06", "kind": "composition", "source": "cap-metrics", "target": "cap-programme"},
+    {"key": "c-07", "kind": "composition", "source": "cap-metrics", "target": "cap-rollups"},
+    {"key": "c-08", "kind": "composition", "source": "cap-metrics", "target": "cap-drilldown"},
+    {"key": "c-09", "kind": "composition", "source": "cap-metrics", "target": "cap-maturity"},
+    {"key": "c-10", "kind": "composition", "source": "cap-metrics", "target": "cap-reconcile"},
+    {"key": "c-11", "kind": "composition", "source": "cap-metrics", "target": "cap-console"},
+    {"key": "c-12", "kind": "composition", "source": "cap-metrics", "target": "cap-knowledge"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T11 — Metrics, metering and maturity capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-metrics", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-flow", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-cost", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-governance", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-quality-derived", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-quality-eval", "bounds": {"x": 1080, "y": 200, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-programme", "bounds": {"x": 1340, "y": 200, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-rollups", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 7},
+        {"element": "cap-drilldown", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 8},
+        {"element": "cap-maturity", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 9},
+        {"element": "cap-reconcile", "bounds": {"x": 820, "y": 340, "w": 220, "h": 80}, "position": 10},
+        {"element": "cap-console", "bounds": {"x": 1080, "y": 340, "w": 220, "h": 80}, "position": 11},
+        {"element": "cap-knowledge", "bounds": {"x": 1340, "y": 340, "w": 220, "h": 80}, "position": 12}
+      ],
+      "connections": [
+        "c-01", "c-02", "c-03", "c-04", "c-05", "c-06",
+        "c-07", "c-08", "c-09", "c-10", "c-11", "c-12"
+      ]
+    }
+  ]
+}

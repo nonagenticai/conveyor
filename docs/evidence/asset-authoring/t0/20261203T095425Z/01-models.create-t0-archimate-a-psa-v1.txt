@@ -1,0 +1,3 @@
+# T0 — Model and contracts solution concept (A / PSA)
+
+Action `models.create` for project T0, archimate 3.2 at a/psa. Source docs/architecture/t0/models/a_psa.archimate.json (ec2f55e73d5d).

@@ -1,0 +1,3 @@
+# cap-tool-platform on T13 — Tool platform capability map
+
+Action `view_objects.create`.

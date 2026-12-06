@@ -137,7 +137,7 @@ insta = { version = "1.49.0", features = ["json"] }
 # style-resolved dates; that parsing surface is not worth hand-rolling and has no determinism
 # value. WRITING is ours (`crates/sheets` + `crates/zipstore`), because the byte-for-byte
 # reproducibility of what we produce is a contract, not a feature flag of a dependency.
-calamine = "0.38.0"
+calamine = "0.39.0"
 # ── S08 Part B2: the renderer ──────────────────────────────────────────────────────────────
 # ONE `usvg` tree serves all three formats: `resvg` rasterises it, `svg2pdf` converts it, so
 # PNG and PDF cannot disagree about the page. The versions are a MATCHED SET, not three
@@ -235,3 +235,8 @@ gherkin = { version = "0.16.0", default-features = false, features = ["parser"] 
 # build-artifact pruner maintains 25-35 GiB free for exactly this reason.
 [profile.dev]
 debug = 1
+
+# Keep the Bevy game within its wasm transfer budget (CR-WALK-005).
+[profile.release.package.walk-game]
+opt-level = "z"
+codegen-units = 1

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  S20 — the hillclimb round protocol (BPMN 2.0).
+
+  The source of the steps is docs/plans/slices/S20-eval-hillclimb.md § 1 (the objective and the
+  person's check-in cadence), § 3 (the round protocol: analyze → apply → run → record → keep or
+  revert), § 5 (the plan sign-off before round 1 and the optional per-round approval) and § 9
+  (a round returns to the caller; applying the winner is a person's action). Element ids double
+  as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="s20-hillclimb-round"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/s20">
+  <process id="hillclimb_round" name="Hillclimb round protocol" isExecutable="false">
+    <startEvent id="goal_and_stopping_condition_stated" name="A goal and a stopping condition are stated"/>
+    <userTask id="define_the_plan" name="Define the plan: goal, direction, stopping condition, a delta above the noise floor and the will/won't-change table"/>
+    <userTask id="request_the_plan_sign_off" name="Request the plan sign-off (gate eval_climb_plan) under evals:approve"/>
+    <exclusiveGateway id="plan_signed_off" name="Plan signed off?"/>
+    <userTask id="revise_the_plan" name="Revise the plan and re-request its sign-off"/>
+    <userTask id="propose_the_round" name="Propose one change: change_md, change_patch and the prediction (metric, direction, interval, falsifier)"/>
+    <userTask id="request_the_round_approval" name="Request the per-round approval when approve_each_round (gate eval_round)"/>
+    <exclusiveGateway id="round_approved" name="Round approved, or approval not required?"/>
+    <userTask id="revise_the_change" name="Revise the change and re-request the round approval"/>
+    <userTask id="run_the_full_set" name="Run the full set as an eval_run under S19's eval.run.tick, train and test side by side"/>
+    <userTask id="record_the_round" name="Record the round and keep or revert it on the held-out number"/>
+    <exclusiveGateway id="kept_or_reverted" name="Kept by the keep-or-revert rule?"/>
+    <userTask id="record_the_revert_reason" name="Record the revert and its reason"/>
+    <exclusiveGateway id="two_flat_test_deltas" name="Two consecutive flat test deltas?"/>
+    <userTask id="categorise_the_stall" name="Categorise the stall in the five buckets before another content round"/>
+    <exclusiveGateway id="stopping_condition_met" name="Stopping condition met or plateau reached?"/>
+    <userTask id="compare_the_winner" name="Compare the winner with the baseline: paired delta, CI and S17's exact McNemar"/>
+    <userTask id="write_the_final_report" name="Write the final report: per-round status table, four-part summary and the winner named"/>
+    <userTask id="apply_the_winning_version" name="A person applies the winning version as an ordinary procedures.update"/>
+    <endEvent id="climb_closed" name="The climb is closed with the winner recorded"/>
+
+    <sequenceFlow id="flow_01" sourceRef="goal_and_stopping_condition_stated" targetRef="define_the_plan"/>
+    <sequenceFlow id="flow_02" sourceRef="define_the_plan" targetRef="request_the_plan_sign_off"/>
+    <sequenceFlow id="flow_03" sourceRef="request_the_plan_sign_off" targetRef="plan_signed_off"/>
+    <sequenceFlow id="flow_04" sourceRef="plan_signed_off" targetRef="revise_the_plan" name="not signed"/>
+    <sequenceFlow id="flow_05" sourceRef="revise_the_plan" targetRef="round_within_the_change_table"/>
+    <sequenceFlow id="flow_06" sourceRef="plan_signed_off" targetRef="propose_the_round" name="signed; round 1 opens"/>
+    <sequenceFlow id="flow_07" sourceRef="propose_the_round" targetRef="request_the_round_approval"/>
+    <sequenceFlow id="flow_08" sourceRef="request_the_round_approval" targetRef="round_approved"/>
+    <sequenceFlow id="flow_09" sourceRef="round_approved" targetRef="revise_the_change" name="not approved"/>
+    <sequenceFlow id="flow_10" sourceRef="revise_the_change" targetRef="request_the_round_approval"/>
+    <sequenceFlow id="flow_11" sourceRef="round_approved" targetRef="run_the_full_set" name="approved or not required"/>
+    <sequenceFlow id="flow_12" sourceRef="run_the_full_set" targetRef="record_the_round"/>
+    <sequenceFlow id="flow_13" sourceRef="record_the_round" targetRef="kept_or_reverted"/>
+    <sequenceFlow id="flow_14" sourceRef="kept_or_reverted" targetRef="record_the_revert_reason" name="reverted"/>
+    <sequenceFlow id="flow_15" sourceRef="record_the_revert_reason" targetRef="propose_the_round"/>
+    <sequenceFlow id="flow_16" sourceRef="kept_or_reverted" targetRef="two_flat_test_deltas" name="kept"/>
+    <sequenceFlow id="flow_17" sourceRef="two_flat_test_deltas" targetRef="categorise_the_stall" name="two flat"/>
+    <sequenceFlow id="flow_18" sourceRef="two_flat_test_deltas" targetRef="stopping_condition_met" name="not flat"/>
+    <sequenceFlow id="flow_19" sourceRef="categorise_the_stall" targetRef="stopping_condition_met"/>
+    <sequenceFlow id="flow_20" sourceRef="stopping_condition_met" targetRef="propose_the_round" name="not met; next round"/>
+    <sequenceFlow id="flow_21" sourceRef="stopping_condition_met" targetRef="compare_the_winner" name="met or plateaued"/>
+    <sequenceFlow id="flow_22" sourceRef="compare_the_winner" targetRef="write_the_final_report"/>
+    <sequenceFlow id="flow_23" sourceRef="write_the_final_report" targetRef="apply_the_winning_version"/>
+    <sequenceFlow id="flow_24" sourceRef="apply_the_winning_version" targetRef="climb_closed"/>
+    <exclusiveGateway id="round_within_the_change_table" name="Round within the will/won't-change table?"/>
+    <userTask id="refuse_the_round_and_name_the_reason" name="Refuse the round and name the reason"/>
+    <endEvent id="round_refused" name="Round refused"/>
+    <sequenceFlow id="flow_25" sourceRef="round_within_the_change_table" targetRef="request_the_round_approval"/>
+    <sequenceFlow id="flow_26" sourceRef="round_within_the_change_table" targetRef="refuse_the_round_and_name_the_reason"/>
+    <sequenceFlow id="flow_27" sourceRef="refuse_the_round_and_name_the_reason" targetRef="round_refused"/>
+  </process>
+</definitions>

@@ -1,0 +1,3 @@
+# r-06 on S06d — Interaction connector standard solution concept
+
+Action `view_connections.create`.

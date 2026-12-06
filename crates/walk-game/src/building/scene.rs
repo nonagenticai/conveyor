@@ -1,0 +1,1282 @@
+//! The floor's content: the enclosed interior, its furniture and its people.
+//!
+//! One `FloorRoot` owns everything below. `furnish` builds the shell (walls, glazing, ceiling
+//! and light coves, columns), the zone carpets, one station per room in its kind's shape with
+//! its props, a figure at each station, the lift, the stairs, the andon cord and the planting —
+//! and registers one collider for every solid it spawns, so the map the avatar is stopped by is
+//! the geometry the player sees. Nothing here is a collision guess: the box added beside a desk
+//! is the box drawn there.
+//!
+//! Every station body is pickable and carries `StationMarker`, which the inventory counts, so
+//! the e2e spec proves the renderer spawned what the plan says.
+
+use std::collections::HashMap;
+
+use bevy::light::NotShadowCaster;
+use bevy::prelude::*;
+
+use crate::model::building::{Building, hex_to_srgb};
+use crate::model::collision::{
+    Aabb2, COLLEAGUE_RADIUS, CharacterBody, CollisionMap, WALL_THICKNESS,
+};
+use crate::model::layout::map_floor;
+use crate::model::simulation::{Press, Presses};
+use crate::model::traversal::{
+    LIFT_BACK, LIFT_DOOR, LIFT_LEAF_DEPTH, LIFT_WIDTH, LIFT_X, STAIR_BOTTOM, STAIR_LEFT,
+    STAIR_RIGHT, STAIR_RISER, STAIR_STEPS, STAIR_TOP, STAIR_TREAD, floor_base,
+};
+use crate::world::character::{DemoModel, IgnoreScenePicking};
+use crate::world::travel::Travel;
+use crate::world::{ActiveFloor, Avatar, RoomId, Selection, WorldPrompt};
+
+use super::StationKind;
+use super::materials::Art;
+use super::plan_floor;
+
+/// The storey's clear height to the underside of the ceiling.
+pub const ROOM_HEIGHT: f32 = 3.45;
+/// The ceiling slab's thickness.
+const CEILING_THICKNESS: f32 = 0.12;
+/// The glass curtain wall sits on the slab's south edge, inset by the wall thickness.
+const GLASS_Z: f32 = 12.45;
+/// Six ceiling lights per floor; the sun is the seventh light and the only shadow caster.
+pub const FLOOR_LIGHTS: usize = 6;
+
+/// One station's live marker: what the inventory publishes and the spec asserts.
+#[derive(Component, Clone, Debug)]
+pub struct StationMarker {
+    pub room: String,
+    pub kind: &'static str,
+    pub label: String,
+    pub zone: String,
+    /// The zone's accent colour, the station's material tint (`#rrggbb`).
+    pub colour: String,
+    /// World x of the station's body (the inventory publishes it for the collision spec).
+    pub x: f32,
+    /// World z of the station's body.
+    pub z: f32,
+}
+
+/// A live fixture marker: `lift`, `stairs` or `cord`.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct FixtureMarker {
+    pub kind: &'static str,
+}
+
+/// A figure standing at a station. The root entity sways; the inventory counts the markers.
+#[derive(Component, Clone, Debug)]
+pub struct FigureMarker {
+    /// The sway's phase offset, so the floor's figures do not move in lockstep.
+    pub phase: f32,
+    pub level: u32,
+    pub room: String,
+    pub name: &'static str,
+    pub maya: bool,
+}
+
+/// One floor's material lookups that depend on the building's palette.
+struct FloorPalette {
+    accents: HashMap<String, Handle<StandardMaterial>>,
+}
+
+fn accent_for<'a>(
+    palette: &'a mut FloorPalette,
+    materials: &mut Assets<StandardMaterial>,
+    hex: &str,
+) -> &'a Handle<StandardMaterial> {
+    palette.accents.entry(hex.to_string()).or_insert_with(|| {
+        let [r, g, b] = hex_to_srgb(hex).unwrap_or([0.6, 0.6, 0.6]);
+        materials.add(StandardMaterial {
+            base_color: Color::srgb(r, g, b),
+            perceptual_roughness: 0.55,
+            ..default()
+        })
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cube_at(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    mat: &Handle<StandardMaterial>,
+    x: f32,
+    y: f32,
+    z: f32,
+    w: f32,
+    h: f32,
+    d: f32,
+) {
+    parent.spawn((
+        Mesh3d(cube.clone()),
+        MeshMaterial3d(mat.clone()),
+        Transform::from_xyz(x, y, z).with_scale(Vec3::new(w, h, d)),
+        Pickable::IGNORE,
+    ));
+}
+
+fn mesh_at(
+    parent: &mut ChildSpawnerCommands,
+    mesh: &Handle<Mesh>,
+    mat: &Handle<StandardMaterial>,
+    x: f32,
+    y: f32,
+    z: f32,
+    scale: Vec3,
+) {
+    parent.spawn((
+        Mesh3d(mesh.clone()),
+        MeshMaterial3d(mat.clone()),
+        Transform::from_xyz(x, y, z).with_scale(scale),
+        Pickable::IGNORE,
+    ));
+}
+
+/// Registers a solid at the same plan position the caller just drew.
+fn solid(colliders: &mut CollisionMap, cx: f32, cz: f32, w: f32, d: f32) {
+    colliders.add(Aabb2::from_centre(cx, cz, w, d));
+}
+
+/// Furnish one floor under the caller's `FloorRoot` (local coordinates, y = 0 at the slab top).
+pub fn furnish(
+    parent: &mut ChildSpawnerCommands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    art: &Art,
+    building: &Building,
+    level: u32,
+    colliders: &mut CollisionMap,
+) {
+    let Some(plan) = plan_floor(building, level) else {
+        return;
+    };
+    // The materials carry normal maps, and Bevy's PBR fragment shader only samples one when the
+    // mesh has a tangent attribute — the whole normal-mapping block is gated on VERTEX_TANGENTS
+    // (bevy_pbr 0.20.1 `pbr_fragment.wesl`). Bevy's primitive generators do not write tangents,
+    // so they are generated here, once per primitive, before any station uses it.
+    let mut add = |primitive: Mesh| {
+        let handle = meshes.add(primitive);
+        if let Some(mut mesh) = meshes.get_mut(&handle) {
+            // Every primitive the game builds has UVs, so this only fails on a degenerate mesh;
+            // failing loudly beats shipping a silently flat surface.
+            mesh.generate_tangents()
+                .expect("a primitive with UVs must generate tangents");
+        }
+        handle
+    };
+    let cube = add(Cuboid::new(1.0, 1.0, 1.0).into());
+    let sphere = add(Sphere::new(0.13).into());
+    let cylinder = add(Cylinder::new(0.5, 1.0).into());
+    let plane = add(Plane3d::default().into());
+    let mut palette = FloorPalette {
+        accents: HashMap::new(),
+    };
+
+    spawn_shell(parent, &cube, &plane, art, colliders, level);
+    spawn_floor_finish(parent, &cube, art, building, level, &mut palette, materials);
+
+    for station in &plan.stations {
+        spawn_station(
+            parent,
+            &cube,
+            &cylinder,
+            art,
+            &mut palette,
+            materials,
+            station,
+        );
+        solid(
+            colliders,
+            station.x,
+            station.z + station_collider_offset(station.kind),
+            station_collider_size(station.kind).0,
+            station_collider_size(station.kind).1,
+        );
+    }
+
+    for (index, station) in plan.stations.iter().enumerate() {
+        spawn_figure(parent, station, level, index);
+    }
+
+    spawn_lift(parent, &cube, art, colliders, level);
+    spawn_stair_landing(parent, &cube, art, colliders, level);
+    if plan.fixtures.cord {
+        spawn_cord(parent, &cube, &cylinder, art, colliders);
+    }
+    spawn_plants(parent, &sphere, &cylinder, art, colliders);
+}
+
+/// The station's solid, in plan: the body plus the chairs in front of it.
+pub fn station_collider_size(kind: StationKind) -> (f32, f32) {
+    let (w, d) = kind.footprint();
+    match kind {
+        StationKind::Desk => (w + 0.15, d + 1.35),
+        StationKind::Council => (w + 0.3, d + 1.9),
+        StationKind::Board => (w + 0.1, d + 0.35),
+        StationKind::Server => (w + 0.1, d + 0.1),
+    }
+}
+
+/// Where the station's solid sits relative to the body's centre: the chairs are on the aisle
+/// side, so the box shifts towards them for the seated kinds.
+pub fn station_collider_offset(kind: StationKind) -> f32 {
+    match kind {
+        StationKind::Desk | StationKind::Council => 0.45,
+        StationKind::Board => -0.1,
+        StationKind::Server => 0.0,
+    }
+}
+
+/// The shell: slab, three walls, the glass curtain wall, the ceiling and its light coves, the
+/// columns and the skirting.
+fn spawn_shell(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    plane: &Handle<Mesh>,
+    art: &Art,
+    colliders: &mut CollisionMap,
+    level: u32,
+) {
+    let half_h = ROOM_HEIGHT / 2.0;
+    let slab_w = 32.0;
+    let slab_d = 21.6;
+    let slab_z = 1.8;
+
+    // The slab under everything.
+    slab(
+        parent,
+        cube,
+        &art.floor,
+        -0.25,
+        0.5,
+        level + 1 < crate::model::building::LEVELS,
+    );
+
+    // The three painted walls (north, west, east).
+    cube_at(
+        parent,
+        cube,
+        &art.wall,
+        0.0,
+        half_h,
+        -9.0 + WALL_THICKNESS / 2.0,
+        slab_w,
+        ROOM_HEIGHT,
+        WALL_THICKNESS,
+    );
+    for side in [-1.0, 1.0] {
+        cube_at(
+            parent,
+            cube,
+            &art.wall,
+            side * (16.0 - WALL_THICKNESS / 2.0),
+            half_h,
+            slab_z,
+            WALL_THICKNESS,
+            ROOM_HEIGHT,
+            slab_d,
+        );
+    }
+
+    // Skirting along the three walls, and the wainscot panel above it.
+    cube_at(
+        parent,
+        cube,
+        &art.baseboard,
+        0.0,
+        0.07,
+        -8.66,
+        slab_w - 0.6,
+        0.14,
+        0.06,
+    );
+    cube_at(
+        parent,
+        cube,
+        &art.wainscot,
+        0.0,
+        0.62,
+        -8.64,
+        slab_w - 0.6,
+        1.0,
+        0.07,
+    );
+    for side in [-1.0, 1.0] {
+        cube_at(
+            parent,
+            cube,
+            &art.baseboard,
+            side * 15.66,
+            0.07,
+            slab_z,
+            0.06,
+            0.14,
+            slab_d - 0.6,
+        );
+        cube_at(
+            parent,
+            cube,
+            &art.wainscot,
+            side * 15.64,
+            0.62,
+            slab_z,
+            0.07,
+            1.0,
+            slab_d - 0.6,
+        );
+    }
+
+    // The glass curtain wall: a continuous pane, a bottom rail and the mullions that break it.
+    // The pane is a non-shadow-caster: a blended transparent surface in Bevy still casts an
+    // opaque shadow, and a full-wall shadow would shut the sun out of the whole floor.
+    parent.spawn((
+        Mesh3d(cube.clone()),
+        MeshMaterial3d(art.glass.clone()),
+        Transform::from_xyz(0.0, ROOM_HEIGHT / 2.0 + 0.15, GLASS_Z).with_scale(Vec3::new(
+            slab_w - 2.0 * WALL_THICKNESS,
+            ROOM_HEIGHT - 0.3,
+            0.05,
+        )),
+        Pickable::IGNORE,
+        NotShadowCaster,
+    ));
+    cube_at(
+        parent,
+        cube,
+        &art.mullion,
+        0.0,
+        0.08,
+        GLASS_Z,
+        slab_w - 2.0 * WALL_THICKNESS,
+        0.16,
+        0.2,
+    );
+    cube_at(
+        parent,
+        cube,
+        &art.mullion,
+        0.0,
+        ROOM_HEIGHT - 0.06,
+        GLASS_Z,
+        slab_w - 2.0 * WALL_THICKNESS,
+        0.12,
+        0.2,
+    );
+    let mullions = 13;
+    for index in 0..=mullions {
+        let t = index as f32 / mullions as f32;
+        let x = -(slab_w / 2.0 - WALL_THICKNESS) + t * (slab_w - 2.0 * WALL_THICKNESS);
+        cube_at(
+            parent,
+            cube,
+            &art.mullion,
+            x,
+            half_h + 0.15,
+            GLASS_Z,
+            0.1,
+            ROOM_HEIGHT - 0.3,
+            0.22,
+        );
+    }
+
+    // The ceiling and its emissive coves.
+    slab(
+        parent,
+        cube,
+        &art.ceiling,
+        ROOM_HEIGHT + CEILING_THICKNESS / 2.0,
+        CEILING_THICKNESS,
+        level > 0,
+    );
+    for z in [-6.2_f32, -1.2, 3.8] {
+        cube_at(
+            parent,
+            cube,
+            &art.cove,
+            -1.8,
+            ROOM_HEIGHT - 0.03,
+            z,
+            20.0,
+            0.04,
+            0.16,
+        );
+    }
+    for x in [-8.0_f32, 8.0] {
+        cube_at(
+            parent,
+            cube,
+            &art.cove,
+            x,
+            ROOM_HEIGHT - 0.03,
+            slab_z,
+            0.16,
+            0.04,
+            15.0,
+        );
+    }
+
+    // The structural columns: one row near the glazing.
+    for x in [-12.0_f32, -4.0, 4.0, 12.0] {
+        cube_at(
+            parent,
+            cube,
+            &art.concrete,
+            x,
+            half_h,
+            9.0,
+            0.56,
+            ROOM_HEIGHT,
+            0.56,
+        );
+        solid(colliders, x, 9.0, 0.62, 0.62);
+    }
+
+    // The ceiling's fixtures: the emissive coves above are the visible light; these are the
+    // warm pools they cast. Six per floor, no shadows (the sun is the one shadow caster).
+    for (x, z) in [
+        (-8.0_f32, 5.0_f32),
+        (0.0, 5.0),
+        (8.0, 5.0),
+        (-8.0, -4.5),
+        (0.0, -4.5),
+        (8.0, -4.5),
+    ] {
+        parent.spawn((
+            PointLight {
+                intensity: 7_000.0,
+                range: 14.0,
+                color: Color::srgb(1.0, 0.90, 0.78),
+                shadow_maps_enabled: false,
+                ..default()
+            },
+            Transform::from_xyz(x, ROOM_HEIGHT - 0.18, z),
+        ));
+    }
+
+    // The city beyond the glass and the ground far below it, both unlit. The plane's base
+    // geometry lies in XZ with its normal up, so the backdrop turns it to face the room.
+    parent.spawn((
+        Mesh3d(plane.clone()),
+        MeshMaterial3d(art.city.clone()),
+        Transform::from_xyz(0.0, 14.0, 160.0)
+            .with_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2))
+            .with_scale(Vec3::new(260.0, 1.0, 130.0)),
+        Pickable::IGNORE,
+    ));
+    parent.spawn((
+        Mesh3d(plane.clone()),
+        MeshMaterial3d(art.ground.clone()),
+        Transform::from_xyz(0.0, -14.0, 70.0).with_scale(Vec3::new(400.0, 1.0, 200.0)),
+        Pickable::IGNORE,
+    ));
+}
+
+/// Draw the slab around the same opening the movement controller uses.
+fn slab(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    material: &Handle<StandardMaterial>,
+    y: f32,
+    thickness: f32,
+    opening: bool,
+) {
+    let lift_left = LIFT_X - LIFT_WIDTH / 2.0;
+    let lift_right = LIFT_X + LIFT_WIDTH / 2.0;
+    for (left, right, cutout) in [
+        (-16.0, lift_left, None),
+        (lift_left, lift_right, Some((LIFT_BACK, LIFT_DOOR))),
+        (lift_right, STAIR_LEFT, None),
+        (
+            STAIR_LEFT,
+            STAIR_RIGHT,
+            opening.then_some((STAIR_BOTTOM, STAIR_TOP)),
+        ),
+        (STAIR_RIGHT, 16.0, None),
+    ] {
+        let gaps = cutout.map_or([(-9.0, 12.6), (0.0, 0.0)], |(north, south)| {
+            [(-9.0, north), (south, 12.6)]
+        });
+        for (north, south) in gaps.into_iter().filter(|(north, south)| north < south) {
+            cube_at(
+                parent,
+                cube,
+                material,
+                (left + right) / 2.0,
+                y,
+                (north + south) / 2.0,
+                right - left,
+                thickness,
+                south - north,
+            );
+        }
+    }
+}
+
+/// The floor finish: the zone carpets with their accent strips.
+#[allow(clippy::too_many_arguments)]
+fn spawn_floor_finish(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    art: &Art,
+    building: &Building,
+    level: u32,
+    palette: &mut FloorPalette,
+    materials: &mut Assets<StandardMaterial>,
+) {
+    let layout = map_floor(&building.rooms_on(level));
+    for band in &layout.bands {
+        let carpet = art.carpets.get(&band.zone).cloned().unwrap_or_else(|| {
+            art.carpets
+                .values()
+                .next()
+                .cloned()
+                .unwrap_or_else(|| art.fabric.clone())
+        });
+        cube_at(
+            parent,
+            cube,
+            &carpet,
+            band.x + band.w / 2.0,
+            0.012,
+            band.z + band.d / 2.0,
+            band.w,
+            0.024,
+            band.d,
+        );
+        let accent = building
+            .zone(&band.zone)
+            .map(|zone| zone.colour.clone())
+            .unwrap_or_else(|| "#a5dabb".to_string());
+        let accent = accent_for(palette, materials, &accent).clone();
+        cube_at(
+            parent,
+            cube,
+            &accent,
+            band.x + band.w / 2.0,
+            0.05,
+            band.z + band.d + 0.12,
+            band.w,
+            0.05,
+            0.18,
+        );
+    }
+}
+
+fn spawn_station(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    cylinder: &Handle<Mesh>,
+    art: &Art,
+    palette: &mut FloorPalette,
+    materials: &mut Assets<StandardMaterial>,
+    station: &super::Station,
+) {
+    let (w, d) = station.kind.footprint();
+    let x = station.x;
+    let z = station.z;
+    let accent = accent_for(palette, materials, &station.colour).clone();
+    match station.kind {
+        StationKind::Desk => {
+            for dx in [-w * 0.4, w * 0.35] {
+                for dz in [-d * 0.3, d * 0.3] {
+                    cube_at(
+                        parent,
+                        cube,
+                        &art.metal,
+                        x + dx,
+                        0.36,
+                        z + dz,
+                        0.07,
+                        0.72,
+                        0.07,
+                    );
+                }
+            }
+            spawn_body(parent, cube, &art.wood, station, x, 0.76, z, w, 0.06, d);
+            parent.spawn((
+                Transform::from_xyz(x, 0.79, z - 0.14),
+                Visibility::default(),
+                IgnoreScenePicking,
+                DemoModel::Monitor,
+            ));
+            // Keyboard, mouse, papers, mug.
+            cube_at(
+                parent,
+                cube,
+                &art.dark_metal,
+                x,
+                0.80,
+                z + 0.12,
+                0.44,
+                0.02,
+                0.16,
+            );
+            cube_at(
+                parent,
+                cube,
+                &art.dark_metal,
+                x + 0.3,
+                0.80,
+                z + 0.12,
+                0.07,
+                0.025,
+                0.1,
+            );
+            cube_at(
+                parent,
+                cube,
+                &art.paper,
+                x + 0.52,
+                0.80,
+                z + 0.02,
+                0.22,
+                0.006,
+                0.3,
+            );
+            mesh_at(
+                parent,
+                cylinder,
+                &art.ceramic,
+                x - 0.5,
+                0.85,
+                z + 0.16,
+                Vec3::new(0.09, 0.1, 0.09),
+            );
+            spawn_chair(parent, cube, art, x, z + 0.62);
+        }
+        StationKind::Council => {
+            for dx in [-w * 0.4, w * 0.4] {
+                for dz in [-d * 0.32, d * 0.32] {
+                    cube_at(
+                        parent,
+                        cube,
+                        &art.metal,
+                        x + dx,
+                        0.35,
+                        z + dz,
+                        0.08,
+                        0.7,
+                        0.08,
+                    );
+                }
+            }
+            spawn_body(parent, cube, &art.wood, station, x, 0.72, z, w, 0.07, d);
+            for j in 0..3 {
+                cube_at(
+                    parent,
+                    cube,
+                    &art.paper,
+                    x - 0.72 + j as f32 * 0.58,
+                    0.77,
+                    z - 0.14,
+                    0.36,
+                    0.012,
+                    0.28,
+                );
+            }
+            cube_at(parent, cube, &accent, x, 0.765, z - 0.14, 0.5, 0.1, 0.34);
+            spawn_chair(parent, cube, art, x - 0.8, z + 0.92);
+            spawn_chair(parent, cube, art, x + 0.8, z + 0.92);
+            spawn_chair(parent, cube, art, x, z - 0.92);
+        }
+        StationKind::Board => {
+            spawn_body(
+                parent,
+                cube,
+                &art.wood_dark,
+                station,
+                x,
+                1.02,
+                z - 0.2,
+                1.9,
+                1.78,
+                0.2,
+            );
+            cube_at(parent, cube, &art.paper, x, 1.16, z - 0.085, 1.7, 1.5, 0.03);
+            let teal = accent_for(palette, materials, "#93b7ae").clone();
+            for j in 0..6 {
+                let col = j % 3;
+                let row = j / 3;
+                let tint = if col == 0 {
+                    &accent
+                } else if j % 2 == 0 {
+                    &teal
+                } else {
+                    &art.wood
+                };
+                cube_at(
+                    parent,
+                    cube,
+                    tint,
+                    x - 0.62 + col as f32 * 0.48,
+                    0.78 + row as f32 * 0.46,
+                    z - 0.055,
+                    0.3,
+                    0.26,
+                    0.012,
+                );
+            }
+            cube_at(parent, cube, &art.metal, x, 0.16, z - 0.12, 2.1, 0.06, 0.14);
+            for j in 0..3 {
+                mesh_at(
+                    parent,
+                    cylinder,
+                    &art.dark_metal,
+                    x - 0.3 + j as f32 * 0.12,
+                    0.2,
+                    z - 0.12,
+                    Vec3::new(0.02, 0.1, 0.02),
+                );
+            }
+        }
+        StationKind::Server => {
+            spawn_body(
+                parent,
+                cube,
+                &art.dark_metal,
+                station,
+                x,
+                1.19,
+                z,
+                1.36,
+                2.38,
+                0.94,
+            );
+            cube_at(
+                parent,
+                cube,
+                &art.glass,
+                x,
+                1.19,
+                z + 0.485,
+                1.16,
+                2.0,
+                0.02,
+            );
+            for j in 0..7 {
+                let y = 0.28 + j as f32 * 0.28;
+                cube_at(parent, cube, &art.metal, x, y, z + 0.49, 1.08, 0.2, 0.03);
+                let led = if (j + station.index).is_multiple_of(3) {
+                    &art.led_green
+                } else {
+                    &art.led_amber
+                };
+                cube_at(parent, cube, led, x + 0.38, y, z + 0.51, 0.05, 0.05, 0.015);
+                cube_at(parent, cube, led, x + 0.28, y, z + 0.51, 0.04, 0.04, 0.015);
+            }
+        }
+    }
+}
+
+/// A task chair: seat, back, gas lift and a five-star base.
+fn spawn_chair(parent: &mut ChildSpawnerCommands, cube: &Handle<Mesh>, art: &Art, x: f32, z: f32) {
+    cube_at(parent, cube, &art.fabric, x, 0.46, z, 0.5, 0.09, 0.5);
+    cube_at(
+        parent,
+        cube,
+        &art.fabric,
+        x,
+        0.73,
+        z + 0.23,
+        0.5,
+        0.56,
+        0.08,
+    );
+    cube_at(parent, cube, &art.metal, x, 0.28, z, 0.06, 0.32, 0.06);
+    cube_at(parent, cube, &art.dark_metal, x, 0.06, z, 0.56, 0.05, 0.1);
+    cube_at(parent, cube, &art.dark_metal, x, 0.06, z, 0.1, 0.05, 0.56);
+}
+
+pub(crate) fn colleague_body(station: &super::Station) -> CharacterBody {
+    CharacterBody {
+        x: station.x + 0.72,
+        z: station.z + 1.55,
+        radius: COLLEAGUE_RADIUS,
+    }
+}
+
+/// A colleague at an approach point beside the station.
+fn spawn_figure(
+    parent: &mut ChildSpawnerCommands,
+    station: &super::Station,
+    level: u32,
+    index: usize,
+) {
+    let maya = index.is_multiple_of(2);
+    let name = ["Maya", "Sam", "Nadia", "Eli", "Rosa", "Alex"][index % 6];
+    let body = colleague_body(station);
+    parent.spawn((
+        Transform::from_xyz(body.x, 0.0, body.z)
+            .with_rotation(Quat::from_rotation_y(std::f32::consts::PI)),
+        Visibility::default(),
+        FigureMarker {
+            phase: index as f32 * 0.71,
+            level,
+            room: station.room.clone(),
+            name,
+            maya,
+        },
+        IgnoreScenePicking,
+        if maya {
+            DemoModel::Maya
+        } else {
+            DemoModel::Sam
+        },
+    ));
+}
+
+#[derive(Component)]
+pub(crate) struct LiftCar(u32);
+
+#[derive(Component)]
+pub(crate) struct LiftDoor {
+    side: f32,
+    level: u32,
+}
+
+fn spawn_lift(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    art: &Art,
+    colliders: &mut CollisionMap,
+    level: u32,
+) {
+    let depth = LIFT_DOOR - LIFT_BACK;
+    let centre_z = (LIFT_BACK + LIFT_DOOR) / 2.0;
+    let half_width = LIFT_WIDTH / 2.0;
+    parent
+        .spawn((
+            Mesh3d(cube.clone()),
+            MeshMaterial3d(art.cove.clone()),
+            Transform::from_xyz(LIFT_X + half_width + 0.12, 1.25, LIFT_DOOR + 0.05)
+                .with_scale(Vec3::new(0.23, 0.42, 0.13)),
+            FixtureMarker { kind: "lift" },
+        ))
+        .observe(on_lift_click);
+    for side in [-1.0, 1.0] {
+        let x = LIFT_X + side * half_width;
+        cube_at(
+            parent,
+            cube,
+            &art.dark_metal,
+            x,
+            1.39,
+            LIFT_DOOR,
+            0.20,
+            2.78,
+            0.24,
+        );
+        solid(colliders, x, centre_z, 0.12, depth);
+    }
+    solid(colliders, LIFT_X, LIFT_BACK, LIFT_WIDTH, 0.12);
+    cube_at(
+        parent,
+        cube,
+        &art.dark_metal,
+        LIFT_X,
+        2.7,
+        LIFT_DOOR,
+        LIFT_WIDTH,
+        0.26,
+        0.24,
+    );
+    cube_at(
+        parent,
+        cube,
+        &art.cove,
+        LIFT_X,
+        2.71,
+        LIFT_DOOR + 0.14,
+        0.72,
+        0.08,
+        0.04,
+    );
+    parent
+        .spawn((Transform::default(), Visibility::default(), LiftCar(level)))
+        .with_children(|car| {
+            cube_at(
+                car, cube, &art.wood, LIFT_X, 0.015, centre_z, LIFT_WIDTH, 0.025, depth,
+            );
+            cube_at(
+                car,
+                cube,
+                &art.wainscot,
+                LIFT_X,
+                1.3,
+                LIFT_BACK,
+                LIFT_WIDTH,
+                2.6,
+                0.13,
+            );
+            cube_at(
+                car,
+                cube,
+                &art.ceiling,
+                LIFT_X,
+                2.62,
+                centre_z,
+                LIFT_WIDTH,
+                0.12,
+                depth,
+            );
+            cube_at(
+                car, cube, &art.cove, LIFT_X, 2.55, centre_z, 1.75, 0.035, 0.48,
+            );
+            cube_at(
+                car,
+                cube,
+                &art.mullion,
+                LIFT_X,
+                0.98,
+                LIFT_BACK + 0.15,
+                2.3,
+                0.04,
+                0.08,
+            );
+            for side in [-1.0, 1.0] {
+                cube_at(
+                    car,
+                    cube,
+                    &art.wood_dark,
+                    LIFT_X + side * half_width,
+                    1.35,
+                    centre_z,
+                    0.12,
+                    2.6,
+                    depth,
+                );
+                car.spawn((
+                    Mesh3d(cube.clone()),
+                    MeshMaterial3d(art.metal.clone()),
+                    Transform::from_xyz(LIFT_X + side * half_width / 2.0, 1.3, LIFT_DOOR)
+                        .with_scale(Vec3::new(half_width, 2.59, LIFT_LEAF_DEPTH)),
+                    LiftDoor { side, level },
+                    Pickable::IGNORE,
+                ));
+            }
+            car.spawn((
+                Mesh3d(cube.clone()),
+                MeshMaterial3d(art.cove.clone()),
+                Transform::from_xyz(LIFT_X + 1.31, 1.24, LIFT_DOOR - 0.65)
+                    .with_scale(Vec3::new(0.05, 0.47, 0.27)),
+            ))
+            .observe(on_lift_click);
+        });
+}
+
+pub(crate) fn animate_lift(
+    active: Res<ActiveFloor>,
+    travel: Res<Travel>,
+    mut car: Query<(&LiftCar, &mut Transform, &mut Visibility), Without<LiftDoor>>,
+    mut doors: Query<(&LiftDoor, &mut Transform), Without<LiftCar>>,
+) {
+    for (part, mut transform, mut visibility) in &mut car {
+        transform.translation.y = if part.0 == active.level {
+            travel.lift.car_offset
+        } else {
+            0.0
+        };
+        *visibility = if part.0 != active.level && travel.lift.locks_movement() {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        };
+    }
+    for (door, mut transform) in &mut doors {
+        let open = if door.level == active.level {
+            travel.lift.doors
+        } else {
+            0.0
+        };
+        transform.translation.x = LIFT_X + door.side * (LIFT_WIDTH / 4.0 + LIFT_WIDTH / 2.0 * open);
+    }
+}
+
+fn spawn_stair_landing(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    art: &Art,
+    colliders: &mut CollisionMap,
+    level: u32,
+) {
+    let width = STAIR_RIGHT - STAIR_LEFT;
+    let mid_x = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
+    parent.spawn((
+        Mesh3d(cube.clone()),
+        MeshMaterial3d(art.cove.clone()),
+        Transform::from_xyz(mid_x, 0.025, STAIR_TOP + 0.08)
+            .with_scale(Vec3::new(width, 0.035, 0.11)),
+        FixtureMarker { kind: "stairs" },
+        Pickable::IGNORE,
+    ));
+    for x in [STAIR_LEFT, STAIR_RIGHT] {
+        let mid_z = (STAIR_BOTTOM + STAIR_TOP) / 2.0;
+        solid(colliders, x, mid_z, 0.12, STAIR_TOP - STAIR_BOTTOM);
+        cube_at(
+            parent,
+            cube,
+            &art.mullion,
+            x,
+            1.08,
+            mid_z,
+            0.07,
+            0.065,
+            STAIR_TOP - STAIR_BOTTOM,
+        );
+        for z in [STAIR_BOTTOM, mid_z, STAIR_TOP] {
+            cube_at(parent, cube, &art.mullion, x, 0.52, z, 0.05, 1.04, 0.05);
+        }
+    }
+    if level == 0 {
+        // The top storey has no flight approached from its north landing.
+        solid(colliders, mid_x, STAIR_BOTTOM, width, 0.12);
+        cube_at(
+            parent,
+            cube,
+            &art.mullion,
+            mid_x,
+            1.04,
+            STAIR_BOTTOM,
+            width,
+            0.07,
+            0.065,
+        );
+        for x in [STAIR_LEFT, mid_x, STAIR_RIGHT] {
+            cube_at(
+                parent,
+                cube,
+                &art.mullion,
+                x,
+                0.50,
+                STAIR_BOTTOM,
+                0.055,
+                1.0,
+                0.055,
+            );
+        }
+    }
+}
+
+/// Flights live independently of the adjacent furnished floors so a preview can never duplicate them.
+pub(crate) fn spawn_stair_flights(commands: &mut Commands, meshes: &mut Assets<Mesh>, art: &Art) {
+    let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
+    let mid_x = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
+    let width = STAIR_RIGHT - STAIR_LEFT;
+    let run = STAIR_TOP - STAIR_BOTTOM;
+    let angle = -crate::model::traversal::STOREY_HEIGHT.atan2(run);
+    for upper in 0..crate::model::building::LEVELS - 1 {
+        let base = floor_base(upper + 1);
+        commands
+            .spawn((Transform::from_xyz(0.0, base, 0.0), Visibility::default()))
+            .with_children(|flight| {
+                for step in 0..STAIR_STEPS {
+                    let t = step as f32 + 0.5;
+                    let top = t * STAIR_RISER;
+                    let z = STAIR_BOTTOM + t * STAIR_TREAD;
+                    cube_at(
+                        flight,
+                        &cube,
+                        &art.concrete,
+                        mid_x,
+                        top - 0.13,
+                        z,
+                        width,
+                        0.26,
+                        STAIR_TREAD + 0.005,
+                    );
+                    cube_at(
+                        flight,
+                        &cube,
+                        &art.metal,
+                        mid_x,
+                        top + 0.012,
+                        z - STAIR_TREAD * 0.43,
+                        width - 0.06,
+                        0.023,
+                        0.035,
+                    );
+                }
+                for x in [STAIR_LEFT + 0.10, STAIR_RIGHT - 0.10] {
+                    for step in [0.0, 5.0, 10.0, 15.0, 20.0] {
+                        cube_at(
+                            flight,
+                            &cube,
+                            &art.dark_metal,
+                            x,
+                            step * STAIR_RISER + 0.5,
+                            STAIR_BOTTOM + step * STAIR_TREAD,
+                            0.055,
+                            1.0,
+                            0.055,
+                        );
+                    }
+                    flight.spawn((
+                        Mesh3d(cube.clone()),
+                        MeshMaterial3d(art.metal.clone()),
+                        Transform::from_xyz(
+                            x,
+                            1.0 + crate::model::traversal::STOREY_HEIGHT / 2.0,
+                            (STAIR_BOTTOM + STAIR_TOP) / 2.0,
+                        )
+                        .with_rotation(Quat::from_rotation_x(angle))
+                        .with_scale(Vec3::new(
+                            0.08,
+                            0.065,
+                            run.hypot(crate::model::traversal::STOREY_HEIGHT),
+                        )),
+                        Pickable::IGNORE,
+                    ));
+                }
+            });
+    }
+}
+
+fn spawn_cord(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    cylinder: &Handle<Mesh>,
+    art: &Art,
+    colliders: &mut CollisionMap,
+) {
+    mesh_at(
+        parent,
+        cylinder,
+        &art.accent_red,
+        0.0,
+        0.9,
+        5.65,
+        Vec3::new(0.06, 1.8, 0.06),
+    );
+    parent.spawn((
+        Mesh3d(cube.clone()),
+        MeshMaterial3d(art.accent_red.clone()),
+        Transform::from_xyz(0.0, 1.72, 5.65).with_scale(Vec3::new(0.5, 0.06, 0.06)),
+        FixtureMarker { kind: "cord" },
+        Pickable::IGNORE,
+    ));
+    solid(colliders, 0.0, 5.65, 0.2, 0.2);
+}
+
+fn spawn_plants(
+    parent: &mut ChildSpawnerCommands,
+    sphere: &Handle<Mesh>,
+    cylinder: &Handle<Mesh>,
+    art: &Art,
+    colliders: &mut CollisionMap,
+) {
+    for (x, z) in [(-13.4_f32, 6.4), (-5.4, 6.4), (5.4, 6.4), (13.4, 6.4)] {
+        mesh_at(
+            parent,
+            cylinder,
+            &art.ceramic,
+            x,
+            0.24,
+            z,
+            Vec3::new(0.46, 0.48, 0.46),
+        );
+        // The trunk and a dense crown that starts at the pot's rim, not floating above it.
+        mesh_at(
+            parent,
+            cylinder,
+            &art.plant,
+            x,
+            0.82,
+            z,
+            Vec3::new(0.09, 1.2, 0.09),
+        );
+        for (dx, dy, dz, s) in [
+            (0.0_f32, 1.02_f32, 0.0_f32, 0.9_f32),
+            (0.24, 1.16, 0.08, 0.7),
+            (-0.22, 1.1, -0.1, 0.66),
+            (0.08, 1.34, -0.04, 0.6),
+            (-0.1, 1.44, 0.12, 0.52),
+        ] {
+            mesh_at(
+                parent,
+                sphere,
+                &art.plant,
+                x + dx,
+                0.42 + dy,
+                z + dz,
+                Vec3::splat(s),
+            );
+        }
+        solid(colliders, x, z, 0.55, 0.55);
+    }
+}
+
+/// The pickable station body: the room's sheet subject and the inventory's row.
+#[allow(clippy::too_many_arguments)]
+fn spawn_body(
+    parent: &mut ChildSpawnerCommands,
+    cube: &Handle<Mesh>,
+    mat: &Handle<StandardMaterial>,
+    station: &super::Station,
+    x: f32,
+    y: f32,
+    z: f32,
+    w: f32,
+    h: f32,
+    d: f32,
+) {
+    parent
+        .spawn((
+            Mesh3d(cube.clone()),
+            MeshMaterial3d(mat.clone()),
+            Transform::from_xyz(x, y, z).with_scale(Vec3::new(w, h, d)),
+            RoomId(station.room.clone()),
+            StationMarker {
+                room: station.room.clone(),
+                kind: station.kind.code(),
+                label: station.label.clone(),
+                zone: station.zone.clone(),
+                colour: station.colour.clone(),
+                x,
+                z,
+            },
+        ))
+        .observe(on_room_click);
+}
+
+/// Turn toward the player during a conversation and settle back toward the desk.
+pub(crate) fn sway_figures(
+    time: Res<Time>,
+    prompt: Res<WorldPrompt>,
+    avatar: Query<&Transform, With<Avatar>>,
+    mut figures: Query<(Entity, &mut Transform), (With<FigureMarker>, Without<Avatar>)>,
+) {
+    let Ok(avatar) = avatar.single() else { return };
+    let blend = 1.0 - (-8.0 * time.delta_secs()).exp();
+    for (entity, mut transform) in &mut figures {
+        let delta = avatar.translation - transform.translation;
+        let yaw = if prompt.speaking == Some(entity) {
+            delta.x.atan2(delta.z)
+        } else {
+            std::f32::consts::PI
+        };
+        transform.rotation = transform.rotation.slerp(Quat::from_rotation_y(yaw), blend);
+    }
+}
+
+/// A click on a station opens that room's work sheet.
+fn on_room_click(
+    mut click: On<PointerClick>,
+    active: Res<ActiveFloor>,
+    roots: Query<&crate::world::FloorRoot>,
+    rooms: Query<(&RoomId, &ChildOf)>,
+    mut selection: ResMut<Selection>,
+) {
+    if let Ok((id, parent)) = rooms.get(click.entity)
+        && roots
+            .get(parent.parent())
+            .is_ok_and(|root| root.level == active.level)
+    {
+        selection.room = Some(id.0.clone());
+    }
+    click.propagate(false);
+}
+
+/// Pointer and keyboard use the same physical call/boarding rules.
+fn on_lift_click(mut click: On<PointerClick>, mut presses: ResMut<Presses>) {
+    presses.0.push_back(Press::UseLift);
+    click.propagate(false);
+}

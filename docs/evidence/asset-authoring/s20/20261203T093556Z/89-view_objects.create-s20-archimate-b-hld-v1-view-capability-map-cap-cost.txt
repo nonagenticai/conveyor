@@ -1,0 +1,3 @@
+# cap-cost on S20 — Eval hillclimb capability map
+
+Action `view_objects.create`.

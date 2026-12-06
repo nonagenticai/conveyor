@@ -439,6 +439,7 @@ async fn tranche_review_persists_decision_and_evidence() {
         "{updated}"
     );
     let delegation = support::delegation_ref(&running, "dev:alice").await;
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
     let mut evidence = support::tranche_review_evidence(
         &pg,
         &seeded,
@@ -452,6 +453,7 @@ async fn tranche_review_persists_decision_and_evidence() {
         "id": tranche,
         "decision": "continue",
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(&running, "dev:alice", &input).await;
@@ -676,7 +678,13 @@ async fn msp_deletes_and_refusals() {
         .invoke_full(
             "registers.create",
             "dev:alice",
-            json!({"project_id": project, "kind": "issue", "title": "Free issue"}),
+            json!({
+                "project_id": project,
+                "kind": "issue",
+                "title": "Free issue",
+                "meta": {"owner": "the test seat"},
+                "review_at": "2026-12-15"
+            }),
             None,
             None,
             None,

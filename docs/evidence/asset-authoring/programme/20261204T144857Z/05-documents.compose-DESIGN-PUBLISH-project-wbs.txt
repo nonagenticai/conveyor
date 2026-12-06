@@ -1,0 +1,56 @@
+# documents.compose — DESIGN-PUBLISH-project-wbs
+
+at: 2026-12-04T14:49:02.120349+00:00
+
+## input
+
+```json
+{
+ "body": "# Project WBS \u2014 DESIGN-PUBLISH\n## Work packages\n\n`01a1ff3e-50d7-74e4-bf2c-5e866b75cc86` 'Publish the studio design pack and its retrospective closure record' (kind deliverable, status accepted, WSJF 7.0)\n\n## Acceptance\n\n`01a1ff3e-50d7-74e4-bf2c-5e866b75cc86`: acceptance/programme/DESIGN-PUBLISH.toml, docs/evidence/rework/DESIGN-PUBLISH.json, docs/evidence/rework/tranche-0/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "category": "project-wbs",
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publishable": true,
+ "title": "Project WBS \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project WBS \u2014 DESIGN-PUBLISH\n## Work packages\n\n`01a1ff3e-50d7-74e4-bf2c-5e866b75cc86` 'Publish the studio design pack and its retrospective closure record' (kind deliverable, status accepted, WSJF 7.0)\n\n## Acceptance\n\n`01a1ff3e-50d7-74e4-bf2c-5e866b75cc86`: acceptance/programme/DESIGN-PUBLISH.toml, docs/evidence/rework/DESIGN-PUBLISH.json, docs/evidence/rework/tranche-0/acts.md\n\n## Status\n\n1 work-package node(s); accepted: 1.\n",
+ "card_id": null,
+ "category": "project-wbs",
+ "content_hash": "41d76e71d281834dd3f330843bbd704263a461b6c43804e4f5872bea1fc33365",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:02.102764Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-b39b-7691-8197-cb51c14c6015",
+ "kind": "document",
+ "meta": {
+  "category": "project-wbs",
+  "content_type": "text/markdown",
+  "sha256": "41d76e71d281834dd3f330843bbd704263a461b6c43804e4f5872bea1fc33365",
+  "size_bytes": 434,
+  "unit": "DESIGN-PUBLISH"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:02.102764Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 434,
+ "status": "active",
+ "title": "Project WBS \u2014 DESIGN-PUBLISH (Publish the SPEC_V2 studio design pack, live) (retrospective, issue #1468)",
+ "unit": "DESIGN-PUBLISH",
+ "updated_at": "2026-12-04T14:49:02.102764Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

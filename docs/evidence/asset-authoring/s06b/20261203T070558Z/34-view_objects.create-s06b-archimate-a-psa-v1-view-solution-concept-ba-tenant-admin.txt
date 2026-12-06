@@ -1,0 +1,3 @@
+# ba-tenant-admin on S06b — Agent interface solution concept
+
+Action `view_objects.create`.

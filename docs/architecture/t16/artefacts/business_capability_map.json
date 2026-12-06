@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T16",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "t16-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "T16 — Procedure ingestion capability map",
+  "purpose": "The five live capabilities the project establishes: procedure governance (ingest and publish behind a gate), assurance (an unreviewed source cannot bind), knowledge management (a bound knowledge pack), process execution (a bound job runs the PDDL steps) and version management (a re-ingest versions the draft).",
+  "scope": "T16 — SOP, RDF/OWL and process-document ingestion (docs/SPEC_V2.md § 5.6; the record's business_capability_map row).",
+  "stakeholders": [
+    "The Architecture Board",
+    "the delivery teams",
+    "operations / procedure owners",
+    "the procedure publishers"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

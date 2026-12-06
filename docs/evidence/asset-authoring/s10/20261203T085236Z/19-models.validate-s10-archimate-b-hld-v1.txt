@@ -1,0 +1,3 @@
+# Validate S10 — Copilot / AG-UI capability map (B / HLD)
+
+Action `models.validate` for model 01a23b11-8e61-7107-924a-d47663c9170d.

@@ -1,0 +1,3 @@
+# Publish S06b — Agent interface solution concept (A / PSA)
+
+Action `models.publish` for model 01a23ab9-8550-71d0-9d86-cbb9eed351f6 at If-Match 1 after validation 5ef4a513eda9.

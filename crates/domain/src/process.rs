@@ -56,6 +56,16 @@ impl StepKind {
         }
     }
 
+    /// Whether a judge rejection reruns the step's position (D28).
+    ///
+    /// The rerun hands the reject reason to the next attempt so the model can improve. A
+    /// computed step's action has already applied its effect in the transaction that produced
+    /// the output, so a second invocation can only double the effect or be refused; its reject
+    /// is final and the executor fails on the verdict (conveyor#1642).
+    pub fn reruns_on_judge_reject(self) -> bool {
+        !matches!(self, Self::Computed)
+    }
+
     /// Parse the stored spelling; `None` for anything else.
     pub fn parse(text: &str) -> Option<Self> {
         match text {
@@ -729,6 +739,19 @@ mod tests {
         ]));
         let manifest = manifest();
         validate_publish(&steps, &facts(&manifest)).expect("a legal process");
+    }
+
+    #[test]
+    fn a_converted_bpmn_gateway_is_a_legal_gate() {
+        // The converter names every BPMN gateway `bpmn_gateway`; once the tenant's catalogue
+        // carries that code the step is legal, and it is still a gate with a blank action.
+        let mut facts = facts(&manifest());
+        facts.gates.push("bpmn_gateway".to_owned());
+        let steps = parse_steps(json!([
+            {"kind": "gate", "gate_kind": "bpmn_gateway", "actor": "system"},
+            {"action": "cards.claim"},
+        ]));
+        validate_publish(&steps, &facts).expect("the converter's gate is legal");
     }
 
     #[test]

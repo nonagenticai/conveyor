@@ -1,0 +1,3 @@
+# Supersede Solution concept — usage inventory
+
+Action `architecture.artifacts_supersede` at If-Match 3.

@@ -40,7 +40,7 @@ ON_DEMAND = "decision"
 DEFAULT_ON_DEMAND = [ON_DEMAND]
 STANDARDS = {"MSP", "TOGAF", "SAFe", "PMP", "SPEC", "Delivery"}
 LEVELS = {"portfolio", "programme", "project", "work_package"}
-SUBJECT_KINDS = {"programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card"}
+SUBJECT_KINDS = {"programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card", "work_package"}
 SOURCE_KINDS = {"rows", "documents", "computed", "register", "absence"}
 # SPEC_V2 §8.1, §8.2 and §8.3 name the artefacts each standard requires. The prose is not a
 # parser (the programme seed follows the same rule), so the named lists are data: every named
@@ -164,8 +164,8 @@ def read_json(path: Path) -> dict:
 
 def validate(std: dict) -> list[str]:
     errors: list[str] = []
-    if std.get("version") != 4:
-        errors.append(f"standard version is {std.get('version')!r}, expected 4")
+    if std.get("version") != 5:
+        errors.append(f"standard version is {std.get('version')!r}, expected 5")
 
     categories = std.get("categories")
     if not isinstance(categories, list) or not categories:

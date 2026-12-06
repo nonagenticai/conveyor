@@ -1,0 +1,3 @@
+# Validate the kata_improvement_loop draft
+
+Action `procedures.validate`.

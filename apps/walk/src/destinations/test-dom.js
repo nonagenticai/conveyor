@@ -44,6 +44,13 @@ class FakeNode {
     this._first();
   }
 
+  /** @param {...any} kids */
+  replaceChildren(...kids) {
+    this.children = [];
+    this.firstChild = null;
+    this.append(...kids);
+  }
+
   remove() {
     if (this.parent) this.parent.removeChild(this);
   }

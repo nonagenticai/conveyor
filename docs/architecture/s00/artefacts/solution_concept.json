@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S00",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s00-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S00 — Usage inventory solution concept",
+  "purpose": "The usage inventory at a glance: the four surface manifests and the ranked evidence set, the normaliser, working set, classifier and the signed parity contract, and the stakeholders and estate sources it serves.",
+  "scope": "S00 — Usage inventory → parity/parity.yaml (docs/plans/slices/S00-usage-inventory.md; the record's solution-concept and stakeholder-map rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme owner",
+    "the programme architect",
+    "the S0 executor",
+    "the later slices",
+    "the estate operator"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

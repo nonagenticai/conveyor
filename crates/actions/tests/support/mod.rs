@@ -12,6 +12,7 @@
 //! dev principals `dev-a`/`alice` and `dev-b`/`bob` **with active app_licence rows** —
 //! because the invocation route is licence-gated (S04 decision 9).
 
+pub mod close;
 pub mod kata;
 pub mod lesson;
 pub mod proof;
@@ -289,11 +290,12 @@ pub struct Seeded {
     pub user_id: Uuid,
 }
 
-/// The three §8.3 evidence classes as real programme rows, for a tranche review in a test.
+/// The four §8.3 evidence classes as real programme rows, for a tranche review in a test.
 ///
 /// The review's evidence is citation, not prose: the store resolves every cited id. This
-/// creates an approved management baseline, a benefit profile and a risk row (with its own
-/// fixture project) in the tranche's programme and returns them as the review's evidence.
+/// creates an approved management baseline, a benefit profile, a risk row (with its own fixture
+/// project) and a live delivery contract for that project, and returns them as the review's
+/// evidence — the four classes the process artefact names.
 pub async fn tranche_review_evidence(pg: &Pg, seeded: &Seeded, tranche: Uuid) -> serde_json::Value {
     let programme: Uuid = sqlx::query_scalar(
         "SELECT programme_id FROM programme_tranche WHERE tenant_id = $1 AND id = $2",
@@ -343,10 +345,23 @@ pub async fn tranche_review_evidence(pg: &Pg, seeded: &Seeded, tranche: Uuid) ->
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the risk row");
+    // Blueprint alignment cites the project's live delivery contract (the §8.3 fourth class).
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'g', 'Review evidence contract', 'live')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the delivery contract");
     json!({
         "baselines": [baseline],
         "benefit_status": [benefit],
         "risk_register": [risk],
+        "blueprint_alignment": [contract],
     })
 }
 
@@ -609,6 +624,76 @@ pub async fn approved_gate(
     id
 }
 
+/// A published `tranche-review` document attached to a project in `programme`.
+///
+/// The review's document is required (SPEC_V2 §8.3, conveyor#1460): the row must be
+/// active, published and of the `tranche-review` category, and a project-scoped document must
+/// belong to the reviewed tranche's programme. The fixture creates that project and publishes
+/// the standard's template through the real document actions.
+pub async fn tranche_review_document(running: &Running, login: &str, programme: &str) -> String {
+    let body = conveyor_domain::output_standard::template("tranche-review")
+        .map(|template| template.skeleton)
+        .unwrap_or_else(|| {
+            "# Tranche review\n\n## Evidence\n\nE.\n\n## Benefit status\n\nB.\n\n## Risk and \
+             issue register\n\nR.\n\n## Decision\n\nC.\n"
+                .to_owned()
+        });
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            login,
+            json!({
+                "title": format!("Review pack {}", Uuid::now_v7().simple()),
+                "programme_id": programme,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "create the review project: {created}");
+    let project = created["output"]["id"]
+        .as_str()
+        .expect("the review project id")
+        .to_owned();
+    let (status, composed) = running
+        .invoke(
+            "documents.compose",
+            login,
+            json!({
+                "title": "Tranche review",
+                "project_id": project,
+                "body": body,
+                "category": "tranche-review",
+                "publishable": true,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "compose the review document: {composed}");
+    let id = composed["output"]["id"]
+        .as_str()
+        .expect("the review document id")
+        .to_owned();
+    let version = composed["output"]["version"]
+        .as_i64()
+        .expect("the review document version");
+    let (status, published) = running
+        .invoke(
+            "documents.publish",
+            login,
+            json!({"id": id, "publish": true}),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "publish the review document: {published}");
+    id
+}
+
 /// A published P0 decision document the delegated acts cite (U4).
 ///
 /// The standing delegation is the owner's published decision output under the programme
@@ -814,6 +899,27 @@ pub fn config(pg: &Pg) -> Config {
         "CONVEYOR_DEV_AUTH" => Some("1".into()),
         "BIND_ADDR" => Some("127.0.0.1:0".into()),
         "APP_KEY" => Some("conveyor".into()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
+/// [`config`] with an image build stamp (#1317): the HTTP door hands `workers.leases` the
+/// build `Config` carries, so a test pins the sha/time here rather than in the shared process
+/// environment (which every test in the binary shares and `set_var` would race).
+pub fn config_with_build(pg: &Pg, git_sha: &str, build_time: &str) -> Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let git_sha = git_sha.to_owned();
+    let build_time = build_time.to_owned();
+    Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "CONVEYOR_GIT_SHA" => Some(git_sha.clone()),
+        "CONVEYOR_BUILD_TIME" => Some(build_time.clone()),
         _ => None,
     })
     .expect("test config")
@@ -1584,4 +1690,14 @@ pub fn set_env(key: &str, value: &str) {
     // reading the environment in this test binary. The value is process-wide by design:
     // the engine reads the same key for every action of the `fixtures` service.
     unsafe { std::env::set_var(key, value) };
+}
+
+/// Remove an environment variable for THIS test process.
+///
+/// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and
+/// nextest runs each test in its own process, so the removal cannot reach another test.
+pub fn unset_env(key: &str) {
+    // SAFETY: as `set_env` — called before the action is invoked and while no other thread
+    // reads the environment in this test process.
+    unsafe { std::env::remove_var(key) };
 }

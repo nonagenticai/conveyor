@@ -191,6 +191,77 @@ if (fs.existsSync(snapshotPath)) {
   }
 }
 
+// 6. #1322: the tranche level stays visible with the record's measure after the tranche ends,
+// and a tranche the record carries with no member project still renders its level.
+const trancheArtefacts = {
+  stateByNumber: new Map([
+    [1, { id: "t-1", number: 1, state: "closed" }],
+    [2, { id: "t-2", number: 2, state: "stopped" }],
+    [3, { id: "t-3", number: 3, state: "planned" }],
+  ]),
+};
+const trancheProjects = [
+  { id: "p-1", key: "unit-a", tranche: 1, state: "completed", done: 2, total: 2 },
+  { id: "p-2", key: "unit-b", tranche: 2, state: "completed", done: 1, total: 1 },
+];
+const trancheProgress = {
+  tranche: {
+    "t-2": {
+      done: 1,
+      total: 1,
+      state: "in_progress",
+      scenarios: { evidenced: 7, total: 9 },
+      specs: { authored: 3, total: 4 },
+      unproven: 0,
+      inconsistent: 0,
+    },
+    "t-3": {
+      done: 0,
+      total: 0,
+      state: "empty",
+      scenarios: { evidenced: 2, total: 5 },
+      specs: { authored: 1, total: 2 },
+      unproven: 0,
+      inconsistent: 0,
+    },
+  },
+};
+const trancheRows = D.trancheRows(trancheProjects, trancheArtefacts, trancheProgress);
+const stopped = trancheRows.find((row) => row.group && row.id === "tranche-2");
+if (
+  stopped &&
+  stopped.label.includes("Tranche 2 · stopped") &&
+  stopped.sub.includes("7/9 scenarios") &&
+  stopped.sub.includes("3/4 specs")
+) {
+  ok("TR.1 a stopped tranche's row carries the record's scenarios and specs");
+} else {
+  bad(`TR.1 the stopped tranche row is missing its measure: ${JSON.stringify(stopped && stopped.sub)}`);
+}
+const recordedOnly = trancheRows.find((row) => row.group && row.id === "tranche-3");
+if (
+  recordedOnly &&
+  recordedOnly.sub.includes("0 projects") &&
+  recordedOnly.sub.includes("2/5 scenarios") &&
+  recordedOnly.sub.includes("1/2 specs")
+) {
+  ok("a tranche the record carries with no member project still renders its level");
+} else {
+  bad(
+    `a recorded tranche with no member project did not render: ${JSON.stringify(
+      recordedOnly && recordedOnly.sub,
+    )}`,
+  );
+}
+const table = D.ganttTable(trancheRows);
+const wantedTable = ["Tranche 2 · stopped", "7/9 scenarios", "3/4 specs", "Tranche 3 · planned"];
+const missingTable = wantedTable.filter((needle) => !table.includes(needle));
+if (missingTable.length === 0) {
+  ok("TR.2 the table view lists the tranche level and its record measure");
+} else {
+  bad(`TR.2 the table view is missing: ${missingTable.join(", ")}`);
+}
+
 if (failures.length) {
   console.log(`\ncheck-delivery: FAILED (${failures.length})`);
   process.exit(1);

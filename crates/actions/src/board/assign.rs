@@ -202,7 +202,22 @@ async fn cards_assign(
         .unwrap_or(MemoryKind::Fact);
     validate_remember(kind, source_from_actor(&ctx.actor_kind), &input.note)
         .map_err(|error| ActionError::new(422, "invalid_input", format!("{action}: {error}")))?;
-    ensure_andon_tx(&mut *tx, ctx.tenant, action).await?;
+    // The cord's scopes come from the card's board: its project, the project's programme and
+    // the card's own work package. Resolved before the refusal so an engaged local cord stops
+    // the handoff before its first write, exactly as the tenant cord does.
+    let board = store::board::get_board_tx(&mut *tx, ctx.tenant, current.card.board_id)
+        .await
+        .map_err(|error| store_error(error, action))?
+        .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    ensure_andon_tx(
+        &mut *tx,
+        ctx.tenant,
+        board.project_id,
+        Some(current.card.id),
+        action,
+        "created",
+    )
+    .await?;
 
     let patch = CardUpdate {
         name: None,
@@ -259,6 +274,11 @@ async fn cards_assign(
     )
     .await?;
 
+    // A handoff executes the card's whole plan, and the plan is recorded explicitly: an
+    // unnamed plan is empty, so a subset stays `runs.create`'s choice.
+    let (plan, _pinned) =
+        crate::control::run_create::card_plan_tx(&mut *tx, ctx.tenant, record.card.id, action)
+            .await?;
     let (run_record, run) = create_bound_run_tx(
         &mut *tx,
         &ctx,
@@ -268,9 +288,7 @@ async fn cards_assign(
             correlation_id: input.correlation_id,
             release_hash: None,
             inputs: serde_json::json!({}),
-            // A handoff executes the card's whole plan; an explicit subset is `runs.create`'s
-            // choice, not the assignment's.
-            scenario_keys: None,
+            scenario_keys: Some(plan),
         },
         action,
     )

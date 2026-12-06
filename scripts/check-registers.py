@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Check the three programme registers against the snapshot and the sources.
+"""Check the programme registers against the snapshot and the sources.
 
 The registers are mechanisms, not documents (SPEC_V2 §8.3–§8.4): a risk is a row with
-probability, impact, an owner and a review date; an ADR is a governed asset whose content
-hash matches its source file and whose supersession graph is acyclic; a benefit has the six
-field groups, a baseline measured before its transition, a post-transition measurement, and
-a five-level map. This checker reads the *snapshot* (never the live database) and the
-repository sources, and returns findings — it never writes a row.
+probability, impact, an owner and a review date; an issue is an owned, review-dated record
+while it is open (#1157); an ADR is a governed asset whose content hash matches its source
+file and whose supersession graph is acyclic; a benefit has the six field groups, a baseline
+measured before its transition, a post-transition measurement, and a five-level map. This
+checker reads the *snapshot* (never the live database) and the repository sources, and
+returns findings — it never writes a row.
 
 Usage:
     python3 scripts/check-registers.py --snapshot docs/design/data
     python3 scripts/check-registers.py --snapshot /tmp/snap/data --out /tmp/registers.json
-    python3 scripts/check-registers.py --check          # exit 1 on any P0/P1 finding
+    python3 scripts/check-registers.py --check            # exit 1 on any P0/P1 finding
+    python3 scripts/check-registers.py --check --only issue  # one group — CI's scope
     python3 scripts/check-registers.py --self-test
 
 Verdicts are honest about what the projection cannot show: the governed-asset projection
@@ -25,6 +27,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from datetime import date, datetime, timezone
@@ -37,6 +40,14 @@ DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 ADR_FILE = re.compile(r"^(?P<number>\d{4})-(?P<slug>.+)\.md$")
 ADR_KEY = re.compile(r"^adr-(?P<number>\d{4})$")
 OPEN_RISK_STATES = {"open", "assessed", "mitigating", "accepted"}
+# The issue register's open state is exactly `open` (#1157): `accepted` is a closure record
+# (a retrospective exception), `closed` and `cancelled` are terminal. Keep this in step with
+# `OPEN_ISSUE_STATE` in `crates/actions/src/spine/mod.rs`.
+OPEN_ISSUE_STATES = {"open"}
+# The issue register's closed status vocabulary (#1157), mirroring `ISSUE_STATES` in
+# crates/actions/src/spine/mod.rs. The column is free text (0044 has no CHECK): a status outside
+# this set is a finding, not a silently exempt row.
+ISSUE_STATES = {"open", "accepted", "cancelled", "closed"}
 ADR_STATES = {
     # The register's own lifecycle plus the governed-asset states a row passes through: a
     # decision under authoring is `draft`/`in_review`, not a defect.
@@ -75,6 +86,34 @@ def load_json(path: Path) -> Any:
 
 
 # ── risk register ───────────────────────────────────────────────────────────────
+
+
+def risk_links(raw: Any) -> list[dict[str, Any]]:
+    """The link entries a risk row carries, in either grammar.
+
+    `registers.update` stores links as the object `{cards, requirements, decisions}` — its
+    `validate_links` refuses anything else (`crates/actions/src/spine/mod.rs`). The register's
+    own rule (`risk_missing`) counts a non-empty array in that object as a link, and the live
+    programme risks carry exactly that shape. Older rows and the self-test fixtures carry a bare
+    list of entries. Normalise both here: a dict entry is kept, a string entry becomes a
+    `relates_to` target, and an entry naming a risk by `target` keeps its `kind` so an
+    `escalated_from` edge is still resolved by `item_id` when one is present.
+    """
+    if isinstance(raw, list):
+        return [entry for entry in raw if isinstance(entry, dict)]
+    if not isinstance(raw, dict):
+        return []
+    out: list[dict[str, Any]] = []
+    for key in ("cards", "requirements", "decisions"):
+        entries = raw.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict):
+                out.append(entry)
+            elif isinstance(entry, str) and entry.strip():
+                out.append({"kind": "relates_to", "target": entry.strip()})
+    return out
 
 
 def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]]:
@@ -121,7 +160,7 @@ def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]
                 )
             )
         if non_empty(row.get("programme_id")):
-            links = [link for link in (row.get("links") or []) if isinstance(link, dict)]
+            links = risk_links(row.get("links"))
             escalations = [link for link in links if link.get("kind") == "escalated_from"]
             # A programme risk is either an escalation aggregate (an escalated_from edge to the
             # project risk it aggregates) or a direct programme risk (a relates_to link to what
@@ -160,6 +199,60 @@ def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]
                             f"escalated_from risk {link.get('item_id')} is closed",
                         )
                     )
+    return out
+
+
+# ── issue register ──────────────────────────────────────────────────────────────
+
+
+def check_issues(items: list[dict[str, Any]], today: date) -> list[dict[str, str]]:
+    """An open issue is an owned, review-dated record (#1157) — the risk rule's shape
+    without probability, impact or the link requirement. A terminal row is exempt."""
+    out: list[dict[str, str]] = []
+    for row in items:
+        if str(row.get("kind")) != "issue":
+            continue
+        subject = str(row.get("code") or row.get("title") or row.get("id"))
+        status = str(row.get("status"))
+        # The action's closed vocabulary (#1157): the column is free text, so an unknown status
+        # would otherwise be neither work nor terminal and silently escape the rule.
+        if status not in ISSUE_STATES:
+            out.append(
+                finding(
+                    "issue_status_invalid",
+                    "P1",
+                    subject,
+                    f"issue status {status!r} is not open, accepted, cancelled or closed",
+                )
+            )
+            continue
+        if status not in OPEN_ISSUE_STATES:
+            continue
+        owner = row.get("owner_job_id") or (row.get("meta") or {}).get("owner")
+        missing: list[str] = []
+        if not non_empty(owner):
+            missing.append("owner_job_id or meta.owner")
+        if not non_empty(row.get("review_at")):
+            missing.append("review_at")
+        if missing:
+            out.append(
+                finding(
+                    "issue_incomplete",
+                    "P1",
+                    subject,
+                    f"open issue missing {', '.join(missing)}",
+                )
+            )
+        reviewed = as_date(row.get("review_at"))
+        if reviewed is not None and reviewed < today:
+            out.append(
+                finding(
+                    "issue_review_overdue",
+                    "P1",
+                    subject,
+                    f"review_at {reviewed.isoformat()} is before {today.isoformat()}",
+                )
+            )
     return out
 
 
@@ -521,44 +614,51 @@ def check_benefits(
                 )
             )
 
-    if profiles and not any(
-        "token" in json.dumps(profile).lower()
-        and "deliverable" in json.dumps(profile).lower()
-        for profile in profiles
-    ):
-        out.append(
-            finding(
-                "benefit_kpi_unrecorded",
-                "P1",
-                "B7",
-                "no benefit profile records tokens per accepted deliverable",
-            )
-        )
+    # The owner's 2026-11-26 decision retires the token-spend KPI (recorded on #853 and in
+    # docs/evidence/v1-conformance-findings.json: the "Programme appraisal" ADR records
+    # quality-with-least-rework as the programme measure and B7's target is the meetings
+    # benefit). The register therefore no longer demands a profile carrying "tokens per accepted
+    # deliverable": `profile_groups`' performance group already requires a non-empty `kpis`
+    # field, so dropping the retired demand loses no completeness check.
     return out
 
 
 # ── driver ─────────────────────────────────────────────────────────────────────
 
 
-def run_checks(snapshot: Path, repo_root: Path, today: date | None = None) -> dict[str, Any]:
+def run_checks(
+    snapshot: Path,
+    repo_root: Path,
+    today: date | None = None,
+    only: set[str] | None = None,
+) -> dict[str, Any]:
     today = today or datetime.now(timezone.utc).date()
     msp = load_json(snapshot / "msp.json")
     artefacts = load_json(snapshot / "artefacts.json")
     architecture = load_json(snapshot / "architecture.json")
+    # `only` narrows the strict verdict to one register group, so CI can gate the issue
+    # register without inheriting the other registers' pre-existing findings (#1157). The
+    # counts stay whole-snapshot; the findings are scoped.
+    selected = {"issue", "risk", "adr", "benefit"} if only is None else only
     findings: list[dict[str, str]] = []
-    findings += check_risks(msp.get("register_items") or [], today)
-    findings += check_adrs(
-        artefacts.get("governed_assets") or [],
-        repo_root / "docs" / "decisions",
-        architecture.get("contracts") or [],
-    )
-    findings += check_benefits(
-        msp.get("benefit_profiles") or [],
-        msp.get("benefit_links") or [],
-        msp.get("benefit_measurements") or [],
-        msp.get("benefit_transitions") or [],
-        msp.get("benefit_realisation") or [],
-    )
+    if "issue" in selected:
+        findings += check_issues(msp.get("register_items") or [], today)
+    if "risk" in selected:
+        findings += check_risks(msp.get("register_items") or [], today)
+    if "adr" in selected:
+        findings += check_adrs(
+            artefacts.get("governed_assets") or [],
+            repo_root / "docs" / "decisions",
+            architecture.get("contracts") or [],
+        )
+    if "benefit" in selected:
+        findings += check_benefits(
+            msp.get("benefit_profiles") or [],
+            msp.get("benefit_links") or [],
+            msp.get("benefit_measurements") or [],
+            msp.get("benefit_transitions") or [],
+            msp.get("benefit_realisation") or [],
+        )
     findings.sort(key=lambda item: (SEVERITY_ORDER[item["severity"]], item["check"], item["subject"]))
     counts = {
         "findings": len(findings),
@@ -566,6 +666,16 @@ def run_checks(snapshot: Path, repo_root: Path, today: date | None = None) -> di
         "P1": sum(1 for item in findings if item["severity"] == "P1"),
         "P2": sum(1 for item in findings if item["severity"] == "P2"),
         "risks": len([row for row in (msp.get("register_items") or []) if row.get("kind") == "risk"]),
+        "issues": len(
+            [row for row in (msp.get("register_items") or []) if row.get("kind") == "issue"]
+        ),
+        "open_issues": len(
+            [
+                row
+                for row in (msp.get("register_items") or [])
+                if row.get("kind") == "issue" and str(row.get("status")) in OPEN_ISSUE_STATES
+            ]
+        ),
         "adr_rows": len(
             [row for row in (artefacts.get("governed_assets") or []) if row.get("kind") == "adr"]
         ),
@@ -586,8 +696,9 @@ def human(report: dict[str, Any]) -> str:
     lines = [
         f"check-registers: {counts['findings']} finding(s) — P0 {counts['P0']} / "
         f"P1 {counts['P1']} / P2 {counts['P2']}",
-        f"  risks {counts['risks']} · adr rows {counts['adr_rows']} · "
-        f"benefits {counts['benefit_profiles']} · measurements {counts['benefit_measurements']}",
+        f"  risks {counts['risks']} · issues {counts['issues']} (open {counts['open_issues']}) · "
+        f"adr rows {counts['adr_rows']} · benefits {counts['benefit_profiles']} · "
+        f"measurements {counts['benefit_measurements']}",
     ]
     for item in report["findings"][:40]:
         lines.append(
@@ -628,6 +739,11 @@ def self_test() -> int:
             "review_at": "2027-01-01", "links": ["https://example/1"], "response": None,
             "programme_id": None, "project_id": "p1",
         }
+        good_issue = {
+            "id": "i1", "kind": "issue", "code": "I1", "status": "open",
+            "meta": {"owner": "the programme office"}, "owner_job_id": None,
+            "review_at": "2027-01-01", "programme_id": None, "project_id": "p1",
+        }
         good_profile = {
             "id": "b1", "reference": "B1", "description": "Auditable decisions",
             "category": "strategic", "objectives": ["o"], "observable_outcome": "out",
@@ -660,9 +776,10 @@ def self_test() -> int:
         }
 
         def write(risks=None, profiles=None, links=None, measures=None,
-                  transitions=None, realisation=None, adrs=None, contracts=None):
+                  transitions=None, realisation=None, adrs=None, contracts=None,
+                  issues=None):
             (snapshot / "msp.json").write_text(json.dumps({
-                "register_items": risks or [],
+                "register_items": (risks or []) + (issues or []),
                 "benefit_profiles": profiles or [],
                 "benefit_links": links or [],
                 "benefit_measurements": measures or [],
@@ -679,10 +796,33 @@ def self_test() -> int:
         write(risks=[good_risk], profiles=[good_profile, good_kpi],
               links=[good_link, good_kpi_link],
               measures=[good_measure, good_kpi_measure],
+              issues=[good_issue],
               realisation=[{"reference": "B1", "state": "on_track"},
                            {"reference": "B7", "state": "on_track"}])
         report = run_checks(snapshot, root, today)
         expect(not checks(report), "the good fixture passes")
+
+        # The owner's 2026-11-26 decision retires the token-spend KPI (#853). A B7 profile that
+        # records another measure instead is complete, and the retired token-spend expectation
+        # must never re-enter the rule: this case fails if the old "token"+"deliverable" demand
+        # is restored, because it carries neither word.
+        retired_kpi_profile = {
+            **good_kpi,
+            "description": "The meetings benefit",
+            "objectives": ["hold every planned tranche review"],
+            "observable_outcome": "every planned tranche review is held",
+            "baseline": "10 reviews",
+            "target": "every planned review",
+            "measurement_method": "count of held reviews",
+        }
+        write(profiles=[good_profile, retired_kpi_profile],
+              links=[good_link, good_kpi_link],
+              measures=[good_measure, good_kpi_measure],
+              realisation=[{"reference": "B1", "state": "on_track"},
+                           {"reference": "B7", "state": "on_track"}])
+        report = run_checks(snapshot, root, today)
+        expect("benefit_kpi_unrecorded" not in checks(report),
+               "the retired token-spend KPI is not demanded (owner decision 2026-11-26, #853)")
 
         write(risks=[{**good_risk, "owner_job_id": None}])
         report = run_checks(snapshot, root, today)
@@ -700,6 +840,66 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect("risk_unlinked" not in checks(report),
                "a direct programme risk with a relates_to link is operated")
+
+        # The engine's grammar is the object {cards, requirements, decisions}
+        # (`validate_links` in crates/actions/src/spine/mod.rs); the live programme risks carry
+        # it. A non-empty array in that object is a link, and a string entry is a relates_to
+        # target. This is the shape R1-R14 carry, so the rule must read it.
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "relates_to", "target": "benefit/B1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "the object link grammar is read as a link")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": ["benefit/B1"]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "a string requirement is a relates_to target")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": []}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" in checks(report), "an empty object carries no link")
+        # An escalated_from entry keeps its kind in the object grammar and resolves by item_id.
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "r1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" not in checks(report),
+               "an escalated_from entry resolves its item_id through the object grammar")
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "nope"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" in checks(report),
+               "an unresolved escalated_from entry is a finding")
+
+        write(issues=[{**good_issue, "meta": {}, "owner_job_id": None}])
+        report = run_checks(snapshot, root, today)
+        expect("issue_incomplete" in checks(report), "an issue without an owner is refused")
+
+        write(issues=[{**good_issue, "review_at": None}])
+        report = run_checks(snapshot, root, today)
+        expect("issue_incomplete" in checks(report), "an issue without a review date is refused")
+
+        write(issues=[{**good_issue, "status": "accepted", "meta": {},
+                       "owner_job_id": None, "review_at": None}])
+        report = run_checks(snapshot, root, today)
+        expect(not checks(report), "a terminal issue needs no owner and no review date")
+
+        write(issues=[{**good_issue, "review_at": "2026-01-01"}])
+        report = run_checks(snapshot, root, today)
+        expect("issue_review_overdue" in checks(report), "an overdue issue review is refused")
+
+        # The scoped strict verdict: CI's `--only issue` cannot inherit the risk findings.
+        write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
+        report = run_checks(snapshot, root, today, only={"issue"})
+        expect(not checks(report), "--only issue ignores a bad risk")
+        write(risks=[good_risk], issues=[{**good_issue, "meta": {}}])
+        report = run_checks(snapshot, root, today, only={"issue"})
+        expect("issue_incomplete" in checks(report), "--only issue still refuses a bad issue")
 
         write(adrs=[])
         report = run_checks(snapshot, root, today)
@@ -740,6 +940,32 @@ def self_test() -> int:
         expect("benefit_realised_without_post" in checks(report),
                "a realised benefit with no post row is refused")
 
+        # The issue status vocabulary (#1157): the column is free text (0044 has no CHECK), so
+        # an unknown status is a finding, not a silently exempt row.
+        write(issues=[{**good_issue, "status": "in_progress", "meta": {},
+                       "owner_job_id": None, "review_at": None}])
+        report = run_checks(snapshot, root, today)
+        expect("issue_status_invalid" in checks(report), "an unknown issue status is a finding")
+
+        # The CLI's own exit path — the exact command CI runs. A clean issue register exits 0
+        # even while another register is red; a bad issue register exits 1.
+        script = str(Path(__file__).resolve())
+        write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
+        clean = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check", "--only", "issue"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(clean.returncode == 0,
+               "--only issue's CLI exits 0 on a clean issue register with a bad risk")
+        write(risks=[good_risk], issues=[{**good_issue, "meta": {}}])
+        dirty = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check", "--only", "issue"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(dirty.returncode == 1, "--only issue's CLI exits 1 on a bad issue register")
+
     print(f"check-registers: self-test OK ({passed} checks)")
     return 0
 
@@ -750,6 +976,12 @@ def main() -> int:
     parser.add_argument("--repo-root", default=str(ROOT))
     parser.add_argument("--out")
     parser.add_argument("--check", action="store_true", help="exit 1 on any P0/P1 finding")
+    parser.add_argument(
+        "--only",
+        action="append",
+        choices=["issue", "risk", "adr", "benefit"],
+        help="check only this register group (repeatable; the issue scope is CI's)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -758,8 +990,11 @@ def main() -> int:
     if not snapshot.exists():
         print(f"check-registers: snapshot {snapshot} does not exist", file=sys.stderr)
         return 2
-    report = run_checks(snapshot, Path(args.repo_root))
+    report = run_checks(
+        snapshot, Path(args.repo_root), only=set(args.only) if args.only else None
+    )
     if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(human(report), file=sys.stderr)
     print(json.dumps(report, indent=2))

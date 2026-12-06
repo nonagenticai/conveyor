@@ -1,0 +1,3 @@
+# Validate S15 — Business capability map (B / HLD)
+
+Action `models.validate` for model 01a23346-6efa-7f0c-aefe-41f089a556ed.

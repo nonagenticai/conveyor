@@ -1,0 +1,3 @@
+# Relationship b-c3 (composition)
+
+Action `model_relationships.create` in model 01a23276-95f1-7b45-b94d-a44841b44e5a. Source docs/architecture/platform/models/b_hld.archimate.json.

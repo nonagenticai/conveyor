@@ -1,10 +1,13 @@
 # BDD delivery at the work package — the standard, the app, the public record and the skills
 
-**Status:** card level delivered; phase 2 open. D0–D4 (#933–#937), F6 (#1047) and F7 (#1073) are
-merged. The owner's 2026-11-30 review found F8–F13 unbuilt — the live public record carries no
-readiness, the console shows a summary line, the rework register carries no artefacts, runs and
-steps carry no scenario keys, both demo UIs render nothing, and this plan's status was wrong.
-Phase 2 is units A–E below, issues #1096–#1099 and nonagentic_homepage#156.
+**Status:** delivered. D0–D4 (#933–#937), F6 (#1047), F7 (#1073), phase 2's units A–E
+(#1096→#1100, #1097→#1124, #1098→#1131, #1099→#1134, nonagentic_homepage#156→#157) and phase 3's
+units U1–U6 (#1127→#1128, #1098→#1131, #1099→#1134, #1129→#1146, #1160→#1161, #1191→#1202) are
+merged, and the deployed record was measured on 2026-12-03 (see Phase 3's acceptance). The
+studio's last review-surface gap, the terminal close (#1391→#1397), is delivered beside them. The
+owner's 2026-11-30 review found F8–F13 unbuilt; phase 2 closed them. The owner's 2026-12-01 review
+then found one residual defect — the work-package page borrowing a same-rule register package of
+another subject — carried by #1160 and fixed by #1161.
 **Programme project:** `SPEC-V2` (the V2 operating model). This is a cross-cutting plan, not a §12
 slice.
 
@@ -108,11 +111,17 @@ name the skill.
 | E | nonagentic_homepage#156 | the game's work-package spec panel and the two refusals |
 
 Order: A → B → C → D in the conveyor; E in a parallel homepage session. One branch and one PR per
-unit; the issues carry the story, Gherkin, INVEST and DoD.
+unit — a work package is one such unit (`03-DELIVERY.md` § The unit, "One rule covers both"); the
+issues carry the story, Gherkin, INVEST and DoD.
 
 ## The standard
 
 `docs/SPEC_V2.md` §5.8 (D69) is the normative text. In short:
+
+**Contract baseline: 2026-11-28.** The user story, the Gherkin acceptance and the per-scenario DoD
+apply to units created on or after this date; an earlier unit gains the shape at its next claim,
+and #930 is the recorded exception. The 2026-12-02 directions are amendments to this contract, not
+a second baseline.
 
 1. **Scope** — a work package is a card of the `delivery` card type, or a card linked from a
    `wbs_node(kind='work_package')`; meeting/coach/system cards are outside it.
@@ -222,8 +231,8 @@ unit detail; `check-data.cjs` asserts the exact key set and still no body. It do
 | F7 | #1073 | #1075 | merged (`70de53553`) |
 | A | #1096 | `issue/1096-spec-run-attempt-record` | merged (#1100, `c061019d8`) |
 | B | #1097 | `issue/1097-record-unit-artefacts` | merged (#1124, `35af45c76`) |
-| C | #1098 | `issue/1098-rework-artefacts` | in flight (this unit) |
-| D | #1099 | — | ready |
+| C | #1098 | `issue/1098-rework-artefacts` | merged (#1131, `66b9479f5`) |
+| D | #1099 | `issue/1099-scenario-keys` | merged (#1134, `6043705ba`) |
 | E | homepage#156 | — | merged (#157); superseded by #1116, the game now lives in the design pack |
 
 ## Phase 3 — the finish line (owner direction 2026-11-30, fourth round)
@@ -232,11 +241,51 @@ The remaining work after C, with the same standard: one issue, one branch, one P
 
 | Unit | Issue | Scope | State |
 |---|---|---|---|
-| U1 | #1127 | a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded | PR #1128 |
-| U2 | #1098 | the live publish: every package carries the four artefacts, and the pack carries `work.progress` | this unit |
-| U3 | #1099 | runs and steps carry the scenario keys they execute and verify | ready |
-| U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | ready |
+| U1 | #1127 | a deliverable accepted with structured evidence can be demo-credited; the live GEMBA-WALK S4 credit recorded | merged (#1128, `241b1e676`) |
+| U2 | #1098 | the live publish: every package carries the four artefacts, and the pack carries `work.progress` | merged (#1131, `66b9479f5`) |
+| U3 | #1099 | runs and steps carry the scenario keys they execute and verify | merged (#1134, `6043705ba`) |
+| U4 | #1129 | both mock UIs show every level's derived progress; each project room holds its Gantt and its Kanban | merged (#1146, `934628f27`) |
+| U5 | #1160 | a work-package page resolves only its own register package (the materialiser's key, never rule equality) | merged (#1161, `811b15874`) |
+| U6 | #1191 | the snapshot publishes each card's §5.8 spec, the studio's L4 renders it, and the four PLATFORM work packages carry live specs | merged (#1202, `1dac61756`) |
 
-The deployed design pack is the acceptance for U2–U4: the live `delivery.js` must carry
-`projectRows`, `rework.json` the artefacts and `snapshot.js` the `work.progress` counts. A merge is
-not that proof; the image roll is.
+**Live acceptance, measured 2026-12-01** against the deployed snapshot (`git_sha 9c3298876`,
+`deployed_at 2026-12-01T12:34Z`):
+
+- `#portfolio`: `52 projects · 12 in flight · 40 completed · 0/4 work packages`, equal to the served
+  `work.progress.portfolio` (done 0 / total 4).
+- A project page: the Work package Gantt (`0/4 done`) beside the project Kanban; the work-package
+  page renders its register package's story, `@verify` scenarios, six INVEST rows and per-scenario
+  DoD; `#delivery/1099` renders the unit's story, ten scenarios, INVEST rows and evidenced DoD.
+- The game (`design/game.html`, and `nonagentic.ai/game` redirecting to it): the Project room shows
+  the derived roll-up, the Work package Gantt, the BDD evidence and the Kanban; the card detail
+  carries the full `Work package spec · SPEC_V2 §5.8`.
+- Live `work.runs` carry `scenario_keys` and `work_package_spec_version` (empty until a spec-bound
+  run).
+
+**Live acceptance, measured 2026-12-03** against the served pack (`generated_at
+2026-12-03T13:17:47Z`) and live `main@d6d7c9ce2`:
+
+- The served `work.cards` carry four work-package specs — CI and runners available (`@verify`
+  CI.1–2), Registry and ingress available (REG.1–3), Postgres primary, backups and restore
+  (PG.1–3) and Shared workflows and archetypes (ARCH.1–2) — ten scenarios, each work package's
+  six INVEST rows met with its own evidence, and a per-scenario DoD (unverified until a card is
+  done, as the gate requires).
+- The served `standards.json` carries four `work-package-spec` rows at `work_package`, all
+  `evidenced`, beside the four Delivery categories (`user-stories`, `acceptance-criteria`,
+  `definition-of-ready`, `definition-of-done`).
+- The newest seven unit issues pass `board.py --dor`, and `checks` is a required main-ruleset
+  context, so the issue and PR contracts are enforced.
+- The game's Work-packages room and the studio's work-package, delivery and standards routes
+  render the same record; the studio's `v2.js` offers the terminal close on the last tranche.
+
+**Residual — the fourth round.** `#1160` fixed the work-package resolver matching a register
+package by rule rather than by the materialiser's key (observed live: the `[programme]` card
+rendering the GEMBA-WALK package); it is merged (#1161) and its exact-key test is in
+`check-console`. `#1191` closes the remaining gap at the card level: the snapshot publishes each
+card's `work_package_spec` read (`work.cards[].spec` — story, parsed scenarios, INVEST rows and
+derived DoD), the studio's L4 page renders it, and the four PLATFORM work packages carry live
+specs. One observation stays open and belongs to another lane: `delivery.json`'s zero unit rows
+(no `development_project` rows are published; the unit page states it honestly). The issues
+registry's file fallback (#1145) was fixed by the Link-aware sweep and serves `source: github`
+measured 2026-12-01. The deployed design pack was the acceptance for U1–U4: a merge is not that
+proof; the image roll is.

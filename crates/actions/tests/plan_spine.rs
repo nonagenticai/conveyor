@@ -1411,8 +1411,9 @@ async fn a_tranche_review_without_evidence_is_refused() {
     let id = id_of(output(&tranche), "id");
 
     let delegation = support::delegation_ref(&running, "dev:alice").await;
-    let input =
-        json!({"id": id, "decision": "continue", "delegation_ref": delegation, "evidence": {}});
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let input = json!({"id": id, "decision": "continue", "delegation_ref": delegation,
+                       "document_id": document, "evidence": {}});
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, refused) = running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
@@ -1448,6 +1449,7 @@ async fn a_tranche_review_without_evidence_is_refused() {
         "id": id,
         "decision": "continue",
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(&running, "dev:alice", &input).await;
@@ -1785,6 +1787,8 @@ async fn a_register_round_trips_the_link_shape() {
                 "project_id": project,
                 "kind": "issue",
                 "title": "An issue with no links",
+                "meta": {"owner": "the delivery seat"},
+                "review_at": "2026-12-15",
             }),
             None,
             None,
@@ -1812,6 +1816,8 @@ async fn a_register_round_trips_the_link_shape() {
                 "kind": "issue",
                 "title": "An issue with every link kind",
                 "links": links,
+                "meta": {"owner": "the delivery seat"},
+                "review_at": "2026-12-15",
             }),
             None,
             None,

@@ -14,6 +14,13 @@ it added 160 required rows while the due-absent count rose from the instrument's
 On a PR the base is the merge-base of the head and the base branch, never the base's moving tip:
 a branch cut before main resolved rows must not be charged with main's later progress.
 
+The pack became a build output in #1273: a base ref after it carries no committed
+`docs/design/data/standards.js`. When the base ref has no such path, the check reads the published
+`refs/heads/design-pack-live` (fetched by `scripts/ci/fetch-design-pack.sh` before this check). It
+can be newer than the base, which only tightens the ratchet: the check refuses growth, it never
+blesses it. A base path that exists but does not parse is not replaced — a malformed record is a
+real failure, not a missing one.
+
 Usage:
     python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)"
     python3 scripts/check-evidence-ratchet.py --base "$(git merge-base HEAD origin/main)" \
@@ -37,8 +44,11 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_HEAD = ROOT / "docs" / "design" / "data" / "standards.js"
 DEFAULT_REBASE = ROOT / "docs" / "evidence" / "conformance-ratchet-baseline.json"
+DEFAULT_REGISTERS_BASELINE = ROOT / "docs" / "evidence" / "register-ratchet-baseline.json"
 BASE_PATH = "docs/design/data/standards.js"
+PACK_REF = "refs/heads/design-pack-live"
 REBASE_SCHEMA = "conformance-ratchet-rebase/v1"
+REGISTER_SCHEMA = "register-ratchet/v1"
 
 
 def load_text(text: str) -> dict[str, Any]:
@@ -53,18 +63,47 @@ def load_text(text: str) -> dict[str, Any]:
     return document
 
 
-def load_ref(ref: str) -> dict[str, Any]:
+def has_ref_path(ref: str, path: str = BASE_PATH) -> bool:
+    """Whether `ref` carries the path; a ref after #1273 carries no committed pack."""
     proc = subprocess.run(
-        ["git", "show", f"{ref}:{BASE_PATH}"],
+        ["git", "cat-file", "-e", f"{ref}:{path}"],
+        cwd=ROOT,
+        capture_output=True,
+    )
+    return proc.returncode == 0
+
+
+def git_show(ref: str, path: str = BASE_PATH) -> str:
+    proc = subprocess.run(
+        ["git", "show", f"{ref}:{path}"],
         cwd=ROOT,
         capture_output=True,
         text=True,
     )
     if proc.returncode != 0:
         raise ValueError(
-            f"git show {ref}:{BASE_PATH} failed: {proc.stderr.strip() or proc.returncode}"
+            f"git show {ref}:{path} failed: {proc.stderr.strip() or proc.returncode}"
         )
-    return load_text(proc.stdout)
+    return proc.stdout
+
+
+def load_ref(ref: str, *, show=git_show, exists=has_ref_path) -> dict[str, Any]:
+    """Parse the scorecard at `ref`, falling back to the published pack.
+
+    A base ref after #1273 carries no `docs/design/data/standards.js` (the pack is a build
+    output). The published ref carries the last published record; it can be newer than the base,
+    which only tightens the ratchet. A base path that exists but does not parse is not replaced:
+    a malformed record is a real failure, not a missing one.
+    """
+    if exists(ref):
+        return load_text(show(ref))
+    if not exists(PACK_REF):
+        raise ValueError(f"neither {ref} nor {PACK_REF} carries {BASE_PATH}")
+    print(
+        f"check-evidence-ratchet: base {ref} has no committed pack; read {PACK_REF}",
+        file=sys.stderr,
+    )
+    return load_text(show(PACK_REF))
 
 
 def is_due(artefact: dict[str, Any]) -> bool:
@@ -244,6 +283,82 @@ def check_rebase(
     return None
 
 
+def register_counts(document: dict[str, Any]) -> dict[str, int]:
+    """The register checker's finding count per check."""
+    counts: dict[str, int] = {}
+    for finding in document.get("findings") or []:
+        if not isinstance(finding, dict):
+            continue
+        check = str(finding.get("check") or "")
+        if not check:
+            continue
+        counts[check] = counts.get(check, 0) + 1
+    return counts
+
+
+def load_register_report(path: Path) -> dict[str, Any]:
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict) or not isinstance(document.get("findings"), list):
+        raise ValueError(f"{path} carries no findings array")
+    return document
+
+
+def register_gate(registers: Path, baseline_path: Path) -> int:
+    """Refuse a register finding count that grows above the recorded high-water mark.
+
+    The baseline is a measurement, not a governance re-baseline: it records the counts the
+    live record read when the retroactive repair started (`register-ratchet/v1`). The gap may
+    only shrink; a check that disappears passes, and a new check with rows is growth.
+    """
+    try:
+        current = register_counts(load_register_report(registers))
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        print(f"check-evidence-ratchet: {error}", file=sys.stderr)
+        return 2
+    if not isinstance(baseline, dict) or baseline.get("schema") != REGISTER_SCHEMA:
+        print(
+            f"check-evidence-ratchet: {baseline_path} is not a {REGISTER_SCHEMA} record",
+            file=sys.stderr,
+        )
+        return 2
+    recorded = baseline.get("counts")
+    if not isinstance(recorded, dict) or not all(
+        isinstance(value, int) and not isinstance(value, bool) for value in recorded.values()
+    ):
+        print(f"check-evidence-ratchet: {baseline_path} carries no integer counts", file=sys.stderr)
+        return 2
+    growth = {
+        check: (current.get(check, 0), recorded.get(check, 0))
+        for check in recorded
+        if current.get(check, 0) > recorded.get(check, 0)
+    }
+    unknown = {
+        check: count
+        for check, count in current.items()
+        if check not in recorded and count > 0
+    }
+    if growth or unknown:
+        for check, (now, limit) in sorted(growth.items()):
+            print(f"check-evidence-ratchet: {check} grew {limit} -> {now}", file=sys.stderr)
+        for check, now in sorted(unknown.items()):
+            print(
+                f"check-evidence-ratchet: {check} is a new finding class with {now} row(s)",
+                file=sys.stderr,
+            )
+        print(
+            "check-evidence-ratchet: the register gap may only shrink; close the findings "
+            "instead of raising the baseline",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        "check-evidence-ratchet: register findings "
+        f"{sum(current.values())} (baseline {sum(recorded.values())}); no growth"
+    )
+    return 0
+
+
 def make(rows: list[tuple[str, str, str, str, bool]]) -> dict[str, Any]:
     """A tiny record: (standard, category, due_state, status, mandatory)."""
     return {
@@ -377,6 +492,78 @@ def self_test() -> None:
         pass
     else:
         raise AssertionError("a missing object must not parse")
+
+    # The base read (#1319): a base carrying the pack is read alone; one that does not falls
+    # back to the published ref; both missing is a named refusal.
+    def base_has(ref: str) -> bool:
+        return ref == "base"
+
+    def base_show(ref: str) -> str:
+        assert ref == "base", "the published ref must not be consulted when the base has the pack"
+        return wrapped
+
+    assert load_ref("base", show=base_show, exists=base_has) == base
+
+    def pack_only(ref: str) -> bool:
+        return ref == PACK_REF
+
+    def pack_show(ref: str) -> str:
+        assert ref == PACK_REF, "the base must not be read when it has no pack"
+        return wrapped
+
+    assert load_ref("gone", show=pack_show, exists=pack_only) == base
+
+    def none_exists(ref: str) -> bool:
+        return False
+
+    try:
+        load_ref("gone", show=pack_show, exists=none_exists)
+    except ValueError as error:
+        assert PACK_REF in str(error), "the refusal must name the published ref"
+    else:
+        raise AssertionError("neither ref carrying the pack must refuse")
+    # The register ratchet: one measured high-water record; growth fails, a reduction passes,
+    # a new finding class with rows fails, and a missing baseline is unprovable.
+    def register_doc(*checks: str) -> dict[str, Any]:
+        return {"findings": [{"check": check} for check in checks]}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        registers = Path(tmp) / "registers.json"
+        baseline = Path(tmp) / "baseline.json"
+        baseline.write_text(
+            json.dumps(
+                {
+                    "schema": REGISTER_SCHEMA,
+                    "measured_at": "2026-12-04T00:00:00Z",
+                    "counts": {"adr_missing_row": 2, "risk_incomplete": 1},
+                }
+            ),
+            encoding="utf-8",
+        )
+        registers.write_text(
+            json.dumps(register_doc("adr_missing_row", "adr_missing_row", "risk_incomplete")),
+            encoding="utf-8",
+        )
+        assert register_gate(registers, baseline) == 0, "a flat register passes"
+        registers.write_text(
+            json.dumps(
+                register_doc(
+                    "adr_missing_row", "adr_missing_row", "adr_missing_row", "risk_incomplete"
+                )
+            ),
+            encoding="utf-8",
+        )
+        assert register_gate(registers, baseline) == 1, "a growing register fails"
+        registers.write_text(
+            json.dumps(register_doc("adr_missing_row", "risk_new")),
+            encoding="utf-8",
+        )
+        assert register_gate(registers, baseline) == 1, "a new finding class fails"
+        registers.write_text(json.dumps(register_doc()), encoding="utf-8")
+        assert register_gate(registers, baseline) == 0, "a cleared register passes"
+        assert register_gate(registers, Path(tmp) / "missing.json") == 2, (
+            "a missing baseline is unprovable"
+        )
     print("check-evidence-ratchet: self-test ok")
 
 
@@ -393,13 +580,28 @@ def main() -> int:
         default=DEFAULT_REBASE,
         help="the recorded re-baseline the head may match instead of the base",
     )
+    parser.add_argument(
+        "--registers",
+        type=Path,
+        default=None,
+        help="a check-registers.py report to ratchet against --registers-baseline instead of "
+        "the standards record",
+    )
+    parser.add_argument(
+        "--registers-baseline",
+        type=Path,
+        default=DEFAULT_REGISTERS_BASELINE,
+        help="the recorded register high-water counts (register-ratchet/v1)",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return 0
+    if args.registers is not None:
+        return register_gate(args.registers, args.registers_baseline)
     if not args.base:
-        parser.error("--base is required")
+        parser.error("--base is required unless --registers is given")
     try:
         base = load_ref(args.base)
         head_text = args.head.read_text(encoding="utf-8")

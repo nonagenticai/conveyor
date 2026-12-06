@@ -13,9 +13,11 @@ use conveyor_domain::architecture as vocab;
 use conveyor_store as store;
 use conveyor_store::architecture::{
     ArchitectureRule, ArchitectureStoreError, ArtifactLinkRecord, ArtifactRecord,
-    ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, MaturityRecord,
-    NewArtifact, NewBody, NewContract, NewEntry, NewProfile, NewReview, NewWaiver, ProfileRecord,
-    ReviewRecord, SkillRecord, WaiverRecord,
+    ArtifactTypeRecord, ContractRecord, EntryRecord, GovernanceBodyRecord, IterationFocusRecord,
+    IterationRecord, MaturityRecord, NewArtifact, NewBody, NewContract, NewEntry, NewIteration,
+    NewProfile, NewReview, NewWaiver, ProfileRecord, ReviewRecord, SkillRecord, WaiverListRecord,
+    WaiverRecord, clear_iteration_focus_tx, create_iteration_tx, get_iteration_tx,
+    list_iteration_focus_tx, list_iterations_tx, set_iteration_focus_tx,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -27,6 +29,22 @@ use crate::control::{approval_error, etag_of, invalid, require_precondition_with
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 use crate::views::Page;
+
+/// Advance the served-record version in the caller's transaction (#1355).
+///
+/// An architecture artefact is part of the public standards record the snapshot worker derives
+/// (its Metadata, Entries, Links and Document sections), so a create, edit, link, approve,
+/// supersede or retire changes the record. The version and its durable refresh commit with the
+/// row itself, exactly as a register write or a document publish does.
+async fn bump_record(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<(), ActionError> {
+    store::record::bump_tx(&mut *conn, ctx.tenant)
+        .await
+        .map(|_version| ())
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record version");
+            ActionError::internal()
+        })
+}
 
 fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
     match error {
@@ -80,6 +98,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::OutcomeNotOnDeliveryContract => {
                     ActionError::new(409, "architecture_outcome_not_on_delivery_contract", detail)
                 }
+                ArchitectureRule::OutcomeShape { .. } => {
+                    ActionError::new(409, "architecture_outcome_shape", detail)
+                }
+                ArchitectureRule::OutcomeAlreadyRecorded => {
+                    ActionError::new(409, "architecture_outcome_already_recorded", detail)
+                }
                 ArchitectureRule::AssessmentIncomplete { .. } => {
                     invalid("scores", "assessment_incomplete", detail)
                 }
@@ -104,6 +128,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::ComplianceReviewMissing => {
                     ActionError::new(409, "architecture_review_missing", detail)
                 }
+                ArchitectureRule::ArtifactTypeRequired => {
+                    ActionError::new(409, "architecture_artifact_type_required", detail)
+                }
+                ArchitectureRule::EnactingActionRequired => {
+                    ActionError::new(409, "architecture_enacting_action_required", detail)
+                }
                 ArchitectureRule::ComplianceWaiverMissing => {
                     ActionError::new(409, "architecture_review_non_conformant", detail)
                 }
@@ -115,6 +145,16 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 }
                 ArchitectureRule::KataDeferralNotApproved(_) => {
                     ActionError::new(409, "architecture_kata_deferral_not_approved", detail)
+                }
+                ArchitectureRule::IterationKindUnknown { .. } => {
+                    invalid("kind", "unknown_iteration_kind", detail)
+                }
+                ArchitectureRule::IterationOrdinalInvalid => {
+                    invalid("ordinal", "invalid_value", detail)
+                }
+                ArchitectureRule::FocusUnknown { .. } => invalid("focus", "unknown_focus", detail),
+                ArchitectureRule::MandatoryFocusInformal { .. } => {
+                    invalid("mandatory", "mandatory_informal", detail)
                 }
             }
         }
@@ -174,6 +214,11 @@ pub struct ArtifactOut {
     pub superseded_by_id: Option<String>,
     /// Type-specific metadata.
     pub meta: Value,
+    /// The stored catalogue items or matrix cells. Present on a create/update response, which
+    /// proves the rows the write actually stored; absent on a read, where
+    /// `architecture.artifacts_entries` is the documented child read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entries: Option<Vec<EntryOut>>,
     /// The If-Match version.
     pub version: i64,
 }
@@ -201,8 +246,15 @@ fn artifact_out(record: &ArtifactRecord) -> ArtifactOut {
         supersedes_id: record.supersedes_id.map(|id| id.to_string()),
         superseded_by_id: record.superseded_by_id.map(|id| id.to_string()),
         meta: record.meta.clone(),
+        entries: None,
         version: record.version,
     }
+}
+
+/// Attach the rows a write stored, so its response proves its own entries.
+fn with_entries(mut out: ArtifactOut, entries: Vec<EntryOut>) -> ArtifactOut {
+    out.entries = Some(entries);
+    out
 }
 
 /// `architecture.artifacts_list`.
@@ -395,7 +447,15 @@ async fn architecture_artifacts_create(
     let record = store::architecture::create_artifact_tx(&mut *tx, ctx.tenant, &new, &entries)
         .await
         .map_err(|error| arch_error(error, ctx.action))?;
-    Ok(HandlerOutput::created(artifact_out(&record)))
+    bump_record(&mut *tx, &ctx).await?;
+    // The response proves the rows the write stored, not merely the input it accepted.
+    let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::created(with_entries(
+        artifact_out(&record),
+        stored.iter().map(entry_out).collect(),
+    )))
 }
 
 /// `architecture.artifacts_update`.
@@ -431,7 +491,8 @@ pub struct ArtifactUpdateIn {
     /// Type-specific metadata.
     #[serde(default)]
     pub meta: Option<Value>,
-    /// Replacement entries; omitted leaves them untouched.
+    /// Entries to upsert by `(axis_a, axis_b)`: a named key is rewritten and a new one inserted,
+    /// while an omitted entry is left untouched; omitting the member leaves all entries untouched.
     #[serde(default)]
     pub entries: Option<Vec<ArtifactEntryIn>>,
 }
@@ -490,7 +551,17 @@ async fn architecture_artifacts_update(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
-    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
+    bump_record(&mut *tx, &ctx).await?;
+    // An update that omits `entries` leaves them untouched; the response still proves the
+    // stored set, so a caller verifies its write without the second action.
+    let stored = store::architecture::list_entries_tx(&mut *tx, ctx.tenant, record.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(with_entries(
+        artifact_out(&record),
+        stored.iter().map(entry_out).collect(),
+    ))
+    .with_etag(etag_of(record.version)))
 }
 
 /// `architecture.artifacts_approve`; the approval decision is recorded on the row.
@@ -525,6 +596,7 @@ async fn architecture_artifacts_approve(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
@@ -560,7 +632,62 @@ async fn architecture_artifacts_supersede(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::created(artifact_out(&record)))
+}
+
+/// `architecture.artifacts_retire`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactRetireIn {
+    /// The legacy row to retire.
+    pub id: Uuid,
+    /// The approved, typed artefact that already replaces it.
+    pub replaced_by_id: Uuid,
+    /// Why the row is retired.
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `architecture.artifacts_retire` — closes a legacy row against its typed replacement.
+///
+/// A supersede copies the row's `artifact_type_id`, so a row created before the type binding
+/// was mandatory can never acquire one that way. This retires the old row to `superseded`
+/// against the typed row that already exists; no new row is written and the type is untouched.
+#[crate::action(
+    name = "architecture.artifacts_retire",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_artifacts_retire(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ArtifactRetireIn,
+) -> Result<HandlerOutput<ArtifactOut>, ActionError> {
+    let current = store::architecture::get_artifact_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture artefact"))?;
+    let expected =
+        require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
+    let record = store::architecture::retire_artifact_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.id,
+        i64::try_from(expected.get()).unwrap_or(i64::MAX),
+        input.replaced_by_id,
+        input.reason.as_deref(),
+        ctx.actor_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(artifact_out(&record)).with_etag(etag_of(record.version)))
 }
 
 /// `architecture.artifacts_link`.
@@ -624,6 +751,7 @@ async fn architecture_artifacts_link(
     )
     .await
     .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
     Ok(HandlerOutput::ok(link_out(&record)))
 }
 
@@ -1166,6 +1294,277 @@ async fn architecture_profile_tailor(
     Ok(HandlerOutput::ok(profile_out(&record)).with_etag(etag_of(record.version)))
 }
 
+// ── architecture iterations and the focus matrix (#1593) ───────────────────────────────
+
+/// `architecture.iterations_create`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationCreateIn {
+    /// The project the iteration belongs to.
+    pub project_id: Uuid,
+    /// `development | transition | governance` — the guide's iteration kinds.
+    pub kind: String,
+    /// The round number within the kind, from 1.
+    pub ordinal: i32,
+    /// A display title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+}
+
+/// `architecture.iterations_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationListIn {
+    /// The project whose iterations are read.
+    pub project_id: Uuid,
+}
+
+/// `architecture.iterations_get`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationIdIn {
+    /// The iteration.
+    pub id: Uuid,
+}
+
+/// `architecture.iterations_focus_set`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusSetIn {
+    /// The iteration.
+    pub iteration_id: Uuid,
+    /// The artefact type whose cell is set.
+    pub artifact_type_id: Uuid,
+    /// `core | light | informal`. A mandatory type cannot be `informal`.
+    pub focus: String,
+}
+
+/// `architecture.iterations_focus_clear`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusClearIn {
+    /// The iteration.
+    pub iteration_id: Uuid,
+    /// The artefact type whose cell is cleared.
+    pub artifact_type_id: Uuid,
+}
+
+/// One architecture iteration.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationOut {
+    /// The row id.
+    pub id: String,
+    /// The project.
+    pub project_id: String,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number within the kind.
+    pub ordinal: i32,
+    /// A display title.
+    pub title: String,
+    /// The row version (`ETag`).
+    pub version: i64,
+    /// When the iteration was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// One artefact type's cell in an iteration's focus matrix.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationFocusCellOut {
+    /// The artefact type.
+    pub artifact_type_id: String,
+    /// The artefact type's stable key.
+    pub artifact_type_key: String,
+    /// `core | light | informal`, or `null` for a blank cell.
+    pub focus: Option<String>,
+    /// Whether the standard marks the type mandatory; the focus cannot turn it informal.
+    pub mandatory: bool,
+}
+
+/// `architecture.iterations_get` — the iteration plus every artefact type's cell.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IterationDetailOut {
+    /// The iteration.
+    #[serde(flatten)]
+    pub iteration: IterationOut,
+    /// Every artefact type of the tenant's standard, set or blank.
+    pub focus: Vec<IterationFocusCellOut>,
+}
+
+fn iteration_out(record: &IterationRecord) -> IterationOut {
+    IterationOut {
+        id: record.id.to_string(),
+        project_id: record.project_id.to_string(),
+        kind: record.kind.clone(),
+        ordinal: record.ordinal,
+        title: record.title.clone(),
+        version: record.version,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+    }
+}
+
+fn iteration_focus_out(record: &IterationFocusRecord) -> IterationFocusCellOut {
+    IterationFocusCellOut {
+        artifact_type_id: record.artifact_type_id.to_string(),
+        artifact_type_key: record.artifact_type_key.clone(),
+        focus: record.focus.clone(),
+        mandatory: record.mandatory,
+    }
+}
+
+/// Create one architecture iteration.
+#[crate::action(
+    name = "architecture.iterations_create",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_create(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationCreateIn,
+) -> Result<HandlerOutput<IterationOut>, ActionError> {
+    let record = create_iteration_tx(
+        &mut *tx,
+        ctx.tenant,
+        &NewIteration {
+            project_id: input.project_id,
+            kind: input.kind.trim().to_owned(),
+            ordinal: input.ordinal,
+            title: input.title.unwrap_or_default(),
+        },
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::created(iteration_out(&record)).with_etag(etag_of(record.version)))
+}
+
+/// List a project's architecture iterations.
+#[crate::action(
+    name = "architecture.iterations_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationListIn,
+) -> Result<Page<IterationOut>, ActionError> {
+    let records = list_iterations_tx(&mut *tx, ctx.tenant, input.project_id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(iteration_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Read one iteration and its focus matrix.
+#[crate::action(
+    name = "architecture.iterations_get",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationIdIn,
+) -> Result<HandlerOutput<IterationDetailOut>, ActionError> {
+    let record = get_iteration_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found("such architecture iteration"))?;
+    let focus = list_iteration_focus_tx(&mut *tx, ctx.tenant, input.id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(IterationDetailOut {
+        iteration: iteration_out(&record),
+        focus: focus.iter().map(iteration_focus_out).collect(),
+    })
+    .with_etag(etag_of(record.version)))
+}
+
+/// Set one cell of an iteration's focus matrix.
+#[crate::action(
+    name = "architecture.iterations_focus_set",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_focus_set(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationFocusSetIn,
+) -> Result<HandlerOutput<IterationFocusCellOut>, ActionError> {
+    set_iteration_focus_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.iteration_id,
+        input.artifact_type_id,
+        input.focus.trim(),
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    let cell = list_iteration_focus_tx(&mut *tx, ctx.tenant, input.iteration_id)
+        .await
+        .map_err(|error| arch_error(error, ctx.action))?
+        .into_iter()
+        .find(|cell| cell.artifact_type_id == input.artifact_type_id)
+        .ok_or_else(ActionError::internal)?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::ok(iteration_focus_out(&cell)))
+}
+
+/// Clear one cell of an iteration's focus matrix.
+#[crate::action(
+    name = "architecture.iterations_focus_clear",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_iterations_focus_clear(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IterationFocusClearIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    clear_iteration_focus_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.iteration_id,
+        input.artifact_type_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    bump_record(&mut *tx, &ctx).await?;
+    Ok(HandlerOutput::no_content(()))
+}
+
 /// `architecture.contracts_request`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ContractRequestIn {
@@ -1201,6 +1600,8 @@ pub struct ContractOut {
     pub title: String,
     /// The body.
     pub body: Value,
+    /// The `architecture.*` actions the contract declares it enacts.
+    pub enacting_actions: Vec<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -1229,6 +1630,7 @@ fn contract_out(record: &ContractRecord) -> ContractOut {
         phase_code: record.phase_code.clone(),
         title: record.title.clone(),
         body: record.body.clone(),
+        enacting_actions: record.enacting_actions.clone(),
         status: record.status.clone(),
         approval_id: record.approval_id.map(|id| id.to_string()),
         approved_by: record.approved_by.map(|id| id.to_string()),
@@ -1439,6 +1841,25 @@ async fn architecture_contracts_approve(
             ));
         }
     }
+    // Every declared entry names a registered architecture.* action. The typed column is the
+    // record; the registry is the authority it is checked against; the store refuses an empty
+    // set (conveyor#1575, P3).
+    for enacting in &current.enacting_actions {
+        if !enacting.starts_with("architecture.") {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_invalid",
+                format!("{enacting} is not an architecture.* action"),
+            ));
+        }
+        if crate::registry::registry().get(enacting).is_none() {
+            return Err(ActionError::new(
+                422,
+                "architecture_enacting_action_unknown",
+                format!("{enacting} is not a registered action"),
+            ));
+        }
+    }
     let expected =
         require_precondition_with(&ctx, ctx.action, json!({ "version": current.version }))?;
     let record = store::architecture::approve_contract_tx(
@@ -1510,6 +1931,8 @@ pub struct PhaseAdvanceOut {
     pub artifact_ids: Vec<String>,
     /// The live contract that closed it.
     pub contract_id: Option<String>,
+    /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
+    pub compliance_review_id: Option<String>,
 }
 
 #[crate::action(
@@ -1546,6 +1969,7 @@ async fn architecture_phases_advance(
             .map(ToString::to_string)
             .collect(),
         contract_id: advance.contract_id.map(|id| id.to_string()),
+        compliance_review_id: advance.review_id.map(|id| id.to_string()),
     }))
 }
 
@@ -1767,6 +2191,11 @@ pub struct WaiverIn {
     /// The reassessment date.
     #[serde(default)]
     pub reassessment_at: Option<DateTime<Utc>>,
+    /// The approved architecture-board decision a high-risk waiver is granted against:
+    /// `architecture.board_decide` with `subject_kind: "compliance_review"`. Low and medium
+    /// risks need no decision; high or unrecognised values do.
+    #[serde(default)]
+    pub approval_id: Option<Uuid>,
 }
 
 /// A waiver as returned.
@@ -1776,6 +2205,9 @@ pub struct WaiverOut {
     pub id: String,
     /// The review.
     pub review_id: String,
+    /// The project the review governs; the list names it, a create's output omits it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
     /// The accepting owner.
     pub owner_user_id: String,
     /// Why.
@@ -1796,6 +2228,7 @@ fn waiver_out(record: &WaiverRecord) -> WaiverOut {
     WaiverOut {
         id: record.id.to_string(),
         review_id: record.review_id.to_string(),
+        project_id: None,
         owner_user_id: record.owner_user_id.to_string(),
         reason: record.reason.clone(),
         cost_impact: record.cost_impact.clone(),
@@ -1804,6 +2237,87 @@ fn waiver_out(record: &WaiverRecord) -> WaiverOut {
         status: record.status.clone(),
         version: record.version,
     }
+}
+
+fn waiver_list_out(record: &WaiverListRecord) -> WaiverOut {
+    WaiverOut {
+        id: record.id.to_string(),
+        review_id: record.review_id.to_string(),
+        project_id: Some(record.project_id.to_string()),
+        owner_user_id: record.owner_user_id.to_string(),
+        reason: record.reason.clone(),
+        cost_impact: record.cost_impact.clone(),
+        risk_impact: record.risk_impact.clone(),
+        reassessment_at: record.reassessment_at,
+        status: record.status.clone(),
+        version: record.version,
+    }
+}
+
+/// `architecture.waivers_list`.
+///
+/// Every waiver of a project (through its compliance reviews) or of one review, with the status
+/// computed at read time: `active`, `expiring` (inside the 30-day reassessment window),
+/// `expired` or `closed`. A lapsed waiver is returned, never hidden.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct WaiverListIn {
+    /// Filter by project.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// Filter by review.
+    #[serde(default)]
+    pub review_id: Option<Uuid>,
+    /// Filter by the computed status: active | expiring | expired | closed.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+#[crate::action(
+    name = "architecture.waivers_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["projects:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn architecture_waivers_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: WaiverListIn,
+) -> Result<HandlerOutput<Page<WaiverOut>>, ActionError> {
+    if let Some(status) = input.status.as_deref()
+        && !matches!(status, "active" | "expiring" | "expired" | "closed")
+    {
+        return Err(invalid(
+            "status",
+            "invalid_value",
+            "must be active, expiring, expired or closed",
+        ));
+    }
+    let rows = store::architecture::list_waivers_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.project_id,
+        input.review_id,
+    )
+    .await
+    .map_err(|error| arch_error(error, ctx.action))?;
+    Ok(HandlerOutput::ok(Page {
+        items: rows
+            .iter()
+            .filter(|row| {
+                input
+                    .status
+                    .as_deref()
+                    .is_none_or(|status| row.status == status)
+            })
+            .map(waiver_list_out)
+            .collect(),
+        next_cursor: None,
+    }))
 }
 
 #[crate::action(
@@ -1860,6 +2374,47 @@ async fn architecture_reviews_waive(
             )
         })?;
     crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, delegation_ref).await?;
+    // A waiver is the exception, not the path (T9 §4.4). A high or unrecognised risk impact
+    // needs the Board's recorded decision about this review, taken before the waiver exists;
+    // low and medium risks stay with the accepting owner.
+    let risk = input.risk_impact.trim().to_ascii_lowercase();
+    if !matches!(risk.as_str(), "low" | "medium") {
+        let approval_id = input.approval_id.ok_or_else(|| {
+            ActionError::new(
+                409,
+                "board_approval_required",
+                "a high-risk waiver is granted only against an approved architecture board \
+                 decision about its compliance review",
+            )
+        })?;
+        let board = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+            .await
+            .map_err(|error| approval_error(error, ctx.action))?
+            .ok_or_else(|| ActionError::resource_not_found("board decision"))?;
+        if board.approval.gate != "architecture_board"
+            || board.approval.status != conveyor_domain::ApprovalStatus::Approved
+        {
+            return Err(ActionError::new(
+                409,
+                "board_approval_invalid",
+                "the approval is not an approved architecture board decision",
+            ));
+        }
+        let subject_id = board
+            .meta
+            .get("subject_id")
+            .and_then(Value::as_str)
+            .and_then(|raw| raw.parse::<Uuid>().ok());
+        if board.meta.get("subject_kind").and_then(Value::as_str) != Some("compliance_review")
+            || subject_id != Some(input.review_id)
+        {
+            return Err(ActionError::new(
+                409,
+                "board_approval_wrong_subject",
+                "the board decision is not about this compliance review",
+            ));
+        }
+    }
     let new = NewWaiver {
         review_id: input.review_id,
         owner_user_id: input.owner_user_id,
@@ -2077,7 +2632,8 @@ pub struct BoardDecideIn {
     /// The evidence the decision was taken on.
     #[serde(default)]
     pub evidence: Value,
-    /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile` or `waiver`.
+    /// What the decision is about: `board`, `contract`, `artifact`, `adm_profile`,
+    /// `compliance_review` or `waiver`.
     /// A decision about the board itself (`board`) with `approved` activates it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject_kind: Option<String>,
@@ -2118,7 +2674,21 @@ async fn architecture_board_decide(
     // A delegated decision cites the owner's published standing delegation. The reference is
     // validated against the real P0 decision document and copied into the decision's evidence,
     // so `contracts_approve` can prove the board acted under the same delegation it names.
+    //
+    // The delegation is an ACTION INPUT, never only evidence. A caller that puts
+    // `delegation_ref` in `evidence` but not in the action input gets no `approval_decision` row
+    // (the store writes one only for an input-bound delegation), which is the missing-decision
+    // defect #1385 measured on 66 live contracts. Refuse that call shape instead of writing a
+    // decision that silently loses its authority.
     let mut evidence = input.evidence;
+    if input.delegation_ref.is_none() && evidence.get("delegation_ref").is_some() {
+        return Err(ActionError::new(
+            409,
+            "delegation_ref_not_input",
+            "evidence names a delegation the action input does not; pass delegation_ref as the \
+             action input so the decision records the authority it cites",
+        ));
+    }
     if let Some(delegation_ref) = input.delegation_ref {
         crate::programme::assert_delegation_ref(&mut *tx, ctx.tenant, delegation_ref).await?;
         let cited = evidence

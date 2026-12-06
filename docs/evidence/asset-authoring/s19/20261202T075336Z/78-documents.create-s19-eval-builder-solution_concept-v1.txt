@@ -1,0 +1,3 @@
+# S19 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 20357 bytes) of the published graph 2663126afe51.

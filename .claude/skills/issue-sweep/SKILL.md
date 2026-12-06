@@ -62,8 +62,12 @@ Then the **drift** set — a row here is a lie the next session would act on:
    issue comment for 48 hours. The claim is adoptable (see `issue-pickup`); a status comment resets
    the clock, so waiting on CI or a blocker is not abandonment.
 10. **unit-without-parent** — a `unit` issue whose `parent` is absent, or names an issue that is
-    not the single open `programme` issue. Native sub-issues are the rollup (#780 P3); a unit
-    parented to a guess is worse than one reported, so the sweep names it and changes nothing.
+    not an open `rollup` issue (a direct child of #784). #784 carries rollups, never units
+    (#1284); a unit parented to a guess is worse than one reported, so the sweep names it and
+    changes nothing.
+11. **rollup-over-cap** — a `rollup` issue whose own parent is not #784, or one with 100
+    sub-issues (GitHub's per-parent cap). 90 is the warning line: split the rollup before it
+    strands the next unit.
 
 For 9, compare the branch's last commit time (`git log -1 --format=%cI origin/<branch>`) with the
 issue's last comment time (`gh issue view <N> --json comments --jq '.comments[-1].createdAt'`);
@@ -86,6 +90,11 @@ Then the counts, each with the moment measured and the command that produced it:
 open unit issues: 17   ready: 12   claimed: 3   blocked: 2   in review: 0   needs-human: 0
 drift: 3 (claimed-without-branch 1, branch-without-issue 1, pr-without-closes 1)
 ```
+
+Then the **blocker register**, read-only: for every blocked, needs-human or drift row, print
+`register: <row id> owner <owner> review <review_at>` or `register: MISSING — enqueue for
+pmo-lead`, with the exact register payload the PMO would send. A blocked row with no
+owned, dated register row is a finding for its owning session; the sweep writes nothing.
 
 ## After the report
 

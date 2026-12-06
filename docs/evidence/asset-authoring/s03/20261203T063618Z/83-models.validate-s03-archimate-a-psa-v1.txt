@@ -1,0 +1,3 @@
+# Validate S03 — Domain and schema solution concept (A / PSA)
+
+Action `models.validate` for model 01a23a9e-5d70-7d90-9bb0-1835fdfa7fef.

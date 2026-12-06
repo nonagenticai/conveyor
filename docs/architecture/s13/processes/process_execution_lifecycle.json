@@ -1,0 +1,19 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S13",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "s13-process_flow-process-execution-lifecycle-v1",
+  "process_key": "process_execution_lifecycle",
+  "source_key": "s13-process-execution-lifecycle-bpmn-v1",
+  "title": "S13 — Process execution lifecycle",
+  "purpose": "The run's own lifecycle: one step attempt is loaded, executed by kind and judged, and the verdict either accepts and advances, reruns the same step with the judge's reason, moves the card BLOCKED to the coach, or parks on an outage.",
+  "scope": "docs/plans/slices/S13-n8n-engine.md § 5.3-§ 5.5 — the run tree, the step executor and the judge.",
+  "stakeholders": [
+    "The project tenants",
+    "the kanban coach",
+    "the gate approver"
+  ],
+  "review_note": "Reviewed against docs/plans/slices/S13-n8n-engine.md § 5.4 and § 5.5: the executor dispatches on the step kind; a reject reruns the same step with the reason, bounded by the SOP's max_rejects (default 2), then the card goes BLOCKED to the coach; an outage parks and re-enqueues and is never counted as a reject.",
+  "xml": "processes/process_execution_lifecycle.bpmn",
+  "links": []
+}

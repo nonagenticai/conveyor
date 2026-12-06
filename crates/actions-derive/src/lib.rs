@@ -195,6 +195,9 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         ("scope", "runs:write") => "RunsWrite",
         ("scope", "approvals:read") => "ApprovalsRead",
         ("scope", "approvals:write") => "ApprovalsWrite",
+        // #1258 P2: the scoped cord's state and history reads. A read is open; the pull and
+        // the release stay `andon:write`.
+        ("scope", "andon:read") => "AndonRead",
         ("scope", "andon:write") => "AndonWrite",
         ("scope", "messages:write") => "MessagesWrite",
         ("scope", "notifications:read") => "NotificationsRead",
@@ -266,6 +269,12 @@ fn variant_path(kind: &str, value: &str) -> syn::Result<String> {
         // `kata_executor`, so a machine cannot sign off its own lesson (D36).
         ("scope", "lessons:write") => "LessonsWrite",
         ("scope", "lessons:review") => "LessonsReview",
+        // #1308 (U10). The coach queue and the lessons are readable by every role; the writes
+        // above are the member/admin acts.
+        ("scope", "coach:read") => "CoachRead",
+        ("scope", "lessons:read") => "LessonsRead",
+        // #1388 (U9). The incident desk's read: the tenant queue and the runbook set.
+        ("scope", "ops:read") => "OpsRead",
         (kind, other) => {
             return Err(syn::Error::new(
                 proc_macro2::Span::call_site(),
@@ -487,6 +496,9 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
     let approval_target = match &args.approval_target {
         None => quote! { ::core::option::Option::None },
         Some(path) => {
+            // The declared path text, kept on the spec so `actions.describe` can name the gate
+            // target without an invocation input to compute it from.
+            let declared = path.value();
             let path: syn::Path = syn::parse_str(&path.value()).unwrap_or_else(|_| {
                 syn::parse_str("::conveyor_actions::approval::no_target").expect("a valid path")
             });
@@ -500,9 +512,10 @@ pub fn action(args: TokenStream, item: TokenStream) -> TokenStream {
                                 .map_err(|error| error.to_string())?;
                         #path(&typed)
                     }
-                    ::core::option::Option::Some(
-                        __approval_target as ::conveyor_actions::ApprovalTarget,
-                    )
+                    ::core::option::Option::Some(::conveyor_actions::ApprovalTarget {
+                        name: #declared,
+                        compute: __approval_target,
+                    })
                 }
             }
         }

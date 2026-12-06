@@ -1,0 +1,3 @@
+# Render S11 — Processes, steps and SOPs solution concept
+
+Action `models.render` of view 01a23b26-300e-76b5-b815-e308f8146615 at graph 55a49feac300.

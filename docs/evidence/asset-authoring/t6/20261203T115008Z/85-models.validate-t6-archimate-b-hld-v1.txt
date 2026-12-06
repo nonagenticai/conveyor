@@ -1,0 +1,3 @@
+# Validate T6 — Development project capability map (B / HLD)
+
+Action `models.validate` for model 01a23bbf-fdff-70de-9db0-2e9197bfa842.

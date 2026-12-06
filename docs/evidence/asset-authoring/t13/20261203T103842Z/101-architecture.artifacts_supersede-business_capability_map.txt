@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T13 Tool platform (Phase B, retrospective)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

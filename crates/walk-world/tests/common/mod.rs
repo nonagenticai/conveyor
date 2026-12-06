@@ -3,8 +3,9 @@
 //! public API; no test reaches into a private field.
 
 use walk_world::{
-    ActionManifest, Entry, Input, InteractableId, ManifestEntry, Record, RecordKey, RecordKind,
-    ReplayLog, RoomConfig, Snapshot, TimedEntry, WalkWorld, WallConfig, WorldConfig,
+    ActionManifest, BuildingGraph, Entry, Input, InteractableId, LevelId, ManifestEntry, Record,
+    RecordKey, RecordKind, ReplayLog, RoleSpec, RoomConfig, Snapshot, TimedEntry, WalkWorld,
+    WallConfig, WorldConfig,
 };
 
 pub fn config(rooms: usize, walls: usize) -> WorldConfig {
@@ -27,6 +28,50 @@ pub fn config(rooms: usize, walls: usize) -> WorldConfig {
         seed: 1,
         rooms,
         walls,
+        building: BuildingGraph::default(),
+        roles: Vec::new(),
+        agents: Vec::new(),
+    }
+}
+
+/// The committed nine-floor building with its eight census home rooms, and `walls` census-like
+/// walls spread across them.
+pub fn building_config(walls: usize) -> WorldConfig {
+    let building = BuildingGraph::embedded();
+    let rooms: Vec<RoomConfig> = building
+        .home_rooms()
+        .map(|room| RoomConfig {
+            id: room.id.clone(),
+            label: room.label.clone(),
+        })
+        .collect();
+    let count = rooms.len().max(1);
+    let walls: Vec<WallConfig> = (0..walls)
+        .map(|index| WallConfig {
+            route: format!("/route-{index}"),
+            room: rooms[index % count].id.clone(),
+            label: format!("Route {index}"),
+            view: String::new(),
+        })
+        .collect();
+    WorldConfig {
+        seed: 7,
+        rooms,
+        walls,
+        building,
+        roles: vec![
+            RoleSpec {
+                key: "kanban-coach".into(),
+                title: "Kanban Coach".into(),
+                floor: Some(LevelId(4)),
+            },
+            RoleSpec {
+                key: "kata-coach".into(),
+                title: "Kata Coach".into(),
+                floor: None,
+            },
+        ],
+        agents: Vec::new(),
     }
 }
 
@@ -51,6 +96,8 @@ pub fn manifest() -> ActionManifest {
         ("programmes.list", "read"),
         ("cards.move", "write"),
         ("cards.archive", "destructive"),
+        ("andon.engage", "write"),
+        ("andon.release", "write"),
     ] {
         manifest.insert(
             name,
@@ -74,9 +121,9 @@ pub fn has_record(world: &WalkWorld, id: &str) -> bool {
     let target = record(id);
     world
         .view()
-        .sprites
+        .nodes
         .iter()
-        .any(|sprite| sprite.id.as_ref() == Some(&target))
+        .any(|node| node.id.as_ref() == Some(&target))
 }
 
 /// The golden scenario: one room, one wall, one snapshot and two inputs.

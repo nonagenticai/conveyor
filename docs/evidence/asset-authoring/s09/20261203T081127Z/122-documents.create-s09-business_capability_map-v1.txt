@@ -1,0 +1,3 @@
+# S09 — Documents and integrations capability map — the render
+
+Action `documents.create` (image/svg+xml, 5345 bytes) of the published graph 3bc8729dc3b4.

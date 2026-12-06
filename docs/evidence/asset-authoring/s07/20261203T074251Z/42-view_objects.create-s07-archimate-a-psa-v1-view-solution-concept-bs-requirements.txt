@@ -1,0 +1,3 @@
+# bs-requirements on S07 — Requirements and search solution concept
+
+Action `view_objects.create`.

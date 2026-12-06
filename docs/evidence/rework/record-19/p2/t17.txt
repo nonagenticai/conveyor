@@ -1,0 +1,133 @@
+# P2 — T17: type the declared dependency edges
+
+Action `projects.programme_meta` at If-Match 13; the declared `depends_on` list is the prerequisite relation (`needs`).
+
+== write + read-back output ==
+== write: projects.programme_meta ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-b671-7213-8559-5d212a56c15b",
+      "name": "Board",
+      "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T17 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+    "key": "T17",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T16"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant",
+      "issues": [
+        87,
+        629,
+        655
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+      "reopened_at": "2026-11-29T17:07:24.378674+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 5,
+      "viability": "rework"
+    },
+    "name": "Tenant asset authoring",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 14
+  }
+}
+== read-back: projects.get ==
+{
+  "boards": [
+    {
+      "id": "01a1d3e7-b671-7213-8559-5d212a56c15b",
+      "name": "Board",
+      "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+      "version": 1
+    }
+  ],
+  "project": {
+    "description": "SPEC_V2 slice T17 (docs/SPEC_V2.md \u00a712)",
+    "id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+    "key": "T17",
+    "meta": {
+      "adm_phase": "G",
+      "closure_outputs": [],
+      "depends_on": [
+        {
+          "kind": "needs",
+          "to": "T16"
+        },
+        {
+          "kind": "needs",
+          "to": "T3"
+        },
+        {
+          "kind": "needs",
+          "to": "P0"
+        }
+      ],
+      "expected_outputs": [
+        "project-brief",
+        "evidence"
+      ],
+      "gate": "a tenant supplies a short brief plus documents, and a reviewed catalogue of departments, jobs, procedures and policies is published; no asset can publish itself or widen a tool grant",
+      "issues": [
+        87,
+        629,
+        655
+      ],
+      "measured_status": "built",
+      "plan": "docs/SPEC_V2.md#12",
+      "plan_status": "draft",
+      "plateau": "capability",
+      "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+      "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 5 (#526)",
+      "reopened_at": "2026-11-29T17:07:24.378674+00:00",
+      "status_source": "github issue state > measured coverage > plan frontmatter",
+      "track": "v2",
+      "tranche": 5,
+      "viability": "rework"
+    },
+    "name": "Tenant asset authoring",
+    "owner_user_id": null,
+    "phase_code": null,
+    "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+    "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+    "project_type_code": "it",
+    "repo_url": "https://github.com/nonagenticai/conveyor",
+    "status": "active",
+    "version": 14
+  }
+}

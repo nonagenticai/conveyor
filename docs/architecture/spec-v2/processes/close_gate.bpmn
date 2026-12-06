@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPEC-V2 — the project close gate (BPMN 2.0).
+
+  The source of the steps is .claude/skills/quality-manager/SKILL.md § Procedure: closure
+  (#302), retirement (#303) and the independent acceptance. Element ids double as the step
+  action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="spec-v2-close-gate"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/spec-v2">
+  <process id="close_gate" name="Project close gate" isExecutable="false">
+    <startEvent id="closure_requested" name="Closure is requested"/>
+    <userTask id="assemble_the_closure_pack" name="Assemble the closure pack"/>
+    <userTask id="check_every_declared_output" name="Check every declared output is published"/>
+    <exclusiveGateway id="outputs_published" name="Every declared output published?"/>
+    <userTask id="block_closure_and_name_the_next_item" name="Block closure and name the next work item"/>
+    <userTask id="check_the_cost_baseline_and_registers" name="Check the cost baseline and the four register kinds"/>
+    <exclusiveGateway id="register_set_complete" name="Register set complete?"/>
+    <userTask id="record_the_register_gap" name="Record the register gap as the next work item"/>
+    <userTask id="check_benefit_transitions" name="Check benefit transitions and realization"/>
+    <userTask id="record_retirement_evidence" name="Record retirement evidence with a reason"/>
+    <exclusiveGateway id="every_transition_closed" name="Every open transition closed?"/>
+    <userTask id="hold_the_retirement" name="Hold the retirement until the transition closes"/>
+    <userTask id="dispatch_the_independent_acceptance" name="Dispatch the independent acceptance"/>
+    <exclusiveGateway id="acceptance_passed" name="Acceptance passed?"/>
+    <userTask id="record_the_acceptance_finding" name="Record the acceptance finding"/>
+    <userTask id="prepare_the_closure_decision" name="Prepare the closure decision with its evidence"/>
+    <userTask id="record_the_closure_decision" name="Record the owner or SRO decision"/>
+    <exclusiveGateway id="closure_approved" name="Closure approved?"/>
+    <userTask id="record_the_rejection" name="Record the rejection and its conditions"/>
+    <userTask id="close_the_project" name="Close the project and update its row"/>
+    <endEvent id="project_closed" name="Project closed"/>
+    <endEvent id="closure_blocked" name="Closure blocked"/>
+    <endEvent id="retirement_held" name="Retirement held"/>
+    <endEvent id="closure_deferred" name="Closure deferred"/>
+
+    <sequenceFlow id="flow_01" sourceRef="closure_requested" targetRef="assemble_the_closure_pack"/>
+    <sequenceFlow id="flow_02" sourceRef="assemble_the_closure_pack" targetRef="check_every_declared_output"/>
+    <sequenceFlow id="flow_03" sourceRef="check_every_declared_output" targetRef="outputs_published"/>
+    <sequenceFlow id="flow_04" sourceRef="outputs_published" targetRef="block_closure_and_name_the_next_item"/>
+    <sequenceFlow id="flow_05" sourceRef="block_closure_and_name_the_next_item" targetRef="closure_blocked"/>
+    <sequenceFlow id="flow_06" sourceRef="outputs_published" targetRef="check_the_cost_baseline_and_registers"/>
+    <sequenceFlow id="flow_07" sourceRef="check_the_cost_baseline_and_registers" targetRef="register_set_complete"/>
+    <sequenceFlow id="flow_08" sourceRef="register_set_complete" targetRef="record_the_register_gap"/>
+    <sequenceFlow id="flow_09" sourceRef="record_the_register_gap" targetRef="closure_blocked"/>
+    <sequenceFlow id="flow_10" sourceRef="register_set_complete" targetRef="check_benefit_transitions"/>
+    <sequenceFlow id="flow_11" sourceRef="check_benefit_transitions" targetRef="record_retirement_evidence"/>
+    <sequenceFlow id="flow_12" sourceRef="record_retirement_evidence" targetRef="every_transition_closed"/>
+    <sequenceFlow id="flow_13" sourceRef="every_transition_closed" targetRef="hold_the_retirement"/>
+    <sequenceFlow id="flow_14" sourceRef="hold_the_retirement" targetRef="retirement_held"/>
+    <sequenceFlow id="flow_15" sourceRef="every_transition_closed" targetRef="dispatch_the_independent_acceptance"/>
+    <sequenceFlow id="flow_16" sourceRef="dispatch_the_independent_acceptance" targetRef="acceptance_passed"/>
+    <sequenceFlow id="flow_17" sourceRef="acceptance_passed" targetRef="record_the_acceptance_finding"/>
+    <sequenceFlow id="flow_18" sourceRef="record_the_acceptance_finding" targetRef="closure_blocked"/>
+    <sequenceFlow id="flow_19" sourceRef="acceptance_passed" targetRef="prepare_the_closure_decision"/>
+    <sequenceFlow id="flow_20" sourceRef="prepare_the_closure_decision" targetRef="record_the_closure_decision"/>
+    <sequenceFlow id="flow_21" sourceRef="record_the_closure_decision" targetRef="closure_approved"/>
+    <sequenceFlow id="flow_22" sourceRef="closure_approved" targetRef="record_the_rejection"/>
+    <sequenceFlow id="flow_23" sourceRef="record_the_rejection" targetRef="closure_deferred"/>
+    <sequenceFlow id="flow_24" sourceRef="closure_approved" targetRef="close_the_project"/>
+    <sequenceFlow id="flow_25" sourceRef="close_the_project" targetRef="project_closed"/>
+  </process>
+</definitions>

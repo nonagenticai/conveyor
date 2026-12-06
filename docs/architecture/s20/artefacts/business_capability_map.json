@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S20",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s20-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S20 — Eval hillclimb capability map",
+  "purpose": "The six capabilities the hillclimb establishes: orchestration, round execution, paired comparison, stall triage, cost search, and the final report and winner, under the one method capability.",
+  "scope": "S20 — Eval hillclimb: one table, the six climb actions, the round protocol and the final report (docs/plans/slices/S20-eval-hillclimb.md § 1, § 5 and § 6; the record's business-capability-map row).",
+  "stakeholders": [
+    "The programme architect",
+    "the eval author",
+    "the S12 UI (screen 21)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

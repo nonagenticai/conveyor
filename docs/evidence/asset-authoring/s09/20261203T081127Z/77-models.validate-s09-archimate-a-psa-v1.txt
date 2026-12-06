@@ -1,0 +1,3 @@
+# Validate S09 — Documents and integrations solution concept (A / PSA)
+
+Action `models.validate` for model 01a23af5-7a8a-7be6-b236-ead0babc4fa7.

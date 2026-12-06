@@ -108,6 +108,24 @@ def pick_subject(snapshot: dict[str, Any], kind: str, key: str) -> dict[str, Any
             "programme_id": str(row["id"]),
             "meta": row,
         }
+    if kind == "tranche":
+        rows = (snapshot.get("msp") or {}).get("tranches") or []
+        row = next(
+            (item for item in rows
+             if isinstance(item, dict)
+             and key in {f"tranche-{item.get('number')}", str(item.get("id") or "")}),
+            None,
+        )
+        if row is None or not row.get("id"):
+            return None
+        return {
+            "kind": "tranche",
+            "id": str(row["id"]),
+            "key": f"tranche-{row.get('number')}",
+            "title": f"Tranche {row.get('number')}",
+            "programme_id": str(row.get("programme_id") or ""),
+            "meta": row,
+        }
     if kind == "project":
         rows = (snapshot.get("programme") or {}).get("projects") or []
         row = next(
@@ -245,7 +263,7 @@ def compose(
     gen,
     std: dict[str, Any],
     snapshot: dict[str, Any],
-    snapshot_dir: Path,
+    outputs_dir: Path,
     category: str,
     subject_kind: str,
     subject_key: str,
@@ -355,7 +373,7 @@ def compose(
                 )
         try:
             section = gen.resolve_section(
-                heading, template, category, subject, snapshot, snapshot_dir, projects,
+                heading, template, category, subject, snapshot, outputs_dir, projects,
                 register=None, item_limit=None,
             )
         except Exception as exc:  # GenerationError is defined inside the generator module.
@@ -720,8 +738,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--standard", help="the standards JSON (e.g. seed/output-standard.json)")
     parser.add_argument("--snapshot", help="the product snapshot directory (manifest.json inside)")
+    parser.add_argument("--outputs-dir",
+                        default=str(Path(__file__).resolve().parents[1] / "docs" / "design" / "docs"),
+                        help="the rendered output pages (output-<id>.html) documents sources read")
     parser.add_argument("--category", help="the artefact category key")
-    parser.add_argument("--subject-kind", choices=["project", "programme"],
+    parser.add_argument("--subject-kind", choices=["project", "programme", "tranche"],
                         help="what the artefact is about")
     parser.add_argument("--subject", help="the subject's key or id")
     parser.add_argument("--out", help="write the JSON summary here instead of stdout")
@@ -749,7 +770,7 @@ def main(argv: list[str] | None = None) -> int:
     snapshot = load_snapshot(snapshot_dir)
     gen = load_generator()
     summary = compose(
-        gen, std, snapshot, snapshot_dir, args.category, args.subject_kind, args.subject,
+        gen, std, snapshot, Path(args.outputs_dir), args.category, args.subject_kind, args.subject,
     )
     payload = json.dumps(summary, sort_keys=True, indent=2) + "\n"
     if args.out:

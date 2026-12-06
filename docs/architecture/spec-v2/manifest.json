@@ -1,0 +1,57 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "SPEC-V2",
+  "project_id": "01a1d039-0d39-7f3b-bd04-211f7dfe1e50",
+  "order": 1,
+  "sources": [
+    "docs/plans/03-DELIVERY.md",
+    "docs/SPEC_V2.md §5.6–§5.7",
+    "the live register's row 34",
+    "docs/SPEC_V2.md §4.1–§4.7 — the organisational model",
+    "docs/SPEC_V2.md §5.1–§5.5 — the work model",
+    "docs/SPEC_V2.md §8.3 — MSP as the programme definition and benefits realization",
+    "docs/SPEC_V2.md §10.1 — the ownership matrix, one record per fact"
+  ],
+  "models": [
+    {
+      "path": "models/a_psa.archimate.json"
+    },
+    {
+      "path": "models/b_hld.archimate.json"
+    },
+    {
+      "path": "models/e_hld.archimate.json"
+    }
+  ],
+  "artefacts": [
+    "artefacts/solution_concept.json",
+    "artefacts/business_capability_map.json",
+    "artefacts/benefits_diagram.json",
+    "artefacts/project_context_diagram.json"
+  ],
+  "processes": [
+    "processes/delivery_unit_lifecycle.json",
+    "processes/tranche_review.json",
+    "processes/close_gate.json"
+  ],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The three delivery processes are procedures, not software structure or actor-goal use cases; the sources examined name no UML subject.",
+      "sources": [
+        "docs/plans/03-DELIVERY.md",
+        "docs/SPEC_V2.md §5.6–§5.7"
+      ]
+    },
+    "bpmn": {
+      "required": true,
+      "keys": ["process_flow"],
+      "reason": "The design's operating model names the role-executed delivery processes — the delivery-unit lifecycle and its claim/PR/handoff gates (03-DELIVERY) and process documents ingesting as procedure drafts (SPEC-V2 §5.6–§5.7) — and this manifest's processes bind the three published process_flow artefacts (the #1312 delivery). The determination is required: the process subject is the operating model's own and it is recorded live; the artefacts are cited, never duplicated.",
+      "sources": [
+        "docs/plans/03-DELIVERY.md § The unit, § Claim, § The PR, § Handoff",
+        "docs/SPEC_V2.md §5.6–§5.7 — process documents ingest as procedure drafts"
+      ]
+    }
+  }
+}

@@ -208,6 +208,8 @@ pub struct ProjectOut {
     #[serde(default)]
     pub programme_id: Option<String>,
     #[serde(default)]
+    pub portfolio_id: Option<String>,
+    #[serde(default)]
     pub project_type_code: Option<String>,
     #[serde(default)]
     pub phase_code: Option<String>,
@@ -236,6 +238,23 @@ pub struct ProgrammeOut {
     pub created_at: Option<DateTime<Utc>>,
     #[serde(default)]
     pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// `portfolios.list` — one first-class portfolio (D78).
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct PortfolioOut {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
+    pub owner_user_id: Option<String>,
+    #[serde(default)]
+    pub version: i64,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -478,6 +497,30 @@ pub struct RunOut {
     /// The `work_package_spec.version` the plan was taken from.
     #[serde(default)]
     pub work_package_spec_version: Option<i64>,
+}
+
+/// `presence.list` — one live run's projection (conveyor#1259 P1 §1): the run and the job lease,
+/// never a stored heartbeat. `working` is true only for a running run with an unexpired lease.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PresenceItem {
+    pub run_id: String,
+    #[serde(default)]
+    pub card_id: Option<String>,
+    #[serde(default)]
+    pub job_binding_id: Option<String>,
+    /// The binding's job/agent display name.
+    #[serde(default)]
+    pub agent: Option<String>,
+    #[serde(default)]
+    pub executor_kind: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<DateTime<Utc>>,
+    pub status: String,
+    /// The lease that makes the run live.
+    #[serde(default)]
+    pub lease_until: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub working: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -773,6 +816,51 @@ pub struct CheckFinding {
     pub action: String,
     #[serde(default)]
     pub replacement: Option<String>,
+}
+
+// ── prompt recipes (S21) ────────────────────────────────────────────────────────────────
+
+/// `prompt_recipes.list` — one catalogue row.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipeSummary {
+    pub key: String,
+    pub version: i32,
+    #[serde(default)]
+    pub title: String,
+    pub status: String,
+    #[serde(default)]
+    pub created_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub updated_at: Option<DateTime<Utc>>,
+}
+
+/// One section of a recipe version.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipeSection {
+    pub position: i32,
+    pub source_kind: String,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default)]
+    pub template: String,
+    #[serde(default)]
+    pub selector: Value,
+    #[serde(default)]
+    pub budget_chars: Option<u32>,
+}
+
+/// `prompt_recipes.create|get|activate|retire` — one recipe version.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PromptRecipe {
+    pub key: String,
+    pub version: i32,
+    pub status: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub sections: Vec<PromptRecipeSection>,
+    #[serde(default)]
+    pub budget_chars: Option<u32>,
 }
 
 // ── benchmarks (S17) ─────────────────────────────────────────────────────────────────────

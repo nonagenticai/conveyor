@@ -1,0 +1,258 @@
+{
+  "s03-archimate-a-psa-v1": {
+    "view-solution-concept": {
+      "view_id": "01a23aa1-4d07-7e43-a596-49a9ba7911be",
+      "placement_sha": "7a608cc643d536321c45261b1b0ac663a3137e529c4342e32b2a64fa79266d1f",
+      "objects": {
+        "ba-sponsor": {
+          "object_id": "01a23aa1-5e72-7497-8c76-81adb1ac3ffb",
+          "version": 1
+        },
+        "ba-sro": {
+          "object_id": "01a23aa1-70b4-7861-8b31-8628c04bdd07",
+          "version": 1
+        },
+        "ba-architect": {
+          "object_id": "01a23aa1-8220-72e5-a273-8009f508dc92",
+          "version": 1
+        },
+        "ba-board": {
+          "object_id": "01a23aa1-937e-7145-a4fb-e6935428b924",
+          "version": 1
+        },
+        "ba-reviewer": {
+          "object_id": "01a23aa1-a4e3-7b4d-8986-07d3d284190d",
+          "version": 1
+        },
+        "ba-teams": {
+          "object_id": "01a23aa1-b83f-73b4-a19b-cf35333b9ac3",
+          "version": 1
+        },
+        "ba-later": {
+          "object_id": "01a23aa1-c9bf-778c-ac87-b2517b7f78a7",
+          "version": 1
+        },
+        "ba-ops": {
+          "object_id": "01a23aa1-da80-7093-a283-89f966761f29",
+          "version": 1
+        },
+        "bs-schema": {
+          "object_id": "01a23aa1-ebef-7154-a1d5-171b30873f2f",
+          "version": 1
+        },
+        "ac-domain": {
+          "object_id": "01a23aa1-ff29-7ec7-81ed-ddd0129c6df8",
+          "version": 1
+        },
+        "ac-containers": {
+          "object_id": "01a23aa2-0f6e-7413-98b8-439c51ffb2b9",
+          "version": 1
+        },
+        "ac-card": {
+          "object_id": "01a23aa2-2065-7dc5-abda-4d0c41a79729",
+          "version": 1
+        },
+        "ac-run": {
+          "object_id": "01a23aa2-32e9-7aae-909f-c523252acb30",
+          "version": 1
+        },
+        "ac-approval": {
+          "object_id": "01a23aa2-45e5-7712-bb54-1e016a4b16ed",
+          "version": 1
+        },
+        "ac-asset": {
+          "object_id": "01a23aa2-57ba-7f5e-a432-255e8a35fb49",
+          "version": 1
+        },
+        "ac-trace": {
+          "object_id": "01a23aa2-6907-7474-8110-71f2ec8ecd02",
+          "version": 1
+        },
+        "ac-andon": {
+          "object_id": "01a23aa2-7ac7-7337-9744-8c46fdae062a",
+          "version": 1
+        },
+        "ac-maymove": {
+          "object_id": "01a23aa2-8c02-73ba-bc69-736b12300d38",
+          "version": 1
+        },
+        "ac-policy": {
+          "object_id": "01a23aa2-9cda-774e-ace0-de759dbd2601",
+          "version": 1
+        },
+        "node-postgres": {
+          "object_id": "01a23aa2-ae7a-778a-b5d8-8c1a99879a20",
+          "version": 1
+        }
+      },
+      "connections": {
+        "r-01": {
+          "connection_id": "01a23aa2-c061-700d-9578-943c5921bafb",
+          "version": 1
+        },
+        "r-02": {
+          "connection_id": "01a23aa2-d292-7c6f-af2b-92846fc6faee",
+          "version": 1
+        },
+        "r-03": {
+          "connection_id": "01a23aa2-e6ba-71d4-88a2-0cd9c403eb3b",
+          "version": 1
+        },
+        "r-04": {
+          "connection_id": "01a23aa2-f907-7406-a312-3f65faa7dcfa",
+          "version": 1
+        },
+        "r-05": {
+          "connection_id": "01a23aa3-0b7c-7293-8cf9-736a8aba6eee",
+          "version": 1
+        },
+        "r-06": {
+          "connection_id": "01a23aa3-1e58-7770-9b40-f753464cab83",
+          "version": 1
+        },
+        "r-07": {
+          "connection_id": "01a23aa3-306d-7bea-8fc0-e846632deb7b",
+          "version": 1
+        },
+        "r-08": {
+          "connection_id": "01a23aa3-421e-7d0d-8119-f16902025bd0",
+          "version": 1
+        },
+        "r-09": {
+          "connection_id": "01a23aa3-5528-7779-b13d-cecfbb1185ea",
+          "version": 1
+        },
+        "r-10": {
+          "connection_id": "01a23aa3-67dc-7ad0-a4db-28cd35e3da14",
+          "version": 1
+        },
+        "r-11": {
+          "connection_id": "01a23aa3-79ed-78d3-8a14-9245ca9967ee",
+          "version": 1
+        },
+        "r-12": {
+          "connection_id": "01a23aa3-8bda-7324-aa46-d4e0744a46b8",
+          "version": 1
+        },
+        "r-13": {
+          "connection_id": "01a23aa3-9e63-79f0-b242-419466bcc58d",
+          "version": 1
+        },
+        "r-14": {
+          "connection_id": "01a23aa3-b0bf-7532-bfa0-a77d41b3c5b3",
+          "version": 1
+        },
+        "r-15": {
+          "connection_id": "01a23aa3-c2cc-7b55-a0c3-22343a93ee2a",
+          "version": 1
+        },
+        "r-16": {
+          "connection_id": "01a23aa3-d74f-7375-a328-317182416df1",
+          "version": 1
+        },
+        "r-17": {
+          "connection_id": "01a23aa3-e969-7e58-979c-10c249df7778",
+          "version": 1
+        },
+        "r-18": {
+          "connection_id": "01a23aa3-fbd8-7551-94a5-6d928439d976",
+          "version": 1
+        },
+        "r-19": {
+          "connection_id": "01a23aa4-0f6b-7c8d-b9bd-977afe8863a5",
+          "version": 1
+        },
+        "r-20": {
+          "connection_id": "01a23aa4-2163-7ebb-947e-c46c2e6569db",
+          "version": 1
+        }
+      }
+    }
+  },
+  "s03-archimate-b-hld-v1": {
+    "view-capability-map": {
+      "view_id": "01a23aa6-6335-7a0f-94f8-a09e20880e67",
+      "placement_sha": "101b115069c65ab21f8781e0d560a5076ab72e4df75b8536ce0c55f00da91f85",
+      "objects": {
+        "cap-domain": {
+          "object_id": "01a23aa6-736d-7ae1-aedb-6c227d7450e6",
+          "version": 1
+        },
+        "cap-persistence": {
+          "object_id": "01a23aa6-84ad-7949-bb28-48a7e93b3385",
+          "version": 1
+        },
+        "cap-claim": {
+          "object_id": "01a23aa6-9666-7948-9e93-d2bfe683a909",
+          "version": 1
+        },
+        "cap-approval": {
+          "object_id": "01a23aa6-a986-7e44-a05b-b9175fe54fcd",
+          "version": 1
+        },
+        "cap-machines": {
+          "object_id": "01a23aa6-b9ab-7388-92bf-820f8bc3d76f",
+          "version": 1
+        },
+        "cap-asset": {
+          "object_id": "01a23aa6-caaf-71c8-b5c3-d9c551b9c148",
+          "version": 1
+        },
+        "cap-vocabulary": {
+          "object_id": "01a23aa6-db0e-7195-b868-0a93eea350e6",
+          "version": 1
+        },
+        "cap-migration": {
+          "object_id": "01a23aa6-ec4f-72af-812e-1535b75437f5",
+          "version": 1
+        },
+        "cap-review": {
+          "object_id": "01a23aa6-fd6a-7817-a09c-f2a720cdf712",
+          "version": 1
+        },
+        "cap-archive": {
+          "object_id": "01a23aa7-1345-71a7-a34b-3f6989ba7afc",
+          "version": 1
+        }
+      },
+      "connections": {
+        "c-01": {
+          "connection_id": "01a23aa7-2501-7e40-98fa-e902a69d4f8e",
+          "version": 1
+        },
+        "c-02": {
+          "connection_id": "01a23aa7-36ad-7f13-97a3-4b0ce334daa4",
+          "version": 1
+        },
+        "c-03": {
+          "connection_id": "01a23aa7-4c8f-71fa-8819-a675624854c0",
+          "version": 1
+        },
+        "c-04": {
+          "connection_id": "01a23aa7-5ec1-77ab-b73f-8fe15428b7c3",
+          "version": 1
+        },
+        "c-05": {
+          "connection_id": "01a23aa7-70f9-7830-8335-37a1c79a28f6",
+          "version": 1
+        },
+        "c-06": {
+          "connection_id": "01a23aa7-8399-70d4-b189-1d0ef6c021d3",
+          "version": 1
+        },
+        "c-07": {
+          "connection_id": "01a23aa7-9724-71b1-b983-af3d5653547f",
+          "version": 1
+        },
+        "c-08": {
+          "connection_id": "01a23aa7-a93e-79ff-87d4-0a14a26ff4b8",
+          "version": 1
+        },
+        "c-09": {
+          "connection_id": "01a23aa7-bb8b-7c38-92d9-0129685e1d6c",
+          "version": 1
+        }
+      }
+    }
+  }
+}

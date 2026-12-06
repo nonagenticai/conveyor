@@ -1,0 +1,3 @@
+# r05 on GEMBA-WALK — Principle derivation
+
+Action `view_connections.update` at If-Match 1 (the source direction).

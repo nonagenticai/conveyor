@@ -1,0 +1,3 @@
+# SPEC-V2 — Close gate
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a237a7-1e7e-72d9-a0f0-dc313c979e7d, document 01a237ab-876f-7034-945d-54b667a46b24.

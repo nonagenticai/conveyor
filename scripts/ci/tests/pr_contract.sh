@@ -1,0 +1,541 @@
+#!/usr/bin/env bash
+# Fixture matrix for the PR-body delivery contract: a complete body passes; a DoD table missing
+# one issue `@verify` row fails and names it; a linked issue created before the contract is
+# skipped, not reddened; a PR that names no unit issue is not applicable; and (#1475) every
+# `@verify` id binds a test in the tree (or a cited successful run) while a DoD row carries a
+# command, a passing result and the PR head SHA.
+# No network, no git, no clock: the workflow's live half is the run on the pull request.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+P="python3 scripts/ci/pr_contract.py"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail=0
+
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+
+# The fixture tree: a test file carrying the ids the PR fixtures cite, plus the head SHA they
+# name. The tree is passed explicitly so the matrix never reads this checkout's own tests.
+T="$tmp/tree"
+mkdir -p "$T/scripts/ci/tests"
+cat >"$T/scripts/ci/tests/fixture_ids.sh" <<'EOF'
+#!/usr/bin/env bash
+# The fixture ids the PR-body matrix binds.
+# @verify=P1.1
+# @verify=P1.2
+EOF
+
+C() {
+  local pr="$1" issue="$2" num="${3:-1233}" created="${4:-2026-12-02}" tree="${5:-$T}"
+  $P --pr-body "$pr" --issue-body "$issue" --issue-number "$num" \
+    --issue-created "$created" --tree "$tree" --head-sha abc1234
+}
+
+# The linked unit issue: one story, two @verify-tagged scenarios, the DoD table the issue carries.
+write_issue() {
+  local out="$1"
+  cat >"$out" <<'EOF'
+## Goal
+The PR carries the issue's four artefacts.
+
+## User story
+As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.
+
+## Parts and acceptance criteria
+
+### P1 — the parser and the check
+
+@verify=P1.1
+Scenario: a complete PR body passes
+  Given an issue with two @verify ids
+  When the check runs
+  Then it exits 0
+
+@verify=P1.2
+Scenario: a missing scenario row fails
+  Given the same issue
+  When the check runs
+  Then it exits 1 and names P1.2
+
+## Definition of ready
+- [x] **Independent** — one new file
+- [x] **Negotiable** — the parser shape is settled at delivery
+- [x] **Valuable** — removes the self-attestation gap
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — P1.1 runs the fixture matrix
+
+## Definition of done
+| Scenario | Evidence at completion | Verify: |
+|---|---|---|
+| P1.1 | to fill | `true` |
+| P1.2 | to fill | `true` |
+EOF
+}
+
+# A complete PR body: story, both scenarios, six INVEST rows, two evidenced DoD rows.
+write_pr() {
+  local out="$1"
+  cat >"$out" <<'EOF'
+Closes #1233
+
+## What
+The PR body carries the unit's four artefacts.
+
+## User story
+As a delivery session, I want the PR contract checked, so that the standard is evidenced in the work product.
+
+## Acceptance criteria
+
+```gherkin
+@verify=P1.1
+Scenario: a complete PR body passes
+  Given an issue with two @verify ids
+  When the check runs
+  Then it exits 0
+
+@verify=P1.2
+Scenario: a missing scenario row fails
+  Given the same issue
+  When the check runs
+  Then it exits 1 and names P1.2
+```
+
+## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |
+| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |
+EOF
+}
+
+issue="$tmp/issue.md"
+write_issue "$issue"
+
+# P1.1 — a complete PR body passes.
+pr="$tmp/complete.md"
+write_pr "$pr"
+if out=$(C "$pr" "$issue" 2>&1); then
+  ok "P1.1 a complete PR body passes"
+else
+  bad "P1.1 a complete PR body was refused: $out"
+fi
+
+# P1.2 — a DoD table with only P1.1 fails, and the report names P1.2.
+pr="$tmp/missing-row.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace(
+    "| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n", ""
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"P1.2"* ]]; then
+  ok "P1.2 a missing scenario row fails and names P1.2"
+else
+  bad "P1.2 expected exit 1 naming P1.2, got exit $rc: $out"
+fi
+
+# P1.3 — a linked issue created before 2026-12-02 with no @verify id is skipped, not red.
+legacy_issue="$tmp/legacy-issue.md"
+cat >"$legacy_issue" <<'EOF'
+## Goal
+An issue created under the old body shape.
+
+## User story
+As a maintainer, I want old issues not re-shaped, so that in-flight work is not reddened.
+EOF
+legacy_pr="$tmp/legacy-pr.md"
+cat >"$legacy_pr" <<'EOF'
+Closes #930
+
+## What
+A one-line fix of an old unit.
+EOF
+rc=0
+out=$(C "$legacy_pr" "$legacy_issue" 930 2026-11-30 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"before the PR contract"* ]]; then
+  ok "P1.3 a legacy issue is skipped and stated"
+else
+  bad "P1.3 expected exit 0 stating the legacy date, got exit $rc: $out"
+fi
+
+# B1 — the exact template headings pass (the PR template's shape).
+pr="$tmp/b1-exact.md"
+write_pr "$pr"
+if out=$(C "$pr" "$issue" 2>&1); then
+  ok "B1 the exact template headings pass"
+else
+  bad "B1 the exact headings were refused: $out"
+fi
+
+# B2 — the natural suffixes name the same sections and parse separately.
+pr="$tmp/b2-suffixed.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Acceptance criteria\n", "## Acceptance criteria (Gherkin)\n")
+text = text.replace("## Definition of ready\n", "## Definition of Ready — INVEST\n")
+text = text.replace("## Definition of done\n", "## Definition of Done — one row per scenario\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
+if out=$(C "$pr" "$issue" 2>&1); then
+  ok "B2 the suffixed headings pass"
+else
+  bad "B2 the suffixed headings were refused: $out"
+fi
+
+# B3 — a shared prefix is not the section.
+pr="$tmp/b3-donegal.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of done\n", "## Definition of donegal\n")
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Definition of done"* ]]; then
+  ok "B3 a shared prefix is not the DoD section"
+else
+  bad "B3 expected exit 1 naming the DoD section, got exit $rc: $out"
+fi
+
+# B4 — an unfilled DoD evidence cell is still refused.
+pr="$tmp/b4-unfilled.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace(
+    "| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |",
+    "| P1.1 | to fill | pass | abc1234 |",
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"P1.1"* ]]; then
+  ok "B4 an unfilled DoD evidence cell is refused"
+else
+  bad "B4 expected exit 1 naming P1.1, got exit $rc: $out"
+fi
+
+# B5 — a suffixed DoR still names a missing INVEST criterion.
+pr="$tmp/b5-missing-invest.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of ready\n", "## Definition of Ready — INVEST\n")
+text = text.replace("- [x] **Small** — one issue, one PR\n", "")
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"Small"* ]]; then
+  ok "B5 a suffixed DoR still names the missing Small criterion"
+else
+  bad "B5 expected exit 1 naming Small, got exit $rc: $out"
+fi
+
+# B6 — a later Scenario-evidence table cannot fill a missing DoD row.
+pr="$tmp/b6-scenario-evidence.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+text = text.replace("## Definition of done\n", "## Definition of Done — one row per scenario\n")
+text = text.replace("| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n", "")
+text += (
+    "\n## Scenario evidence\n\n"
+    "| Scenario | Command / test | Result | SHA |\n"
+    "|---|---|---|---|\n"
+    "| P1.1 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n"
+    "| P1.2 | `bash scripts/ci/tests/pr_contract.sh` | pass | abc1234 |\n"
+)
+open(path, "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$pr" "$issue" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"P1.2"* ]]; then
+  ok "B6 a Scenario-evidence row does not fill a missing DoD row"
+else
+  bad "B6 expected exit 1 naming P1.2, got exit $rc: $out"
+fi
+
+# B7 — the PR template's DoR table is read as the six criteria.
+pr="$tmp/b7-table-dor.md"
+write_pr "$pr"
+python3 - "$pr" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+old = """## Definition of ready
+- [x] **Independent** — one new file, no blocked-by
+- [x] **Negotiable** — the outcome is fixed; the parser shape was settled at delivery
+- [x] **Valuable** — the story's so that: the standard is evidenced
+- [x] **Estimable** — baseline main@abc1234 and four files
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — both scenarios ran through the fixture matrix
+"""
+new = """## Definition of ready
+| Criterion | Evidence |
+|---|---|
+| Independent | one new file, no blocked-by |
+| Negotiable | the outcome is fixed; the parser shape was settled at delivery |
+| Valuable | the story's so that: the standard is evidenced |
+| Estimable | baseline main@abc1234 and four files |
+| Small | one issue, one PR |
+| Testable | both scenarios ran through the fixture matrix |
+"""
+if old not in text:
+    raise SystemExit("B7 fixture: the DoR block was not found")
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
+PY
+if out=$(C "$pr" "$issue" 2>&1); then
+  ok "B7 the PR DoR table is read as the six criteria"
+else
+  bad "B7 the PR DoR table was refused: $out"
+fi
+
+# ── #1475 PC.1/PC.2 — the id binds a test in the tree, or the contract refuses it ──────────
+pc_issue="$tmp/pc-issue.md"
+cat >"$pc_issue" <<'EOF'
+## Goal
+The id binds an executed test.
+
+## User story
+As a delivery session, I want the id bound, so that the scenario names an executed test.
+
+## Parts and acceptance criteria
+
+### P1 — the resolver
+
+@verify=CI-x1
+Scenario: the id is bound
+  Given a scenario tagged CI-x1 and no test in the tree carrying CI-x1
+  When the PR contract reads the PR body
+  Then the contract refuses and names CI-x1
+EOF
+pc_pr="$tmp/pc-pr.md"
+cat >"$pc_pr" <<'EOF'
+Closes #1233
+
+## What
+The id resolution.
+
+## User story
+As a delivery session, I want the id bound, so that the scenario names an executed test.
+
+## Acceptance criteria
+
+@verify=CI-x1
+Scenario: the id is bound
+  Given a scenario tagged CI-x1 and no test in the tree carrying CI-x1
+  When the PR contract reads the PR body
+  Then the contract refuses and names CI-x1
+
+## Definition of ready
+- [x] **Independent** — no blocked-by
+- [x] **Negotiable** — the mechanism is settled at delivery
+- [x] **Valuable** — the story's so that: the id names an executed test
+- [x] **Estimable** — baseline main@abc1234 and one file
+- [x] **Small** — one issue, one PR
+- [x] **Testable** — the scenario is bound to its test
+
+## Definition of done
+| Scenario | Command / test | Result | SHA |
+|---|---|---|---|
+| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |
+EOF
+
+empty_tree="$tmp/empty-tree"
+mkdir -p "$empty_tree/scripts/ci/tests"
+: >"$empty_tree/scripts/ci/tests/other_test.sh"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$empty_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.1 an unbound verify id is refused and named"
+else
+  bad "PC.1 expected exit 1 naming CI-x1, got exit $rc: $out"
+fi
+
+# PC.1b — a prose mention of the id is not a binding: only the `@verify` tag binds.
+prose_tree="$tmp/prose-tree"
+mkdir -p "$prose_tree/scripts/ci/tests"
+printf '# CI-x1 is discussed here but no test tags it\n' >"$prose_tree/scripts/ci/tests/test_prose.sh"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$prose_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.1b a prose mention without the @verify tag does not bind"
+else
+  bad "PC.1b expected exit 1 naming CI-x1, got exit $rc: $out"
+fi
+
+bound_tree="$tmp/bound-tree"
+mkdir -p "$bound_tree/scripts/ci/tests"
+printf '# @verify=CI-x1\n' >"$bound_tree/scripts/ci/tests/fixture_ids.sh"
+if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1); then
+  ok "PC.2 a bound verify id passes"
+else
+  bad "PC.2 a bound verify id was refused: $out"
+fi
+
+# PC.2a — the tag is the binding: a second file that only mentions the id in prose is not an
+# ambiguous binding, so the tagged test alone resolves it.
+tagged_tree="$tmp/tagged-tree"
+mkdir -p "$tagged_tree/scripts/ci/tests"
+printf '# @verify=CI-x1\n' >"$tagged_tree/scripts/ci/tests/test_tagged.sh"
+printf '# CI-x1 is discussed here in prose\n' >"$tagged_tree/scripts/ci/tests/test_prose.sh"
+if out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$tagged_tree" 2>&1); then
+  ok "PC.2a the tagged test resolves the id; a prose mention elsewhere is not ambiguous"
+else
+  bad "PC.2a a tagged id was refused because prose mentioned it: $out"
+fi
+
+# The recorded-run escape hatch: a cited successful run satisfies an unbound id.
+run_pr="$tmp/pc-run-pr.md"
+python3 - "$pc_pr" "$run_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+citation = "Recorded run: https://github.com/nonagenticai/conveyor/actions/runs/123456\n\n"
+text = text.replace("Closes #1233\n", "Closes #1233\n\n" + citation, 1)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+runs_fixture="$tmp/runs.json"
+printf '{"123456": "success"}\n' >"$runs_fixture"
+rc=0
+out=$($P --pr-body "$run_pr" --issue-body "$pc_issue" --issue-number 1233 \
+  --issue-created 2026-12-02 --tree "$empty_tree" --head-sha abc1234 \
+  --runs "$runs_fixture" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+  ok "PC.2b a cited successful recorded run satisfies an unbound id"
+else
+  bad "PC.2b a successful recorded run was refused: $out"
+fi
+
+# An ambiguous id (two distinct test files) is refused.
+ambiguous_tree="$tmp/ambiguous-tree"
+mkdir -p "$ambiguous_tree/scripts/ci/tests"
+printf '# @verify=CI-x1\n' >"$ambiguous_tree/scripts/ci/tests/one_test.sh"
+printf '# @verify=CI-x1\n' >"$ambiguous_tree/scripts/ci/tests/two_test.sh"
+rc=0
+out=$(C "$pc_pr" "$pc_issue" 1233 2026-12-02 "$ambiguous_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.2c an ambiguous id is refused and named"
+else
+  bad "PC.2c expected exit 1 naming CI-x1, got exit $rc: $out"
+fi
+
+# ── #1475 PC.3/PC.4 — a DoD row carries a resolvable result ───────────────────────────────
+bare_pr="$tmp/pc-bare-pr.md"
+python3 - "$pc_pr" "$bare_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | done | done | done |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$bare_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"CI-x1"* ]] \
+    && [[ "$out" == *"a command"* ]] && [[ "$out" == *"a passing result"* ]] \
+    && [[ "$out" == *"the PR head SHA"* ]]; then
+  ok "PC.3 a bare DoD cell is refused and names every missing evidence part"
+else
+  bad "PC.3 expected exit 1 naming CI-x1 and the missing parts, got exit $rc: $out"
+fi
+
+resolvable_pr="$tmp/pc-resolvable-pr.md"
+python3 - "$pc_pr" "$resolvable_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` exit 0 abc1234 |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+if out=$(C "$resolvable_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1); then
+  ok "PC.4 a row naming its command, result and the head SHA passes"
+else
+  bad "PC.4 a resolvable row was refused: $out"
+fi
+
+# PC.4b — command and result without the head SHA: the evidence rule table refuses the row and
+# names the missing part, so a row can never pass on a result it did not record at this head.
+no_sha_pr="$tmp/pc-no-sha-pr.md"
+python3 - "$pc_pr" "$no_sha_pr" <<'PY'
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+text = text.replace(
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | abc1234 |",
+    "| CI-x1 | `bash scripts/ci/tests/fixture_ids.sh` | exit 0 | deadbee |",
+)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
+PY
+rc=0
+out=$(C "$no_sha_pr" "$pc_issue" 1233 2026-12-02 "$bound_tree" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"the PR head SHA"* ]] && [[ "$out" == *"CI-x1"* ]]; then
+  ok "PC.4b a row without the PR head SHA is refused and names it"
+else
+  bad "PC.4b expected exit 1 naming the head SHA and CI-x1, got exit $rc: $out"
+fi
+
+# A PR naming no issue (a small fix) is not applicable, not red.
+small_pr="$tmp/small-fix.md"
+cat >"$small_pr" <<'EOF'
+## What
+Fix a typo in a runbook.
+EOF
+rc=0
+out=$($P --pr-body "$small_pr" --issue-body "$issue" --issue-created 2026-12-02 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"not applicable"* ]]; then
+  ok "a PR with no linked issue is not applicable"
+else
+  bad "a PR with no linked issue expected exit 0 not applicable, got exit $rc: $out"
+fi
+
+# #1434: the job's body source is the API at job time, never the frozen event payload. The two
+# ids below bind THIS file (exactly one test) for the delivery issue's two scenario ids, so the
+# contract's binding rule is evidenced by a real assertion, not prose.
+# @verify=PRLIVE.1
+# @verify=PRLIVE.2
+workflow=".github/workflows/ci-public.yml"
+if grep -qF 'gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body' "$workflow" \
+  && ! grep -qF 'github.event.pull_request.body' "$workflow"; then
+  ok "the pr-contract job reads the live PR body from the API, not the event payload"
+else
+  bad "the pr-contract job does not read the live PR body from the API"
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "pr_contract: FAILED"
+  exit 1
+fi
+echo "pr_contract: all fixtures passed"

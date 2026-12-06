@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-11-30",
-    "git_sha": "241b1e6768be6a75c34f0bfe6792ed85994565cc",
+    "date": "2026-12-05",
+    "git_sha": "aca7841ccbe150d30cded7c2a456a5da4b6a066c",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -325,6 +325,27 @@
       "owner": "S1"
     },
     {
+      "route": "/organisation/chart",
+      "walk": "/organisation/chart",
+      "room": "organisation",
+      "view": "OrgChartScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/positions/:id",
+      "walk": "/organisation/positions/:id",
+      "room": "organisation",
+      "view": "PositionSeatScreen",
+      "owner": "T20"
+    },
+    {
+      "route": "/organisation/raci",
+      "walk": "/organisation/raci",
+      "room": "organisation",
+      "view": "RaciScreen",
+      "owner": "T20"
+    },
+    {
       "route": "/plan",
       "walk": "/plan",
       "room": "portfolio",
@@ -372,6 +393,13 @@
       "room": "organisation",
       "view": "ProjectTypesScreen",
       "owner": "S1"
+    },
+    {
+      "route": "/recipes",
+      "walk": "/recipes",
+      "room": "measure",
+      "view": "RecipesScreen",
+      "owner": "S3"
     },
     {
       "route": "/runs",

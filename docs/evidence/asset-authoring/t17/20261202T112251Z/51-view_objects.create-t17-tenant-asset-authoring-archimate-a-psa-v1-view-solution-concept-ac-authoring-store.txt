@@ -1,0 +1,3 @@
+# ac-authoring-store on T17 — Solution concept
+
+Action `view_objects.create`.

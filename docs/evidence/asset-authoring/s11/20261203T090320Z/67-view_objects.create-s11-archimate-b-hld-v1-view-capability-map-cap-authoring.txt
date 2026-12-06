@@ -1,0 +1,3 @@
+# cap-authoring on S11 — Processes, steps and SOPs capability map
+
+Action `view_objects.create`.

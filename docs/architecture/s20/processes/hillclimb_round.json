@@ -1,0 +1,20 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S20",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "s20-process_flow-hillclimb-round-v1",
+  "process_key": "hillclimb_round",
+  "source_key": "s20-hillclimb-round-bpmn-v1",
+  "title": "S20 — Hillclimb round protocol",
+  "purpose": "The hillclimb's ordered round protocol: a signed plan, then per round a proposed change with its prediction, the optional round approval, the full-set run, the keep-or-revert decision on the held-out number, the mandated stall triage after two flat deltas, and at the end the comparison, the final report and a person's application of the winner.",
+  "scope": "docs/plans/slices/S20-eval-hillclimb.md § 1, § 3, § 5 and § 9 — the objective, the round protocol, the plan sign-off and the per-round approval, and the rule that a round returns to the caller with the winner applied by a person.",
+  "stakeholders": [
+    "The caller (an agent over /mcp or a person)",
+    "the plan approver",
+    "the round approver",
+    "the person who applies the winner"
+  ],
+  "review_note": "Reviewed against docs/plans/slices/S20-eval-hillclimb.md § 1 and § 9: the plan sign-off precedes round 1, a reverted round returns to a new proposal, two flat test deltas force the bucket round before another content round, and the climb ends with the winner named and applied by a person, never by the loop.",
+  "xml": "processes/hillclimb_round.bpmn",
+  "links": []
+}

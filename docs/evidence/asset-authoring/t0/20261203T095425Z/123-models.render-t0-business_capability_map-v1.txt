@@ -1,0 +1,3 @@
+# Render T0 — Model and contracts capability map
+
+Action `models.render` of view 01a23b56-d706-7401-afa4-89caa7927980 at graph 9b935c5f31b7.

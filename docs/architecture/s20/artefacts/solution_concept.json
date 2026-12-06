@@ -1,0 +1,26 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S20",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "s20-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "S20 — Eval hillclimb solution concept",
+  "purpose": "The loop at a glance: the caller, the plan and round approvers and the declared S12 screen over the climb action surface, the eval_climb state row, S19's existing run tick, S17's exact McNemar, the stall-triage round and the regrade job, on Postgres 18.",
+  "scope": "S20 — Eval hillclimb: one table, the six climb actions, the round protocol and the final report (docs/plans/slices/S20-eval-hillclimb.md § 1, § 3 and § 5; the record's solution-concept and business-capability-map rows).",
+  "stakeholders": [
+    "The caller (an agent over /mcp or a person)",
+    "the plan approver (evals:approve)",
+    "the round approver when approve_each_round",
+    "the S12 UI (screen 21)",
+    "the eval author",
+    "the operators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

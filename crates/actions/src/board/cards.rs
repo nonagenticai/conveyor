@@ -555,14 +555,18 @@ async fn cards_get(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: IdIn,
-) -> Result<CardView, ActionError> {
-    card_view_tx(&mut *tx, ctx.tenant, input.id)
+) -> Result<HandlerOutput<CardView>, ActionError> {
+    let view = card_view_tx(&mut *tx, ctx.tenant, input.id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "read card view");
             ActionError::internal()
         })?
-        .ok_or_else(|| ActionError::resource_not_found("card"))
+        .ok_or_else(|| ActionError::resource_not_found("card"))?;
+    // conveyor#1453 P2: the read carries the version an edit is preconditioned on, from the
+    // same helper `programmes.get` uses. The representation is unchanged.
+    let etag = etag_of(view.card.version);
+    Ok(HandlerOutput::ok(view).with_etag(etag))
 }
 
 /// One page of a board's active cards, optionally restricted to one lane.

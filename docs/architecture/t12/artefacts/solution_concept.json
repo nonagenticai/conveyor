@@ -1,0 +1,27 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T12",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t12-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T12 — One organisation loop solution concept",
+  "purpose": "The loop at a glance: a tenant request turned into a chartered project and WBS; cards bound and run; an interruption carried as a coach card and a kata; the kata's development project deployed and live-verified; a failed deploy's incident card and promoted lesson — every transition audited, within budget, over the unchanged action surface and store.",
+  "scope": "T12 — One organisation loop (docs/plans/T12/evidence.md; docs/SPEC_V2.md § 12 — T12; the record's solution_concept and stakeholder_map rows).",
+  "stakeholders": [
+    "The tenant sponsor",
+    "the PM job",
+    "the coach and kata jobs",
+    "the delivery and operations jobs",
+    "the BCM",
+    "the Architecture Board",
+    "the SRO"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

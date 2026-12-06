@@ -1,0 +1,209 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S00",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "s00-archimate-a-psa-v1",
+  "title": "S00 — Usage inventory solution concept (A / PSA)",
+  "description": "The usage inventory at a glance: the six estates whose surface it enumerates, the ranked evidence set it measures, the normaliser, working set, classifier and the signed parity contract, and the sponsoring group, owner, architect, executor and later slices it serves. Source: docs/plans/slices/S00-usage-inventory.md § 1, § 4, § 6 and § 9; the record's solution_concept and stakeholder_map entries.",
+  "elements": [
+    {
+      "key": "ba-sponsor",
+      "kind": "business_actor",
+      "name": "The sponsoring group",
+      "documentation": "Authorises tranche 0 and sets the exit criteria that consume the inventory (plan § 1; the record's stakeholder row: tranche-0 authorisation and the exit criteria that consume the inventory)."
+    },
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "The programme owner",
+      "documentation": "Reviews and signs the SUMMARY: every used id will be built and every dropped id will not (plan § 5; the record's stakeholder row)."
+    },
+    {
+      "key": "ba-architect",
+      "kind": "business_actor",
+      "name": "The programme architect",
+      "documentation": "Authors the seven A–D artefacts and the retrospective record under the rework (the record's stakeholder row; plan § 5)."
+    },
+    {
+      "key": "ba-executor",
+      "kind": "business_actor",
+      "name": "The S0 executor",
+      "documentation": "Performs steps 0–14 read-only as a fresh session running the plan verbatim (plan § 6; the record's stakeholder row)."
+    },
+    {
+      "key": "ba-later",
+      "kind": "business_actor",
+      "name": "The later slices",
+      "documentation": "Consume parity_ids; S14 gates on 100% of the used set (the record's stakeholder row; plan § 5)."
+    },
+    {
+      "key": "ba-estate",
+      "kind": "business_actor",
+      "name": "The estate operator",
+      "documentation": "Supplies read-only access to the master Postgres and to Loki that the measurement reads (the record's stakeholder row; plan § 4)."
+    },
+    {
+      "key": "bs-inventory",
+      "kind": "business_service",
+      "name": "The signed usage-inventory contract",
+      "documentation": "One row per served surface with its evidence class and its used, rare, unused or dropped status, signed over the sha256 of parity.yaml (plan § 5, § 7; the record's solution_concept entry 'parity/parity.yaml / the contract artefact')."
+    },
+    {
+      "key": "ac-manifests",
+      "kind": "application_component",
+      "name": "The four surface manifests",
+      "documentation": "parity/surfaces/{fr,rm,planka,n8n}.txt — one app<TAB>surface line per surface, the union of which the gate reconciles against parity.yaml (plan § 6 step 1–2; the record's solution entry)."
+    },
+    {
+      "key": "ac-evidence",
+      "kind": "application_component",
+      "name": "The ranked evidence set",
+      "documentation": "S1/S2 manifests, A1/A2 call sites, B1 Loki, C1 executions, D1–D3 counts and E1 Keycloak, ranked A > B > C > D > E with the highest class winning (plan § 4; the record's solution entry)."
+    },
+    {
+      "key": "ac-normaliser",
+      "kind": "application_component",
+      "name": "The normaliser",
+      "documentation": "UUID and number segments become :id, query strings are stripped, methods are uppercased and rows are deduplicated (plan § 6 step 6; the record's solution entry)."
+    },
+    {
+      "key": "ac-inventory",
+      "kind": "data_object",
+      "name": "parity/inventory.tsv — the normalised working set",
+      "documentation": "The sort-unique output of the pipeline that the classifier consumes before the contract is written (plan § 6 step 8; the record's solution entry)."
+    },
+    {
+      "key": "ac-classifier",
+      "kind": "application_component",
+      "name": "The classifier",
+      "documentation": "Precedence decision-drop, then A, then B, then C, then D; first match wins and a rare row survives only as rare (plan § 9; the record's solution entry)."
+    },
+    {
+      "key": "ac-parity",
+      "kind": "data_object",
+      "name": "parity/parity.yaml — the contract",
+      "documentation": "1,300 rows carrying id, app, area, surface, source, evidence, evidence_class, acceptance and status, with 218 used, 295 rare, 543 unused and 244 dropped (plan § 5; the record's solution and capability entries)."
+    },
+    {
+      "key": "ac-schema",
+      "kind": "data_object",
+      "name": "parity/schema.json — the contract's shape",
+      "documentation": "additionalProperties false with nine required keys, so a row with an extra field fails before the gate reads it (plan § 6 step 12; the record's solution entry)."
+    },
+    {
+      "key": "ac-summary",
+      "kind": "data_object",
+      "name": "parity/SUMMARY.md — counts, gate output and the sign block",
+      "documentation": "Counts per area and status, the used id list, the evidence classes, the gate G1–G7 output and the signature over the sha256 of parity.yaml (plan § 5, § 7; the record's solution entry)."
+    },
+    {
+      "key": "node-postgres",
+      "kind": "node",
+      "name": "The master Postgres",
+      "documentation": "Read directly on master as postgres, never through PgBouncer and never with a session SET, for the fr, RM, Planka and Keycloak counts (plan § 4, § 6 step 10; the record's technology entry)."
+    },
+    {
+      "key": "node-loki",
+      "kind": "node",
+      "name": "Loki",
+      "documentation": "Two 24-hour istio-proxy samples with a positive control; the host is a quoted field and a zero is read only against a control above zero (plan § 4; the record's technology entry)."
+    },
+    {
+      "key": "node-keycloak",
+      "kind": "node",
+      "name": "Keycloak",
+      "documentation": "The client table with realm_id, client_id and enabled; clients only, never tokens (plan § 4 D3; the record's data entry)."
+    },
+    {
+      "key": "node-n8n",
+      "kind": "node",
+      "name": "n8n",
+      "documentation": "The execution census over at most 72 hours and 470 rows plus the exported active workflow set (332 active), with the 348 flows carried as a named set (plan § 4; the record's solution entry)."
+    },
+    {
+      "key": "sys-fr",
+      "kind": "system_software",
+      "name": "fr",
+      "documentation": "785 served operations over 616 paths form the fr manifest; call sites through the MCP channel, webhooks, workers and cron make a surface used without traffic (plan § 4 A1/A2; the record's capability entry)."
+    },
+    {
+      "key": "sys-rm",
+      "kind": "system_software",
+      "name": "RM",
+      "documentation": "314 route decorators paired with their mount prefix (plan § 4; the record's solution entry)."
+    },
+    {
+      "key": "sys-planka",
+      "kind": "system_software",
+      "name": "Planka",
+      "documentation": "67 openapi paths enumerated as surfaces (plan § 4; the record's solution entry)."
+    }
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-inventory", "target": "ba-owner"},
+    {"key": "r-02", "kind": "serving", "source": "bs-inventory", "target": "ba-sponsor"},
+    {"key": "r-03", "kind": "serving", "source": "bs-inventory", "target": "ba-later"},
+    {"key": "r-04", "kind": "realization", "source": "ac-parity", "target": "bs-inventory"},
+    {"key": "r-05", "kind": "serving", "source": "ac-summary", "target": "ba-owner"},
+    {"key": "r-06", "kind": "serving", "source": "ac-summary", "target": "ba-sponsor"},
+    {"key": "r-07", "kind": "serving", "source": "ac-manifests", "target": "ba-executor"},
+    {"key": "r-08", "kind": "serving", "source": "ac-evidence", "target": "ba-architect"},
+    {"key": "r-09", "kind": "serving", "source": "ac-inventory", "target": "ba-later"},
+    {"key": "r-10", "kind": "serving", "source": "ba-estate", "target": "ac-evidence"},
+    {"key": "r-11", "kind": "flow", "source": "ac-manifests", "target": "ac-normaliser"},
+    {"key": "r-12", "kind": "flow", "source": "ac-normaliser", "target": "ac-inventory"},
+    {"key": "r-13", "kind": "flow", "source": "ac-inventory", "target": "ac-classifier"},
+    {"key": "r-14", "kind": "flow", "source": "ac-classifier", "target": "ac-parity"},
+    {"key": "r-15", "kind": "flow", "source": "ac-parity", "target": "ac-summary"},
+    {"key": "r-16", "kind": "access", "source": "ac-evidence", "target": "node-postgres"},
+    {"key": "r-17", "kind": "access", "source": "ac-evidence", "target": "node-loki"},
+    {"key": "r-18", "kind": "access", "source": "ac-evidence", "target": "node-keycloak"},
+    {"key": "r-19", "kind": "access", "source": "ac-evidence", "target": "node-n8n"},
+    {"key": "r-20", "kind": "access", "source": "ac-manifests", "target": "sys-fr"},
+    {"key": "r-21", "kind": "access", "source": "ac-manifests", "target": "sys-rm"},
+    {"key": "r-22", "kind": "access", "source": "ac-manifests", "target": "sys-planka"},
+    {"key": "r-23", "kind": "serving", "source": "ac-schema", "target": "ac-parity"},
+    {"key": "r-24", "kind": "serving", "source": "ba-later", "target": "ba-executor"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "S00 — Usage inventory solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-sponsor", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-owner", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-architect", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-executor", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-later", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-estate", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "bs-inventory", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-manifests", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-evidence", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-normaliser", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-inventory", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-classifier", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-parity", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-schema", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "ac-summary", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 14},
+        {"element": "node-postgres", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 15},
+        {"element": "node-loki", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 16},
+        {"element": "node-keycloak", "bounds": {"x": 1340, "y": 280, "w": 220, "h": 80}, "position": 17},
+        {"element": "node-n8n", "bounds": {"x": 40, "y": 400, "w": 220, "h": 80}, "position": 18},
+        {"element": "sys-fr", "bounds": {"x": 300, "y": 400, "w": 220, "h": 80}, "position": 19},
+        {"element": "sys-rm", "bounds": {"x": 560, "y": 400, "w": 220, "h": 80}, "position": 20},
+        {"element": "sys-planka", "bounds": {"x": 820, "y": 400, "w": 220, "h": 80}, "position": 21}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09", "r-10",
+        "r-11", "r-12", "r-13", "r-14", "r-15", "r-16", "r-17", "r-18", "r-19", "r-20",
+        "r-21", "r-22", "r-23", "r-24"
+      ]
+    }
+  ]
+}

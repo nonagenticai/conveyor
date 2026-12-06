@@ -1,0 +1,50 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `Adopt the agenda` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Record each seat's position` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Every position valid?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Quorum met?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Roll back the invalid position and re-record it` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Defer the item (inquorate)` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Close the item (majority and dissent)` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Publish the minutes` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `item_deferred` (Item deferred) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `item_decided` (Item decided) is not modelled; it is a traversal anchor only"
+  ]
+ },
+ "description": "Converted from source 01a2429b-e33c-752b-9898-f7fea823d389 by bpmn@1.",
+ "id": "01a2429b-e3d7-77ca-a77a-31d47ddf408d",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "t19f_decision_forum",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a2429b-e33c-752b-9898-f7fea823d389",
+ "status": "published",
+ "title": "T19F — Decision-forum process flow",
+ "version": 2
+}

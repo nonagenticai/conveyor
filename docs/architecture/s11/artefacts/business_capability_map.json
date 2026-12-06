@@ -1,0 +1,29 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "S11",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "s11-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "S11 — Processes, steps and SOPs capability map",
+  "purpose": "The five capabilities executable process documentation establishes: process and SOP authoring, an executable step sequence, a checked SOP, approval-gated execution and an append-only run trace.",
+  "scope": "S11 — Processes, steps and SOPs — executable documentation (docs/plans/slices/S11-procedures.md; the record's business-capability-map row).",
+  "stakeholders": [
+    "The process author",
+    "the gate approver",
+    "the programme architect",
+    "S12 UI, S13 and S16 (declared consumers and seams)"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

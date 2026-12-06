@@ -1,0 +1,226 @@
+{
+ "findings": [
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:S06",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "S06"
+  },
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:S14",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "S14"
+  },
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:S15",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "S15"
+  },
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:S19",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "S19"
+  },
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:T18",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "T18"
+  },
+  {
+   "detail": "seed status 'active' != live status 'closed'",
+   "disposition": {
+    "issue": 1555,
+    "kind": "issue",
+    "test": "python3 -I scripts/audit-programme-conformance.py --self-test"
+   },
+   "id": "audit:seed_live_drift:T19F",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "T19F"
+  },
+  {
+   "detail": "missing field group(s): identification",
+   "disposition": {
+    "issue": 853,
+    "kind": "issue"
+   },
+   "id": "register:benefit_group_incomplete:B1",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "B1"
+  },
+  {
+   "detail": "missing field group(s): responsibility",
+   "disposition": {
+    "issue": 853,
+    "kind": "issue"
+   },
+   "id": "register:benefit_group_incomplete:B8",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "B8"
+  },
+  {
+   "detail": "the transition was enacted and no post measurement exists",
+   "disposition": {
+    "issue": 1478,
+    "kind": "issue"
+   },
+   "id": "register:benefit_post_missing:B7",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "B7"
+  },
+  {
+   "detail": "a non-conformant review on contract 01a2028d-942b-759a-ad59-ab9c38629977 (superseded) with no active waiver",
+   "disposition": {
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-bfa2-7559-9f5e-b264e9629cc3 (#1476)",
+    "kind": "determination"
+   },
+   "id": "anomaly:non_conformant:01a2028e-a1be-779d-a762-8d118fc2ec0b",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "01a1d039-0d33-7e7e-890e-b437b0c78db9"
+  },
+  {
+   "detail": "a non-conformant review on contract 01a20203-883b-7231-b0d3-dee948cf90e4 (superseded) with no active waiver",
+   "disposition": {
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a2420d-fc1f-72f5-8215-f72218f3624a (#1476)",
+    "kind": "determination"
+   },
+   "id": "anomaly:non_conformant:01a20204-542b-77bb-846a-183671a18675",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "detail": "a non-conformant review on contract 01a2005c-18e4-75a7-9c20-2d83728194e0 (superseded) with no active waiver",
+   "disposition": {
+    "determination": "superseded: the reviewed contract is no longer live; the project's live delivery contract carries review 01a23ac8-3257-707e-bea1-82c6817a95bf (#1476)",
+    "kind": "determination"
+   },
+   "id": "anomaly:non_conformant:01a2005d-20eb-72af-a5de-4606c0b16008",
+   "kind": "record",
+   "severity": "P1",
+   "subject": "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
+  },
+  {
+   "detail": "a draft architecture artefact: Logical Data Diagram \u2014 conveyor's canonical data architecture",
+   "disposition": {
+    "determination": "recorded as a draft, not evidence: no rule requires it approved and the published artefact set counts approved and superseded rows only",
+    "kind": "determination"
+   },
+   "id": "anomaly:draft_artefact:01a2317b-bf99-7485-b256-1d2cd45e97bc",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "01a1d039-0d39-79ce-84b6-1173b94bc67f"
+  },
+  {
+   "detail": "2 tranche reviews for one tranche",
+   "disposition": {
+    "determination": "re-review: the later review is the tranche's current decision (the summary names both); the earlier is history",
+    "kind": "determination"
+   },
+   "id": "anomaly:re_review:tranche-2",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "tranche-2"
+  },
+  {
+   "detail": "2 tranche reviews for one tranche",
+   "disposition": {
+    "determination": "re-review: the later review is the tranche's current decision (the summary names both); the earlier is history",
+    "kind": "determination"
+   },
+   "id": "anomaly:re_review:tranche-13",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "tranche-13"
+  },
+  {
+   "detail": "the publish guard truncates the missing list to ten sorted names, so seed_live_drift can be pushed out of the refusal the design-pack guard test asserts",
+   "disposition": {
+    "issue": 1547,
+    "kind": "issue",
+    "test": "bash scripts/ci/tests/design_pack_guard.sh"
+   },
+   "id": "measured:publish_guard_truncation",
+   "kind": "code",
+   "severity": "P1",
+   "subject": "publish-standards.sh prints missing[:10]"
+  },
+  {
+   "detail": "the published register's acceptance commands carry the publishing run's temp paths, and the zero-gap ledger's self-test asserts no control on a zero-open ledger",
+   "disposition": {
+    "issue": 1556,
+    "kind": "issue",
+    "test": "python3 -I scripts/check-v2-gap-ledger.py --self-test"
+   },
+   "id": "measured:instrument_followups",
+   "kind": "code",
+   "severity": "P2",
+   "subject": "acceptance command paths; zero-gap self-test"
+  },
+  {
+   "detail": "the output standard is compiled into the image (`include_str!`), so a new category is refused live until the image rolls",
+   "disposition": {
+    "determination": "the 66 documents are published by the post-deploy run; the register records the gap until then",
+    "kind": "determination"
+   },
+   "id": "determination:deploy_gated_categories",
+   "kind": "record",
+   "severity": "P2",
+   "subject": "project-dossier, tranche-summary"
+  }
+ ],
+ "generated_at": "2026-12-04T17:42:16.791683+00:00",
+ "metrics": {
+  "compliance_reviews": 124,
+  "documents": 1737,
+  "non_conformant": 3,
+  "projects": 52,
+  "projects_by_status": {
+   "active": 3,
+   "archived": 1,
+   "closed": 48
+  },
+  "tranche_reviews": 16,
+  "tranches": 14,
+  "waivers": 0
+ },
+ "schema": "conveyor-choice-analysis/v1"
+}

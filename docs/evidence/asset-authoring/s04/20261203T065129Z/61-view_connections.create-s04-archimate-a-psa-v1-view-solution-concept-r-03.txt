@@ -1,0 +1,3 @@
+# r-03 on S04 — Action registry solution concept
+
+Action `view_connections.create`.

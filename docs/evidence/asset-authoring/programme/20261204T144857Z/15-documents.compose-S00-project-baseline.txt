@@ -1,0 +1,56 @@
+# documents.compose — S00-project-baseline
+
+at: 2026-12-04T14:49:10.282120+00:00
+
+## input
+
+```json
+{
+ "body": "# Project Baseline \u2014 S00\n## Scope\n\n`01a1ff39-8d6e-7270-b2ba-9d235eb28b83` taken 2026-11-21T17:48:43.761438Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a22778-8212-7562-ba51-1e8456d57f19` taken 2026-11-29T13:22:18.762222Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a22778-9431-7b7e-868c-34495277eeb5` taken 2026-11-29T13:22:23.400463Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1ff39-8d6e-7270-b2ba-9d235eb28b83` taken 2026-11-21T17:48:43.761438Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a22778-8212-7562-ba51-1e8456d57f19` taken 2026-11-29T13:22:18.762222Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a22778-9431-7b7e-868c-34495277eeb5` taken 2026-11-29T13:22:23.400463Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "category": "project-baseline",
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publishable": true,
+ "title": "Project Baseline \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Project Baseline \u2014 S00\n## Scope\n\n`01a1ff39-8d6e-7270-b2ba-9d235eb28b83` taken 2026-11-21T17:48:43.761438Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Schedule\n\n`01a22778-8212-7562-ba51-1e8456d57f19` taken 2026-11-29T13:22:18.762222Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Cost\n\n`01a22778-9431-7b7e-868c-34495277eeb5` taken 2026-11-29T13:22:23.400463Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n\n## Approval\n\nscope: `01a1ff39-8d6e-7270-b2ba-9d235eb28b83` taken 2026-11-21T17:48:43.761438Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; schedule: `01a22778-8212-7562-ba51-1e8456d57f19` taken 2026-11-29T13:22:18.762222Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.; cost: `01a22778-9431-7b7e-868c-34495277eeb5` taken 2026-11-29T13:22:23.400463Z (frozen=True), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.\n",
+ "card_id": null,
+ "category": "project-baseline",
+ "content_hash": "c4e74fd339f2012189095240dc2e973edc127f2403aa19a8a84fcdb08b6ed4cf",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:10.269227Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-d380-7726-a171-e7386cff6831",
+ "kind": "document",
+ "meta": {
+  "category": "project-baseline",
+  "content_type": "text/markdown",
+  "sha256": "c4e74fd339f2012189095240dc2e973edc127f2403aa19a8a84fcdb08b6ed4cf",
+  "size_bytes": 940,
+  "unit": "S00"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d26-7573-9b0c-e0f60af92003",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:10.269227Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 940,
+ "status": "active",
+ "title": "Project Baseline \u2014 S00 (Usage inventory \u2192 parity/parity.yaml) (retrospective, issue #1468)",
+ "unit": "S00",
+ "updated_at": "2026-12-04T14:49:10.269227Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

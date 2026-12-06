@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — T15 Tool authoring and BYO (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

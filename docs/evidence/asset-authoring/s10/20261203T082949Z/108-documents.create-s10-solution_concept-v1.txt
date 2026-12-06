@@ -1,0 +1,3 @@
+# S10 — Copilot / AG-UI solution concept — the render
+
+Action `documents.create` (image/svg+xml, 15244 bytes) of the published graph 6bddccafc34a.

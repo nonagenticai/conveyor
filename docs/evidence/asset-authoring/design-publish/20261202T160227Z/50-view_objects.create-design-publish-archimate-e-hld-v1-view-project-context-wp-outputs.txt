@@ -1,0 +1,3 @@
+# wp-outputs on DESIGN-PUBLISH — Project context
+
+Action `view_objects.create`.

@@ -83,6 +83,38 @@ pub struct Config {
     pub policy_cache_ttl_seconds: f64,
     /// `INFERENCE_ROUTER_POLICY_EPOCH_POLL_SECONDS` — no LISTEN/NOTIFY: pgbouncer pools.
     pub policy_epoch_poll_seconds: f64,
+    /// `INFERENCE_ROUTER_ROUTE_HINT` — `off` (default), `shadow` or `enforce`. Shadow computes
+    /// the deterministic tier hint and records it on every call; enforce also routes on it.
+    pub route_hint_mode: RouteHintMode,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS` — the estimated prompt size at or below
+    /// which a tool-free request is hinted `tier-small`.
+    pub route_hint_small_max_tokens: u32,
+    /// `INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS` — the catalog alias whose owner the hinted
+    /// small tier prefers (default `tier-low`, the low tier the catalog already declares).
+    pub route_hint_small_alias: String,
+    /// `INFERENCE_ROUTER_LAYA_MODE` — `off` (default) or `shadow`. `shadow` classifies a sampled
+    /// tool-free request with Laya in a DETACHED task and records the answer on
+    /// `inference_laya_shadow`; nothing in routing reads it, and there is deliberately no
+    /// `enforce` (the calibration gate decides whether an enforcement unit is ever written).
+    pub laya_mode: LayaMode,
+    /// `INFERENCE_ROUTER_LAYA_URL` — the Jev API base behind the licence-gated gateway. No pod
+    /// can dial the pgx bridge directly; the gateway route is the sanctioned path.
+    pub laya_url: String,
+    /// `INFERENCE_ROUTER_LAYA_MODEL` — the Jev model name.
+    pub laya_model: String,
+    /// `INFERENCE_ROUTER_LAYA_TIMEOUT_MS` — the whole classify call, per attempt.
+    pub laya_timeout_ms: u64,
+    /// `INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT` — 0..=100, bucketed deterministically off the
+    /// request fingerprint so a request always makes the same decision.
+    pub laya_sample_percent: u8,
+    /// `INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY` — in-flight classify calls per pod.
+    pub laya_max_concurrency: usize,
+    /// `INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS` — the last user message is truncated to this
+    /// many characters before it is sent as the Jev `state`.
+    pub laya_max_state_chars: usize,
+    /// `INFERENCE_ROUTER_LAYA_LICENCE_TOKEN` — the app-`laya` licence token. Absent is legal:
+    /// the shadow is skipped (`no_token`), never a boot failure.
+    pub laya_licence_token: Option<LicenceToken>,
     /// `INFERENCE_ROUTER_INTERNAL_SECRET` — the six `/api/internal/*` reads' shared secret.
     pub private_api_secret: Option<String>,
     /// `INFERENCE_ROUTER_INTERNAL_PUBLIC_HOST_SUFFIXES` — Host suffixes that mean the request
@@ -153,6 +185,80 @@ impl PolicyMode {
     }
 }
 
+/// `INFERENCE_ROUTER_ROUTE_HINT`. `off` records nothing; `shadow` computes the deterministic
+/// tier hint and records it beside the real choice; `enforce` also routes on it — the hinted
+/// small tier's alias leads the chain for an eligible router-picked request, and a policy tenant
+/// resolves its declared `tier-small` first. An unknown value is a boot error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteHintMode {
+    Off,
+    Shadow,
+    Enforce,
+}
+
+impl RouteHintMode {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "shadow" => Some(Self::Shadow),
+            "enforce" => Some(Self::Enforce),
+            _ => None,
+        }
+    }
+
+    /// Whether selection may act on the hint. Off and shadow never do.
+    pub fn enforces(self) -> bool {
+        matches!(self, Self::Enforce)
+    }
+}
+
+/// `INFERENCE_ROUTER_LAYA_MODE`. `off` (default) is the kill switch: no call, no row. `shadow`
+/// records a classification and changes nothing. There is deliberately no `enforce` value —
+/// this build has no path from the signal into selection, and an unknown value is a boot error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayaMode {
+    Off,
+    Shadow,
+}
+
+impl LayaMode {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "off" => Some(Self::Off),
+            "shadow" => Some(Self::Shadow),
+            _ => None,
+        }
+    }
+
+    /// Whether the shadow observation is armed.
+    pub fn shadowing(self) -> bool {
+        matches!(self, Self::Shadow)
+    }
+}
+
+/// A bearer that must never reach `Debug` output — `Config` derives `Debug`, and a licence
+/// token in a log line is a credential leak. Comparison is by value (the parser's tests compare
+/// whole `Config`s).
+#[derive(Clone, PartialEq, Eq)]
+pub struct LicenceToken(String);
+
+impl LicenceToken {
+    pub fn new(raw: String) -> Self {
+        Self(raw)
+    }
+
+    /// The wire value. Callers hand it to a request header only — never to a log.
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for LicenceToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("<redacted>")
+    }
+}
+
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ConfigError {
     #[error("BIND_ADDR is not a socket address: {0}")]
@@ -179,6 +285,20 @@ pub enum ConfigError {
     InvalidBudgetGateMode(String),
     #[error("INFERENCE_ROUTER_POLICY_MODE is not one of off/store/on: {0}")]
     InvalidPolicyMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT is not one of off/shadow: {0}")]
+    InvalidRouteHintMode(String),
+    #[error("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS is not a token count: {0}")]
+    InvalidRouteHintSmallMaxTokens(String),
+    #[error("INFERENCE_ROUTER_LAYA_MODE is not one of off/shadow: {0}")]
+    InvalidLayaMode(String),
+    #[error("INFERENCE_ROUTER_LAYA_TIMEOUT_MS is not a positive number of milliseconds: {0}")]
+    InvalidLayaTimeout(String),
+    #[error("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT is not 0..=100: {0}")]
+    InvalidLayaSamplePercent(String),
+    #[error("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY must be at least 1: {0}")]
+    InvalidLayaConcurrency(String),
+    #[error("INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS must be at least 1: {0}")]
+    InvalidLayaMaxStateChars(String),
     #[error(
         "INFERENCE_ROUTER_BUDGET_GATE_TIMEOUT_SECONDS is not a positive number of seconds: {0}"
     )]
@@ -381,6 +501,87 @@ impl Config {
                 policy_epoch_poll_seconds.to_string(),
             ));
         }
+        // The route hint is a recording, not a routing rule: absent means off, and a mode this
+        // build cannot honour (`enforce`) is a boot error rather than a silent downgrade.
+        let route_hint_mode = match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT")) {
+            Some(raw) => {
+                RouteHintMode::parse(&raw).ok_or(ConfigError::InvalidRouteHintMode(raw))?
+            }
+            None => RouteHintMode::Off,
+        };
+        let route_hint_small_max_tokens: u32 =
+            match non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS")) {
+                Some(raw) => raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidRouteHintSmallMaxTokens(raw.clone()))?,
+                None => 1500,
+            };
+        let route_hint_small_alias = non_empty(lookup("INFERENCE_ROUTER_ROUTE_HINT_SMALL_ALIAS"))
+            .unwrap_or_else(|| "tier-low".to_owned());
+        // The Laya shadow is an observation, not a routing rule: absent means off, an unknown
+        // mode is a boot error (`enforce` is not implemented on purpose), and a missing token is
+        // legal — the observation is skipped, the request is untouched.
+        let laya_mode = match non_empty(lookup("INFERENCE_ROUTER_LAYA_MODE")) {
+            Some(raw) => LayaMode::parse(&raw).ok_or(ConfigError::InvalidLayaMode(raw))?,
+            None => LayaMode::Off,
+        };
+        let laya_url = non_empty(lookup("INFERENCE_ROUTER_LAYA_URL"))
+            .unwrap_or_else(|| "https://api.nonagentic.ai/laya".to_owned());
+        let laya_model = non_empty(lookup("INFERENCE_ROUTER_LAYA_MODEL"))
+            .unwrap_or_else(|| "jev-latest".to_owned());
+        let laya_timeout_ms: u64 = match non_empty(lookup("INFERENCE_ROUTER_LAYA_TIMEOUT_MS")) {
+            Some(raw) => {
+                let value: u64 = raw
+                    .parse()
+                    .map_err(|_| ConfigError::InvalidLayaTimeout(raw.clone()))?;
+                if value == 0 {
+                    return Err(ConfigError::InvalidLayaTimeout(raw));
+                }
+                value
+            }
+            None => 3000,
+        };
+        let laya_sample_percent: u8 =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT")) {
+                Some(raw) => {
+                    let value: u8 = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaSamplePercent(raw.clone()))?;
+                    if value > 100 {
+                        return Err(ConfigError::InvalidLayaSamplePercent(raw));
+                    }
+                    value
+                }
+                None => 100,
+            };
+        let laya_max_concurrency: usize =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY")) {
+                Some(raw) => {
+                    let value: usize = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaConcurrency(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaConcurrency(raw));
+                    }
+                    value
+                }
+                None => 4,
+            };
+        let laya_max_state_chars: usize =
+            match non_empty(lookup("INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS")) {
+                Some(raw) => {
+                    let value: usize = raw
+                        .parse()
+                        .map_err(|_| ConfigError::InvalidLayaMaxStateChars(raw.clone()))?;
+                    if value == 0 {
+                        return Err(ConfigError::InvalidLayaMaxStateChars(raw));
+                    }
+                    value
+                }
+                None => 4000,
+            };
+        let laya_licence_token =
+            non_empty(lookup("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN")).map(LicenceToken::new);
 
         let private_api_secret = non_empty(lookup("INFERENCE_ROUTER_INTERNAL_SECRET"));
         let public_host_suffixes =
@@ -444,6 +645,17 @@ impl Config {
             policy_mode,
             policy_cache_ttl_seconds,
             policy_epoch_poll_seconds,
+            route_hint_mode,
+            route_hint_small_max_tokens,
+            route_hint_small_alias,
+            laya_mode,
+            laya_url,
+            laya_model,
+            laya_timeout_ms,
+            laya_sample_percent,
+            laya_max_concurrency,
+            laya_max_state_chars,
+            laya_licence_token,
             private_api_secret,
             public_host_suffixes,
             keycloak_jwks_url,
@@ -812,8 +1024,105 @@ mod tests {
         assert_eq!(config.policy_mode, PolicyMode::Off);
         assert_eq!(config.policy_cache_ttl_seconds, 15.0);
         assert_eq!(config.policy_epoch_poll_seconds, 5.0);
+        // The route hint is opt-in: absent is off, and the threshold/alias are the documented
+        // defaults.
+        assert_eq!(config.route_hint_mode, RouteHintMode::Off);
+        assert_eq!(config.route_hint_small_max_tokens, 1500);
+        assert_eq!(config.route_hint_small_alias, "tier-low");
         assert_eq!(config.private_api_secret, None);
         assert!(config.commercial_platform_tenant_ids.is_empty());
+    }
+
+    #[test]
+    fn the_route_hint_modes_parse_and_off_stays_off() {
+        let shadow = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "shadow")]).expect("shadow parses");
+        assert_eq!(shadow.route_hint_mode, RouteHintMode::Shadow);
+        assert!(!shadow.route_hint_mode.enforces());
+        assert_eq!(shadow.route_hint_small_max_tokens, 1500);
+        let enforce = parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "enforce")]).expect("enforce parses");
+        assert_eq!(enforce.route_hint_mode, RouteHintMode::Enforce);
+        assert!(enforce.route_hint_mode.enforces());
+        assert_eq!(
+            parse(&[
+                ("INFERENCE_ROUTER_ROUTE_HINT", "enforce"),
+                ("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "2500"),
+            ])
+            .expect("threshold parses")
+            .route_hint_small_max_tokens,
+            2500
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT", "sometimes")]),
+            Err(ConfigError::InvalidRouteHintMode("sometimes".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_ROUTE_HINT_SMALL_MAX_TOKENS", "many")]),
+            Err(ConfigError::InvalidRouteHintSmallMaxTokens(
+                "many".to_owned()
+            ))
+        );
+    }
+
+    #[test]
+    fn the_laya_shadow_defaults_are_off_and_the_token_is_redacted() {
+        let config = parse(&[]).expect("defaults parse");
+        assert_eq!(config.laya_mode, LayaMode::Off);
+        assert!(!config.laya_mode.shadowing());
+        assert_eq!(config.laya_url, "https://api.nonagentic.ai/laya");
+        assert_eq!(config.laya_model, "jev-latest");
+        assert_eq!(config.laya_timeout_ms, 3000);
+        assert_eq!(config.laya_sample_percent, 100);
+        assert_eq!(config.laya_max_concurrency, 4);
+        assert_eq!(config.laya_max_state_chars, 4000);
+        assert_eq!(config.laya_licence_token, None);
+
+        let shadow = parse(&[
+            ("INFERENCE_ROUTER_LAYA_MODE", "shadow"),
+            ("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "1500"),
+            ("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT", "0"),
+            ("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY", "2"),
+            ("INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS", "2000"),
+            ("INFERENCE_ROUTER_LAYA_LICENCE_TOKEN", "secret-token-value"),
+        ])
+        .expect("shadow parses");
+        assert_eq!(shadow.laya_mode, LayaMode::Shadow);
+        assert!(shadow.laya_mode.shadowing());
+        assert_eq!(shadow.laya_timeout_ms, 1500);
+        assert_eq!(shadow.laya_sample_percent, 0);
+        assert_eq!(shadow.laya_max_concurrency, 2);
+        assert_eq!(shadow.laya_max_state_chars, 2000);
+        assert_eq!(
+            shadow.laya_licence_token.as_ref().map(|t| t.expose()),
+            Some("secret-token-value")
+        );
+        // The Config derives Debug, so a token that appears there is a leak in every log line
+        // that prints the config. The redacting newtype is the only reason this holds.
+        assert!(!format!("{shadow:?}").contains("secret-token-value"));
+        assert!(format!("{shadow:?}").contains("<redacted>"));
+    }
+
+    #[test]
+    fn the_laya_shadow_modes_and_bounds_are_boot_errors_when_invalid() {
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_MODE", "enforce")]),
+            Err(ConfigError::InvalidLayaMode("enforce".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_TIMEOUT_MS", "0")]),
+            Err(ConfigError::InvalidLayaTimeout("0".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_SAMPLE_PERCENT", "101")]),
+            Err(ConfigError::InvalidLayaSamplePercent("101".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_MAX_CONCURRENCY", "0")]),
+            Err(ConfigError::InvalidLayaConcurrency("0".to_owned()))
+        );
+        assert_eq!(
+            parse(&[("INFERENCE_ROUTER_LAYA_MAX_STATE_CHARS", "0")]),
+            Err(ConfigError::InvalidLayaMaxStateChars("0".to_owned()))
+        );
     }
 
     #[test]

@@ -49,8 +49,18 @@ impl From<&ApprovalPolicy> for ApprovalPolicyOut {
 pub(crate) const GATE_POLICY_NAMES: &[&str] =
     &["charter", "baseline", "design", "closure", "change"];
 
+/// The development review gate has no registry action of its own (`development_projects.review_gate`
+/// opens it), but it is a policy name like the project gates: required, human, and — since D77 —
+/// the place a sole-holder tenant records its waiver.
+///
+/// The merge gate's name is likewise a tenant `approval_policy` key: `development_projects.merge_gate`
+/// is gated by `development::merge_gate_policy`, which reads this row directly, not by an
+/// invoke-boundary approval target. A read must therefore answer from the stored row (or the strict
+/// default), never `not_applicable`.
 fn is_gate_policy(name: &str) -> bool {
     GATE_POLICY_NAMES.contains(&name)
+        || name == crate::development::REVIEW_GATE
+        || name == crate::development::MERGE_GATE
 }
 
 /// The action this policy names, refused unless the registry carries it.
@@ -109,7 +119,13 @@ async fn approval_policies_get(
 ) -> Result<ApprovalPolicyOut, ActionError> {
     // A project gate is a policy name even though the registry does not carry it.
     if !is_gate_policy(&input.action) {
-        known_action(&input.action)?;
+        let spec = known_action(&input.action)?;
+        // An action that declares no approval target is not gated at the invoke boundary, so
+        // no tenant policy applies to it. Answering the strict default here reported every read
+        // action as `required`, which is not a decision any tenant can make or waive.
+        if spec.approval_target.is_none() {
+            return Ok(ApprovalPolicyOut::not_applicable(&input.action));
+        }
     }
     let policy = store::approval_policy::get(&mut *tx, ctx.tenant, &input.action)
         .await
@@ -180,19 +196,40 @@ async fn approval_policies_set(
         invalid(
             "self_approval",
             "invalid_value",
-            "must be `forbidden`: SPEC_V2 §5.4 makes self-approval an invariant, not a tenant \
-             permission",
+            "must be `forbidden` or `allowed`",
         )
     })?;
-    // ⛔ §5.4 / P4 is an invariant, not a permission (ledger v1-w4b-4). The historical `allowed`
-    // spelling still parses so old rows read, but no caller may record it as a decision.
+    // D77 (owner decision 2026-12-01): `allowed` is the sole-holder waiver. It is admissible only
+    // for a governance gate, and the store additionally requires exactly one active human member.
+    // A destructive action keeps §11.4's dual-control floor, and an earned auto waiver cannot
+    // also carry a human self-approval waiver.
     if self_approval == SelfApproval::Allowed {
-        return Err(invalid(
-            "self_approval",
-            "invalid_value",
-            "SPEC_V2 §5.4: the requester can never decide their own gate, so `allowed` cannot be \
-             stored; use `forbidden`",
-        ));
+        let waivable = gate_policy
+            || governed
+            || spec.is_some_and(|spec| spec.name == crate::development::DEPLOY_GATE);
+        if !waivable {
+            return Err(invalid(
+                "self_approval",
+                "invalid_value",
+                "the sole-holder waiver names a governance gate (a project gate, the development \
+                 review/merge/deploy gate or the publication gate); this action has none",
+            ));
+        }
+        if spec.is_some_and(|spec| spec.effect == Effect::Destructive) {
+            return Err(invalid(
+                "self_approval",
+                "invalid_value",
+                "a destructive action keeps §11.4's dual-control floor; self-approval cannot be \
+                 allowed for it",
+            ));
+        }
+        if approval != ApprovalRequirement::Required {
+            return Err(invalid(
+                "self_approval",
+                "invalid_value",
+                "a waived approval cannot also carry a self-approval waiver",
+            ));
+        }
     }
     let approver_kind = match input.approver_kind.as_deref() {
         None => ApproverKind::Human,
@@ -386,8 +423,8 @@ fn policy_error(
         store::approval_policy::ApprovalPolicyStoreError::SelfApprovalAllowed => invalid(
             "self_approval",
             "invalid_value",
-            "SPEC_V2 §5.4: the requester can never decide their own gate, so `allowed` cannot be \
-             stored; use `forbidden`",
+            "the sole-holder waiver (D77) requires a tenant with exactly one active human member; \
+             this tenant has more, so the policy reads `forbidden`",
         ),
         store::approval_policy::ApprovalPolicyStoreError::Database(error) => {
             store_error(error, action)

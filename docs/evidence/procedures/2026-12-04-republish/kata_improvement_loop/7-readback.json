@@ -1,0 +1,81 @@
+{
+ "acceptance_criteria": [
+  {
+   "criterion": "step 1 `State the problem with data` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 2 `Open the kata: instrument version, prediction and signature` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 3 `Are an instrument and a pre-registered prediction present?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 4 `Refuse the open and name the missing instrument or prediction` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 5 `Propose one candidate with its base version and target reference` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 6 `Measure on the held-out split and record the noise band` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 7 `Is the result a measured regression?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 8 `Revert the candidate and restore the recorded base` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 9 `Is the result comparable and better than the base?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 10 `Submit the candidate for adoption` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 11 `Is the adoption decision a person's, distinct from the kata's actor?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 12 `Refuse the self-approval: the gate needs a distinct person` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 13 `Adopt the candidate?` executes and its declared effect holds"
+  },
+  {
+   "criterion": "step 14 `Propagate to each target under its own approval` executes and its declared effect holds"
+  }
+ ],
+ "definition_of_done": {},
+ "definition_of_ready": {
+  "converter_notes": [
+   "the <endEvent> `kata_closed_with_one_audited_record` (The kata closes on one audited record) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `kata_not_opened` (The kata is not opened) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `candidate_reverted` (The candidate is reverted and the base restored) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `nothing_adopted` (Nothing is adopted: the result is flat or incomparable) is not modelled; it is a traversal anchor only",
+   "the <endEvent> `adoption_refused` (The adoption is refused at its gate) is not modelled; it is a traversal anchor only",
+   "sequence flow `flow_04` is named `no`; flow names are not modelled",
+   "sequence flow `flow_06` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_09` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_10` is named `no`; flow names are not modelled",
+   "sequence flow `flow_11` is named `no`; flow names are not modelled",
+   "sequence flow `flow_12` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_14` is named `no`; flow names are not modelled",
+   "sequence flow `flow_16` is named `yes`; flow names are not modelled",
+   "sequence flow `flow_17` is named `no`; flow names are not modelled",
+   "sequence flow `flow_18` is named `yes`; flow names are not modelled"
+  ]
+ },
+ "description": "Converted from source 01a242a0-9d63-7369-b2fa-35326cd87308 by bpmn@1.",
+ "id": "01a242a0-9e12-7bd1-88f6-1f7d00c7284d",
+ "inspection": {
+  "kind": "checker",
+  "rule": "non_empty"
+ },
+ "key": "kata_improvement_loop",
+ "knowledge_pack_ref": "",
+ "lock_version": 2,
+ "outputs": [],
+ "runbook": false,
+ "source_asset_id": "01a242a0-9d63-7369-b2fa-35326cd87308",
+ "status": "published",
+ "title": "T5 — Kata improvement loop",
+ "version": 2
+}

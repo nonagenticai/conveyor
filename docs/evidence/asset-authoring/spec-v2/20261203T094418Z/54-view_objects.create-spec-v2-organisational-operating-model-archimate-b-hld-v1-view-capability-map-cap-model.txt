@@ -1,0 +1,3 @@
+# cap-model on SPEC-V2 — Business capability map
+
+Action `view_objects.create`.

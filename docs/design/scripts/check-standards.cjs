@@ -11,6 +11,7 @@
  *   - every mandatory artefact that is not evidenced names a package that the published register
  *     actually carries (`package_published`), so an absent artefact is never a dead end;
  *   - every source in every section is a recognised kind and a resolving pointer;
+ *   - an evidenced section's cited document pages ship in the pack (`docs/output-<id>.html`);
  *   - a document-backed artefact has a page whose hash matches.
  *
  * Run: node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design
@@ -38,7 +39,7 @@ const dataPath = path.join(dataDir, "standards.json");
 const STATUSES = new Set(["evidenced", "partial", "absent"]);
 const STANDARDS = new Set(["MSP", "TOGAF", "SAFe", "PMP", "SPEC", "Delivery"]);
 const LEVELS = new Set(["portfolio", "programme", "project", "work_package"]);
-const SUBJECTS = new Set(["programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card"]);
+const SUBJECTS = new Set(["programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card", "work_package"]);
 const SOURCE_KINDS = new Set(["rows", "documents", "computed", "register", "absence"]);
 
 function validate(record, documentsRoot, registerKeys) {
@@ -105,6 +106,30 @@ function validate(record, documentsRoot, registerKeys) {
         }
         if (source.kind === "absence" && !String(source.record || "").trim()) {
           errors.push(`${id}: section ${section.heading} has an absence source with no record`);
+        }
+        // #1479: an evidenced section's document citations must be pages the pack ships. A named
+        // id with no `docs/output-<id>.html` is a dead citation — the reader follows the record
+        // to nothing — and a count with no named item cannot be checked at all.
+        if (section.status === "evidenced" && source.kind === "documents" && Number(source.count) > 0) {
+          const items = Array.isArray(source.items) ? source.items : [];
+          if (!items.length) {
+            errors.push(
+              `${id}: section ${section.heading} cites ${source.count} documents but names none`,
+            );
+          }
+          for (const item of items) {
+            const documentId = String((item && item.id) || "");
+            if (!documentId) {
+              errors.push(`${id}: section ${section.heading} cites a document with no id`);
+              continue;
+            }
+            if (!fs.existsSync(path.join(documentsRoot, "docs", `output-${documentId}.html`))) {
+              errors.push(
+                `${id}: section ${section.heading} cites document ${documentId} whose page ` +
+                  `docs/output-${documentId}.html is absent from the pack`,
+              );
+            }
+          }
         }
       }
     }
@@ -283,6 +308,33 @@ function selfTest() {
   const absenceNoRecord = base();
   absenceNoRecord.artefacts[0].sections[0].sources = [{ kind: "absence", count: 0 }];
   cases.push(["an absence source with no record", absenceNoRecord, false]);
+  // #1479: an evidenced section's named document pages must ship in the pack.
+  fs.mkdirSync(path.join(tmp, "docs"), { recursive: true });
+  fs.writeFileSync(
+    path.join(tmp, "docs", "output-live-doc.html"),
+    "<!doctype html><h2>Outcome</h2><p>The outcome.</p>",
+  );
+  const cited = base();
+  cited.summary = { artefacts: 1, mandatory: 1, evidenced: 1, partial: 0, absent: 0, findings: 0 };
+  cited.by_standard = { MSP: { artefacts: 1, evidenced: 1, partial: 0, absent: 0 } };
+  cited.artefacts[0].status = "evidenced";
+  cited.artefacts[0].sections = [
+    {
+      heading: "Outcome",
+      status: "evidenced",
+      required: true,
+      sources: [
+        { kind: "documents", pointer: "/documents", count: 1, items: [{ id: "live-doc" }] },
+      ],
+    },
+  ];
+  cases.push(["an evidenced document citation whose page ships", cited, true]);
+  const deadCitation = JSON.parse(JSON.stringify(cited));
+  deadCitation.artefacts[0].sections[0].sources[0].items = [{ id: "absent-doc" }];
+  cases.push(["an evidenced document citation whose page is absent", deadCitation, false]);
+  const unnamedCitation = JSON.parse(JSON.stringify(cited));
+  unnamedCitation.artefacts[0].sections[0].sources[0].items = [];
+  cases.push(["an evidenced document source naming no ids", unnamedCitation, false]);
   let failures = 0;
   for (const [label, candidate, expectValid] of cases) {
     const errors = validate(candidate, tmp);
@@ -376,6 +428,17 @@ function selfTest() {
   fs.writeFileSync(
     path.join(e2eData, "snapshot.js"),
     'window.CONVEYOR_SNAPSHOT = {"generated_at":"2026-11-28T00:00:00Z"};',
+  );
+  // #1167: the index is part of the pack the check accepts — its counts, date and live view.
+  const e2eIndexDir = path.join(e2e, "docs", "standards");
+  fs.mkdirSync(e2eIndexDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(e2eIndexDir, "index.html"),
+    '<!doctype html><h1>Standards artefact index</h1><p class="std-summary" ' +
+      'data-artefacts="1" data-evidenced="0" data-partial="0" data-absent="1" ' +
+      'data-scheduled="0" data-optional-due="0" data-optional-absent="0">This is a static ' +
+      'snapshot generated at 2026-11-29; the live record is ' +
+      '<a href="../../studio.html#standards">the Standards destination</a>.</p>',
   );
   const runPack = () => {
     const { spawnSync } = require("node:child_process");
@@ -491,6 +554,37 @@ function main() {
   const stamp = stampFindings(record, outputStandard.value, snapshot.value);
   for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
   errors.push(...stamp.errors);
+  // #1167: the static index is an archive, and it must say so — its generation date, the studio's
+  // live Standards destination, and the counts that let a reader tell an evidenced record from a
+  // partial one. The data attributes are the contract; the prose beside them is for the reader.
+  const indexPath = path.join(root, "docs/standards/index.html");
+  if (!fs.existsSync(indexPath)) {
+    errors.push("the artefact index is absent at docs/standards/index.html");
+  } else {
+    const index = fs.readFileSync(indexPath, "utf8");
+    const recorded = record.summary || {};
+    const want = {
+      artefacts: recorded.artefacts,
+      evidenced: recorded.evidenced,
+      partial: recorded.partial,
+      absent: recorded.absent,
+      scheduled: recorded.scheduled,
+      optional_due: recorded.optional_due,
+      optional_absent: recorded.optional_absent,
+    };
+    for (const [key, value] of Object.entries(want)) {
+      const attr = key.replace(/_/g, "-");
+      const match = index.match(new RegExp(`data-${attr}="(\\d+)"`));
+      if (!match) errors.push(`the index carries no data-${attr}`);
+      else if (value != null && Number(match[1]) !== Number(value))
+        errors.push(`the index says data-${attr}=${match[1]}, the record says ${value}`);
+    }
+    if (!index.includes("studio.html#standards"))
+      errors.push("the index does not link the live Standards destination");
+    const when = String(record.generated_at || "").slice(0, 10);
+    if (when && !index.includes(when))
+      errors.push(`the index does not state its generation date ${when}`);
+  }
   if (errors.length) {
     for (const error of errors) console.log(`check-standards: ERROR: ${error}`);
     return 1;

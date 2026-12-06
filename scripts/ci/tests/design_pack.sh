@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Pins the one-source rule of scripts/ci/design-pack.sh (#1086).
 #
+# @verify=endpoint-designpack-mirror — the design-pack data list is the one source for the action-data and index
+#   checks; the workflow copies no command literal of its own.
+#
 # The measured failure this prevents: on 2026-11-30 PRs #1056, #1057 and #1058 each ran the
 # declared local gate and each failed `design-pack` in CI, because the local gates did not run
 # the list — `coverage.json` stale, the documents index stale, `check-v2`'s failed asset.
@@ -24,8 +27,38 @@ bash scripts/ci/design-pack.sh --self-test >/dev/null 2>&1
 chk "design-pack --self-test passes" "$?" "0"
 chk "the data list names the coverage check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'build-coverage.py --check')" "1"
+# #1242/#1364: the gap ledger is built and verified from the data list, never committed.
+chk "the data list names the gap-ledger self-test (#1242)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger.py --self-test')" "1"
+chk "the data list names the bare gap-ledger run (#1242)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'python3 -I scripts/check-v2-gap-ledger.py')" "1"
+# #1221: the modelling instrument runs in the one list, not only at a PR head by hand.
+chk "the data list names the model harness self-test" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --self-test')" "1"
+chk "the data list names the register consistency check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --coverage --check')" "1"
+chk "the data list names the modelling-skills check" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-modelling-skills.py --all')" "1"
 chk "the surfaces list names check-portfolio (#1045's verify)" \
   "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
+chk "the data list names the egress self-test (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
+chk "the data list names the egress check (#1238)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
+chk "the data list names the walk-coverage guard self-test (#1200)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-walk-coverage-untracked.sh --self-test')" "1"
+chk "the data list names the walk-coverage guard (#1200)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-walk-coverage-untracked.sh')" "1"
+# #1364: the gap ledger is a build output; the guard fails a tree that tracks it.
+chk "the data list names the gap-ledger guard self-test (#1364)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger-untracked.sh --self-test')" "1"
+chk "the data list names the gap-ledger guard (#1364)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-v2-gap-ledger-untracked.sh')" "1"
+# #1451: the asset-authoring register is a build output; the guard fails a tree that tracks it.
+chk "the data list names the register guard self-test (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-record-asset-authoring-untracked.sh --self-test')" "1"
+chk "the data list names the register guard (#1451)" \
+  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-record-asset-authoring-untracked.sh')" "1"
 
 echo "design_pack test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

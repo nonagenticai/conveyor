@@ -1,0 +1,3 @@
+# Supersede Solution concept — T1 plan spine
+
+Action `architecture.artifacts_supersede` at If-Match 2.

@@ -1,0 +1,3 @@
+# Validate T14 — Estate toolkits capability map (B / HLD)
+
+Action `models.validate` for model 01a23b84-acdf-74d1-877d-1eac70642902.

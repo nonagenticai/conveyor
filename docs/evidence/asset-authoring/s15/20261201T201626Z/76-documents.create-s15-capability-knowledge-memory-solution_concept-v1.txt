@@ -1,0 +1,3 @@
+# S15 — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 10224 bytes) of the published graph 77b77a72b5e0.

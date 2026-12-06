@@ -1,0 +1,25 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T6",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "t6-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "T6 — Development project solution concept",
+  "purpose": "The development project at a glance: the governed chain from lane to live verify, recorded on one row, with the CI, approval, merge, deploy, probe and rollback components that refuse a step without its gate.",
+  "scope": "T6 — Development project: the self-development path on conveyor and one dependency repo (docs/SPEC_V2.md § 6.4, § 9.1; the record's T6 rows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the SRO",
+    "the programme architect",
+    "the release manager",
+    "the implementer"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

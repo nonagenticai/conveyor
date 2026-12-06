@@ -1,0 +1,50 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T12",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "t12-archimate-b-hld-v1",
+  "title": "T12 — One organisation loop capability map (B / HLD)",
+  "description": "The seven capabilities the loop establishes: programme management, delivery execution, coaching and improvement, operations, audit and assurance, benefit realization and architecture governance, composed under the one organisation loop. Source: docs/plans/T12/evidence.md § Claim; docs/SPEC_V2.md § 12; the record's business_capability_map entries.",
+  "elements": [
+    {"key": "cap-loop", "kind": "capability", "name": "The one organisation loop", "documentation": "The whole loop runs for one tenant with every transition audited and within budget (the record's capability row; SPEC_V2 § 12 — T12)."},
+    {"key": "cap-programme", "kind": "capability", "name": "Programme management", "documentation": "Project, charter, WBS, baseline and the route gate; owner T3 (PM) (the record's capability entry 1)."},
+    {"key": "cap-delivery", "kind": "capability", "name": "Delivery execution", "documentation": "Cards, bindings, runs, evidence and deployment; owner T3/T6 (the record's capability entry 2)."},
+    {"key": "cap-coaching", "kind": "capability", "name": "Coaching and improvement", "documentation": "One interruption, one remedy, one kata with a prediction; owner T4/T5 (the record's capability entry 3)."},
+    {"key": "cap-operations", "kind": "capability", "name": "Operations", "documentation": "Incident triage, gated mitigation, postmortem and lesson; owner T7/T8 (the record's capability entry 4)."},
+    {"key": "cap-audit", "kind": "capability", "name": "Audit and assurance", "documentation": "One audit row per transition with the evidence ref; owner V1/T11 (the record's capability entry 5)."},
+    {"key": "cap-benefits", "kind": "capability", "name": "Benefit realization", "documentation": "Baseline before transition, measured delta after; owner T1/T10 and the BCM (the record's capability entry 6)."},
+    {"key": "cap-governance", "kind": "capability", "name": "Architecture governance", "documentation": "Live contracts and Phase-G compliance for every delivery project; owner T9 (the record's capability entry 7)."}
+  ],
+  "relationships": [
+    {"key": "c-01", "kind": "composition", "source": "cap-loop", "target": "cap-programme"},
+    {"key": "c-02", "kind": "composition", "source": "cap-loop", "target": "cap-delivery"},
+    {"key": "c-03", "kind": "composition", "source": "cap-loop", "target": "cap-coaching"},
+    {"key": "c-04", "kind": "composition", "source": "cap-loop", "target": "cap-operations"},
+    {"key": "c-05", "kind": "composition", "source": "cap-loop", "target": "cap-audit"},
+    {"key": "c-06", "kind": "composition", "source": "cap-loop", "target": "cap-benefits"},
+    {"key": "c-07", "kind": "composition", "source": "cap-loop", "target": "cap-governance"}
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "T12 — One organisation loop capability map",
+      "meta": {"viewpoint": "Capability Map", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "cap-loop", "bounds": {"x": 400, "y": 40, "w": 240, "h": 90}, "position": 0},
+        {"element": "cap-programme", "bounds": {"x": 40, "y": 200, "w": 220, "h": 80}, "position": 1},
+        {"element": "cap-delivery", "bounds": {"x": 300, "y": 200, "w": 220, "h": 80}, "position": 2},
+        {"element": "cap-coaching", "bounds": {"x": 560, "y": 200, "w": 220, "h": 80}, "position": 3},
+        {"element": "cap-operations", "bounds": {"x": 820, "y": 200, "w": 220, "h": 80}, "position": 4},
+        {"element": "cap-audit", "bounds": {"x": 40, "y": 340, "w": 220, "h": 80}, "position": 5},
+        {"element": "cap-benefits", "bounds": {"x": 300, "y": 340, "w": 220, "h": 80}, "position": 6},
+        {"element": "cap-governance", "bounds": {"x": 560, "y": 340, "w": 220, "h": 80}, "position": 7}
+      ],
+      "connections": ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07"]
+    }
+  ]
+}

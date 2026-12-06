@@ -1,0 +1,3 @@
+# cap-interface on S06b — Agent interface capability map
+
+Action `view_objects.create`.

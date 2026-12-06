@@ -139,7 +139,32 @@ use serde_json::{Value, json};
 /// the published `procedure.author` process's only action. 638 → 639.
 /// **#976 adds 1 internal**: `tools.contract_check` — the contract-test instrument class. 639 → 640.
 /// **T20 U1 (#1130) adds 6 internal**: `positions.create|update|close|get|list|chart`. 640 → 646.
-const EXPECTED: [&str; 646] = [
+/// **T20 U3 (#1141) adds 4 internal**: `raci.assign|revoke|list|matrix`. 646 → 650.
+/// **T20 U2 (#1136) adds 8 internal**: `positions.chain|escalate_for|delegate|revoke_delegation`
+/// and `authority.grant|revoke|list|resolve`. 650 → 658.
+/// **#1213 adds 1 internal**: `architecture.waivers_list` — the waiver register's read. 658 → 659.
+/// **#1243 adds 1 internal**: `architecture.artifacts_retire` — a legacy untyped approved row is
+/// retired against its typed replacement. 659 → 660.
+/// **#1257 (U8) adds 4 internal**: `portfolios.create|get|list|update` — D78's first-class
+/// portfolio. 670 → 674.
+/// **#1259 (U2) adds 2 internal**: `presence.list` — the tenant's live-run presence read, and
+/// `runs.nudge` — the pause-inject-resume steering write. 674 → 676.
+/// **#1258 adds 2 internal**: `andon.state|andon.history` — the scoped cord's current
+/// state and its transitions. 676 → 678.
+/// **T20 U7 (#1194) adds 1 internal**: `benefits.accountable_seat` — a benefit's accountable
+/// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
+/// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
+/// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
+/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`).
+/// **#1388 (U9) adds 3 internal**: `incidents.list`, `runbooks.mark` and `runbooks.list`.
+/// **#1420 adds 6 internal**: the `dev.*` composition actions.
+/// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
+/// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
+/// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
+/// programme-stream actions and five architecture iteration actions). Measured at the merged
+/// head: 709 actions, 684 internal + 25 external.
+const EXPECTED: [&str; 709] = [
+    "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -150,7 +175,9 @@ const EXPECTED: [&str; 646] = [
     "analyse.site",
     "analyse.video",
     "andon.engage",
+    "andon.history",
     "andon.release",
+    "andon.state",
     "approval_policies.get",
     "approval_policies.list",
     "approval_policies.set",
@@ -164,6 +191,7 @@ const EXPECTED: [&str; 646] = [
     "architecture.artifacts_link",
     "architecture.artifacts_links",
     "architecture.artifacts_list",
+    "architecture.artifacts_retire",
     "architecture.artifacts_supersede",
     "architecture.artifacts_update",
     "architecture.board_decide",
@@ -177,6 +205,11 @@ const EXPECTED: [&str; 646] = [
     "architecture.contracts_list",
     "architecture.contracts_request",
     "architecture.contracts_supersede",
+    "architecture.iterations_create",
+    "architecture.iterations_focus_clear",
+    "architecture.iterations_focus_set",
+    "architecture.iterations_get",
+    "architecture.iterations_list",
     "architecture.maturity_assess",
     "architecture.maturity_list",
     "architecture.maturity_plan",
@@ -190,6 +223,7 @@ const EXPECTED: [&str; 646] = [
     "architecture.reviews_waive",
     "architecture.skills_assess",
     "architecture.skills_list",
+    "architecture.waivers_list",
     "artifacts.list",
     "audit.list",
     "authoring.assets",
@@ -198,6 +232,10 @@ const EXPECTED: [&str; 646] = [
     "authoring.intakes",
     "authoring.publish",
     "authoring.review",
+    "authority.grant",
+    "authority.list",
+    "authority.resolve",
+    "authority.revoke",
     "baselines.get",
     "baselines.list",
     "baselines.take",
@@ -210,8 +248,11 @@ const EXPECTED: [&str; 646] = [
     "benchmark_runs.start",
     "benchmark_runs.trend",
     "benchmark_suites.list",
+    "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
+    "benefits.dependency_add",
+    "benefits.dependency_list",
     "benefits.get",
     "benefits.link",
     "benefits.link_list",
@@ -242,6 +283,7 @@ const EXPECTED: [&str; 646] = [
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
+    "capability_agents.usage",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -276,10 +318,14 @@ const EXPECTED: [&str; 646] = [
     "channels.unbind",
     "coach.escalate",
     "coach.interrupt",
+    "coach.list",
     "coach.remedy",
     "coach.triage",
     "coding_jobs.create",
     "coding_jobs.get",
+    "collaboration.answer",
+    "collaboration.list",
+    "collaboration.request",
     "comments.delete",
     "comments.update",
     "completions.create",
@@ -304,6 +350,12 @@ const EXPECTED: [&str; 646] = [
     "decks.render",
     "departments.create",
     "departments.list",
+    "dev.implement",
+    "dev.merge",
+    "dev.open",
+    "dev.release",
+    "dev.rollback",
+    "dev.verify",
     "development_projects.change_judging_surface",
     "development_projects.charter",
     "development_projects.close",
@@ -380,10 +432,13 @@ const EXPECTED: [&str; 646] = [
     "fixtures.slow",
     "fixtures.timeout",
     "governed_assets.approve",
+    "governed_assets.bind_benefit",
     "governed_assets.compose",
     "governed_assets.get",
     "governed_assets.list",
     "governed_assets.submit",
+    "governed_assets.unbind_benefit",
+    "incidents.list",
     "industries.create",
     "industries.get",
     "industries.list",
@@ -441,6 +496,8 @@ const EXPECTED: [&str; 646] = [
     "lean4.check",
     "lean4.elaborate",
     "lean4.prove",
+    "lessons.get",
+    "lessons.list",
     "lessons.promote",
     "lessons.propose",
     "lessons.review",
@@ -482,6 +539,10 @@ const EXPECTED: [&str; 646] = [
     "members.set_role",
     "memory.recall",
     "memory.remember",
+    "messages.list",
+    "messages.open_thread",
+    "messages.post",
+    "messages.resolve",
     "messages.send",
     "metrics.flow",
     "metrics.job",
@@ -550,12 +611,21 @@ const EXPECTED: [&str; 646] = [
     "pm.route_gate",
     "pm.status",
     "portfolio.in_flight",
+    "portfolios.create",
+    "portfolios.get",
+    "portfolios.list",
+    "portfolios.update",
+    "positions.chain",
     "positions.chart",
     "positions.close",
     "positions.create",
+    "positions.delegate",
+    "positions.escalate_for",
     "positions.get",
     "positions.list",
+    "positions.revoke_delegation",
     "positions.update",
+    "presence.list",
     "principles.create",
     "principles.dismiss_conflict",
     "principles.get",
@@ -599,7 +669,13 @@ const EXPECTED: [&str; 646] = [
     "programmes.create",
     "programmes.get",
     "programmes.list",
+    "programmes.project_assign",
+    "programmes.project_unassign",
     "programmes.refresh",
+    "programmes.stream_create",
+    "programmes.stream_list",
+    "programmes.stream_matrix",
+    "programmes.stream_retire",
     "programmes.update",
     "project_dependencies.create",
     "project_dependencies.delete",
@@ -645,6 +721,13 @@ const EXPECTED: [&str; 646] = [
     "publish.start",
     "publish.status",
     "quality.score",
+    "queues.position",
+    "queues.team",
+    "queues.working_set",
+    "raci.assign",
+    "raci.list",
+    "raci.matrix",
+    "raci.revoke",
     "refinements.list",
     "refinements.publish",
     "registers.create",
@@ -671,11 +754,14 @@ const EXPECTED: [&str; 646] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "runbooks.list",
+    "runbooks.mark",
     "runs.cancel",
     "runs.create",
     "runs.finish",
     "runs.get",
     "runs.list",
+    "runs.nudge",
     "runs.start",
     "schedules.list",
     "schedules.upsert",
@@ -767,6 +853,7 @@ const EXPECTED: [&str; 646] = [
     "webhooks.update",
     "webscraper.scrape_bulk",
     "webscraper.scrape_url",
+    "workers.leases",
     "workers.list",
     "workflow_runs.cancel",
     "workflow_runs.get",
@@ -788,6 +875,7 @@ const EXPECTED: [&str; 646] = [
     "youtube.upload",
 ];
 
+// @verify=endpoint-registry-mirror
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -891,9 +979,38 @@ fn the_registry_is_exactly_the_declared_set() {
     // 614 -> 615; external stays 25.
     // T20 U1 (#1130) adds the six `positions.*` actions — create|update|close|get|list|chart,
     // all internal: 615 -> 621; external stays 25.
-    // Measured at the merged head: 646 actions, 621 internal + 25 external. The action dump
-    // was regenerated from this same registry.
-    assert_eq!((internal, external), (621, 25));
+    // T20 U3 (#1141) adds the four `raci.*` actions — assign|revoke|list|matrix, all internal:
+    // 621 -> 625; external stays 25.
+    // T20 U2 (#1136) adds the eight seat-authority actions — positions.chain|escalate_for|
+    // delegate|revoke_delegation and authority.grant|revoke|list|resolve, all internal:
+    // 625 -> 633; external stays 25.
+    // #1213 adds `architecture.waivers_list` (internal): 633 -> 634; external stays 25.
+    // #1243 adds one internal action (`architecture.artifacts_retire`): 634 -> 635 internal;
+    // external stays 25.
+    // T20 U4 (#1169) adds the ten collaboration-layer actions — `collaboration.request|answer|
+    // list`, `messages.open_thread|post|list|resolve` and `queues.position|working_set|team`,
+    // all internal: 635 -> 645; external stays 25.
+    // #1257 (U8) adds the four `portfolios.*` actions (internal): 645 -> 649; external stays 25.
+    // #1259 (U2) adds two internal actions (`presence.list`, `runs.nudge`): 649 -> 651;
+    // external stays 25.
+    // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
+    // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
+    // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
+    // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
+    // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
+    // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
+    // 25 external = 693. The action dump was regenerated from this same registry.
+    // #1591 (T10, MSP U2) adds four internal actions — `governed_assets.bind_benefit`,
+    // `governed_assets.unbind_benefit`, `benefits.dependency_add` and
+    // `benefits.dependency_list`: 672 internal + 25 external = 697.
+    // #1592 (T10, MSP U3) adds six internal programme-stream actions — `stream_create`,
+    // `stream_list`, `stream_retire`, `project_assign`, `project_unassign`, `stream_matrix`:
+    // 678 internal + 25 external = 703.
+    // #1593 (T9, MSP U4) adds five internal architecture iteration actions — `iterations_create`,
+    // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
+    // 683 internal + 25 external = 708.
+    // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
+    assert_eq!((internal, external), (684, 25));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

@@ -1,0 +1,80 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "T6",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "t6-archimate-a-psa-v1",
+  "title": "T6 — Development project solution concept (A / PSA)",
+  "description": "The development project at a glance: the governed chain from lane to live verify, recorded on one row, with the CI, approval, merge, deploy, probe and rollback components that refuse a step without its gate. Source: docs/SPEC_V2.md § 6.4, § 9.1, § 9.3; the record's T6 Phase A–D rows (solution_concept, stakeholder_map, data_entity_catalog, technology_standards).",
+  "elements": [
+    {"key": "ba-sponsor", "kind": "business_actor", "name": "The sponsoring group", "documentation": "Authorises the tranche and the close (the record's stakeholder_map row, Phase A)."},
+    {"key": "ba-sro", "kind": "business_actor", "name": "The SRO", "documentation": "Accountable for the governed delivery chain (the record's stakeholder_map row, Phase A)."},
+    {"key": "ba-architect", "kind": "business_actor", "name": "The programme architect", "documentation": "Owns the contract and the Phase-G review (the record's stakeholder_map row, Phase A)."},
+    {"key": "ba-release", "kind": "business_actor", "name": "The release manager", "documentation": "Proves the deployed digest and the live verification (the record's stakeholder_map row, Phase A)."},
+    {"key": "ba-implementer", "kind": "business_actor", "name": "The implementer", "documentation": "Runs the lane; decides no gate that judges it (the record's stakeholder_map row and gate-independence goal)."},
+    {"key": "ba-reviewer", "kind": "business_actor", "name": "The independent reviewer", "documentation": "The reviewer cannot be the implementer (docs/SPEC_V2.md § 9.1 step 6)."},
+    {"key": "bs-chain", "kind": "business_service", "name": "The governed development chain", "documentation": "Lane branch → PR → CI → independent review → merge gate → deploy and live verify → close, recorded on one project row (the record's solution_concept entries; docs/SPEC_V2.md § 6.4, § 9.1)."},
+    {"key": "ac-project", "kind": "application_component", "name": "The development_project row and actions", "documentation": "One row records lane, PR, CI, review, merge, deploy and verify (the record's data_entity_catalog entry; migration 0068_development_project.sql)."},
+    {"key": "ac-approval", "kind": "application_component", "name": "The gate approval primitive", "documentation": "Each gate records its decision and a distinct approver (the record's data_entity_catalog approval entry; requirement R3)."},
+    {"key": "ac-ci", "kind": "application_component", "name": "The CI pipeline (preflight, ci-public)", "documentation": "The run decides the evidence; a red run refuses the merge gate (the record's solution_concept CI entry; requirement R2)."},
+    {"key": "ac-merge", "kind": "application_component", "name": "The merge queue", "documentation": "The merge gate; auto-merge is off unless the tenant policy arms it (the record's solution_concept CI entry; requirement R5)."},
+    {"key": "ac-deploy", "kind": "application_component", "name": "The deploy path", "documentation": "Rollout by image digest into the namespace (the record's solution_concept deploy entry)."},
+    {"key": "ac-probe", "kind": "application_component", "name": "The live acceptance probe", "documentation": "The deployed digest answers /health and the project's acceptance check (the record's solution_concept deploy entry; requirement R6)."},
+    {"key": "ac-rollback", "kind": "application_component", "name": "The rollback record", "documentation": "An exercised rollback records both digests and the schema generation (the record's data_entity_catalog rollback entry; requirement R4)."},
+    {"key": "node-postgres", "kind": "node", "name": "Postgres 18", "documentation": "Stores the development_project, approval, run and rollback rows (the record's technology_standards Database entry)."},
+    {"key": "node-vcs", "kind": "node", "name": "The repository host", "documentation": "Carries the branch, the PR, the CI runs and the merge queue (the record's technology_standards CI and Merge entries)."},
+    {"key": "node-cluster", "kind": "node", "name": "The deploy namespace", "documentation": "Serves the image digest and the health endpoint (the record's solution_concept deploy entry)."}
+  ],
+  "relationships": [
+    {"key": "r-01", "kind": "serving", "source": "bs-chain", "target": "ba-sponsor"},
+    {"key": "r-02", "kind": "serving", "source": "bs-chain", "target": "ba-sro"},
+    {"key": "r-03", "kind": "serving", "source": "bs-chain", "target": "ba-architect"},
+    {"key": "r-04", "kind": "serving", "source": "bs-chain", "target": "ba-release"},
+    {"key": "r-05", "kind": "serving", "source": "bs-chain", "target": "ba-implementer"},
+    {"key": "r-06", "kind": "serving", "source": "ac-ci", "target": "ba-reviewer"},
+    {"key": "r-07", "kind": "serving", "source": "ac-probe", "target": "ba-release"},
+    {"key": "r-08", "kind": "serving", "source": "ac-approval", "target": "ba-sponsor"},
+    {"key": "r-09", "kind": "realization", "source": "ac-project", "target": "bs-chain"},
+    {"key": "r-10", "kind": "access", "source": "ac-project", "target": "node-postgres"},
+    {"key": "r-11", "kind": "access", "source": "ac-approval", "target": "node-postgres"},
+    {"key": "r-12", "kind": "access", "source": "ac-ci", "target": "node-vcs"},
+    {"key": "r-13", "kind": "access", "source": "ac-merge", "target": "node-vcs"},
+    {"key": "r-14", "kind": "access", "source": "ac-deploy", "target": "node-cluster"},
+    {"key": "r-15", "kind": "access", "source": "ac-probe", "target": "node-cluster"},
+    {"key": "r-16", "kind": "access", "source": "ac-rollback", "target": "node-postgres"}
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "T6 — Development project solution concept",
+      "meta": {"viewpoint": "Solution Concept", "metamodel": "ArchiMate 3.2"},
+      "objects": [
+        {"element": "ba-sponsor", "bounds": {"x": 40, "y": 40, "w": 220, "h": 80}, "position": 0},
+        {"element": "ba-sro", "bounds": {"x": 300, "y": 40, "w": 220, "h": 80}, "position": 1},
+        {"element": "ba-architect", "bounds": {"x": 560, "y": 40, "w": 220, "h": 80}, "position": 2},
+        {"element": "ba-release", "bounds": {"x": 820, "y": 40, "w": 220, "h": 80}, "position": 3},
+        {"element": "ba-implementer", "bounds": {"x": 1080, "y": 40, "w": 220, "h": 80}, "position": 4},
+        {"element": "ba-reviewer", "bounds": {"x": 1340, "y": 40, "w": 220, "h": 80}, "position": 5},
+        {"element": "bs-chain", "bounds": {"x": 40, "y": 160, "w": 220, "h": 80}, "position": 6},
+        {"element": "ac-project", "bounds": {"x": 300, "y": 160, "w": 220, "h": 80}, "position": 7},
+        {"element": "ac-approval", "bounds": {"x": 560, "y": 160, "w": 220, "h": 80}, "position": 8},
+        {"element": "ac-ci", "bounds": {"x": 820, "y": 160, "w": 220, "h": 80}, "position": 9},
+        {"element": "ac-merge", "bounds": {"x": 1080, "y": 160, "w": 220, "h": 80}, "position": 10},
+        {"element": "ac-deploy", "bounds": {"x": 1340, "y": 160, "w": 220, "h": 80}, "position": 11},
+        {"element": "ac-probe", "bounds": {"x": 40, "y": 280, "w": 220, "h": 80}, "position": 12},
+        {"element": "ac-rollback", "bounds": {"x": 300, "y": 280, "w": 220, "h": 80}, "position": 13},
+        {"element": "node-postgres", "bounds": {"x": 560, "y": 280, "w": 220, "h": 80}, "position": 14},
+        {"element": "node-vcs", "bounds": {"x": 820, "y": 280, "w": 220, "h": 80}, "position": 15},
+        {"element": "node-cluster", "bounds": {"x": 1080, "y": 280, "w": 220, "h": 80}, "position": 16}
+      ],
+      "connections": [
+        "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08",
+        "r-09", "r-10", "r-11", "r-12", "r-13", "r-14", "r-15", "r-16"
+      ]
+    }
+  ]
+}

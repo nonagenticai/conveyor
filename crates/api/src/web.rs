@@ -163,6 +163,7 @@ pub(crate) async fn not_found_or_web(
         return response;
     }
     let root = web_root();
+    let design_root = design_pack_root();
     let dispatch = HostDispatch {
         game,
         game_public_url: state.config.game_public_url.as_deref(),
@@ -171,6 +172,7 @@ pub(crate) async fn not_found_or_web(
         &site_config(&state, &host),
         dispatch,
         root.as_deref(),
+        design_root.as_deref(),
         &method,
         &uri,
     )
@@ -187,14 +189,27 @@ pub(crate) async fn not_found_or_web(
 /// API route stays a JSON problem instead of a 200 `index.html` — the failure a SPA fallback
 /// normally hides.
 /// The pre-host test entry point: the operator shape with no game redirect configured.
+///
+/// `pub(crate)` so a sibling module's test can prove the router's static fallback with an
+/// explicit root — env-based `CONVEYOR_WEB_ROOT` and `CONVEYOR_DESIGN_PACK_ROOT` cannot be set
+/// from a test in edition 2024, so both roots are arguments here.
 #[cfg(test)]
-async fn serve(
+pub(crate) async fn serve(
     config: &SiteConfig,
     root: Option<&Path>,
+    design_root: Option<&Path>,
     method: &Method,
     uri: &Uri,
 ) -> Option<Response> {
-    serve_host(config, HostDispatch::operator(), root, method, uri).await
+    serve_host(
+        config,
+        HostDispatch::operator(),
+        root,
+        design_root,
+        method,
+        uri,
+    )
+    .await
 }
 
 /// A permanent redirect to `location` (a path or an absolute URL), preserving the query.
@@ -212,6 +227,7 @@ async fn serve_host(
     config: &SiteConfig,
     dispatch: HostDispatch<'_>,
     root: Option<&Path>,
+    design_root: Option<&Path>,
     method: &Method,
     uri: &Uri,
 ) -> Option<Response> {
@@ -248,34 +264,46 @@ async fn serve_host(
 
     let root = root?;
 
-    // The game host is a separate application: the walk tree at the root, `/config.json`
-    // and the API. It never serves the operator index, a directory index or the design pack.
+    // The game host is a separate application: the game tree (the Bevy game, `web/` baked as
+    // `/srv/site/game`) is at the root, with `/config.json` and the API. It never serves the
+    // operator index, a directory index or the design pack.
     if dispatch.game {
         let relative = sanitize(path)?;
         if relative.extension().is_some() {
-            let file = root.join("walk").join(&relative);
+            let file = root.join("game").join(&relative);
             if let Ok(bytes) = tokio::fs::read(&file).await {
                 return Some(file_response(
                     file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
                     bytes,
                     method,
+                    &config.issuer,
                 ));
             }
-            // A missing walk asset is a 404, never the SPA entry.
+            // A missing game asset is a 404, never the SPA entry.
             return None;
         }
-        let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        let bytes = tokio::fs::read(root.join("game/index.html")).await.ok()?;
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
 
     let relative = sanitize(path)?;
+    // The `design` subtree is the one surface the live pack may shadow; every other path is
+    // resolved from the image root exactly as before. Both roots carry the same layout, so the
+    // same sanitized relative path is joined to whichever root answers.
+    let live_design = is_design_subtree(&relative);
     if relative.extension().is_some() {
-        let file = root.join(&relative);
+        let live = if live_design {
+            live_design_file(design_root, &relative).await
+        } else {
+            None
+        };
+        let file = live.unwrap_or_else(|| root.join(&relative));
         if let Ok(bytes) = tokio::fs::read(&file).await {
             return Some(file_response(
                 file.extension().and_then(|ext| ext.to_str()).unwrap_or(""),
                 bytes,
                 method,
+                &config.issuer,
             ));
         }
         // A missing asset is a 404, never the SPA entry: a silently served HTML file where the
@@ -284,13 +312,20 @@ async fn serve_host(
     }
     // A directory that carries its own index is a static sub-site (the design pack at
     // /design). The slashless form redirects first: the page's assets are relative, so the
-    // document has to be served from the directory URL, not from the parent path.
+    // document has to be served from the directory URL, not from the parent path. The live
+    // pack's index wins when it exists; the image's index is the fallback.
+    let live_index = if live_design {
+        live_design_index(design_root, &relative).await
+    } else {
+        None
+    };
     let directory = root.join(&relative);
-    if !relative.as_os_str().is_empty()
+    let image_index = (!relative.as_os_str().is_empty()
         && tokio::fs::metadata(directory.join("index.html"))
             .await
-            .is_ok_and(|metadata| metadata.is_file())
-    {
+            .is_ok_and(|metadata| metadata.is_file()))
+    .then(|| directory.join("index.html"));
+    if let Some(index) = live_index.or(image_index) {
         if !path.ends_with('/') {
             let location = match uri.query() {
                 Some(query) => format!("{path}/?{query}"),
@@ -300,17 +335,17 @@ async fn serve_host(
             headers.insert(header::LOCATION, HeaderValue::from_str(&location).ok()?);
             return Some((StatusCode::PERMANENT_REDIRECT, headers).into_response());
         }
-        let bytes = tokio::fs::read(directory.join("index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        let bytes = tokio::fs::read(index).await.ok()?;
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
     // The no-host dev/CI shape: the walk remains a scoped sub-site under /walk/. On a
     // deployment with a game host configured the 308 above has already answered.
     if path.starts_with("/walk/") {
         let bytes = tokio::fs::read(root.join("walk/index.html")).await.ok()?;
-        return Some(file_response("html", bytes, method));
+        return Some(file_response("html", bytes, method, &config.issuer));
     }
     let bytes = tokio::fs::read(root.join("index.html")).await.ok()?;
-    Some(file_response("html", bytes, method))
+    Some(file_response("html", bytes, method, &config.issuer))
 }
 
 /// The site root: `CONVEYOR_WEB_ROOT` when set, else `/srv/site` when the image carries one.
@@ -335,6 +370,59 @@ fn is_api_path(path: &str) -> bool {
         || path == "/metrics"
         || path == "/__dev"
         || path.starts_with("/__dev/")
+}
+
+/// The live design pack root: `CONVEYOR_DESIGN_PACK_ROOT` when it names an existing directory.
+///
+/// The pack publisher writes `design-pack-live`; a pod sidecar materialises that ref into this
+/// root. This is only the read side: unset, empty or a missing directory keeps the pack baked
+/// into the image, so a failed sync is the previous behaviour, never an error.
+pub(crate) fn design_pack_root() -> Option<PathBuf> {
+    let raw = std::env::var("CONVEYOR_DESIGN_PACK_ROOT").ok()?;
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let root = PathBuf::from(raw);
+    root.is_dir().then_some(root)
+}
+
+/// The first component is exactly `design` — the only subtree the live pack may shadow.
+fn is_design_subtree(relative: &Path) -> bool {
+    matches!(
+        relative.components().next(),
+        Some(Component::Normal(part)) if part == "design"
+    )
+}
+
+/// A file under the live design pack, when the root is configured and the file exists.
+///
+/// `relative` is already `sanitize`d, so the join cannot leave the pack; a path outside the
+/// `design` subtree never consults the live root at all.
+async fn live_design_file(design_root: Option<&Path>, relative: &Path) -> Option<PathBuf> {
+    let design_root = design_root?;
+    if !is_design_subtree(relative) {
+        return None;
+    }
+    let file = design_root.join(relative);
+    tokio::fs::metadata(&file)
+        .await
+        .is_ok_and(|metadata| metadata.is_file())
+        .then_some(file)
+}
+
+/// The live pack's `index.html` for a directory path, when it exists. The image root answers
+/// when it does not, so a pack that lacks a page falls back rather than 404s.
+async fn live_design_index(design_root: Option<&Path>, relative: &Path) -> Option<PathBuf> {
+    let design_root = design_root?;
+    if !is_design_subtree(relative) {
+        return None;
+    }
+    let index = design_root.join(relative).join("index.html");
+    tokio::fs::metadata(&index)
+        .await
+        .is_ok_and(|metadata| metadata.is_file())
+        .then_some(index)
 }
 
 /// A path that cannot escape the site root: only normal components are accepted.
@@ -366,13 +454,41 @@ fn content_type(extension: &str) -> &'static str {
     }
 }
 
-fn file_response(extension: &str, bytes: Vec<u8>, method: &Method) -> Response {
+/// The browser exchanges the OIDC code with Keycloak directly (`apps/web/src/auth.rs`, and the
+/// walk client's `pkce.js`), so `connect-src` has to include the issuer's origin: `'self'`
+/// alone would refuse the token POST and every real sign-in. The issuer is configuration,
+/// never the request Host; a malformed or empty one contributes nothing.
+fn issuer_origin(issuer: &str) -> Option<String> {
+    let (scheme, rest) = issuer.trim().split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    (!scheme.is_empty() && !authority.is_empty()).then(|| format!("{scheme}://{authority}"))
+}
+
+/// The enforcing Content-Security-Policy for a served document. `'wasm-unsafe-eval'` is the
+/// wasm-bindgen compile permission; inline styles stay allowed because the UI sets style
+/// attributes; `blob:` covers the game's workers and object URLs.
+fn content_security_policy(issuer: &str) -> String {
+    let connect_src = match issuer_origin(issuer) {
+        Some(origin) => format!("'self' {origin}"),
+        None => "'self'".to_owned(),
+    };
+    format!(
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src {connect_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri https://csp.nonagentic.ai/csp-report; report-to csp"
+    )
+}
+
+fn file_response(extension: &str, bytes: Vec<u8>, method: &Method, issuer: &str) -> Response {
     let length = bytes.len();
     let mut headers = HeaderMap::new();
     headers.insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static(content_type(extension)),
     );
+    if extension == "html"
+        && let Ok(policy) = HeaderValue::from_str(&content_security_policy(issuer))
+    {
+        headers.insert(header::CONTENT_SECURITY_POLICY, policy);
+    }
     headers.insert(
         header::CONTENT_LENGTH,
         HeaderValue::from_str(&length.to_string())
@@ -447,6 +563,7 @@ mod tests {
             let response = serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static(path),
             )
@@ -462,6 +579,7 @@ mod tests {
         let asset = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/pkg/conveyor-web.js"),
         )
@@ -477,6 +595,7 @@ mod tests {
             serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static("/pkg/missing.js")
             )
@@ -487,6 +606,7 @@ mod tests {
             serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static("/api/nope")
             )
@@ -495,8 +615,58 @@ mod tests {
         );
         // Without a root the build is API-only.
         assert!(
-            serve(&config(), None, &Method::GET, &Uri::from_static("/"))
+            serve(&config(), None, None, &Method::GET, &Uri::from_static("/"))
                 .await
+                .is_none()
+        );
+
+        let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
+    async fn documents_carry_the_enforcing_policy_and_assets_do_not() {
+        let root =
+            std::env::temp_dir().join(format!("conveyor-web-unit-csp-{}", std::process::id()));
+        tokio::fs::create_dir_all(root.join("pkg"))
+            .await
+            .expect("the temp site");
+        tokio::fs::write(root.join("index.html"), "<!doctype html><title>c</title>")
+            .await
+            .expect("index");
+        tokio::fs::write(root.join("pkg/conveyor-web.js"), "console.log(1)")
+            .await
+            .expect("asset");
+
+        let document = serve(
+            &config(),
+            Some(&root),
+            None,
+            &Method::GET,
+            &Uri::from_static("/"),
+        )
+        .await
+        .expect("the entry document");
+        assert_eq!(
+            document
+                .headers()
+                .get(header::CONTENT_SECURITY_POLICY)
+                .expect("the document's policy"),
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://auth.example; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; report-uri https://csp.nonagentic.ai/csp-report; report-to csp"
+        );
+
+        let asset = serve(
+            &config(),
+            Some(&root),
+            None,
+            &Method::GET,
+            &Uri::from_static("/pkg/conveyor-web.js"),
+        )
+        .await
+        .expect("the asset");
+        assert!(
+            asset
+                .headers()
+                .get(header::CONTENT_SECURITY_POLICY)
                 .is_none()
         );
 
@@ -532,6 +702,7 @@ mod tests {
             let response = serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static(path),
             )
@@ -547,6 +718,7 @@ mod tests {
         let slashless = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/walk"),
         )
@@ -558,6 +730,7 @@ mod tests {
         let asset = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/walk/src/main.js"),
         )
@@ -572,6 +745,7 @@ mod tests {
             serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static("/walk/src/missing.js"),
             )
@@ -583,6 +757,7 @@ mod tests {
             serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static("/api/actions"),
             )
@@ -640,6 +815,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design"),
         )
@@ -654,6 +830,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design?tab=portfolio"),
         )
@@ -667,6 +844,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design/"),
         )
@@ -678,6 +856,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design/studio.html"),
         )
@@ -688,6 +867,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design/assets/plex.css"),
         )
@@ -701,6 +881,7 @@ mod tests {
         let response = serve(
             &config(),
             Some(&root),
+            None,
             &Method::GET,
             &Uri::from_static("/design/architecture/diagrams/run-sequence.light.svg"),
         )
@@ -716,6 +897,7 @@ mod tests {
             serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static("/design/missing.css")
             )
@@ -728,6 +910,7 @@ mod tests {
             let response = serve(
                 &config(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static(path),
             )
@@ -747,6 +930,7 @@ mod tests {
     async fn config_json_is_generated_with_dev_auth_off_in_production() {
         let response = serve(
             &config(),
+            None,
             None,
             &Method::GET,
             &Uri::from_static("/config.json"),
@@ -775,12 +959,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_game_host_serves_the_walk_tree_at_the_root() {
+    async fn the_game_host_serves_the_game_tree() {
         let root =
             std::env::temp_dir().join(format!("conveyor-web-unit-game-{}", std::process::id()));
-        tokio::fs::create_dir_all(root.join("walk/src"))
+        tokio::fs::create_dir_all(root.join("game/pkg"))
             .await
-            .expect("the walk tree");
+            .expect("the game tree");
         tokio::fs::write(
             root.join("index.html"),
             "<!doctype html><title>operator</title>",
@@ -788,62 +972,92 @@ mod tests {
         .await
         .expect("the operator index");
         tokio::fs::write(
-            root.join("walk/index.html"),
-            "<!doctype html><title>walk</title>",
+            root.join("game/index.html"),
+            "<!doctype html><title>game</title>",
         )
         .await
-        .expect("the walk index");
-        tokio::fs::write(root.join("walk/src/main.js"), "console.log('walk')")
+        .expect("the game index");
+        tokio::fs::write(root.join("game/platform.js"), "console.log('game')")
             .await
-            .expect("the walk asset");
+            .expect("the platform bridge");
+        let wasm = b"\0asm\x01\0\0\0";
+        tokio::fs::write(root.join("game/pkg/walk_game_bg.wasm"), wasm)
+            .await
+            .expect("the game wasm");
 
-        // Every non-asset path is the walk entry, never the operator index.
+        // Every non-asset path is the game entry, never the operator index.
         for path in ["/", "/portfolio", "/board/01a1"] {
             let response = serve_host(
                 &game_config(),
                 game_dispatch(),
                 Some(&root),
+                None,
                 &Method::GET,
                 &Uri::from_static(path),
             )
             .await
-            .unwrap_or_else(|| panic!("{path} is a walk path"));
+            .unwrap_or_else(|| panic!("{path} is a game path"));
             assert_eq!(response.status(), StatusCode::OK, "{path}");
             let body = body_text(response).await;
-            assert!(body.contains("<title>walk</title>"), "{path}: {body}");
+            assert!(body.contains("<title>game</title>"), "{path}: {body}");
         }
 
-        let asset = serve_host(
+        let platform = serve_host(
             &game_config(),
             game_dispatch(),
             Some(&root),
+            None,
             &Method::GET,
-            &Uri::from_static("/src/main.js"),
+            &Uri::from_static("/platform.js"),
         )
         .await
-        .expect("the walk asset");
+        .expect("the platform bridge");
+        assert_eq!(platform.status(), StatusCode::OK);
         assert_eq!(
-            asset.headers().get(header::CONTENT_TYPE).unwrap(),
+            platform.headers().get(header::CONTENT_TYPE).unwrap(),
             "text/javascript; charset=utf-8"
         );
+        assert_eq!(body_text(platform).await, "console.log('game')");
+
+        let wasm_response = serve_host(
+            &game_config(),
+            game_dispatch(),
+            Some(&root),
+            None,
+            &Method::GET,
+            &Uri::from_static("/pkg/walk_game_bg.wasm"),
+        )
+        .await
+        .expect("the game wasm");
+        assert_eq!(wasm_response.status(), StatusCode::OK);
+        assert_eq!(
+            wasm_response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "application/wasm"
+        );
+        let bytes = axum::body::to_bytes(wasm_response.into_body(), usize::MAX)
+            .await
+            .expect("the wasm body");
+        assert_eq!(&bytes[..], &wasm[..]);
 
         assert!(
             serve_host(
                 &game_config(),
                 game_dispatch(),
                 Some(&root),
+                None,
                 &Method::GET,
-                &Uri::from_static("/src/missing.js"),
+                &Uri::from_static("/pkg/missing.js"),
             )
             .await
             .is_none(),
-            "a missing walk asset is a 404, never the entry"
+            "a missing game asset is a 404, never the entry"
         );
 
         // `/config.json` answers the game client, without needing a web root.
         let response = serve_host(
             &game_config(),
             game_dispatch(),
+            None,
             None,
             &Method::GET,
             &Uri::from_static("/config.json"),
@@ -858,6 +1072,7 @@ mod tests {
             &game_config(),
             game_dispatch(),
             None,
+            None,
             &Method::GET,
             &Uri::from_static("/walk/portfolio?x=1"),
         )
@@ -870,6 +1085,25 @@ mod tests {
         );
 
         let _ = tokio::fs::remove_dir_all(&root).await;
+    }
+
+    #[tokio::test]
+    async fn the_game_host_walk_prefix_maps_to_the_game() {
+        let response = serve_host(
+            &game_config(),
+            game_dispatch(),
+            None,
+            None,
+            &Method::GET,
+            &Uri::from_static("/walk/portfolio"),
+        )
+        .await
+        .expect("the legacy redirect");
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/portfolio"
+        );
     }
 
     #[tokio::test]
@@ -894,6 +1128,7 @@ mod tests {
             let response = serve_host(
                 &config(),
                 dispatch,
+                None,
                 None,
                 &Method::GET,
                 &Uri::from_static(path),
@@ -928,5 +1163,240 @@ mod tests {
         assert!(sanitize("/a/../../b").is_none());
         assert_eq!(sanitize("/pkg/app.js"), Some(PathBuf::from("pkg/app.js")));
         assert_eq!(sanitize("/"), Some(PathBuf::new()));
+    }
+
+    /// An image root and a live pack root side by side, under a base unique to the test: the
+    /// tests share one process, so the process id alone is not unique.
+    async fn design_pack_roots(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let base =
+            std::env::temp_dir().join(format!("conveyor-web-unit-{tag}-{}", std::process::id()));
+        let image = base.join("image");
+        let live = base.join("live");
+        tokio::fs::create_dir_all(&image)
+            .await
+            .expect("the image root");
+        tokio::fs::create_dir_all(&live)
+            .await
+            .expect("the live root");
+        (base, image, live)
+    }
+
+    /// design-pack-P1.1: a file the live pack carries is served from it, not from the image.
+    #[tokio::test]
+    async fn design_pack_live_root_wins() {
+        let (base, image, live) = design_pack_roots("live-wins").await;
+        tokio::fs::create_dir_all(image.join("design/docs"))
+            .await
+            .expect("the image control directory");
+        tokio::fs::create_dir_all(live.join("design/docs"))
+            .await
+            .expect("the live control directory");
+        tokio::fs::write(
+            image.join("design/docs/control.json"),
+            r#"{"measured_at":"older-image"}"#,
+        )
+        .await
+        .expect("the image reading");
+        tokio::fs::write(
+            live.join("design/docs/control.json"),
+            r#"{"measured_at":"newer-live"}"#,
+        )
+        .await
+        .expect("the live reading");
+
+        let response = serve(
+            &config(),
+            Some(&image),
+            Some(&live),
+            &Method::GET,
+            &Uri::from_static("/design/docs/control.json"),
+        )
+        .await
+        .expect("the live control reading");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "application/json; charset=utf-8"
+        );
+        assert_eq!(
+            body_text(response).await,
+            tokio::fs::read_to_string(live.join("design/docs/control.json"))
+                .await
+                .expect("the live file"),
+            "the served bytes are the live root's bytes"
+        );
+
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// design-pack-P1.2: a file the live pack lacks is answered from the image, unchanged.
+    #[tokio::test]
+    async fn design_pack_image_fallback() {
+        let (base, image, live) = design_pack_roots("image-fallback").await;
+        tokio::fs::create_dir_all(image.join("design"))
+            .await
+            .expect("the image design directory");
+        tokio::fs::create_dir_all(live.join("design"))
+            .await
+            .expect("the live design directory");
+        tokio::fs::write(image.join("design/control.js"), "window.control = 'image';")
+            .await
+            .expect("the image asset");
+        tokio::fs::write(live.join("design/live-only.js"), "window.live = true;")
+            .await
+            .expect("a live-only asset");
+
+        // The live root is configured and carries the sibling file, yet the missing file still
+        // comes from the image bytes unchanged.
+        let response = serve(
+            &config(),
+            Some(&image),
+            Some(&live),
+            &Method::GET,
+            &Uri::from_static("/design/control.js"),
+        )
+        .await
+        .expect("the image fallback");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            body_text(response).await,
+            tokio::fs::read_to_string(image.join("design/control.js"))
+                .await
+                .expect("the image file"),
+            "the image bytes are served unchanged"
+        );
+
+        // The fallback is per path: the live pack still answers what it does carry.
+        let response = serve(
+            &config(),
+            Some(&image),
+            Some(&live),
+            &Method::GET,
+            &Uri::from_static("/design/live-only.js"),
+        )
+        .await
+        .expect("the live asset");
+        assert_eq!(body_text(response).await, "window.live = true;");
+
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// design-pack-P1.3: with no configured live root the image pack answers as it did before.
+    #[tokio::test]
+    async fn design_pack_unset_serves_image() {
+        let (base, image, live) = design_pack_roots("unset").await;
+        tokio::fs::create_dir_all(image.join("design"))
+            .await
+            .expect("the image design directory");
+        tokio::fs::create_dir_all(live.join("design"))
+            .await
+            .expect("the live design directory");
+        tokio::fs::write(
+            image.join("design/index.html"),
+            "<!doctype html><title>image pack</title>",
+        )
+        .await
+        .expect("the image index");
+        // The live tree exists on disk but is not configured: only the setting selects it.
+        tokio::fs::write(
+            live.join("design/index.html"),
+            "<!doctype html><title>live pack</title>",
+        )
+        .await
+        .expect("the live index");
+
+        let response = serve(
+            &config(),
+            Some(&image),
+            None,
+            &Method::GET,
+            &Uri::from_static("/design/"),
+        )
+        .await
+        .expect("the image directory index");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(
+            body_text(response)
+                .await
+                .contains("<title>image pack</title>")
+        );
+
+        // The slashless form keeps its redirect: the sub-site's assets are relative.
+        let response = serve(
+            &config(),
+            Some(&image),
+            None,
+            &Method::GET,
+            &Uri::from_static("/design"),
+        )
+        .await
+        .expect("the slashless design path");
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "/design/"
+        );
+
+        let _ = tokio::fs::remove_dir_all(&base).await;
+    }
+
+    /// design-pack-P1.4: a `..` path is refused before either root is joined.
+    #[tokio::test]
+    async fn design_pack_refuses_traversal() {
+        let (base, image, live) = design_pack_roots("traversal").await;
+        tokio::fs::create_dir_all(image.join("design"))
+            .await
+            .expect("the image design directory");
+        tokio::fs::write(
+            image.join("design/ok.html"),
+            "<!doctype html><title>ok</title>",
+        )
+        .await
+        .expect("the image page");
+        // A file outside both roots whose path a traversal would land on if `sanitize` let a
+        // `..` through: `design/../..` from either root reaches the base directory.
+        tokio::fs::write(
+            base.join("outside.html"),
+            "<!doctype html><title>outside</title>",
+        )
+        .await
+        .expect("the outside file");
+
+        for path in [
+            "/design/../outside.html",
+            "/design/../../outside.html",
+            "/design/docs/../../outside.html",
+        ] {
+            assert!(
+                serve(
+                    &config(),
+                    Some(&image),
+                    Some(&live),
+                    &Method::GET,
+                    &Uri::from_static(path),
+                )
+                .await
+                .is_none(),
+                "{path} must be refused, never resolved against either root"
+            );
+        }
+
+        // The same seam still serves a clean path: the refusal is the traversal, not the route.
+        let response = serve(
+            &config(),
+            Some(&image),
+            Some(&live),
+            &Method::GET,
+            &Uri::from_static("/design/ok.html"),
+        )
+        .await
+        .expect("a clean design path");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(
+            !body_text(response).await.contains("<title>outside</title>"),
+            "no file outside either root is read"
+        );
+
+        let _ = tokio::fs::remove_dir_all(&base).await;
     }
 }

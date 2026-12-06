@@ -1,0 +1,3 @@
+# cap-metrics on T11 — Metrics, metering and maturity capability map
+
+Action `view_objects.create`.

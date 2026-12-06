@@ -1,0 +1,3 @@
+# ba-s12 on S20 — Eval hillclimb solution concept
+
+Action `view_objects.create`.

@@ -698,9 +698,20 @@ async fn decide(
         .map_err(|error| ExecutorFailure::permanent(format!("the policy is unusable: {error}")))?;
     // `on_accept` is validated at authoring (`422 invalid_policy_meta`); absent means `park`.
     let apply = policy.policy.meta.get("on_accept").and_then(Value::as_str) == Some("apply");
-    let actor_id = store::identity::tenant_actor(pool, tenant)
-        .await
-        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    // The agent's own principal when it has one; the tenant's first active human only as the
+    // pre-backfill fallback (CONTRACT §17).
+    let agent_actor = match binding.capability_agent_id {
+        Some(agent_id) => store::identity::agent_actor(pool, tenant, agent_id)
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?,
+        None => None,
+    };
+    let actor_id = match agent_actor {
+        Some(id) => Some(id),
+        None => store::identity::tenant_actor(pool, tenant)
+            .await
+            .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?,
+    };
     let Some(actor_id) = actor_id else {
         return Err(ExecutorFailure::permanent(
             "the tenant has no active member for the laya call to act as",
@@ -833,6 +844,7 @@ async fn decide(
             credential_alias: None,
         },
         laya_timeout_ms,
+        crate::build::BuildIdentity::from_env(),
     )
     .await;
     let latency_ms = i32::try_from(started.elapsed().as_millis()).ok();

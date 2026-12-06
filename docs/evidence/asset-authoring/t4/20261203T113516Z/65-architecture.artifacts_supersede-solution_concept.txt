@@ -1,0 +1,3 @@
+# Supersede Solution Concept Diagram — T4 Kanban coach (Phase A)
+
+Action `architecture.artifacts_supersede` at If-Match 3.

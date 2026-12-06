@@ -17,12 +17,18 @@ use conveyor_domain::spine::{
     validate_benefit_reading, validate_change,
 };
 use conveyor_domain::{Approval, TenantId};
+use rust_decimal::Decimal;
 use serde_json::Value;
 use sqlx::{AssertSqlSafe, PgConnection};
 use uuid::Uuid;
 
 use crate::approval::{ApprovalStoreError, NewApproval, get_approval_tx, insert_approval_tx};
 use crate::parent::{Parent, ParentError, ensure_optional_parent_tx, ensure_parent_tx};
+use crate::positions::{
+    PositionRow, PositionStoreError, position_escalate_tx, position_get_tx,
+    position_holds_class_tx, position_root_tx, positions_list_tx,
+};
+use crate::raci::{RaciStoreError, raci_accountable_tx};
 
 /// The plan spine's failures.
 #[derive(Debug, thiserror::Error)]
@@ -666,6 +672,34 @@ pub struct RegisterRecord {
     pub review_at: Option<NaiveDate>,
     /// The recorded response (a risk's mitigation).
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    pub expected_value: Option<Decimal>,
+    /// The guide's response category (0135, #1590).
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    pub lessons: Option<String>,
     /// Free-form metadata (a change's impact block lives here).
     pub meta: Value,
     /// The If-Match version.
@@ -679,7 +713,10 @@ pub struct RegisterRecord {
 const REGISTER_COLUMNS: &str = "id, project_id, programme_id, kind, code, title, body, \
                                 owner_job_id, status, severity, probability, impact, links, \
                                 baseline_ref, review_at, response, meta, version, created_at, \
-                                updated_at";
+                                updated_at, probability_after, impact_after, proximity_on, \
+                                expected_value, response_category, residual_note, \
+                                action_owner_job_id, raised_on, resolved_on, raised_by_job_id, \
+                                category, change_item_id, resolution, lessons";
 
 /// The declared §5.5 link document with every array empty: the column's default, and the value
 /// an omitted `links` stores.
@@ -707,6 +744,44 @@ fn register_links_document(links: &Value) -> Value {
         }
     }
     document
+}
+
+/// The guide's risk/issue assurance fields on a register row (0135, #1590).
+///
+/// Every field is optional: `None` means "leave the stored value" on an update, and NULL on a
+/// create. The action validates the vocabularies and pairings; the table's CHECKs are the second
+/// lock. `expected_value` is a `Decimal` here because the column is `numeric`; the action
+/// boundary carries `f64`.
+#[derive(Clone, Debug, Default)]
+pub struct RegisterMspFields {
+    /// The probability after the response is implemented.
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented.
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise.
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against.
+    pub expected_value: Option<Decimal>,
+    /// The guide's response category.
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented.
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response.
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised.
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved.
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue.
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category.
+    pub category: Option<String>,
+    /// The change-control row an issue cites.
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved.
+    pub resolution: Option<String>,
+    /// The lessons learned from the response.
+    pub lessons: Option<String>,
 }
 
 /// A new register row.
@@ -742,6 +817,8 @@ pub struct NewRegisterItem {
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     pub response: Option<String>,
+    /// The guide's risk/issue assurance fields (0135, #1590).
+    pub msp: RegisterMspFields,
     /// Metadata; a change's impact block lives here.
     pub meta: Value,
 }
@@ -762,6 +839,12 @@ pub async fn insert_register_tx(
     }
     if let Some(owner) = new.owner_job_id {
         ensure_job_tx(&mut *conn, tenant, owner).await?;
+    }
+    for job in [new.msp.action_owner_job_id, new.msp.raised_by_job_id]
+        .into_iter()
+        .flatten()
+    {
+        ensure_job_tx(&mut *conn, tenant, job).await?;
     }
     if let Some(baseline) = new.baseline_ref {
         let owned: bool = sqlx::query_scalar(
@@ -784,8 +867,12 @@ pub async fn insert_register_tx(
     let sql = format!(
         "INSERT INTO project_register_item
             (tenant_id, project_id, programme_id, kind, code, title, body, owner_job_id, status,
-             severity, probability, impact, links, baseline_ref, review_at, response, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+             severity, probability, impact, links, baseline_ref, review_at, response, meta,
+             probability_after, impact_after, proximity_on, expected_value, response_category,
+             residual_note, action_owner_job_id, raised_on, resolved_on, raised_by_job_id,
+             category, change_item_id, resolution, lessons)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                 $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31)
          RETURNING {REGISTER_COLUMNS}"
     );
     let row: RegisterRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -806,6 +893,20 @@ pub async fn insert_register_tx(
         .bind(new.review_at)
         .bind(&new.response)
         .bind(&new.meta)
+        .bind(&new.msp.probability_after)
+        .bind(new.msp.impact_after)
+        .bind(new.msp.proximity_on)
+        .bind(new.msp.expected_value)
+        .bind(&new.msp.response_category)
+        .bind(&new.msp.residual_note)
+        .bind(new.msp.action_owner_job_id)
+        .bind(new.msp.raised_on)
+        .bind(new.msp.resolved_on)
+        .bind(new.msp.raised_by_job_id)
+        .bind(&new.msp.category)
+        .bind(new.msp.change_item_id)
+        .bind(&new.msp.resolution)
+        .bind(&new.msp.lessons)
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
@@ -891,6 +992,7 @@ pub async fn update_register_tx(
     response: Option<&str>,
     meta: Option<&Value>,
     code: Option<&str>,
+    msp: &RegisterMspFields,
 ) -> Result<RegisterRecord, PlanStoreError> {
     let current =
         get_register_tx(&mut *conn, tenant, id)
@@ -909,6 +1011,12 @@ pub async fn update_register_tx(
         ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme)
             .await
             .map_err(PlanStoreError::Parent)?;
+    }
+    for job in [msp.action_owner_job_id, msp.raised_by_job_id]
+        .into_iter()
+        .flatten()
+    {
+        ensure_job_tx(&mut *conn, tenant, job).await?;
     }
     // The create rule is not a one-time admission: an update that replaces `meta` replaces the
     // impact block too, so it is validated against the same §5.5 rule. The row's baseline is
@@ -929,6 +1037,20 @@ pub async fn update_register_tx(
             review_at = coalesce($13, review_at), response = coalesce($14, response),
             meta = coalesce($15, meta),
             code = coalesce($16, code),
+            probability_after = coalesce($17, probability_after),
+            impact_after = coalesce($18, impact_after),
+            proximity_on = coalesce($19, proximity_on),
+            expected_value = coalesce($20, expected_value),
+            response_category = coalesce($21, response_category),
+            residual_note = coalesce($22, residual_note),
+            action_owner_job_id = coalesce($23, action_owner_job_id),
+            raised_on = coalesce($24, raised_on),
+            resolved_on = coalesce($25, resolved_on),
+            raised_by_job_id = coalesce($26, raised_by_job_id),
+            category = coalesce($27, category),
+            change_item_id = coalesce($28, change_item_id),
+            resolution = coalesce($29, resolution),
+            lessons = coalesce($30, lessons),
             version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $3
           RETURNING {REGISTER_COLUMNS}"
@@ -950,6 +1072,20 @@ pub async fn update_register_tx(
         .bind(response)
         .bind(meta)
         .bind(code)
+        .bind(msp.probability_after.as_deref())
+        .bind(msp.impact_after)
+        .bind(msp.proximity_on)
+        .bind(msp.expected_value)
+        .bind(msp.response_category.as_deref())
+        .bind(msp.residual_note.as_deref())
+        .bind(msp.action_owner_job_id)
+        .bind(msp.raised_on)
+        .bind(msp.resolved_on)
+        .bind(msp.raised_by_job_id)
+        .bind(msp.category.as_deref())
+        .bind(msp.change_item_id)
+        .bind(msp.resolution.as_deref())
+        .bind(msp.lessons.as_deref())
         .fetch_optional(&mut *conn)
         .await?;
     row.ok_or(PlanStoreError::Stale {
@@ -1201,28 +1337,55 @@ pub async fn in_flight_set_tx(
     Ok(set)
 }
 
-/// List the portfolio in flight: the projects and the programmes whose status is in the
-/// tenant's configured in-flight set. Membership is derived for both kinds (SPEC_V2 §5.1), so
-/// an in-flight programme appears on its own status even with zero projects. Read only.
+/// List one portfolio in flight: its programmes and its solo projects whose status is in the
+/// tenant's configured in-flight set. A project under a programme is listed through that
+/// programme, not twice (SPEC_V2 §5.1, D78); a programme appears on its own status even with
+/// zero projects. `None` reads the tenant's default portfolio. Read only.
 pub async fn in_flight_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
+    portfolio_id: Option<Uuid>,
 ) -> Result<InFlight, PlanStoreError> {
+    let portfolio_id: Uuid = match portfolio_id {
+        Some(id) => {
+            let present: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM portfolio WHERE tenant_id = $1 AND id = $2)",
+            )
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .fetch_one(&mut *conn)
+            .await?;
+            if !present {
+                return Err(PlanStoreError::NotFound { what: "portfolio" });
+            }
+            id
+        }
+        None => {
+            sqlx::query_scalar("SELECT id FROM portfolio WHERE tenant_id = $1 AND key = 'default'")
+                .bind(tenant.as_uuid())
+                .fetch_optional(&mut *conn)
+                .await?
+                .ok_or(PlanStoreError::NotFound { what: "portfolio" })?
+        }
+    };
     let set = in_flight_set_tx(&mut *conn, tenant).await?;
     let projects_sql = "SELECT id, key, name, status, programme_id, version FROM project
-                WHERE tenant_id = $1 AND status = ANY($2)
+                WHERE tenant_id = $1 AND portfolio_id = $3 AND programme_id IS NULL
+                  AND status = ANY($2)
                 ORDER BY updated_at DESC, id DESC";
     let projects: Vec<InFlightRecord> = sqlx::query_as(AssertSqlSafe(projects_sql))
         .bind(tenant.as_uuid())
         .bind(&set)
+        .bind(portfolio_id)
         .fetch_all(&mut *conn)
         .await?;
     let programmes_sql = "SELECT id, name, status, version FROM programme
-                WHERE tenant_id = $1 AND status = ANY($2)
+                WHERE tenant_id = $1 AND portfolio_id = $3 AND status = ANY($2)
                 ORDER BY updated_at DESC, id DESC";
     let programmes: Vec<InFlightProgrammeRecord> = sqlx::query_as(AssertSqlSafe(programmes_sql))
         .bind(tenant.as_uuid())
         .bind(&set)
+        .bind(portfolio_id)
         .fetch_all(&mut *conn)
         .await?;
     Ok(InFlight {
@@ -1349,9 +1512,10 @@ fn tranche_evidence_ids(evidence: &Value, class: &str) -> Vec<Uuid> {
 ///
 /// A UUID in the evidence is a citation only when it resolves: a baseline is an approved
 /// management/governance/boundary baseline of the programme, a risk is a `risk` register item
-/// of a project in the programme, and a benefit status is a benefit row of the programme. A
-/// well-formed id that names nothing is an assertion dressed as evidence, which is exactly what
-/// this rule refuses.
+/// of a project in the programme, a benefit status is a benefit row of the programme, and
+/// blueprint alignment is a live `delivery_contract` of a project in the programme
+/// (`programme-manager` SKILL: a missing contract is a finding). A well-formed id that names
+/// nothing is an assertion dressed as evidence, which is exactly what this rule refuses.
 async fn resolve_tranche_review_evidence_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1404,6 +1568,32 @@ async fn resolve_tranche_review_evidence_tx(
             ));
         }
     }
+    // Blueprint alignment cites the programme's live delivery contracts; a project without one
+    // records the missing contract as a finding, never as a prose citation.
+    for id in tranche_evidence_ids(evidence, "blueprint_alignment") {
+        let resolves: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1
+                  FROM architecture_contract c
+                  JOIN project p ON p.tenant_id = c.tenant_id AND p.id = c.project_id
+                 WHERE c.tenant_id = $1 AND c.id = $2
+                   AND c.kind = 'delivery_contract' AND c.status = 'live'
+                   AND p.programme_id = $3
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(programme_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !resolves {
+            return Err(PlanStoreError::Illegal(
+                PlanError::TrancheReviewEvidenceUnresolved {
+                    class: "blueprint_alignment",
+                },
+            ));
+        }
+    }
     let benefits = tranche_evidence_ids(evidence, "benefit_status");
     if !benefits.is_empty() {
         // A measurement row is history behind a profile; a deployment without the measurement
@@ -1451,17 +1641,77 @@ async fn resolve_tranche_review_evidence_tx(
     Ok(())
 }
 
+/// The declared exit criteria as strings: a bare string is one criterion, an array contributes
+/// its string items, and any other shape declares nothing.
+fn exit_criteria_strings(criteria: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    match criteria {
+        Value::String(text) => {
+            let text = text.trim();
+            if !text.is_empty() {
+                out.push(text.to_owned());
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                if let Some(text) = item.as_str() {
+                    let text = text.trim();
+                    if !text.is_empty() {
+                        out.push(text.to_owned());
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// Refuse a terminal `close` whose exit set is not fully assessed met.
+///
+/// The review carries `evidence.exit_set`, one `{criterion, met, evidence}` row per declared
+/// criterion (`tranche_review.bpmn`: "check the tranche exit set"). An absent or empty exit set
+/// has nothing to evaluate and passes; only `close` binds, because `continue`/`pause`/`stop`
+/// report on the tranche rather than terminate it.
+fn assert_tranche_exit_set_met(criteria: &Value, evidence: &Value) -> Result<(), PlanStoreError> {
+    let declared = exit_criteria_strings(criteria);
+    if declared.is_empty() {
+        return Ok(());
+    }
+    let assessments = evidence
+        .get("exit_set")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    for criterion in declared {
+        let met = assessments.iter().any(|row| {
+            row.get("criterion").and_then(Value::as_str).map(str::trim) == Some(criterion.as_str())
+                && row.get("met").and_then(Value::as_bool) == Some(true)
+        });
+        if !met {
+            return Err(PlanStoreError::Illegal(PlanError::TrancheExitSetUnmet {
+                criterion,
+            }));
+        }
+    }
+    Ok(())
+}
+
 /// Record a tranche review decision, refusing an evidence-less review (D-T1-10).
 ///
 /// The review is an MSP record, not a status: the decision and the evidence are inserted before
 /// the state transition in the caller's transaction, so a review can be read back and a failure
 /// leaves neither row changed.
+///
+/// `continue` closes the reviewed tranche and authorises the next; `pause` and `stop` end it
+/// without a successor; `close` is the last tranche's terminal decision and records `closed`.
 pub async fn review_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
     decision: &str,
     evidence: &Value,
+    document_id: Option<Uuid>,
     reviewed_by: Uuid,
 ) -> Result<TrancheRecord, PlanStoreError> {
     if !tranche_review_has_evidence(evidence) {
@@ -1473,6 +1723,7 @@ pub async fn review_tranche_tx(
         "continue" => "closed",
         "pause" => "paused",
         "stop" => "stopped",
+        "close" => "closed",
         other => {
             return Err(PlanStoreError::Vocabulary {
                 what: "tranche decision",
@@ -1495,27 +1746,36 @@ pub async fn review_tranche_tx(
         .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     // Evidence is citation, not prose: every id must resolve inside the reviewed programme.
     resolve_tranche_review_evidence_tx(&mut *conn, tenant, reviewed.programme_id, evidence).await?;
-    // A tranche close has one review, with ONE exception (#526 v1-tr2-1): a tranche whose
+    // A tranche close has one review, with two exceptions. (#526 v1-tr2-1) a tranche whose
     // honest review PAUSED it and which was then resumed under its approved `tranche.resume`
     // gate — back in `in_review` — records the second, dated review that can authorise its
-    // successor. The pause stays on record, so the dead end an unreviewable resume would leave
-    // (a programme that can never advance past a paused tranche) is closed without letting a
-    // second review of any other row through. The check runs before the state guard so a second
-    // review of a row the first review closed reports "already reviewed", not "not reviewable".
+    // successor. (#1313) the last tranche's `stop` stays on record and the terminal `close`
+    // follows it as the programme's dated close decision. A pause stays on record, so the dead
+    // end an unreviewable resume would leave (a programme that can never advance past a paused
+    // tranche) is closed without letting a second review of any other row through. The check
+    // runs before the state guard so a second review of a row the first review closed reports
+    // "already reviewed", not "not reviewable".
     let already: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT 1 FROM programme_tranche_review
              WHERE tenant_id = $1 AND tranche_id = $2
                AND NOT (decision = 'pause' AND $3 = 'in_review')
+               AND NOT (decision = 'stop' AND $4 = 'close')
         )",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(&reviewed.state)
+    .bind(decision)
     .fetch_one(&mut *conn)
     .await?;
     if already {
         return Err(PlanStoreError::Illegal(PlanError::TrancheAlreadyReviewed));
+    }
+    // tranche_review.bpmn: a terminal close is taken on the tranche's exit set. Every declared
+    // criterion must be assessed met in the review's evidence.
+    if decision == "close" {
+        assert_tranche_exit_set_met(&reviewed.exit_criteria, evidence)?;
     }
     // The first tranche starts `planned`: its review is what closes it and authorises the next
     // one, so `planned` is reviewable. A terminal row with no review is not — reviewing it is a
@@ -1528,7 +1788,8 @@ pub async fn review_tranche_tx(
     // A `continue` authorises the next tranche in the same write: the review's outcome is what
     // authorises it, and the start gate reads the state (and the review that set it), never a
     // second document. The next row is locked and checked BEFORE the review is inserted, so a
-    // `continue` with nothing to authorise leaves no review row behind.
+    // `continue` with nothing to authorise leaves no review row behind. A `close` is the mirror
+    // case: it is the last tranche's terminal decision, refused when a later tranche exists.
     let next = if decision == "continue" {
         let sql = format!(
             "SELECT {TRANCHE_COLUMNS} FROM programme_tranche
@@ -1549,6 +1810,25 @@ pub async fn review_tranche_tx(
             }
             Some(row) => Some(row),
         }
+    } else if decision == "close" {
+        // A terminal close belongs to the last tranche. A later tranche in the plan means the
+        // reviewed row is not terminal, so the close is refused BEFORE any review row is
+        // written: only the last tranche can close, and a stopped last tranche may still close.
+        let successor: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM programme_tranche
+                 WHERE tenant_id = $1 AND programme_id = $2 AND number > $3
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(reviewed.programme_id)
+        .bind(reviewed.number)
+        .fetch_one(&mut *conn)
+        .await?;
+        if successor {
+            return Err(PlanStoreError::Illegal(PlanError::TrancheCloseNotTerminal));
+        }
+        None
     } else {
         None
     };
@@ -1556,8 +1836,9 @@ pub async fn review_tranche_tx(
         .await
         .map_err(PlanStoreError::Parent)?;
     let sql = format!(
-        "INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence, reviewed_by)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO programme_tranche_review
+             (tenant_id, tranche_id, decision, evidence, document_id, reviewed_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
          RETURNING {TRANCHE_REVIEW_COLUMNS}"
     );
     let review: TrancheReviewRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -1565,6 +1846,7 @@ pub async fn review_tranche_tx(
         .bind(id)
         .bind(decision)
         .bind(evidence)
+        .bind(document_id)
         .bind(reviewed_by)
         .fetch_one(&mut *conn)
         .await?;
@@ -1747,10 +2029,12 @@ pub struct TrancheReviewRecord {
     pub id: Uuid,
     /// The reviewed tranche.
     pub tranche_id: Uuid,
-    /// `continue | pause | stop`.
+    /// `continue | pause | stop | close`.
     pub decision: String,
     /// The evidence the decision was taken on.
     pub evidence: Value,
+    /// The published review document the decision is recorded against, when one is linked.
+    pub document_id: Option<Uuid>,
     /// The acting user.
     pub reviewed_by: Uuid,
     /// When the review was recorded.
@@ -1760,7 +2044,7 @@ pub struct TrancheReviewRecord {
 }
 
 const TRANCHE_REVIEW_COLUMNS: &str =
-    "id, tranche_id, decision, evidence, reviewed_by, reviewed_at, version";
+    "id, tranche_id, decision, evidence, document_id, reviewed_by, reviewed_at, version";
 
 /// List a programme's tranche reviews, newest first.
 pub async fn list_tranche_reviews_tx(
@@ -1768,8 +2052,8 @@ pub async fn list_tranche_reviews_tx(
     tenant: TenantId,
     programme_id: Uuid,
 ) -> Result<Vec<TrancheReviewRecord>, PlanStoreError> {
-    let sql = "SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by, r.reviewed_at,
-                      r.version
+    let sql = "SELECT r.id, r.tranche_id, r.decision, r.evidence, r.document_id, r.reviewed_by,
+                      r.reviewed_at, r.version
                  FROM programme_tranche_review r
                  JOIN programme_tranche t ON t.id = r.tranche_id AND t.tenant_id = r.tenant_id
                 WHERE r.tenant_id = $1 AND t.programme_id = $2
@@ -2273,6 +2557,186 @@ pub async fn get_benefit_tx(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?)
+}
+
+/// The decision class a benefit's change chain is walked for (T20 U7, #1194).
+const BENEFIT_APPROVE_CLASS: &str = "approve";
+
+/// The seat a benefit's accountability resolves to (`benefits.accountable_seat`, T20 U7).
+#[derive(Clone, Debug)]
+pub struct AccountableSeat {
+    /// The resolved seat.
+    pub position_id: Uuid,
+    /// The seat's holder; absent is `409 position_vacant`.
+    pub holder_user_id: Uuid,
+    /// `tenant | department | programme | project | work_package | capability`.
+    pub scope_kind: String,
+    /// The scope row; absent for the tenant seat.
+    pub scope_id: Option<Uuid>,
+    /// The seat's title.
+    pub title: String,
+    /// `raci` (the subject's `A`) or `chain` (the computed escalation).
+    pub via: &'static str,
+    /// The escalation depth; `chain` only, 0 = the governing subject's own seat.
+    pub depth: Option<i32>,
+}
+
+/// Why the benefit accountable-seat read failed.
+#[derive(Debug, thiserror::Error)]
+pub enum AccountableSeatError {
+    /// The benefit profile is absent, or a plan read failed.
+    #[error(transparent)]
+    Plan(#[from] PlanStoreError),
+    /// A position read failed.
+    #[error(transparent)]
+    Position(#[from] PositionStoreError),
+    /// A RACI read failed.
+    #[error(transparent)]
+    Raci(#[from] RaciStoreError),
+    /// The resolved seat has no holder (SPEC_V2 §4.7: `409 position_vacant`).
+    #[error("position_vacant: the resolved seat has no holder")]
+    Vacant,
+    /// No seat in the chain holds the class (SPEC_V2 §4.7: `409 no_authority_in_chain`).
+    #[error(
+        "no_authority_in_chain: decision class {decision_class} has no holder in the chain whose \
+         root is {root:?}"
+    )]
+    NoAuthorityInChain {
+        /// The class the chain was walked for.
+        decision_class: String,
+        /// The chain's root, when a chain seat exists.
+        root: Option<Uuid>,
+    },
+    /// Several change-chain roots resolve to different seats (`422 position_ambiguous`).
+    #[error("position_ambiguous: several change-chain roots resolve to different seats")]
+    Ambiguous,
+}
+
+/// Resolve one benefit to its accountable seat (SPEC_V2 §4.7; T20 U7, #1194).
+///
+/// The `A` over the governing subject wins — the benefit's project when it names one, otherwise
+/// its programme, with the programme's `A` serving a project that has none (`via: "raci"`). With
+/// no `A`, the change-chain seat over the governing subject is checked itself for the `approve`
+/// class and then escalated to the lowest ancestor holding it (`via: "chain"`, with its depth).
+/// Several chain roots must resolve to one seat; they refuse [`AccountableSeatError::Ambiguous`]
+/// when they disagree. Any resolved seat with no holder refuses
+/// [`AccountableSeatError::Vacant`].
+pub async fn benefit_accountable_seat_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    benefit_id: Uuid,
+) -> Result<AccountableSeat, AccountableSeatError> {
+    let benefit = get_benefit_tx(&mut *conn, tenant, benefit_id)
+        .await?
+        .ok_or(PlanStoreError::NotFound {
+            what: "benefit profile",
+        })?;
+
+    // The RACI accountable wins. A project's programme `A` serves a project with none.
+    let subjects: Vec<(&str, Uuid)> = match benefit.project_id {
+        Some(project_id) => vec![("project", project_id), ("programme", benefit.programme_id)],
+        None => vec![("programme", benefit.programme_id)],
+    };
+    for (subject_kind, subject_id) in subjects {
+        let Some(row) = raci_accountable_tx(&mut *conn, tenant, subject_kind, subject_id).await?
+        else {
+            continue;
+        };
+        let seat = position_get_tx(&mut *conn, tenant, row.position_id).await?;
+        return resolved_seat(seat, "raci", None);
+    }
+
+    // The change chain. A project is governed by its own seat, or by its programme's seat when
+    // the project has none.
+    let (scope_kind, scope_id) = match benefit.project_id {
+        Some(project_id) => ("project", project_id),
+        None => ("programme", benefit.programme_id),
+    };
+    let mut starts = positions_list_tx(
+        &mut *conn,
+        tenant,
+        Some("change"),
+        Some(scope_kind),
+        Some(scope_id),
+        Some("active"),
+    )
+    .await?;
+    if starts.is_empty() && benefit.project_id.is_some() {
+        starts = positions_list_tx(
+            &mut *conn,
+            tenant,
+            Some("change"),
+            Some("programme"),
+            Some(benefit.programme_id),
+            Some("active"),
+        )
+        .await?;
+    }
+    if starts.is_empty() {
+        return Err(AccountableSeatError::NoAuthorityInChain {
+            decision_class: BENEFIT_APPROVE_CLASS.to_owned(),
+            root: None,
+        });
+    }
+
+    let mut root: Option<Uuid> = None;
+    let mut resolved: Vec<(Uuid, i32)> = Vec::new();
+    for start in &starts {
+        let found = if position_holds_class_tx(&mut *conn, tenant, start.id, BENEFIT_APPROVE_CLASS)
+            .await?
+        {
+            Some((start.id, 0))
+        } else {
+            match position_escalate_tx(&mut *conn, tenant, start.id, BENEFIT_APPROVE_CLASS).await {
+                Ok(found) => found,
+                Err(PositionStoreError::Vacant) => return Err(AccountableSeatError::Vacant),
+                Err(error) => return Err(AccountableSeatError::Position(error)),
+            }
+        };
+        match found {
+            Some(found) => resolved.push(found),
+            None => {
+                if root.is_none() {
+                    root = Some(position_root_tx(&mut *conn, tenant, start.id).await?);
+                }
+            }
+        }
+    }
+
+    let distinct: std::collections::BTreeSet<Uuid> = resolved
+        .iter()
+        .map(|(position_id, _)| *position_id)
+        .collect();
+    if distinct.len() > 1 {
+        return Err(AccountableSeatError::Ambiguous);
+    }
+    let Some((position_id, depth)) = resolved.into_iter().min_by_key(|(_, depth)| *depth) else {
+        return Err(AccountableSeatError::NoAuthorityInChain {
+            decision_class: BENEFIT_APPROVE_CLASS.to_owned(),
+            root,
+        });
+    };
+    let seat = position_get_tx(&mut *conn, tenant, position_id).await?;
+    resolved_seat(seat, "chain", Some(depth))
+}
+
+/// The wire's view of a resolved seat; a seat with no holder is `409 position_vacant`.
+fn resolved_seat(
+    seat: PositionRow,
+    via: &'static str,
+    depth: Option<i32>,
+) -> Result<AccountableSeat, AccountableSeatError> {
+    let holder_user_id = seat.holder_user_id.ok_or(AccountableSeatError::Vacant)?;
+    let scope_id = seat.scope_id();
+    Ok(AccountableSeat {
+        position_id: seat.id,
+        holder_user_id,
+        scope_kind: seat.scope_kind,
+        scope_id,
+        title: seat.title,
+        via,
+        depth,
+    })
 }
 
 /// List a programme's benefit profiles. A retired profile leaves the default list and map
@@ -2883,6 +3347,137 @@ pub async fn insert_benefit_link_tx(
         .fetch_one(&mut *conn)
         .await?;
     Ok(row)
+}
+
+/// One benefit-on-benefit dependency edge: `benefit_id` depends on `depends_on_id`.
+#[derive(Clone, Debug, PartialEq, sqlx::FromRow)]
+pub struct BenefitDependencyRecord {
+    /// The row id.
+    pub id: Uuid,
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+const BENEFIT_DEPENDENCY_COLUMNS: &str = "id, programme_id, benefit_id, depends_on_id";
+
+/// Insert `benefit_id depends on depends_on_id`, refusing a cycle in the same transaction.
+///
+/// The project-dependency rule (D-T1-6) applies to the benefits map too: both profiles must be
+/// in the edge's programme, a self-edge is refused, and the graph is serialised per programme so
+/// two concurrent inserts cannot each see an acyclic graph and commit a cycle.
+pub async fn insert_benefit_dependency_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Uuid,
+    depends_on_id: Uuid,
+) -> Result<BenefitDependencyRecord, PlanStoreError> {
+    if benefit_id == depends_on_id {
+        return Err(PlanStoreError::Illegal(PlanError::SelfBenefitDependency));
+    }
+    ensure_parent_tx(&mut *conn, tenant, Parent::Programme, programme_id)
+        .await
+        .map_err(PlanStoreError::Parent)?;
+    for candidate in [benefit_id, depends_on_id] {
+        let found: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT 1 FROM benefit_profile
+                  WHERE tenant_id = $1 AND programme_id = $2 AND id = $3
+             )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(candidate)
+        .fetch_one(&mut *conn)
+        .await?;
+        if !found {
+            return Err(PlanStoreError::Illegal(PlanError::BenefitNotInProgramme {
+                benefit_id: candidate,
+            }));
+        }
+    }
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(programme_id)
+        .execute(&mut *conn)
+        .await?;
+    // A cycle exists when `depends_on_id` can already reach `benefit_id` by depending on it,
+    // directly or transitively.
+    let reaches: bool = sqlx::query_scalar(
+        "WITH RECURSIVE reach(id) AS (
+             SELECT depends_on_id FROM benefit_dependency
+              WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3
+             UNION
+             SELECT d.depends_on_id FROM benefit_dependency d
+               JOIN reach r ON d.benefit_id = r.id
+              WHERE d.tenant_id = $1 AND d.programme_id = $2
+         )
+         SELECT EXISTS (SELECT 1 FROM reach WHERE id = $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .bind(depends_on_id)
+    .bind(benefit_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if reaches {
+        return Err(PlanStoreError::Illegal(PlanError::BenefitDependencyCycle {
+            from: benefit_id,
+            to: depends_on_id,
+        }));
+    }
+    let sql = format!(
+        "INSERT INTO benefit_dependency (tenant_id, programme_id, benefit_id, depends_on_id)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, programme_id, benefit_id, depends_on_id) DO NOTHING
+         RETURNING {BENEFIT_DEPENDENCY_COLUMNS}"
+    );
+    let inserted: Option<BenefitDependencyRecord> = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    if let Some(row) = inserted {
+        return Ok(row);
+    }
+    // The edge already exists: recording it twice is the same fact, not a second row.
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2 AND benefit_id = $3 AND depends_on_id = $4"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .bind(depends_on_id)
+        .fetch_one(&mut *conn)
+        .await?)
+}
+
+/// List a programme's benefit dependencies, optionally narrowed to one profile's edges.
+pub async fn list_benefit_dependencies_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Uuid,
+    benefit_id: Option<Uuid>,
+) -> Result<Vec<BenefitDependencyRecord>, PlanStoreError> {
+    let sql = format!(
+        "SELECT {BENEFIT_DEPENDENCY_COLUMNS} FROM benefit_dependency
+          WHERE tenant_id = $1 AND programme_id = $2
+            AND ($3::uuid IS NULL OR benefit_id = $3 OR depends_on_id = $3)
+          ORDER BY created_at, id"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(programme_id)
+        .bind(benefit_id)
+        .fetch_all(&mut *conn)
+        .await?)
 }
 
 /// Read one benefits-map edge.

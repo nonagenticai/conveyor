@@ -1,0 +1,3 @@
+# Publish PLATFORM — Solution concept (A / PSA)
+
+Action `models.publish` for model 01a23273-6eef-7080-99c3-34a11ea7c1ec at If-Match 2 after validation 87794e96e2de.

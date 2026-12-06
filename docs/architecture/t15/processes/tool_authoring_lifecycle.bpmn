@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  T15 — the tool authoring and BYO lifecycle (BPMN 2.0).
+
+  The source of the steps is docs/plans/inception/T15/02-architecture-design.md § Acceptance 1–3
+  and § Architecture artefacts, with docs/SPEC_V2.md § 11.6: an OpenAPI document or remote MCP
+  endpoint is imported as a draft, validated and replayed, reviewed (a destructive tool needs a
+  named approver), published behind a human-default approval_policy, bound with a ceiling and a
+  credential alias, called once with one tool_call recorded, and promoted only by opening a
+  kata/development request. Element ids double as the step action text.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             id="t15-tool-authoring-lifecycle"
+             targetNamespace="https://conveyor.nonagentic.ai/bpmn/t15">
+  <process id="tool_authoring_lifecycle" name="Tool authoring and BYO lifecycle" isExecutable="false">
+    <startEvent id="tool_source_received" name="An OpenAPI document or remote MCP endpoint is received"/>
+    <userTask id="import_the_source_as_a_draft" name="Import the source as a draft toolkit"/>
+    <userTask id="validate_and_replay" name="Validate schema, effect, egress and credential scope; replay the contract"/>
+    <exclusiveGateway id="validation_passed" name="Did validation and replay pass?"/>
+    <userTask id="refuse_the_draft_and_name_the_check" name="Refuse the draft and name the failed check"/>
+    <userTask id="security_review" name="Security review: a destructive tool needs a named approver"/>
+    <exclusiveGateway id="policy_requires_a_person" name="Does approval_policy require a person for tools.publish?"/>
+    <userTask id="request_the_approval" name="Request the approval: approvals.request"/>
+    <userTask id="decide_the_approval" name="A person other than the author decides: approvals.decide"/>
+    <exclusiveGateway id="publication_approved" name="Is the publication approved?"/>
+    <userTask id="return_the_draft_with_the_decision" name="Return the draft with the decision"/>
+    <userTask id="publish_the_immutable_version" name="Publish the immutable toolkit@version"/>
+    <exclusiveGateway id="promotion_sought" name="Is platform promotion sought?"/>
+    <userTask id="open_a_kata_or_development_request" name="Open a kata/development request"/>
+    <userTask id="bind_with_ceiling_and_alias" name="Bind the toolkit with a ceiling and a credential alias"/>
+    <userTask id="call_the_bound_tool" name="A job calls the bound tool"/>
+    <endEvent id="one_tool_call_recorded" name="One tool_call is recorded, alias only"/>
+    <endEvent id="promotion_requested" name="A reviewed promotion request is open; no platform version is stamped"/>
+
+    <sequenceFlow id="flow_01" sourceRef="tool_source_received" targetRef="import_the_source_as_a_draft"/>
+    <sequenceFlow id="flow_02" sourceRef="import_the_source_as_a_draft" targetRef="validate_and_replay"/>
+    <sequenceFlow id="flow_03" sourceRef="validate_and_replay" targetRef="validation_passed"/>
+    <sequenceFlow id="flow_04" sourceRef="validation_passed" targetRef="refuse_the_draft_and_name_the_check" name="no"/>
+    <sequenceFlow id="flow_05" sourceRef="refuse_the_draft_and_name_the_check" targetRef="import_the_source_as_a_draft"/>
+    <sequenceFlow id="flow_06" sourceRef="validation_passed" targetRef="security_review" name="yes"/>
+    <sequenceFlow id="flow_07" sourceRef="security_review" targetRef="policy_requires_a_person"/>
+    <sequenceFlow id="flow_08" sourceRef="policy_requires_a_person" targetRef="request_the_approval" name="yes"/>
+    <sequenceFlow id="flow_09" sourceRef="policy_requires_a_person" targetRef="publish_the_immutable_version" name="no: the tenant row waives it, with an audit"/>
+    <sequenceFlow id="flow_10" sourceRef="request_the_approval" targetRef="decide_the_approval"/>
+    <sequenceFlow id="flow_11" sourceRef="decide_the_approval" targetRef="publication_approved"/>
+    <sequenceFlow id="flow_12" sourceRef="publication_approved" targetRef="return_the_draft_with_the_decision" name="no"/>
+    <sequenceFlow id="flow_13" sourceRef="return_the_draft_with_the_decision" targetRef="validate_and_replay"/>
+    <sequenceFlow id="flow_14" sourceRef="publication_approved" targetRef="publish_the_immutable_version" name="yes"/>
+    <sequenceFlow id="flow_15" sourceRef="publish_the_immutable_version" targetRef="promotion_sought"/>
+    <sequenceFlow id="flow_16" sourceRef="promotion_sought" targetRef="open_a_kata_or_development_request" name="yes"/>
+    <sequenceFlow id="flow_17" sourceRef="open_a_kata_or_development_request" targetRef="promotion_requested"/>
+    <sequenceFlow id="flow_18" sourceRef="promotion_sought" targetRef="bind_with_ceiling_and_alias" name="no"/>
+    <sequenceFlow id="flow_19" sourceRef="bind_with_ceiling_and_alias" targetRef="call_the_bound_tool"/>
+    <sequenceFlow id="flow_20" sourceRef="call_the_bound_tool" targetRef="one_tool_call_recorded"/>
+  </process>
+</definitions>

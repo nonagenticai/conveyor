@@ -1,0 +1,3 @@
+# Supersede Business Capability Map — S10 Copilot / AG-UI (Phase B)
+
+Action `architecture.artifacts_supersede` at If-Match 2.

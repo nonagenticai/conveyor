@@ -7,9 +7,11 @@
 //!
 //! 1. **accept** — a readable verdict ends the attempt `succeeded` with
 //!    `run_step.judge.decision = 'accept'`;
-//! 2. **reject → rerun** — a refused output records `judge.decision = 'reject'`, the attempt
-//!    fails with `process.judge_rejected`, and the SAME position gets a fresh attempt whose
-//!    persisted input carries `_judge_reason` for the rerun to read;
+//! 2. **reject → rerun (agent; a computed step's reject is final, RETRY.1)** — a refused agent
+//!    output records `judge.decision = 'reject'`, the attempt fails with `process.judge_rejected`,
+//!    and the SAME position gets a fresh attempt whose persisted input carries `_judge_reason`
+//!    for the rerun to read; a computed step's action already applied its effect, so its reject
+//!    fails the run and appends nothing;
 //! 3. **budget exhausted** — `max_rejects` rejects block the run (the ordinary `fail_run` path:
 //!    one `run.failed` event and the card's coach started exactly once), and no further attempt
 //!    is appended;
@@ -610,11 +612,11 @@ async fn a_checker_accepts_a_non_empty_step_output() {
 
 // ── 2. reject → rerun with the reason ───────────────────────────────────────────────────
 
-/// A refused output fails the attempt, keeps its verdict, and reruns the SAME position with the
-/// judge's reason on the new attempt's input — the only channel that tells the rerun what was
-/// wrong with the last output.
+/// @verify=RETRY.1 — a computed step's action has already applied its effect, so a judge reject
+/// is its verdict: the attempt fails with the judge's reason, the action ran once and no second
+/// attempt is appended (the D28 rerun is the agent step's contract; conveyor#1642).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_checker_reject_reruns_the_position_with_the_reason_on_its_input() {
+async fn a_computed_step_reject_fails_without_rerunning() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
@@ -649,88 +651,48 @@ async fn a_checker_reject_reruns_the_position_with_the_reason_on_its_input() {
             .is_some_and(|error| error.starts_with("process.judge_rejected:")),
         "the record names the judge refusal, got {error:?}"
     );
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.contains("checker `non_empty`")),
+        "the failure carries the judge's own reason, got {error:?}"
+    );
     let judge = judge.expect("attempt 1's verdict");
     assert_eq!(judge["decision"], "reject");
     assert_eq!(judge["reason"], "checker `non_empty`");
 
-    // The rerun and its job committed with the record: same position, next attempt.
+    // The verdict is final for a computed step: one attempt, one invocation, no rerun job.
     assert_eq!(
         judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", ""],
-        "attempt 1 is refused; the appended attempt has no verdict yet"
-    );
-    let (queued, _, _, _, queued_judge) = step_row(&pg, &seeded, &run, 1, 2).await;
-    assert_eq!(queued, "queued", "the rerun is appended, not overwritten");
-    assert!(
-        queued_judge.is_none(),
-        "the appended attempt has not been judged yet"
-    );
-    assert_eq!(
-        live_step_jobs(&pg, &seeded, &run, 1, 2).await,
-        [(
-            format!("{run}:1:2"),
-            json!({"run_id": run, "position": 1, "attempt": 2}),
-        )],
-        "the rerun's job committed with the record"
-    );
-    assert_eq!(
-        run_status(&pg, &seeded, &run).await.0,
-        "running",
-        "a budget of 3 is not spent by one reject"
-    );
-
-    execute(&pg, &seeded, &run, 1, 2).await;
-
-    // Attempt 2: the reason rides the persisted input, and the action really ran again.
-    let (next, input, _, error, next_judge) = step_row(&pg, &seeded, &run, 1, 2).await;
-    assert_eq!(next, "failed", "{error:?}");
-    assert_eq!(
-        input["card_id"],
-        json!(card),
-        "the resolved template survives"
-    );
-    assert_eq!(
-        input["custom_field_id"],
-        json!(field),
-        "the resolved template survives"
-    );
-    assert_eq!(
-        input["_judge_reason"],
-        json!("checker `non_empty`"),
-        "the rerun is told what the last output was refused for"
-    );
-    assert_eq!(
-        next_judge.expect("attempt 2's verdict")["decision"],
-        "reject"
-    );
-    assert_eq!(
-        judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", "reject", ""],
-        "attempt 1 keeps its own verdict; attempt 2's refusal queues attempt 3"
+        ["reject"],
+        "the one attempt carries its verdict"
     );
     assert_eq!(
         invocations(&pg, &seeded, "custom_fields.clear_value").await,
-        2,
-        "the rerun executed the step again"
+        1,
+        "the one-shot action ran exactly once"
     );
     assert_eq!(
         attempt_count(&pg, &seeded, &run, 1).await,
-        3,
-        "a budget of 3 lets the second refusal queue one more attempt"
+        1,
+        "no second attempt is appended for a computed step"
     );
-    assert_eq!(
-        run_status(&pg, &seeded, &run).await.0,
-        "running",
-        "two rejects have not spent a budget of 3"
+    assert!(
+        live_step_jobs(&pg, &seeded, &run, 1, 2).await.is_empty(),
+        "no rerun job is queued"
     );
+    let (state, error_class) = run_status(&pg, &seeded, &run).await;
+    assert_eq!(state, "failed", "the verdict fails the run");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
 }
 
 // ── 3. the reject budget blocks the run ─────────────────────────────────────────────────
 
-/// With `max_rejects = 2`, the second reject is the last: no third attempt is queued, the run
-/// fails through the ordinary `fail_run` path (one `run.failed` event, the coach started once).
+/// With `max_rejects = 2`, a computed step still fails on its first reject: the budget is the
+/// agent rerun's contract, and a one-shot action's verdict is final (#1642). The failure is the
+/// ordinary `fail_run` path (one `run.failed` event, the coach started once).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_reject_budget_blocks_the_run_and_starts_the_coach_once() {
+async fn a_budget_does_not_delay_a_computed_steps_verdict() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
@@ -753,21 +715,17 @@ async fn the_reject_budget_blocks_the_run_and_starts_the_coach_once() {
     let run = start(&running, &card, "judge-block", json!({})).await;
 
     execute(&pg, &seeded, &run, 1, 1).await;
-    execute(&pg, &seeded, &run, 1, 2).await;
 
-    // Exactly two attempts, both refused; the budget queued no third.
-    assert_eq!(
-        judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", "reject"]
-    );
+    // One attempt, refused; the budget never gets to append a second for a computed step.
+    assert_eq!(judge_decisions(&pg, &seeded, &run, 1).await, ["reject"]);
     assert_eq!(
         attempt_count(&pg, &seeded, &run, 1).await,
-        2,
-        "an exhausted budget appends no third attempt"
+        1,
+        "the budget appends no second attempt for a computed step"
     );
     assert!(
-        live_step_jobs(&pg, &seeded, &run, 1, 3).await.is_empty(),
-        "an exhausted budget queues no third job"
+        live_step_jobs(&pg, &seeded, &run, 1, 2).await.is_empty(),
+        "no rerun job is queued despite the budget"
     );
 
     // The block is the ordinary run failure, fired exactly once.
@@ -1365,4 +1323,175 @@ async fn a_stalled_laya_judge_is_abandoned_within_three_seconds_and_parked_unava
         elapsed < std::time::Duration::from_secs(10),
         "a stalled laya must be abandoned at the 3 s hard budget, took {elapsed:?}"
     );
+}
+
+/// #1613 — the step judge must see what the agent step triaged.
+///
+/// This is the helper's own fixture: the triage class, confidence and narrative are committed
+/// to `coach_interruption` by `coach.triage`, and the step output is only the `AgentRunOut`
+/// envelope. The judge's case input must therefore carry the interruption row, the coach and
+/// interrupted cards, and the failed run's failed step and error. The delivered
+/// `laya_verdict` path is bound by the coach integration test in `coach.rs`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_case_input_carries_the_triage_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let project = conveyor_store::project::insert_project_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::project::NewProject::new("CASEIN", "Judge evidence fixture"),
+    )
+    .await
+    .expect("the project");
+    let board = conveyor_store::board::insert_board_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::board::NewBoard::new(project.id, "Board"),
+    )
+    .await
+    .expect("the board");
+    let lane = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(board.id, "Active", Decimal::ZERO, ListKind::Active),
+    )
+    .await
+    .expect("the active lane");
+    let card_type: Uuid =
+        sqlx::query_scalar("SELECT id FROM card_type WHERE tenant_id = $1 ORDER BY code LIMIT 1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&mut *tx)
+            .await
+            .expect("a seeded card type");
+    let card = |name: &str| {
+        sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, $5, 1) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(board.id)
+        .bind(lane.id)
+        .bind(card_type)
+        .bind(name.to_owned())
+    };
+    let coach_card: Uuid = card("the coach card")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the coach card");
+    let interrupted_card: Uuid = card("the interrupted card")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the interrupted card");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, error_class,
+                          error_message)
+         VALUES ($1, $2, $3, 'failed', 1, 'action_failed', 'the agent step failed')
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interrupted_card)
+    .bind(project.id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the failed run");
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, input,
+                               output, error)
+         VALUES ($1, $2, 2, 1, 'agent.run', 'failed', '{}'::jsonb, 'null'::jsonb,
+                 'the agent step failed')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .execute(&mut *tx)
+    .await
+    .expect("the failed step");
+    let interruption = conveyor_store::coach::insert_interruption_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::coach::NewInterruption {
+            coach_card_id: coach_card,
+            interrupted_card_id: interrupted_card,
+            failed_run_id: Some(run),
+            trigger_kind: "failed_run".to_owned(),
+            signature: "case-input|action_failed|coach-triage|1".to_owned(),
+            signature_parts: json!({"card": interrupted_card, "step": 2}),
+            window_ends_at: chrono::Utc::now() + chrono::Duration::hours(24),
+        },
+    )
+    .await
+    .expect("the interruption");
+    conveyor_store::coach::record_triage_tx(
+        &mut tx,
+        seeded.tenant,
+        interruption.id,
+        "conveyor_defect",
+        Decimal::new(86, 2),
+        "the triage narrative",
+    )
+    .await
+    .expect("the triage");
+    tx.commit().await.expect("commit the fixture");
+
+    let request = json!({
+        "step": {"position": 1, "attempt": 1},
+        "action": "agent.run",
+        "input": {"interruption_id": interruption.id.to_string()},
+    });
+    let input = json!({
+        "interruption_id": interruption.id.to_string(),
+        "interrupted_card_id": interrupted_card.to_string(),
+        "interrupted_card_name": "the interrupted card",
+    });
+    let case_input = conveyor_actions::process::step::judge_case_input(
+        &pg.owner,
+        seeded.tenant,
+        request,
+        &input,
+        run,
+    )
+    .await
+    .expect("the case input");
+
+    // The triage committed by the agent step, read from the interruption row.
+    assert_eq!(case_input["triage"]["class"], "conveyor_defect");
+    assert_eq!(case_input["triage"]["confidence"], json!(0.86));
+    assert_eq!(case_input["triage"]["narrative"], "the triage narrative");
+    assert_eq!(case_input["triage"]["trigger_kind"], "failed_run");
+    // Both cards and the failed run behind them.
+    assert_eq!(case_input["coach_card"]["name"], "the coach card");
+    assert_eq!(
+        case_input["interrupted_card"]["name"],
+        "the interrupted card"
+    );
+    assert_eq!(case_input["failed_run"]["run_id"], json!(run));
+    assert_eq!(case_input["failed_run"]["failed_step_position"], json!(2));
+    assert_eq!(case_input["failed_run"]["error_class"], "action_failed");
+    assert_eq!(
+        case_input["failed_run"]["error_message"],
+        "the agent step failed"
+    );
+    // The Request document the prompt saw is still there, so L1 and L2 read one Request.
+    assert_eq!(case_input["action"], "agent.run");
+
+    // The judge reads the case input through `judge::request`'s `state`; the evidence must be
+    // rendered there, not only in the object the executor passed.
+    let judged = conveyor_actions::process::judge::request(
+        None,
+        &json!({"final_text": "triaged", "turns": 2, "tool_calls": ["coach.triage"]}),
+        &json!(["the triage names a class, a confidence and a narrative"]),
+        Some(&case_input),
+    );
+    let state = judged["state"].as_str().expect("the judge state");
+    assert!(
+        state.contains("the triage narrative"),
+        "the judge state must carry the narrative: {state}"
+    );
+    assert!(state.contains("conveyor_defect"), "and the class: {state}");
 }

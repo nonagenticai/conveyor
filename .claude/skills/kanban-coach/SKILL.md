@@ -54,6 +54,10 @@ systemic.
 5. **Escalate.** `coach.escalate` to a human for a second same-signature block within the window.
 6. **Hand the system question on.** A signature that repeats across cards is a `kata.open`
    candidate, not a longer retry.
+7. **Give a programme-level block its register row.** The coach never writes registers: when the
+   block is a programme/portfolio record, `pmo-lead` opens the register row with an owner and a
+   `review_at`, and the card carries its id. **Enqueue and leave** — one bounded check of at most
+   10 min, never a watch loop; a second same-signature block escalates.
 
 ## Record
 
@@ -63,6 +67,7 @@ systemic.
 | Triage | `coach.triage` row |
 | Remedy | `coach.remedy` row |
 | Escalation | `coach.escalate`; the human decision |
+| Register row | opened by `pmo-lead` when the block is programme-level; the card carries its id, owner and `review_at` |
 | Live act | `coach.triage` over `/api/actions` with the session bearer; read back with `cards.get` |
 
 ## Refusals
@@ -71,6 +76,8 @@ systemic.
 - **Refused: remedy `<X>` is outside the closed set.**
 - **Refused: retry `<N>` exceeds the policy cap; escalate.**
 - **Refused: the coach does the blocked work; assign a work capability.**
+- **Refused: a watch loop on a run or a blocker — one bounded check (at most 10 min), then the next card or the handoff.**
+- **Refused: the coach writes a register row; `pmo-lead` owns the register.**
 - Never decide a project question, change scope, or write an approval field.
 
 ## Handoffs

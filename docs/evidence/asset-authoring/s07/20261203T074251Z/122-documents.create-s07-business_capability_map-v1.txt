@@ -1,0 +1,3 @@
+# S07 — Requirements and search capability map — the render
+
+Action `documents.create` (image/svg+xml, 6033 bytes) of the published graph bc8ae3c58205.

@@ -1,0 +1,3 @@
+# Verify render S02 — Skeleton capability map
+
+Action `models.render` as the verification probe.

@@ -60,6 +60,10 @@ ALLOW: dict[str, str] = {
     "crates/auth/src/oauth.rs": "declared transport: identity provider",
     "crates/auth/src/service.rs": "declared transport: identity provider",
     "crates/auth/src/url.rs": "declared transport: identity provider",
+    # Not the executor: a bounded, cached, fixed-repo read (10 s timeout, quota-capped sweep).
+    "crates/api/src/issues.rs": "declared transport: API GitHub read cache (issue registry and queue)",
+    # Not the executor: a bounded read of the public record-live ref (10 s timeout, two GETs).
+    "crates/api/src/record.rs": "declared transport: API GitHub read cache (published record)",
     # Operations probes (read-only CI and health queries).
     "crates/ops/src/ci.rs": "declared transport: ops probe",
     "crates/ops/src/lib.rs": "declared transport: ops probe",
@@ -70,6 +74,9 @@ ALLOW: dict[str, str] = {
     "apps/billing-shim/src/upstream.rs": "service client: billing-shim",
     "apps/inference-router/src/auth.rs": "service client: inference-router",
     "apps/inference-router/src/billing.rs": "service client: inference-router",
+    # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
+    # observation of the tool-free population; conveyor#1534).
+    "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",

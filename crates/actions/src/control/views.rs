@@ -89,10 +89,11 @@ pub struct RunCreateIn {
     /// must declare when its binding declares none (D45); the store and the executor read it.
     #[serde(default)]
     pub inputs: serde_json::Value,
-    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to take
-    /// every scenario of the card's spec; a named key must resolve to one, or the run is
-    /// refused `422 work_package_scenario_unknown`. The run records the plan and pins the spec
-    /// version it started from (conveyor#1099).
+    /// The §5.8 scenario plan this run executes, when the card is a work package. Omit to record
+    /// an **empty** plan: the run certifies only the scenarios the caller names, so an unnamed
+    /// run verifies nothing by default. A named key must resolve to one of the card's scenarios,
+    /// or the run is refused `422 work_package_scenario_unknown`. The run records the plan and
+    /// pins the spec version it started from (conveyor#1099, #1459).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scenario_keys: Option<Vec<String>>,
 }
@@ -264,10 +265,32 @@ pub struct RunGetOut {
     /// The process, when the run is process-driven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub process: Option<RunProcessRef>,
+    /// The `run.execute` job driving this run; `null` when none exists (#1317).
+    ///
+    /// Always serialised, so a client can tell "no job" from an older server. `default` is
+    /// deserialisation-only: a stored body from before the field still parses.
+    #[serde(default)]
+    pub job: Option<RunJobOut>,
     /// This run's edge in the S13 run tree and its direct children.
     pub tree: RunTreeOut,
     /// The caller-supplied run inputs.
     pub inputs: Value,
+}
+
+/// The `run.execute` job that drives a run (#1317) — the read an operator needs to tell a run
+/// that is being worked from one nobody has claimed.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RunJobOut {
+    /// The job id.
+    pub id: String,
+    /// The job kind (`run.execute`).
+    pub kind: String,
+    /// `pending | running | succeeded | failed | dead`.
+    pub status: String,
+    /// Attempts so far.
+    pub attempts: i32,
+    /// The lease deadline while a worker holds the job; `null` otherwise.
+    pub lease_until: Option<DateTime<Utc>>,
 }
 
 /// One run's place in the run tree (S13): its parent edge and its direct children.
@@ -560,16 +583,49 @@ pub struct ApprovalDecisionOut {
 
 // ── andon ───────────────────────────────────────────────────────────────────────────────
 
-/// `andon.engage` — why the cord is being pulled.
+/// `andon.engage` — which cord is being pulled and why.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AndonEngageIn {
     /// The reason, recorded on the row and the event.
     pub reason: String,
+    /// D78's scope kind (`tenant`, `floor`, `group`, `agent`, `portfolio`, `programme`,
+    /// `project`, `work_package`). Absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
 }
 
-/// `andon.engage` / `.release` — the tenant's singleton andon state.
+/// `andon.release` — which cord is being released.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonReleaseIn {
+    /// D78's scope kind; absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
+}
+
+/// `andon.state` / `andon.history` — which cord to read.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonScopeIn {
+    /// D78's scope kind; absent is the tenant-global cord.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_kind: Option<String>,
+    /// The scope row; exactly one for every local kind and none for `tenant`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope_id: Option<Uuid>,
+}
+
+/// `andon.engage` / `.release` / `.state` — one cord's current state.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AndonOut {
+    /// The scope kind the row stops (`tenant` for the global cord).
+    pub scope_kind: String,
+    /// The scoped row; `None` exactly for the tenant cord.
+    pub scope_id: Option<String>,
     /// Whether the cord is currently pulled.
     pub engaged: bool,
     /// Who pulled it.
@@ -582,6 +638,26 @@ pub struct AndonOut {
     pub reason: String,
     /// The row version.
     pub version: i64,
+}
+
+/// `andon.history` — the cord's transitions, oldest first.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonHistoryOut {
+    /// Each `andon.engaged` / `andon.released` transition for the requested scope.
+    pub transitions: Vec<AndonTransitionOut>,
+}
+
+/// One historical cord transition (D78 makes the scope the filter, not a payload field).
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AndonTransitionOut {
+    /// `andon.engaged` or `andon.released`.
+    pub kind: String,
+    /// When the transition committed.
+    pub at: DateTime<Utc>,
+    /// The actor that appended the transition (a person for a release; engage may be a machine).
+    pub actor: Option<String>,
+    /// The engage reason; `None` on a release.
+    pub reason: Option<String>,
 }
 
 // ── messages and notifications ──────────────────────────────────────────────────────────
@@ -925,6 +1001,24 @@ pub struct ApprovalPolicyOut {
     pub expires_at: Option<DateTime<Utc>>,
     /// How many decisions the gate needs (1 by default; `≥2` is dual control).
     pub required_decisions: u16,
+}
+
+impl ApprovalPolicyOut {
+    /// The answer for an action that declares no approval target: no policy applies.
+    ///
+    /// `not_applicable` is a presentation value, not a stored [`ApprovalRequirement`]: the store
+    /// keeps its two spellings, and only a read of an ungated action produces this one.
+    pub fn not_applicable(action: &str) -> Self {
+        Self {
+            action: action.to_owned(),
+            approval: "not_applicable".to_owned(),
+            self_approval: "forbidden".to_owned(),
+            approver_kind: "human".to_owned(),
+            conditions: Value::Object(serde_json::Map::new()),
+            expires_at: None,
+            required_decisions: 1,
+        }
+    }
 }
 
 /// `approval_policies.get` input.

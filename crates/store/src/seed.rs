@@ -168,6 +168,16 @@ pub async fn dev(pool: &PgPool) -> Result<(), SeedError> {
         // even as the migration owner (that is exactly what FORCE means).
         let tenant = TenantId::from_uuid(tenant_id)?;
         let mut tx = begin_scoped(pool, tenant).await?;
+        // D78: a tenant starts with its default portfolio. Idempotent, and scoped for the
+        // same FORCE-RLS reason as the membership below.
+        sqlx::query(
+            "INSERT INTO portfolio (tenant_id, key, name)
+             VALUES ($1, 'default', 'Default portfolio')
+             ON CONFLICT (tenant_id, key) DO NOTHING",
+        )
+        .bind(tenant_id)
+        .execute(&mut *tx)
+        .await?;
         // The membership names a global app_user id. The FK alone accepts any existing user,
         // so the seed resolves it in this transaction like every other parent (CONTRACT §2).
         ensure_parent_tx(&mut tx, tenant, Parent::AppUser, user_id).await?;

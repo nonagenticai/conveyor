@@ -45,6 +45,35 @@ line.
   independent deliverables that cannot merge together (different acceptance, different
   deployment gate), and then **at most 5**, with the reason in each issue. Never split "step 1 /
   step 2" of the same change.
+- ⭐ **A delivery work package is the unit of delivery (owner direction, 2026-12-01).** A bounded
+  group of 2–10 related former units is **one work package issue, one lane and one PR**, merged
+  only when the package is complete. The absorbed units are checklist items and commits on the
+  lane; they never get their own branch or PR. The PR body carries `Closes #<parent>` and one
+  `Closes #<unit>` line per absorbed unit, so every one closes on the merge. A live governance act
+  that cannot share a PR is the one exception; a defect found mid-flight is another commit on the
+  lane. This is the owner's project/work-package branch model; it is **not** a WBS `wp:<uuid>`
+  work package, which stays a plan node.
+
+**One rule covers both.** The unit of delivery is the issue of record: a single unit, or a work
+package of 2–10 former units. In both cases it is one lane and exactly one PR; anything absorbed —
+a former unit, a slice, a defect found mid-flight — is a checklist item or a commit on that lane
+and never gets its own branch or PR. The PR body carries `Closes #<issue>` and one `Closes #<unit>`
+line per absorbed unit. "One plan = one issue" is the same rule at plan granularity, and
+`07-BDD-DELIVERY.md` states the unit-level contract the record enforces.
+- ⭐ **The queue does not regenerate (owner direction, 2026-12-01).** A new audit finding, kata or
+  plan remainder joins an open work package or a register row; it never opens a new unit. A
+  standalone unit is opened only when no package fits, and the reason is written in the issue. The
+  measured failure this prevents: 237 units created against 244 closed in the seven days to
+  2026-12-01 — the queue at equilibrium, not draining.
+- ⭐ **The programme issue carries rollups, not units (owner direction, 2026-12-02).** #784's
+  direct sub-issues are a small set of `rollup` issues — the tranche rollups (`T0`–`T13`), the
+  GEMBA-WALK rollup, the asset-authoring register rollup and the programme rollup. Every unit is a
+  native sub-issue of exactly one rollup, never of #784 directly; a register row
+  (`docs/plans/asset-authoring.md`) links to the asset-authoring rollup, one unit per project. A
+  new rollup is created only when a tranche or a register has no home. `issue-create` resolves the
+  rollup by its labels and links with the typed `-F sub_issue_id`; `issue-sweep` reports a unit
+  without a rollup parent and a rollup over 90 sub-issues. Measured 2026-12-02: the "100 cap" that
+  had blocked the link was a `gh api -f` string-versus-integer 422, not a cap.
 - Prefer file-disjoint issues: `block-duplicate-pr.py` denies a PR that overlaps ≥2 files with a
   recent PR. Overlapping issues are sequenced with `status:blocked`, never run in parallel.
 
@@ -101,8 +130,9 @@ shape is `.github/ISSUE_TEMPLATE/unit.md`; the rules are:
   `path::test`. A scenario without an observable outcome or a verification is not acceptance; "works
   correctly" is not a criterion. A deployment-gated scenario says so and names its gate.
 - **Forward-only.** The user story, the Gherkin acceptance and the per-scenario DoD apply to units
-  created on/after 2026-11-28, except #930, which predates the merge; an existing unit gains the
-  shape at its next claim, in the same edit as the `## Claim` block.
+  created on/after the **contract baseline, 2026-11-28** (`07-BDD-DELIVERY.md` § The standard),
+  except #930, which predates the merge; an existing unit gains the shape at its next claim, in the
+  same edit as the `## Claim` block. The corpus names the same date; there is no second baseline.
 - **Dependencies — four relations, never one.** `blocked-by` (cannot start), `acceptance-blocked-by`
   (build now, the live scenario waits), `blocks`, `related`. Each edge cites its source (plan
   `depends_on`, the `00-INDEX.md` row, a quoted plan precondition, the audit's order). Blockers are
@@ -143,7 +173,7 @@ prose or a checklist is not a blocker line. The number is an issue, never a PR.
 | ready | `status:ready` | open, no `## Claim` block, no live branch for it, no linked PR — safe to claim |
 | claimed | `status:claimed` | branch pushed + claim comment; work in progress — with or without an open PR |
 | in review | (native) | one non-draft PR open with `Closes #n`; the claim label stays on the issue until it merges |
-| blocked | `status:blocked` | body carries a plain `Blocker: #N` line naming an open issue; do not claim |
+| blocked | `status:blocked` | body carries a plain `Blocker: #N` line naming an open issue, **and an owned, dated register row (or a coach card) exists**; do not claim |
 | needs human | `status:needs-human` | a decision/credential/permission the session cannot supply |
 | done | closed | PR merged; `Closes #n` closed it; branch deleted |
 
@@ -183,6 +213,26 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 - **By hand:** `python3 scripts/ci/board.py --repo <owner/name> --dry-run` (exit 1 when a fix is
   pending); `--dor N` (exit 1 when a `unit` issue created on/after 2026-11-18 has a missing or empty
   `## Programme` field). The fixtures run in the `checks` job; the job summary is the record.
+
+## Blockers are owned and aged
+
+A blocker is a register row (`kind='issue'`) with an owner and a `review_at`, or a dated coach
+card — never a comment that only records it (#1157). The action refuses an open issue without
+either (`issue_incomplete`); `scripts/check-registers.py --check --only issue` reports unowned,
+undated and overdue rows, and the `delivery-governance` CI job runs it.
+
+| Class | Record |
+|---|---|
+| red CI twice | coach card + a register row naming the failing context |
+| a dependency on another unit | the dependency row, owned by that unit's role, with `review_at` |
+| a decision or credential the session cannot supply | `status:needs-human` + a register row owned by the deciding role |
+| an environment/infra wait | a coach card, linked from a register row when it has an owner |
+
+**Enqueue and leave.** One bounded check per blocker — at most 10 min, one `gh pr checks` or one
+queue read — then the next unit or the handoff. `gh run watch`, sleep loops and multi-hour polls
+are refused: an enqueued PR or a dated blocker needs no supervision. The PMO (`pmo-lead`) owns
+the register write; the coach (`kanban-coach`) owns the card; the delivering session names the
+blocker in the issue body and the handoff.
 
 ## Claim — four checks, then push
 
@@ -359,8 +409,9 @@ gh pr create --base main --head issue/N-<slug> \
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".
 - One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
-  the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked` +
-  handoff; stop pushing. preflight dispatches are the compile loop and are not counted.
+  the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
+  owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the
+  compile loop and are not counted.
 - Do not merge `origin/main` on every push. The queue tests the group against current main; merge
   main only when the PR is conflicted or a required context reds because its base moved — then once.
 - Before blaming the PR, check `main`: if main is red on the same job, this issue is the
@@ -414,7 +465,7 @@ Post as a comment on the issue. The next session reads the latest one first.
 **State:** HEAD <sha> · PR #<n|none> · CI <conclusion|not-run>
 **Done:** <what is on the branch, with evidence>
 **Next:** <exactly one step>
-**Blocked:** <none | issue # / decision / credential>
+**Blocked:** <none | issue # / decision / credential> · register <row id> owner <owner> review <review_at> | coach card <id>
 **Gate:** `<exact command>` → <exit/result at this sha>
 ```
 
@@ -447,8 +498,8 @@ gh pr list --state open --json number,headRefName,title
 ```
 
 Default priority is issue-number order; a dependency blocker always overrides it. Do not claim a
-`status:blocked` issue. Blockers are named in the body; when the blocker lands, the owner of that
-issue flips it to `status:ready`.
+`status:blocked` issue. Blockers are named in the body **and in the register** (an owned, dated
+row); when the blocker lands, the owner of that issue flips it to `status:ready`.
 
 ⭐ **The programme's live delivery record is #435** (label `programme`): one generated table of
 every project — status, tranche, what blocks it, its units — refreshed from this queue by

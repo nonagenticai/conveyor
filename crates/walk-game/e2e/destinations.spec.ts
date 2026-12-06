@@ -1,0 +1,399 @@
+import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
+import { readFileSync } from "node:fs";
+
+// P6 (issue #1283, plan §7.1 `bevy/destinations`, F-UI5): every census route is a game
+// screen; the manifest gates its controls; a primary write round-trips with the contract's
+// headers and a refusal is shown with the server's own words.
+//
+//   @verify=P6.1 every census route opens its screen and every read reaches a settled state
+//   @verify=P6.2 a manifest without an action draws no control for it
+//   @verify=P6.3 a destination's primary write round-trips; a refusal is verbatim
+//
+// The suite runs against the real conveyor server behind the host's `/api` proxy
+// (`e2e/server.mjs` → WALK_API, default 127.0.0.1:8951), exactly as the platform spec does.
+// The screen catalog is read from the committed data file, not retyped here.
+
+type Screen = {
+  path: string;
+  title: string;
+  level?: number;
+  reads?: { action?: string; get?: string; title?: string }[];
+  write?: { action: string; label: string };
+  note?: string;
+  console?: boolean;
+};
+
+const SCREENS: Screen[] = (
+  JSON.parse(
+    readFileSync(new URL("../data/screens.json", import.meta.url), "utf8"),
+  ) as { screens: Screen[] }
+).screens;
+
+type ReadState = {
+  action: string;
+  title: string;
+  status: "idle" | "loading" | "ready" | "denied" | "error";
+  rows: number;
+  error: string | null;
+};
+
+type ActionForm = {
+  action: string;
+  state: "loading" | "ready" | "error";
+  destructive: boolean;
+  effect: string;
+  attempts: number;
+  outcome: string | null;
+  fields?: { name: string; required: boolean; kind: string }[];
+};
+
+type Destinations = {
+  open: string | null;
+  path: string | null;
+  title: string | null;
+  level: number | null;
+  reads: ReadState[];
+  write: ActionForm | null;
+  console: ActionForm | null;
+  writes: number;
+  subscribed: string | null;
+};
+
+type Rect = [number, number, number, number];
+
+type Platform = { status: "booting" | "signed-out" | "signed-in" | "error"; manifestCount: number };
+
+declare global {
+  interface Window {
+    __walkGame: {
+      destinations: () => Destinations;
+      platform: () => Platform;
+      ui: () => { nodes: Record<string, Rect> };
+    };
+  }
+}
+
+async function waitForBridge(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const game = window.__walkGame;
+      if (game?.platform === undefined) return false;
+      const status = game.platform().status;
+      return status === "signed-out" || status === "signed-in" || status === "error";
+    },
+    undefined,
+    { timeout: t(20_000) },
+  );
+}
+
+async function signedIn(page: Page): Promise<void> {
+  await waitForBridge(page);
+  const status = (await page.evaluate(() => window.__walkGame.platform())).status;
+  if (status === "signed-in") return;
+  const rect = await waitForKey(page, "platform.signin");
+  await clickRect(page, rect);
+  await page.waitForFunction(
+    () => {
+      // Signing in navigates: the predicate runs against the outgoing document for a moment,
+      // where `__walkGame` does not exist yet. Returning false polls; throwing aborts the wait.
+      const bridge = window.__walkGame?.platform();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
+    },
+    undefined,
+    { timeout: t(20_000) },
+  );
+}
+
+async function waitForKey(page: Page, key: string): Promise<Rect> {
+  await page.waitForFunction(
+    (name) => window.__walkGame.ui().nodes[name] !== undefined,
+    key,
+    { timeout: t(10_000) },
+  );
+  return page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
+}
+
+async function clickRect(page: Page, rect: Rect): Promise<void> {
+  const [x, y, width, height] = rect;
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  const pointX = canvas!.x + x + width / 2;
+  const pointY = canvas!.y + y + height / 2;
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send:
+  // run 47428364105's clicked rectangles sat at the canvas's right edge (x=1280 of 1280) and the
+  // event never reached the canvas — the silent 240 s timeout this guard turns into one error.
+  if (
+    pointX < canvas!.x ||
+    pointX >= canvas!.x + canvas!.width ||
+    pointY < canvas!.y ||
+    pointY >= canvas!.y + canvas!.height
+  ) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: rect=${JSON.stringify(rect)} point=(${pointX},${pointY}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(pointX, pointY);
+  await page.waitForTimeout(120);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+}
+
+/**
+ * Brings a keyed control into the panel's visible band. The panel scrolls (it is a
+ * `ScrollArea`); a control below the fold has a computed rectangle, but a pointer at that
+ * rectangle lands outside the clip and is lost. Wheel over the panel's own gutter.
+ */
+async function ensureVisible(page: Page, key: string): Promise<Rect> {
+  const canvas = await page.locator("#walk-game-canvas").boundingBox();
+  expect(canvas).not.toBeNull();
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const rect = await waitForKey(page, key);
+    const top = rect[1];
+    const bottom = rect[1] + rect[3];
+    if (top >= 64 && bottom <= canvas!.height - 8) return rect;
+    const delta =
+      bottom > canvas!.height - 8
+        ? Math.min(bottom - (canvas!.height - 60), 360)
+        : -Math.min(64 - top + 40, 360);
+    await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height / 2);
+    await page.mouse.wheel(0, delta);
+    await page.waitForTimeout(120);
+  }
+  return waitForKey(page, key);
+}
+
+async function clickKey(page: Page, key: string): Promise<void> {
+  let rect = await ensureVisible(page, key);
+  // The re-laid panel republishes its rectangles for a frame or two; a rect read mid-relayout
+  // is the P4/P5 lesson (tenant.spec.ts settled it first): hold the click until two consecutive
+  // reads agree.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await waitForKey(page, key);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
+  await clickRect(page, rect);
+}
+
+/** Types into a keyed text field (the widget's own editing contract). */
+async function typeInto(page: Page, key: string, text: string): Promise<void> {
+  await clickKey(page, key);
+  await page.keyboard.type(text);
+}
+
+/** Sets the fragment the way the browser does on a hash link (the bridge listens to it). */
+async function navigate(page: Page, hash: string): Promise<void> {
+  await page.evaluate((value) => {
+    window.location.hash = value;
+  }, hash);
+}
+
+function keyFor(path: string): string {
+  const slug = path.replace(/[^a-zA-Z0-9]/g, "-");
+  return `dest.${slug}.write`;
+}
+
+async function openScreen(page: Page, screen: Screen, instance?: string): Promise<Destinations> {
+  const path = instance ?? screen.path;
+  await navigate(page, `#/floor/${screen.level ?? 0}/dest${path}`);
+  await page.waitForFunction(
+    (want) => window.__walkGame.destinations().open === want,
+    path,
+    { timeout: t(20_000) },
+  );
+  return page.evaluate(() => window.__walkGame.destinations());
+}
+
+async function settle(page: Page, expectedReads: number): Promise<Destinations> {
+  await page.waitForFunction(
+    (count) => {
+      const state = window.__walkGame.destinations();
+      return (
+        state.reads.length === count &&
+        state.reads.every((read) => read.status !== "idle" && read.status !== "loading")
+      );
+    },
+    expectedReads,
+    { timeout: t(90_000) },
+  );
+  return page.evaluate(() => window.__walkGame.destinations());
+}
+
+test("P6.1 every census route opens its screen and every read settles", async ({ page }) => {
+  test.setTimeout(t(600_000));
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    // A refused read (the local container serves some ops actions with 403/503) is a fact the
+    // screen renders verbatim; the browser's own "Failed to load resource" line is not an app
+    // error. Every other console error and every page error is.
+    if (message.type() === "error" && !message.text().includes("Failed to load resource")) {
+      errors.push(message.text());
+    }
+  });
+  page.on("pageerror", (error) => errors.push(String(error)));
+
+  await page.goto("/");
+  await signedIn(page);
+
+  // The literal routes walk the live app; the parameterised ones need a record id and are
+  // covered by P6.3's deep link and by the catalog instrument (--check --game).
+  const routes = SCREENS.filter((screen) => !screen.path.includes(":"));
+  expect(routes.length).toBeGreaterThan(30);
+  for (const screen of routes) {
+    const state = await openScreen(page, screen);
+    expect(state.title, `${screen.path} title`).toBe(screen.title);
+    const settled = await settle(page, screen.reads?.length ?? 0);
+    for (const read of settled.reads) {
+      expect(["ready", "denied", "error"]).toContain(read.status);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("P6.2 a manifest without an action draws no control for it", async ({ page }) => {
+  await page.route("**/api/actions", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { actions?: { name: string }[] };
+    body.actions = (body.actions ?? []).filter((action) => action.name !== "feedback.create");
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/");
+  await signedIn(page);
+
+  const screen = SCREENS.find((row) => row.path === "/feedback")!;
+  const state = await openScreen(page, screen);
+  expect(state.title).toBe("Feedback");
+  const settled = await settle(page, screen.reads?.length ?? 0);
+  // The read still renders (feedback.list is granted)…
+  expect(settled.reads[0].status).toBe("ready");
+  // …but the write's control is absent, not disabled: the manifest is the contract.
+  expect(settled.write).toBeNull();
+  const submit = await page.evaluate(
+    (key) => window.__walkGame.ui().nodes[`${key}.submit`] ?? null,
+    keyFor(screen.path),
+  );
+  expect(submit).toBeNull();
+});
+
+test("P6.3 a destination's primary write round-trips and a refusal is verbatim", async ({
+  page,
+}) => {
+  test.setTimeout(t(180_000));
+  const captured: { pathname: string; headers: Record<string, string> }[] = [];
+  const refusals: { pathname: string; body: string }[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/actions/")) {
+      captured.push({ pathname: url.pathname, headers: request.headers() });
+    }
+  });
+  page.on("response", async (response) => {
+    const url = new URL(response.url());
+    if (url.pathname.startsWith("/api/actions/") && response.status() >= 400) {
+      refusals.push({ pathname: url.pathname, body: await response.text() });
+    }
+  });
+
+  await page.goto("/");
+  await signedIn(page);
+
+  // The happy path: feedback.create is a real write with a real schema.
+  const feedback = SCREENS.find((row) => row.path === "/feedback")!;
+  await openScreen(page, feedback);
+  const ready = await settle(page, feedback.reads?.length ?? 0);
+  expect(ready.write?.state).toBe("ready");
+  expect(ready.write?.destructive).toBe(false);
+  const form = keyFor(feedback.path);
+  await typeInto(page, `${form}.kind`, "bug");
+  await typeInto(page, `${form}.title`, "P6 e2e feedback");
+  await typeInto(page, `${form}.body`, "written by the destinations spec through the game");
+  await clickKey(page, `${form}.submit`);
+
+  await page.waitForFunction(
+    () => (window.__walkGame.destinations().write?.outcome ?? "").includes("feedback.create"),
+    undefined,
+    { timeout: t(20_000) },
+  );
+  const afterWrite = await page.evaluate(() => window.__walkGame.destinations());
+  expect(afterWrite.write?.outcome).toBe("feedback.create succeeded");
+  expect(afterWrite.writes).toBeGreaterThanOrEqual(1);
+
+  const write = captured.find((request) =>
+    request.pathname === "/api/actions/feedback.create/invocations",
+  );
+  expect(write, "the write must go through the action contract").toBeTruthy();
+  // The dev session's credential is the server's cookie, which the browser attaches and
+  // Playwright does not surface in `headers()` (P5.1 measured that the dev mode holds no
+  // bearer); the tenant header is the contract's own, and `feedback.create` is declared
+  // idempotent, so the manifest rule asks for no idempotency key.
+  expect(write!.headers["authorization"]).toBeUndefined();
+  expect(write!.headers["x-active-tenant"]).toBeTruthy();
+  expect(write!.headers["content-type"]).toContain("application/json");
+  expect(write!.headers["idempotency-key"]).toBeUndefined();
+
+  // The refusal path: runs.cancel against a run id the server does not have. It is declared
+  // non-idempotent, so the manifest rule puts a fresh key on the write — and it is
+  // destructive, so the client refuses an empty approval id before any request is sent.
+  const runs = SCREENS.find((row) => row.path === "/runs/:run_id")!;
+  await openScreen(page, runs, "/runs/00000000-0000-4000-8000-000000000000");
+  const detail = await settle(page, runs.reads?.length ?? 0);
+  expect(detail.reads[0].status).toBe("error");
+  expect(detail.reads[0].error).toBeTruthy();
+  expect(detail.write?.state).toBe("ready");
+  expect(detail.write?.destructive).toBe(true);
+  const runForm = keyFor(runs.path);
+  await typeInto(page, `${runForm}.id`, "00000000-0000-4000-8000-000000000000");
+  await clickKey(page, `${runForm}.submit`);
+  await page.waitForFunction(
+    () =>
+      (window.__walkGame.destinations().write?.outcome ?? "") ===
+      "an approval id is required for a destructive action",
+    undefined,
+    { timeout: t(10_000) },
+  );
+  expect(
+    captured.some((request) => request.pathname === "/api/actions/runs.cancel/invocations"),
+    "an empty approval id must refuse before any request is sent",
+  ).toBe(false);
+
+  await typeInto(page, `${runForm}.approval_id`, "approval-p6-e2e");
+  await clickKey(page, `${runForm}.submit`);
+
+  await page.waitForFunction(
+    () =>
+      (window.__walkGame.destinations().write?.attempts ?? 0) > 0 &&
+      (window.__walkGame.destinations().write?.outcome ?? "") !== "" &&
+      (window.__walkGame.destinations().write?.outcome ?? "") !==
+        "an approval id is required for a destructive action",
+    undefined,
+    { timeout: t(20_000) },
+  );
+  const refused = await page.evaluate(() => window.__walkGame.destinations());
+  const refusal = refusals.find((entry) =>
+    entry.pathname === "/api/actions/runs.cancel/invocations",
+  );
+  expect(refusal, "the server must have refused the write").toBeTruthy();
+  const cancel = captured.find((request) =>
+    request.pathname === "/api/actions/runs.cancel/invocations",
+  );
+  expect(cancel!.headers["idempotency-key"]).toBeTruthy();
+  const problem = JSON.parse(refusal!.body) as {
+    type?: string;
+    detail?: string;
+    request_id?: string;
+  };
+  // Verbatim: the client's line carries the server's own type and detail, in order.
+  const outcome = refused.write?.outcome ?? "";
+  if (problem.type) expect(outcome).toContain(problem.type);
+  if (problem.detail) expect(outcome).toContain(problem.detail);
+});

@@ -1,0 +1,3 @@
+# Verify render S06b — Agent interface capability map
+
+Action `models.render` as the verification probe.

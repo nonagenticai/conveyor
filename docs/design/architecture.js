@@ -422,6 +422,106 @@ window.ArchitecturePack = (function () {
   classDef v1 fill:#eef3ef,stroke:#8aa596,color:#1f2a24
   classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
   classDef ui fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
+    // BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)
+    "er-canonical": `%% BEGIN GENERATED: er-canonical (scripts/check-data-architecture.py --write)
+erDiagram
+    app_user {}
+    approval {}
+    approval_decision {}
+    architecture_artifact {}
+    artifact_type {}
+    benefit_profile {}
+    board {}
+    card {}
+    decision {}
+    development_project {}
+    document {}
+    kata {}
+    kata_revert {}
+    list {}
+    membership {}
+    model {}
+    procedure {}
+    process {}
+    process_step {}
+    programme {}
+    programme_tranche {}
+    project {}
+    project_register_item {}
+    run {}
+    tenant {}
+    tool {}
+    tool_call {}
+    wbs_node {}
+    app_user ||--o{ approval : "references"
+    card ||--o{ approval : "references"
+    project ||--o{ approval : "references"
+    run ||--o{ approval : "references"
+    app_user ||--o{ approval_decision : "references"
+    approval ||--o{ approval_decision : "references"
+    app_user ||--o{ architecture_artifact : "references"
+    artifact_type ||--o{ architecture_artifact : "references"
+    document ||--o{ architecture_artifact : "references"
+    project ||--o{ architecture_artifact : "references"
+    tenant ||--o{ architecture_artifact : "references"
+    tenant ||--o{ artifact_type : "references"
+    programme ||--o{ benefit_profile : "references"
+    project ||--o{ benefit_profile : "references"
+    project_register_item ||--o{ benefit_profile : "references"
+    tenant ||--o{ benefit_profile : "references"
+    project ||--o{ board : "references"
+    app_user ||--o{ card : "references"
+    board ||--o{ card : "references"
+    list ||--o{ card : "references"
+    wbs_node ||--o{ card : "references"
+    approval ||--o{ decision : "references"
+    card ||--o{ decision : "references"
+    project ||--o{ decision : "references"
+    run ||--o{ decision : "references"
+    tenant ||--o{ decision : "references"
+    app_user ||--o{ development_project : "references"
+    project ||--o{ development_project : "references"
+    tenant ||--o{ development_project : "references"
+    app_user ||--o{ document : "references"
+    card ||--o{ document : "references"
+    project ||--o{ document : "references"
+    procedure ||--o{ kata : "references"
+    project ||--o{ kata : "references"
+    tenant ||--o{ kata : "references"
+    kata ||--o{ kata_revert : "references"
+    procedure ||--o{ kata_revert : "references"
+    board ||--o{ list : "references"
+    app_user ||--o{ membership : "references"
+    tenant ||--o{ membership : "references"
+    project ||--o{ model : "references"
+    approval ||--o{ procedure : "references"
+    app_user ||--o{ process : "references"
+    approval ||--o{ process : "references"
+    procedure ||--o{ process_step : "references"
+    process ||--o{ process_step : "references"
+    tool ||--o{ process_step : "references"
+    app_user ||--o{ programme : "references"
+    programme ||--o{ programme_tranche : "references"
+    tenant ||--o{ programme_tranche : "references"
+    app_user ||--o{ project : "references"
+    programme ||--o{ project : "references"
+    programme ||--o{ project_register_item : "references"
+    project ||--o{ project_register_item : "references"
+    tenant ||--o{ project_register_item : "references"
+    card ||--o{ run : "references"
+    process ||--o{ run : "references"
+    process_step ||--o{ run : "references"
+    project ||--o{ run : "references"
+    tenant ||--o{ tool : "references"
+    card ||--o{ tool_call : "references"
+    run ||--o{ tool_call : "references"
+    tenant ||--o{ tool_call : "references"
+    tool ||--o{ tool_call : "references"
+    card ||--o{ wbs_node : "references"
+    project ||--o{ wbs_node : "references"
+    tenant ||--o{ wbs_node : "references"
+%% END GENERATED: er-canonical`,
+    // END GENERATED: er-canonical
   };
 
   const DIAGRAMS = {
@@ -474,6 +574,13 @@ window.ArchitecturePack = (function () {
       spec: "§7.6, §11.1, §11.8, §10.3",
       caption:
         "Procedural knowledge (the procedure's steps) and domain knowledge (packs) are pinned per job. Hot memory lives in the conveyor; one digest per card lives in strata_rag. Tools are versioned and bound; every call is ledgered.",
+      tall: true,
+    },
+    "er-canonical": {
+      title: "Canonical data model",
+      spec: "§8.1, Phase C",
+      caption:
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 179-table catalogue is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {
@@ -1021,6 +1128,7 @@ window.ArchitecturePack = (function () {
       ${panel("Organisation and work spine", "§4.1–§4.5, §5.1, §10.3", figure("er-organisation-work"))}
       ${panel("Execution, decisions and evidence", "§7.1–§7.5, §10.3", figure("er-execution-decisions"))}
       ${panel("Knowledge, memory and tools", "§7.6, §11.1, §11.8", figure("er-knowledge-tools"))}
+      ${panel("Canonical data model", "§8.1, Phase C", figure("er-canonical"))}
       ${panel("Knowledge pipeline", "§5.6, §5.7, D47, D53", figure("knowledge-pipeline"))}
       ${panel("Memory and lesson lifecycle", "§7.6, D36", figure("memory-lifecycle"))}
       ${panel(

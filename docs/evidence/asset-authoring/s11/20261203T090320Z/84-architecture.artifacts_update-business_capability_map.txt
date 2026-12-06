@@ -1,0 +1,3 @@
+# S11 — Processes, steps and SOPs capability map — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a23b29-5348-75aa-9742-ba9cf1e936b3, graph 22a0133b583a.

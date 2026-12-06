@@ -1,0 +1,3 @@
+# Supersede Business capability map — SPEC-V2 (retrospective, 2026-11-21)
+
+Action `architecture.artifacts_supersede` at If-Match 3.
