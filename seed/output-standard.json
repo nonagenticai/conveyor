@@ -1,8 +1,213 @@
 {
-  "version": 5,
+  "version": 7,
   "scope": {
     "through_tranche": 8,
     "note": "Tranches 0-8 are due, including the next two as forward evidence; 9-13 are scheduled and produce no finding."
+  },
+  "standards": {
+    "note": "The editions and concepts the output standard is measured against (D79). An `implemented` concept resolves to a migration table or a registered action; an `excluded` concept names why. Checked by scripts/check-output-standard.py and crates/actions/tests/framework_targets.rs.",
+    "editions": {
+      "SAFe": "6.0",
+      "TOGAF": "10",
+      "MSP": "5th edition",
+      "PMP": "PMBOK Guide 7th edition",
+      "SPEC": "V2",
+      "Delivery": "03-DELIVERY"
+    },
+    "concepts": [
+      {
+        "key": "portfolio",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "portfolio"
+        }
+      },
+      {
+        "key": "programme",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme"
+        }
+      },
+      {
+        "key": "project",
+        "standard": "SAFe",
+        "level": "project",
+        "status": "implemented",
+        "implementation": {
+          "table": "project"
+        }
+      },
+      {
+        "key": "story",
+        "standard": "SAFe",
+        "level": "work_package",
+        "status": "implemented",
+        "implementation": {
+          "table": "card"
+        }
+      },
+      {
+        "key": "cadence",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_cadence"
+        }
+      },
+      {
+        "key": "tranche",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_tranche"
+        }
+      },
+      {
+        "key": "business_capability",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "business_capability"
+        }
+      },
+      {
+        "key": "epic",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {
+          "table": "epic"
+        }
+      },
+      {
+        "key": "feature",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {
+          "table": "feature"
+        }
+      },
+      {
+        "key": "system_demo_credit",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "programme_demo_credit"
+        }
+      },
+      {
+        "key": "approval_gate",
+        "standard": "MSP",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {
+          "table": "approval"
+        }
+      },
+      {
+        "key": "traceability",
+        "standard": "Delivery",
+        "level": "work_package",
+        "status": "implemented",
+        "implementation": {
+          "table": "trace_link"
+        }
+      },
+      {
+        "key": "solution_train",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "The Large Solution level is excluded: conveyor runs a single value stream, so no solution train is modelled."
+      },
+      {
+        "key": "solution_intent",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "A solution-intent row belongs to the Large Solution level; a programme-level statement of intent remains an optional governed asset, not a claimed SAFe row."
+      },
+      {
+        "key": "supplier_coordination",
+        "standard": "SAFe",
+        "level": "large_solution",
+        "status": "excluded",
+        "reason": "No supplier or solution-train chain is modelled; the programme supplies its own delivery."
+      },
+      {
+        "key": "value_stream",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "value_stream"}
+      },
+      {
+        "key": "team",
+        "standard": "SAFe",
+        "level": "team",
+        "status": "implemented",
+        "implementation": {"table": "team"}
+      },
+      {
+        "key": "strategic_theme",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "strategic_theme"}
+      },
+      {
+        "key": "value_stream_budget",
+        "standard": "SAFe",
+        "level": "portfolio",
+        "status": "implemented",
+        "implementation": {"table": "value_stream_budget"}
+      },
+      {
+        "key": "pi_objective",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_objective"}
+      },
+      {
+        "key": "pi_risk",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_risk"}
+      },
+      {
+        "key": "pi_confidence_vote",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"table": "pi_confidence_vote"}
+      },
+      {
+        "key": "nonfunctional_requirement",
+        "standard": "SAFe",
+        "level": "programme",
+        "status": "implemented",
+        "implementation": {"table": "nonfunctional_requirement"}
+      },
+      {
+        "key": "architectural_runway",
+        "standard": "SAFe",
+        "level": "art",
+        "status": "implemented",
+        "implementation": {"actions": ["features.create", "trace_links.create"]}
+      }
+    ]
   },
   "categories": [
     "project-brief",
@@ -3832,6 +4037,12 @@
           {
             "kind": "computed",
             "name": "programme_summary"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/business_capabilities",
+            "projection": "live"
           }
         ],
         "Strategic themes": [
@@ -3839,6 +4050,13 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/benefit_profiles"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/strategic_themes",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Value streams": [
@@ -3846,6 +4064,19 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/benefit_links"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/value_streams",
+            "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/value_stream_budgets",
+            "projection": "live",
+            "optional": true
           }
         ]
       },
@@ -3854,12 +4085,12 @@
     "safe-art": {
       "required": [
         "ART charter",
-        "Solution intent",
         "Backlog with WSJF",
         "Shared configuration"
       ],
       "optional": [
-        "Links"
+        "Links",
+        "Solution intent"
       ],
       "skeleton": "# Safe Art\n\nOne standards artefact, derived from the record or explicitly absent.\n\n## ART charter\n\nThe record the section derives from, or an explicit absence.\n\n## Solution intent\n\nThe record the section derives from, or an explicit absence.\n\n## Backlog with WSJF\n\nThe record the section derives from, or an explicit absence.\n\n## Shared configuration\n\nThe programme values every project inherits and the keys it locks against override.\n",
       "standard": "SAFe",
@@ -3878,6 +4109,18 @@
             "kind": "rows",
             "file": "programme.json",
             "pointer": "/programme"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/tranche_teams",
+            "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/teams",
+            "projection": "live"
           }
         ],
         "Solution intent": [
@@ -3908,6 +4151,18 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/wbs_nodes"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/epics",
+            "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/features",
+            "projection": "live"
           }
         ],
         "Shared configuration": [
@@ -5240,6 +5495,13 @@
             },
             "file": "artefacts.json",
             "pointer": "/documents"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_objectives",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Plan": [
@@ -5338,6 +5600,13 @@
             "kind": "rows",
             "file": "msp.json",
             "pointer": "/wbs_nodes"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_objectives",
+            "projection": "live",
+            "optional": true
           }
         ],
         "Measurement": [
@@ -5365,6 +5634,22 @@
             "pointer": "/demo_credits",
             "severity": "P1",
             "projection": "live"
+          },
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_confidence_votes",
+            "projection": "live",
+            "optional": true
+          }
+        ],
+        "Risks": [
+          {
+            "kind": "rows",
+            "file": "msp.json",
+            "pointer": "/pi_risks",
+            "projection": "live",
+            "optional": true
           }
         ]
       },

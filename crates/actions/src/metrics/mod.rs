@@ -708,10 +708,16 @@ fn usage_row_out(row: store::metrics::UsageRow) -> UsageRowOut {
 
 // ── flow (P1.1/P1.4) ────────────────────────────────────────────────────────────────────
 
-/// `metrics.flow` — the flow family over the board's own rows.
+/// `metrics.flow` — the flow family over the board's own rows. The three SAFe filters walk the
+/// chain card → feature → tranche → programme; a named one excludes a card with no feature and
+/// narrows the card-population figures. The run and knowledge rates stay tenant-wide for the
+/// window: those ledgers carry no card or feature link to walk.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct FlowIn {
     pub project_id: Option<Uuid>,
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub team_id: Option<Uuid>,
     pub since: Option<DateTime<Utc>>,
     pub until: Option<DateTime<Utc>>,
 }
@@ -734,17 +740,19 @@ pub struct FlowOut {
     pub block_time_seconds: Option<f64>,
     pub flow_efficiency: Option<f64>,
     /// Runs in the window that were rework: a retry (`run.attempt > 1`) or a run an approval
-    /// returned (`approval.status = 'rejected'`).
+    /// returned (`approval.status = 'rejected'`). Tenant-wide: runs carry no card or feature
+    /// link, so the card filters cannot narrow this figure.
     pub rework_count: i64,
-    /// Every run in the window — the ratio's denominator.
+    /// Every run in the window — the ratio's denominator. Tenant-wide, as `rework_count`.
     pub total_count: i64,
-    /// `rework_count / total_count`, null when the window had no runs (never NaN).
+    /// `rework_count / total_count`, null when the window had no runs (never NaN). Tenant-wide.
     pub rework_rate: Option<f64>,
     /// Retrievals with at least one hit / all retrievals in the window (v1-w1c-6). Null when
-    /// the window had no retrievals — a rate with no denominator is never zero.
+    /// the window had no retrievals — a rate with no denominator is never zero. Tenant-wide:
+    /// a retrieval carries no card or feature link.
     pub knowledge_pack_hit_rate: Option<f64>,
     /// Lessons promoted / lessons decided (promoted or rejected) in the window. Null when
-    /// nothing was decided.
+    /// nothing was decided. Tenant-wide, as the other knowledge figures.
     pub knowledge_lesson_promotion_rate: Option<f64>,
     /// Figures still without a source ledger. Both knowledge figures now have one.
     pub unavailable: Vec<UnavailableOut>,
@@ -767,7 +775,13 @@ async fn metrics_flow(
     input: FlowIn,
 ) -> Result<FlowOut, ActionError> {
     let (since, until) = window(input.since, input.until);
-    let flow = store::metrics::flow_tx(&mut *tx, ctx.tenant, input.project_id, since, until)
+    let filter = store::metrics::FlowFilter {
+        project_id: input.project_id,
+        programme_id: input.programme_id,
+        tranche_id: input.tranche_id,
+        team_id: input.team_id,
+    };
+    let flow = store::metrics::flow_tx(&mut *tx, ctx.tenant, &filter, since, until)
         .await
         .map_err(|error| metrics_error(error, ctx.action))?;
     let rework =
@@ -809,6 +823,138 @@ async fn metrics_flow(
         },
         unavailable: Vec::new(),
     })
+}
+
+// ── predictability (P7.1) ──────────────────────────────────────────────────────────────
+
+/// `metrics.predictability` — the PI attainment read over `pi_objective`, computed on read.
+///
+/// One row per PI cadence in scope. Attainment is actual ÷ planned over the measured objectives
+/// only: null when that denominator is zero or nothing is measured, never zero. A team's
+/// delivered (actual) value is its velocity at PI grain.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PredictabilityIn {
+    pub programme_id: Option<Uuid>,
+    pub tranche_id: Option<Uuid>,
+    pub cadence_id: Option<Uuid>,
+}
+
+/// One team's commitments and delivery inside a PI.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct TeamPredictabilityOut {
+    pub team_id: Uuid,
+    pub team_key: String,
+    pub objective_count: i64,
+    pub measured_objective_count: i64,
+    /// The sum of planned business value; null when the team has no objective here.
+    pub planned_value: Option<i64>,
+    /// The sum of the measured actual value; null when nothing is measured.
+    pub actual_value: Option<i64>,
+    /// actual ÷ planned over the measured objectives; null when that denominator is zero.
+    pub attainment: Option<f64>,
+}
+
+/// One PI's predictability.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PiPredictabilityOut {
+    pub cadence_id: Uuid,
+    pub period: String,
+    pub starts_on: Option<NaiveDate>,
+    pub ends_on: Option<NaiveDate>,
+    pub objective_count: i64,
+    pub measured_objective_count: i64,
+    /// The sum of planned business value; null when the PI has no objectives (never zero).
+    pub planned_value: Option<i64>,
+    /// The sum of the measured actual value; null when nothing is measured.
+    pub actual_value: Option<i64>,
+    /// actual ÷ planned over the measured objectives; null when that denominator is zero.
+    pub attainment: Option<f64>,
+    pub teams: Vec<TeamPredictabilityOut>,
+}
+
+/// Every PI cadence in scope, with the per-team breakdown.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct PredictabilityOut {
+    pub pis: Vec<PiPredictabilityOut>,
+}
+
+/// actual ÷ planned over the measured objectives; null when either side has no measurement.
+fn attainment(actual: i64, measured_planned: i64, measured: i64) -> Option<f64> {
+    if measured == 0 || measured_planned == 0 {
+        None
+    } else {
+        Some(actual as f64 / measured_planned as f64)
+    }
+}
+
+#[crate::action(
+    name = "metrics.predictability",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn metrics_predictability(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: PredictabilityIn,
+) -> Result<PredictabilityOut, ActionError> {
+    let filter = store::metrics::PredictabilityFilter {
+        programme_id: input.programme_id,
+        tranche_id: input.tranche_id,
+        cadence_id: input.cadence_id,
+    };
+    let rows = store::metrics::predictability_tx(&mut *tx, ctx.tenant, &filter)
+        .await
+        .map_err(|error| metrics_error(error, ctx.action))?;
+    let pis = rows
+        .into_iter()
+        .map(|row| {
+            let mut objective_count = 0i64;
+            let mut measured_count = 0i64;
+            let mut planned_value = 0i64;
+            let mut measured_planned_value = 0i64;
+            let mut actual_value = 0i64;
+            let mut teams = Vec::with_capacity(row.teams.len());
+            for team in row.teams {
+                objective_count += team.objective_count;
+                measured_count += team.measured_count;
+                planned_value += team.planned_value;
+                measured_planned_value += team.measured_planned_value;
+                actual_value += team.actual_value;
+                teams.push(TeamPredictabilityOut {
+                    team_id: team.team_id,
+                    team_key: team.team_key,
+                    objective_count: team.objective_count,
+                    measured_objective_count: team.measured_count,
+                    planned_value: (team.objective_count > 0).then_some(team.planned_value),
+                    actual_value: (team.measured_count > 0).then_some(team.actual_value),
+                    attainment: attainment(
+                        team.actual_value,
+                        team.measured_planned_value,
+                        team.measured_count,
+                    ),
+                });
+            }
+            PiPredictabilityOut {
+                cadence_id: row.cadence_id,
+                period: row.period,
+                starts_on: row.starts_on,
+                ends_on: row.ends_on,
+                objective_count,
+                measured_objective_count: measured_count,
+                planned_value: (objective_count > 0).then_some(planned_value),
+                actual_value: (measured_count > 0).then_some(actual_value),
+                attainment: attainment(actual_value, measured_planned_value, measured_count),
+                teams,
+            }
+        })
+        .collect();
+    Ok(PredictabilityOut { pis })
 }
 
 // ── the job and the run drill-down (P1.3) ───────────────────────────────────────────────
@@ -1177,6 +1323,7 @@ async fn metrics_reconcile(
                 due_at: None,
                 parent_card_id: None,
                 job_binding_id: None,
+                feature_id: None,
                 meta: Some(serde_json::json!({
                     "period_start": input.period_start.to_string(),
                     "period_end": input.period_end.to_string(),

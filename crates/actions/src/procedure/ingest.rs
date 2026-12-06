@@ -1199,6 +1199,7 @@ async fn open_intake_card(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 "source_asset_id": source_asset_id.to_string(),
                 "process_key": job.process_key,
@@ -2019,6 +2020,7 @@ async fn open_tool_request_card(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 "tool_request": key,
                 "tool": tool,
