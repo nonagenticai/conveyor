@@ -860,6 +860,40 @@ async fn an_out_of_set_triage_or_remedy_is_refused() {
     assert_eq!(remedy_count(&pg, &seeded, interruption).await, 0);
 }
 
+/// The narrative guard: `coach.triage` refuses a blank diagnosis. With the closed-set and
+/// confidence guards this is the action-side enforcement the triage SOP's criterion names —
+/// which is why the SOP's inspection is a deterministic checker (#1609) and a laya verdict on
+/// this one-shot step is neither needed nor retryable (#1642).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_empty_triage_narrative_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "empty narrative").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    let (status, body) = running
+        .invoke(
+            "coach.triage",
+            TOKEN,
+            json!({
+                "interruption_id": interruption,
+                "triage_class": "transient",
+                "confidence": 0.9,
+                "narrative": "   ",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a blank narrative is refused: {body}");
+    let (_, _, _, class, _) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(class, None, "the refused triage wrote nothing");
+}
+
 // ── P1.3 — a low-confidence triage routes to ask ──────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
