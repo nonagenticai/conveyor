@@ -1582,6 +1582,7 @@ mod tests {
 #[cfg(test)]
 mod declared {
     use super::*;
+    use serde_json::json;
 
     /// The kinds that write exactly one artefact, and the ones that write none.
     ///
