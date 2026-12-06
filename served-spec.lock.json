@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "a0c2d25220f84c65ee01c588046b21a9fab48e462508fe86c2afa1b12473c072",
+    "GET /api/actions": "d3f1a19e4dc58890517115ba20addd7543317d26f90128d5c97e3dcb5234d23e",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -305,6 +305,7 @@
     "POST /api/actions/fixtures.fail/invocations": "546213524338f5fbec34fe87bdbae3f4bbaacf424e3bfa932d8ad0e26c1480e6",
     "POST /api/actions/fixtures.slow/invocations": "3a7b847093c84c23a554f1a3fd7234f70a1dcef982e57f9ec9dc24179ff74b83",
     "POST /api/actions/fixtures.timeout/invocations": "b505021a15a8c7b679dc97ceaa58b94f359d1214c9938f30deaf4ef0dacb0ff8",
+    "POST /api/actions/gate_kinds.list/invocations": "d56e1b789ccfeeb2bf1280558ce8991047644a19d87bd43a35fc76c328e58083",
     "POST /api/actions/governed_assets.approve/invocations": "d255de829f403867a31d413b946da7da42075fe0e24388a6e3284f3bb79fe2bd",
     "POST /api/actions/governed_assets.bind_benefit/invocations": "7dd9b3d4e6114ec5e6507a6347259001f84cfbf30455fa91fe6ce794111dbf0e",
     "POST /api/actions/governed_assets.compose/invocations": "4ed1a51ca23360aee39fedf205f4b02c8d0c0a21ca5924be391032e965cb36c4",
