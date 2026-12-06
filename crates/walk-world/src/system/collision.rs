@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::component::{Avatar, Collider, Position, Velocity, Wall};
+use crate::resource::StairTransit;
 
 /// The fixed timestep the shell and the replay use.
 pub const STEP_SECS: f32 = 1.0 / 60.0;
@@ -19,7 +20,12 @@ pub fn integrate(mut avatar: Query<(&mut Position, &Velocity), With<Avatar>>) {
 pub fn resolve_walls(
     mut avatar: Query<(&mut Position, &Collider), With<Avatar>>,
     walls: Query<(&Position, &Collider), (With<Wall>, Without<Avatar>)>,
+    transit: Res<StairTransit>,
 ) {
+    if transit.0.is_some() {
+        // A flight's lane owns the avatar's x/z; the walls do not fight the stair.
+        return;
+    }
     let Ok((mut position, body)) = avatar.single_mut() else {
         return;
     };

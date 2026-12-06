@@ -86,6 +86,42 @@ pub struct SessionState {
     pub selection: Option<InteractableId>,
 }
 
+/// One stair flight in progress (ECS §6). `distance` runs from the departure landing along `dir`
+/// to `STAIR_RUN`; the height above the departure plane is `distance / STAIR_RUN * STOREY_HEIGHT`,
+/// signed by whether the avatar departed the lower or the upper floor.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StairLeg {
+    pub lower: LevelId,
+    pub upper: LevelId,
+    /// The node the flight starts from, in floor coordinates.
+    pub node: Vec2,
+    /// The unit travel direction (the stair's canonical axis).
+    pub dir: Vec2,
+    pub distance: f32,
+    pub departure: LevelId,
+}
+
+impl StairLeg {
+    /// The floor a completed traversal selects.
+    pub fn target(&self) -> LevelId {
+        if self.departure == self.lower {
+            self.upper
+        } else {
+            self.lower
+        }
+    }
+
+    /// Whether the avatar is climbing away from the lower floor.
+    pub fn ascending(&self) -> bool {
+        self.departure == self.lower
+    }
+}
+
+/// The avatar's transient stair state; cleared when it leaves the flight (ECS §6). A resource, not
+/// a component, so the system can set and clear it inside one fixed tick without a deferred flush.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct StairTransit(pub Option<StairLeg>);
+
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct FrameViewRes(pub FrameView);
 

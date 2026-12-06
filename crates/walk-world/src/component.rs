@@ -219,6 +219,12 @@ pub struct VerticalLink {
     pub state: LiftState,
 }
 
+/// A stair's canonical flight axis: the unit vector from the floor's entrance through the node
+/// (ECS §6). `vertical` accepts a head-on approach only, so a side swipe or a far-end approach
+/// never changes the floor.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct StairAxis(pub Vec2);
+
 /// The cord on a floor's Change Management side (ECS §4).
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AndonCord {

@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use crate::building::LinkKind;
 use crate::component::{
     Agent, AndonCord, AndonState, AnimPhase, AssumedRole, Avatar, Badge, Collider, Facing, FloorId,
-    Highlight, InRoom, Interactable, LiftPhase, LiftState, Mood, OnFloor, Position, Room, Vec2,
-    Vec3, Velocity, VerticalLink, Wall,
+    Highlight, InRoom, Interactable, LiftPhase, LiftState, Mood, OnFloor, Position, Room,
+    StairAxis, Vec2, Vec3, Velocity, VerticalLink, Wall,
 };
 use crate::entity::{InteractableId, LevelId, RoomKey, RouteId, SceneKey};
 use crate::resource::{FloorSceneCache, SceneIndex, SessionState, WorldConfig};
@@ -90,6 +90,8 @@ pub struct StairPlan {
     pub upper: LevelId,
     pub up: bool,
     pub position: Vec3,
+    /// The canonical flight axis: from the floor's entrance through the node (ECS §6).
+    pub axis: Vec2,
     pub scene: SceneKey,
 }
 
@@ -196,6 +198,11 @@ pub fn floor_plan(config: &WorldConfig, level: LevelId, engaged: bool, reason: &
         });
     }
 
+    let entrance = plan
+        .rooms
+        .first()
+        .map(|room| room.position)
+        .unwrap_or_default();
     for (index, link) in building.links.iter().enumerate() {
         if link.kind != LinkKind::Stair {
             continue;
@@ -203,23 +210,19 @@ pub fn floor_plan(config: &WorldConfig, level: LevelId, engaged: bool, reason: &
         let Some((lower, upper)) = link.levels(building) else {
             continue;
         };
-        if level == lower {
-            plan.stairs.push(StairPlan {
-                lower,
-                upper,
-                up: true,
-                position: STAIR_UP,
-                scene: SceneKey(3000 + index as u64 * 2),
-            });
-        } else if level == upper {
-            plan.stairs.push(StairPlan {
-                lower,
-                upper,
-                up: false,
-                position: STAIR_DOWN,
-                scene: SceneKey(3000 + index as u64 * 2 + 1),
-            });
+        let up = level == lower;
+        if !up && level != upper {
+            continue;
         }
+        let position = if up { STAIR_UP } else { STAIR_DOWN };
+        plan.stairs.push(StairPlan {
+            lower,
+            upper,
+            up,
+            position,
+            axis: flight_axis(position, entrance),
+            scene: SceneKey(3000 + index as u64 * 2 + u64::from(!up)),
+        });
     }
 
     for (index, agent) in config.agents.iter().enumerate() {
@@ -286,6 +289,18 @@ fn cord_bundle(plan: &CordPlan) -> impl Bundle {
     )
 }
 
+/// The unit vector from the floor entrance through a stair node; the canonical flight axis.
+fn flight_axis(node: Vec3, entrance: Vec3) -> Vec2 {
+    let dx = node.x - entrance.x;
+    let dz = node.z - entrance.z;
+    let length = (dx * dx + dz * dz).sqrt();
+    if length <= 1e-3 {
+        Vec2::new(0.0, 1.0)
+    } else {
+        Vec2::new(dx / length, dz / length)
+    }
+}
+
 fn stair_bundle(plan: &StairPlan) -> impl Bundle {
     (
         crate::entity::SceneRef(plan.scene),
@@ -295,6 +310,7 @@ fn stair_bundle(plan: &StairPlan) -> impl Bundle {
             upper: plan.upper,
             state: LiftState::default(),
         },
+        StairAxis(plan.axis),
         Position(plan.position),
         FloorId(plan.floor_for()),
     )
