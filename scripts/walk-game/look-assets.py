@@ -767,9 +767,63 @@ def convert_wordmark() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Manifest
+# Manifest and the verify contract
 # ---------------------------------------------------------------------------
 
+# The look contract: every entry the delivered bake must carry, named by role and
+# by its manifest kind. `verify` is fail-closed against this table — the manifest
+# must name exactly these ids with these kinds, each file must exist and match its
+# recorded hash and size, and the directory must carry no other payload. Dropping
+# an entry from the manifest therefore fails the gate instead of shrinking it. The
+# counts are the published LOOK facts: one HDRI, nine PBR maps, three fonts.
+LOOK_CONTRACT: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("hdri", "sky", ("sky/sky.walkcube",)),
+    (
+        "pbr",
+        "texture",
+        (
+            "textures/terrazzo_albedo.jpg",
+            "textures/terrazzo_normal.jpg",
+            "textures/terrazzo_mr.jpg",
+            "textures/plaster_albedo.jpg",
+            "textures/plaster_normal.jpg",
+            "textures/plaster_mr.jpg",
+            "textures/wood_albedo.jpg",
+            "textures/wood_normal.jpg",
+            "textures/wood_mr.jpg",
+        ),
+    ),
+    (
+        "fonts",
+        "font",
+        (
+            "fonts/Barlow-Regular.ttf",
+            "fonts/BarlowCondensed-SemiBold.ttf",
+            "fonts/DMSerifDisplay-Regular.ttf",
+        ),
+    ),
+    ("backdrop", "backdrop", ("backdrop/skyline.jpg",)),
+    ("ui", "ui", ("ui/header.jpg", "ui/wordmark.jpg")),
+    ("model", "model", ("models/palm.glb",)),
+    ("licence", "licence", ("fonts/OFL.txt", "fonts/OFL-DMSerifDisplay.txt")),
+)
+CONTRACT_IDS = {role: ids for role, _kind, ids in LOOK_CONTRACT}
+
+# The measured HDRI adaptation record; every key is named and checked.
+SKY_KEYS = ("median", "exposure", "brightest", "sun", "yawShift", "peak")
+
+# The grade the look surface publishes, proven live by the LOOK.6.1 Playwright
+# scenario. It is recorded in the manifest so the offline contract names every
+# feature and the native test pins the same declaration.
+LOOK_GRADE: dict[str, object] = {
+    "environment": True,
+    "fog": True,
+    "vignette": True,
+    "chromaticAberration": True,
+    "lensDistortion": True,
+    "bloom": True,
+    "tonemapping": "aces_fitted",
+}
 
 OUTPUTS = [
     ("sky/sky.walkcube", "sky", "hdri_indoor", "IndoorEnvironmentHDRI003 adapted to the game's sun direction; GGX-prefiltered specular + cosine diffuse RGBA16F cubes"),
@@ -818,6 +872,7 @@ def write_manifest(extra: dict) -> None:
         "generator": "scripts/walk-game/look-assets.py",
         "converter": "Pillow/numpy/fontTools; ffmpeg for EXR decode",
         "sky": extra,
+        "grade": LOOK_GRADE,
         "assets": entries,
     }
     target = OUT / "manifest.json"
@@ -890,41 +945,97 @@ def convert() -> None:
 
 
 def verify() -> None:
-    manifest = json.loads((OUT / "manifest.json").read_text())
     failures = 0
-    for entry in manifest["assets"]:
-        path = OUT / entry["id"]
-        if not path.exists():
-            print(f"MISSING {entry['id']}")
-            failures += 1
+
+    def fail(message: str) -> None:
+        nonlocal failures
+        failures += 1
+        print(message)
+
+    manifest = json.loads((OUT / "manifest.json").read_text())
+    expected = {
+        entry_id: kind
+        for _role, kind, ids in LOOK_CONTRACT
+        for entry_id in ids
+    }
+    generated = {output: kind for output, kind, _source, _adaptation in OUTPUTS}
+    if generated != expected:
+        fail("CONTRACT the generator's outputs and the verify contract disagree")
+
+    claimed: dict[str, dict] = {}
+    for entry in manifest.get("assets", []):
+        entry_id = entry.get("id", "")
+        if entry_id in claimed:
+            fail(f"DUPLICATE {entry_id}")
+        claimed[entry_id] = entry
+    for entry_id, kind in expected.items():
+        if entry_id not in claimed:
+            fail(f"MISSING {entry_id}")
             continue
-        if sha256_file(path) != entry["sha256"]:
-            print(f"CHANGED {entry['id']}")
-            failures += 1
-        if path.stat().st_size != entry["bytes"]:
-            print(f"SIZE    {entry['id']}")
-            failures += 1
+        entry = claimed[entry_id]
+        if entry.get("kind") != kind:
+            fail(f"KIND    {entry_id}: {entry.get('kind')!r} != {kind!r}")
+        if entry.get("path") != f"look/{entry_id}":
+            fail(f"PATH    {entry_id}: {entry.get('path')!r} is not look/{entry_id}")
+        if entry.get("licence") not in ("CC0-1.0", "OFL-1.1"):
+            fail(f"LICENCE {entry_id}: {entry.get('licence')!r}")
+        for field in ("sourceUrl", "author", "sha256", "sourceSha256"):
+            if not entry.get(field):
+                fail(f"EMPTY   {entry_id}: {field} is missing")
+        path = OUT / entry_id
+        if not path.exists():
+            fail(f"MISSING {entry_id} (file)")
+            continue
+        if sha256_file(path) != entry.get("sha256"):
+            fail(f"CHANGED {entry_id}")
+        if path.stat().st_size != entry.get("bytes"):
+            fail(f"SIZE    {entry_id}")
+    for entry_id in sorted(set(claimed) - set(expected)):
+        fail(f"EXTRA   {entry_id}")
+
+    # The directory carries the contract and nothing else: an unmanifested file
+    # is a delivery that no entry names, so it fails like a missing one.
+    committed = {
+        path.relative_to(OUT).as_posix()
+        for path in OUT.rglob("*")
+        if path.is_file()
+    } - {"manifest.json", "LICENSES.md"}
+    for stray in sorted(committed - set(expected)):
+        fail(f"STRAY   {stray}")
+
+    for key in SKY_KEYS:
+        if key not in manifest.get("sky", {}):
+            fail(f"SKY     sky.{key} is missing")
+    if manifest.get("grade") != LOOK_GRADE:
+        fail(f"GRADE   {json.dumps(manifest.get('grade'), sort_keys=True)}")
+
     cube = OUT / "sky" / "sky.walkcube"
-    data = cube.read_bytes()
-    magic, version, spec_size, spec_levels, diff_size, fmt, _reserved = struct.unpack(
-        "<4s6I", data[:28]
-    )
-    if magic != SKY_MAGIC or version != SKY_VERSION or fmt != SKY_FORMAT_RGBA16F:
-        print("BAD sky header")
-        failures += 1
-    expected = 28 + 6 * sum((spec_size >> level) ** 2 for level in range(spec_levels)) * 8
-    expected += 6 * diff_size * diff_size * 8
-    if len(data) != expected:
-        print(f"BAD sky length {len(data)} != {expected}")
-        failures += 1
-    for font in ("Barlow-Regular.ttf", "BarlowCondensed-SemiBold.ttf", "DMSerifDisplay-Regular.ttf"):
-        path = OUT / "fonts" / font
+    data = cube.read_bytes() if cube.exists() else b""
+    if data and len(data) < 28:
+        fail(f"BAD sky header ({len(data)} bytes)")
+    elif data:
+        magic, version, spec_size, spec_levels, diff_size, fmt, _reserved = struct.unpack(
+            "<4s6I", data[:28]
+        )
+        if magic != SKY_MAGIC or version != SKY_VERSION or fmt != SKY_FORMAT_RGBA16F:
+            fail("BAD sky header")
+        size = 28 + 6 * sum((spec_size >> level) ** 2 for level in range(spec_levels)) * 8
+        size += 6 * diff_size * diff_size * 8
+        if len(data) != size:
+            fail(f"BAD sky length {len(data)} != {size}")
+    for font in CONTRACT_IDS["fonts"]:
+        path = OUT / font
         if path.exists() and path.read_bytes()[:4] not in (b"\x00\x01\x00\x00", b"OTTO"):
-            print(f"BAD font magic {font}")
-            failures += 1
+            fail(f"BAD font magic {font}")
+
     if failures:
         raise SystemExit(f"{failures} asset check(s) failed")
-    print(f"ok: {len(manifest['assets'])} assets, sky {len(data)} bytes")
+    print(
+        f"ok: {len(claimed)} assets "
+        f"({len(CONTRACT_IDS['hdri'])} hdri, {len(CONTRACT_IDS['pbr'])} pbr, "
+        f"{len(CONTRACT_IDS['fonts'])} fonts), grade {len(LOOK_GRADE)} checks, "
+        f"sky {len(data)} bytes"
+    )
 
 
 def main() -> None:
