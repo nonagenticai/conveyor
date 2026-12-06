@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "process_key": "blog-programme-cadence",
+  "source_key": "blog-programme-blog-programme-cadence-v1",
+  "title": "BLOG-PROGRAMME — Programme cadence",
+  "xml": "processes/blog-programme-cadence.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "blog-programme-process-blog-programme-cadence-v1",
+  "purpose": "Backlog selection under a WIP limit, and the tranche review.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

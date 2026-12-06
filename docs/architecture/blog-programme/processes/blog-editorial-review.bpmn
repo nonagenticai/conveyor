@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-editorial-review" name="Editorial review" isExecutable="false">
+    <startEvent id="start" name="An article document exists" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="mechanical" />
+    <serviceTask id="mechanical" name="Run the deterministic checker" />
+    <sequenceFlow id="f2" sourceRef="mechanical" targetRef="claimmap" />
+    <serviceTask id="claimmap" name="Map sentences to dossier claims" />
+    <sequenceFlow id="f3" sourceRef="claimmap" targetRef="verdict" />
+    <userTask id="verdict" name="Editor records a quoted verdict" />
+    <sequenceFlow id="f4" sourceRef="verdict" targetRef="gate" />
+    <exclusiveGateway id="gate" name="Every row passes?" />
+    <sequenceFlow id="f5" sourceRef="gate" targetRef="fix" />
+    <task id="fix" name="Fix only the failing sections" />
+    <sequenceFlow id="f6" sourceRef="fix" targetRef="end_pass" />
+    <endEvent id="end_pass" name="Article is publishable" />
+    <sequenceFlow id="f7" sourceRef="end_pass" targetRef="end_stop" />
+    <endEvent id="end_stop" name="Three failed attempts: stop and report" />
+  </process>
+</definitions>

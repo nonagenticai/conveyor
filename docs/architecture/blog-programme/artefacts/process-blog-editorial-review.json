@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "process_key": "blog-editorial-review",
+  "source_key": "blog-programme-blog-editorial-review-v1",
+  "title": "BLOG-PROGRAMME — Editorial review",
+  "xml": "processes/blog-editorial-review.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "blog-programme-process-blog-editorial-review-v1",
+  "purpose": "The deterministic checker, the claim map and a fresh editor's quoted verdict, with a bounded fix loop.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

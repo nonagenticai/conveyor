@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-programme-cadence" name="Programme cadence" isExecutable="false">
+    <startEvent id="start" name="A cadence tick" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="backlog" />
+    <task id="backlog" name="Select the next unclaimed row" />
+    <sequenceFlow id="f2" sourceRef="backlog" targetRef="wip" />
+    <exclusiveGateway id="wip" name="Under the WIP limit?" />
+    <sequenceFlow id="f3" sourceRef="wip" targetRef="start_article" />
+    <task id="start_article" name="Start the article project" />
+    <sequenceFlow id="f4" sourceRef="start_article" targetRef="tranche" />
+    <task id="tranche" name="Review the tranche measures" />
+    <sequenceFlow id="f5" sourceRef="tranche" targetRef="end" />
+    <endEvent id="end" name="Tranche review recorded" />
+  </process>
+</definitions>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-article-production" name="Article production" isExecutable="false">
+    <startEvent id="start" name="A backlog row is claimed" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="commission" />
+    <task id="commission" name="Commission the brief" />
+    <sequenceFlow id="f2" sourceRef="commission" targetRef="research" />
+    <task id="research" name="Research the evidence" />
+    <sequenceFlow id="f3" sourceRef="research" targetRef="merge" />
+    <task id="merge" name="Merge and validate the dossier" />
+    <sequenceFlow id="f4" sourceRef="merge" targetRef="outline" />
+    <task id="outline" name="Outline the claim and beats" />
+    <sequenceFlow id="f5" sourceRef="outline" targetRef="fanout" />
+    <task id="fanout" name="Write three candidate cores" />
+    <sequenceFlow id="f6" sourceRef="fanout" targetRef="judge" />
+    <task id="judge" name="Judge and select a merge plan" />
+    <sequenceFlow id="f7" sourceRef="judge" targetRef="synthesise" />
+    <task id="synthesise" name="Synthesise the article" />
+    <sequenceFlow id="f8" sourceRef="synthesise" targetRef="review" />
+    <task id="review" name="Mechanical and editorial review" />
+    <sequenceFlow id="f9" sourceRef="review" targetRef="decide" />
+    <exclusiveGateway id="decide" name="Review passed?" />
+    <sequenceFlow id="f10" sourceRef="decide" targetRef="publish" />
+    <task id="publish" name="Open the publish PR" />
+    <sequenceFlow id="f11" sourceRef="publish" targetRef="end" />
+    <endEvent id="end" name="PR open; verify runs after merge" />
+  </process>
+</definitions>

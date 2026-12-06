@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "process_key": "blog-article-production",
+  "source_key": "blog-programme-blog-article-production-v1",
+  "title": "BLOG-PROGRAMME — Article production",
+  "xml": "processes/blog-article-production.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "blog-programme-process-blog-article-production-v1",
+  "purpose": "The six production functions as one flow from a claimed row to an open PR.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}
