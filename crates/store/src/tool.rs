@@ -816,7 +816,7 @@ pub async fn toolkit_by_key_version(
 ) -> Result<Option<ToolkitRow>, ToolStoreError> {
     let row: Option<ToolkitRow> = sqlx::query_as(
         "SELECT id, key, toolkit_version, service, title, owner, status, auth_adapter,
-                licence_app, meta
+                licence_app, meta, created_at
            FROM toolkit
           WHERE tenant_id = $1 AND key = $2 AND toolkit_version = $3",
     )

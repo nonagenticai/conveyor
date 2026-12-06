@@ -81,6 +81,7 @@ async fn add_member(pg: &support::Pg, seeded: &support::Seeded) -> String {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+// @verify=AGEST.4
 async fn an_incomplete_output_cannot_be_published() {
     let (_pg, running, _seeded) = fixture().await;
     let (status, created) = compose(

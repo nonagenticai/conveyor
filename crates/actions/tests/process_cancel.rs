@@ -200,6 +200,7 @@ async fn events(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> Vec<St
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+// @verify=AGEST.2
 async fn cancel_skips_the_remaining_steps_and_announces_each() {
     let (pg, running, seeded) = fixture().await;
     let sop = support::publish_sop(&running, "process-cancel-sop").await;
