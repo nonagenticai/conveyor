@@ -1,5 +1,10 @@
 //! D79 — the SAFe 6.0 conformance pin is machine-checked, not asserted.
 //!
+//! @verify=SAFE-P1.1 `pinned_standards_and_claims_resolve`: the output standard's editions and
+//! concept map resolve against migrations and the live registry.
+//! @verify=SAFE-P1.2 the SPEC_V2 §8.2/§8.6 statement and the ADR register (D79) are current; the
+//! offline checks are the P1.2 greps plus `scripts/seed-adr-register.py --check`.
+//!
 //! `seed/output-standard.json` declares the edition of every framework the templates name and a
 //! concept→implementation map. This test is the L3 half of §8.2's claim: an `implemented` concept
 //! must resolve to a `CREATE TABLE` in `migrations/` or to an action in the live registry, and an

@@ -1,5 +1,8 @@
 //! T0 — the organisation spine (SPEC_V2 §4, §10.3; issue #34).
 //!
+//! @verify=SAFE-P6.1 the nine SAFe roles are seeded as draft jobs (`definition: {}`), releases
+//! stay five and the organisation limits stay five.
+//!
 //! `cargo test -p conveyor-store --test organisation -- --nocapture`.
 //!
 //! Proves, at the store boundary:

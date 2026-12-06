@@ -2,10 +2,10 @@
 //!
 //! `cargo test -p conveyor-actions --test portfolio_governance`.
 //!
-//! @verify=P5.1 `funding_guardrail`: a value-stream budget is the guardrail; funding an epic so
+//! @verify=SAFE-P5.1 `funding_guardrail`: a value-stream budget is the guardrail; funding an epic so
 //! that the stream's funded total would exceed it is a 422 naming the guardrail and writes
 //! nothing; the remainder fits, and a stale `If-Match` is a 412.
-//! @verify=P5.2 `epic_transitions`: an epic moves funnel -> reviewing -> analyzing ->
+//! @verify=SAFE-P5.2 `epic_transitions`: an epic moves funnel -> reviewing -> analyzing ->
 //! portfolio_backlog (and on to implementing and done) one legal edge at a time; a skip and a
 //! backward edge are 422 and write nothing; a stale `If-Match` is a 412.
 

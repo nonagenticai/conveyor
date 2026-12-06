@@ -2,10 +2,10 @@
 //!
 //! `cargo test -p conveyor-actions --test safe_levels`.
 //!
-//! @verify=P2.1 `levels_and_membership_roundtrip`: a value stream under the programme's
+//! @verify=SAFE-P2.1 `levels_and_membership_roundtrip`: a value stream under the programme's
 //! portfolio, a persistent team, and the team joined to the tranche (the ART) all round-trip
 //! through `value_streams.*`, `teams.*` and `tranche_teams.*`.
-//! @verify=P2.2 `project_tranche_backfill_covers_the_seed`: after `programmes.refresh`, every
+//! @verify=SAFE-P2.2 `project_tranche_backfill_covers_the_seed`: after `programmes.refresh`, every
 //! seeded project whose `meta.tranche` names a tranche carries that tranche; a project whose
 //! `meta.tranche` names none keeps a null `tranche_id`.
 

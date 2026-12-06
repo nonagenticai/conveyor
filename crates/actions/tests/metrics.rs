@@ -1,6 +1,11 @@
 //! T11 — the metrics acceptance slice: the C0–C5 ladder (P3), the never-refused rule (P4) and
 //! the MSP programme metrics (P5).
 //!
+//! @verify=SAFE-P7.1 `predictability_and_team_flow`: planned vs actual objective value over the
+//! measured denominator, per team, with null (never zero) for a PI with no objectives.
+//! @verify=SAFE-P7.2 `flow_filters_by_team_and_tranche`: `metrics.flow` narrows by programme,
+//! tranche and team, and an empty pair is zero.
+//!
 //! The source rows are inserted directly: these tests are about the metrics derivation, not about
 //! the actions that create a benefit, an approval or a dependency (those are T1/T3/T10's tests).
 //

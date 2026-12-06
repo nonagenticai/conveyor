@@ -2,9 +2,9 @@
 //!
 //! `cargo test -p conveyor-actions --test gate_schema`.
 //!
-//! @verify=P8.1 `arbitrary_gate_registers`: a gate key not seeded in the vocabulary still inserts
+//! @verify=SAFE-P8.1 `arbitrary_gate_registers`: a gate key not seeded in the vocabulary still inserts
 //! an approval, and the gate kind is then readable with boundary `other`.
-//! @verify=P8.2 `seeded_safe_gates_carry_boundary`: the seeded SAFe value-boundary gates name
+//! @verify=SAFE-P8.2 `seeded_safe_gates_carry_boundary`: the seeded SAFe value-boundary gates name
 //! their real boundary.
 
 mod support;

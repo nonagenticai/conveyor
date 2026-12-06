@@ -2,13 +2,13 @@
 //!
 //! `cargo test -p conveyor-actions --test safe_cadence`.
 //!
-//! @verify=P4.1 `pi_commitments_roundtrip`: a PI cadence in a tranche with two member teams
+//! @verify=SAFE-P4.1 `pi_commitments_roundtrip`: a PI cadence in a tranche with two member teams
 //! records per-team objectives (planned and actual business value), a ROAM risk and a
 //! confidence vote, and reads them all back; a re-vote updates the one vote.
-//! @verify=P4.2 `pi_requires_a_tranche`: a PI create without a tranche (or without a timebox)
+//! @verify=SAFE-P4.2 `pi_requires_a_tranche`: a PI create without a tranche (or without a timebox)
 //! is a 422 naming the field; a sprint without a tranche is accepted; a team outside the PI's
 //! tranche cannot record an objective.
-//! @verify=P4.3 `release_kind_and_window_check`: `release` is a cadence kind, and an end before
+//! @verify=SAFE-P4.3 `release_kind_and_window_check`: `release` is a cadence kind, and an end before
 //! the start is refused by the action and by the table's CHECK for a raw writer.
 
 mod support;

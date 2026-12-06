@@ -2,10 +2,10 @@
 //!
 //! `cargo test -p conveyor-actions --test runway`.
 //!
-//! @verify=P9.1 `nfr_profile_roundtrip`: a non-functional requirement carries its ISO/IEC 25010
+//! @verify=SAFE-P9.1 `nfr_profile_roundtrip`: a non-functional requirement carries its ISO/IEC 25010
 //! quality attribute, target and measurement on exactly one scope; it round-trips through the
 //! action surface and a stale `If-Match` writes nothing.
-//! @verify=P9.2 `enabler_artifact_trace`: an enabler feature traces to the architecture artefact
+//! @verify=SAFE-P9.2 `enabler_artifact_trace`: an enabler feature traces to the architecture artefact
 //! it builds, and the edge resolves from both ends.
 
 mod support;

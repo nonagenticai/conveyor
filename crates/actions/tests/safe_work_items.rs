@@ -2,15 +2,15 @@
 //!
 //! `cargo test -p conveyor-actions --test safe_work_items`.
 //!
-//! @verify=P3.1 `epic_feature_card_chain`: an epic, a tranche-scoped feature for a team that
+//! @verify=SAFE-P3.1 `epic_feature_card_chain`: an epic, a tranche-scoped feature for a team that
 //! joined the tranche, and a card linked to the feature all round-trip through `epics.*`,
 //! `features.*` and `cards.*`; the card reads back its feature, the feature its epic and tranche.
-//! @verify=P3.2 `feature_team_must_belong_to_the_tranche`: a feature's team must be a member of
+//! @verify=SAFE-P3.2 `feature_team_must_belong_to_the_tranche`: a feature's team must be a member of
 //! its tranche; a non-member is a 422 naming `team_id`, and membership removal is refused while
 //! a feature names the team.
-//! @verify=P3.3 `capability_table_comment_disambiguates`: the AI-agent `capability` table's
+//! @verify=SAFE-P3.3 `capability_table_comment_disambiguates`: the AI-agent `capability` table's
 //! comment names it and points at `business_capability`, whose rows round-trip.
-//! @verify=P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
+//! @verify=SAFE-P3.4 `card_feature_unlink`: a card's feature link is cleared by its own action,
 //! because `cards.update` treats an absent `feature_id` as unchanged.
 
 mod support;
@@ -473,7 +473,7 @@ async fn feature_team_must_belong_to_the_tranche() {
     assert_eq!(remove.status, 409, "{}", remove.detail);
 }
 
-/// @verify=P3.4 — a card's feature link is clearable through its own action.
+/// @verify=SAFE-P3.4 — a card's feature link is clearable through its own action.
 ///
 /// `cards.update` leaves an absent `feature_id` unchanged (the `job_binding_id` precedent),
 /// so the unlink is `cards.remove_feature`: the card reads back NULL, the feature survives, a

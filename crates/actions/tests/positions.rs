@@ -1387,7 +1387,7 @@ async fn a_delegated_seat_resolves_for_the_delegate() {
     assert_eq!(refused.code, "authority_withheld");
 }
 
-/// @verify=P2.3 — an RTE seat on the tranche (the ART) is accepted, and a wrongly shaped or
+/// @verify=SAFE-P2.3 — an RTE seat on the tranche (the ART) is accepted, and a wrongly shaped or
 /// wrongly addressed tranche seat is refused.
 #[tokio::test]
 async fn tranche_scope_roundtrip() {
