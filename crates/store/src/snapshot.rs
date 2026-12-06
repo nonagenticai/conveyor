@@ -2123,6 +2123,10 @@ async fn attach_work_package_specs(
         let meta =
             crate::approval::approved_card_gate_meta_tx(&mut *conn, tenant, card_id, "card_done")
                 .await?;
+        let source = meta
+            .as_ref()
+            .and_then(|meta| meta.get("evidence_source"))
+            .and_then(Value::as_str);
         let evidence: Vec<Value> = meta
             .as_ref()
             .and_then(|meta| meta.get("evidence"))
@@ -2133,6 +2137,19 @@ async fn attach_work_package_specs(
             &mut *conn, tenant, card_id, &scenarios, &evidence,
         )
         .await?;
+        // The served row states how its evidence was obtained (`executed` from a run,
+        // `asserted` by a person), exactly as the action's `DodRowOut.source` does; only a
+        // verified row has evidence to source. P4 reads this record.
+        let mut dod = json!(dod);
+        if let Some(source) = source {
+            for row in dod.as_array_mut().into_iter().flatten() {
+                if row.get("verified").and_then(Value::as_bool) == Some(true)
+                    && let Some(object) = row.as_object_mut()
+                {
+                    object.insert("source".to_owned(), Value::String(source.to_owned()));
+                }
+            }
+        }
         let published = json!({
             "story": {
                 "persona": input.story_persona,

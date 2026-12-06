@@ -7,9 +7,11 @@
 //!
 //! 1. **accept** — a readable verdict ends the attempt `succeeded` with
 //!    `run_step.judge.decision = 'accept'`;
-//! 2. **reject → rerun** — a refused output records `judge.decision = 'reject'`, the attempt
-//!    fails with `process.judge_rejected`, and the SAME position gets a fresh attempt whose
-//!    persisted input carries `_judge_reason` for the rerun to read;
+//! 2. **reject → rerun (agent; a computed step's reject is final, RETRY.1)** — a refused agent
+//!    output records `judge.decision = 'reject'`, the attempt fails with `process.judge_rejected`,
+//!    and the SAME position gets a fresh attempt whose persisted input carries `_judge_reason`
+//!    for the rerun to read; a computed step's action already applied its effect, so its reject
+//!    fails the run and appends nothing;
 //! 3. **budget exhausted** — `max_rejects` rejects block the run (the ordinary `fail_run` path:
 //!    one `run.failed` event and the card's coach started exactly once), and no further attempt
 //!    is appended;
@@ -610,11 +612,11 @@ async fn a_checker_accepts_a_non_empty_step_output() {
 
 // ── 2. reject → rerun with the reason ───────────────────────────────────────────────────
 
-/// A refused output fails the attempt, keeps its verdict, and reruns the SAME position with the
-/// judge's reason on the new attempt's input — the only channel that tells the rerun what was
-/// wrong with the last output.
+/// @verify=RETRY.1 — a computed step's action has already applied its effect, so a judge reject
+/// is its verdict: the attempt fails with the judge's reason, the action ran once and no second
+/// attempt is appended (the D28 rerun is the agent step's contract; conveyor#1642).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_checker_reject_reruns_the_position_with_the_reason_on_its_input() {
+async fn a_computed_step_reject_fails_without_rerunning() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
@@ -649,88 +651,48 @@ async fn a_checker_reject_reruns_the_position_with_the_reason_on_its_input() {
             .is_some_and(|error| error.starts_with("process.judge_rejected:")),
         "the record names the judge refusal, got {error:?}"
     );
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.contains("checker `non_empty`")),
+        "the failure carries the judge's own reason, got {error:?}"
+    );
     let judge = judge.expect("attempt 1's verdict");
     assert_eq!(judge["decision"], "reject");
     assert_eq!(judge["reason"], "checker `non_empty`");
 
-    // The rerun and its job committed with the record: same position, next attempt.
+    // The verdict is final for a computed step: one attempt, one invocation, no rerun job.
     assert_eq!(
         judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", ""],
-        "attempt 1 is refused; the appended attempt has no verdict yet"
-    );
-    let (queued, _, _, _, queued_judge) = step_row(&pg, &seeded, &run, 1, 2).await;
-    assert_eq!(queued, "queued", "the rerun is appended, not overwritten");
-    assert!(
-        queued_judge.is_none(),
-        "the appended attempt has not been judged yet"
-    );
-    assert_eq!(
-        live_step_jobs(&pg, &seeded, &run, 1, 2).await,
-        [(
-            format!("{run}:1:2"),
-            json!({"run_id": run, "position": 1, "attempt": 2}),
-        )],
-        "the rerun's job committed with the record"
-    );
-    assert_eq!(
-        run_status(&pg, &seeded, &run).await.0,
-        "running",
-        "a budget of 3 is not spent by one reject"
-    );
-
-    execute(&pg, &seeded, &run, 1, 2).await;
-
-    // Attempt 2: the reason rides the persisted input, and the action really ran again.
-    let (next, input, _, error, next_judge) = step_row(&pg, &seeded, &run, 1, 2).await;
-    assert_eq!(next, "failed", "{error:?}");
-    assert_eq!(
-        input["card_id"],
-        json!(card),
-        "the resolved template survives"
-    );
-    assert_eq!(
-        input["custom_field_id"],
-        json!(field),
-        "the resolved template survives"
-    );
-    assert_eq!(
-        input["_judge_reason"],
-        json!("checker `non_empty`"),
-        "the rerun is told what the last output was refused for"
-    );
-    assert_eq!(
-        next_judge.expect("attempt 2's verdict")["decision"],
-        "reject"
-    );
-    assert_eq!(
-        judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", "reject", ""],
-        "attempt 1 keeps its own verdict; attempt 2's refusal queues attempt 3"
+        ["reject"],
+        "the one attempt carries its verdict"
     );
     assert_eq!(
         invocations(&pg, &seeded, "custom_fields.clear_value").await,
-        2,
-        "the rerun executed the step again"
+        1,
+        "the one-shot action ran exactly once"
     );
     assert_eq!(
         attempt_count(&pg, &seeded, &run, 1).await,
-        3,
-        "a budget of 3 lets the second refusal queue one more attempt"
+        1,
+        "no second attempt is appended for a computed step"
     );
-    assert_eq!(
-        run_status(&pg, &seeded, &run).await.0,
-        "running",
-        "two rejects have not spent a budget of 3"
+    assert!(
+        live_step_jobs(&pg, &seeded, &run, 1, 2).await.is_empty(),
+        "no rerun job is queued"
     );
+    let (state, error_class) = run_status(&pg, &seeded, &run).await;
+    assert_eq!(state, "failed", "the verdict fails the run");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
 }
 
 // ── 3. the reject budget blocks the run ─────────────────────────────────────────────────
 
-/// With `max_rejects = 2`, the second reject is the last: no third attempt is queued, the run
-/// fails through the ordinary `fail_run` path (one `run.failed` event, the coach started once).
+/// With `max_rejects = 2`, a computed step still fails on its first reject: the budget is the
+/// agent rerun's contract, and a one-shot action's verdict is final (#1642). The failure is the
+/// ordinary `fail_run` path (one `run.failed` event, the coach started once).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_reject_budget_blocks_the_run_and_starts_the_coach_once() {
+async fn a_budget_does_not_delay_a_computed_steps_verdict() {
     let (pg, running, seeded) = fixture().await;
     let (board, lane) = board_and_lane(&pg, &seeded).await;
     let card = create_card(&running, &board, &lane).await;
@@ -753,21 +715,17 @@ async fn the_reject_budget_blocks_the_run_and_starts_the_coach_once() {
     let run = start(&running, &card, "judge-block", json!({})).await;
 
     execute(&pg, &seeded, &run, 1, 1).await;
-    execute(&pg, &seeded, &run, 1, 2).await;
 
-    // Exactly two attempts, both refused; the budget queued no third.
-    assert_eq!(
-        judge_decisions(&pg, &seeded, &run, 1).await,
-        ["reject", "reject"]
-    );
+    // One attempt, refused; the budget never gets to append a second for a computed step.
+    assert_eq!(judge_decisions(&pg, &seeded, &run, 1).await, ["reject"]);
     assert_eq!(
         attempt_count(&pg, &seeded, &run, 1).await,
-        2,
-        "an exhausted budget appends no third attempt"
+        1,
+        "the budget appends no second attempt for a computed step"
     );
     assert!(
-        live_step_jobs(&pg, &seeded, &run, 1, 3).await.is_empty(),
-        "an exhausted budget queues no third job"
+        live_step_jobs(&pg, &seeded, &run, 1, 2).await.is_empty(),
+        "no rerun job is queued despite the budget"
     );
 
     // The block is the ordinary run failure, fired exactly once.

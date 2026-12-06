@@ -6,6 +6,7 @@ window.__platform = platform;
 // committed. `init` is wasm-bindgen's default export; `run` is the app entry.
 import init, {
   run,
+  profile_json,
   state_json,
   room_screen,
   building_inventory,
@@ -19,6 +20,9 @@ await init();
 // room's viewport position. The game itself never reads it back.
 window.__walkGame = {
   state: () => JSON.parse(state_json()),
+  // The render profile the app booted with (#1581): `low` on the e2e interaction project,
+  // `full` everywhere else. The wasm sets it at boot; nothing reads it back into the app.
+  profile: () => JSON.parse(profile_json()),
   roomScreen: (id) => JSON.parse(room_screen(id)),
   // The active floor's live content: the stations the renderer spawned, their counts
   // and the fixtures (the e2e building spec reads it).
@@ -37,4 +41,6 @@ window.__walkGame = {
   // the write's schema state and outcome (the e2e destinations spec reads it).
   destinations: () => JSON.parse(destinations_json()),
 };
-run();
+// `window.__walkGameProfile` is injected only by `e2e/server.mjs` for the interaction
+// project; a production page never carries it and boots `full`.
+run(window.__walkGameProfile === "low" ? "low" : "full");

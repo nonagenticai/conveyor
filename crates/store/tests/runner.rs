@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use conveyor_domain::TenantId;
 use conveyor_store::jobs;
-use conveyor_store::runner::{self, ArtefactRow, Inserted, NewRun};
+use conveyor_store::runner::{self, ArtefactRow, AttemptState, Inserted, NewRun};
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -111,6 +111,15 @@ async fn stale_attempt_result_is_rejected() {
         .expect("attempt 2 is a new key");
 
     // Attempt 1's pod finally posts. It is stale, so it must write nothing.
+    let live = jobs::get(pool, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert_eq!(
+        runner::attempt_state(&live, 1, chrono::Utc::now()),
+        AttemptState::Superseded,
+        "the typed rule and the signalled refusal agree"
+    );
     let accepted =
         runner::record_result(pool, tenant, job.id, 1, &json!({ "status": "succeeded" }))
             .await
@@ -290,6 +299,11 @@ async fn a_deferred_attempt_records_its_result() {
     );
     assert_eq!(deferred.status, "pending");
     assert!(deferred.continuation);
+    assert_eq!(
+        runner::attempt_state(&deferred, job.attempts, chrono::Utc::now()),
+        AttemptState::Live,
+        "the deferred gap is the same live attempt"
+    );
 
     let accepted = runner::record_result(
         &db.runtime,
@@ -303,5 +317,147 @@ async fn a_deferred_attempt_records_its_result() {
     assert!(
         accepted,
         "a deferred attempt is still the live attempt, so its result is recorded"
+    );
+}
+
+/// The worker's claim can lapse while its pod still runs: `running` alone is not a live attempt.
+#[tokio::test]
+async fn an_expired_lease_result_is_rejected() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let job = a_claimed_job(&db.runtime, tenant).await;
+    runner::begin(&db.runtime, tenant, &new_run(job.id, job.attempts))
+        .await
+        .expect("begin")
+        .expect("a new attempt inserts");
+
+    // The lease lapses without a defer and without a re-claim: the worker no longer owns the job.
+    sqlx::query("UPDATE job SET lease_until = now() - interval '1 second' WHERE id = $1")
+        .bind(job.id)
+        .execute(&db.super_pool)
+        .await
+        .expect("expire the lease");
+    let lapsed = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert_eq!(lapsed.status, "running");
+    assert_eq!(
+        runner::attempt_state(&lapsed, job.attempts, chrono::Utc::now()),
+        AttemptState::LeaseExpired
+    );
+
+    let accepted = runner::record_result(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.attempts,
+        &json!({ "status": "succeeded" }),
+    )
+    .await
+    .expect("the fenced write runs");
+    assert!(!accepted, "a lapsed claim is a stale fence");
+    let run = runner::attempt(&db.runtime, tenant, job.id, job.attempts)
+        .await
+        .expect("read the attempt")
+        .expect("the attempt exists");
+    assert_eq!(
+        run.status, "dispatched",
+        "the refused write left the row alone"
+    );
+    assert!(run.result.is_none());
+}
+
+/// A finished job is the last word: a pod that posts after it writes nothing.
+#[tokio::test]
+async fn a_finished_job_rejects_a_late_result() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let job = a_claimed_job(&db.runtime, tenant).await;
+    runner::begin(&db.runtime, tenant, &new_run(job.id, job.attempts))
+        .await
+        .expect("begin")
+        .expect("a new attempt inserts");
+
+    let finished = jobs::finish_succeeded(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.lease_token.expect("the claim set a lease token"),
+    )
+    .await
+    .expect("finish");
+    assert!(finished);
+    let done = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert_eq!(done.status, "succeeded");
+    assert_eq!(
+        runner::attempt_state(&done, job.attempts, chrono::Utc::now()),
+        AttemptState::Finished
+    );
+
+    let accepted = runner::record_result(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.attempts,
+        &json!({ "status": "succeeded" }),
+    )
+    .await
+    .expect("the fenced write runs");
+    assert!(!accepted, "a finished job refuses a late result");
+}
+
+/// A pending retry is not live: `fail` released the claim and the next claim bumps the attempt.
+#[tokio::test]
+async fn a_pending_retry_rejects_the_old_attempts_result() {
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let job = a_claimed_job(&db.runtime, tenant).await;
+    runner::begin(&db.runtime, tenant, &new_run(job.id, job.attempts))
+        .await
+        .expect("begin")
+        .expect("a new attempt inserts");
+
+    let failed = jobs::fail(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.lease_token.expect("the claim set a lease token"),
+        "the pod never reported",
+        Duration::from_secs(60),
+    )
+    .await
+    .expect("fail");
+    assert!(failed.changed);
+    let retrying = jobs::get(&db.runtime, tenant, job.id)
+        .await
+        .expect("read the job")
+        .expect("the row is still there");
+    assert_eq!(retrying.status, "pending");
+    assert!(
+        !retrying.continuation,
+        "a retry is a fresh claim, not a continuation"
+    );
+    assert_eq!(
+        runner::attempt_state(&retrying, job.attempts, chrono::Utc::now()),
+        AttemptState::Finished,
+        "pending without continuation is not the live attempt"
+    );
+
+    let accepted = runner::record_result(
+        &db.runtime,
+        tenant,
+        job.id,
+        job.attempts,
+        &json!({ "status": "succeeded" }),
+    )
+    .await
+    .expect("the fenced write runs");
+    assert!(
+        !accepted,
+        "a spent attempt cannot write while the job waits for its retry"
     );
 }

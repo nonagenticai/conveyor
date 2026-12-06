@@ -24,6 +24,8 @@ mod components;
 mod models;
 #[cfg(target_arch = "wasm32")]
 mod palette;
+#[cfg(target_arch = "wasm32")]
+mod records;
 mod schema;
 #[cfg(target_arch = "wasm32")]
 mod screens;

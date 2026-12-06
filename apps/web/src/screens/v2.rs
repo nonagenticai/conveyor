@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use chrono::{Duration, Utc};
 use leptos::prelude::*;
 use leptos_router::components::A;
+use leptos_router::hooks::use_params_map;
 use serde_json::json;
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
@@ -294,6 +295,15 @@ pub(crate) fn NotYetLive(slice: &'static str, detail: &'static str) -> impl Into
 #[component]
 pub fn PortfolioScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
+    let params = use_params_map();
+    // `/portfolio/:programme_id` names the programme the view is scoped to; `/portfolio` leaves
+    // it None. The parameter is consumed here so the route's URL means what it says.
+    let programme_scope = move || {
+        params
+            .get()
+            .get("programme_id")
+            .filter(|id| !id.trim().is_empty())
+    };
     let data = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         async move { load_portfolio(ctx).await }
@@ -322,9 +332,17 @@ pub fn PortfolioScreen() -> impl IntoView {
             {move || match data.get() {
                 None => view! { <p class="muted">"Loading…"</p> }.into_any(),
                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
-                Some(Ok(data)) => view! {
-                    <PortfolioBody data=data selected=selected detail=detail/>
-                }.into_any(),
+                Some(Ok(mut data)) => {
+                    let scope = programme_scope();
+                    if let Some(programme_id) = scope.as_deref() {
+                        data.projects.retain(|project| {
+                            project.programme_id.as_deref() == Some(programme_id)
+                        });
+                    }
+                    view! {
+                        <PortfolioBody data=data selected=selected detail=detail scoped=scope.is_some()/>
+                    }.into_any()
+                }
             }}
         </section>
     }
@@ -335,6 +353,7 @@ fn PortfolioBody(
     data: PortfolioData,
     selected: RwSignal<Option<String>>,
     detail: LocalResource<Result<Option<DeliveryDetail>, ApiError>>,
+    #[prop(optional)] scoped: bool,
 ) -> impl IntoView {
     let mut projects = data.projects;
     projects.sort_by(|left, right| left.key.cmp(&right.key));
@@ -451,7 +470,12 @@ fn PortfolioBody(
         }}
         <h2 id="l1">"L1 · Portfolio"</h2>
         {if project_rows.is_empty() {
-            view! { <Empty message="No projects in this tenant yet.".to_owned()/> }.into_any()
+            let message = if scoped {
+                "No projects in this programme yet."
+            } else {
+                "No projects in this tenant yet."
+            };
+            view! { <Empty message=message.to_owned()/> }.into_any()
         } else {
             view! {
                 <table class="table" id="l1-projects">

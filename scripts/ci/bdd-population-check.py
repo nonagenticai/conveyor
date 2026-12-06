@@ -207,10 +207,13 @@ def build_record(
         if not row.get("evidenced"):
             continue
         bound_row = bool(merge_sha) and scenario in needed_ids and scenario not in waived
+        evidence_row = pr_contract.EvidenceRow(
+            cells=(row_text,), value=row_text, head_sha=merge_sha
+        )
         if bound_row and not (
-            pr_contract._has_command(row_text, [])
+            pr_contract._names_command(evidence_row)
             and pr_contract.SUCCESS_RE.search(row_text)
-            and pr_contract._has_head_sha(row_text, merge_sha)
+            and pr_contract._names_head_sha(evidence_row)
         ):
             deep_gaps.append(scenario or "an unnamed scenario")
     if cls == "compliant":

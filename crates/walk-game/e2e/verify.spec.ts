@@ -96,10 +96,34 @@ async function signedIn(page: Page): Promise<void> {
     undefined,
     { timeout: t(10_000) },
   );
-  const rect = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+  // Hold until two consecutive reads agree (the P4/P5 lesson, tenant.spec.ts): a rect read
+  // mid-relayout is a silent miss.
+  let rect = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
-  await page.mouse.move(canvas!.x + rect[0] + rect[2] / 2, canvas!.y + rect[1] + rect[3] / 2);
+  const pointX = canvas!.x + rect[0] + rect[2] / 2;
+  const pointY = canvas!.y + rect[1] + rect[3] / 2;
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send
+  // (run 47428364105: rectangles at the canvas's right edge, clicks lost, 240 s timeouts).
+  if (pointX < canvas!.x || pointX >= canvas!.x + canvas!.width || pointY < canvas!.y || pointY >= canvas!.y + canvas!.height) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: rect=${JSON.stringify(rect)} point=(${pointX},${pointY}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(pointX, pointY);
   await page.waitForTimeout(120);
   await page.mouse.down();
   await page.waitForTimeout(120);

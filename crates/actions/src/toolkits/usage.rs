@@ -124,7 +124,7 @@ async fn tools_usage(
 pub struct ToolsRetireIn {
     /// The toolkit's callable prefix.
     pub toolkit_key: String,
-    /// The version to retire; absent = the latest published version.
+    /// The version to retire; absent = the latest version (draft or published).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub toolkit_version: Option<i64>,
     /// The window the zero-use claim covers (1..=365; default 30).
@@ -211,13 +211,13 @@ async fn tools_retire(
             format!("no toolkit {:?} at that version", input.toolkit_key),
         )
     })?;
-    if toolkit.status != "published" {
+    if toolkit.status == "retired" {
         return Err(ActionError::new(
             409,
-            "toolkit_not_published",
+            "toolkit_already_retired",
             format!(
-                "toolkit {:?} version {} is {}; only a published version is retired",
-                toolkit.key, toolkit.toolkit_version, toolkit.status
+                "toolkit {:?} version {} is already retired",
+                toolkit.key, toolkit.toolkit_version
             ),
         ));
     }

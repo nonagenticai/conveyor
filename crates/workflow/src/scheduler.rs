@@ -91,6 +91,9 @@ pub struct NodeRequest {
     pub procedure_key: Option<String>,
     /// The catalogue gate code a `gate` node opens.
     pub gate_kind: Option<String>,
+    /// The §5.8 scenario keys the node declares this attempt verifies; empty when it declares
+    /// none. Copied onto the attempt's `run_step.scenario_keys` (conveyor#1589).
+    pub scenario_keys: Vec<String>,
     /// The resolved input.
     pub input: Value,
     /// `uuidv5(run_id:node_id:attempt)` (S13 §5.3).
@@ -433,6 +436,7 @@ fn request(
         action: node.action.clone(),
         procedure_key: node.procedure_key.clone(),
         gate_kind: node.gate_kind.clone(),
+        scenario_keys: node.scenario_keys.clone(),
         input,
         idempotency_key: nodes::idempotency_key(run_id, &node.id, attempt),
         timeout_ms: nodes::timeout_ms(node)?,
