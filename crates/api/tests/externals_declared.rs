@@ -235,6 +235,9 @@ fn every_external_action_declares_its_services_path_prefix() {
         // prover mounts /api/check|elaborate|prove (apps/lean4-prover/src/routes.rs).
         ("webscraper", "/api"),
         ("lean4", "/api"),
+        // #1673: the media binary mounts /api/search, /api/collections, /api/score and
+        // /api/search/sources (apps/research/src/media/mod.rs).
+        ("media_discovery", "/api"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();

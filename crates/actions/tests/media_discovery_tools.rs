@@ -119,6 +119,9 @@ impl Fixture {
 }
 
 /// The three reads reach the paths the app serves, and the answer is its document unchanged.
+///
+/// @verify=t14-media-sources-readable
+/// @verify=t14-media-search-live
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_three_reads_reach_their_declared_paths() {
     let _serial = SERIAL.lock().await;
@@ -141,7 +144,9 @@ async fn the_three_reads_reach_their_declared_paths() {
     assert_eq!(fixture.stub.hits(), 3, "each call reached the service once");
 }
 
-/// The two writes reach the paths the app serves.
+/// The two writes reach the paths the app serves, and the score persists through the service.
+///
+/// @verify=t14-media-write-persists
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_two_writes_reach_their_declared_paths() {
     let _serial = SERIAL.lock().await;
@@ -167,6 +172,8 @@ async fn the_two_writes_reach_their_declared_paths() {
 
 /// Without the sealed credential the call is a typed 503, never an anonymous request the service
 /// answers 401 — the defect #410 recorded for the audio tools.
+///
+/// @verify=t14-media-unsealed-refused
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unsealed_tenant_is_refused_before_the_backend() {
     let _serial = SERIAL.lock().await;
@@ -211,6 +218,8 @@ async fn an_unknown_field_is_refused_before_the_backend() {
 /// The two persisting actions declare the write scope and a write effect; the three reads declare
 /// the read scope. This is the declaration the broker enforces, so it is asserted at the source of
 /// truth rather than through a fixture that grants every scope anyway.
+///
+/// @verify=t14-media-write-needs-scope
 #[test]
 fn the_writes_declare_the_write_scope_and_a_write_effect() {
     use conveyor_actions::registry::registry;
@@ -243,4 +252,96 @@ fn the_writes_declare_the_write_scope_and_a_write_effect() {
             "{name} scopes"
         );
     }
+}
+
+/// An unset destination is the typed refusal, never a call to a guessed host — and the alias the
+/// engine looks up is the documented `CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL` (underscores, not
+/// hyphens: the engine uppercases the alias and substitutes nothing).
+///
+/// @verify=t14-media-unconfigured-is-typed
+/// @verify=t14-media-config-present
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unset_destination_is_a_typed_refusal() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    fixture.seal_licence_token().await;
+
+    support::set_env(MEDIA_URL, "");
+    let (status, body) = fixture.invoke("media_discovery.sources", json!({})).await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(
+        body["type"], "action-service-unconfigured",
+        "the refusal is typed: {body}"
+    );
+    assert_eq!(fixture.stub.hits(), 0, "no HTTP call leaves the process");
+    support::set_env(MEDIA_URL, &fixture.stub.base);
+}
+
+/// The service alias resolves through exactly the env key the deployment sets.
+///
+/// @verify=t14-media-config-present
+#[test]
+fn the_service_alias_reads_its_documented_env_key() {
+    support::set_env(MEDIA_URL, "http://media.example.test:1");
+    assert_eq!(
+        conveyor_actions::invoke::service_url("media_discovery").as_deref(),
+        Some("http://media.example.test:1"),
+        "the alias uppercases to CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL"
+    );
+}
+
+/// The measurement that made these rows `DROP` is superseded, and the tree stops repeating it.
+///
+/// @verify=t14-media-comment-true
+#[test]
+fn the_superseded_header_claim_is_gone() {
+    let research = include_str!("../src/integrations/research.rs");
+    for stale in ["no custom-header field", "401 by construction"] {
+        assert!(
+            !research.contains(stale),
+            "research.rs still asserts the superseded claim: {stale:?}"
+        );
+    }
+    assert!(
+        research.contains("media_discovery"),
+        "research.rs names the sibling module that now declares the media surface"
+    );
+}
+
+/// The seeded toolkit binds the four tools the manifest can prove, and stays a draft until its
+/// destination probe is green. `media_discovery.score` is deliberately unbound: a manifest write
+/// must declare a read-back sibling, and its only one is a by-id route #1674 has not added yet.
+///
+/// @verify=t14-media-toolkit-bound
+/// @verify=t14-media-toolkit-publishable
+#[test]
+fn the_media_toolkit_seed_binds_the_four_provable_tools() {
+    use conveyor_actions::toolkits::manifest;
+
+    let toolkits = manifest::manifests().expect("the embedded manifests validate");
+    let toolkit = toolkits
+        .iter()
+        .find(|toolkit| toolkit.key == "media_discovery")
+        .expect("the media toolkit is embedded");
+    assert_eq!(toolkit.service, "media_discovery");
+    assert_eq!(
+        toolkit.status, "draft",
+        "draft until the destination probe is green"
+    );
+    let keys: Vec<&str> = toolkit.tools.iter().map(|tool| tool.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        ["sources", "search", "collections", "collection_create"],
+        "the bound set"
+    );
+    let create = toolkit
+        .tools
+        .iter()
+        .find(|tool| tool.key == "collection_create")
+        .expect("the write tool");
+    assert_eq!(
+        create.verification.as_deref(),
+        Some("collections"),
+        "a write declares its read-back sibling"
+    );
 }
