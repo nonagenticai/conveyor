@@ -3,7 +3,11 @@
 #   1. a red `checks-shard` job at the merge SHA makes the verdict red and names the shard + run;
 #   2. an aggregate `checks` that is green because the test job was skipped is not green;
 #   3. every shard `success` is green.
+# The flattening and shard selection live in scripts/ci/gh_shards.py; its `--self-test` case table
+# is run here, so the verdict and this harness read the same rules (#1656 P4 re-delivery).
 # No network, no clock: the live half is the `merge-verdict` job on the push to main.
+#
+# @verify=redo-1475 — both contract harnesses are re-run at the package head (#1656 P4).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -14,6 +18,13 @@ fail=0
 
 ok() { echo "ok: $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
+
+# The shared helper's case table: red/skipped/missing shard, the API page wrapper, docs-only.
+if out=$(python3 -I scripts/ci/gh_shards.py --self-test 2>&1); then
+  ok "the shared shard helper's case table passes"
+else
+  bad "the shared shard helper's case table drifted: $out"
+fi
 
 write_run() {
   local out="$1" id="$2" shard1="$3" shard2="$4" shard3="$5" shard4="$6" aggregate="$7"
@@ -108,6 +119,30 @@ if out=$($P --run-json "$run" 2>&1); then
   ok "the jobs API's page wrapper is flattened (the first live run's defect)"
 else
   bad "the jobs API page shape was not flattened: $out"
+fi
+
+# The wrapper is not a green shortcut: a red shard inside the API page shape is still red.
+run="$tmp/api-pages-red.json"
+cat >"$run" <<'EOF'
+{
+  "id": 9006,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"total_count": 4, "jobs": [
+      {"name": "checks-shard (1)", "conclusion": "success"},
+      {"name": "checks-shard (2)", "conclusion": "failure"},
+      {"name": "checks-shard (3)", "conclusion": "success"},
+      {"name": "checks-shard (4)", "conclusion": "success"}
+    ]}
+  ]
+}
+EOF
+rc=0
+out=$($P --run-json "$run" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"9006"* ]]; then
+  ok "a red shard inside the jobs API page wrapper is red and named"
+else
+  bad "expected exit 1 naming checks-shard (2) in 9006, got exit $rc: $out"
 fi
 
 # A docs-only push legitimately runs no test job; the verdict says so instead of reddening main.
