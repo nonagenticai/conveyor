@@ -365,6 +365,26 @@ pub fn refetch() {
     }
 }
 
+/// Loads the reads and any newly granted write when the platform manifest arrives.
+pub fn manifest_changed() {
+    let Some((generation, write)) = with(|state| {
+        state.open.as_ref().map(|open| {
+            let write = if state.write.is_none() {
+                open.spec.write.clone()
+            } else {
+                None
+            };
+            (open.generation, write)
+        })
+    }) else {
+        return;
+    };
+    load_reads(generation);
+    if let Some(write) = write {
+        describe_write(write, generation);
+    }
+}
+
 /// Refetches the open board when its live stream delivered a frame since the last refetch.
 /// The board owns the one stream while it is open (the platform bridge holds one at a time).
 pub fn stream_tick() {
@@ -430,6 +450,9 @@ fn describe_write(write: WriteSpec, generation: u64) {
             }
             Err(problem) => {
                 with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                        return;
+                    }
                     if let Some(form) = state.write.as_mut() {
                         form.describe = DescribeStatus::Failed(problem.text());
                         state.revision += 1;
