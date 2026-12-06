@@ -2453,6 +2453,10 @@
         {
           "to": "project",
           "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
         }
       ]
     },
