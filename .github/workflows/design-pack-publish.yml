@@ -43,6 +43,12 @@ jobs:
           # origin/main~1 is the bootstrap source on the merge that removes the pack from the tree
           # (fetch-design-pack.sh walks back to the commit that still carries it).
           fetch-depth: 2
+      - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
+        id: app-token
+        uses: actions/create-github-app-token@v3.2.0
+        with:
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
       - name: pandoc (the pages are rendered from source)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then
@@ -55,7 +61,7 @@ jobs:
           GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
           GIT_COMMITTER_NAME: design pack publisher
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
