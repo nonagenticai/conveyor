@@ -21,6 +21,7 @@
 
 use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use conveyor_domain::TenantId;
+use conveyor_domain::benchmark::specgen::test_command;
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -66,6 +67,9 @@ pub enum BenchmarkStoreError {
     /// A seed instance id repeated inside one document.
     #[error("seed instance {instance_id:?} appears twice")]
     DuplicateSeedInstance { instance_id: String },
+    /// The instance's eval script carries no extractable test command (a seed defect).
+    #[error("instance {instance_id:?} has no test command between its eval-script markers")]
+    NoTestCommand { instance_id: String },
     /// The outbox refused the event (an invalid event type or topic).
     #[error(transparent)]
     Outbox(#[from] crate::outbox::OutboxError),
@@ -436,6 +440,101 @@ pub async fn grader_instance_tx(
         parser: row.8,
     })
     .ok_or(BenchmarkStoreError::NotFound { what: "instance" })
+}
+
+/// The per-case session's instance projection — the owner's recorded exception (2026-12-06).
+///
+/// A measured agent working in an S18 case session may receive the case's test material —
+/// `test_patch`, `fail_to_pass` and the test command extracted from its eval script (the
+/// `files+test` material). The gold patch and `PASS_TO_PASS` are grader-only: they are not
+/// selected and this struct carries no field for them. The eval script document is likewise
+/// grader-only; it is read only to derive `test_command` and is never returned.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionInstance {
+    /// The instance id.
+    pub instance_id: String,
+    /// The repository.
+    pub repo: String,
+    /// The commit the patch is applied to.
+    pub base_commit: String,
+    /// The digest-pinned image.
+    pub image: String,
+    /// The task text.
+    pub problem_statement: String,
+    /// The paths the gold patch touches.
+    pub oracle_files: Vec<String>,
+    /// The test patch — admitted to the case session by the owner's 2026-12-06 exception.
+    pub test_patch: String,
+    /// The tests that must start passing — admitted to the case session.
+    pub fail_to_pass: Vec<String>,
+    /// The test command extracted from the eval script (never the script itself).
+    pub test_command: String,
+}
+
+/// Read one instance's session material: the owner's 2026-12-06 exception, narrowly.
+///
+/// The measured agent may receive `test_patch`, `fail_to_pass` and the test command derived from
+/// `eval_script`. The gold patch, `PASS_TO_PASS` and the eval script document remain grader-only
+/// (CONTRACT §19): none is selected and none is returned. The command is fixed by the stored
+/// script, so a missing or empty marker pair is a seed defect, not an empty command.
+pub async fn session_instance_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    suite_id: Uuid,
+    instance_id: &str,
+) -> Result<SessionInstance, BenchmarkStoreError> {
+    let row = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            String,
+            String,
+            Vec<String>,
+            String,
+            Vec<String>,
+            String,
+        ),
+    >(
+        "SELECT instance_id, repo, base_commit, image, problem_statement, oracle_files,
+                test_patch, fail_to_pass, eval_script
+           FROM benchmark_instance
+          WHERE tenant_id = $1 AND suite_id = $2 AND instance_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(suite_id)
+    .bind(instance_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(row) = row else {
+        return Err(BenchmarkStoreError::NotFound { what: "instance" });
+    };
+    let (
+        found_id,
+        repo,
+        base_commit,
+        image,
+        problem_statement,
+        oracle_files,
+        test_patch,
+        fail_to_pass,
+        eval_script,
+    ) = row;
+    let command = test_command(&eval_script).ok_or_else(|| BenchmarkStoreError::NoTestCommand {
+        instance_id: found_id.clone(),
+    })?;
+    Ok(SessionInstance {
+        instance_id: found_id,
+        repo,
+        base_commit,
+        image,
+        problem_statement,
+        oracle_files,
+        test_patch,
+        fail_to_pass,
+        test_command: command,
+    })
 }
 
 /// The public projection of a `benchmark_run` row.
