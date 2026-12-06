@@ -108,6 +108,7 @@ run_gate() { # $1 = the affected closure the stub returns
 
 if [ "$MODE" = all ]; then
 # 1. the measured shape is selected through its package, and the test file runs.
+# @verify=affected-package-tests
 if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; else
   bad "the consistent #1596 shape must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
@@ -123,6 +124,7 @@ grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
   && ok "the changed test file runs" || bad "the changed test file did not run"
 
 # 2. a deliberately stale expectation reds the gate before the PR.
+# @verify=affected-regression-1596
 printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"   # stale vs the source
 if run_gate "demo-pkg"; then bad "a stale expectation must red the gate"; else
   ok "a stale expectation reds the gate"; fi
@@ -137,6 +139,7 @@ git -C "$REPO" checkout -q -- . 2>/dev/null || true
 fi
 
 # 3. a docs-only diff runs no test target.
+# @verify=affected-tests-bounded
 git -C "$REPO" checkout -q main
 git -C "$REPO" checkout -q -b docs-only
 printf '# note\n' > "$REPO/README.md"
