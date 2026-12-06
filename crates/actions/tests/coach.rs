@@ -822,7 +822,12 @@ async fn a_flow_interruption_routes_to_a_remedy_it_can_apply() {
         .invoke(
             "coach.interrupt",
             TOKEN,
-            json!({"card_id": card, "trigger_kind": "board_event"}),
+            json!({
+                "card_id": card,
+                "trigger_kind": "board_event",
+                // A flow input carries its own repeat key (the producer's signature).
+                "signature": format!("board_event|card.moved|to:{active}"),
+            }),
             None,
             None,
             None,
