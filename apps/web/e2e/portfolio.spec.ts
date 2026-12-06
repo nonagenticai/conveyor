@@ -164,3 +164,85 @@ test("the programme-scoped portfolio route reads that programme's set", async ({
   await expect(page.locator("#l1-projects")).toHaveCount(0);
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+// conveyor#1702 D2 — the cadence panel and the capacity-commitment gate. Rows are created
+// through the action API; the gate opens and refuses on the server's terms, never a fixture.
+
+test("@verify=D2.1 a programme's cadences render", async ({ page, request }) => {
+  const tag = Date.now();
+  const name = `Cadence programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "pi",
+    period: `PI-${tag}`,
+  });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "sprint",
+    period: `S1-${tag}`,
+  });
+
+  await page.goto("/portfolio");
+  await page
+    .getByRole("combobox", { name: "Cadence programme" })
+    .selectOption({ label: name });
+  const table = page.getByTestId("portfolio-cadences");
+  await expect(table).toContainText(`PI-${tag}`);
+  await expect(table).toContainText(`S1-${tag}`);
+  await expect(table).toContainText("pi");
+  await expect(table).toContainText("sprint");
+});
+
+test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbatim", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const name = `Gate programme ${tag}`;
+  const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "pi",
+    period: `PI-${tag}`,
+  });
+  await invoke(request, "cadences.create", {
+    programme_id: programme.id,
+    kind: "sprint",
+    period: `S1-${tag}`,
+  });
+
+  await page.goto("/portfolio");
+  await page
+    .getByRole("combobox", { name: "Cadence programme" })
+    .selectOption({ label: name });
+  const table = page.getByTestId("portfolio-cadences");
+
+  // The sprint cadence refuses the PI plan action with the server's own code.
+  await table
+    .locator("tr", { hasText: `S1-${tag}` })
+    .getByTestId("open-cadence")
+    .click();
+  const sprintRecord = page.getByTestId("cadence-record");
+  await sprintRecord.getByTestId("record-actions").selectOption("cadences.approve_plan");
+  await page.getByTestId("action-sheet").getByRole("button", { name: "Invoke" }).click();
+  await expect(sprintRecord.getByTestId("record-problem")).toContainText("cadence_wrong_kind");
+
+  // The pi cadence opens the gate; with no decision the state is awaiting_approval.
+  await table
+    .locator("tr", { hasText: `PI-${tag}` })
+    .getByTestId("open-cadence")
+    .click();
+  const piRecord = page.getByTestId("cadence-record");
+  await piRecord.getByTestId("record-actions").selectOption("cadences.approve_plan");
+  await page.getByTestId("action-sheet").getByRole("button", { name: "Invoke" }).click();
+  await expect(table.locator("tr", { hasText: `PI-${tag}` })).toContainText("awaiting_approval");
+});
+
+test("@verify=D2.3 the capacity commitment is named honestly", async ({ page }) => {
+  await page.goto("/portfolio");
+  const note = page.getByTestId("capacity-note");
+  await expect(note).toContainText("PI plan approval");
+  await expect(note).toContainText("capacity-commitment gate");
+  await expect(note).toContainText("inference report");
+});
