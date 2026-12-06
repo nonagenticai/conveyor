@@ -1084,6 +1084,7 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
             .fetch_one(&mut *tx)
             .await
             .expect("the host project");
+    // @verify=benchmark-host-marked — the producer's host project is test residue (#1705).
     assert_eq!(
         project_meta["test_row"],
         json!(true),

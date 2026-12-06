@@ -556,9 +556,10 @@ async fn test_rows_are_excluded_and_listed() {
     }
 }
 
-/// The benchmark producer's host project is test residue (#1705). Its key is the pre-marker
-/// form `benchmark-<uuid>`; the row and its board/card stay out of the public pack, and the
-/// exclusion is visible under `programme.test_projects`.
+/// @verify=benchmark-host-excluded @verify=benchmark-host-listed — The benchmark producer's
+/// host project is test residue (#1705). Its key is the pre-marker form `benchmark-<uuid>`;
+/// the row and its board/card stay out of the public pack, and the exclusion is visible under
+/// `programme.test_projects`.
 #[tokio::test]
 async fn benchmark_host_is_excluded_and_listed() {
     let (db, f) = fixture().await;
