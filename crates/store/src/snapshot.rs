@@ -1262,10 +1262,11 @@ fn test_row_reason(row: &Value) -> Option<&'static str> {
     // `benchmark-{run.id}`. The marker above is the contract; this key rule is the bridge for
     // the hosts created before the producer marked them (#1705) and for any run that started
     // before the deploy.
-    if let Some(id) = key.strip_prefix("benchmark-") {
-        if uuid::Uuid::parse_str(id).is_ok() {
-            return Some("the benchmark producer's pre-marker host project key");
-        }
+    if key
+        .strip_prefix("benchmark-")
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+    {
+        return Some("the benchmark producer's pre-marker host project key");
     }
     None
 }
