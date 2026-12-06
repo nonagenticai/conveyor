@@ -1157,6 +1157,10 @@ async fn the_effective_tenant_family_moves_for_absent_and_self() {
 // reproducible zero-attempt refusal: `Route::Refused`, `attempts: Vec::new()`, on BOTH the
 // buffered and the streaming path.
 
+/// Pins `UNROUTED.1` and `UNROUTED.2`: a buffered and a streaming refusal, both zero-attempt,
+/// move `inference_router_requests_unrouted_total{reason="route"}` by two and create no attempt
+/// series. `UNROUTED.3` (the contract paragraph in metering.rs) is the prose half of the same
+/// rule; this test is the executable half.
 #[tokio::test]
 async fn a_refusal_before_dispatch_is_counted_by_reason() {
     let address = stub_provider("never called").await;
