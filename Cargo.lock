@@ -3051,6 +3051,7 @@ dependencies = [
  "axum",
  "chrono",
  "clap",
+ "encoding_rs",
  "futures-util",
  "http-body-util",
  "quick-xml 0.42.0",

@@ -1,0 +1,3 @@
+# Supersede P0 — Programme definition capability map
+
+Action `architecture.artifacts_supersede` at If-Match 3.

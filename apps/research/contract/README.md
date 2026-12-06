@@ -42,6 +42,35 @@ Measured from the goldens, because it decides how much of this is portable:
 - The SSRF guard refuses loopback/private/link-local targets with a `400` `HTTP_400` error, which is
   captured as the `blocked_address` golden.
 
+## The declared surface (every request field, and what happens to it)
+
+A field either has the effect below or is refused `422` **naming the field** — no field is
+silently ignored. The refusal message starts with the field name and states the missing backend.
+
+| field | served effect |
+|---|---|
+| `url`, `urls`, `timeout`, `user_agent`, `headers`, `cookies`, `link_query`, `sort_links_by_score`, `extraction_schema` | implemented (see the parity goldens) |
+| `scraper_type` = `httpx`/`auto` | implemented (`HttpxScraper`) |
+| `scraper_type` = `playwright`/`scrapy`/`curl_cffi` | refused by name |
+| `javascript_enabled`, `stealth`, `virtual_scroll`, `screenshot`, `wait_for_selector`, `wait_until` | refused by name (browser backend absent) |
+| `viewport_width` / `viewport_height` at their defaults (1920 × 1080) | accepted (no render to size) |
+| `viewport_width` / `viewport_height` otherwise | refused by name: only a browser render is affected |
+| `no_cache` | **always effectively true**: the service has no cache; every fetch is live. Accepted with either value |
+| `delay` | bulk: the interval between fetches, clamped to 0–10 s. `scrape/url` makes one request, so there is no interval to delay |
+| `follow_links`, `max_depth` > 1, `allowed_domains` | refused by name (crawl tier C-1 not built) |
+| `download_images` | refused by name (image bytes need the document store, tier D-3) |
+| `auth_config` | refused by name (needs a credential store and a browser login) |
+
+Two answers carry a stable machine code instead of `HTTP_<status>`:
+
+| condition | answer |
+|---|---|
+| an `extraction_schema` whose base or field selector is invalid, or whose base selector yields no records | `422` with `error.code = "schema_error"`, naming the selector — never an empty array |
+| a response body past the cap | `413` with `error.code = "payload_too_large"`; the body is not buffered to measure it |
+
+**Response-size cap.** `MAX_RESPONSE_BYTES`, default **8 MiB** (8 × 1024 × 1024). The read stops at
+the cap; `Content-Length` is not trusted.
+
 ## Deviations (declared, not silently ignored)
 
 | capability | state in `apps/research` | why |

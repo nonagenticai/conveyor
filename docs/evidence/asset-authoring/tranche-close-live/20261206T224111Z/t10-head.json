@@ -1,0 +1,43 @@
+== read: architecture.artifacts_get ==
+{
+  "artifact_kind": "diagram",
+  "artifact_type_id": "01a22e43-1d9d-7108-97bc-0812b5c59ced",
+  "artifact_version": 1,
+  "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "change_initiative": "",
+  "contract_id": null,
+  "document_id": "01a24d82-8a5a-71a5-9561-8a6feddf052e",
+  "id": "01a24d82-d2e3-77ee-9a50-6552c9292e19",
+  "meta": {
+    "artifact_type_key": "process_flow",
+    "authoring_key": "t10-process_flow-programme-cadence-lifecycle-v1",
+    "authoring_source_sha256": "3d1983104632b20fbb319d44a4d0bffe62e86c81fad22b2cde2178fd4a4ce03c",
+    "building_block": "BPMN 2.0",
+    "converter_version": "bpmn@2",
+    "notation": "BPMN 2.0",
+    "procedure_id": "01a24d43-1f28-7bb1-afe6-78f74a396ae3",
+    "process_key": "programme_cadence_lifecycle",
+    "renderer": "none",
+    "source_asset_id": "01a24d43-1e8b-7053-9195-6270c8b8b733",
+    "viewpoint": "process flow"
+  },
+  "phase_code": "b",
+  "plateau": "hld",
+  "project_id": "01a1d039-0d36-70c1-a5e8-f50956c5e3f9",
+  "purpose": "The ordered, role-executed cycle the design names: at a PI boundary the backlog is refined and scored, draft cards are materialised within WIP after a person approves the plan, the system demo credits only typed evidence, inspect & adapt turns every finding into a lesson, and the end-of-tranche review continues, pauses, stops or closes (close only on the last tranche) before the benefit transition measures its baseline and post-transition performance.",
+  "reviewed_at": "2026-12-06T22:39:13.549543Z",
+  "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "scope": "docs/SPEC_V2.md \u00a7 8.2\u2013\u00a7 8.3 \u2014 PI planning, backlog refinement, system demo, inspect & adapt, the MSP tranche review and the benefits realization procedure; the record's solution_concept entries (materialise / demo / retro / review / realise flows).",
+  "stakeholders": [
+    "The sponsoring group",
+    "the programme manager",
+    "the coach",
+    "the BCM",
+    "the SRO"
+  ],
+  "status": "approved",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "T10 \u2014 Programme cadence and tranche-review lifecycle",
+  "version": 2
+}

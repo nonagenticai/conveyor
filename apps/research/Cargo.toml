@@ -27,6 +27,7 @@ path = "src/discovery/main.rs"
 axum = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true }
+encoding_rs = "0.8"
 futures-util = { workspace = true }
 quick-xml = { workspace = true }
 regex = { workspace = true }
