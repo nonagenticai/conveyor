@@ -119,6 +119,8 @@ DATA=(
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
+  # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
+  "bash scripts/ci/tests/gate_affected_scope.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
