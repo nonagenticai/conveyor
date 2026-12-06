@@ -1,0 +1,79 @@
+---
+document: merqi/M5T/compliance-review
+version: 1
+status: draft
+project: M5T
+category: compliance-review
+phase: G
+owner: programme-architect
+reviewer: Architecture Board
+review_date: 2027-01-15
+---
+
+# M5T — compliance review
+
+Status: Phase G review, prepared in draft on 2026-12-06. The subject is the live delivery
+contract for M5T, which is `pending #1725`; this document therefore records a proposed
+relationship and no decided level. The Board or the owner signs; no session signs a compliance
+row. The evidence cited here is the lane head and the named gate at that head; a row that has not
+run is `pending`, never `met`.
+
+## Relationship
+
+**Proposed: `consistent`.** The design and the artefacts produced so far implement the governing
+decisions (D2, D10, ADR 0007) without deviating; the build commitments are not yet evidenced, so
+a stricter level cannot be proposed.
+
+The recorded relationship will be exactly one of `irrelevant`, `consistent`, `compliant`,
+`conformant`, `fully_conformant` or `non_conformant`, recorded by `architecture.reviews_record`
+against the live delivery contract. As at 2026-12-06 the relationship is **pending**: a compliance
+review without a live contract has no compliance subject (#395; programme-architect skill).
+
+## Findings
+
+| # | Requirement (source) | Artefact | Evidence | Status |
+|---|---|---|---|---|
+| F1 | Every content job is a project or work package; tools are registered actions; blueprints are data; procedures and knowledge are rows (D2) | `tool-estate-spec.md` §1, §3 | the catalogue adds actions only; no orchestrator, scheduler or Studio surface is designed | met at design |
+| F2 | The tool code is implemented now as a full SAFe project; video and website in v1 (D10) | `adr-register.md` D10; `wbs.md` P1–P9 | the P1 decision files committed (`5f4a705f2`); this artefact set | met at design |
+| F3 | D6's implementation gate is superseded for M5T only; M5A–M5C remain gated by M2 (D6/D8/D10) | `statement-of-architecture-work.md` Assignment; plan out-of-scope | no M5A/B/C flow code is in the M5T diff | met at design |
+| F4 | D7's video exclusion is amended in part and recorded, never widened silently | `adr-register.md` M5T-ADR-003; `tool-estate-spec.md` §8 | the ADR names its replacement; the live leg is blocked | met at design |
+| F5 | Model servers stay remote HTTP hosts; conveyor owns the client and compose code (ADR 0007) | `tool-estate-spec.md` §4; M5T-ADR-001 | Layout A: no new crate, no vendor SDK, no Python service | met at design |
+| F6 | One row per `(tenant, service)`; RLS enabled and forced; no dual-write; no second secret store | `tool-estate-spec.md` §5 | migrations 0144/0145 and `crates/store/src/tenant_service_endpoint.rs` are not yet in the diff | pending — P6 |
+| F7 | Destination precedence tenant row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → `unconfigured`; credential order alias → tenant token → action secret → none | `tool-estate-spec.md` §2 | the mock-transport precedence test is not yet run; `produce.script`'s credential fix is not yet in the diff | pending — P6/P7 |
+| F8 | One action = one destination; `produce.asset` splits into ingest and search | `tool-estate-spec.md` §3 | the final catalogue count and names are the registry test's; not yet added | pending — P7/P8 |
+| F9 | Outbound HTTP only in an allowlisted transport; every other actions file is `reqwest::`-free | `tool-estate-spec.md` §4; `crates/api/tests/externals_declared.rs`; `scripts/check-egress.py` | `video.rs` is the one new named transport for the allowlist; not yet in the diff | pending — P8 |
+| F10 | The 20 unresolved blueprint phases resolve to registered actions or an explicit out-of-v1 row with an owner decision | `tool-estate-spec.md` §6; `crates/produce/blueprints/unresolved.json` | the ledger still carries 20 rows at the baseline | pending — P8 |
+| F11 | The platform prerequisite is recorded and verified, never absorbed into the conveyor diff | `tool-estate-spec.md` §7; `registers.md` D-M5T-1 | `GET https://api.nonagentic.ai/tts/health` and `/asr/health` return 200; the token POST returns 200 | pending — external |
+| F12 | No fake video pass: the contract test uses a local stub; the live leg is recorded blocked | `tool-estate-spec.md` §8 | the stub test is not yet written; the blocked status is recorded in the contract and the registers | pending (contract) / blocked (live leg) |
+| F13 | Secrets are write-only; the URL may be shown; no credential in a response, log or event | `tool-estate-spec.md` §2, §5 | the leak test is not yet written | pending — P6/P7 |
+| F14 | The public tree carries no private hostname, repository slug or credential | `scripts/ci/no-private-refs.sh` | not yet re-run over the S3/S4 set | pending |
+| F15 | The delivery contract is live and approved by a distinct approver before the design gate and this review | `delivery-contract.md` | the contract is `pending #1725` | pending — Board/owner |
+| F16 | The measured baseline is recorded, not asserted | `baseline.md` | `origin/main@d8bb574bb`, 2026-12-06, with the frozen counts and migration head | met |
+
+## Waivers
+
+No waiver is requested. An accepted deviation would need the accepting asset owner, the reason,
+the cost and the risk, and a reassessment date; a row without those is refused, not filled by a
+session.
+
+The video live leg is **not** a waiver: it is a recorded scope limitation in the delivery
+contract and a register row (R-M5T-06), with the owner decision outstanding. The platform
+prerequisite is not a waiver either: it is an external dependency with its own acceptance checks.
+
+## Decision
+
+**`pending` — the Board or the owner decides; no session signature exists in this document.**
+
+The level can be recorded only when all of the following hold:
+
+1. The M5T delivery contract is live and approved by a distinct approver, and its body is
+   immutable.
+2. Every contract commitment's acceptance command is green at the then-current lane head, and the
+   evidence table in `delivery-contract.md` cites command, result and head SHA.
+3. The platform prerequisite is verified by its own live checks (health 200 on `/tts/` and
+   `/asr/`; a token-scoped POST 200), or its blocked state is explicitly accepted by the owner.
+4. The video live leg is recorded blocked, never claimed; the stub contract test is green.
+5. `scripts/ci/no-private-refs.sh` is green at the head.
+
+The decision records the decider and the date; until then the relationship stays `pending` and
+the design gate stays closed.
