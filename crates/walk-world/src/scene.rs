@@ -12,10 +12,12 @@ use crate::component::{
 };
 use crate::entity::{InteractableId, LevelId, RoomKey, RouteId, SceneKey};
 use crate::resource::{FloorSceneCache, SceneIndex, SessionState, WorldConfig};
+use crate::system::vertical::{STAIR_BOTTOM, STAIR_LEFT, STAIR_RIGHT, STAIR_TOP};
 
-/// The east stairwell: the up-stair and the down-stair sit here on every floor.
-pub const STAIR_UP: Vec3 = Vec3::new(6.0, 0.0, -3.0);
-pub const STAIR_DOWN: Vec3 = Vec3::new(-6.0, 0.0, -3.0);
+/// The lower and upper mouths of the east stairwell, in floor-local coordinates.
+const STAIR_CENTRE: f32 = (STAIR_LEFT + STAIR_RIGHT) / 2.0;
+pub const STAIR_UP: Vec3 = Vec3::new(STAIR_CENTRE, 0.0, STAIR_BOTTOM);
+pub const STAIR_DOWN: Vec3 = Vec3::new(STAIR_CENTRE, 0.0, STAIR_TOP);
 /// The lift shaft and the Change Management side of a floor.
 pub const LIFT_POS: Vec3 = Vec3::new(0.0, 0.0, 3.0);
 pub const CORD_POS: Vec3 = Vec3::new(-6.0, 0.0, 3.0);

@@ -1148,3 +1148,90 @@ async fn the_effective_tenant_family_moves_for_absent_and_self() {
         "a request asserting its own tenant books self: {self_before} -> {self_after}"
     );
 }
+
+// ── #1676: a request refused BEFORE dispatch is counted, not invisible ───────────────────────
+//
+// Measured 2026-12-06 over 7 days: requests_received_total 296 vs provider_attempts_total 257 —
+// ~39 requests (13%) made no attempt. They owe no cost event (one event per ATTEMPT), and before
+// this family they left no trace in the scrape at all. An unknown `x-provider` is the smallest
+// reproducible zero-attempt refusal: `Route::Refused`, `attempts: Vec::new()`, on BOTH the
+// buffered and the streaming path.
+
+/// Pins `UNROUTED.1` and `UNROUTED.2`: a buffered and a streaming refusal, both zero-attempt,
+/// move `inference_router_requests_unrouted_total{reason="route"}` by two and create no attempt
+/// series. `UNROUTED.3` (the contract paragraph in metering.rs) is the prose half of the same
+/// rule; this test is the executable half.
+#[tokio::test]
+async fn a_refusal_before_dispatch_is_counted_by_reason() {
+    let address = stub_provider("never called").await;
+    let before = series_value(
+        &scrape().await,
+        "inference_router_requests_unrouted_total",
+        &[("reason", "route")],
+    )
+    .unwrap_or(0.0);
+
+    // Non-streaming: a provider the catalog does not know is refused before anything is dialled.
+    let response = configured("unrouted-metrics", address)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-provider", "no-such-provider")
+                .body(completion())
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+    // Streaming: the same refusal, taken in the body after the head was sent.
+    let response = configured("unrouted-metrics", address)
+        .oneshot(
+            Request::post("/api/chat/completions")
+                .header("content-type", "application/json")
+                .header("x-provider", "no-such-provider")
+                .body(Body::from(
+                    json!({
+                        "model": "metric-model",
+                        "stream": true,
+                        "messages": [{"role": "user", "content": "metrics"}],
+                        "max_tokens": 8
+                    })
+                    .to_string(),
+                ))
+                .expect("request"),
+        )
+        .await
+        .expect("router answers");
+    // With the default (zero) stream-headers grace the refusal is the response's own status; a
+    // configured grace sends 200 and the refusal as an error frame. Both are zero-attempt endings.
+    assert!(
+        response.status().is_success() || response.status() == StatusCode::BAD_REQUEST,
+        "an unknown provider is refused either as the head status or as an error frame, got {}",
+        response.status()
+    );
+
+    let after = series_value(
+        &scrape().await,
+        "inference_router_requests_unrouted_total",
+        &[("reason", "route")],
+    )
+    .expect("the family exists after a zero-attempt refusal");
+    assert_eq!(
+        after - before,
+        2.0,
+        "both zero-attempt refusals are counted under reason=route (before {before}, after {after})"
+    );
+
+    // And the refusal genuinely made no attempt: the attempt trio does not carry this provider.
+    let body = scrape().await;
+    assert_eq!(
+        series_value(
+            &body,
+            "inference_router_provider_attempts_total",
+            &[("provider", "no-such-provider")]
+        ),
+        None,
+        "a refusal before dispatch must not create an attempt series"
+    );
+}

@@ -935,6 +935,7 @@ fn on_stream_message(value: JsValue) {
             rt.sse_buffer = rest;
             frames
         });
+        let mut touched = false;
         for frame in frames {
             if frame.event == "stream.live" {
                 continue;
@@ -946,8 +947,16 @@ fn on_stream_message(value: JsValue) {
                     rt.sse_last_id = frame.id.clone();
                 }
             });
+            touched = true;
         }
-        touch();
+        // A keepalive comment (the server pings every 15 s) changes nothing the panel draws.
+        // Rebuilding on it despawns and respawns every control, which swallows a click whose
+        // press and release straddle the rebuild — measured in runs 47540069521, 47557160816
+        // and 47562659981, where the panel's edit click never left an invocation under the
+        // software renderer's ~1–2 s frames.
+        if touched {
+            touch();
+        }
     } else if let Some(error) = message.get("error").and_then(Value::as_str) {
         with(|rt| {
             rt.sse_handle = None;
