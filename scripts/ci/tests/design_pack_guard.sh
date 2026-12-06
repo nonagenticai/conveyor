@@ -56,11 +56,21 @@ grep -q 'the snapshot derives packages the published register lacks' "$tmp/guard
   cat "$tmp/guard.log" >&2
   exit 1
 }
-grep -q 'seed_live_drift:' "$tmp/guard.log" || {
+# @verify=PG.1 — the refusal names the derived keys, not the first ten. The old witness was a
+# `seed_live_drift:` key; the 2026-12-06 refresh closed that drift and the derived set no longer
+# carries one. Witness the key list itself: a rule:subject key after `lacks: `, and more than ten
+# keys (the truncation the card names).
+grep -qE 'the snapshot derives packages the published register lacks: [a-z0-9_.-]+:' "$tmp/guard.log" || {
   echo "FAIL: the refusal did not name a derived package key" >&2
   cat "$tmp/guard.log" >&2
   exit 1
 }
+listed="$(sed -n 's/.*lacks: //p' "$tmp/guard.log" | tr ',' '\n' | grep -cE '^[[:space:]]*[a-z0-9_.-]+:' || true)"
+if [ "$listed" -le 10 ]; then
+  echo "FAIL: the refusal named only $listed derived key(s)" >&2
+  cat "$tmp/guard.log" >&2
+  exit 1
+fi
 [ ! -e "$tmp/docs/design/data/standards.json" ] || {
   echo "FAIL: the refused publish wrote a record" >&2
   exit 1
