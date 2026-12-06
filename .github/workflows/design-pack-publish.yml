@@ -19,8 +19,17 @@ on:
       - "docs/design/**"
       - "docs/decisions/**"
       - "docs/evidence/**"
-      - "scripts/ci/design-pack*.sh"
-      - "scripts/ci/design-pack*.py"
+      # #1675 re-audit: every script the publish executes, not only design-pack.sh. --data
+      # materialises the ref (build-design-pack.sh -> fetch-design-pack.sh), builds the source
+      # half, then runs board.py and the check-*.py checks; the publish commit is built by
+      # build-design-pack-ref.sh and the control snapshot written by control_snapshot.py. A
+      # change to any of them changes what the publish writes, so any of them must trigger it.
+      - "scripts/ci/*design-pack*.sh"
+      - "scripts/ci/*design-pack*.py"
+      - "scripts/ci/control_snapshot.py"
+      - "scripts/ci/board.py"
+      - "scripts/ci/check-*.py"
+      - "scripts/ci/tests/*.sh"
   workflow_dispatch:
 
 # Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would

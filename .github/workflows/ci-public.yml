@@ -511,6 +511,13 @@ jobs:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
+    # needs the same read scopes the publisher grants it. Write is never granted: no push here.
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -570,8 +577,15 @@ jobs:
           GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
           GIT_COMMITTER_NAME: design pack publisher
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
+          # run produces the same file (and fails the same way on an unreadable snapshot), so the
+          # commit it proves carries everything the publish would. Read-only; nothing is pushed.
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces

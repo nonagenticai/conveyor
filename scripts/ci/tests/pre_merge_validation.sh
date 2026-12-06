@@ -4,7 +4,7 @@
 #   @verify=PRE.1  an edit starts a run that reads the live PR body and prints its digest
 #   @verify=PRE.2  the pack job proves the publish commit and the fetch pins one SHA
 #   @verify=PRE.3  DESIGN_PACK_REPORT_ALL=1 reports every failing gate; the default is fail-fast
-#   @verify=PRE.4  dependency-only PRs no longer classify as walk changes
+#   @verify=PRE.4  the walk trigger is main's: manifest/dependency changes still run the suite
 #   @verify=PRE.5  design-pack-publish has a push paths filter
 #   @verify=PRE.6  publish-data.sh names the publisher dispatch, never a direct push
 #
@@ -36,6 +36,7 @@ chk_absent "PRE.1 the event payload is not the body source" 'github.event.pull_r
 # ── PRE.2 — the pack job proves the publish commit; the fetch pins one SHA ────────────────────
 chk_has "PRE.2 the pack job runs the ref builder" 'build-design-pack-ref.sh' "$ci"
 chk_has "PRE.2 the ref builder's SHA is printed" 'publish would commit' "$ci"
+chk_has "PRE.2 the dry run writes the control snapshot" 'control_snapshot.py --out docs/design/docs/control.json' "$ci"
 chk_has "PRE.2 the dry run says it pushed nothing" 'nothing pushed' "$ci"
 chk_has "PRE.2 the dry run carries a git identity" 'GIT_AUTHOR_NAME: design pack publisher' "$ci"
 chk_has "PRE.2 fetch resolves the ref to a commit" 'ref_sha="$(git rev-parse "$ref^{commit}")"' "$fetch_pack"
@@ -64,16 +65,18 @@ else
   fi
 fi
 
-# ── PRE.4 — dependency-only PRs are not walk changes ──────────────────────────────────────────
-chk_absent "PRE.4 walk no longer classifies Cargo.toml" 'Cargo\.toml' "$walk"
-chk_absent "PRE.4 walk no longer classifies Cargo.lock" 'Cargo\.lock' "$walk"
-chk_absent "PRE.4 walk no longer classifies Dockerfile" 'Dockerfile' "$walk"
+# ── PRE.4 — the walk trigger is main's; proposal D's narrowing was reverted ──────────────────
+chk_has "PRE.4 walk classifies Cargo.toml" 'Cargo\.toml$' "$walk"
+chk_has "PRE.4 walk classifies Cargo.lock" 'Cargo\.lock$' "$walk"
+chk_has "PRE.4 walk classifies Dockerfile" 'Dockerfile$' "$walk"
 chk_has "PRE.4 walk sources still classify" 'apps/walk/' "$walk"
 chk_has "PRE.4 walk-world sources still classify" 'crates/walk-world/' "$walk"
 
-# ── PRE.5 — the publisher has a push path filter ──────────────────────────────────────────────
+# ── PRE.5 — the publisher has a push path filter covering the scripts it executes ─────────────
 chk_has "PRE.5 the publisher push carries paths" '    paths:' "$publisher"
-for path in 'docs/design/**' 'docs/decisions/**' 'docs/evidence/**' 'scripts/ci/design-pack*.sh' 'scripts/ci/design-pack*.py'; do
+for path in 'docs/design/**' 'docs/decisions/**' 'docs/evidence/**' \
+  'scripts/ci/*design-pack*.sh' 'scripts/ci/*design-pack*.py' 'scripts/ci/control_snapshot.py' \
+  'scripts/ci/board.py' 'scripts/ci/check-*.py' 'scripts/ci/tests/*.sh'; do
   chk_has "PRE.5 the publisher filter carries $path" "$path" "$publisher"
 done
 chk_has "PRE.5 the manual dispatch is kept" 'workflow_dispatch:' "$publisher"

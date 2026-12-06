@@ -81,9 +81,10 @@ jobs:
           fi
           # Every path this workflow's filters cover, plus the subtrees whose change feeds the
           # walk (the census reads the route table and the action registry — measured #1024).
-          # #1675: a dependency-only PR does not change the walk's behaviour and used to run
-          # the full 49-minute suite; the walk's own sources below still trigger it.
-          if printf '%s\n' "$changed" | grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)'; then
+          # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
+          # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
+          # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
+          if printf '%s\n' "$changed" | grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)'; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
 

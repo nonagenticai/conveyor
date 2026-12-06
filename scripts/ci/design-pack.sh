@@ -208,7 +208,7 @@ playwright_local() {
 
 run_list() {
   local label="$1"; shift
-  local cmd start elapsed failures=()
+  local cmd start elapsed failures=() failed
   for cmd in "$@"; do
     echo "==> $cmd"
     start=$SECONDS
@@ -230,7 +230,12 @@ run_list() {
     echo "==> [${elapsed}s] $cmd"
   done
   if [ "${#failures[@]}" -ne 0 ]; then
-    printf 'design-pack: FAILED (%s) — %s\n' "$label" "${failures[@]}" >&2
+    # Recycle the format per failure: passing the whole array to one printf consumes two
+    # arguments per cycle, so with two failures the second line lost its label and the third
+    # its command (audit finding 5, #1675).
+    for failed in "${failures[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "$failed" >&2
+    done
     echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
     exit 1
   fi
