@@ -158,6 +158,10 @@ jobs:
     if: ${{ !github.event.repository.private && needs.classify.outputs.walk == 'true' }}
     needs: [classify, census]
     runs-on: ubuntu-latest
+    # NOT CI-RUNNABLE HERE: crates/walk-game/e2e/workstation.world.spec.ts is a full-profile
+    # interaction proof that times out on SwiftShader. Its evidence is a local GPU Chrome run,
+    # and CI wiring is blocked on a GPU Playwright host (owner infrastructure: a Tailnet-bridged
+    # Linux stack or mac host provisioning). Do not add a job that pretends to run it.
     timeout-minutes: 60
     env:
       APP_ENV: development
