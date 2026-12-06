@@ -86,6 +86,20 @@ pub struct SessionState {
     pub selection: Option<InteractableId>,
 }
 
+/// The two canonical levels joined by the flight the avatar is walking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct StairFlight {
+    pub lower: LevelId,
+    pub upper: LevelId,
+}
+
+/// The horizontal origin of the current movement step and the active flight, if any.
+#[derive(Resource, Default)]
+pub struct StairTransit {
+    pub(crate) step_origin: Vec2,
+    pub(crate) flight: Option<StairFlight>,
+}
+
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct FrameViewRes(pub FrameView);
 

@@ -49,7 +49,7 @@ pub use view::{ActionInfo, FrameView, NodeView, SheetContext, VerticalView, hash
 use projection::LastSeq;
 use resource::{
     CallSeq, CameraRig, FrameViewRes, Intent, LastProblem, Outbox, PromptState, Rand64,
-    RecordIndex, SnapshotGeneration, WorldClock,
+    RecordIndex, SnapshotGeneration, StairTransit, WorldClock,
 };
 
 /// The fixed timestep every replay and test uses.
@@ -327,6 +327,7 @@ impl Plugin for WalkWorldPlugin {
             .insert_resource(PresenceState::default())
             .insert_resource(RoleCatalog::default())
             .insert_resource(LastSeq::default())
+            .insert_resource(StairTransit::default())
             .add_message::<message::InputIn>()
             .add_message::<message::SnapshotIn>()
             .add_message::<message::DeltaIn>()
@@ -348,6 +349,7 @@ impl Plugin for WalkWorldPlugin {
                     system::LocomotionSet,
                     system::CollisionSet,
                     system::VerticalSet,
+                    system::SceneSet,
                     system::InteractionSet,
                     system::CameraSet,
                     system::AnimationSet,
@@ -370,6 +372,7 @@ impl Plugin for WalkWorldPlugin {
                     system::collision::resolve_walls.in_set(system::CollisionSet),
                     system::vertical::integrate_stairs.in_set(system::VerticalSet),
                     system::vertical::lift_transit.in_set(system::VerticalSet),
+                    view::activate_floor.in_set(system::SceneSet),
                     system::interaction::resolve_proximity.in_set(system::InteractionSet),
                     system::interaction::resolve_pick.in_set(system::InteractionSet),
                     system::interaction::resolve_andon.in_set(system::InteractionSet),
@@ -399,9 +402,7 @@ impl Plugin for WalkWorldPlugin {
             )
             .add_systems(
                 Update,
-                (view::activate_floor, view::build_frame_view)
-                    .chain()
-                    .in_set(system::RenderPrepareSet),
+                view::build_frame_view.in_set(system::RenderPrepareSet),
             );
     }
 }
