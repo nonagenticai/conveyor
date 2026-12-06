@@ -714,13 +714,15 @@ async fn host_tx(
         .map_err(db)?
     {
         Some(project) => project,
-        None => store::project::insert_project_tx(
-            &mut *tx,
-            tenant,
-            &NewProject::new(key, format!("Benchmark {}", run.label)),
-        )
-        .await
-        .map_err(|error| JobFailure::retryable(format!("database: {error}")))?,
+        None => {
+            // The host is plumbing for this run's cards, not programme work: the marker is the
+            // one `snapshot::test_row_reason` reads, so no public portfolio can count it.
+            let mut project = NewProject::new(key, format!("Benchmark {}", run.label));
+            project.meta = json!({ "test_row": true });
+            store::project::insert_project_tx(&mut *tx, tenant, &project)
+                .await
+                .map_err(|error| JobFailure::retryable(format!("database: {error}")))?
+        }
     };
     let board = match store::board::list_boards_tx(&mut *tx, tenant, project.id)
         .await
