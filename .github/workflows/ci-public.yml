@@ -264,6 +264,11 @@ jobs:
       - name: BPMN semantics decision
         run: bash scripts/ci/tests/bpmn_semantics_decision.sh
 
+      # conveyor#1692: BPMN is a model language while the procedure draft stays the executable
+      # home; the spec's digest pin matches the file.
+      - name: BPMN model language
+        run: bash scripts/ci/tests/bpmn_model_language.sh
+
       - name: delivery-link reconciliation fixtures
         run: bash scripts/ci/tests/reconcile_delivery_links.sh
 
