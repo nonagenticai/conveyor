@@ -83,7 +83,6 @@ struct Runway {
     pg: support::Pg,
     seeded: support::Seeded,
     programme: Uuid,
-    tranche: Uuid,
     /// The enabler feature (an `enabler_kind` row) the trace test links from.
     enabler: Uuid,
 }
@@ -123,7 +122,6 @@ async fn fixture() -> Runway {
         pg,
         seeded,
         programme,
-        tranche,
         enabler,
     }
 }
