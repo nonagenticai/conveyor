@@ -7,7 +7,8 @@
 # single declaration, never a second copy), requires one evidence row per P1–P4 Verify, and
 # re-probes the deployment. READ-ONLY: no apply, rollout, scale, restart or migration.
 #
-# The live block uses the documented kubectl access (ssh to strato-server). Where that is
+# The live block uses the documented kubectl access (ssh to the operator's kubectl host,
+# OPERATOR_SSH_TARGET). Where that is
 # refused — every GitHub-hosted CI run — the exact refusal is recorded as `SKIP scientific-live`
 # and the local assertions alone decide the exit status. On the operator host the live probes
 # run and drift (a tag-not-digest pin, a Python image, failed readiness, a changed stats shape,
@@ -82,10 +83,17 @@ else
 fi
 
 # ── live: the deployment contract, read-only, only when the documented access answers ─────────
-strato_key="${STRATO_SSH_KEY:-$HOME/.ssh/strato-vps}"
+operator_key="${OPERATOR_SSH_KEY:-}"
+operator_target="${OPERATOR_SSH_TARGET:-}"
 remote() {
-  ssh -i "$strato_key" -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new \
-    admin@100.81.177.99 "$@"
+  [ -n "$operator_target" ] || { echo "OPERATOR_SSH_TARGET is not set"; return 255; }
+  if [ -n "$operator_key" ]; then
+    ssh -i "$operator_key" -o BatchMode=yes -o ConnectTimeout=8 \
+      -o StrictHostKeyChecking=accept-new "$operator_target" "$@"
+  else
+    ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new \
+      "$operator_target" "$@"
+  fi
 }
 kube="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n scientific-processor"
 probe () { remote "$kube get $1 -o jsonpath='$2'"; }

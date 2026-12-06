@@ -84,7 +84,7 @@ The interval is the captured golden's (`ci_lower` `1.036757`, `ci_upper` `4.9632
 ## P1–P4 Verify record — re-probed 2026-12-06
 
 Re-delivered by #1656 P3; every HTTP probe ran through
-`kubectl port-forward deploy/scientific-processor 18908:8808` on strato-server, and the licence
+`kubectl port-forward deploy/scientific-processor 18908:8808` on the operator's kubectl host, and the licence
 is the Deployment's own (read from its Secret, never printed). Read-only: no cutover repeated.
 
 | Verify | Command | Output |
