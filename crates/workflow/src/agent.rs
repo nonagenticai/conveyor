@@ -156,6 +156,11 @@ pub struct AgentConfig {
     /// The `run_step` the loop executes for, when the caller knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_step_id: Option<Uuid>,
+    /// The trusted benchmark case this loop works inside (#1735 P3). The executor sets it from
+    /// the producer's request field; it rides every tool invocation's usage context. It is never
+    /// read from a model-supplied tool input — those schemas are closed and carry no case field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benchmark_case_id: Option<Uuid>,
     /// Agent→agent depth; absent is 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u8>,

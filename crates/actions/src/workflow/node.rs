@@ -695,6 +695,7 @@ impl Host<'_> {
                     "run:{}:{}:{}",
                     self.run_id, request.position, request.attempt
                 )),
+                benchmark_case_id: None,
             }),
         };
         match invoke(self.pool, registry(), self.tenant, invoke_request).await {

@@ -537,6 +537,55 @@ pub async fn session_instance_tx(
     })
 }
 
+/// A case's session binding, read by the benchmark sandbox tools (#1735 P3).
+///
+/// The tools never trust a case id from their input: the executor injects the trusted id into the
+/// invocation's usage context, and this projection is the one row it resolves. `session_ref` is
+/// the P2 session Job's name; a case whose session has not started has `None`, which the tools
+/// report as a typed `409 benchmark_session_not_ready`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SessionCase {
+    /// The `benchmark_case` row.
+    pub case_id: Uuid,
+    /// The run the case belongs to — the tools verify it equals the invocation's `usage.run_id`.
+    pub benchmark_run_id: Uuid,
+    /// The suite the run measures, needed for the instance's test material.
+    pub suite_id: Uuid,
+    /// The instance id.
+    pub instance_id: String,
+    /// The P2 session Job's name, when the producer has started it.
+    pub session_ref: Option<String>,
+}
+
+/// Read one case's session binding. The run join supplies the suite id, so the tools need one
+/// read, not three, after the case id is verified against the invocation's trusted run.
+pub async fn session_case_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    case_id: Uuid,
+) -> Result<SessionCase, BenchmarkStoreError> {
+    let row = sqlx::query_as::<_, (Uuid, Uuid, Uuid, String, Option<String>)>(
+        "SELECT c.id, c.benchmark_run_id, r.suite_id, c.instance_id, c.session_ref
+           FROM benchmark_case c
+           JOIN benchmark_run r ON r.tenant_id = c.tenant_id AND r.id = c.benchmark_run_id
+          WHERE c.tenant_id = $1 AND c.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(case_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((case_id, benchmark_run_id, suite_id, instance_id, session_ref)) = row else {
+        return Err(BenchmarkStoreError::NotFound { what: "case" });
+    };
+    Ok(SessionCase {
+        case_id,
+        benchmark_run_id,
+        suite_id,
+        instance_id,
+        session_ref,
+    })
+}
+
 /// The public projection of a `benchmark_run` row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Run {
