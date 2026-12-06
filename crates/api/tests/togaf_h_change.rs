@@ -319,6 +319,93 @@ async fn an_unrecorded_review_refuses_the_gate() {
 }
 
 #[tokio::test]
+async fn a_second_phase_h_outcome_is_refused() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let project = arch::project(&f.running, "architecture").await;
+    let project_uuid = Uuid::parse_str(&project).expect("project id");
+    let candidate = kata_candidate(&f, project_uuid).await;
+    let change =
+        arch::register_change(&f.pg, f.seeded.tenant_id, project_uuid, f.seeded.user_id).await;
+    let contract =
+        arch::request_contract(&f.running, &project, "request_for_architecture", "h").await;
+    let contract_id = arch::id_of(&contract);
+
+    // One outcome cannot name both: `kata_candidate_id` is not a key of the change outcome.
+    let (status, refused) = arch::call_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": contract_id,
+            "level": "non_conformant",
+            "delegation_ref": f.delegation,
+            "outcome": {
+                "kind": "change",
+                "change_id": change,
+                "kata_candidate_id": candidate,
+            },
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "one review naming two outcomes: {refused}");
+    assert_eq!(refused["type"], "architecture_outcome_shape", "{refused}");
+
+    // The first real outcome is accepted on that contract.
+    arch::created_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": contract_id,
+            "level": "non_conformant",
+            "delegation_ref": f.delegation,
+            "findings": [{ "finding": "the project records its one phase-H outcome" }],
+            "outcome": { "kind": "change", "change_id": change },
+        }),
+        None,
+    )
+    .await;
+
+    // A second outcome review on another contract of the same project is refused by name,
+    // before the table's partial unique index turns it into a database error.
+    let second = arch::request_contract(&f.running, &project, "statement_of_intent", "h").await;
+    let (status, refused) = arch::call_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.reviews_record",
+        json!({
+            "project_id": project,
+            "contract_id": arch::id_of(&second),
+            "level": "non_conformant",
+            "delegation_ref": f.delegation,
+            "outcome": { "kind": "kata", "kata_candidate_id": candidate },
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "a second phase-H outcome: {refused}");
+    assert_eq!(
+        refused["type"], "architecture_outcome_already_recorded",
+        "{refused}"
+    );
+
+    let outcomes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM architecture_compliance_review
+          WHERE tenant_id = $1 AND project_id = $2 AND outcome IS NOT NULL",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(project_uuid)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count outcome reviews");
+    assert_eq!(outcomes, 1, "a refused outcome wrote a review row");
+}
+
+#[tokio::test]
 async fn an_outcome_on_a_non_delivery_contract_does_not_satisfy_h() {
     let f = arch::fixture().await;
     let project = walk_to_phase_g(&f).await;

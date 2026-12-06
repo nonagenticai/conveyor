@@ -93,6 +93,17 @@ pub enum ArchitectureRule {
     /// The outcome names a change that is not an approved change row of the project.
     #[error("the outcome's change {0} is not an approved change row of this project")]
     OutcomeNotApproved(Uuid),
+    /// A phase-H outcome names exactly one change or kata, with only that kind's keys.
+    #[error("the {kind} phase-H outcome may not carry {key:?}; it names exactly one outcome")]
+    OutcomeShape {
+        /// The declared kind.
+        kind: String,
+        /// The key that does not belong to it.
+        key: String,
+    },
+    /// The project already records its one phase-H outcome.
+    #[error("the project already records its one phase-H outcome")]
+    OutcomeAlreadyRecorded,
     /// The score set is not the standard's full set.
     #[error("the {what} assessment is missing or repeats {value:?}")]
     AssessmentIncomplete {
@@ -3062,12 +3073,14 @@ pub async fn advance_phase_tx(
             }
         }
     }
-    // The review id the phase's evidence cites; G and H are the review-gated phases.
+    // The review id the phase's evidence cites. The capability's rule table (`PHASE_RULES`)
+    // says which phases are review-gated; this code applies the rule, it does not name a phase.
     let mut compliance_review_id: Option<Uuid> = None;
+    let rule = vocab::phase_rule(requested);
     // Phase G is the design gate for every delivery project, whatever its track: a live
     // delivery contract, its one compliance review, and — for a non-conformant verdict — an
     // active waiver. The profile's own contract kind above is additional, never a substitute.
-    if requested == "g" {
+    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
         let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
         compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
             .await?
@@ -3079,7 +3092,7 @@ pub async fn advance_phase_tx(
     // other contract (a draft, or a non-delivery kind) is not the phase's improvement verdict,
     // and a second outcome is a conflict rather than a stronger case. The partial unique index
     // `architecture_compliance_review_one_outcome` refuses the second row at the table.
-    if requested == "h" {
+    if rule.is_some_and(|rule| rule.closes_on_typed_outcome) {
         let outcomes: Vec<(Uuid, String, String)> = sqlx::query_as(
             "SELECT r.id, c.status, c.kind
                FROM architecture_compliance_review r
@@ -3182,12 +3195,28 @@ pub async fn record_review_tx(
         });
     }
     if let Some(outcome) = &new.outcome {
-        let kind = outcome.get("kind").and_then(Value::as_str).unwrap_or("");
-        if kind != "change" && kind != "kata" {
+        // The rule table owns the outcome's shape: one kind, and only that kind's keys. A
+        // change that also carries a kata (or any other key) is a second outcome, refused.
+        let Some(object) = outcome.as_object() else {
+            return Err(ArchitectureStoreError::Conflict {
+                what: "phase-H outcome",
+                why: "the outcome is an object naming exactly one change or kata",
+            });
+        };
+        let kind = object.get("kind").and_then(Value::as_str).unwrap_or("");
+        let Some(allowed) = vocab::outcome_keys(kind) else {
             return Err(ArchitectureStoreError::Conflict {
                 what: "phase-H outcome",
                 why: "the outcome kind must be change or kata",
             });
+        };
+        if let Some(key) = object.keys().find(|key| !allowed.contains(&key.as_str())) {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::OutcomeShape {
+                    kind: kind.to_owned(),
+                    key: key.as_str().to_owned(),
+                },
+            ));
         }
         if kind == "change" {
             let change_id = outcome
@@ -3294,6 +3323,25 @@ pub async fn record_review_tx(
                     }
                 }
             }
+        }
+        // One project, one outcome. The kind's own checks run first, so a malformed or
+        // unapproved second outcome is refused for its defect; a well-formed second outcome is
+        // refused by name here, before the table's partial unique index
+        // (`architecture_compliance_review_one_outcome`) turns it into a raw database error.
+        let recorded: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM architecture_compliance_review
+                 WHERE tenant_id = $1 AND project_id = $2 AND outcome IS NOT NULL
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(new.project_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if recorded {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::OutcomeAlreadyRecorded,
+            ));
         }
     }
     let sql = format!(
