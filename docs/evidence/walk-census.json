@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 60,
-    "actions": 753,
-    "attrs": 725,
+    "actions": 757,
+    "attrs": 729,
     "manual": 28
   },
   "provenance": {
     "app_sha256": "8dc84deaef4588dd06f6b15b552399765032b3b7d3f4440f6af9ad8b6f630b8a",
-    "actions_sha256": "cc309b9ddedfd68366be37efc0fc2fada11598c72d0ca21b4f2fff25359651b6",
-    "actions_json_sha256": "0f434fc016eff29c4ca465cc2df01b7136e009d701150a504b4c1ad2ea91df2e",
+    "actions_sha256": "f9fe06fdbd01930d4f3b36ebdb805503c12f61ae46a1da53a5ffac3c76b0001d",
+    "actions_json_sha256": "12c21e476b3ff760c2a8be4bdfbcead302f7b58ce270f9c68292a5631464207d",
     "scope_map_entries": 80
   },
   "routes": [
@@ -7040,6 +7040,66 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "nonfunctional_requirements.create",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "nonfunctional_requirements.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "nonfunctional_requirements.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "nonfunctional_requirements.update",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "governance:write"
       ],
       "metadata_complete": true,
       "status": "absent"

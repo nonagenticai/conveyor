@@ -2434,6 +2434,29 @@
       ]
     },
     {
+      "table": "nonfunctional_requirement",
+      "context": "delivery",
+      "created_in": "0146_safe_runway.sql",
+      "tenancy": "force",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "feature",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "programme",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "project",
+          "kind": "foreign_key"
+        }
+      ]
+    },
+    {
       "table": "organisation_layer",
       "context": "organisation",
       "created_in": "0074_organisation_layers.sql",
