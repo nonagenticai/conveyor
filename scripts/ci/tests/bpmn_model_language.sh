@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @verify=bpmn-spec-model-language
 # The spec admits BPMN 2.0 as a model language while the procedure draft stays the executable
 # home, and the spec's digest pin matches the file it names (conveyor#1692 bpmn-spec-model-language).
 set -euo pipefail

@@ -170,6 +170,12 @@ pub enum RenderError {
     /// The XMI document could not be read.
     #[error("the XMI document is not valid: {0}")]
     Xmi(String),
+    /// XMI is a UML/MDA format; this language has no XMI representation here.
+    #[error("XMI is a UML/MDA format; a {language} model is not exported as XMI")]
+    XmiLanguage {
+        /// The profile's language slug.
+        language: &'static str,
+    },
 }
 
 impl From<usvg::Error> for RenderError {

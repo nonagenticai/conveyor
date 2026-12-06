@@ -618,6 +618,9 @@ mod tests {
                 // GUC, because its UPDATE ran without one and FORCE RLS matched zero rows
                 // (0142_project_stage_backfill_rls.sql).
                 (142, "project stage backfill rls".to_owned()),
+                // conveyor#1692: BPMN 2.0 becomes the model layer's third language
+                // (0143_bpmn_model_language.sql).
+                (143, "bpmn model language".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

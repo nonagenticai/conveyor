@@ -21,6 +21,7 @@
 //! A rule here that rejects a legal model is worse than one that misses an illegal edge.
 
 pub mod archimate;
+pub mod bpmn;
 pub mod uml;
 
 /// The modelling language a [`Profile`] governs. `model.language` holds the same value.
@@ -30,6 +31,8 @@ pub enum Language {
     Archimate,
     /// UML 2.5.1.
     Uml,
+    /// BPMN 2.0.
+    Bpmn,
 }
 
 impl Language {
@@ -38,6 +41,7 @@ impl Language {
         match self {
             Language::Archimate => "archimate",
             Language::Uml => "uml",
+            Language::Bpmn => "bpmn",
         }
     }
 
@@ -46,6 +50,7 @@ impl Language {
         match value {
             "archimate" => Some(Language::Archimate),
             "uml" => Some(Language::Uml),
+            "bpmn" => Some(Language::Bpmn),
             _ => None,
         }
     }
@@ -215,6 +220,7 @@ pub fn for_language(language: &str, version: &str) -> Result<&'static Profile, P
     match parsed {
         Language::Archimate => matches(&archimate::PROFILE),
         Language::Uml => matches(&uml::PROFILE),
+        Language::Bpmn => matches(&bpmn::PROFILE),
     }
 }
 
@@ -246,10 +252,11 @@ mod tests {
 
     #[test]
     fn no_kind_is_listed_twice() {
-        for language in [Language::Archimate, Language::Uml] {
+        for language in [Language::Archimate, Language::Uml, Language::Bpmn] {
             let profile = match language {
                 Language::Archimate => &archimate::PROFILE,
                 Language::Uml => &uml::PROFILE,
+                Language::Bpmn => &bpmn::PROFILE,
             };
             let mut seen = std::collections::BTreeSet::new();
             for kind in kinds(profile) {
