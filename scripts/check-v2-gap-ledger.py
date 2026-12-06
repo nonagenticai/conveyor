@@ -188,15 +188,18 @@ def expected(source: dict) -> dict:
     gap_keys = {(gap["rule"], gap.get("subject")) for gap in source["gaps"]}
     archived = source.get("archived") or set()
     return {
-        # The standard holds an artefact to account only when it is MANDATORY and its project
-        # is not archived — the same two filters `build_findings` applies before it emits a
-        # finding. An on-demand artefact with no trigger is not a gap (SPEC_V2 §8 / plan v6
-        # W3.1); charging it produced 65 phantom gaps and 88 rows with no severity.
+        # The standard holds an artefact to account only when it is MANDATORY, its project is
+        # not archived, and it is DUE — the same filters `build_findings` applies before it
+        # emits a finding. A scheduled/excluded artefact is outside the standard's declared
+        # scope (`scope.through_tranche`), so it has no work package and no severity; charging
+        # it produced 88 severity-less rows and a finding queue of not-yet-due noise
+        # (SPEC_V2 §8 / plan v6 W3.1).
         "absent": {
             artefact["id"]: artefact
             for artefact in source["standards"]["artefacts"]
             if artefact["status"] == "absent"
             and artefact.get("mandatory")
+            and artefact.get("due_state") == "due"
             and str(artefact["subject"].get("project_key") or "") not in archived
         },
         "stale": {

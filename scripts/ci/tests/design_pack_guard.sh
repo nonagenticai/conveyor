@@ -56,7 +56,7 @@ grep -q 'the snapshot derives packages the published register lacks' "$tmp/guard
   cat "$tmp/guard.log" >&2
   exit 1
 }
-grep -q 'seed_live_drift:' "$tmp/guard.log" || {
+grep -Eq 'lacks: [a-z0-9_]+:[A-Za-z0-9_.-]+' "$tmp/guard.log" || {
   echo "FAIL: the refusal did not name a derived package key" >&2
   cat "$tmp/guard.log" >&2
   exit 1
