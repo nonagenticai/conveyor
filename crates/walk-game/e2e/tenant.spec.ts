@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { t } from "./timeouts";
 
 // Issue #1546: a signed-in player who belongs to more than one tenant chooses before any
 // tenant-scoped call. The measured failure (owner's console, 2026-12-04T16:45Z): `/api/me`
@@ -118,17 +119,17 @@ async function waitForStatus(page: Page, status: Platform["status"]): Promise<vo
   await page.waitForFunction(
     (wanted) => window.__walkGame?.platform?.()?.status === wanted,
     status,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
 /** Waits for a keyed control's rectangle to settle, then clicks it (the P4/P5 lesson). */
 async function clickKey(page: Page, key: string): Promise<void> {
   const keyed = (name: string) => window.__walkGame.ui().nodes[name] !== undefined;
-  await page.waitForFunction(keyed, key, { timeout: 10_000 });
+  await page.waitForFunction(keyed, key, { timeout: t(10_000) });
   let rect: Rect = await page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(t(80));
     const next: Rect = await page.evaluate((name) => window.__walkGame.ui().nodes[name], key);
     if (next[0] === rect[0] && next[1] === rect[1] && next[2] === rect[2] && next[3] === rect[3]) {
       break;
@@ -139,9 +140,9 @@ async function clickKey(page: Page, key: string): Promise<void> {
   expect(canvas).not.toBeNull();
   const [x, y, width, height] = rect;
   await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
-  await page.waitForTimeout(160);
+  await page.waitForTimeout(t(160));
   await page.mouse.down();
-  await page.waitForTimeout(160);
+  await page.waitForTimeout(t(160));
   await page.mouse.up();
 }
 

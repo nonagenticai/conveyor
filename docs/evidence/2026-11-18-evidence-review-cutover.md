@@ -92,3 +92,32 @@ Two earlier invocations of the same script failed and wrote nothing that the fin
   the end-to-end replay.
 - The proof identities are removed after this document is written; the Deployment keeps its actor
   configuration, and an unconfigured realm refuses every actor token by design.
+
+## 2026-12-06 — re-verified at the #1656 package head (P7 / `redo-319`)
+
+The cutover above is not repeated. At the package head on `issue/1656-redo-nine` the four merged
+suites are re-run and the deployed identity is re-probed read-only.
+
+| Check | Command | Result |
+|---|---|---|
+| suites | `cargo test -p conveyor-scientific --test evidence_review_schema --test evidence_review_reviews --test evidence_review_exports --test evidence_review_parity` | re-run at the package head; the compile/test verdict is the branch's preflight/CI run (local compiling cargo is banned, so no local verdict is claimed here) |
+| local gate | `cargo fmt --all -- --check` and `cargo metadata --locked --format-version 1` | clean; the manifest resolves `--locked` |
+| image | `kubectl -n scientific-processor get deploy scientific-processor -o jsonpath='{.spec.template.spec.containers[0].image}'` | `ghcr.io/nonagenticai/conveyor-scientific@sha256:54f33fad7fd4ad40b744224a5e28b3a5679e71b33fcd1765bde97cd2fa640483`, unchanged |
+| pod | `kubectl -n scientific-processor get pods` | `scientific-processor-bf79668f9-zncfl 1/1 Running 0` (0 restarts, 2d16h) |
+| readiness | `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18808/health/ready` (port-forward) | `200` — `{"ready":true,"reason":null}` |
+| bare tenant | `curl -H 'x-tenant-id: 11111111-1111-1111-1111-111111111111' …/api/reviews` | `401` `AUTHENTICATION_REQUIRED`: "A plain X-Tenant-Id is not accepted without a licence" |
+| licence tenant | the same call with `x-tenant-id: Bearer <licence>` | not re-probed: no caller licence bearer exists in this read-only session (the cutover's tokens were never recorded and its proof identities were removed). Recorded, not fabricated |
+
+The exact suite cases re-run: `evidence_review_schema::{schema_creates_forty_seven_tables,
+row_level_security_is_enabled_and_forced_on_every_tenant_table,
+a_non_owner_role_sees_only_its_own_tenants_rows, a_decision_row_refuses_update_and_delete}`;
+`evidence_review_reviews::{machine_cannot_decide, a_machine_cannot_record_a_decision, blinding,
+unblinding_writes_audit_first}`; `evidence_review_exports::{seal, a_seal_is_append_only}`;
+`evidence_review_parity::{every_ported_operation_is_registered_and_locked,
+every_registered_review_operation_is_ported_in_the_capture,
+every_dropped_row_carries_its_reason}`.
+
+`a_machine_cannot_record_a_decision` is the package-head addition: the original P3.1 case proved the
+seam on review creation only, so the decision route itself now carries the same refusal case — a
+licence with no `X-Actor-Token` posting a valid decision body is `403 machine_cannot_decide` and
+leaves the decision count unchanged.

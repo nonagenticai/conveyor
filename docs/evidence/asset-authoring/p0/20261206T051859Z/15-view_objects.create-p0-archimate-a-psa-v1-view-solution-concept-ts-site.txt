@@ -1,0 +1,3 @@
+# ts-site on P0 — Programme definition solution concept
+
+Action `view_objects.create`.

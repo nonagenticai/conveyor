@@ -7,10 +7,11 @@
 //!
 //! **The attempt number is the job's, not a counter of our own.** A dispatch reads
 //! `job.attempts` at claim time and writes it here; every pod-side write is fenced on
-//! `job.attempts = runner_run.attempt` plus a live attempt — `LIVE_ATTEMPT` below, which accepts
-//! the worker's claim (`running`, lease live) and the deferred gap between two polls (`pending`,
-//! `continuation`). An attempt whose pod arrives after the row was reclaimed bumps `job.attempts`
-//! and therefore updates zero rows — the stale-attempt test in `crates/store/tests/runner.rs` is
+//! `job.attempts = runner_run.attempt` plus a live attempt — [`attempt_state`] and its SQL
+//! rendering `LIVE_ATTEMPT`, which accept the worker's claim (`running`, lease live) and the
+//! deferred gap between two polls (`pending`, `continuation`). An attempt whose pod arrives after
+//! the row was reclaimed bumps `job.attempts` and therefore updates zero rows — the stale-attempt
+//! test in `crates/store/tests/runner.rs` is
 //! the acceptance for that fence.
 //!
 //! Bytes never live here. An artefact row names an object conveyor wrote itself from the bytes it
@@ -20,9 +21,10 @@
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
 use serde_json::Value;
-use sqlx::{PgPool, Row};
+use sqlx::{PgConnection, PgPool, Row};
 use uuid::Uuid;
 
+use crate::jobs::Job;
 use crate::scope::begin_scoped;
 
 /// One `runner_run` row.
@@ -147,14 +149,70 @@ pub async fn latest(
     Ok(row)
 }
 
-/// The attempt is live when the worker holds the claim, OR when it is between two polls.
+/// Why a pod-side write is accepted or refused. The job's attempt number is the first word.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AttemptState {
+    /// The worker holds the claim (`running`, lease live), OR the job is between two polls
+    /// (`pending`, `continuation`) — both are the attempt the pod's token names.
+    Live,
+    /// A re-claim counted a newer attempt; this token is nobody's.
+    Superseded,
+    /// `running`, but the lease has lapsed: the worker no longer holds the claim.
+    LeaseExpired,
+    /// The job finished, was cancelled, or is a fresh row nobody has claimed.
+    Finished,
+}
+
+impl AttemptState {
+    /// The only state in which a pod-side write is accepted.
+    pub fn is_live(self) -> bool {
+        matches!(self, Self::Live)
+    }
+}
+
+/// The latest attempt row for a job, on the caller's connection.
 ///
-/// A dispatched pod outlives the worker's claim: `store::jobs::defer` leaves the row `pending`
-/// with the lease cleared so the next poll can re-claim it without spending an attempt. Fencing a
-/// pod-side write on `status = 'running'` therefore refuses almost every one — measured live
-/// 2026-11-16, on the first real dispatch: `POST /result` answered 403, and once the API-side
-/// fence was corrected the same write answered 409 because these statements had not moved with
-/// it. `conveyor_api::job_routes::fence` states the same rule; the two must agree.
+/// A close gate reads this inside its own transaction; the pool-owning [`latest`] would open a
+/// second, unscoped one. The explicit tenant predicate keeps the read inside the caller's scope.
+pub async fn latest_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    job_id: Uuid,
+) -> Result<Option<Run>, sqlx::Error> {
+    let row: Option<Run> = sqlx::query_as(
+        "SELECT * FROM runner_run
+          WHERE tenant_id = $1 AND job_id = $2
+          ORDER BY attempt DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(job_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// The one typed statement of the fence rule. `LIVE_ATTEMPT` below is its SQL rendering for the
+/// three pod-side UPDATEs; the state matrix in `crates/store/tests/runner.rs` exercises every arm
+/// against both, so the Rust rule and the SQL cannot drift apart.
+///
+/// A dispatched pod outlives the worker's claim: `jobs::defer` leaves the row `pending` with the
+/// lease cleared so the next poll can re-claim it without spending an attempt. Fencing on
+/// `status = 'running'` therefore refuses almost every pod write — measured live 2026-11-16 on the
+/// first dispatch, where `POST /result` answered first 403 and then 409.
+pub fn attempt_state(job: &Job, token_attempt: i32, now: DateTime<Utc>) -> AttemptState {
+    if job.attempts != token_attempt {
+        return AttemptState::Superseded;
+    }
+    match job.status.as_str() {
+        "running" if job.lease_until.is_some_and(|until| until > now) => AttemptState::Live,
+        "running" => AttemptState::LeaseExpired,
+        "pending" if job.continuation => AttemptState::Live,
+        _ => AttemptState::Finished,
+    }
+}
+
+/// The SQL rendering of [`attempt_state`]: live when the worker holds the claim, OR when the job
+/// is between two polls. `r` is the `runner_run` alias of every statement that embeds this.
 const LIVE_ATTEMPT: &str = "EXISTS (SELECT 1 FROM job j
                          WHERE j.id = r.job_id AND j.attempts = r.attempt
                            AND ((j.status = 'running' AND j.lease_until > now())

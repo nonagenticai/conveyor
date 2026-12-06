@@ -10,7 +10,9 @@ that reads green on an aggregate it did not earn is the failure this verdict nam
 
 The verdict for a merged change is computed from the push run at the merge commit, never from an
 aggregate that may hide a skipped shard: every `checks-shard (N)` job must be `success`; a failed,
-cancelled or skipped shard is red and is named with its run and commit.
+cancelled or skipped shard is red and is named with its run and commit. The jobs-page flattening
+and the shard selection live in `scripts/ci/gh_shards.py`, whose `--self-test` case table the
+harness runs; this file is the API/CLI half only.
 
 CLI
 ---
@@ -26,13 +28,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
-SHARD_RE = re.compile(r"^checks-shard(?: \(\d+\))?$")
+# This module's own directory carries `gh_shards`; an isolated (`-I`) interpreter does not put
+# the script directory on `sys.path` (the same pattern as `board.py`).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import gh_shards
+
 SCHEMA = "conveyor.merge-verdict/1"
 
 
@@ -47,25 +53,6 @@ def gh_json(args: list[str]) -> Any:
     return json.loads(run(["gh", *args]))
 
 
-def flatten_pages(pages: Any) -> list:
-    """Flatten a paginated API answer.
-
-    The jobs endpoint (`/actions/runs/{id}/jobs`) wraps each page as
-    `{"total_count": N, "jobs": [...]}` — the first live run of this file returned RED on an
-    all-green run because only plain lists were extended (conveyor#1475 follow-up). A page that
-    is itself a list (the comments-style endpoint) is extended too; a bare job dict passes through.
-    """
-    flat: list = []
-    for page in pages:
-        if isinstance(page, list):
-            flat.extend(page)
-        elif isinstance(page, dict) and isinstance(page.get("jobs"), list):
-            flat.extend(page["jobs"])
-        else:
-            flat.append(page)
-    return flat
-
-
 def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path | None) -> dict:
     """A run record: {"id", "head_sha", "jobs": [{"name", "conclusion"}]}."""
     if run_json is not None:
@@ -76,10 +63,7 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
         return {
             "id": data.get("id", "recorded"),
             "head_sha": data.get("head_sha") or "",
-            "jobs": [
-                {"name": str(job.get("name", "")), "conclusion": job.get("conclusion")}
-                for job in flatten_pages(data.get("jobs") or [])
-            ],
+            "jobs": gh_shards.flatten_jobs(data.get("jobs") or []),
         }
     if commit:
         listing = gh_json(
@@ -97,7 +81,7 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
     if not run_id:
         raise SystemExit("merge_verdict: --run-id, --commit or --run-json is required")
     run = gh_json(["api", f"repos/{repo}/actions/runs/{run_id}"])
-    jobs = flatten_pages(
+    jobs = gh_shards.flatten_jobs(
         gh_json(
             [
                 "api",
@@ -110,41 +94,19 @@ def load_run(repo: str, run_id: str | None, commit: str | None, run_json: Path |
     return {
         "id": run.get("id", run_id),
         "head_sha": run.get("head_sha") or "",
-        "jobs": [
-            {"name": str(job.get("name", "")), "conclusion": job.get("conclusion")}
-            for job in jobs
-            if isinstance(job, dict)
-        ],
+        "jobs": jobs,
     }
 
 
 def verdict(
     repo: str, run_record: dict, label: str | None = None, docs_only: bool = False
 ) -> tuple[dict, int]:
-    shards = [job for job in run_record["jobs"] if SHARD_RE.match(job["name"].strip())]
-    reasons: list[str] = []
-    if docs_only:
-        # A docs-only push legitimately runs no test job: the aggregate short-circuits it too.
-        # The verdict is green only when every shard that DID run is green; `skipped` is the
-        # expected shape here, not a failure.
-        for shard in shards:
-            if shard["conclusion"] not in ("success", "skipped"):
-                reasons.append(
-                    f"{shard['name']} finished {shard['conclusion']!r} in run "
-                    f"{run_record['id']} at {run_record['head_sha'] or '?'}"
-                )
-    else:
-        if not shards:
-            reasons.append(
-                f"no checks-shard job in run {run_record['id']} at "
-                f"{run_record['head_sha'] or '?'}: the test job did not run"
-            )
-        for shard in shards:
-            if shard["conclusion"] != "success":
-                reasons.append(
-                    f"{shard['name']} finished {shard['conclusion']!r} in run {run_record['id']} "
-                    f"at {run_record['head_sha'] or '?'}"
-                )
+    shards, reasons = gh_shards.evaluate(
+        run_record["jobs"],
+        run=run_record["id"],
+        head_sha=run_record["head_sha"],
+        docs_only=docs_only,
+    )
     record = {
         "schema": SCHEMA,
         "repo": repo,

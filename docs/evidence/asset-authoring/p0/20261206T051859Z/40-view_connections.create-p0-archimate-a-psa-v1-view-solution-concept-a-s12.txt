@@ -1,0 +1,3 @@
+# a-s12 on P0 — Programme definition solution concept
+
+Action `view_connections.create`.

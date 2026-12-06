@@ -1,3 +1,4 @@
+// @verify=redo-1505 — the look contract is re-proven at the package head (#1656 P9).
 //! The committed LOOK-3 bake is the game's real surface set. These tests fail if an output
 //! drifts from its manifest, if a licence or source is missing, or if the sky container stops
 //! matching the layout the runtime parses. They run natively (no renderer) in the bevy.yml
@@ -54,6 +55,70 @@ fn every_entry_records_its_source_licence_and_output() {
             "{id}: unexpected licence"
         );
     }
+}
+
+#[test]
+fn the_manifest_names_the_full_look_contract() {
+    // The verifier's `LOOK_CONTRACT` pins these ids; this test pins the manifest the game
+    // ships, so an entry cannot leave the bake by leaving the manifest with it.
+    let expected = [
+        "backdrop/skyline.jpg",
+        "fonts/Barlow-Regular.ttf",
+        "fonts/BarlowCondensed-SemiBold.ttf",
+        "fonts/DMSerifDisplay-Regular.ttf",
+        "fonts/OFL-DMSerifDisplay.txt",
+        "fonts/OFL.txt",
+        "models/palm.glb",
+        "sky/sky.walkcube",
+        "textures/plaster_albedo.jpg",
+        "textures/plaster_mr.jpg",
+        "textures/plaster_normal.jpg",
+        "textures/terrazzo_albedo.jpg",
+        "textures/terrazzo_mr.jpg",
+        "textures/terrazzo_normal.jpg",
+        "textures/wood_albedo.jpg",
+        "textures/wood_mr.jpg",
+        "textures/wood_normal.jpg",
+        "ui/header.jpg",
+        "ui/wordmark.jpg",
+    ];
+    let manifest = manifest();
+    let assets = manifest["assets"].as_array().expect("assets array");
+    let mut ids: Vec<&str> = assets
+        .iter()
+        .map(|entry| entry["id"].as_str().expect("id"))
+        .collect();
+    ids.sort_unstable();
+    assert_eq!(
+        ids,
+        Vec::from(expected),
+        "the manifest names exactly the delivered set, with no duplicate"
+    );
+
+    for entry in assets {
+        let id = entry["id"].as_str().unwrap();
+        assert_eq!(
+            entry["path"].as_str().unwrap(),
+            format!("look/{id}"),
+            "{id}: the runtime path is derived from the id"
+        );
+    }
+
+    // LOOK.6.1 proves the grade live; the manifest must name every feature so the
+    // offline contract and the browser cannot disagree on what was delivered.
+    let grade = manifest["grade"].as_object().expect("grade object");
+    assert_eq!(grade.len(), 7, "the grade names exactly seven features");
+    for feature in [
+        "environment",
+        "fog",
+        "vignette",
+        "chromaticAberration",
+        "lensDistortion",
+        "bloom",
+    ] {
+        assert_eq!(grade[feature], true, "{feature} is graded on");
+    }
+    assert_eq!(grade["tonemapping"], "aces_fitted");
 }
 
 #[test]

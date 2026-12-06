@@ -38,6 +38,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import uuid
@@ -1197,6 +1198,80 @@ def findings_document(corpus: dict) -> dict:
     }
 
 
+def contract_baseline() -> str:
+    """The one contract baseline the corpus and the standard name (07-BDD-DELIVERY.md).
+
+    `issue_contract.STORY_SINCE` is the single source; this module never holds a second date, so
+    the corpus cannot drift from the standard while `scripts/ci/tests/delivery_record.sh` keeps
+    them equal.
+    """
+    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+    import issue_contract  # noqa: PLC0415
+
+    return issue_contract.STORY_SINCE.isoformat()
+
+
+def delivery_gaps(document: dict) -> list[str]:
+    """P1.1: a delivered unit names its issue, its lane, its PR and its merge.
+
+    A unit with no readable issue (`issue_ref` null) is the corpus's own `issue-unreadable`
+    finding, not a missing field; every other row must carry the three references.
+    """
+    gaps: list[str] = []
+    for unit in (document.get("corpus") or {}).get("units") or []:
+        if unit.get("issue_ref") is None:
+            continue
+        for field in ("lane", "pr_url", "merge_sha"):
+            if not unit.get(field):
+                gaps.append(f"{unit.get('key')}: no {field}")
+    return gaps
+
+
+def delivery_document(snapshot: dict, corpus: dict) -> dict:
+    """The pack-shaped record of the corpus (`delivery.json`, #1579 P1).
+
+    Written beside `units.json`; the publish copies the `corpus` section into the pack's
+    DB-derived `delivery.json`, so the governed `units` rows are untouched. Each row is one
+    completed unit with the references the corpus observed: issue, merged branch, PR and merge
+    commit. Nothing is defaulted: a unit whose issue the collector could not read carries
+    `issue_ref: null` and the corpus's finding says why.
+    """
+    pulls = {pull["number"]: pull for pull in snapshot["pulls"]}
+    repo = snapshot["repo"]
+    rows = []
+    for unit in corpus["units"]:
+        number = unit.get("issue_number")
+        pull = pulls.get(unit.get("pull_number")) or {}
+        pr_number = unit.get("pull_number")
+        rows.append(
+            {
+                "key": unit["key"],
+                "issue_ref": f"{repo}#{number}" if number is not None else None,
+                "repo": repo,
+                "lane": (pull.get("head") or {}).get("ref") or unit.get("pull_ref"),
+                "pr_url": (
+                    f"https://github.com/{repo}/pull/{pr_number}" if pr_number else None
+                ),
+                "merge_sha": pull.get("merge_commit_sha"),
+                "status": "closed",
+                "facts": unit["facts"],
+                "failed_rules": unit.get("failed_rules") or [],
+            }
+        )
+    return {
+        "schema": "design-snapshot/v1",
+        "generated_at": corpus["collected_at"],
+        "baseline": contract_baseline(),
+        "corpus": {
+            "source": "scripts/proof/collect_units.py render",
+            "collected_at": corpus["collected_at"],
+            "corpus_sha256": corpus["corpus_sha256"],
+            "counts": corpus["counts"],
+            "units": rows,
+        },
+    }
+
+
 def render(
     snapshot_path: pathlib.Path,
     out: pathlib.Path,
@@ -1277,6 +1352,9 @@ def render(
     out.mkdir(parents=True, exist_ok=True)
     (out / "units.json").write_text(
         json.dumps(corpus, indent=2, sort_keys=True) + "\n"
+    )
+    (out / "delivery.json").write_text(
+        json.dumps(delivery_document(snapshot, corpus), indent=2, sort_keys=True) + "\n"
     )
     (out / "findings.json").write_text(
         json.dumps(findings, indent=2, sort_keys=True) + "\n"
@@ -1903,6 +1981,27 @@ def self_test() -> int:
     assert [unit["key"] for unit in corpus["units"]] == sorted(units)
     assert len(chunks(corpus["units"], 2)) == 3, "chunking is by size"
 
+    # #1579 P1: the render emits the pack-shaped delivery record, and every row names the issue,
+    # lane, PR and merge the corpus observed; the count is the collector's own completed count.
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot_path = pathlib.Path(tmp) / "snapshot.json"
+        snapshot_path.write_text(json.dumps(snapshot))
+        rendered = render(snapshot_path, pathlib.Path(tmp) / "out")
+        delivery = json.loads((pathlib.Path(tmp) / "out" / "delivery.json").read_text())
+    rows = delivery["corpus"]["units"]
+    assert len(rows) == rendered["counts"]["completed"] == 6, len(rows)
+    assert delivery["baseline"] == contract_baseline(), delivery["baseline"]
+    assert delivery_gaps(delivery) == [], delivery_gaps(delivery)
+    by_key = {row["key"]: row for row in rows}
+    assert by_key["x/y#1"]["issue_ref"] == "x/y#1"
+    assert by_key["x/y#1"]["lane"] == "issue/1-a"
+    assert by_key["x/y#1"]["pr_url"].endswith("/pull/10")
+    assert by_key["x/y#1"]["merge_sha"] == "m10"
+    broken = json.loads(json.dumps(delivery))
+    named = next(row for row in broken["corpus"]["units"] if row["issue_ref"] is not None)
+    named["merge_sha"] = None
+    assert delivery_gaps(broken), "a unit with no merge commit passed the delivery check"
+
     # Adoption (#869): a merged PR that carried no closing keyword pairs with its committed
     # retro record, and the map entry is the closing reference the model reads.
     adoption_snapshot = {
@@ -1976,8 +2075,6 @@ def self_test() -> int:
             assert needle in str(error), str(error)
         else:
             raise AssertionError(f"expected SystemExit naming {needle!r}")
-
-    import tempfile
 
     waivers = parse_waivers(
         {

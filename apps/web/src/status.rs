@@ -89,6 +89,12 @@ pub const NAV: &[Group] = &[
             gated("Approvals", "/approvals", Gate::Action("approvals.list")),
             gated("Plan", "/plan", Gate::Action("wbs.list")),
             gated("Meetings", "/meetings", Gate::Action("meetings.list")),
+            gated("Validation", "/validation", Gate::Action("programmes.list")),
+            gated(
+                "Decisions",
+                "/decisions",
+                Gate::Any(&["ladder.list", "decision_policies.list"]),
+            ),
         ],
     },
     Group {
@@ -101,6 +107,13 @@ pub const NAV: &[Group] = &[
                 Gate::Action("positions.chart"),
             ),
             gated("RACI", "/organisation/raci", Gate::Action("raci.matrix")),
+            gated("Jobs", "/jobs", Gate::Action("job_catalogue.list")),
+            gated("Agents", "/agents", Gate::Action("capability_agents.list")),
+            gated(
+                "Project types",
+                "/project-types",
+                Gate::Action("project_requests.list"),
+            ),
             gated("Tools", "/tools", Gate::Action("tools.list")),
             gated("Members", "/settings/members", Gate::Action("members.list")),
             gated(
