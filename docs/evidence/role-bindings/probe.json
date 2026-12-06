@@ -1,0 +1,19 @@
+{
+  "sop_key": "role_authority_probe.sop",
+  "sop_status": "retired",
+  "sop_published_at_run": true,
+  "process_key": "role_authority_probe",
+  "process_status": "retired",
+  "process_published_at_run": true,
+  "binding_id": "01a249da-7e09-7846-a638-d3e86c76c648",
+  "binding_status_before_retire": "active",
+  "run_id": "01a249da-c678-7afa-a563-20cad3ec13f9",
+  "run_status": "failed",
+  "refusal_status": 403,
+  "refusal_code": "job_authority_forbidden",
+  "refusal_detail": "the run's job binding resolves meta-role \"coach\", which the tenant has not granted projects.create; the tenant must grant it before this action may run",
+  "action": "projects.create",
+  "project_count_before": 88,
+  "project_count_after": 88,
+  "projects_created": 0
+}

@@ -1,0 +1,12 @@
+{
+  "unit": "conveyor#1607",
+  "recorded_at": "2026-12-06T05:37:00Z",
+  "tenant": "nonagentic",
+  "deployed_git_sha": "fd52619e1f2dd50a6e6fe2daff0baab9811e4066",
+  "deployed_build_time": "2026-12-05T22:33:58Z",
+  "schema_version": 141,
+  "scenarios": {
+    "AGROLE.3.1": "pm, kanban_coach and sre each carry one active job_binding: pm pins the published cap.project_management.select_type process, kanban_coach the published cap.kanban_coach.handle_error.v2 v4 process, sre the sre capability agent under operations; each binding pins its role's new release (agent@1, limits object, typed grants) and each activation gate was decided by conveyor-approver (human)",
+    "AGROLE.4.1": "a run under a coach binding invoking projects.create was refused 403 job_authority_forbidden before the action executed; project count 88 before and after; the probe binding is retired and the probe process/SOP retired after the receipt"
+  }
+}

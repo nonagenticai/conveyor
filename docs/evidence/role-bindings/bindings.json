@@ -1,0 +1,41 @@
+{
+  "roles": [
+    {
+      "job_key": "pm",
+      "binding_id": "01a249d8-a7c0-7faa-b910-c7475a313adf",
+      "status": "active",
+      "executor_kind": "procedure",
+      "process_id": "01a1d3ea-fd7b-7ded-bcef-74b454194307",
+      "capability_agent_id": null,
+      "release_id": "01a249d8-67fd-7fe8-8a2d-434385fe5bb4",
+      "meta_role": "pm"
+    },
+    {
+      "job_key": "kanban_coach",
+      "binding_id": "01a249d8-ba1c-7c64-9794-65eec12b8b8c",
+      "status": "active",
+      "executor_kind": "procedure",
+      "process_id": "01a249d2-ce63-78eb-9076-e2b25b3ef080",
+      "capability_agent_id": null,
+      "release_id": "01a249d8-725f-7d11-b842-38938c6a9bac",
+      "meta_role": "coach"
+    },
+    {
+      "job_key": "sre",
+      "binding_id": "01a249d8-cc0c-7edd-a03b-8f93485e5e3a",
+      "status": "active",
+      "executor_kind": "internal_agent",
+      "process_id": null,
+      "capability_agent_id": "01a249d8-8f07-7ee4-a29a-ad80b0539406",
+      "release_id": "01a249d8-7c5d-79bb-bec3-2a42c862d44c",
+      "meta_role": "ops"
+    }
+  ],
+  "probe": {
+    "binding_id": "01a249da-7e09-7846-a638-d3e86c76c648",
+    "status": "retired",
+    "process_id": "01a249da-2a7e-7178-adcf-f83a588b07b8",
+    "release_id": "01a249d8-725f-7d11-b842-38938c6a9bac",
+    "meta_role": "coach"
+  }
+}
