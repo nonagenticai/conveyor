@@ -7,7 +7,7 @@ the **SOP** — the procedure is the human contract — and the conversion creat
 The gate-per-step alternative was not taken: a gate is the runtime's authorisation point, not a
 person's work item, and the executor would park on it forever.
 
-## What changed (18be6d426)
+## What changed (18be6d426; independent-audit fix a408b134f)
 
 - `crates/actions/src/procedure/ingest.rs` — `derives_process` decides process derivation: at
   least one activity exists and every activity names an executable step (a `computed` step with
@@ -21,24 +21,40 @@ person's work item, and the executor would park on it forever.
 - `apps/web/e2e/procedures.spec.ts` — the unreviewed-source e2e asserts the SOP-only shape.
 - `served-spec.lock.json` — regenerated: the `procedures.ingest_process` and
   `procedures.convert_source` output schemas changed (optional `process_id`).
+- `a408b134f` (independent-audit fix) — `BpmnStep` carries the human flag; the ingest states the
+  **human lifecycle** record only when every activity is a `userTask`/`manualTask`, and the
+  neutral "no executable step" record otherwise (a generic-task or call-activity diagram is no
+  longer mislabelled). `derives_process` gains its positive-branch unit test, and the
+  call-activity test asserts the neutral record and the absence of the human claim.
 
-## Engine proof (at 18be6d426)
+## Engine proof (single clean build at a408b134f)
 
-Run against real Postgres 19 (the CI image) in a fresh container; the model and the
-`strata_ingest` handoff are the repository's stub seam.
+One `cargo test -p conveyor-actions --lib --test procedure_bpmn --test sop_ingestion`
+invocation after `cargo clean -p conveyor-actions` — one build of the lib under the build lock, so
+no other worktree can serve a stale rlib: **lib 240 passed, procedure_bpmn 8 passed,
+sop_ingestion 25 passed, 0 failed**. Against real Postgres in a fresh container on the
+repository's CI image (`ci-public.yml`: `PG_IMAGE: postgres:19`, `--shm-size=1g`).
 
-| Scenario | Command | Result |
+| Scenario | Command (filter within the run) | Result |
 |---|---|---|
-| `@verify=BPMND.1` | `cargo test -p conveyor-actions --test sop_ingestion a_human_bpmn_diagram_derives_the_sop_and_no_process` | passed (in the binary's 25/25) |
-| `@verify=BPMND.2` | `cargo test -p conveyor-actions --test sop_ingestion the_pm_lifecycle_is_a_human_sop_with_no_process_executor` | passed (in the binary's 25/25) |
-| converter | `cargo test -p conveyor-actions --lib convert::bpmn` | ok. 13 passed; 0 failed |
-| ingest shape | `cargo test -p conveyor-actions --test procedure_bpmn` | ok. 8 passed; 0 failed |
-| prose supersede | `cargo test -p conveyor-actions --test sop_ingestion a_corrected_source_supersedes_the_derived_process_draft_in_place` | passed (in the binary's 25/25) |
-| full ingest binary | `cargo test -p conveyor-actions --test sop_ingestion` | ok. 25 passed; 0 failed |
+| `@verify=BPMND.1` | `cargo test -p conveyor-actions --test sop_ingestion a_human_bpmn_diagram_derives_the_sop_and_no_process` | passed (binary 25/25) |
+| `@verify=BPMND.2` | `cargo test -p conveyor-actions --test sop_ingestion the_pm_lifecycle_is_a_human_sop_with_no_process_executor` | passed (binary 25/25) |
+| positive branch | `cargo test -p conveyor-actions --lib a_process_is_derived` | passed (lib 240/240) |
+| ingest shape | `cargo test -p conveyor-actions --test procedure_bpmn` | ok. 8 passed |
+| converter | `cargo test -p conveyor-actions --lib convert::bpmn` | ok. 13 passed |
 
-Measured 2026-12-06 on the tree committed as 18be6d426. The shared-target trap (another
-worktree's `conveyor_actions` rlib served as fresh) produced two phantom results before the
-package was cleaned from the shared target; the numbers above are from the clean rebuild.
+The public-branch predicate is unit-tested; a BPMN source cannot reach the publishable branch
+today by construction (the converter assigns no action), and `validate_publish` enforces the
+registered-action rule for any computed step a future action-bearing converter would emit.
+The shared-target trap (another worktree's `conveyor_actions` rlib served as fresh) produced
+misleading results across separate cargo invocations; the numbers above are from one invocation
+that builds the lib once.
+
+## The binding clause (BPMND.2's `And`)
+
+#1607 (closed) binds the pm role to the published `cap.project_management.select_type`; this unit
+creates no process for a human lifecycle, so no role binding can name an unpublishable process.
+The live binding is the evidence that a role binding names a published process.
 
 ## The 15 existing drafts (read-only record)
 
