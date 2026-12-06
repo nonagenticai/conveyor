@@ -36,15 +36,18 @@ run() {
 }
 
 # ── P1.1 — the corpus is emitted with its references ─────────────────────────────────
+# @verify=DRECORD-P1.1
 run "P1.1 render emits delivery.json and every row names issue/lane/PR/merge" \
   python3 -I scripts/proof/collect_units.py --self-test
 run "P1.1 the publish merge ships the newest corpus, refuses an empty or unreferenced one" \
   python3 -I scripts/proof/merge-delivery-corpus.py --self-test
 
 # ── P1.2 — the published pack (live, publish-gated) ──────────────────────────────────
+# @verify=DRECORD-P1.2 — the offline half is the skip below; the read runs after a publish
 echo "skip: P1.2 the published delivery.corpus — read after the next publish (live, publish-gated)"
 
 # ── P2.1 — one contract baseline, forward-only with #930 exempt ─────────────────────
+# @verify=DRECORD-P2.1
 out=$(python3 -I - <<'PY' 2>&1
 import datetime
 import pathlib
@@ -73,6 +76,7 @@ chk "P2.1 the standard and the corpus name one baseline; #930 is the recorded ex
 if [ -n "$out" ]; then printf '%s\n' "$out" | tail -n 5; fi
 
 # ── P3.1 — one rule for a unit and a work package ───────────────────────────────────
+# @verify=DRECORD-P3.1
 out=$(python3 -I - <<'PY' 2>&1
 import pathlib
 import sys
