@@ -308,7 +308,10 @@ async fn a_reingest_creates_a_new_draft_version() {
         .expect("the first conversion");
     publish_derived(
         &running,
-        &first_out.process_id.to_string(),
+        &first_out
+            .process_id
+            .expect("the prose conversion derives a process")
+            .to_string(),
         &first_out.procedure_id.to_string(),
         field(&first, "source_asset_id"),
     )
@@ -385,7 +388,10 @@ async fn the_published_procedure_keeps_its_source_and_pack() {
         .expect("the first conversion");
     publish_derived(
         &running,
-        &first_out.process_id.to_string(),
+        &first_out
+            .process_id
+            .expect("the prose conversion derives a process")
+            .to_string(),
         &first_out.procedure_id.to_string(),
         field(&first, "source_asset_id"),
     )

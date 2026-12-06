@@ -1,0 +1,19 @@
+[
+  {"meta_role": "pm", "action": "projects.create", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "pm", "action": "projects.baseline", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "pm", "action": "wbs.update", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "pm", "action": "approvals.request", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "coach", "action": "cards.create", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "coach", "action": "cards.move", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "coach", "action": "coach.triage", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "coach", "action": "coach.remedy", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.incident", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.triage", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.mitigate", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.restart", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.scale", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.rollback", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.flag_flip", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.postmortem", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"},
+  {"meta_role": "ops", "action": "ops.resolve", "allowed": true, "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc"}
+]

@@ -80,6 +80,11 @@ cp "$repo/docs/evidence/register-ratchet-baseline.json" \
   "$tmp/docs/evidence/register-ratchet-baseline.json"
 # The register redactor and the docs renderer both import the shared redaction rules.
 cp "$repo/scripts/private_refs.py" "$tmp/scripts/private_refs.py"
+# #1579: publish-data.sh merges the committed unit corpus into delivery.json. This fixture has
+# no docs/evidence/units, so the step is its no-op path; both modules must still be importable.
+mkdir -p "$tmp/scripts/proof" "$tmp/docs/evidence/units"
+cp "$repo/scripts/proof/merge-delivery-corpus.py" "$tmp/scripts/proof/merge-delivery-corpus.py"
+cp "$repo/scripts/proof/collect_units.py" "$tmp/scripts/proof/collect_units.py"
 cp "$repo/governance/conformance.json" "$tmp/governance/conformance.json"
 cp "$repo/seed/programme.json" "$tmp/seed/programme.json"
 cp "$repo/seed/programme-definition.json" "$tmp/seed/programme-definition.json"
@@ -115,6 +120,11 @@ cat > "$tmp/fixture/architecture.json" <<'JSON'
 JSON
 cat > "$tmp/fixture/manifest.json" <<'JSON'
 {"schema": "design-snapshot/v1", "git_sha": "test", "generated_at": "2026-11-20T00:00:00Z", "tenant": "test"}
+JSON
+# #1579: the real snapshot always emits delivery.json; the corpus merge step reads it, and with
+# no committed corpus under docs/evidence/units it must be the no-op path.
+cat > "$tmp/fixture/delivery.json" <<'JSON'
+{"schema": "design-snapshot/v1", "generated_at": "2026-11-20T00:00:00Z", "units": []}
 JSON
 cat > "$tmp/fixture/coverage.json" <<'JSON'
 {"projects": []}

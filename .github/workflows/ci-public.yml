@@ -215,6 +215,9 @@ jobs:
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
 
+      - name: web reach-record fixtures and command-line contract
+        run: bash scripts/ci/tests/web_coverage.sh
+
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
 
@@ -494,16 +497,18 @@ jobs:
   # Playwright is pinned and installed here: six checks launch a headless chromium, and the
   # pack has no package.json of its own.
   #
-  # #1415: measured on job 144471098302 (2026-12-03): checkout 14 s, Playwright 9m13s (its
-  # install-deps fetch measured 35.1 MB in 10m17s at 56.8 kB/s against the mirror), pandoc 7m01s,
-  # data 2m21s, surfaces killed at 1m22s — 16m14s of setup inside the old 20-minute cap; three
-  # PRs were killed at 20m15s (runs 47162021907, 47164602752, 47167386434). The cap matches
-  # design-pack-publish's 30; the two caches below remove the setup cost from a warm run.
+  # #1415 re-delivery (package #1656): setup was measured at 16m14s on job 144471098302
+  # (2026-12-03) — checkout 14 s, chromium 9m13s (its apt fetch measured 35.1 MB in 10m17s at
+  # 56.8 kB/s against the mirror), pandoc 7m01s — inside a 20-minute cap that killed three PRs
+  # at 20m15s (runs 47162021907, 47164602752, 47167386434). The cap below matches
+  # design-pack-publish's 30, and ONE pinned cache carries both install paths so a warm run pays
+  # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
+  # step and the per-check timing at the head; it runs in the data list below.
   design-pack:
     # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
     # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
     # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
-    # here. The 16m14s setup measurement and the three 20m15s kills are in the block above.
+    # here. The setup measurement and the three killed runs are in the block above.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -512,22 +517,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      # #1415: the browser download and, far larger, the apt fetch of chromium's system deps
-      # consumed 16m14s of the job before a check ran. Both caches are keyed on the pinned
-      # playwright version; the apt key also carries the workflow hash so an image or package
-      # change re-warms it.
-      - name: chromium browser cache (pinned)
-        id: playwright-cache
+      # #1415 re-delivery: one cache step, two paths, one key. actions/cache restores both
+      # install paths together, so the chromium browser (~269 MB) and the apt .debs that install
+      # its system deps and pandoc are warmed by the same key. The key pins playwright 1.62.1
+      # and changes with this workflow, so a pin bump or an install-step edit re-warms both
+      # paths rather than restoring a half-stale pair.
+      - name: playwright browser and apt archives (one pinned key)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-1.62.1-chromium
-      - name: apt archives cache (chromium's system deps and pandoc)
-        id: apt-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/apt-archives
-          key: ${{ runner.os }}-apt-playwright-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-archives
+          key: ${{ runner.os }}-playwright-apt-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
       - name: install playwright (pinned) and chromium
         run: |
           # #1415: apt's own archive dir is root-owned and the image cleans it, so a cache

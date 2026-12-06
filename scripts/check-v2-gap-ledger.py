@@ -189,19 +189,20 @@ def expected(source: dict) -> dict:
     archived = source.get("archived") or set()
     return {
         # The standard holds an artefact to account only when it is MANDATORY, its project is
-        # not archived, and it is DUE — the same three filters `build_findings` applies before
-        # it emits a finding. An on-demand artefact with no trigger is not a gap (SPEC_V2 §8 /
-        # plan v6 W3.1); charging it produced 65 phantom gaps and 88 rows with no severity. A
-        # scheduled artefact (a project beyond the standard's `scope.through_tranche`) is not
-        # yet due, so the generator emits no finding for it and carries no severity: counting
-        # it would put an `unassigned` severity on a gap that does not exist. The 2026-12-06
-        # refresh exposed this with tranche 14 (M0/T20); the ledger must exclude it.
+        # not archived, and it is DUE — the same filters `build_findings` applies before it
+        # emits a finding (scripts/generate-standards.py: `if artefact.get("due_state") !=
+        # "due": continue`). That filter skips every non-due state — `scheduled` (a project
+        # beyond the standard's `scope.through_tranche`), `excluded`, and a missing due_state
+        # (`None != "due"`) — so charging any of them would put an `unassigned` severity on a
+        # gap the generator never emitted (the 10 severity-less rows the 2026-12-06 refresh
+        # exposed). The self-test proves the filter in both directions on a five-state fixture;
+        # do not default a missing state to "due": the generator does not.
         "absent": {
             artefact["id"]: artefact
             for artefact in source["standards"]["artefacts"]
             if artefact["status"] == "absent"
-            and artefact.get("due_state") != "scheduled"
             and artefact.get("mandatory")
+            and artefact.get("due_state") == "due"
             and str(artefact["subject"].get("project_key") or "") not in archived
         },
         "stale": {
@@ -551,9 +552,46 @@ def self_test(ledger: dict, source: dict) -> list[str]:
     A built ledger can legitimately carry no row of one kind (for example, a source set with
     no open finding). A control that is merely skipped would leave the self-test vacuous on a
     healthy zero-open ledger, so a fabricated row is injected for that kind and the checker must
-    refuse it; the other kinds are named and skipped only when they carry no row to mutate.
+    refuse it; the other kinds are named and skipped only when they carry no row to mutate. The
+    due filter itself is asserted on a fixture in both directions, independent of the live rows.
     """
     failures: list[str] = []
+
+    # The due filter is proved on a fixture in both directions, independent of the live pack:
+    # only `due` is inside `build_findings`'s queue — `scheduled`, `excluded` and a missing
+    # due_state all produce no finding. A mutant that drops `due_state == "due"`, or that
+    # defaults a missing state to "due" (`str(... or "due")`), admits them and fails here; the
+    # live ledger alone cannot show this while the pack carries no due artefact.
+    due_fixture = {
+        "gaps": [],
+        "archived": set(),
+        "standards": {"artefacts": [
+            {"id": "due", "status": "absent", "mandatory": True, "due_state": "due",
+             "subject": {"project_key": "p"}},
+            {"id": "scheduled", "status": "absent", "mandatory": True,
+             "due_state": "scheduled", "subject": {"project_key": "p"}},
+            {"id": "excluded", "status": "absent", "mandatory": True,
+             "due_state": "excluded", "subject": {"project_key": "p"}},
+            {"id": "missing", "status": "absent", "mandatory": True,
+             "subject": {"project_key": "p"}},
+            {"id": "optional", "status": "absent", "mandatory": False, "due_state": "due",
+             "subject": {"project_key": "p"}},
+        ]},
+        "baseline": {"entries": []},
+        "v1": [],
+        "register": {"packages": []},
+    }
+    due_absent = expected(due_fixture)["absent"]
+    if "due" not in due_absent:
+        failures.append("negative control: the due filter dropped a due mandatory artefact")
+    if "scheduled" in due_absent:
+        failures.append("negative control: the due filter admitted a scheduled artefact")
+    if "excluded" in due_absent:
+        failures.append("negative control: the due filter admitted an excluded artefact")
+    if "missing" in due_absent:
+        failures.append("negative control: the due filter defaulted a missing due_state to due")
+    if "optional" in due_absent:
+        failures.append("negative control: the due filter admitted a non-mandatory artefact")
 
     def row_of(doc: dict, kind: str) -> dict | None:
         return next((row for row in doc["rows"] if row["kind"] == kind), None)

@@ -204,21 +204,25 @@ constraint is explicit; nothing relies on insertion order.
 | | `LocomotionSet` | `apply_intent` | writes `Velocity`, `Facing` |
 | | `CollisionSet` | `integrate`, `resolve_walls` | writes `Position`, clamps to the floor plane |
 | | `VerticalSet` | `integrate_stairs`, `lift_transit` | writes `OnFloor`, `VerticalLink.state`; a lift ride is a tick-based transit |
+| | `SceneSet` | `activate_floor` | loads the landed floor's scene in the same fixed tick, so later ticks of the frame never see the departed floor |
 | | `InteractionSet` | `resolve_proximity`, `resolve_pick`, `resolve_andon`, `resolve_role_switch` | writes `InRoom`, `Highlight`, emits `AndonRequested`, `RoleAssumed`, `PromptChanged` |
 | | `CameraSet` | `follow`, `boom_collision` | writes `CameraRig` |
 | | `AnimationSet` | `advance_phase`, `apply_moodlets_expiry` | writes `AnimPhase`, drops expired moodlets |
 | | `MoodSet` | `derive_mood`, `derive_badges` | writes `Mood`, `Badge` |
 | | `OutboxSet` | `drain_requests` | writes `Outbox`, `PendingCall` |
 | `Update` | `ProjectionSet` | `apply_snapshot`, `apply_delta`, `apply_receipt`, `apply_andon`, `despawn_absent` | mirror writes |
-| | `RenderPrepareSet` | `activate_floor`, `build_frame_view` | writes `FloorSceneCache`, `FrameView` |
+| | `RenderPrepareSet` | `build_frame_view` | writes `FrameView` |
 
 Within each set the systems are `.chain()`ed where one reads what the previous writes. The
 `ProjectionSet` is in `Update` because a receipt must land at the next frame, not at the next fixed
 tick, and it touches no simulated state. `VerticalSet` sits between collision and interaction:
-stairs are walked geometry whose colliders carry a slope, while a lift is a transit state machine
-(call → arrive → board → travel → exit) advanced only on `WorldClock` ticks, so a ride has no
-wall-clock dependence and replays exactly. `activate_floor` loads the scene for the avatar's level
-and frees the previous one; only the active floor is in the draw list.
+the stairwell constrains the avatar between the rails and supports it on a slope between the
+landing mouths. Height is relative to the departure floor until reaching the opposite landing.
+A lift advances through call, arrive, board, travel and exit on `WorldClock` ticks. A lift arrival
+clears any stair traversal. `SceneSet` follows in the same fixed tick:
+`activate_floor` loads the scene for the landed level and frees the previous one, so a frame that
+runs several ticks never leaves a later tick reading the departed floor's scene; only the active
+floor is in the draw list.
 
 Why this shape: a `MessageReader` ordered **before** its writer sees the message on the **next**
 frame. Same-frame reaction is therefore a scheduling fact, not a hope — the chains above are the
@@ -247,7 +251,7 @@ Messages:
 | `AndonRequested` | `resolve_andon` | `drain_requests` | **yes — chained** |
 | `AndonStateIn` | the shell (the tenant topic) | `apply_andon` | next frame |
 | `RoleAssumed` | `resolve_role_switch` | session systems, `build_frame_view` | yes (same schedule) |
-| `FloorChanged` | `vertical` | `activate_floor`, `build_frame_view` | yes (chained) |
+| `FloorChanged` | `vertical` | `activate_floor`, `build_frame_view` | yes (same fixed tick, chained) |
 | `PresenceIn` | the shell, when the stream exists (gated) | `apply_presence` | next frame |
 | `SessionCommand` | the shell | session systems | next frame |
 

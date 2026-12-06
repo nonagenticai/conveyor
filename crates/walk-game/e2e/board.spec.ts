@@ -98,8 +98,30 @@ async function clickRect(page: Page, rect: Rect): Promise<void> {
   const [x, y, width, height] = rect;
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
+  const pointX = canvas!.x + x + width / 2;
+  const pointY = canvas!.y + y + height / 2;
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send:
+  // run 47428364105's clicked rectangles sat at the canvas's right edge (x=1280 of 1280) and the
+  // event never reached the canvas — the silent 240 s timeout this guard turns into one error.
+  if (
+    pointX < canvas!.x ||
+    pointX >= canvas!.x + canvas!.width ||
+    pointY < canvas!.y ||
+    pointY >= canvas!.y + canvas!.height
+  ) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: rect=${JSON.stringify(rect)} point=(${pointX},${pointY}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
   // A UI click must span frames: Bevy computes the hover map between events.
-  await page.mouse.move(canvas!.x + x + width / 2, canvas!.y + y + height / 2);
+  await page.mouse.move(pointX, pointY);
   await page.waitForTimeout(120);
   await page.mouse.down();
   await page.waitForTimeout(120);
@@ -127,7 +149,17 @@ async function ensureVisible(page: Page, key: string): Promise<Rect> {
 }
 
 async function clickKey(page: Page, key: string): Promise<void> {
-  await clickRect(page, await ensureVisible(page, key));
+  let rect = await ensureVisible(page, key);
+  // The re-laid panel republishes its rectangles for a frame or two; a rect read mid-relayout
+  // is the P4/P5 lesson (tenant.spec.ts settled it first): hold the click until two consecutive
+  // reads agree.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await waitForKey(page, key);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
+  await clickRect(page, rect);
 }
 
 async function typeInto(page: Page, key: string, text: string): Promise<void> {

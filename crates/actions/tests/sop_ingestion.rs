@@ -364,7 +364,10 @@ async fn a_pdf_sop_becomes_a_pddl_procedure_draft() {
     let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
-    let process_id = ingest.process_id.to_string();
+    let process_id = ingest
+        .process_id
+        .expect("the prose conversion derives a process")
+        .to_string();
     let procedure_id = ingest.procedure_id.to_string();
     assert_eq!(ingest.steps, 2);
     assert_eq!(ingest.converter_version, "prose@1");
@@ -562,8 +565,13 @@ async fn a_converter_failure_leaves_the_source_recorded_and_retryable() {
     assert_eq!(out.source_asset_id.to_string(), asset_id);
     assert_eq!(out.steps, 2);
     assert_eq!(out.converter_version, "prose@1");
-    let (process_status, process_source, _pack, _approval) =
-        process_row(&pg, &out.process_id.to_string()).await;
+    let (process_status, process_source, _pack, _approval) = process_row(
+        &pg,
+        &out.process_id
+            .expect("the prose conversion derives a process")
+            .to_string(),
+    )
+    .await;
     assert_eq!(process_status, "draft");
     assert_eq!(
         process_source,
@@ -686,7 +694,13 @@ async fn an_intake_is_a_run_of_the_published_authoring_process() {
         .await
         .expect("the finished run");
     assert_eq!(finished, "succeeded");
-    let (state, source, _, _) = process_row(&pg, &out.process_id.to_string()).await;
+    let (state, source, _, _) = process_row(
+        &pg,
+        &out.process_id
+            .expect("the prose conversion derives a process")
+            .to_string(),
+    )
+    .await;
     assert_eq!(state, "draft");
     assert_eq!(
         source,
@@ -824,8 +838,13 @@ async fn an_owl_file_becomes_a_knowledge_pack() {
     let _ = &stub;
 }
 
+/// `@verify=BPMND.1` — a converted lifecycle is publishable or not a process.
+///
+/// The fixture's activities are human tasks: no activity names an executable action, so the
+/// conversion derives the SOP (the human contract) and creates no process that could never
+/// publish. The SOP's criteria still name every element, including the gateway.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_bpmn_diagram_becomes_a_procedure_draft() {
+async fn a_human_bpmn_diagram_derives_the_sop_and_no_process() {
     let (pg, _seeded, running) = fixture().await;
     let bpmn = std::fs::read("tests/fixtures/t16/process.bpmn").expect("the BPMN fixture");
     let (status, body) = running
@@ -849,70 +868,98 @@ async fn a_bpmn_diagram_becomes_a_procedure_draft() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
     assert_eq!(output(&body)["steps"], 3, "{body}");
-
-    // Activities become steps, the gateway becomes a gate, and every step carries the element's
-    // readable name (the element id is only the fallback when the diagram names nothing).
-    let steps = step_rows(&pg, &process_id).await;
-    assert_eq!(steps.len(), 3);
-    assert_eq!(steps[0].1.as_deref(), Some("Verify the delivery"));
-    assert_eq!(steps[1].0, "gate");
-    assert_eq!(steps[1].1.as_deref(), Some("Stock verified?"));
-    assert_eq!(steps[2].1.as_deref(), Some("Put the pallet away"));
-    let (gate_kind, actor): (Option<String>, String) = sqlx::query_as(
-        "SELECT gate_kind, actor FROM process_step WHERE process_id = $1 AND position = 2",
-    )
-    .bind(uuid::Uuid::parse_str(&process_id).expect("process id"))
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the gateway step");
-    assert_eq!(
-        gate_kind.as_deref(),
-        Some("bpmn_gateway"),
-        "a converted gateway names the converter's gate code"
+    assert!(
+        output(&body).get("process_id").is_none(),
+        "a human lifecycle derives no process: {body}"
     );
-    assert_eq!(actor, "system", "a gate is authorised by the system actor");
 
-    // The converted draft still validates: every step names its SOP judge and carries valid PDDL.
-    let (status, validated) = running
+    // No process row exists for the key — the draft that could never publish was not created.
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
+        .bind("receiving-process")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the process count");
+    assert_eq!(rows, 0, "no derived process row");
+
+    // The SOP is the human contract, and its criteria name every step.
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let criteria: Value =
+        sqlx::query_scalar("SELECT acceptance_criteria FROM procedure WHERE id = $1")
+            .bind(uuid::Uuid::parse_str(&procedure_id).expect("procedure id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the derived SOP");
+    let criteria = criteria.as_array().expect("criteria is an array");
+    assert_eq!(criteria.len(), 3, "{criteria:?}");
+    assert_eq!(
+        criteria[0]["criterion"],
+        "step 1 `Verify the delivery` executes and its declared effect holds"
+    );
+    assert_eq!(
+        criteria[1]["criterion"],
+        "step 2 `Stock verified?` executes and its declared effect holds"
+    );
+    assert_eq!(
+        criteria[2]["criterion"],
+        "step 3 `Put the pallet away` executes and its declared effect holds"
+    );
+
+    // The record states the human-SOP decision: on the source and on the draft's DoR.
+    let source_asset_id = field(&body, "source_asset_id").to_owned();
+    let (_, _, meta) = asset_row(&pg, &source_asset_id).await;
+    assert!(
+        meta["converter_notes"]
+            .as_array()
+            .is_some_and(|notes| notes.iter().any(|note| note
+                .as_str()
+                .is_some_and(|note| note.contains("no process is derived")))),
+        "the source records the human-SOP decision: {meta}"
+    );
+    let (status, view) = running
         .invoke(
-            "procedures.validate",
+            "procedures.get",
             TOKEN,
-            json!({"process_id": process_id}),
+            json!({"procedure_id": procedure_id}),
             None,
             None,
             None,
         )
         .await;
-    assert_eq!(status, 200, "{validated}");
-    assert_eq!(output(&validated)["valid"], true, "{validated}");
+    assert_eq!(status, 200, "{view}");
+    assert!(
+        output(&view)["definition_of_ready"]["converter_notes"]
+            .as_array()
+            .is_some_and(|notes| notes.iter().any(|note| note
+                .as_str()
+                .is_some_and(|note| note.contains("no process is derived")))),
+        "the draft names the human-SOP decision: {view}"
+    );
 }
 
-/// A corrected source re-ingested for a key whose latest version is still a converted draft
-/// supersedes that draft in place (`BPMN.EXC.5`): same process id, the new conversion's steps and
-/// source asset, one draft for the key. The SOP judge, published before the correction, gets its
-/// next version.
+/// `@verify=BPMND.2` — the pm lifecycle is a human SOP with no process executor.
+///
+/// `docs/architecture/t3/processes/pm_job_lifecycle.bpmn` is the source the live drafts came
+/// from. Its activities are human tasks, so the conversion derives the SOP and records that no
+/// process executor exists; no role binding can name an unpublishable process.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_corrected_bpmn_supersedes_the_derived_draft_in_place() {
+async fn the_pm_lifecycle_is_a_human_sop_with_no_process_executor() {
     let (pg, _seeded, running) = fixture().await;
-    let first = std::fs::read("tests/fixtures/t16/process.bpmn").expect("the BPMN fixture");
-    let corrected =
-        std::fs::read("tests/fixtures/t16/process-corrected.bpmn").expect("the corrected fixture");
-
+    let bpmn = std::fs::read("../../docs/architecture/t3/processes/pm_job_lifecycle.bpmn")
+        .expect("the pm lifecycle source");
     let (status, body) = running
         .invoke(
             "procedures.ingest_process",
             TOKEN,
             json!({
-                "title": "Synthetic receiving process",
-                "process_key": "receiving-process",
-                "source_key": "receiving-bpmn",
+                "title": "pm_job_lifecycle",
+                "process_key": "pm-job-lifecycle-test",
+                "source_key": "pm-job-lifecycle-bpmn",
                 "source": {
                     "kind": "bpmn",
                     "media_type": "application/xml",
-                    "filename": "process.bpmn",
-                    "content_base64": b64(&first),
+                    "filename": "pm_job_lifecycle.bpmn",
+                    "content_base64": b64(&bpmn),
                 },
             }),
             None,
@@ -921,61 +968,140 @@ async fn a_corrected_bpmn_supersedes_the_derived_draft_in_place() {
         )
         .await;
     assert_eq!(status, 201, "{body}");
-    let first_process = field(&body, "process_id").to_owned();
-    let first_procedure = field(&body, "procedure_id").to_owned();
-    let first_source = field(&body, "source_asset_id").to_owned();
-    assert_eq!(output(&body)["steps"], 3, "{body}");
+    assert!(
+        output(&body)["steps"].as_u64().unwrap_or(0) > 0,
+        "the source carries activities: {body}"
+    );
+    assert!(
+        output(&body).get("process_id").is_none(),
+        "the pm lifecycle is a human SOP, not a process: {body}"
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM process WHERE key = $1")
+        .bind("pm-job-lifecycle-test")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the process count");
+    assert_eq!(rows, 0, "no process executor exists for a human SOP");
+    let procedure_id = field(&body, "procedure_id").to_owned();
+    let (status, view) = running
+        .invoke(
+            "procedures.get",
+            TOKEN,
+            json!({"procedure_id": procedure_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    assert!(
+        output(&view)["definition_of_ready"]["converter_notes"]
+            .as_array()
+            .is_some_and(|notes| notes.iter().any(|note| note
+                .as_str()
+                .is_some_and(|note| note.contains("no process is derived")))),
+        "the record states the lifecycle is a human SOP with no process executor: {view}"
+    );
+}
+
+/// A corrected source re-ingested for a key whose latest process version is still a converted
+/// draft supersedes that draft in place (`BPMN.EXC.5`, now exercised on the prose converter: a
+/// human BPMN diagram derives no process, #1639): same process id, the new conversion's steps
+/// and source asset, one draft for the key. The SOP judge, published before the correction,
+/// gets its next version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_corrected_source_supersedes_the_derived_process_draft_in_place() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, draft_content) = stub_inference().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    draft_content.lock().await.clone_from(&receiving_draft());
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-process", "receiving-sop-v1"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let first = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the first conversion");
+    let first_process = first
+        .process_id
+        .expect("the prose conversion derives a process");
+    let first_procedure = first.procedure_id;
+    let first_source = field(&body, "source_asset_id");
 
     // The judge publishes (so the key's SOP is no longer a draft); the executable stays a draft.
-    let (status, reviewed) = review_source(&running, &first_source).await;
+    let (status, reviewed) = review_source(&running, first_source).await;
     assert_eq!(status, 200, "{reviewed}");
-    publish_judge(&running, &first_procedure).await;
+    publish_judge(&running, &first_procedure.to_string()).await;
 
+    // The corrected source: the same actions with changed step texts. It names no
+    // capability/agent/job: the first conversion's design-reuse drafts still exist, and a
+    // second creation of them would collide — the supersede under test is the process draft's.
+    draft_content.lock().await.clone_from(
+        &json!({
+            "domain": "(define (domain receiving) (:requirements :strips :typing))",
+            "init": [],
+            "steps": [
+                step(
+                    "procedures.list",
+                    "verify_stock_again",
+                    &[],
+                    &["stock_verified"],
+                    &[],
+                ),
+                step(
+                    "processes.list",
+                    "put_away_again",
+                    &["stock_verified"],
+                    &["stored"],
+                    &["dock_free"],
+                ),
+            ],
+        })
+        .to_string(),
+    );
     let (status, body) = running
         .invoke(
-            "procedures.ingest_process",
+            "procedures.ingest_sop",
             TOKEN,
-            json!({
-                "title": "Synthetic receiving process",
-                "process_key": "receiving-process",
-                "source_key": "receiving-bpmn-v2",
-                "source": {
-                    "kind": "bpmn",
-                    "media_type": "application/xml",
-                    "filename": "process-corrected.bpmn",
-                    "content_base64": b64(&corrected),
-                },
-            }),
+            sop_input("receiving-process", "receiving-sop-v2"),
             None,
             None,
             None,
         )
         .await;
-    assert_eq!(status, 201, "{body}");
-    let process_id = field(&body, "process_id").to_owned();
-    let procedure_id = field(&body, "procedure_id").to_owned();
-    let source_asset_id = field(&body, "source_asset_id").to_owned();
-
+    assert_eq!(status, 200, "{body}");
+    let second = run_conversion(&pg, seeded.tenant, run_id_of(&body))
+        .await
+        .expect("the second conversion");
+    let second_source = field(&body, "source_asset_id");
     assert_eq!(
-        process_id, first_process,
+        second.process_id,
+        Some(first_process),
         "the draft is superseded, not forked"
     );
     assert_ne!(
-        procedure_id, first_procedure,
+        second.procedure_id, first_procedure,
         "the SOP judge gets its next version"
     );
-    assert_eq!(output(&body)["steps"], 5, "{body}");
 
-    let steps = step_rows(&pg, &process_id).await;
-    assert_eq!(steps.len(), 5);
-    assert_eq!(steps[1].0, "gate", "the corrected gateway is a gate step");
-    assert_eq!(steps[1].1.as_deref(), Some("Delivery damaged?"));
+    let steps = step_rows(&pg, &first_process.to_string()).await;
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[1].1.as_deref(), Some("put_away_again"));
 
-    let (status, source, _, _) = process_row(&pg, &process_id).await;
+    let (status, source, _, _) = process_row(&pg, &first_process.to_string()).await;
     assert_eq!(status, "draft");
     assert_eq!(
         source.map(|id| id.to_string()).as_deref(),
-        Some(source_asset_id.as_str())
+        Some(second_source)
     );
 
     let drafts: i64 =
@@ -1088,7 +1214,10 @@ async fn the_drafting_job_cannot_publish_its_own_procedure() {
     let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
-    let process_id = ingest.process_id.to_string();
+    let process_id = ingest
+        .process_id
+        .expect("the prose conversion derives a process")
+        .to_string();
     let procedure_id = ingest.procedure_id.to_string();
     let (status, body) = review_source(&running, &asset_id).await;
     assert_eq!(status, 200, "{body}");
@@ -1155,7 +1284,10 @@ async fn a_human_approval_publishes_the_procedure() {
     let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
-    let process_id = ingest.process_id.to_string();
+    let process_id = ingest
+        .process_id
+        .expect("the prose conversion derives a process")
+        .to_string();
     let procedure_id = ingest.procedure_id.to_string();
     assert_eq!(review_source(&running, &asset_id).await.0, 200);
     publish_judge(&running, &procedure_id).await;
@@ -1736,7 +1868,10 @@ async fn an_unreviewed_source_cannot_bind() {
     let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
-    let process_id = ingest.process_id.to_string();
+    let process_id = ingest
+        .process_id
+        .expect("the prose conversion derives a process")
+        .to_string();
 
     // Publish is refused naming the unreviewed source — before any approval is considered.
     let (status, body) = running
@@ -1868,7 +2003,10 @@ async fn a_missing_operation_opens_a_tool_request_and_binds_once_published() {
     let ingest = run_conversion(&pg, seeded.tenant, run_id_of(&body))
         .await
         .expect("the queued conversion");
-    let process_id = ingest.process_id.to_string();
+    let process_id = ingest
+        .process_id
+        .expect("the prose conversion derives a process")
+        .to_string();
     let agent_id = ingest.agent_id.expect("the derived agent").to_string();
 
     // The request is a card: it names the operation, the process and the steps that wait.
@@ -2296,7 +2434,10 @@ async fn a_two_source_batch_drafts_and_publishes_nothing() {
         )
         .await
         .expect("the queued conversion");
-        let process_id = ingest.process_id.to_string();
+        let process_id = ingest
+            .process_id
+            .expect("the prose conversion derives a process")
+            .to_string();
         let (state, _, _, _) = process_row(&pg, &process_id).await;
         assert_eq!(state, "draft", "a batch never publishes: {process_id}");
     }
@@ -2328,7 +2469,15 @@ async fn a_refused_batch_item_leaves_no_partial_rows() {
         .await
         .expect("the first conversion");
     assert_eq!(
-        process_row(&pg, &first.process_id.to_string()).await.0,
+        process_row(
+            &pg,
+            &first
+                .process_id
+                .expect("the prose conversion derives a process")
+                .to_string()
+        )
+        .await
+        .0,
         "draft"
     );
 
@@ -2380,7 +2529,14 @@ async fn a_refused_batch_item_leaves_no_partial_rows() {
     )
     .await
     .expect("the batch item's conversion");
-    let (state, _, _, _) = process_row(&pg, &queued_item.process_id.to_string()).await;
+    let (state, _, _, _) = process_row(
+        &pg,
+        &queued_item
+            .process_id
+            .expect("the prose conversion derives a process")
+            .to_string(),
+    )
+    .await;
     assert_eq!(state, "draft");
 
     running.shutdown().await;

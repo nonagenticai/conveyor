@@ -1,3 +1,4 @@
+// @verify=redo-319 — the decision refusal is re-proven at the package head (#1656 P7).
 //! P3 — the actor seam and the six blinding layers, driven through the real router.
 
 mod evidence_review_support;
@@ -79,6 +80,54 @@ fn decision_ids(body: &serde_json::Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// P3.1 on the decision route itself — a caller presenting a tenant but no verified human is
+/// refused before the review is loaded, and no decision row is written.
+#[tokio::test]
+async fn a_machine_cannot_record_a_decision() {
+    let Some(mut harness) = Harness::new("a_machine_cannot_record_a_decision").await else {
+        return;
+    };
+    harness.seed_conflict().await;
+
+    let decisions_before: i64 = sqlx::query("SELECT count(*) AS n FROM screening_decisions")
+        .fetch_one(&mut harness.admin)
+        .await
+        .expect("count")
+        .get("n");
+
+    // A licence with no `X-Actor-Token` is a machine even when the body names everything a human
+    // decision would: the refusal is the actor seam, not body validation or the tenant gate.
+    let (status, body) = harness
+        .call(
+            None,
+            TENANT_A,
+            "POST",
+            &format!("/api/reviews/{REVIEW}/decisions"),
+            Some(json!({
+                "stage_id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+                "round_number": 1,
+                "review_record_id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+                "disposition": "include",
+                "rationale": "a machine attempted a decision",
+            })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+    assert_eq!(body["code"], "machine_cannot_decide");
+
+    let decisions_after: i64 = sqlx::query("SELECT count(*) AS n FROM screening_decisions")
+        .fetch_one(&mut harness.admin)
+        .await
+        .expect("count")
+        .get("n");
+    assert_eq!(
+        decisions_after, decisions_before,
+        "no decision row may be written by a machine"
+    );
+
+    harness.cleanup().await;
 }
 
 /// P3.2 — reviewer B sees only their own work; a lead sees both; a missing record is 404, never

@@ -98,6 +98,12 @@ fn arch_error(error: ArchitectureStoreError, action: &str) -> ActionError {
                 ArchitectureRule::OutcomeNotOnDeliveryContract => {
                     ActionError::new(409, "architecture_outcome_not_on_delivery_contract", detail)
                 }
+                ArchitectureRule::OutcomeShape { .. } => {
+                    ActionError::new(409, "architecture_outcome_shape", detail)
+                }
+                ArchitectureRule::OutcomeAlreadyRecorded => {
+                    ActionError::new(409, "architecture_outcome_already_recorded", detail)
+                }
                 ArchitectureRule::AssessmentIncomplete { .. } => {
                     invalid("scores", "assessment_incomplete", detail)
                 }
