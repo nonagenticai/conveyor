@@ -51,6 +51,30 @@ enum Form {
     Box,
     /// A UML sequence lifeline: a numbered header over a dashed vertical line.
     Lifeline,
+    /// A BPMN gateway: a diamond.
+    Gateway,
+    /// A BPMN event: a circle (a thicker border for an end event).
+    Event,
+    /// A BPMN pool: a container with a left band for its label.
+    Pool,
+    /// A BPMN lane: a container with a top band for its label.
+    Lane,
+}
+
+/// The BPMN flow node's shape. Every other kind — ArchiMate, UML, a view object's own kind —
+/// stays a box, so adding the BPMN forms cannot move a byte of the other languages.
+fn form_for(kind: &str) -> Form {
+    match kind {
+        "exclusive_gateway" | "inclusive_gateway" | "parallel_gateway" | "event_based_gateway" => {
+            Form::Gateway
+        }
+        "start_event" | "end_event" | "intermediate_catch_event" | "intermediate_throw_event" => {
+            Form::Event
+        }
+        "pool" => Form::Pool,
+        "lane" => Form::Lane,
+        _ => Form::Box,
+    }
 }
 
 /// One placed thing on the canvas.
@@ -161,13 +185,14 @@ fn diagram_plan(
             .clone()
             .or_else(|| element.map(|element| element.name.clone()))
             .unwrap_or_else(|| object.kind.clone());
+        let form = form_for(&kind);
         shapes.push(Shape {
             element_id: object.element_id,
             object_id: object.id,
             label,
             layer: layer_of(profile, &kind),
             kind,
-            form: Form::Box,
+            form,
             position: object.position,
             x,
             y,
@@ -240,7 +265,7 @@ fn synthetic_plan(model: &ModelSnapshot, profile: &Profile) -> (Vec<Shape>, Vec<
             label: element.name.clone(),
             kind: element.kind.clone(),
             layer: layer_of(profile, &element.kind),
-            form: Form::Box,
+            form: form_for(&element.kind),
             position: index as f64,
             x: boxed.x,
             y: boxed.y,
@@ -429,7 +454,9 @@ fn clip(rect: (f64, f64, f64, f64), towards: (f64, f64)) -> (f64, f64) {
 ///
 /// `generalization` is solid because UML draws it that way; `realization` is dashed, which is
 /// right for UML and acceptable for ArchiMate (whose realization carries an arrow rather than
-/// the hollow triangle). One rule per kind, not per language — a diagram cannot be drawn twice.
+/// the hollow triangle). BPMN's `sequence_flow` is the process's control flow and is solid;
+/// its `message_flow` falls through to dashed. One rule per kind, not per language — a diagram
+/// cannot be drawn twice.
 fn dashed(kind: &str) -> bool {
     !matches!(
         kind,
@@ -439,6 +466,7 @@ fn dashed(kind: &str) -> bool {
             | "specialization"
             | "generalization"
             | "association"
+            | "sequence_flow"
     )
 }
 
@@ -678,20 +706,7 @@ fn emit_shape(document: &mut String, shape: &Shape) {
                 sw = ids::number(STROKE),
             );
             let inner = shape.w - 2.0 * BOX_PAD;
-            let lines = wrap(&shape.label, inner, NAME_SIZE);
-            let block = lines.len() as f64 * NAME_LINE;
-            let first = shape.y + (shape.h - block) / 2.0 + NAME_SIZE * 0.85;
-            for (index, line) in lines.iter().enumerate() {
-                let _ = writeln!(
-                    document,
-                    "<text x=\"{x}\" y=\"{y}\" text-anchor=\"middle\" font-size=\"{size}\" \
-                     fill=\"#0f172a\">{text}</text>",
-                    x = ids::number(shape.x + shape.w / 2.0),
-                    y = ids::number(first + index as f64 * NAME_LINE),
-                    size = ids::number(NAME_SIZE),
-                    text = ids::escape(line),
-                );
-            }
+            emit_centred_name(document, shape, inner);
             // The kind caption is what makes a diagram readable without a legend; it is
             // truncated rather than wrapped, so it never pushes the name around.
             let caption = truncate(&shape.kind, inner, KIND_SIZE);
@@ -733,9 +748,112 @@ fn emit_shape(document: &mut String, shape: &Shape) {
                 );
             }
         }
+        Form::Gateway => {
+            let cx = shape.x + shape.w / 2.0;
+            let cy = shape.y + shape.h / 2.0;
+            let _ = writeln!(
+                document,
+                "<polygon points=\"{cx},{top} {right},{cy} {cx},{bottom} {left},{cy}\" \
+                 fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{sw}\"/>",
+                cx = ids::number(cx),
+                top = ids::number(shape.y),
+                right = ids::number(shape.x + shape.w),
+                cy = ids::number(cy),
+                bottom = ids::number(shape.y + shape.h),
+                left = ids::number(shape.x),
+                sw = ids::number(STROKE),
+            );
+            // The diamond's inscribed rectangle is half the box wide.
+            emit_centred_name(document, shape, (shape.w / 2.0 - BOX_PAD).max(1.0));
+        }
+        Form::Event => {
+            // A BPMN end event is the same circle with a thick border.
+            let stroke_width = if shape.kind == "end_event" {
+                STROKE * 2.0
+            } else {
+                STROKE
+            };
+            let _ = writeln!(
+                document,
+                "<ellipse cx=\"{cx}\" cy=\"{cy}\" rx=\"{rx}\" ry=\"{ry}\" fill=\"{fill}\" \
+                 stroke=\"{stroke}\" stroke-width=\"{sw}\"/>",
+                cx = ids::number(shape.x + shape.w / 2.0),
+                cy = ids::number(shape.y + shape.h / 2.0),
+                rx = ids::number(shape.w / 2.0),
+                ry = ids::number(shape.h / 2.0),
+                sw = ids::number(stroke_width),
+            );
+            emit_centred_name(document, shape, shape.w - 2.0 * BOX_PAD);
+        }
+        Form::Pool => {
+            let _ = writeln!(
+                document,
+                "<rect x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" rx=\"6\" \
+                 fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{sw}\"/>\n\
+                 <line x1=\"{band}\" y1=\"{y}\" x2=\"{band}\" y2=\"{bottom}\" \
+                 stroke=\"{stroke}\" stroke-width=\"1\"/>",
+                x = ids::number(shape.x),
+                y = ids::number(shape.y),
+                w = ids::number(shape.w),
+                h = ids::number(shape.h),
+                band = ids::number(shape.x + 30.0),
+                bottom = ids::number(shape.y + shape.h),
+                sw = ids::number(STROKE),
+            );
+            emit_start_label(document, shape);
+        }
+        Form::Lane => {
+            let _ = writeln!(
+                document,
+                "<rect x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" rx=\"6\" \
+                 fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{sw}\"/>\n\
+                 <line x1=\"{x}\" y1=\"{band}\" x2=\"{right}\" y2=\"{band}\" \
+                 stroke=\"{stroke}\" stroke-width=\"1\"/>",
+                x = ids::number(shape.x),
+                y = ids::number(shape.y),
+                w = ids::number(shape.w),
+                h = ids::number(shape.h),
+                band = ids::number(shape.y + 24.0),
+                right = ids::number(shape.x + shape.w),
+                sw = ids::number(STROKE),
+            );
+            emit_start_label(document, shape);
+        }
     }
 
     document.push_str("</g>\n");
+}
+
+/// The wrapped name, centred in the shape's box — the markup the Box arm draws.
+fn emit_centred_name(document: &mut String, shape: &Shape, width: f64) {
+    let lines = wrap(&shape.label, width, NAME_SIZE);
+    let block = lines.len() as f64 * NAME_LINE;
+    let first = shape.y + (shape.h - block) / 2.0 + NAME_SIZE * 0.85;
+    for (index, line) in lines.iter().enumerate() {
+        let _ = writeln!(
+            document,
+            "<text x=\"{x}\" y=\"{y}\" text-anchor=\"middle\" font-size=\"{size}\" \
+             fill=\"#0f172a\">{text}</text>",
+            x = ids::number(shape.x + shape.w / 2.0),
+            y = ids::number(first + index as f64 * NAME_LINE),
+            size = ids::number(NAME_SIZE),
+            text = ids::escape(line),
+        );
+    }
+}
+
+/// A container's label: one line, anchored at its band's top-left corner.
+fn emit_start_label(document: &mut String, shape: &Shape) {
+    let label = truncate(&shape.label, shape.w - 2.0 * BOX_PAD, NAME_SIZE);
+    let _ = writeln!(
+        document,
+        "<text x=\"{x}\" y=\"{y}\" text-anchor=\"start\" font-size=\"{size}\" \
+         fill=\"#0f172a\">{text}</text>",
+        x = ids::number(shape.x + 8.0),
+        y = ids::number(shape.y + 18.0),
+        size = ids::number(NAME_SIZE),
+        text = ids::escape(&label),
+    );
 }
 
 fn content_bounds(shapes: &[Shape], wires: &[Wire]) -> (f64, f64, f64, f64) {
