@@ -17,9 +17,14 @@
 //! surface uses, so a subscriber watches one row or a family.
 
 use chrono::{DateTime, NaiveDate, Utc};
-use conveyor_domain::spine::{PlanError, WbsKind, WsjfInputs, tranche_review_has_evidence, wsjf};
+use conveyor_domain::spine::{
+    ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
+    tranche_review_has_evidence, wsjf,
+};
 use conveyor_domain::{ApprovalError, DeciderKind, Decision, DecisionKind, ListKind};
 use conveyor_store as store;
+use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,8 +41,8 @@ pub use store::spine::{
     BaselineRecord, BenefitLinkRecord, BenefitPatch, BenefitRecord, CadencePatch, CadenceRecord,
     DemoCreditRecord, DependencyRecord, InFlightRecord, LessonRecord, NewBenefitLink,
     NewBenefitProfile, NewRegisterItem, NewStakeholderProfile, NewWbsNode, PlanStoreError,
-    RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch, TrancheRecord,
-    TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
+    RegisterMspFields, RegisterRecord, StakeholderPatch, StakeholderRecord, TranchePatch,
+    TrancheRecord, TrancheReviewRecord, TransitionPatch, TransitionRecord, WbsPatch, WbsRecord,
 };
 
 /// The one event every spine mutation emits.
@@ -143,6 +148,21 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
             "to_project",
             "self_dependency",
             "a project cannot depend on itself",
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitDependencyCycle { from, to }) => invalid(
+            "benefit_id",
+            "benefit_dependency_cycle",
+            format!("{from} -> {to} would close a benefit dependency cycle"),
+        ),
+        PlanStoreError::Illegal(PlanError::BenefitNotInProgramme { benefit_id }) => invalid(
+            "benefit_id",
+            "benefit_not_in_programme",
+            format!("benefit {benefit_id} is not in the programme"),
+        ),
+        PlanStoreError::Illegal(PlanError::SelfBenefitDependency) => invalid(
+            "depends_on_id",
+            "self_dependency",
+            "a benefit cannot depend on itself",
         ),
         PlanStoreError::Illegal(PlanError::ChangeImpactMissing) => invalid(
             "impact",
@@ -657,6 +677,34 @@ pub struct RegisterOut {
     pub review_at: Option<NaiveDate>,
     /// The recorded response.
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    pub action_owner_job_id: Option<String>,
+    /// When an issue was raised (0135, #1590).
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    pub raised_by_job_id: Option<String>,
+    /// The guide's issue category (0135, #1590).
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    pub change_item_id: Option<String>,
+    /// How an issue was resolved (0135, #1590).
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    pub lessons: Option<String>,
     /// Metadata; a change's impact block lives here.
     pub meta: Value,
     /// The If-Match version.
@@ -685,6 +733,20 @@ fn register_out(record: &RegisterRecord) -> RegisterOut {
         baseline_ref: record.baseline_ref.map(|id| id.to_string()),
         review_at: record.review_at,
         response: record.response.clone(),
+        probability_after: record.probability_after.clone(),
+        impact_after: record.impact_after,
+        proximity_on: record.proximity_on,
+        expected_value: record.expected_value.and_then(|value| value.to_f64()),
+        response_category: record.response_category.clone(),
+        residual_note: record.residual_note.clone(),
+        action_owner_job_id: record.action_owner_job_id.map(|id| id.to_string()),
+        raised_on: record.raised_on,
+        resolved_on: record.resolved_on,
+        raised_by_job_id: record.raised_by_job_id.map(|id| id.to_string()),
+        category: record.category.clone(),
+        change_item_id: record.change_item_id.map(|id| id.to_string()),
+        resolution: record.resolution.clone(),
+        lessons: record.lessons.clone(),
         meta: record.meta.clone(),
         version: record.version,
         created_at: record.created_at,
@@ -738,6 +800,48 @@ pub struct RegisterCreateIn {
     /// The recorded response.
     #[serde(default)]
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    #[serde(default)]
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    #[serde(default)]
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    #[serde(default)]
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    #[serde(default)]
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    #[serde(default)]
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    #[serde(default)]
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    #[serde(default)]
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    #[serde(default)]
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    #[serde(default)]
+    pub lessons: Option<String>,
     /// Metadata; a change's impact block lives here.
     #[serde(default)]
     pub meta: Option<Value>,
@@ -784,6 +888,48 @@ pub struct RegisterUpdateIn {
     /// The recorded response.
     #[serde(default)]
     pub response: Option<String>,
+    /// The probability after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub probability_after: Option<String>,
+    /// The impact after the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub impact_after: Option<i32>,
+    /// When the risk might materialise (0135, #1590).
+    #[serde(default)]
+    pub proximity_on: Option<NaiveDate>,
+    /// The expected value the response is judged against (0135, #1590).
+    #[serde(default)]
+    pub expected_value: Option<f64>,
+    /// The guide's response category (0135, #1590).
+    #[serde(default)]
+    pub response_category: Option<String>,
+    /// The residual risk once the response is implemented (0135, #1590).
+    #[serde(default)]
+    pub residual_note: Option<String>,
+    /// The person assigned to carry out the response (0135, #1590).
+    #[serde(default)]
+    pub action_owner_job_id: Option<Uuid>,
+    /// When an issue was raised (0135, #1590).
+    #[serde(default)]
+    pub raised_on: Option<NaiveDate>,
+    /// When an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolved_on: Option<NaiveDate>,
+    /// Who raised an issue (0135, #1590).
+    #[serde(default)]
+    pub raised_by_job_id: Option<Uuid>,
+    /// The guide's issue category (0135, #1590).
+    #[serde(default)]
+    pub category: Option<String>,
+    /// The change-control row an issue cites (0135, #1590).
+    #[serde(default)]
+    pub change_item_id: Option<Uuid>,
+    /// How an issue was resolved (0135, #1590).
+    #[serde(default)]
+    pub resolution: Option<String>,
+    /// The lessons learned from the response (0135, #1590).
+    #[serde(default)]
+    pub lessons: Option<String>,
     /// New metadata.
     #[serde(default)]
     pub meta: Option<Value>,
@@ -1274,6 +1420,40 @@ pub struct BenefitLinkOut {
     pub version: i64,
 }
 
+/// `benefits.dependency_add` — record that one benefit depends on another.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyIn {
+    /// The programme both profiles belong to.
+    pub programme_id: Uuid,
+    /// The dependent benefit.
+    pub benefit_id: Uuid,
+    /// The benefit it depends on.
+    pub depends_on_id: Uuid,
+}
+
+/// `benefits.dependency_list`.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyListIn {
+    /// The programme whose dependencies are read.
+    pub programme_id: Uuid,
+    /// Narrow to the edges either end of which is this profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub benefit_id: Option<Uuid>,
+}
+
+/// One benefit-on-benefit dependency edge.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BenefitDependencyOut {
+    /// The row id.
+    pub id: String,
+    /// The programme both profiles belong to.
+    pub programme_id: String,
+    /// The dependent benefit.
+    pub benefit_id: String,
+    /// The benefit it depends on.
+    pub depends_on_id: String,
+}
+
 /// `benefits.list`.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BenefitListIn {
@@ -1477,6 +1657,15 @@ fn benefit_link_out(record: &BenefitLinkRecord) -> BenefitLinkOut {
         strategic_objective: record.strategic_objective.clone(),
         kind: record.kind.clone(),
         version: record.version,
+    }
+}
+
+fn benefit_dependency_out(record: &store::spine::BenefitDependencyRecord) -> BenefitDependencyOut {
+    BenefitDependencyOut {
+        id: record.id.to_string(),
+        programme_id: record.programme_id.to_string(),
+        benefit_id: record.benefit_id.to_string(),
+        depends_on_id: record.depends_on_id.to_string(),
     }
 }
 
@@ -2132,6 +2321,186 @@ fn issue_missing(
     missing
 }
 
+/// The 14 guide fields a register write may carry (0135, #1590).
+///
+/// Borrowed so create and update share one validator without cloning every string twice.
+struct RegisterMspInput<'a> {
+    probability_after: Option<&'a str>,
+    impact_after: Option<i32>,
+    proximity_on: Option<NaiveDate>,
+    expected_value: Option<f64>,
+    response_category: Option<&'a str>,
+    residual_note: Option<&'a str>,
+    action_owner_job_id: Option<Uuid>,
+    raised_on: Option<NaiveDate>,
+    resolved_on: Option<NaiveDate>,
+    raised_by_job_id: Option<Uuid>,
+    category: Option<&'a str>,
+    change_item_id: Option<Uuid>,
+    resolution: Option<&'a str>,
+    lessons: Option<&'a str>,
+}
+
+/// Trim a supplied string, treating blank as absent.
+fn trimmed_owned(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+/// Validate the guide's risk/issue fields and build the store payload (0135, #1590).
+///
+/// The pairings are checked against the row the write will LEAVE: on an update the stored value
+/// fills a field the input omits, so a title-only edit cannot leave `resolved_on < raised_on` or
+/// a resolved issue with no resolution. The vocabularies are checked here first; the migration's
+/// CHECKs are the second lock. `current` is `None` on create. The returned struct carries only
+/// the input's values: `None` means "leave the stored value" for the store's COALESCE.
+#[allow(clippy::too_many_arguments)]
+async fn register_msp_fields(
+    conn: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    action: &str,
+    kind: &str,
+    severity: Option<&str>,
+    project_id: Option<Uuid>,
+    programme_id: Option<Uuid>,
+    input: RegisterMspInput<'_>,
+    current: Option<&RegisterRecord>,
+) -> Result<RegisterMspFields, ActionError> {
+    let response_category = trimmed_owned(input.response_category);
+    if let Some(value) = response_category.as_deref()
+        && !RESPONSE_CATEGORIES.contains(&value)
+    {
+        return Err(invalid(
+            "response_category",
+            "unknown_response_category",
+            format!("response_category must be one of {RESPONSE_CATEGORIES:?}"),
+        ));
+    }
+    let category = trimmed_owned(input.category);
+    if let Some(value) = category.as_deref()
+        && !ISSUE_CATEGORIES.contains(&value)
+    {
+        return Err(invalid(
+            "category",
+            "unknown_issue_category",
+            format!("category must be one of {ISSUE_CATEGORIES:?}"),
+        ));
+    }
+    // The guide's four issue levels are checked when a value is supplied; legacy rows keep their
+    // free text (the column has no CHECK) and a write that omits severity never trips this.
+    if kind == "issue"
+        && let Some(value) = severity.map(str::trim).filter(|value| !value.is_empty())
+        && !ISSUE_SEVERITIES.contains(&value)
+    {
+        return Err(invalid(
+            "severity",
+            "unknown_issue_severity",
+            format!("an issue severity must be one of {ISSUE_SEVERITIES:?}"),
+        ));
+    }
+    if let Some(value) = input.impact_after
+        && value < 0
+    {
+        return Err(invalid(
+            "impact_after",
+            "impact_after_invalid",
+            "impact_after must not be negative",
+        ));
+    }
+    let expected_value = match input.expected_value {
+        None => None,
+        Some(raw) if !raw.is_finite() || raw < 0.0 => {
+            return Err(invalid(
+                "expected_value",
+                "expected_value_invalid",
+                "expected_value must be a finite, non-negative number",
+            ));
+        }
+        Some(raw) => Some(
+            Decimal::try_from(raw)
+                .map_err(|_| {
+                    invalid(
+                        "expected_value",
+                        "expected_value_invalid",
+                        "expected_value is not a valid decimal",
+                    )
+                })?
+                .round_dp(2),
+        ),
+    };
+    let raised_on = input
+        .raised_on
+        .or_else(|| current.and_then(|row| row.raised_on));
+    let resolved_on = input
+        .resolved_on
+        .or_else(|| current.and_then(|row| row.resolved_on));
+    if let (Some(raised), Some(resolved)) = (raised_on, resolved_on)
+        && resolved < raised
+    {
+        return Err(invalid(
+            "resolved_on",
+            "issue_date_order_invalid",
+            "resolved_on must not precede raised_on",
+        ));
+    }
+    let resolution = trimmed_owned(input.resolution);
+    if kind == "issue" && resolved_on.is_some() {
+        let merged = resolution.as_deref().or_else(|| {
+            current
+                .and_then(|row| row.resolution.as_deref())
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+        });
+        if merged.is_none() {
+            return Err(invalid(
+                "resolution",
+                "resolution_required",
+                "resolving an issue records its resolution",
+            ));
+        }
+    }
+    if let Some(change_id) = input.change_item_id {
+        let change = store::spine::get_register_tx(&mut *conn, tenant, change_id)
+            .await
+            .map_err(|error| spine_error(error, action))?
+            .ok_or_else(|| {
+                invalid(
+                    "change_item_id",
+                    "change_reference_invalid",
+                    "change_item_id names no register row of this tenant",
+                )
+            })?;
+        if change.kind != "change"
+            || change.project_id != project_id
+            || change.programme_id != programme_id
+        {
+            return Err(invalid(
+                "change_item_id",
+                "change_reference_invalid",
+                "change_item_id must name a change row in the same project or programme",
+            ));
+        }
+    }
+    Ok(RegisterMspFields {
+        probability_after: trimmed_owned(input.probability_after),
+        impact_after: input.impact_after,
+        proximity_on: input.proximity_on,
+        expected_value,
+        response_category,
+        residual_note: trimmed_owned(input.residual_note),
+        action_owner_job_id: input.action_owner_job_id,
+        raised_on: input.raised_on,
+        resolved_on: input.resolved_on,
+        raised_by_job_id: input.raised_by_job_id,
+        category,
+        change_item_id: input.change_item_id,
+        resolution,
+        lessons: trimmed_owned(input.lessons),
+    })
+}
+
 /// Create a register row.
 #[crate::action(
     name = "registers.create",
@@ -2226,6 +2595,33 @@ async fn registers_create(
             "a change is approved by its `change` gate decision, not by a status write",
         ));
     }
+    let msp = register_msp_fields(
+        &mut *tx,
+        ctx.tenant,
+        ctx.action,
+        &kind,
+        input.severity.as_deref(),
+        input.project_id,
+        input.programme_id,
+        RegisterMspInput {
+            probability_after: input.probability_after.as_deref(),
+            impact_after: input.impact_after,
+            proximity_on: input.proximity_on,
+            expected_value: input.expected_value,
+            response_category: input.response_category.as_deref(),
+            residual_note: input.residual_note.as_deref(),
+            action_owner_job_id: input.action_owner_job_id,
+            raised_on: input.raised_on,
+            resolved_on: input.resolved_on,
+            raised_by_job_id: input.raised_by_job_id,
+            category: input.category.as_deref(),
+            change_item_id: input.change_item_id,
+            resolution: input.resolution.as_deref(),
+            lessons: input.lessons.as_deref(),
+        },
+        None,
+    )
+    .await?;
     let record = store::spine::insert_register_tx(
         &mut *tx,
         ctx.tenant,
@@ -2245,6 +2641,7 @@ async fn registers_create(
             baseline_ref: input.baseline_ref,
             review_at: input.review_at,
             response: input.response,
+            msp,
             meta: input.meta.unwrap_or_else(|| serde_json::json!({})),
         },
     )
@@ -2368,6 +2765,33 @@ async fn registers_update(
             }
         }
     }
+    let msp = register_msp_fields(
+        &mut *tx,
+        ctx.tenant,
+        ctx.action,
+        &current.kind,
+        input.severity.as_deref(),
+        current.project_id,
+        input.programme_id.or(current.programme_id),
+        RegisterMspInput {
+            probability_after: input.probability_after.as_deref(),
+            impact_after: input.impact_after,
+            proximity_on: input.proximity_on,
+            expected_value: input.expected_value,
+            response_category: input.response_category.as_deref(),
+            residual_note: input.residual_note.as_deref(),
+            action_owner_job_id: input.action_owner_job_id,
+            raised_on: input.raised_on,
+            resolved_on: input.resolved_on,
+            raised_by_job_id: input.raised_by_job_id,
+            category: input.category.as_deref(),
+            change_item_id: input.change_item_id,
+            resolution: input.resolution.as_deref(),
+            lessons: input.lessons.as_deref(),
+        },
+        Some(&current),
+    )
+    .await?;
     let expected = require_precondition_with(
         &ctx,
         ctx.action,
@@ -2400,6 +2824,7 @@ async fn registers_update(
         trimmed(input.response).as_deref(),
         input.meta.as_ref(),
         trimmed(input.code).as_deref(),
+        &msp,
     )
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
@@ -3639,6 +4064,67 @@ async fn benefits_link_list(
         .map_err(|error| spine_error(error, ctx.action))?;
     Ok(Page {
         items: records.iter().map(benefit_link_out).collect(),
+        next_cursor: None,
+    })
+}
+
+/// Record that one benefit depends on another; a cycle is refused in the same transaction.
+#[crate::action(
+    name = "benefits.dependency_add",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:write"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_add(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyIn,
+) -> Result<HandlerOutput<BenefitDependencyOut>, ActionError> {
+    let record = store::spine::insert_benefit_dependency_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+        input.depends_on_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    emit_spine_event(&mut *tx, &ctx, "benefit_dependency", record.id, "created").await?;
+    Ok(HandlerOutput::created(benefit_dependency_out(&record)))
+}
+
+/// List a programme's benefit-on-benefit dependencies.
+#[crate::action(
+    name = "benefits.dependency_list",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn benefits_dependency_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BenefitDependencyListIn,
+) -> Result<Page<BenefitDependencyOut>, ActionError> {
+    let records = store::spine::list_benefit_dependencies_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.programme_id,
+        input.benefit_id,
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
+    Ok(Page {
+        items: records.iter().map(benefit_dependency_out).collect(),
         next_cursor: None,
     })
 }

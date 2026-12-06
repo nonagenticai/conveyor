@@ -215,10 +215,10 @@ pub(super) fn publish(
             .map(|avatar| [avatar.translation().x, avatar.translation().z])
             .unwrap_or([0.0, 0.0]),
         avatar_y: avatar.map_or(0.0, |avatar| avatar.translation().y),
-        speed: motion.speed,
+        speed: motion.ground.speed,
         on_stairs: travel.stairs.is_some(),
-        lift_phase: travel.lift.label(),
-        lift_target: travel.lift_target,
+        lift_phase: travel.lift.phase.label(),
+        lift_target: travel.lift.target,
         first_person: boom.first_person,
         prompt: &prompt.hint,
         dialogue: &prompt.dialogue,

@@ -251,7 +251,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 
 <!-- BEGIN GENERATED: physical-catalogue (scripts/check-data-architecture.py --write) -->
 
-199 tables in 13 bounded contexts; 28 core entities.
+206 tables in 13 bounded contexts; 28 core entities.
 
 | Table | Context | Tenancy | Lifecycle | Created in |
 |---|---|---|---|---|
@@ -261,6 +261,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `architecture_artifact_link` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_compliance_review` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_contract` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
+| `architecture_iteration` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
+| `architecture_iteration_focus` | architecture | force | mutable (updated in place) | `0141_project_stage_iterations.sql` |
 | `architecture_maturity` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_skill_assessment` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
 | `architecture_waiver` | architecture | force | mutable (updated in place) | `0054_architecture.sql` |
@@ -282,25 +284,28 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `benchmark_instance` | benchmark | force | append-only (created, never updated) | `0025_s17_benchmark.sql` |
 | `benchmark_run` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
 | `benchmark_suite` | benchmark | force | mutable (updated in place) | `0025_s17_benchmark.sql` |
+| `benefit_dependency` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
 | `benefit_link` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_measurement` | benefits | force | mutable | `0089_benefit_measurement.sql` |
 | `benefit_profile` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `benefit_transition` | benefits | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `business_capability` | delivery | force | mutable (updated in place) | `0141_safe_work_items.sql` |
+| `governed_asset_benefit_binding` | benefits | force | append-only (created, never updated) | `0136_benefit_plan_structures.sql` |
+| `business_capability` | delivery | force | mutable (updated in place) | `0143_safe_work_items.sql` |
 | `development_closure` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
 | `development_project` | delivery | force | mutable (updated in place) | `0068_development_project.sql` |
 | `development_step` | delivery | force | append-only (created, never updated) | `0068_development_project.sql` |
-| `epic` | delivery | force | mutable (updated in place) | `0141_safe_work_items.sql` |
-| `feature` | delivery | force | mutable (updated in place) | `0141_safe_work_items.sql` |
+| `epic` | delivery | force | mutable (updated in place) | `0143_safe_work_items.sql` |
+| `feature` | delivery | force | mutable (updated in place) | `0143_safe_work_items.sql` |
 | `lesson` | delivery | force | mutable (updated in place) | `0056_cadence_tranche.sql` |
-| `pi_confidence_vote` | delivery | force | mutable (updated in place) | `0142_safe_cadence.sql` |
-| `pi_objective` | delivery | force | mutable (updated in place) | `0142_safe_cadence.sql` |
-| `pi_risk` | delivery | force | mutable (updated in place) | `0142_safe_cadence.sql` |
+| `pi_confidence_vote` | delivery | force | mutable (updated in place) | `0144_safe_cadence.sql` |
+| `pi_objective` | delivery | force | mutable (updated in place) | `0144_safe_cadence.sql` |
+| `pi_risk` | delivery | force | mutable (updated in place) | `0144_safe_cadence.sql` |
 | `portfolio` | delivery | force | mutable (updated in place) | `0123_portfolio_hierarchy.sql` |
 | `programme` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
 | `programme_baseline` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_cadence` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_demo_credit` | delivery | force | mutable | `0056_cadence_tranche.sql` |
+| `programme_stream` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
 | `programme_tranche` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `programme_tranche_review` | delivery | force | mutable | `0051_tranche_review.sql` |
 | `project` | delivery | force | mutable (updated in place) | `0002_domain.sql` |
@@ -310,6 +315,8 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `project_repository` | delivery | force | append-only (created, never updated) | `0013_documents.sql` |
 | `project_request` | delivery | force | mutable (updated in place) | `0007_requirements.sql` |
 | `project_stakeholder` | delivery | force | mutable (updated in place) | `0008_s08_portfolio.sql` |
+| `project_stream_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
+| `project_tranche_membership` | delivery | force | mutable (updated in place) | `0140_programme_streams.sql` |
 | `proof` | delivery | force | append-only (created, never updated) | `0076_lean_proof.sql` |
 | `proof_policy` | delivery | force | mutable (updated in place) | `0081_unit_proof_policy.sql` |
 | `record_page` | delivery | force | append-only (created, never updated) | `0133_record_page.sql` |
@@ -318,11 +325,11 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `record_state` | delivery | force | mutable (updated in place) | `0126_record_snapshot.sql` |
 | `repository` | delivery | force | mutable (updated in place) | `0013_documents.sql` |
 | `stakeholder_profile` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
-| `strategic_theme` | delivery | force | mutable (updated in place) | `0143_safe_portfolio_governance.sql` |
-| `team` | delivery | force | mutable (updated in place) | `0140_safe_levels.sql` |
-| `tranche_team` | delivery | force | append-only (created, never updated) | `0140_safe_levels.sql` |
-| `value_stream` | delivery | force | mutable (updated in place) | `0140_safe_levels.sql` |
-| `value_stream_budget` | delivery | force | mutable (updated in place) | `0143_safe_portfolio_governance.sql` |
+| `strategic_theme` | delivery | force | mutable (updated in place) | `0145_safe_portfolio_governance.sql` |
+| `team` | delivery | force | mutable (updated in place) | `0142_safe_levels.sql` |
+| `tranche_team` | delivery | force | append-only (created, never updated) | `0142_safe_levels.sql` |
+| `value_stream` | delivery | force | mutable (updated in place) | `0142_safe_levels.sql` |
+| `value_stream_budget` | delivery | force | mutable (updated in place) | `0145_safe_portfolio_governance.sql` |
 | `wbs_node` | delivery | force | mutable (updated in place) | `0044_plan_spine.sql` |
 | `work_package_spec` | delivery | force | mutable (updated in place) | `0112_work_package_spec.sql` |
 | `eval` | eval | force | mutable (updated in place) | `0026_s19_eval.sql` |

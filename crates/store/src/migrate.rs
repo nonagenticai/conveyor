@@ -552,34 +552,48 @@ mod tests {
                 // enacts, and the terminal reason of a superseded contract with no successor
                 // (0134_architecture_contract_invariants.sql).
                 (134, "architecture contract invariants".to_owned()),
+                // #1590 (T10, MSP U1): the guide's risk/issue assurance fields on the one
+                // register (0135_register_msp_depth.sql, renumbered above conveyor#1575's 0134
+                // at this integration merge).
+                (135, "register msp depth".to_owned()),
+                // #1591 (T10, MSP U2): the six plan kinds, the plan↔profile binding and the
+                // benefit-on-benefit dependency edge (0136_benefit_plan_structures.sql).
+                (136, "benefit plan structures".to_owned()),
                 // conveyor#1577: a converted BPMN gateway carries the outcomes its model
                 // declares (0137_process_step_routing.sql; 0135-0136 are the #1590 lane's).
                 (137, "process step routing".to_owned()),
                 // conveyor#1606: the agent becomes `tool_binding`'s third target and the dead
-                // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql,
-                // renumbered above main's 0134-0137 at this integration merge).
+                // `capability_agent.toolset` slot is dropped (0138_tool_binding_agent_target.sql).
                 (138, "tool binding agent target".to_owned()),
                 // conveyor#1622: the same terminal-reason backfill, run per tenant under the
                 // tenant GUC so FORCE RLS admits the rows
                 // (0139_architecture_terminal_reason_rls.sql, renumbered above main's 0138).
                 (139, "architecture terminal reason rls".to_owned()),
+                // #1592 (T10, MSP U3): programme streams and the project stream/tranche
+                // membership history (0140_programme_streams.sql, renumbered above main's 0139
+                // at this integration merge).
+                (140, "programme streams".to_owned()),
+                // #1593 (T9, MSP U4): the programme-stage column and the architecture iteration
+                // focus matrix (0141_project_stage_iterations.sql, renumbered above main's 0139
+                // at this integration merge).
+                (141, "project stage iterations".to_owned()),
                 // #1595 P2 (SAFe 6.0, SPEC_V2 §8.2 D79): the value stream, persistent team,
                 // tranche↔team membership, the tranche's name and a project's tranche, plus the
-                // value_stream/tranche/team position scopes (0140_safe_levels.sql, renumbered at
-                // S5 above main's 0137 and the open peer range 0135–0139).
-                (140, "safe levels".to_owned()),
+                // value_stream/tranche/team position scopes (0142_safe_levels.sql, renumbered at
+                // S7 above main's 0140–0141).
+                (142, "safe levels".to_owned()),
                 // #1595 P3 (SAFe 6.0, SPEC_V2 §8.2 D79): business capabilities, epics, features,
                 // the story→feature link and the capability disambiguation
-                // (0141_safe_work_items.sql).
-                (141, "safe work items".to_owned()),
+                // (0143_safe_work_items.sql).
+                (143, "safe work items".to_owned()),
                 // #1595 P4 (SAFe 6.0, SPEC_V2 §8.2 D79): the cadence's ART, timebox and
                 // release kind; PI objectives, ROAM risks and confidence votes
-                // (0142_safe_cadence.sql).
-                (142, "safe cadence".to_owned()),
+                // (0144_safe_cadence.sql).
+                (144, "safe cadence".to_owned()),
                 // #1595 P5 (SAFe 6.0, SPEC_V2 §8.2 D79): strategic themes, value-stream
                 // budgets and the epic's horizon, business case and funding guardrail rows
-                // (0143_safe_portfolio_governance.sql).
-                (143, "safe portfolio governance".to_owned()),
+                // (0145_safe_portfolio_governance.sql).
+                (145, "safe portfolio governance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

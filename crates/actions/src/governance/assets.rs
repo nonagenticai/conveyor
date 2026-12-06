@@ -48,9 +48,10 @@ use conveyor_domain::{AssetKind, AssetStatus, Code, Version};
 use conveyor_store as store;
 use conveyor_store::governance::{
     AssetFilter, AssetPatch, GOVERNED_ASSET_ENTITY_TYPE, GovernanceStoreError, GovernedAssetRecord,
-    NewAsset, PageRequest, RevisionMetaRecord, get_asset_record_tx, insert_asset_tx,
-    list_assets_tx, list_revision_meta_tx, snapshot, supersede_asset_tx,
-    transition_asset_with_prior_tx, update_asset_tx,
+    NewAsset, PageRequest, RevisionMetaRecord, asset_has_benefit_binding_tx, bind_asset_benefit_tx,
+    get_asset_record_tx, insert_asset_tx, list_asset_benefit_bindings_tx, list_assets_tx,
+    list_revision_meta_tx, snapshot, supersede_asset_tx, transition_asset_with_prior_tx,
+    unbind_asset_benefit_tx, update_asset_tx,
 };
 use conveyor_store::quality::{
     PrincipleConflictRecord, QualityStoreError, dismiss_conflict_tx, list_conflicts_tx,
@@ -63,10 +64,10 @@ use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
 
 use super::{
-    AssetCompareIn, AssetComposeIn, AssetCreateIn, AssetDetailOut, AssetListIn, AssetOut,
-    AssetTransitionIn, AssetUpdateIn, ConflictDismissIn, ConflictListIn, ConflictOut,
-    FieldChangeOut, GovernedAssetListIn, IdIn, Page, RevisionDiffOut, RevisionMetaOut, etag_of,
-    invalid, parent_error, require_precondition_with, store_error,
+    AssetBenefitBindingOut, AssetCompareIn, AssetComposeIn, AssetCreateIn, AssetDetailOut,
+    AssetListIn, AssetOut, AssetTransitionIn, AssetUpdateIn, BindAssetBenefitIn, ConflictDismissIn,
+    ConflictListIn, ConflictOut, FieldChangeOut, GovernedAssetListIn, IdIn, Page, RevisionDiffOut,
+    RevisionMetaOut, etag_of, invalid, parent_error, require_precondition_with, store_error,
 };
 
 /// `requirements.*` acts on requirements, and on nothing else.
@@ -191,6 +192,20 @@ fn governance_error(error: GovernanceStoreError, action: &str) -> ActionError {
             ActionError::internal()
         }
         GovernanceStoreError::Parent(error) => parent_error(error, action),
+        GovernanceStoreError::BenefitProfileNotFound => {
+            ActionError::resource_not_found("benefit profile")
+        }
+        GovernanceStoreError::ProgrammeMismatch => invalid(
+            "benefit_profile_id",
+            "programme_mismatch",
+            "the benefit profile belongs to a different programme than the plan's project",
+        ),
+        GovernanceStoreError::BindingExists => ActionError::new(
+            409,
+            "conflict",
+            "the plan is already bound to this benefit profile",
+        ),
+        GovernanceStoreError::BindingNotFound => ActionError::resource_not_found("benefit binding"),
         GovernanceStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -518,10 +533,17 @@ async fn get_asset(
     )
     .await
     .map_err(|error| governance_error(error, ctx.action))?;
+    let bindings = list_asset_benefit_bindings_tx(&mut *conn, ctx.tenant, record.id)
+        .await
+        .map_err(|error| governance_error(error, ctx.action))?;
 
     let detail = AssetDetailOut {
         asset: asset_out(&record),
         revisions: revisions.iter().map(revision_meta_out).collect(),
+        benefit_profile_ids: bindings
+            .iter()
+            .map(|binding| binding.benefit_profile_id.to_string())
+            .collect(),
     };
     Ok(HandlerOutput::ok(detail).with_etag(etag_of(version_i64(record.version))))
 }
@@ -1411,5 +1433,81 @@ async fn governed_assets_approve(
     ctx: HandlerCtx,
     input: IdIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
+    // A realization plan without a scheduled benefit is a plan for nothing: the guide's plan
+    // names the benefits it schedules (slide 41). The binding is read in this transaction, and
+    // the status transition below is the same status-guarded step every governed asset takes.
+    let record = read_asset(&mut *tx, &ctx, None, input.id).await?;
+    if record.kind == AssetKind::BenefitsRealizationPlan {
+        let bound = asset_has_benefit_binding_tx(&mut *tx, ctx.tenant, input.id)
+            .await
+            .map_err(|error| governance_error(error, ctx.action))?;
+        if !bound {
+            return Err(invalid(
+                "benefit_profile",
+                "benefit_profile_required",
+                "a benefits realization plan must name at least one benefit profile before approval",
+            ));
+        }
+    }
     step_governed_asset(&mut *tx, &ctx, input.id, AssetStatus::Approved).await
+}
+
+/// Bind a plan to one benefit profile it schedules. The edge is a fact: a repeat is a 409.
+#[crate::action(
+    name = "governed_assets.bind_benefit",
+    version = 1,
+    kind = "internal",
+    scopes = ["governance:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn governed_assets_bind_benefit(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BindAssetBenefitIn,
+) -> Result<HandlerOutput<AssetBenefitBindingOut>, ActionError> {
+    let binding = bind_asset_benefit_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.governed_asset_id,
+        input.benefit_profile_id,
+    )
+    .await
+    .map_err(|error| governance_error(error, ctx.action))?;
+    Ok(HandlerOutput::created(AssetBenefitBindingOut {
+        governed_asset_id: input.governed_asset_id.to_string(),
+        benefit_profile_id: binding.benefit_profile_id.to_string(),
+        reference: binding.reference,
+    }))
+}
+
+/// Remove one plan → profile binding.
+#[crate::action(
+    name = "governed_assets.unbind_benefit",
+    version = 1,
+    kind = "internal",
+    scopes = ["governance:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn governed_assets_unbind_benefit(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BindAssetBenefitIn,
+) -> Result<HandlerOutput<()>, ActionError> {
+    unbind_asset_benefit_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.governed_asset_id,
+        input.benefit_profile_id,
+    )
+    .await
+    .map_err(|error| governance_error(error, ctx.action))?;
+    Ok(HandlerOutput::no_content(()))
 }

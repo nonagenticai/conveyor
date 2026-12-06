@@ -1,8 +1,109 @@
-//! Blends the in-place clips against measured world movement.
+//! Grounded movement and the gait blend driven by measured world movement.
+
+use bevy_math::{Vec2, Vec3};
+
+use super::collision::{AVATAR_RADIUS, CharacterBody, CollisionMap};
+use super::traversal::{STAIR_LEFT, STAIR_RIGHT, StairFlight, stop_at_lift_door};
 
 pub const WALK_SPEED: f32 = 1.62;
 pub const JOG_SPEED: f32 = 3.10;
 pub const STAIR_SPEED: f32 = 0.90;
+
+/// Inputs to the grounded controller for one simulation step.
+pub struct GroundStep<'a> {
+    pub colliders: &'a CollisionMap,
+    pub characters: &'a [CharacterBody],
+    pub floor: u32,
+    pub intent: Vec2,
+    pub running: bool,
+    pub lift_doors: f32,
+    pub dt: f32,
+}
+
+/// Motion resolved against the current floor and its occupants.
+#[derive(Debug, Default)]
+pub struct GroundMotion {
+    velocity: Vec2,
+    /// Actual speed after collision, in world units per second.
+    pub speed: f32,
+    /// Actual displacement in the latest step, in the x/z plane.
+    pub direction: Vec2,
+    /// Normalized input direction, before collision.
+    pub intent: Vec2,
+}
+
+impl GroundMotion {
+    /// Advances the body and its stair support. Returns the new floor when a flight lands.
+    pub fn step(
+        &mut self,
+        position: &mut Vec3,
+        stairs: &mut Option<StairFlight>,
+        step: GroundStep<'_>,
+    ) -> Option<u32> {
+        let GroundStep {
+            colliders,
+            characters,
+            floor,
+            intent,
+            running,
+            lift_doors,
+            dt,
+        } = step;
+        if dt <= 0.0 {
+            return None;
+        }
+
+        let speed = if stairs.is_some() {
+            STAIR_SPEED
+        } else if running {
+            JOG_SPEED
+        } else {
+            WALK_SPEED
+        };
+        let intent = intent.normalize_or_zero();
+        let acceleration = if intent == Vec2::ZERO { 12.0 } else { 7.5 };
+        let turn_factor = if self.velocity.length_squared() > 0.04 {
+            0.45 + 0.55 * ((self.velocity.normalize().dot(intent) + 1.0) / 2.0)
+        } else {
+            1.0
+        };
+        let desired = intent * speed * turn_factor;
+        let change = (desired - self.velocity).clamp_length_max(acceleration * dt);
+        self.velocity += change;
+        let displacement = self.velocity * dt;
+        let (mut x, mut z) = colliders.resolve_with_characters(
+            position.x,
+            position.z,
+            displacement.x,
+            displacement.y,
+            AVATAR_RADIUS,
+            characters,
+        );
+        z = stop_at_lift_door(x, position.z, z, lift_doors);
+
+        if stairs.is_none() {
+            *stairs = StairFlight::entering(floor, x, position.z, z);
+        }
+        let landing = if let Some(flight) = *stairs {
+            x = x.clamp(STAIR_LEFT + AVATAR_RADIUS, STAIR_RIGHT - AVATAR_RADIUS);
+            position.y = flight.support_y(z);
+            flight.landing(z)
+        } else {
+            None
+        };
+        if landing.is_some() {
+            *stairs = None;
+        }
+
+        self.direction = Vec2::new(x - position.x, z - position.z);
+        self.velocity = self.direction / dt;
+        self.speed = self.velocity.length();
+        self.intent = intent;
+        position.x = x;
+        position.z = z;
+        landing.filter(|&level| level != floor)
+    }
+}
 
 // Travel equivalents from the source clips, in idle/relaxed/brisk/jog order.
 const CLIP_SPEEDS: [f32; 4] = [0.0, 1.3, 1.7, 2.8];
