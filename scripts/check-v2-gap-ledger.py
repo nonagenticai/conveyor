@@ -191,17 +191,18 @@ def expected(source: dict) -> dict:
         # The standard holds an artefact to account only when it is MANDATORY, its project is
         # not archived, and it is DUE — the same filters `build_findings` applies before it
         # emits a finding (scripts/generate-standards.py: `if artefact.get("due_state") !=
-        # "due": continue`). That filter skips every non-due state: `scheduled` (a project
-        # beyond the standard's `scope.through_tranche`) and `excluded` both produce no
-        # finding and carry no severity, so charging either would put an `unassigned` severity
-        # on a gap that does not exist — the 10 severity-less rows the 2026-12-06 refresh
-        # exposed. The self-test proves the filter in both directions on a fixture.
+        # "due": continue`). That filter skips every non-due state — `scheduled` (a project
+        # beyond the standard's `scope.through_tranche`), `excluded`, and a missing due_state
+        # (`None != "due"`) — so charging any of them would put an `unassigned` severity on a
+        # gap the generator never emitted (the 10 severity-less rows the 2026-12-06 refresh
+        # exposed). The self-test proves the filter in both directions on a five-state fixture;
+        # do not default a missing state to "due": the generator does not.
         "absent": {
             artefact["id"]: artefact
             for artefact in source["standards"]["artefacts"]
             if artefact["status"] == "absent"
             and artefact.get("mandatory")
-            and str(artefact.get("due_state") or "due") == "due"
+            and artefact.get("due_state") == "due"
             and str(artefact["subject"].get("project_key") or "") not in archived
         },
         "stale": {
@@ -557,9 +558,10 @@ def self_test(ledger: dict, source: dict) -> list[str]:
     failures: list[str] = []
 
     # The due filter is proved on a fixture in both directions, independent of the live pack:
-    # only `due` is inside `build_findings`'s queue — `scheduled` and `excluded` both produce no
-    # finding. A mutant that drops `due_state == "due"` admits them and fails here; the live
-    # ledger alone cannot show this while the pack carries no due artefact.
+    # only `due` is inside `build_findings`'s queue — `scheduled`, `excluded` and a missing
+    # due_state all produce no finding. A mutant that drops `due_state == "due"`, or that
+    # defaults a missing state to "due" (`str(... or "due")`), admits them and fails here; the
+    # live ledger alone cannot show this while the pack carries no due artefact.
     due_fixture = {
         "gaps": [],
         "archived": set(),
@@ -570,6 +572,8 @@ def self_test(ledger: dict, source: dict) -> list[str]:
              "due_state": "scheduled", "subject": {"project_key": "p"}},
             {"id": "excluded", "status": "absent", "mandatory": True,
              "due_state": "excluded", "subject": {"project_key": "p"}},
+            {"id": "missing", "status": "absent", "mandatory": True,
+             "subject": {"project_key": "p"}},
             {"id": "optional", "status": "absent", "mandatory": False, "due_state": "due",
              "subject": {"project_key": "p"}},
         ]},
@@ -584,6 +588,8 @@ def self_test(ledger: dict, source: dict) -> list[str]:
         failures.append("negative control: the due filter admitted a scheduled artefact")
     if "excluded" in due_absent:
         failures.append("negative control: the due filter admitted an excluded artefact")
+    if "missing" in due_absent:
+        failures.append("negative control: the due filter defaulted a missing due_state to due")
     if "optional" in due_absent:
         failures.append("negative control: the due filter admitted a non-mandatory artefact")
 
