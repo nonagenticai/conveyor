@@ -30,7 +30,7 @@ use conveyor_domain::runner::{Input, JobEnvelope, Output};
 use conveyor_store as store;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
