@@ -46,12 +46,14 @@ chk_has "PRE.2 the fetch log names the full SHA" 'pack from $source ($(git rev-p
 # ── PRE.3 — report all, then exit 1; the default stays fail-fast ──────────────────────────────
 run_fn="$(mktemp "${TMPDIR:-/tmp}/run-list.XXXXXX")"
 trap 'rm -f "$run_fn"' EXIT
-sed -n '/^run_list() {$/,/^}$/p' scripts/ci/design-pack.sh > "$run_fn"
+sed -n -e '/^timed() {$/,/^}$/p' -e '/^run_list() {$/,/^}$/p' scripts/ci/design-pack.sh > "$run_fn"
 if [ ! -s "$run_fn" ]; then
   bad "PRE.3 run_list could not be extracted from design-pack.sh"
 else
   set +e
-  out_fast=$(bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_fast=$?
+  # The design-pack CI job exports DESIGN_PACK_REPORT_ALL=1 (#1675), so the "default" run
+  # must clear it explicitly and prove fail-fast with the variable genuinely unset.
+  out_fast=$(env -u DESIGN_PACK_REPORT_ALL bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_fast=$?
   out_all=$(DESIGN_PACK_REPORT_ALL=1 bash -c 'source "$1"; run_list test "false one" "false two"' _ "$run_fn" 2>&1); rc_all=$?
   set -e
   chk_eq "PRE.3 the default exits 1" "1" "$rc_fast"
