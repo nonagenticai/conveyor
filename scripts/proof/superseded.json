@@ -1,0 +1,4 @@
+{
+  "superseded": {},
+  "comment": "Superseded units (#1521, owner-approved): completed units whose historical facts cannot pass the delivery model and cannot be changed. Each entry is `\"<original unit key>\": {\"by\": \"<replacement unit key>\", \"date\": \"YYYY-MM-DD\", \"reason\": \"...\", \"evidence\": \"...\"}`. The collector retires the original from the certified population only when the replacement is completed, passes the model and is not itself superseded; it fails closed on a stale entry, an unknown unit, a failing or chained replacement, or a cycle. Observed facts are never altered; the report prints the original's refusal and the retirement. A session prepares the evidence; the owner approves every entry before it lands."
+}
