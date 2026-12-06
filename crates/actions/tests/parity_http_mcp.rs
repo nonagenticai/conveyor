@@ -7015,22 +7015,38 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             }),
             None,
         ),
-        // ── conveyor#160: the tenant's registered inference endpoint ─────────────────────
-        // The destination is the harness's inference stub, not an invented URL: a tenant row
-        // outranks `CONVEYOR_EXTERNAL_INFERENCE_URL`, so any later model call must still reach
-        // the stub rather than the network.
+        // ── conveyor#1725 P6: the tenant's registered service endpoints ───────────────────
+        // A tenant row must be https, and `video_gen` is registrable with no platform hint and
+        // no later sample that would call it: registering it here cannot disturb the harness's
+        // inference stub, which stays the environment fallback for every model call.
         {
-            let mut sample = plain("inference_endpoint.set", json!({}), None);
+            let mut sample = plain("service_endpoint.set", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
                 json!({
-                    "destination_url": std::env::var("CONVEYOR_EXTERNAL_INFERENCE_URL")
-                        .expect("the parity harness sets the inference stub"),
-                    "credential": "parity-inference-credential",
+                    "service": "video_gen",
+                    "destination_url": "https://video.parity.invalid/v1",
+                    "credential": "parity-video-credential",
                 })
             });
             expecting(sample, 200)
         },
-        expecting(plain("inference_endpoint.get", json!({}), None), 200),
+        expecting(
+            plain(
+                "service_endpoint.get",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
+        plain("service_endpoint.list", json!({}), None),
+        expecting(
+            plain(
+                "service_endpoint.delete",
+                json!({"service": "video_gen"}),
+                None,
+            ),
+            200,
+        ),
         plain("prompt_audits.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("prompt_audits.get", json!({}), None);
@@ -8535,7 +8551,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 | "fixtures.echo"
                 | "inference_calls.list"
                 | "inference_usage.report"
-                | "inference_endpoint.get"
+                | "service_endpoint.get"
                 | "prompt_audits.check"
                 | "prompt_findings.list"
                 | "analyse.video"

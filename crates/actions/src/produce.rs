@@ -25,8 +25,10 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
 
 use conveyor_produce::script::{BudgetError, MIN_SHOT_MS};
+use conveyor_store as store;
 
-use crate::invoke::service_url;
+use crate::integrations::inference::INFERENCE_TOKEN_SECRET;
+use crate::invoke::{bearer_from_secret, service_url};
 use crate::{ActionError, FieldError, HandlerCtx};
 
 /// The router's service key (`CONVEYOR_EXTERNAL_INFERENCE_URL`).
@@ -101,8 +103,8 @@ struct ModelShot {
     tenancy = "tenant"
 )]
 async fn produce_script(
-    _tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
     input: ScriptIn,
 ) -> Result<ScriptOut, ActionError> {
     let brief = input.brief.trim();
@@ -133,7 +135,15 @@ async fn produce_script(
     let skeleton = conveyor_produce::script::skeleton(brief, input.target_duration_ms);
     let ids: Vec<&str> = skeleton.iter().map(|shot| shot.id.as_str()).collect();
 
-    let answer = ask_the_model(&input, brief, &ids, input.target_duration_ms).await?;
+    let answer = ask_the_model(
+        &mut *tx,
+        &ctx,
+        &input,
+        brief,
+        &ids,
+        input.target_duration_ms,
+    )
+    .await?;
 
     let descriptions: Vec<(String, String)> = answer
         .shots
@@ -189,14 +199,39 @@ async fn produce_script(
 }
 
 /// Ask the router for a storyline and one description per shot id.
+///
+/// The destination resolves **tenant row → `CONVEYOR_EXTERNAL_INFERENCE_URL` → unconfigured**,
+/// and the tenant's sealed `inference.token` is sent as the bearer (conveyor#1725 P6): this
+/// transport used to call the model anonymously, so a tenant that registered its own inference
+/// endpoint was neither reached nor authenticated.
 async fn ask_the_model(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
     input: &ScriptIn,
     brief: &str,
     ids: &[&str],
     target_duration_ms: u32,
 ) -> Result<ModelAnswer, ActionError> {
-    let base = service_url(SERVICE).ok_or_else(|| ActionError::unconfigured(SERVICE))?;
+    let registered = store::tenant_service_endpoint::destination(&mut *conn, ctx.tenant, SERVICE)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = "produce.script", "read the tenant inference destination");
+            ActionError::internal()
+        })?;
+    let base = registered
+        .or_else(|| service_url(SERVICE))
+        .ok_or_else(|| ActionError::unconfigured(SERVICE))?;
     let url = format!("{}{PATH}", base.trim_end_matches('/'));
+
+    let bearer =
+        match store::secret::open_named_tx(&mut *conn, ctx.tenant, INFERENCE_TOKEN_SECRET).await {
+            Ok(bytes) => bearer_from_secret(bytes),
+            Err(store::secret::SecretError::NotFound) => None,
+            Err(error) => {
+                tracing::warn!(%error, action = "produce.script", "open the inference credential");
+                None
+            }
+        };
 
     let id_list = ids.join(", ");
     let system = format!(
@@ -223,19 +258,20 @@ async fn ask_the_model(
 
     // The exemption from the no-reqwest rule is this transport owning its own timeout and error
     // mapping, exactly as `youtube.rs` does.
-    let response = reqwest::Client::new()
+    let mut request = reqwest::Client::new()
         .post(&url)
         .timeout(Duration::from_millis(u64::from(TIMEOUT_MS)))
-        .json(&body)
-        .send()
-        .await
-        .map_err(|error| {
-            if error.is_timeout() {
-                ActionError::timeout("produce.script", TIMEOUT_MS)
-            } else {
-                ActionError::upstream_failed(SERVICE, 502)
-            }
-        })?;
+        .json(&body);
+    if let Some(token) = &bearer {
+        request = request.bearer_auth(token);
+    }
+    let response = request.send().await.map_err(|error| {
+        if error.is_timeout() {
+            ActionError::timeout("produce.script", TIMEOUT_MS)
+        } else {
+            ActionError::upstream_failed(SERVICE, 502)
+        }
+    })?;
     if !response.status().is_success() {
         return Err(ActionError::upstream_failed(
             SERVICE,

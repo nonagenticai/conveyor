@@ -73,6 +73,9 @@ use serde_json::{Value, json};
 /// **#173 adds 2 external**: `produce.speech` and `media.transcribe` (the audio hosts). 347 → **349**.
 /// **#160 adds 2 internal**: `inference_endpoint.get|set`, the tenant's registered inference
 /// destination and its sealed credential. 349 → **351**.
+/// **#1725 P6 replaces them with 4 internal**: `service_endpoint.get|set|list|delete` — the
+/// per-tenant service registry over `tenant_service_endpoint`, credentials still sealed as
+/// `<service>.token`. 351 → **353**; net +2, measured head 716 = 686 internal + 30 external.
 /// **T1 adds 27 internal**: the plan spine (wbs/baselines/registers/dependencies/in_flight/
 /// tranches/benefits/cadences/stakeholders). 351 → **378**.
 /// **#170 adds 6 internal**: the `ops.*` cluster read family (T7) —
@@ -163,7 +166,7 @@ use serde_json::{Value, json};
 /// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
 /// programme-stream actions and five architecture iteration actions). Measured at the merged
 /// head: 709 actions, 684 internal + 25 external.
-const EXPECTED: [&str; 714] = [
+const EXPECTED: [&str; 716] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -444,8 +447,6 @@ const EXPECTED: [&str; 714] = [
     "industries.list",
     "inference.chat",
     "inference_calls.list",
-    "inference_endpoint.get",
-    "inference_endpoint.set",
     "inference_usage.report",
     "invites.create",
     "invites.list",
@@ -781,6 +782,10 @@ const EXPECTED: [&str; 714] = [
     "secrets.get",
     "secrets.list",
     "secrets.rotate",
+    "service_endpoint.delete",
+    "service_endpoint.get",
+    "service_endpoint.list",
+    "service_endpoint.set",
     "sheets.export",
     "sheets.import",
     "stakeholders.create",
@@ -1015,7 +1020,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
     // 683 internal + 25 external = 708.
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
-    assert_eq!((internal, external), (684, 30));
+    // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
+    // actions (all internal): 686 internal + 30 external = 716.
+    assert_eq!((internal, external), (686, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

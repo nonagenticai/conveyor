@@ -456,10 +456,11 @@ mod tests {
         // `actions.available` read; #1591 adds four internal plan/binding/dependency
         // actions, #1592 six programme-stream actions, #1593 five architecture
         // iteration actions, and #1606 the internal `capability_agents.usage` report.
-        // The merged registry: 684 internal + 25 external.
+        // The merged registry: 686 internal + 30 external. #1725 P6 retires
+        // `inference_endpoint.get|set` and adds the four `service_endpoint.*` actions.
         assert_eq!(
             registry.len(),
-            714,
+            716,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

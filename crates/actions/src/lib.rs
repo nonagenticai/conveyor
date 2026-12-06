@@ -123,6 +123,9 @@ pub mod rbac;
 pub mod registry;
 // S04 P1: one tenant-aware resolution model for compiled and approved imported actions.
 pub mod resolve;
+// #1725 P6 (M5T): the per-tenant service endpoint registry — destination, source and the
+// write-only `<service>.token` credential.
+pub mod service_endpoint;
 // T1 (SPEC_V2 §5, §8.2, §8.3): the plan spine and the MSP rows.
 pub mod spec;
 pub mod spine;

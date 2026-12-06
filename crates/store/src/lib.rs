@@ -198,9 +198,9 @@ pub mod tool;
 // T15 (#86, SPEC_V2 §11.3–§11.6, §11.8): the tool authoring drafts, the registered sources and
 // the immutable publication the broker's registered-destination dispatch resolves.
 pub mod tool_authoring;
-// #160: the tenant's registered inference destination — one row per tenant, read by the executor
-// before it falls back to the platform environment.
-pub mod tenant_inference;
+// #1725 (M5T): the per-tenant service endpoint registry — one destination per (tenant, service),
+// read before the environment default (`None` → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → unconfigured).
+pub mod tenant_service_endpoint;
 pub mod tenants;
 pub mod trace_link;
 pub mod validation;

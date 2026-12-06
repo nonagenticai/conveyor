@@ -622,6 +622,13 @@ mod tests {
                 // its four-class `cause` on the existing `inference_call` row
                 // (0143_inference_refusal_ledger.sql).
                 (143, "inference refusal ledger".to_owned()),
+                // conveyor#1725 P6 (M5T): the per-tenant service endpoint registry — one
+                // destination per (tenant, service), the inference row copied, and the
+                // rolling-deploy compatibility view (0144_tenant_service_endpoint.sql).
+                (144, "tenant service endpoint".to_owned()),
+                // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
+                // retired single-purpose table are dropped (0145_drop_tenant_inference_view.sql).
+                (145, "drop tenant inference view".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
