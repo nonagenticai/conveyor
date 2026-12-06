@@ -2348,7 +2348,12 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
-async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) -> Uuid {
+async fn seed_arch_artifact(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    project: Option<Uuid>,
+    artifact_type_id: Option<Uuid>,
+) -> Uuid {
     scoped(pg, ctx, async move |conn| {
         let entries = [store::architecture::NewEntry {
             axis_a: "parity".to_owned(),
@@ -2361,7 +2366,7 @@ async fn seed_arch_artifact(pg: &support::Pg, ctx: &Ctx, project: Option<Uuid>) 
             ctx.tenant,
             &store::architecture::NewArtifact {
                 project_id: project,
-                artifact_type_id: None,
+                artifact_type_id,
                 phase_code: "preliminary".to_owned(),
                 plateau: "psa".to_owned(),
                 artifact_kind: "catalog".to_owned(),
@@ -2422,16 +2427,36 @@ async fn seed_arch_approved_artifact(
         )
         .await
         .expect("seed an architecture artefact");
-        store::architecture::approve_artifact_tx(
-            conn,
-            ctx.tenant,
-            created.id,
-            created.version,
-            ctx.alice_user,
-        )
-        .await
-        .expect("approve the seeded artefact")
-        .id
+        if artifact_type_id.is_none() {
+            // A legacy untyped approved row predates conveyor#1575 P2: the store approval now
+            // refuses an untyped artefact, so the pre-gate state is seeded with the same UPDATE
+            // `approve_artifact_tx` runs, without the type gate.
+            sqlx::query(
+                "UPDATE architecture_artifact
+                    SET status = 'approved', reviewer_id = $4, reviewed_at = now(),
+                        version = version + 1, updated_at = now()
+                  WHERE tenant_id = $1 AND id = $2 AND version = $3",
+            )
+            .bind(ctx.tenant.as_uuid())
+            .bind(created.id)
+            .bind(created.version)
+            .bind(ctx.alice_user)
+            .execute(&mut *conn)
+            .await
+            .expect("approve the legacy untyped artefact");
+            created.id
+        } else {
+            store::architecture::approve_artifact_tx(
+                conn,
+                ctx.tenant,
+                created.id,
+                created.version,
+                ctx.alice_user,
+            )
+            .await
+            .expect("approve the seeded artefact")
+            .id
+        }
     })
     .await
 }
@@ -2507,7 +2532,7 @@ async fn seed_arch_contract(pg: &support::Pg, ctx: &Ctx, project: Uuid) -> Uuid 
                 kind: "delivery_contract".to_owned(),
                 phase_code: "f".to_owned(),
                 title: format!("Parity contract {}", Uuid::now_v7().simple()),
-                body: json!({}),
+                body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
                 // The sweep runs actions as alice; a contract she approves must be one she did
                 // not request (#508).
                 requested_by: support::reviewer_id(pg).await,
@@ -4305,7 +4330,10 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         | "architecture.artifacts_update"
         | "architecture.artifacts_approve"
         | "architecture.artifacts_supersede" => {
-            let artifact = seed_arch_artifact(pg, ctx, None).await;
+            // conveyor#1575 P2: approve refuses an untyped artefact, and these samples share
+            // one fixture, so it names the standard type.
+            let artifact_type = seed_arch_type(pg, ctx, "principles_catalog").await;
+            let artifact = seed_arch_artifact(pg, ctx, None, Some(artifact_type)).await;
             ctx.push(sample.name, artifact);
         }
         "architecture.artifacts_retire" => {
@@ -4323,8 +4351,8 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "architecture.artifacts_link" => {
             // A link joins two artefacts of ONE project (#526).
             let project = seed_parity_project(pg, ctx).await;
-            let from = seed_arch_artifact(pg, ctx, Some(project)).await;
-            let to = seed_arch_artifact(pg, ctx, Some(project)).await;
+            let from = seed_arch_artifact(pg, ctx, Some(project), None).await;
+            let to = seed_arch_artifact(pg, ctx, Some(project), None).await;
             ctx.push("architecture.artifacts_link", from);
             ctx.push("architecture.artifacts_link", to);
         }
@@ -5797,6 +5825,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         ),
         expecting(on_prepared("governed_assets.submit", None), 200),
         expecting(on_prepared("governed_assets.approve", None), 200),
+        // The plan↔profile binding: the empty body is the deterministic schema boundary.
+        expecting(plain("governed_assets.bind_benefit", json!({}), None), 422),
+        expecting(
+            plain("governed_assets.unbind_benefit", json!({}), None),
+            422,
+        ),
         // Deterministic: the tenant's seeded card-type catalogue, read whole.
         plain("card_types.list", json!({}), None),
         plain(
@@ -5909,6 +5943,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample
         },
         plain("programmes.list", json!({"limit": 10}), None),
+        // #1592's stream family: the empty body is the deterministic schema boundary.
+        expecting(plain("programmes.project_assign", json!({}), None), 422),
+        expecting(plain("programmes.project_unassign", json!({}), None), 422),
+        expecting(plain("programmes.stream_create", json!({}), None), 422),
+        expecting(plain("programmes.stream_list", json!({}), None), 422),
+        expecting(plain("programmes.stream_matrix", json!({}), None), 422),
+        expecting(plain("programmes.stream_retire", json!({}), None), 422),
         {
             // The refresh applies the image's seed. The MCP half replays the HTTP half's
             // recorded outcome under the same idempotency key, so the transports compare the
@@ -7268,6 +7309,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"agent_id": ctx.capability_agent_id}));
             sample
         },
+        // #1606 P8: the operator report is a pure read of the ledgers, but its `since` bound is
+        // `now - window_days`, so two independent executions differ by microseconds. Like
+        // `tools.usage`, the sample compares an execution with the replayed response.
+        expecting(
+            plain("capability_agents.usage", json!({"window_days": 30}), None),
+            200,
+        ),
         // ── #139 P3.1: the media toolkit ──────────────────────────────────────────────────
         // Each kind enqueues one job and answers `{job_id, kind}`. The dedupe key is the payload
         // hash, so round B joins round A's still-live job and the two bodies compare; there is no
@@ -8096,6 +8144,21 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             });
             expecting(sample, 200)
         },
+        // #1593's iteration family: the empty body is the deterministic schema boundary.
+        expecting(
+            plain("architecture.iterations_create", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_clear", json!({}), None),
+            422,
+        ),
+        expecting(
+            plain("architecture.iterations_focus_set", json!({}), None),
+            422,
+        ),
+        expecting(plain("architecture.iterations_get", json!({}), None), 422),
+        expecting(plain("architecture.iterations_list", json!({}), None), 422),
         {
             let mut sample = plain("architecture.board_open", json!({}), None);
             sample.input = Box::new(|_ctx: &Ctx| {
@@ -9220,6 +9283,9 @@ fn spine_samples() -> Vec<Sample> {
             });
             expecting(sample, 422)
         },
+        // The benefit-on-benefit edge: the empty body is the deterministic schema boundary.
+        expecting(plain("benefits.dependency_add", json!({}), None), 422),
+        expecting(plain("benefits.dependency_list", json!({}), None), 422),
         {
             let mut sample = on_prepared("benefits.retire", Some("\"1\""));
             sample.input = Box::new(|ctx: &Ctx| {

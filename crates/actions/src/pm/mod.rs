@@ -1616,6 +1616,7 @@ async fn changes_request(
             baseline_ref: Some(baseline_id),
             review_at: None,
             response: None,
+            msp: Default::default(),
             // The store validates the block (at least one of the four impact keys) in
             // `insert_register_tx`; the numeric `impact` column stays empty for a change.
             meta: json!({ "impact": input.impact }),

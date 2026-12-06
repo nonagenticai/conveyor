@@ -743,8 +743,8 @@ async fn a_tranche_with_a_closed_project_and_no_review_is_flagged() {
 async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
-    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
-        .bind(serde_json::json!({"adm_phase": "b", "plateau": "hld"}))
+    sqlx::query("UPDATE project SET meta = $1, programme_stage = 'capability' WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "b"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
@@ -793,7 +793,7 @@ async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
         .find(|row| row["project"] == "MSP")
         .expect("the declaring project");
     assert_eq!(row["declared"]["adm_phase"], "b");
-    assert_eq!(row["declared"]["plateau"], "hld");
+    assert_eq!(row["declared"]["programme_stage"], "capability");
     let phases = row["phases"].as_array().expect("phases");
     assert_eq!(phases.len(), 8, "a..h; preliminary is not declared");
     assert_eq!(phases[0]["phase"], "a");
@@ -902,6 +902,122 @@ async fn only_approved_artefacts_and_live_contracts_evidence_a_phase() {
         "an approved artefact is the gate's evidence: {}",
         phase("e")
     );
+}
+
+// @verify=arch-snapshot-join.1
+/// conveyor#1575: G and H are gated by the project's live DELIVERY contract, whichever phase that
+/// contract names — the live rows name `f`. Keying the review by the contract's own `phase_code`
+/// left every G/H cell unevidenced, so the record contradicted an accepted `phases_advance("g")`.
+#[tokio::test]
+async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
+    sqlx::query(
+        "INSERT INTO architecture_compliance_review
+             (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by, outcome)
+         VALUES ($1, $2, $3, 'compliant', '[]'::jsonb, '[]'::jsonb, $4, $5)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(contract)
+    .bind(review_by)
+    .bind(serde_json::json!({"kind": "change"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the compliance review");
+    let data = snapshot(&db, tenant).await;
+    let row = data.architecture["phase_progress"]
+        .as_array()
+        .expect("phase_progress is an array")
+        .iter()
+        .find(|row| row["project"] == "MSP")
+        .expect("the declaring project");
+    let phases = row["phases"].as_array().expect("phases");
+    let phase = |code: &str| {
+        phases
+            .iter()
+            .find(|phase| phase["phase"] == code)
+            .unwrap_or_else(|| panic!("phase {code} in {row}"))
+    };
+    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
+    assert_eq!(phase("g")["contract"]["kind"], "delivery_contract");
+    assert!(phase("g")["compliance"].is_object());
+    assert_eq!(phase("h")["state"], "evidenced", "{}", phase("h"));
+    assert_eq!(
+        phase("h")["compliance"]["outcome"],
+        serde_json::json!({"kind": "change"})
+    );
+}
+
+// @verify=arch-snapshot-join.2
+/// The delivery contract's review evidences G on its own; H additionally needs the typed outcome.
+#[tokio::test]
+async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
+    sqlx::query(
+        "INSERT INTO architecture_compliance_review
+             (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by)
+         VALUES ($1, $2, $3, 'compliant', '[]'::jsonb, '[]'::jsonb, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(contract)
+    .bind(review_by)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the compliance review");
+    let data = snapshot(&db, tenant).await;
+    let row = data.architecture["phase_progress"]
+        .as_array()
+        .expect("phase_progress is an array")
+        .iter()
+        .find(|row| row["project"] == "MSP")
+        .expect("the declaring project");
+    let phases = row["phases"].as_array().expect("phases");
+    let phase = |code: &str| {
+        phases
+            .iter()
+            .find(|phase| phase["phase"] == code)
+            .unwrap_or_else(|| panic!("phase {code} in {row}"))
+    };
+    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
+    assert_eq!(phase("h")["state"], "not-evidenced", "{}", phase("h"));
+    assert!(phase("h")["compliance"]["outcome"].is_null());
 }
 
 /// A rework card's meta keys are projected onto the card row; absent meta is JSON null, never an

@@ -17,12 +17,14 @@ mod sheet;
 mod state;
 pub(crate) mod travel;
 
+use bevy::app::RunFixedMainLoopSystems;
 use bevy::picking::mesh_picking::MeshPickingPlugin;
 use bevy::prelude::*;
 
 use crate::building::materials::Art;
 use crate::model::building::Building;
 use crate::model::collision::CollisionMap;
+use crate::model::simulation::{MAX_FRAME_DELTA, PhysicalArrival, Presses, STEP};
 
 /// The loaded building, shared by the scene, the sheet and the state bridge.
 #[derive(Resource)]
@@ -182,7 +184,11 @@ pub struct WorldPlugin;
 
 impl Plugin for WorldPlugin {
     fn build(&self, app: &mut App) {
+        app.world_mut()
+            .resource_mut::<Time<Virtual>>()
+            .set_max_delta(MAX_FRAME_DELTA);
         app.add_plugins(MeshPickingPlugin)
+            .insert_resource(Time::<Fixed>::from_duration(STEP))
             .insert_resource(BuildingData(Building::load()))
             .init_resource::<ActiveFloor>()
             .init_resource::<Selection>()
@@ -191,29 +197,39 @@ impl Plugin for WorldPlugin {
             .init_resource::<CollisionMap>()
             .init_resource::<travel::Travel>()
             .init_resource::<input::Motion>()
+            .init_resource::<input::GroundInput>()
+            .init_resource::<input::InspectRequests>()
+            .init_resource::<Presses>()
+            .init_resource::<PhysicalArrival>()
             .init_resource::<WorldPrompt>()
             .init_resource::<character::CharacterWalk>()
             .init_resource::<character::CharacterStatus>()
-            // The character's assets, the art and the scene are one ordered startup chain: the
-            // glb handles must exist before the avatar spawns, and the materials before the
-            // first floor is furnished.
+            // Start the GLB loads and build the materials before furnishing the first floor.
+            // The model scenes attach when their GLBs are ready.
             .add_systems(
                 Startup,
                 (character::load, scene::build_art, scene::setup).chain(),
             )
             .add_systems(
+                RunFixedMainLoop,
+                (input::orbit, input::sample_controls)
+                    .chain()
+                    .in_set(RunFixedMainLoopSystems::BeforeFixedMainLoop),
+            )
+            .add_systems(
+                FixedUpdate,
+                (input::move_avatar, input::apply_presses, travel::tick_lift).chain(),
+            )
+            .add_systems(
                 Update,
                 (
-                    input::orbit,
-                    input::move_avatar,
+                    character::attach_models,
                     character::build_walk,
                     character::track_status,
                     character::attach_players,
                     character::configure_picking,
                     character::drive_avatar,
-                    input::floor_keys,
                     input::interact,
-                    travel::tick_lift,
                     scene::apply_floor_change,
                     crate::building::scene::animate_lift,
                     camera::follow_camera,

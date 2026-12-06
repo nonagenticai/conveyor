@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="definitions-t16-procedure-lifecycle"
+                  targetNamespace="http://example.invalid/t16">
+  <bpmn:process id="procedure_lifecycle" name="Procedure lifecycle" isExecutable="false">
+    <bpmn:startEvent id="start"/>
+    <bpmn:task id="procedures.list" name="List the procedures"/>
+    <bpmn:task id="procedures.create" name="Create a draft procedure"/>
+    <bpmn:task id="procedures.get" name="Read the procedure"/>
+    <bpmn:task id="procedures.update" name="Update the draft in place"/>
+    <bpmn:exclusiveGateway id="published_already" name="Is the version published?"/>
+    <bpmn:task id="supersede_in_place" name="Supersede the published version in place"/>
+    <bpmn:task id="supersede_new_version" name="Fork and publish a new version"/>
+    <bpmn:task id="procedures.retire" name="Retire the procedure"/>
+    <bpmn:endEvent id="end"/>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="start" targetRef="procedures.list"/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="procedures.list" targetRef="procedures.create"/>
+    <bpmn:sequenceFlow id="flow_3" sourceRef="procedures.create" targetRef="procedures.get"/>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="procedures.get" targetRef="procedures.update"/>
+    <bpmn:sequenceFlow id="flow_5" sourceRef="procedures.update" targetRef="published_already"/>
+    <bpmn:sequenceFlow id="flow_6" name="yes" sourceRef="published_already" targetRef="supersede_in_place"/>
+    <bpmn:sequenceFlow id="flow_7" name="no" sourceRef="published_already" targetRef="supersede_new_version"/>
+    <bpmn:sequenceFlow id="flow_8" sourceRef="supersede_in_place" targetRef="procedures.retire"/>
+    <bpmn:sequenceFlow id="flow_9" sourceRef="supersede_new_version" targetRef="procedures.retire"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="procedures.retire" targetRef="end"/>
+  </bpmn:process>
+</bpmn:definitions>

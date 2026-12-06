@@ -54,7 +54,9 @@ pub(super) fn follow_camera(
         desired.translation = focus + rotation * Vec3::Z * boom.distance.min(2.15);
     }
     let offset = desired.translation - focus;
-    let in_car = travel.lift_in_use(avatar.translation.x, avatar.translation.z);
+    let in_car = travel
+        .lift
+        .in_use(avatar.translation.x, avatar.translation.z);
     let mut fraction = 1.0_f32;
     let mut clip_axis = |start: f32, step: f32, min: f32, max: f32| {
         if step > 1e-4 {

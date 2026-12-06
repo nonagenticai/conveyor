@@ -212,6 +212,19 @@ pub enum RunStoreError {
     /// SPEC_V2 §5.1, v1-p5-5). Refused before the INSERT.
     #[error("a job run must name the card whose work package it executes")]
     CardRequired,
+    /// The card already holds [`RUN_REPEAT_MAX_FAILURES`] terminal failed runs of the same
+    /// process inside [`RUN_REPEAT_WINDOW_SECS`] (`409 run_repeat_exhausted`, #1606 P2). The
+    /// live loop this refuses created 573 runs of one process on one card in 27 minutes.
+    #[error(
+        "the card already has {failures} terminal failed runs of this process in the last \
+         {window_secs}s"
+    )]
+    RepeatExhausted {
+        /// How many terminal failed runs the window holds.
+        failures: i64,
+        /// The window the count covers, in seconds.
+        window_secs: i64,
+    },
     /// A stored `run.kind` the store does not know.
     #[error("the database holds run.kind = {0:?}, which the store does not know")]
     UnknownKind(String),
@@ -489,6 +502,37 @@ pub async fn insert_run_tx(
     // no work at all. Refused before the parent lookups, the binding lookup and the INSERT.
     if input.kind == RunKind::Job && input.card_id.is_none() {
         return Err(RunStoreError::CardRequired);
+    }
+    // #1606 P2 — one failure signature is not re-bought. A ROOT run that pins a process on a
+    // card is the door every process start uses (`process_runs.start`, and the coach's error
+    // loop through it); children go through `insert_child_run_tx`, and `runs.create`, workflow
+    // roots and `projects.execute` pin no process. The predicate is kind-agnostic on purpose:
+    // process roots are `RunKind::Process`, while pre-0096 rows (including the 598 coach
+    // failures) are `project`; both carry `process_id`. The window is anchored on `finished_at`
+    // — the failure time is what a repeat re-buys — and every failed-status writer sets it.
+    if input.parent_run_id.is_none()
+        && let (Some(card_id), Some(process_id)) = (input.card_id, input.process_id)
+    {
+        let failures: i64 = sqlx::query_scalar(
+            "SELECT count(*)::bigint
+               FROM run
+              WHERE tenant_id = $1 AND card_id = $2 AND process_id = $3
+                AND parent_run_id IS NULL
+                AND status = 'failed'
+                AND finished_at >= now() - make_interval(secs => $4::int)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .bind(process_id)
+        .bind(RUN_REPEAT_WINDOW_SECS)
+        .fetch_one(&mut *conn)
+        .await?;
+        if failures >= RUN_REPEAT_MAX_FAILURES {
+            return Err(RunStoreError::RepeatExhausted {
+                failures,
+                window_secs: i64::from(RUN_REPEAT_WINDOW_SECS),
+            });
+        }
     }
     ensure_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
@@ -1662,6 +1706,14 @@ pub const RUN_EXECUTE_KIND: &str = "run.execute";
 /// fails deterministically must still spend its budget, while a transient database error
 /// gets four more tries.
 pub const RUN_EXECUTE_MAX_ATTEMPTS: i32 = 5;
+
+/// How many terminal failed runs of one process on one card a window admits before another root
+/// run of that process is refused (`409 run_repeat_exhausted`, #1606 P2).
+pub const RUN_REPEAT_MAX_FAILURES: i64 = 5;
+
+/// The repeat window, in seconds. Measured 2026-12-05: 573 runs of `cap.kanban_coach.handle_error`
+/// on one card in 27 minutes — the board's own error handler failing on 99.3% of its inputs.
+pub const RUN_REPEAT_WINDOW_SECS: i32 = 3600;
 
 /// The dedupe key that ties a run to its driving job.
 ///

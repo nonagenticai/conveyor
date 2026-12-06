@@ -88,8 +88,27 @@ pub struct AssetComposeIn {
     pub meta: Option<Value>,
 }
 
-/// `governed_assets.list` — the family list's filters plus an optional kind.
-///
+/// `governed_assets.bind_benefit` — bind a plan to one benefit profile it schedules.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct BindAssetBenefitIn {
+    /// The governed asset (the plan).
+    pub governed_asset_id: Uuid,
+    /// The benefit profile the plan schedules.
+    pub benefit_profile_id: Uuid,
+}
+
+/// One plan → benefit-profile binding, as `bind_benefit` returns it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct AssetBenefitBindingOut {
+    /// The plan.
+    pub governed_asset_id: String,
+    /// The bound profile.
+    pub benefit_profile_id: String,
+    /// The profile's programme-unique reference.
+    pub reference: String,
+}
+
+/// `governed_assets.list` — the family list's filters plus an optional kind.///
 /// The family lists (`requirements.list`, …) cannot carry a kind filter: their kind is the
 /// declaration's. This one can, and an unknown kind is the same `422 unknown_kind` compose
 /// gives.
@@ -251,6 +270,9 @@ pub struct AssetDetailOut {
     pub asset: AssetOut,
     /// The asset's revisions, newest first.
     pub revisions: Vec<RevisionMetaOut>,
+    /// The benefit profiles this asset schedules (empty for every non-plan kind).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub benefit_profile_ids: Vec<String>,
 }
 
 /// One field-level change in a revision diff. `field` is `"acceptance.<id>"` for a criterion
