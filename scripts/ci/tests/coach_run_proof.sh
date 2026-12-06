@@ -175,14 +175,21 @@ expected_ids = {
 }
 assert {row.get("id") for row in calls} == expected_ids, \
     sorted(row.get("id") for row in calls)
+# Each call's served model and latency are the measured values, keyed by the call id.
+expected_calls = {
+    "01a249d6-d2dc-7ff9-8a4a-a81ad49822f2": ("local-llm", 3414),
+    "01a249d7-15cb-7c87-b36e-c0614795ab89": ("local-llm", 14330),
+    "01a249d7-3c13-70ef-9a82-84ada55a3dca": ("local-llm", 7602),
+}
 for row in calls:
     # The ledger records the call's outcome, not an HTTP status: `ok` is its 2xx record.
     assert row.get("outcome") == "ok", (row.get("id"), row.get("outcome"))
     assert row.get("run_id") == run["run_id"], (row.get("id"), row.get("run_id"))
-    served = row.get("served_model")
-    assert isinstance(served, str) and served.strip(), (row.get("id"), served)
-    assert is_int(row.get("latency_ms")) and row["latency_ms"] > 0, \
-        (row.get("id"), row.get("latency_ms"))
+    expected_served, expected_latency = expected_calls[row["id"]]
+    assert row.get("served_model") == expected_served, \
+        (row.get("id"), row.get("served_model"), expected_served)
+    assert row.get("latency_ms") == expected_latency, \
+        (row.get("id"), row.get("latency_ms"), expected_latency)
 
 triage = load("triage.json")
 assert triage.get("interruption_id") == interrupt["interruption_id"], \
@@ -190,8 +197,16 @@ assert triage.get("interruption_id") == interrupt["interruption_id"], \
 assert triage.get("triage_class") == "job_defect", triage.get("triage_class")
 assert triage.get("confidence") == 0.95, \
     f"triage.confidence: expected 0.95, got {triage.get('confidence')!r}"
-narrative = triage.get("narrative")
-assert isinstance(narrative, str) and narrative.strip(), "triage.narrative is empty"
+expected_narrative = (
+    "The conveyor serve rollout failed because the deployment revision referenced a non-existent "
+    "image tag (ghcr.io/nonagenticai/conveyor:t12-live-drill-nonexistent). The new ReplicaSet's pod "
+    "entered ErrImagePull, stalling the rollout, while the previous ReplicaSet continued serving "
+    "2/2 with health 200. This is a job_defect: the deployment specification contained an invalid "
+    "image reference, a configuration error in the job's deployment manifest, not a transient "
+    "infrastructure fault or external dependency failure. The mitigation (ops.rollback to revision "
+    "42c1ee91) was approved and executed successfully, restoring service to 2/2 healthy pods."
+)
+assert triage.get("narrative") == expected_narrative, "triage.narrative is not the recorded diagnosis"
 assert triage.get("state") == "remedied", triage.get("state")
 remedy = triage.get("remedy")
 assert isinstance(remedy, dict), "triage.remedy is not an object"
@@ -199,6 +214,8 @@ assert remedy.get("id") == "01a249d7-607f-7855-9b71-99abee4df187", remedy.get("i
 assert remedy.get("remedy_class") == "repull", remedy.get("remedy_class")
 
 verdict = load("verdict.json")
+assert verdict.get("run_id") == run["run_id"], \
+    (verdict.get("run_id"), run["run_id"])
 vsteps = verdict.get("steps")
 assert isinstance(vsteps, list) and len(vsteps) == 2, \
     f"verdict.steps: expected exactly 2 entries, got {len(vsteps) if isinstance(vsteps, list) else vsteps!r}"
