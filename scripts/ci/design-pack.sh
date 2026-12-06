@@ -5,6 +5,7 @@
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
 #
 # ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
@@ -128,6 +129,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
+  # walk/publish scope and the sanctioned publisher dispatch.
+  "bash scripts/ci/tests/pre_merge_validation.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -204,7 +208,7 @@ playwright_local() {
 
 run_list() {
   local label="$1"; shift
-  local cmd start elapsed
+  local cmd start elapsed failures=()
   for cmd in "$@"; do
     echo "==> $cmd"
     start=$SECONDS
@@ -214,11 +218,22 @@ run_list() {
       # elapsed seconds make the slow or killed command identifiable from the run log.
       echo "==> [${elapsed}s] $cmd (FAILED)" >&2
       echo "design-pack: FAILED ($label) — $cmd" >&2
+      # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
+      # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
+      if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+        failures+=("$cmd")
+        continue
+      fi
       exit 1
     fi
     elapsed=$((SECONDS - start))
     echo "==> [${elapsed}s] $cmd"
   done
+  if [ "${#failures[@]}" -ne 0 ]; then
+    printf 'design-pack: FAILED (%s) — %s\n' "$label" "${failures[@]}" >&2
+    echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    exit 1
+  fi
 }
 
 build_pack() {

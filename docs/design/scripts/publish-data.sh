@@ -35,15 +35,8 @@ cd "$root"
 # BEFORE the pack is built: the push at the end leases on it, so a pack published while this
 # one was being built is never silently clobbered — a refused lease says "re-run".
 #
-# A root with no `origin` (the publish_audit test's temp repo, or an offline checkout) cannot
-# push anywhere; the read is then no lease at all. The printed push leases on an absent ref,
-# which is fail-closed (an existing ref is refused), and the audit/report path is not blocked.
-lease_base=""
-if lease_lines=$(git ls-remote origin refs/heads/design-pack-live 2>/dev/null); then
-  lease_base=$(printf '%s\n' "$lease_lines" | cut -f1)
-else
-  echo "publish-data: warning: cannot read refs/heads/design-pack-live; the printed push leases on an absent ref" >&2
-fi
+# The rolling ref is written only by .github/workflows/design-pack-publish.yml, which owns the
+# lease (#1675). This script never reads or pushes that ref.
 
 # The pack is assembled in a temp directory and copied in only after the conformance audit.
 # A failed audit therefore leaves the published data and output pages untouched.
@@ -307,9 +300,9 @@ echo "publish-data: now run (cd $homepage && make verify), review the diff, and 
 # The pack is a build output (#1215): the repository keeps source only, and the app/CI read the
 # rolling ref. Until this publish is on the ref, a fresh checkout's build carries the previous
 # database snapshot.
-# The lease base was read before the build (see the top), so a pack published while this one was
-# being built refuses this push instead of being clobbered; re-run the publish on a refusal.
-echo "publish-data: push the build output to the rolling ref:"
-echo "  commit=\$(bash scripts/ci/build-design-pack-ref.sh \"design-pack-live: from \$(git rev-parse HEAD)\")"
-echo "  git push --force-with-lease=refs/heads/design-pack-live:${lease_base} origin \"\$commit:refs/heads/design-pack-live\""
-echo "publish-data: if the lease is refused, another writer moved the ref — re-run this publish"
+# The rolling ref has ONE writer: .github/workflows/design-pack-publish.yml on main. A hand push
+# from a branch (measured 2026-12-06) force-updated the live ref and poisoned every open PR.
+# The publisher rebuilds from main's source and carries the previous ref's database-derived
+# files forward; dispatch it rather than pushing a working tree (#1675).
+echo "publish-data: the rolling ref is written only by the publisher; dispatch it after the source is on main:"
+echo "  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main"

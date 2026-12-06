@@ -12,6 +12,15 @@ name: design-pack-publish
 on:
   push:
     branches: [main]
+    # #1675: the publisher is the one writer of refs/heads/design-pack-live and every main push
+    # used to serialize on it. Run it only for a change that can alter the pack; the manual
+    # publish still uses workflow_dispatch.
+    paths:
+      - "docs/design/**"
+      - "docs/decisions/**"
+      - "docs/evidence/**"
+      - "scripts/ci/design-pack*.sh"
+      - "scripts/ci/design-pack*.py"
   workflow_dispatch:
 
 # Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would
