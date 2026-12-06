@@ -1682,7 +1682,8 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
     if not steps:
         raise Refusal(
             f"{binding['process_key']}: the converted SOP records no step: no executable process "
-            "was derived and its acceptance criteria are empty, so the step table would be empty.")
+            "was derived and its acceptance criteria are not the converter's step shape, so the "
+            "step table would be empty or invented.")
     body = render_step_table(binding, steps)
     compose_meta = {"authoring_key": binding["authoring_key"],
                     "source_asset_id": asset_id, "process_key": binding["process_key"],
@@ -1775,14 +1776,19 @@ def procedure_steps(procedure: dict) -> list[dict]:
     The BPMN converter names a person's work, never an action, so a diagram conversion returns
     `process_id: null` and stores no process. The steps survive as the SOP judge's acceptance
     criteria, one per converted step in sequence-flow order; that list is the live step table.
+
+    Strict on purpose: a criterion that is not the converter's `step N `name` …` shape yields no
+    steps at all. A looser reader would invent a step table from prose, and `--verify` (which
+    compares the entries and the document to this same list) would then certify it.
     """
     steps: list[dict] = []
-    for index, criterion in enumerate(procedure.get("acceptance_criteria") or [], start=1):
+    for criterion in procedure.get("acceptance_criteria") or []:
         text = str((criterion or {}).get("criterion") or "")
         match = _SOP_STEP_RE.match(text)
-        position = int(match.group(1)) if match else index
-        name = match.group(2) if match else text
-        steps.append({"position": position, "kind": "human", "action_text": name})
+        if match is None:
+            return []
+        steps.append({"position": int(match.group(1)), "kind": "human",
+                      "action_text": match.group(2)})
     return steps
 
 
@@ -1907,8 +1913,8 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
             # steps, one per converted activity, in sequence-flow order.
             steps = procedure_steps(procedure)
             if not steps:
-                problems.append("the converted SOP records no step (no process and no step "
-                                "criteria)")
+                problems.append("the converted SOP records no step: no process and no "
+                                "step-shaped acceptance criteria")
         if len(entries) != len(steps):
             problems.append(f"entries {len(entries)} != steps {len(steps)}")
         else:
@@ -2870,6 +2876,23 @@ def self_test() -> int:
                   file=sys.stderr)
             return 1
         print("  self-test: a SOP-only process artefact verifies from its step criteria")
+
+        # The strict half: judge criteria that are not the converter's step shape must never be
+        # turned into a step table — verify refuses rather than certifying an invented one.
+        prose_live = StubLive(
+            entries=sop_entries,
+            links=[{"from_artifact_id": "p2", "to_artifact_id": "p3", "kind": "derivation"}],
+            document={"id": "d3", "content_hash": "", "published_at": "2026-12-06T00:00:00Z"},
+            model={}, rendered={},
+            procedure={"id": "proc-2", "status": "published",
+                       "acceptance_criteria": [{"criterion": "the article reads well"}]})
+        prose = verify_binding(prose_live, sop_binding, StubProject(fixture_model),
+                               [sop_row], {"process_flow": {"id": "t-bpmn"}})
+        if not any("records no step" in problem for problem in prose):
+            print(f"FAIL: prose acceptance criteria were turned into a step table: {prose}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: prose acceptance criteria are not a step table")
 
         # RV.3 — a manifest cites "delivery-unit lifecycle" but the id resolves to the
         # tranche_review process, so the check must refuse and quote the citation.
