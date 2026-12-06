@@ -12,6 +12,20 @@ on:
         description: "Game e2e: run only tests matching this regex (measurement/triage; empty runs the suite)"
         type: string
         default: ""
+      e2e_measure:
+        description: "Game e2e: measure the software-render arms (frame cost, protocol latency) before the suite"
+        type: boolean
+        default: false
+      e2e_profile:
+        description: "Game e2e: profile to run on a dispatch — full runs the interaction and render projects"
+        type: choice
+        options: [full, smoke]
+        default: full
+      e2e_project:
+        description: "Game e2e: which project a dispatch runs — each half fits the 240-min job; `all` stays available, not the default (runner variance)"
+        type: choice
+        options: [all, interaction, render]
+        default: all
   push:
     branches: ['issue/**', 'bevy/**']
     paths:
@@ -277,6 +291,21 @@ jobs:
       - name: migrate and seed the dev tenants
         run: ./target/debug/conveyor migrate --dev-seed
 
+      - name: keep the dev entitlement fresh
+        # The app licence row is refused once `checked_at` is older than LICENCE_MAX_AGE_SECS
+        # (3600 s, crates/auth/src/licence.rs). The dev seed writes it once, so on a long dispatch
+        # every manifest-dependent call after ~1 h returns 403 licence_required — the measured
+        # failure of verify P7.1 in run 47428364105 ("last confirmed 7532s ago"). Refresh the row
+        # while the suite runs; the loop dies with the job.
+        run: |
+          set -euo pipefail
+          nohup bash -c 'while sleep 600; do docker exec game-pg psql -U postgres -d conveyor_e2e \
+            -c "UPDATE app_licence SET checked_at = now(), updated_at = now()" >/dev/null 2>&1 || true; done' \
+            > /tmp/game-licence-keeper.log 2>&1 &
+          sleep 1
+          docker exec game-pg psql -U postgres -d conveyor_e2e -tAc \
+            "SELECT count(*) FROM app_licence"
+
       - name: start serve
         run: |
           set -euo pipefail
@@ -294,13 +323,37 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
+      - name: the software-render measurement
+        # #1581's P1: the frame cost and the CDP latency of the full and low arms on this runner,
+        # written to test-results/perf.json beside the suite report. Dispatch-only, so a push keeps
+        # the smoke budget. The server it starts is killed at the step's end; the suite's own
+        # webServer must find the port free.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_measure }}
+        env:
+          WALK_API: http://127.0.0.1:8930
+          PLAYWRIGHT_CHANNEL: chromium
+        run: |
+          set -euo pipefail
+          cd crates/walk-game/e2e
+          node server.mjs > /tmp/game-e2e-measure-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8977/index.html >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8977/index.html >/dev/null
+          node perf.mjs
+
       - name: the game e2e suite
         # No --reporter override: the config writes the list log and the JSON report the upload
         # below records. A failing spec exits non-zero here: the job is red and the reporter names
         # the spec (GE.2).
         env:
-          # A push is the smoke profile; a dispatch is the full suite (or the input's subset).
-          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && 'full' || 'smoke' }}
+          # A push is the smoke profile; a dispatch picks (full by default, smoke for a
+          # measurement-only run or triage).
+          E2E_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.e2e_profile || 'smoke' }}
+          E2E_PROJECT: ${{ inputs.e2e_project }}
           E2E_GREP: ${{ inputs.e2e_grep }}
         run: |
           set -euo pipefail
@@ -315,6 +368,7 @@ jobs:
         with:
           name: walk-game-e2e-report
           path: crates/walk-game/e2e/test-results/
+          # The suite writes report.json; a measurement dispatch also writes perf.json here.
           # A job that failed before the suite ran has no report; the red job already names why.
           if-no-files-found: warn
           retention-days: 14

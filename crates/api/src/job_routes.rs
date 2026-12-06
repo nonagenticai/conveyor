@@ -13,10 +13,11 @@
 //! service, which is the only authorizer. The store credential never leaves conveyor.
 //!
 //! **The token alone is not enough.** A verified token proves the claims were minted here, not
-//! that the job is still in that state, so every route is fenced a second time on the row: the job
-//! must still be `running`, `job.attempts` must equal the token's attempt, and the lease must be
-//! live. A finished, superseded or cancelled job therefore answers 403 to a token that is still
-//! cryptographically valid — the "token is refused after the job finishes" acceptance.
+//! that the job is still in that state, so every route is fenced a second time on the row through
+//! `store::runner::attempt_state`: the token's attempt must be the job's attempt, and that attempt
+//! must be live (the worker's claim, or the deferred gap between polls). A finished, superseded or
+//! cancelled job therefore answers 403 to a token that is still cryptographically valid — the
+//! "token is refused after the job finishes" acceptance.
 //!
 //! Every refusal on the credential path answers the SAME 403 body, so the route is not an oracle
 //! for which check failed.
@@ -165,24 +166,11 @@ async fn fence(state: &AppState, headers: &HeaderMap, job_id: Uuid) -> Result<Fe
     let job = store::jobs::get(&state.pool, claims.tenant, job_id)
         .await?
         .ok_or_else(refused)?;
-    // The pod's authorization is its ATTEMPT, not the worker's claim.
-    //
-    // A runner job is deferred between poll cycles (`store::jobs::defer` leaves the row `pending`
-    // and clears the lease so the next poll can re-claim it), while the pod runs for minutes. So
-    // requiring `running` with a live lease here would refuse every pod write that lands between
-    // two polls. Measured live 2026-11-16 on the first dispatch: the executor finished in 10 s and
-    // its `POST /result` answered 403, leaving the job `pending` for ever.
-    //
-    // `continuation` is the flag `defer` sets and only a re-claim of the same attempt clears, so
-    // it means "between two polls of the attempt whose number is in the token". A finished job is
-    // `succeeded`/`failed`/`dead`, a cancelled job is `dead`, and a superseded attempt carries a
-    // different `attempts` — all three still fall through to the same 403.
-    let attempt_is_live = match job.status.as_str() {
-        "running" => job.lease_until.is_some_and(|until| until > Utc::now()),
-        "pending" => job.continuation,
-        _ => false,
-    };
-    if !attempt_is_live || job.attempts != claims.attempt {
+    // The pod's authorization is its ATTEMPT, not the worker's claim. The rule lives in
+    // `store::runner::attempt_state`, the same definition the pod-side UPDATEs render as SQL, so
+    // this route and the store cannot drift apart (the #185 live defect: the API fence was fixed
+    // first and the store's copies still answered 409). Every non-live state is the same 403.
+    if !store::runner::attempt_state(&job, claims.attempt, Utc::now()).is_live() {
         return Err(refused());
     }
 

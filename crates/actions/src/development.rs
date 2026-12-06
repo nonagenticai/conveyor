@@ -34,8 +34,8 @@
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::development::{
-    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES, Step,
-    auto_merge_in_force, validate_evidence,
+    ApproverKind, AutoMergeConditions, AutoMergeInputs, CiVerdict, JUDGING_SURFACES,
+    RollbackBoundary, Step, auto_merge_in_force, validate_evidence,
 };
 use conveyor_store as store;
 use conveyor_store::approval::ApprovalRecord;
@@ -536,6 +536,32 @@ async fn load_step(
     store::development::step_tx(&mut *tx, tenant, development_project_id, step)
         .await
         .map_err(|error| development_error(error, "development_projects"))
+}
+
+/// The rollback plan's typed boundary (issue #669).
+///
+/// The deploy gate, the rollback action and the domain's evidence validator all read
+/// [`RollbackBoundary::decide`], so the plan has one reader and no caller restates the
+/// `backward_compatible`/`restore_path` rule. A plan that does not declare the boundary is
+/// refused rather than defaulted.
+fn rollback_boundary(plan: &DevelopmentStepRow) -> Result<RollbackBoundary, ActionError> {
+    let backward_compatible = plan
+        .evidence
+        .get("backward_compatible")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "rollback_plan_incomplete",
+                "the rollback plan carries no `backward_compatible` declaration; the schema \
+                 boundary it crosses cannot be decided",
+            )
+        })?;
+    RollbackBoundary::decide(
+        backward_compatible,
+        plan.evidence.get("restore_path").and_then(Value::as_str),
+    )
+    .map_err(|error| ActionError::new(409, "rollback_plan_incomplete", error.to_string()))
 }
 
 fn parse_step(raw: &str) -> Result<Step, ActionError> {
@@ -1412,26 +1438,19 @@ async fn development_projects_deploy_gate(
              without a tested rollback is refused",
         ));
     }
-    let restore_path = plan
-        .evidence
-        .get("restore_path")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|path| !path.is_empty());
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-        && restore_path.is_none()
-    {
+    // One typed boundary decision (issue #669): a plan that declares the deploy's migrations
+    // non-additive must name the gated restore path, and a plan that declares nothing is
+    // refused rather than defaulted.
+    if let Err(error) = rollback_boundary(&plan) {
         return Err(ActionError::new(
             422,
             "restore_path_missing",
-            "the deploy gate is refused: the rollback plan declares the deploy's migrations \
-             non-additive (`backward_compatible: false`) but names no restore path. A non-additive \
-             migration requires a restore-based rollback through the gated ops path; an \
-             application-only rollback is refused",
+            format!(
+                "the deploy gate is refused: {}. A non-additive migration requires a \
+                 restore-based rollback through the gated ops path; an application-only \
+                 rollback is refused",
+                error.detail
+            ),
         ));
     }
     if plan
@@ -1534,9 +1553,9 @@ async fn development_projects_rollback(
             ),
         ));
     }
-    // The rollback plan is schema-aware (issue #669): a plan that declares the deploy's
-    // migrations non-additive forbids an application-only rollback. The prior release cannot be
-    // trusted against a schema it was not built for; the plan names the restore path instead.
+    // The rollback plan is schema-aware (issue #669): the plan's typed boundary decides
+    // whether the prior release may serve against the newer schema. A schema-incompatible
+    // boundary has no application-only answer; the plan names the restore path instead.
     let plan = load_step(&mut *tx, ctx.tenant, project.id, Step::RollbackPlan)
         .await?
         .ok_or_else(|| {
@@ -1546,17 +1565,7 @@ async fn development_projects_rollback(
                 "a rollback plan exists before the deploy (§9.1 8)",
             )
         })?;
-    if plan
-        .evidence
-        .get("backward_compatible")
-        .and_then(Value::as_bool)
-        == Some(false)
-    {
-        let restore = plan
-            .evidence
-            .get("restore_path")
-            .and_then(Value::as_str)
-            .unwrap_or("the gated ops restore path");
+    if let RollbackBoundary::SchemaRestore { restore_path } = rollback_boundary(&plan)? {
         return Err(ActionError::new(
             409,
             "schema_restore_required",
@@ -1564,7 +1573,7 @@ async fn development_projects_rollback(
                 "the application rollback is refused: the recorded rollback plan declares the \
                  deploy's migrations non-additive, so the prior release cannot serve against the \
                  newer schema. Restore the database to the matching generation through the gated \
-                 ops path and record that as the rollback evidence: {restore}"
+                 ops path and record that as the rollback evidence: {restore_path}"
             ),
         ));
     }

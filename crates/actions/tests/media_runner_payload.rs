@@ -1,3 +1,4 @@
+// @verify=redo-185 — the typed job envelope is re-proven at the package head (#1656 P5).
 //! The media job envelope the runner dispatch reads (#185).
 //!
 //! `apps/server/src/runner_dispatch.rs::instruction_for` builds an `Instruction` from exactly two
@@ -73,6 +74,19 @@ async fn render_html_declares_its_closed_output_set() {
         Some(0),
         "inline html needs no input document: {payload}"
     );
+    // The payload is the dispatcher's own type, not merely JSON that happens to agree.
+    let envelope: conveyor_domain::runner::JobEnvelope =
+        serde_json::from_value(payload.clone()).expect("the dispatcher reads this payload");
+    assert_eq!(envelope.outputs.len(), 1);
+    assert!(envelope.inputs.is_empty());
+    assert_eq!(
+        envelope
+            .params
+            .as_ref()
+            .and_then(|params| params.get("html"))
+            .and_then(Value::as_str),
+        Some("<p>one page</p>")
+    );
 }
 
 #[tokio::test]
@@ -133,6 +147,15 @@ async fn a_document_becomes_a_pinned_input() {
         payload["outputs"].as_array().map(Vec::len),
         Some(0),
         "{payload}"
+    );
+    let envelope: conveyor_domain::runner::JobEnvelope =
+        serde_json::from_value(payload.clone()).expect("the dispatcher reads this payload");
+    assert_eq!(envelope.inputs.len(), 1);
+    assert!(envelope.outputs.is_empty());
+    assert_eq!(
+        envelope.inputs[0].document_id.to_string(),
+        document_id,
+        "the input pins the row the pod downloads"
     );
 }
 
