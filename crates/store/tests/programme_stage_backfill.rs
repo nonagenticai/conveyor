@@ -11,6 +11,10 @@
 //! `db.owner` — `conveyor_migrate`, the schema owner, still subject to FORCE RLS.
 //!
 //! @verify=stage-backfill-per-tenant — the scenario below proves the fix under FORCE RLS.
+//! @verify=stage-backfill-live — the live companion is deployment-gated:
+//!   `sudo -u postgres psql -d conveyor -tAc "select count(*) from project where meta ? 'plateau'"`
+//!   must return 0 after the image carrying 0142 deploys; the offline scenario below is its
+//!   pre-deploy companion.
 //!
 //! `cargo test -p conveyor-store --test programme_stage_backfill`.
 
