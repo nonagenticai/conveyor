@@ -48,9 +48,6 @@ const RAW: &[(&str, &str)] = &[
         include_str!("../../../../seed/toolkits/scientific.json"),
     ),
     // T14 (#561): the webscraper and the Lean prover, each a draft until its probe is green.
-    // The media service is not here: its `/api/*` routes need an `X-Tenant-Id` header the
-    // external engine cannot send, so its five operations are recorded as drops in the
-    // provenance seed rather than published as a toolkit.
     (
         "webscraper",
         include_str!("../../../../seed/toolkits/webscraper.json"),
@@ -58,6 +55,17 @@ const RAW: &[(&str, &str)] = &[
     (
         "lean4",
         include_str!("../../../../seed/toolkits/lean4.json"),
+    ),
+    // T14 (#1673): media-discovery's static-path surface. Until 2026-11-24 this toolkit was not
+    // here at all — its `/api/*` routes were said to need an `X-Tenant-Id` header the external
+    // engine could not send. #688 (2026-11-25) made the service accept the licence bearer in that
+    // header and in `Authorization`, which is what the engine already sends
+    // (`crates/actions/src/invoke.rs:2483-2501`), so the objection is superseded. The by-id
+    // operations and the score write stay unbound: the first needs path templating the engine
+    // does not have, and the second has no read-back tool a write must declare.
+    (
+        "media_discovery",
+        include_str!("../../../../seed/toolkits/media_discovery.json"),
     ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,

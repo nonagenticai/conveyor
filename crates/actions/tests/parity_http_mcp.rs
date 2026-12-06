@@ -4575,6 +4575,13 @@ async fn seed_unlocked_eval_version(pg: &support::Pg, ctx: &Ctx) -> Uuid {
 fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
+        // BEGIN registry-gen: generated samples — replace with a curated sample
+        plain("media_discovery.collection_create", json!({}), None),
+        plain("media_discovery.collections", json!({}), None),
+        plain("media_discovery.score", json!({}), None),
+        plain("media_discovery.search", json!({}), None),
+        plain("media_discovery.sources", json!({}), None),
+        // END registry-gen
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority
