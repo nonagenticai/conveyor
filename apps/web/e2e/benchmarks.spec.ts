@@ -81,3 +81,16 @@ test("a tenant with no suite sees the screen's own empty state", async ({ page }
   await expect(page.locator("section.panel", { hasText: "Runs" }).locator("tbody tr")).toHaveCount(0);
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+// conveyor#1641 P4: the run detail was only reached by a link click; the route itself is proven
+// here by its own URL, so a direct deep link and the suite's link agree.
+test("the benchmark run detail is reachable by its own URL", async ({ page }) => {
+  await page.goto("/evals/benchmarks");
+  await page.getByRole("link", { name: "gold", exact: true }).click();
+  await expect(page).toHaveURL(/\/evals\/benchmarks\/run\//);
+  const runId = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
+  expect(runId).not.toBe("");
+  await page.goto(`/evals/benchmarks/run/${runId}`);
+  await expect(page.locator(".tile", { hasText: "This run" }).locator(".tv")).toHaveText("8 / 8");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

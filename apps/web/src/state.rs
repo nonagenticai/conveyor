@@ -30,6 +30,8 @@ pub struct AppCtx {
     pub stream: RwSignal<StreamState>,
     /// The destination map overlay's open state (#1456 P5).
     pub map_open: RwSignal<bool>,
+    /// The Records inspector overlay (#1641 P2), available to every principal.
+    pub records_open: RwSignal<bool>,
     pub toast: RwSignal<Option<String>>,
 }
 
@@ -50,6 +52,7 @@ impl AppCtx {
             palette_open: RwSignal::new(false),
             stream: RwSignal::new(StreamState::Connecting),
             map_open: RwSignal::new(false),
+            records_open: RwSignal::new(false),
             toast: RwSignal::new(None),
         }
     }

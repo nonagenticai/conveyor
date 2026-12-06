@@ -3,6 +3,8 @@
 //! The app is `DefaultPlugins` plus the `world` part's plugin: the nine-floor scene, the
 //! third-person boom camera, room picking and the per-floor load/unload.
 
+pub mod quality;
+
 use bevy::asset::{AssetMetaCheck, AssetPlugin};
 use bevy::prelude::*;
 use wasm_bindgen::prelude::*;
@@ -14,11 +16,20 @@ use crate::shell::ShellPlugin;
 use crate::ui::render::UiPlugin;
 use crate::world::WorldPlugin;
 
+use quality::{RenderProfile, TestProfilePlugin};
+
 /// The game's entry point, called by the thin host bridge after the wasm module initialises.
+///
+/// `profile` is the test-only render profile the host page asked for (#1581): `low` on the
+/// GPU-less e2e runner, `full` everywhere else. The bridge passes `window.__walkGameProfile`,
+/// which only `e2e/server.mjs` injects, so the product always boots `Full`.
 #[wasm_bindgen]
-pub fn run() {
+pub fn run(profile: &str) {
     console_error_panic_hook::set_once();
+    let profile = RenderProfile::from_name(profile);
+    quality::remember_profile(profile);
     App::new()
+        .insert_resource(profile)
         .add_plugins(
             DefaultPlugins
                 .set(AssetPlugin {
@@ -44,6 +55,8 @@ pub fn run() {
                 }),
         )
         .add_plugins(WorldPlugin)
+        // #1581: the test-only render profile. A no-op unless the page asked for `low`.
+        .add_plugins(TestProfilePlugin)
         // LOOK-3: the real CC0 assets are adopted over the generated art as they load.
         .add_plugins(crate::look::LookPlugin)
         .add_plugins(UiPlugin)

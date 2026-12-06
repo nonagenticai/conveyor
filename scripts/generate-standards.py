@@ -2760,7 +2760,10 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
     # #1167: the index is a static snapshot, and the studio's #standards destination is the live
     # record. State both its vintage and the live view, and carry the counts a reader needs to
     # tell an evidenced record from a partial one. The data attributes are the check's contract.
-    due = [artefact for artefact in instances if (artefact.get("due_state") or "due") == "due"]
+    # A missing due_state is not due: `build_findings` above drops it, and the index must count
+    # the same set. Every emitted artefact carries a state (the builder sets one per instance),
+    # so this is a consistency guard, not a live change.
+    due = [artefact for artefact in instances if artefact.get("due_state") == "due"]
     optional_due = [artefact for artefact in due if not artefact.get("mandatory", True)]
     counts = {
         "artefacts": len(instances),

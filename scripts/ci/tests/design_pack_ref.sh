@@ -136,17 +136,25 @@ if [ "$(git --git-dir="$bare" cat-file -p "$rebuilt:marker.txt")" != "writer-b" 
 fi
 echo "design_pack_ref: a lease on the moved base lands and its content survives"
 
-# 3b. The primitive is not enough: both call sites must actually use it (#1446). The workflow
-#     and publish-data.sh write the same rolling ref, so a revert of either to a bare
-#     `git push --force` would leave the transport test above green while the race returned.
-for writer in .github/workflows/design-pack-publish.yml docs/design/scripts/publish-data.sh; do
-  if ! grep -q -- '--force-with-lease' "$root/$writer"; then
-    echo "FAIL: $writer pushes without --force-with-lease (#1446)" >&2
-    exit 1
-  fi
-  if grep -Eq -- '--force([^-]|$)' "$root/$writer"; then
-    echo "FAIL: $writer carries a bare --force push (#1446)" >&2
-    exit 1
-  fi
-done
-echo "design_pack_ref: both writers push with --force-with-lease, never a bare --force"
+# 3b. The primitive is not enough: the ONE writer must actually use it (#1446, #1675). Since
+#     #1675 publish-data.sh prints the publisher dispatch instead of a working-tree push, so the
+#     workflow is the only call site; a revert to a bare `git push --force` would leave the
+#     transport test above green while the race returned.
+writer=.github/workflows/design-pack-publish.yml
+if ! grep -q -- '--force-with-lease' "$root/$writer"; then
+  echo "FAIL: $writer pushes without --force-with-lease (#1446)" >&2
+  exit 1
+fi
+if grep -Eq -- '--force([^-]|$)' "$root/$writer"; then
+  echo "FAIL: $writer carries a bare --force push (#1446)" >&2
+  exit 1
+fi
+if grep -q -- 'git push --force' "$root/docs/design/scripts/publish-data.sh"; then
+  echo "FAIL: publish-data.sh still prints a direct ref push (#1675)" >&2
+  exit 1
+fi
+if ! grep -qF 'gh workflow run design-pack-publish.yml' "$root/docs/design/scripts/publish-data.sh"; then
+  echo "FAIL: publish-data.sh does not name the sanctioned publisher dispatch (#1675)" >&2
+  exit 1
+fi
+echo "design_pack_ref: the one writer leases, and publish-data.sh names the dispatch"

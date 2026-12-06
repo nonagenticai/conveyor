@@ -22,6 +22,10 @@ name: ci
 
 on:
   pull_request:
+    # A body edit starts a fresh run (#1675): the previous run's payload and its `pr-contract`
+    # verdict describe the body as it was, and `pr-contract` now reads the live body itself.
+    # Adding `types` replaces the default set, so opened/synchronize/reopened are kept.
+    types: [opened, synchronize, reopened, edited]
   # The main ruleset carries the merge_queue rule, and a queued PR is validated on a synthetic
   # merge-group ref: the queue waits for the required checks to appear on THAT ref. Without this
   # trigger those checks never run, and every queued PR sits in AWAITING_CHECKS forever (measured
@@ -214,6 +218,9 @@ jobs:
       # The doctests need the Postgres/Redis the shard starts, so they run there.
       - name: board contract fixtures
         run: bash scripts/ci/tests/board.sh
+
+      - name: web reach-record fixtures and command-line contract
+        run: bash scripts/ci/tests/web_coverage.sh
 
       - name: worktree reaper fixtures and report schema
         run: bash scripts/ci/tests/reap_worktrees.sh
@@ -452,6 +459,12 @@ jobs:
           bash scripts/ci/tests/registry_gen.sh
           python3 scripts/check-registry-invariants.py
 
+      # #1449: the tranche-review artefacts name the terminal close the application supports.
+      # A docs-only change is exactly the kind that skips the shards, so this wording gate lives
+      # in the always-on lint job rather than in checks-fast.
+      - name: tranche-review artefacts (the terminal close is named)
+        run: bash scripts/ci/tests/tranche_close_artefacts.sh
+
       - name: actionlint (pinned release tarball, checksum verified)
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -494,40 +507,45 @@ jobs:
   # Playwright is pinned and installed here: six checks launch a headless chromium, and the
   # pack has no package.json of its own.
   #
-  # #1415: measured on job 144471098302 (2026-12-03): checkout 14 s, Playwright 9m13s (its
-  # install-deps fetch measured 35.1 MB in 10m17s at 56.8 kB/s against the mirror), pandoc 7m01s,
-  # data 2m21s, surfaces killed at 1m22s — 16m14s of setup inside the old 20-minute cap; three
-  # PRs were killed at 20m15s (runs 47162021907, 47164602752, 47167386434). The cap matches
-  # design-pack-publish's 30; the two caches below remove the setup cost from a warm run.
+  # #1415 re-delivery (package #1656): setup was measured at 16m14s on job 144471098302
+  # (2026-12-03) — checkout 14 s, chromium 9m13s (its apt fetch measured 35.1 MB in 10m17s at
+  # 56.8 kB/s against the mirror), pandoc 7m01s — inside a 20-minute cap that killed three PRs
+  # at 20m15s (runs 47162021907, 47164602752, 47167386434). The cap below matches
+  # design-pack-publish's 30, and ONE pinned cache carries both install paths so a warm run pays
+  # seconds for setup. `scripts/ci/tests/design_pack_cap.sh` asserts the cap, the single cache
+  # step and the per-check timing at the head; it runs in the data list below.
   design-pack:
     # Runs on the merge queue so the pack is checked on the exact queued tree (#789). It is NOT
     # one of the ruleset's required contexts (measured 2026-11-28: checks, image, no-private-refs,
     # secret-scan, service-image), which is why the evidence ratchet lives in `checks` below, not
-    # here. The 16m14s setup measurement and the three 20m15s kills are in the block above.
+    # here. The setup measurement and the three killed runs are in the block above.
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # #1675 re-audit: the dry run writes the control snapshot the publish would commit, so it
+    # needs the same read scopes the publisher grants it. Write is never granted: no push here.
+    permissions:
+      contents: read
+      checks: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      # #1415: the browser download and, far larger, the apt fetch of chromium's system deps
-      # consumed 16m14s of the job before a check ran. Both caches are keyed on the pinned
-      # playwright version; the apt key also carries the workflow hash so an image or package
-      # change re-warms it.
-      - name: chromium browser cache (pinned)
-        id: playwright-cache
+      # #1415 re-delivery: one cache step, two paths, one key. actions/cache restores both
+      # install paths together, so the chromium browser (~269 MB) and the apt .debs that install
+      # its system deps and pandoc are warmed by the same key. The key pins playwright 1.62.1
+      # and changes with this workflow, so a pin bump or an install-step edit re-warms both
+      # paths rather than restoring a half-stale pair.
+      - name: playwright browser and apt archives (one pinned key)
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-1.62.1-chromium
-      - name: apt archives cache (chromium's system deps and pandoc)
-        id: apt-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ~/apt-archives
-          key: ${{ runner.os }}-apt-playwright-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-archives
+          key: ${{ runner.os }}-playwright-apt-1.62.1-${{ hashFiles('.github/workflows/ci-public.yml') }}
       - name: install playwright (pinned) and chromium
         run: |
           # #1415: apt's own archive dir is root-owned and the image cleans it, so a cache
@@ -554,11 +572,35 @@ jobs:
       # locally and in CI; a check typed into this workflow is drift (measured 2026-11-30:
       # #1056/#1057/#1058 all passed their local gate and failed `design-pack` here).
       - name: the pack's data and claims
+        env:
+          # #1675: report every failing gate, not only the first, so one PR-time run names all
+          # of them. The publish and local gates keep the fail-fast default.
+          DESIGN_PACK_REPORT_ALL: "1"
         run: bash scripts/ci/design-pack.sh --data
+      - name: the exact pack commit a publish would create (no push)
+        env:
+          # build-design-pack-ref.sh's commit-tree needs an identity; a GitHub runner has none.
+          GIT_AUTHOR_NAME: design pack publisher
+          GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
+          GIT_COMMITTER_NAME: design pack publisher
+          GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
+          # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
+          # run produces the same file (and fails the same way on an unreadable snapshot), so the
+          # commit it proves carries everything the publish would. Read-only; nothing is pushed.
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
+          echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
       - name: the pack's surfaces
         env:
           # The data step built the pack in this workspace; a second build would only re-render.
           DESIGN_PACK_PREBUILT: "1"
+          # #1675: same report-all mode as the data step.
+          DESIGN_PACK_REPORT_ALL: "1"
         run: bash scripts/ci/design-pack.sh --surfaces
 
   # Code gates, copied step-for-step from the archetype's rust-library job and from the resolved
@@ -824,8 +866,11 @@ jobs:
           mkdir -p "$work"
           # The event payload's body is captured when the event fires and a rerun replays it.
           # Read the current body instead, so an edited PR satisfies the contract on a rerun
-          # without a code push (#1434).
+          # without a code push (#1434). The digest makes the run self-describing: a verdict on
+          # one body cannot be mistaken for a verdict on another (#1675).
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
+          body_sha=$(sha256sum "$work/pr.md" | cut -c1-12)
+          echo "pr-contract: live body ${body_sha} ($(wc -c < "$work/pr.md") bytes) from PR #${PR_NUMBER}"
           # The contract is the unit issue named by the PR's closing reference. A small fix
           # names none and is not applicable: the template allows that, and the parser says so.
           issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)

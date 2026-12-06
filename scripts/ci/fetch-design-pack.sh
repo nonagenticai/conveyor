@@ -53,18 +53,26 @@ if [ "$offline" = 0 ]; then
   fi
 fi
 
+# Pin the ref to the commit it names NOW (#1675): the fetch above moved it, and a later read
+# of the branch name can move it again. The archive below reads this SHA, so the pack a run
+# validates and the pack it would publish are one immutable tree, and the log names it.
+ref_sha=""
+if git rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then
+  ref_sha="$(git rev-parse "$ref^{commit}")"
+fi
+
 if [ "$require_ref" = 1 ]; then
   # Strict: the leased base only. A fallback here would let the publish job build a pack from
-  # one commit and lease the push on another.
-  if ! git rev-parse --verify --quiet "$ref^{commit}" >/dev/null || ! has_pack "$ref"; then
+  # one commit and lease the push on another. The SHA was resolved from the fetch above.
+  if [ -z "$ref_sha" ] || ! has_pack "$ref_sha"; then
     echo "fetch-design-pack: PACK_REQUIRE_REF=1 but $ref is absent locally or carries no docs/design/data/manifest.json" >&2
     exit 1
   fi
-  candidates=("$ref")
+  candidates=("$ref_sha")
 else
   # origin/main~N: the merge that removed the pack from main is not always the tip when a later
   # push reached the publish job first — walk back to the commit that still carries it.
-  candidates=("$ref" refs/remotes/origin/main)
+  candidates=("${ref_sha:-$ref}" refs/remotes/origin/main)
   for n in 1 2 3 4 5; do candidates+=("refs/remotes/origin/main~$n"); done
   candidates+=("HEAD^")
 fi
@@ -81,9 +89,8 @@ if [ -z "$source" ]; then
   echo "  fetch the ref (git fetch origin $ref:$ref) or seed it from a commit that carries the pack" >&2
   exit 1
 fi
-sha="$(git rev-parse --short "$source^{commit}")"
 if [ "$check" = 1 ]; then
-  echo "fetch-design-pack: source $source ($sha)"
+  echo "fetch-design-pack: source $source ($(git rev-parse "$source^{commit}"))"
   exit 0
 fi
 
@@ -113,4 +120,4 @@ git archive --format=tar "$source" -- "${paths[@]}" \
   ':(exclude)docs/design/data/issues.json' \
   | tar -x -C "$root"
 
-echo "fetch-design-pack: pack from $source ($sha)"
+echo "fetch-design-pack: pack from $source ($(git rev-parse "$source^{commit}"))"

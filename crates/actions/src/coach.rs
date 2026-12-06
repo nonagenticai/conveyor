@@ -46,7 +46,7 @@ use rust_decimal::Decimal;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{Connection, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::board::pull::service_request;
@@ -353,6 +353,20 @@ fn remedy_for(triage_class: &str) -> &'static str {
         // party's behalf.
         _ => "note",
     }
+}
+
+/// Whether a remedy's effect refused because the interruption or the card cannot carry it —
+/// the refusals that route the run to the human ask instead of failing inside the effect
+/// (#1645). Any other failure is a real defect and propagates.
+fn remedy_cannot_apply(error: &ActionError) -> bool {
+    matches!(
+        error.code,
+        "coach.no_run"
+            | "coach.no_process"
+            | "coach.no_active_lane"
+            | "coach.no_waiting_lane"
+            | crate::board::matrix::MOVE_REFUSED
+    )
 }
 
 /// A human gate for the interruption: the escalation and the low-confidence ask share one shape.
@@ -1436,11 +1450,12 @@ async fn coach_remedy(
     } else {
         remedy_for(&triage_class)
     };
-    let remedy_class = input
+    let mut remedy_class = input
         .remedy_class
         .as_deref()
         .map(str::trim)
         .unwrap_or(derived);
+    let named_class = input.remedy_class.is_some();
     if !store::coach::REMEDY_CLASSES.contains(&remedy_class) {
         return Err(invalid(
             "remedy_class",
@@ -1469,15 +1484,70 @@ async fn coach_remedy(
 
     // The effect is applied FIRST, inside this transaction: a failure rolls the whole remedy
     // back, so the interruption is never marked `remedied` by a row alone.
-    let mut effect = apply_effect_tx(
-        &mut *tx,
+    //
+    // Admission (#1645): the class's implied remedy may be one this interruption or card cannot
+    // carry — a flow interruption has no failed run to retry, and an intake card cannot move to
+    // the waiting lane to block. The attempt runs on a savepoint; a refusal that says the remedy
+    // cannot apply routes the run to the human ask, which every interruption can carry, instead
+    // of failing inside the effect. A remedy the caller named is refused here with that reason.
+    let mut savepoint = tx.begin().await.map_err(|error| {
+        tracing::error!(%error, "begin the remedy savepoint");
+        ActionError::internal()
+    })?;
+    let attempt = apply_effect_tx(
+        &mut savepoint,
         &ctx,
         &interruption,
         remedy_class,
         &triage_class,
         confidence,
     )
-    .await?;
+    .await;
+    let mut effect = match attempt {
+        Ok(effect) => {
+            savepoint.commit().await.map_err(|error| {
+                tracing::error!(%error, "commit the remedy's effect");
+                ActionError::internal()
+            })?;
+            effect
+        }
+        Err(error) if remedy_cannot_apply(&error) => {
+            savepoint.rollback().await.map_err(|error| {
+                tracing::error!(%error, "roll back an unappliable remedy");
+                ActionError::internal()
+            })?;
+            if named_class {
+                return Err(error);
+            }
+            let requested = remedy_class.to_owned();
+            if let Some(map) = detail.as_object_mut() {
+                map.insert(
+                    "fallback_from".to_owned(),
+                    json!({
+                        "remedy_class": requested,
+                        "reason": format!("{}: {}", error.code, error.detail),
+                    }),
+                );
+            }
+            remedy_class = "ask";
+            apply_effect_tx(
+                &mut *tx,
+                &ctx,
+                &interruption,
+                remedy_class,
+                &triage_class,
+                confidence,
+            )
+            .await?
+        }
+        Err(error) => {
+            savepoint.rollback().await.map_err(|rollback| {
+                tracing::error!(%error, %rollback, "roll back the failed remedy");
+                ActionError::internal()
+            })?;
+            return Err(error);
+        }
+    };
 
     // P4: a systemic class opens exactly one MEASURED kata; every other class opens none.
     // §6.3: an unmeasurable kata is not opened — the instrument, its held-out split and the
