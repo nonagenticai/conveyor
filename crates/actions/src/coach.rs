@@ -360,7 +360,7 @@ fn remedy_for(triage_class: &str) -> &'static str {
 /// (#1645). Any other failure is a real defect and propagates.
 fn remedy_cannot_apply(error: &ActionError) -> bool {
     matches!(
-        error.code.as_str(),
+        error.code,
         "coach.no_run"
             | "coach.no_process"
             | "coach.no_active_lane"
