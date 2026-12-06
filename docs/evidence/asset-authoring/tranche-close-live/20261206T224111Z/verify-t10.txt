@@ -1,0 +1,4 @@
+OK     solution_concept
+OK     business_capability_map
+OK     process_flow
+verify T10: ok

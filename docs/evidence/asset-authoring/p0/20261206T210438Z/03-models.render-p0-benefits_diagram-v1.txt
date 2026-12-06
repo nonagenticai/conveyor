@@ -1,0 +1,3 @@
+# Verify render P0 — Programme definition benefits
+
+Action `models.render` as the verification probe.
