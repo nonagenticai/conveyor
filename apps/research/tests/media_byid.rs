@@ -94,13 +94,11 @@ fn without_request_id(body: &Value) -> Value {
     copy
 }
 
-/// A GET and its twin answer the same status and the same document.
-async fn assert_twin_equal(get_uri: &str, post_uri: &str, body: Value) {
-    let db = seeded().await;
-    let app = app(db.pool.clone());
-
-    let (get_status, get_body) = call(&app, "GET", get_uri, None).await;
-    let (post_status, post_body) = call(&app, "POST", post_uri, Some(body)).await;
+/// A GET and its twin answer the same status and the same document, against the SAME database:
+/// a fixture created in one app and compared in another would be a 404, not a twin.
+async fn assert_twin_equal(app: &axum::Router, get_uri: &str, post_uri: &str, body: Value) {
+    let (get_status, get_body) = call(app, "GET", get_uri, None).await;
+    let (post_status, post_body) = call(app, "POST", post_uri, Some(body)).await;
 
     assert_eq!(get_status, StatusCode::OK, "{get_uri}: {get_body}");
     assert_eq!(
@@ -113,7 +111,10 @@ async fn assert_twin_equal(get_uri: &str, post_uri: &str, body: Value) {
 /// @verify=t14-media-byid-item
 #[tokio::test]
 async fn the_item_twin_answers_identically() {
+    let db = seeded().await;
+    let app = app(db.pool.clone());
     assert_twin_equal(
+        &app,
         &format!("/api/items/{ITEM}"),
         "/api/items/lookup",
         serde_json::json!({"item_id": ITEM}),
@@ -124,7 +125,10 @@ async fn the_item_twin_answers_identically() {
 /// @verify=t14-media-byid-related-and-transcript
 #[tokio::test]
 async fn the_related_twin_answers_identically() {
+    let db = seeded().await;
+    let app = app(db.pool.clone());
     assert_twin_equal(
+        &app,
         &format!("/api/items/{ITEM}/related"),
         "/api/items/related",
         serde_json::json!({"item_id": ITEM}),
@@ -135,7 +139,10 @@ async fn the_related_twin_answers_identically() {
 /// @verify=t14-media-byid-related-and-transcript
 #[tokio::test]
 async fn the_transcript_twin_answers_identically() {
+    let db = seeded().await;
+    let app = app(db.pool.clone());
     assert_twin_equal(
+        &app,
         &format!("/api/items/{ITEM}/transcript"),
         "/api/items/transcript",
         serde_json::json!({"item_id": ITEM}),
@@ -166,6 +173,7 @@ async fn the_collection_twin_answers_identically() {
         .to_owned();
 
     assert_twin_equal(
+        &app,
         &format!("/api/collections/{collection_id}"),
         "/api/collections/lookup",
         serde_json::json!({"collection_id": collection_id}),
