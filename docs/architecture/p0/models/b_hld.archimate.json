@@ -31,7 +31,7 @@
       "key": "cap-tranche",
       "kind": "capability",
       "name": "Tranche governance",
-      "documentation": "Entry and exit criteria, review dates and the continue, pause or stop decision (the record's capability entry 4; P0 § 7)."
+      "documentation": "Entry and exit criteria, review dates and the continue, pause, stop or close decision (close only on the last tranche; the record's capability entry 4; P0 § 7)."
     },
     {
       "key": "cap-reuse",
