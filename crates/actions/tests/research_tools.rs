@@ -10,9 +10,9 @@
 //! `CONVEYOR_EXTERNAL_<SERVICE>_URL` is process-global, and each test points its services at its
 //! own stub.
 //!
-//! The media service is deliberately absent: its `/api/*` routes authenticate on `X-Tenant-Id`,
-//! which `HandlerRef::External` cannot send, so its five operations are provenance `DROP` rows,
-//! not actions. See `crates/actions/src/integrations/research.rs` for the measurement.
+//! The media service's static-path actions are a separate suite (`media_discovery_tools.rs`): they
+//! carry the tenant's `licence.token`, which this fixture does not seal, and #688 removed the auth
+//! objection that once kept them out of the registry altogether.
 
 mod support;
 
