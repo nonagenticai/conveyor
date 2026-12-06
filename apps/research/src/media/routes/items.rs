@@ -8,6 +8,7 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use chrono::Utc;
 use serde::Deserialize;
+use uuid::Uuid;
 
 use crate::media::db::items as store;
 use crate::media::error::ApiError;
@@ -42,11 +43,16 @@ pub async fn get_item(
     Tenant(tenant): Tenant,
     Path(item_id): Path<String>,
 ) -> Result<Json<MediaItem>, ApiError> {
-    Ok(Json(
-        load(&state, &item_id, Tenant(tenant))
-            .await?
-            .into_response(),
-    ))
+    item_of(&state, &item_id, Tenant(tenant)).await
+}
+
+/// One item, as both the path route and its body-carrying twin answer it.
+async fn item_of(
+    state: &AppState,
+    item_id: &str,
+    tenant: Tenant,
+) -> Result<Json<MediaItem>, ApiError> {
+    Ok(Json(load(state, item_id, tenant).await?.into_response()))
 }
 
 /// `GET /api/items/{item_id}/related`
@@ -56,8 +62,18 @@ pub async fn get_related(
     Path(item_id): Path<String>,
     Query(query): Query<RelatedQuery>,
 ) -> Result<Json<Vec<MediaItem>>, ApiError> {
-    let subject = load(&state, &item_id, Tenant(tenant)).await?;
-    let rows = store::related(state.pool()?, &subject, query.limit.clamp(1, 100), tenant)
+    related_of(&state, &item_id, query.limit, tenant).await
+}
+
+/// The related items, as both routes answer them.
+async fn related_of(
+    state: &AppState,
+    item_id: &str,
+    limit: i64,
+    tenant: Uuid,
+) -> Result<Json<Vec<MediaItem>>, ApiError> {
+    let subject = load(state, item_id, Tenant(tenant)).await?;
+    let rows = store::related(state.pool()?, &subject, limit.clamp(1, 100), tenant)
         .await
         .map_err(ApiError::from)?;
     Ok(Json(
@@ -71,7 +87,16 @@ pub async fn get_transcript(
     Tenant(tenant): Tenant,
     Path(item_id): Path<String>,
 ) -> Result<Json<Transcript>, ApiError> {
-    let item = load(&state, &item_id, Tenant(tenant)).await?;
+    transcript_of(&state, &item_id, Tenant(tenant)).await
+}
+
+/// The transcript, as both routes answer it.
+async fn transcript_of(
+    state: &AppState,
+    item_id: &str,
+    tenant: Tenant,
+) -> Result<Json<Transcript>, ApiError> {
+    let item = load(state, item_id, tenant).await?;
     let found = transcript::get(&item).await;
     Ok(Json(Transcript {
         item_id: item.id,
@@ -82,6 +107,47 @@ pub async fn get_transcript(
         language: found.language,
         source: found.source,
     }))
+}
+
+/// The body the three item twins carry: the id the path would have named.
+///
+/// `HandlerRef::External` has no path templating and a GET carries no body
+/// (`crates/actions/src/integrations/external.rs:17-20`), so the conveyor's action engine can
+/// only reach these reads as a POST with the id in the document — the `coding_jobs.get` shape.
+#[derive(Debug, Deserialize)]
+pub struct ItemLookup {
+    /// The item id the GET twin would take from its path.
+    pub item_id: String,
+    /// The related read's limit; ignored by the other two twins. The app's default when absent.
+    #[serde(default = "default_limit")]
+    pub limit: i64,
+}
+
+/// `POST /api/items/lookup` — the twin of `GET /api/items/{item_id}`.
+pub async fn lookup_item(
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
+    Json(body): Json<ItemLookup>,
+) -> Result<Json<MediaItem>, ApiError> {
+    item_of(&state, &body.item_id, Tenant(tenant)).await
+}
+
+/// `POST /api/items/related` — the twin of `GET /api/items/{item_id}/related`.
+pub async fn lookup_related(
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
+    Json(body): Json<ItemLookup>,
+) -> Result<Json<Vec<MediaItem>>, ApiError> {
+    related_of(&state, &body.item_id, body.limit, tenant).await
+}
+
+/// `POST /api/items/transcript` — the twin of `GET /api/items/{item_id}/transcript`.
+pub async fn lookup_transcript(
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
+    Json(body): Json<ItemLookup>,
+) -> Result<Json<Transcript>, ApiError> {
+    transcript_of(&state, &body.item_id, Tenant(tenant)).await
 }
 
 /// `GET /api/items/{item_id}/score` — never writes.
