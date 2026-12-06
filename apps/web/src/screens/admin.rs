@@ -13,11 +13,14 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, Planned, StatusPill, age, short_id};
+use crate::records::RecordsPanel;
+use crate::sheet::ActionSheet;
 use crate::state::AppCtx;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Tab {
     Actions,
+    Records,
     Jobs,
     Audit,
     Licence,
@@ -26,8 +29,9 @@ enum Tab {
 }
 
 impl Tab {
-    const ALL: [Tab; 6] = [
+    const ALL: [Tab; 7] = [
         Tab::Actions,
+        Tab::Records,
         Tab::Jobs,
         Tab::Audit,
         Tab::Licence,
@@ -38,6 +42,7 @@ impl Tab {
     fn label(self) -> &'static str {
         match self {
             Tab::Actions => "Actions",
+            Tab::Records => "Records",
             Tab::Jobs => "Jobs",
             Tab::Audit => "Audit",
             Tab::Licence => "Licence",
@@ -49,6 +54,7 @@ impl Tab {
     fn action(self) -> &'static str {
         match self {
             Tab::Actions => "actions.list",
+            Tab::Records => "actions.list",
             Tab::Jobs => "jobs.list",
             Tab::Audit => "audit.list",
             Tab::Licence => "licences.get",
@@ -219,6 +225,7 @@ struct BillingView {
 #[derive(Clone)]
 enum TabData {
     Actions(Vec<ActionEntry>),
+    Records(Vec<String>),
     Jobs(Vec<JobView>),
     Audit(Vec<AuditView>),
     Licence(LicenceView),
@@ -255,7 +262,7 @@ fn load(
         let client = ctx.client();
         async move {
             match selected {
-                Tab::Actions => {
+                Tab::Actions | Tab::Records => {
                     let manifest: ActionManifest = parse(
                         client
                             .invoke("actions.list", json!({}), InvokeOptions::default())
@@ -263,7 +270,17 @@ fn load(
                             .output,
                         "actions",
                     )?;
-                    Ok(TabData::Actions(manifest.actions))
+                    if selected == Tab::Records {
+                        Ok(TabData::Records(
+                            manifest
+                                .actions
+                                .into_iter()
+                                .map(|action| action.name)
+                                .collect(),
+                        ))
+                    } else {
+                        Ok(TabData::Actions(manifest.actions))
+                    }
                 }
                 Tab::Jobs => {
                     let mut input = json!({"limit": 50});
@@ -449,52 +466,110 @@ fn AdminBody(
     on_retry: Callback<()>,
 ) -> impl IntoView {
     match body {
-        TabData::Actions(actions) => view! {
-            <p class="muted">{format!("{} actions this role may invoke.", actions.len())}</p>
-            <div style="overflow-x:auto">
-                <table class="table">
-                    <thead><tr><th>"Action"</th><th>"Kind"</th><th>"Version"</th><th>"Scopes"</th><th>"Idempotent"</th><th>"Timeout"</th></tr></thead>
-                    <tbody>
-                        {actions.into_iter().map(|action| {
-                            let name = action.name.clone();
-                            let scopes = action.scopes.join(", ");
-                            view! {
-                                <tr>
-                                    <td class="mono">
-                                        <button class="link" on:click=move |_| describe.run(name.clone())>{action.name.clone()}</button>
-                                    </td>
-                                    <td>{action.kind.clone()}</td>
-                                    <td class="num">{action.version}</td>
-                                    <td class="muted">{scopes}</td>
-                                    <td>{if action.idempotent { "yes" } else { "no" }}</td>
-                                    <td class="num">{format!("{} ms", action.timeout_ms)}</td>
-                                </tr>
-                            }
-                        }).collect_view()}
-                    </tbody>
-                </table>
-            </div>
-            {move || detail.get().map(|result| match result {
-                Err(error) => view! {
-                    <div class="panel problem" role="alert"><p>{error}</p></div>
-                }.into_any(),
-                Ok(spec) => view! {
-                    <section class="panel" style="margin-top:12px">
-                        <div class="ph">
-                            <span class="mono">{spec.name.clone()}</span>
-                            <StatusPill status=spec.effect.clone()/>
-                        </div>
+        TabData::Actions(actions) => {
+            let search = RwSignal::new(String::new());
+            let sheet = RwSignal::new(None::<String>);
+            view! {
+                <div class="filterbar">
+                    <label class="filter">
+                        <span>"Find"</span>
+                        <input
+                            type="text"
+                            placeholder="name or prefix…"
+                            prop:value=move || search.get()
+                            on:input=move |event| search.set(event_target_value(&event))
+                        />
+                    </label>
+                </div>
+                {move || {
+                    let filter = search.get().to_lowercase();
+                    let rows: Vec<ActionEntry> = actions
+                        .iter()
+                        .filter(|action| {
+                            filter.is_empty() || action.name.to_lowercase().contains(&filter)
+                        })
+                        .cloned()
+                        .collect();
+                    let total = actions.len();
+                    view! {
                         <p class="muted">
-                            {format!("v{} · {} · tenancy {} · confirm {} · hash {}", spec.version, spec.kind, spec.tenancy, spec.confirm, short_id(Some(&spec.spec_hash)))}
+                            {format!("{} of {} actions this role may invoke.", rows.len(), total)}
                         </p>
-                        <p class="muted">{format!("scopes: {}", spec.scopes.join(", "))}</p>
-                        <h3>"Input schema"</h3>
-                        <pre class="code">{pretty(&spec.input)}</pre>
-                        <h3>"Output schema"</h3>
-                        <pre class="code">{pretty(&spec.output)}</pre>
-                    </section>
-                }.into_any(),
-            })}
+                        <div style="overflow-x:auto">
+                            <table class="table">
+                                <thead><tr><th>"Action"</th><th>"Kind"</th><th>"Version"</th><th>"Scopes"</th><th>"Idempotent"</th><th>"Timeout"</th><th></th></tr></thead>
+                                <tbody>
+                                    {rows.into_iter().map(|action| {
+                                        let name = action.name.clone();
+                                        let sheet_name = action.name.clone();
+                                        let scopes = action.scopes.join(", ");
+                                        view! {
+                                            <tr>
+                                                <td class="mono">
+                                                    <button class="link" on:click=move |_| describe.run(name.clone())>{action.name.clone()}</button>
+                                                </td>
+                                                <td>{action.kind.clone()}</td>
+                                                <td class="num">{action.version}</td>
+                                                <td class="muted">{scopes}</td>
+                                                <td>{if action.idempotent { "yes" } else { "no" }}</td>
+                                                <td class="num">{format!("{} ms", action.timeout_ms)}</td>
+                                                <td>
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="action-open-sheet"
+                                                        on:click=move |_| sheet.set(Some(sheet_name.clone()))
+                                                    >"Open"</button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }}
+                {move || sheet.get().map(|name| {
+                    let header = name.clone();
+                    view! {
+                        <section class="panel" style="margin-top:12px">
+                            <div class="ph">
+                                <span class="mono">{header}</span>
+                                <button class="btn small" on:click=move |_| sheet.set(None)>"Close"</button>
+                            </div>
+                            <ActionSheet
+                                action=name
+                                binding=None
+                                on_refresh=Some(on_retry)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </section>
+                    }
+                })}
+                {move || detail.get().map(|result| match result {
+                    Err(error) => view! {
+                        <div class="panel problem" role="alert"><p>{error}</p></div>
+                    }.into_any(),
+                    Ok(spec) => view! {
+                        <section class="panel" style="margin-top:12px">
+                            <div class="ph">
+                                <span class="mono">{spec.name.clone()}</span>
+                                <StatusPill status=spec.effect.clone()/>
+                            </div>
+                            <p class="muted">
+                                {format!("v{} · {} · tenancy {} · confirm {} · hash {}", spec.version, spec.kind, spec.tenancy, spec.confirm, short_id(Some(&spec.spec_hash)))}
+                            </p>
+                            <p class="muted">{format!("scopes: {}", spec.scopes.join(", "))}</p>
+                            <h3>"Input schema"</h3>
+                            <pre class="code">{pretty(&spec.input)}</pre>
+                            <h3>"Output schema"</h3>
+                            <pre class="code">{pretty(&spec.output)}</pre>
+                        </section>
+                    }.into_any(),
+                })}
+            }.into_any()
+        }
+        TabData::Records(names) => view! {
+            <RecordsPanel actions=names on_refresh=Some(on_retry)/>
         }.into_any(),
         TabData::Jobs(jobs) => view! {
             <div class="filterbar">

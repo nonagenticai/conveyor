@@ -214,3 +214,21 @@ test("without workers.leases the Workers tab names the read and keeps the queue"
   await expect(page.getByRole("heading", { name: "Queue" })).toBeVisible();
   await expect(page.getByText("No hosts are registered.")).toBeVisible();
 });
+
+// conveyor#1641 P2: the Actions tab is the operator console — search the manifest, describe, and
+// invoke through the same typed sheet the palette uses.
+test("the console finds an action and invokes it through its schema sheet", async ({ page }) => {
+  await page.goto("/settings/admin");
+  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
+
+  await page.getByPlaceholder("name or prefix…").fill("benefits.list");
+  await expect(page.getByRole("button", { name: "benefits.list", exact: true })).toBeVisible();
+  await page.getByTestId("action-open-sheet").first().click();
+
+  const sheet = page.getByTestId("action-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "benefits.list" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Invoke" }).click();
+  await expect(page.locator(".palette-result").last()).toContainText("ok");
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

@@ -146,3 +146,18 @@ test("another tenant's project is refused by the server", async ({ request }) =>
   expect(response.status()).toBe(404);
   expect(await response.text()).toContain("no such project in this tenant");
 });
+
+// conveyor#1641 P4: the programme-scoped route was in the table with no spec opening it. The
+// route renders the portfolio read; the programme id travels in the path.
+test("the programme-scoped portfolio route renders the portfolio read", async ({
+  page,
+  request,
+}) => {
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `e2e programme-scoped portfolio ${Date.now()}`,
+  });
+  await page.goto(`/portfolio/${programme.id}`);
+  await expect(page.getByRole("heading", { name: "Portfolio", exact: true })).toBeVisible();
+  await expect(page.locator("#l1-projects")).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
