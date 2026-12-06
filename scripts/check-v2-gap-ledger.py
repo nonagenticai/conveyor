@@ -549,9 +549,37 @@ def self_test(ledger: dict, source: dict) -> list[str]:
     A built ledger can legitimately carry no row of one kind (for example, a source set with
     no open finding). A control that is merely skipped would leave the self-test vacuous on a
     healthy zero-open ledger, so a fabricated row is injected for that kind and the checker must
-    refuse it; the other kinds are named and skipped only when they carry no row to mutate.
+    refuse it; the other kinds are named and skipped only when they carry no row to mutate. The
+    due filter itself is asserted on a fixture in both directions, independent of the live rows.
     """
     failures: list[str] = []
+
+    # The due filter is proved on a fixture in both directions, independent of the live pack:
+    # a scheduled artefact is outside the standard's declared scope and a due one is inside it.
+    # A mutant that drops `due_state == "due"` admits the scheduled row and fails here; the live
+    # ledger alone cannot show this while the pack carries no due artefact.
+    due_fixture = {
+        "gaps": [],
+        "archived": set(),
+        "standards": {"artefacts": [
+            {"id": "due", "status": "absent", "mandatory": True, "due_state": "due",
+             "subject": {"project_key": "p"}},
+            {"id": "scheduled", "status": "absent", "mandatory": True,
+             "due_state": "scheduled", "subject": {"project_key": "p"}},
+            {"id": "optional", "status": "absent", "mandatory": False, "due_state": "due",
+             "subject": {"project_key": "p"}},
+        ]},
+        "baseline": {"entries": []},
+        "v1": [],
+        "register": {"packages": []},
+    }
+    due_absent = expected(due_fixture)["absent"]
+    if "due" not in due_absent:
+        failures.append("negative control: the due filter dropped a due mandatory artefact")
+    if "scheduled" in due_absent:
+        failures.append("negative control: the due filter admitted a scheduled artefact")
+    if "optional" in due_absent:
+        failures.append("negative control: the due filter admitted a non-mandatory artefact")
 
     def row_of(doc: dict, kind: str) -> dict | None:
         return next((row for row in doc["rows"] if row["kind"] == kind), None)

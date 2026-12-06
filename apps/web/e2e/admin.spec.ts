@@ -216,20 +216,35 @@ test("without workers.leases the Workers tab names the read and keeps the queue"
 });
 
 // @verify=CONSOLE.1 conveyor#1641 P2: the Actions tab is the operator console — search the manifest, describe, and
-// invoke through the same typed sheet the palette uses. `documents.list` is non-contextual and
-// has no required input, so the scenario proves the console's invoke path rather than a
-// particular action's required fields.
-test("the console finds an action and invokes it through its schema sheet", async ({ page }) => {
+// invoke through the same typed sheet the palette uses. The scenario's action is `benefits.list`,
+// whose `programme_id` is required: the sheet must render that described input and send its value.
+test("the console finds an action and invokes it through its schema sheet", async ({
+  page,
+  request,
+}) => {
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `e2e console ${Date.now()}`,
+  });
+
   await page.goto("/settings/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
 
-  await page.getByPlaceholder("name or prefix…").fill("documents.list");
-  await expect(page.getByRole("button", { name: "documents.list", exact: true })).toBeVisible();
+  await page.getByPlaceholder("name or prefix…").fill("benefits.list");
+  await expect(page.getByRole("button", { name: "benefits.list", exact: true })).toBeVisible();
   await page.getByTestId("action-open-sheet").first().click();
 
   const sheet = page.getByTestId("action-sheet");
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("heading", { name: "documents.list" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "benefits.list" })).toBeVisible();
+  // The typed form is the action's describe schema, not a free-form JSON box: the required
+  // `programme_id` renders as a labelled field, and the value it collects is what is invoked.
+  const programmeField = sheet
+    .locator("label.form-row")
+    .filter({ hasText: /programme/i })
+    .locator("input");
+  await expect(programmeField).toBeVisible();
+  await programmeField.fill(programme.id);
+
   await sheet.getByRole("button", { name: "Invoke" }).click();
   await expect(page.locator(".palette-result").last()).toContainText("ok");
   await expect(page.locator(".problem")).toHaveCount(0);

@@ -23,6 +23,18 @@ test("the admin Records tab lists a kind and opens its record by id", async ({ p
     "programmes.create",
     { name },
   );
+  const documentTitle = `e2e record document ${Date.now()}`;
+  await invoke(request, "documents.create", {
+    title: documentTitle,
+    content_type: "text/plain",
+    // "e2e document bytes", base64: a literal so the spec needs no Node buffer types.
+    content_base64: "ZTJlIGRvY3VtZW50IGJ5dGVz",
+  });
+
+  const manifestResponse = await request.get("/api/actions", { headers: authFor() });
+  expect(manifestResponse.ok()).toBe(true);
+  const manifest = (await manifestResponse.json()) as { actions: { name: string }[] };
+  const manifestNames = new Set(manifest.actions.map((action) => action.name));
 
   await page.goto("/settings/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
@@ -41,24 +53,56 @@ test("the admin Records tab lists a kind and opens its record by id", async ({ p
   await expect(detail).toBeVisible();
   await expect(detail).toContainText(name);
   await expect(detail).toContainText(programme.id.slice(0, 8));
-  await expect(detail.getByTestId("record-actions")).toBeVisible();
-  // The detail is the server's row, not a second sketch: its fields, its raw document, and the
-  // relationship id that resolves to another kind are all on the surface.
+  // The identity, the version and the scalar fields are the server's row, not a sketch: its
+  // fields, its raw document, and the relationship id that resolves to another kind.
+  await expect(detail.getByTestId("record-version")).toHaveText(/^v\d+$/);
   await expect(detail.getByRole("heading", { name: "Fields" })).toBeVisible();
   await expect(detail.getByRole("heading", { name: "Record", exact: true })).toBeVisible();
   await expect(detail.locator("pre.code")).toBeVisible();
   await expect(detail.getByRole("button", { name: programme.portfolio_id })).toBeVisible();
+  // Every candidate the detail offers is this kind's, is a manifest action, and is not the
+  // list/get pair the inspector already ran.
+  const candidates = await detail
+    .getByTestId("record-actions")
+    .locator("option")
+    .evaluateAll((options) =>
+      options
+        .map((option) => (option as HTMLOptionElement).value)
+        .filter((value) => value !== ""),
+    );
+  expect(candidates.length).toBeGreaterThan(0);
+  for (const candidate of candidates) {
+    expect(candidate.startsWith("programmes.")).toBe(true);
+    expect(candidate.endsWith(".list") || candidate.endsWith(".get")).toBe(false);
+    expect(manifestNames.has(candidate), `${candidate} is in the manifest`).toBe(true);
+  }
   await expect(page.locator(".problem")).toHaveCount(0);
 
-  // A second kind with no bespoke screen: the same generic list, its own Empty if the tenant
-  // holds none. This is the inspector's breadth, not a second hand-written surface.
+  // A second kind with no bespoke screen: the same generic list opens a created document.
   await kind.selectOption("documents");
-  await expect(
-    panel
-      .locator("tbody tr")
-      .first()
-      .or(panel.getByText("No documents row in this tenant.")),
-  ).toBeVisible();
+  const documentRow = panel.locator("tbody tr", { hasText: documentTitle });
+  await expect(documentRow).toBeVisible();
+  await documentRow.getByTestId("record-open").click();
+
+  const documentDetail = page.getByTestId("record-detail");
+  await expect(documentDetail).toBeVisible();
+  await expect(documentDetail.getByTestId("record-title")).toHaveText(documentTitle);
+  await expect(documentDetail.getByTestId("record-version")).toHaveText(/^v\d+$/);
+  await expect(documentDetail.getByRole("heading", { name: "Fields" })).toBeVisible();
+  await expect(documentDetail.locator("pre.code")).toBeVisible();
+  const documentCandidates = await documentDetail
+    .getByTestId("record-actions")
+    .locator("option")
+    .evaluateAll((options) =>
+      options
+        .map((option) => (option as HTMLOptionElement).value)
+        .filter((value) => value !== ""),
+    );
+  expect(documentCandidates.length).toBeGreaterThan(0);
+  for (const candidate of documentCandidates) {
+    expect(candidate.startsWith("documents.")).toBe(true);
+    expect(manifestNames.has(candidate), `${candidate} is in the manifest`).toBe(true);
+  }
 });
 
 test("a record opens by id even when its list needs a parent", async ({ page, request }) => {
@@ -77,6 +121,8 @@ test("a record opens by id even when its list needs a parent", async ({ page, re
   const detail = page.getByTestId("record-detail");
   await expect(detail).toBeVisible();
   await expect(detail).toContainText(fixture.card.id);
+  await expect(detail.getByTestId("record-version")).toHaveText(/^v\d+$/);
+  await expect(detail.getByRole("heading", { name: "Fields" })).toBeVisible();
   await expect(detail.getByTestId("record-actions")).toBeVisible();
 });
 
@@ -90,7 +136,7 @@ test("a missing record shows the server's refusal verbatim", async ({ page }) =>
 
   const problem = panel.locator(".problem[role=alert]");
   await expect(problem).toBeVisible();
-  await expect(problem).not.toBeEmpty();
+  await expect(problem).toContainText("no such programme in this tenant");
 });
 
 // @verify=RECORDS.2

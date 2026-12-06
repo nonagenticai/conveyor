@@ -24,12 +24,13 @@ Routes are classed `nav` (a static route in the NAV table), `detail` (a paramete
 in `apps/web/e2e/`; a route without one is a gap.
 
 The gates (`--check`) are: every action and route has a class; every route has a spec visit; every
-static top-level route is in NAV; and the live **route** table does not drift from the frozen
-census (action-set drift is reported, not gated: the census is the walk's deliberate freeze). The
-record itself is a build output (like `walk-coverage.json`), not a committed baseline:
-a 709-row file rewritten by every UI PR would be a conflict hotspot, so only the census is frozen.
-Entity-kind depth is reported, never gated: the generic Records surface is the floor, and a
-dedicated list/detail is a domain increment.
+static top-level route is in NAV; and the live **route and action** tables do not drift from the
+frozen census. Drift is fixed by re-freezing the census in the change that moves the registry
+(`python3 scripts/build-walk-coverage.py --freeze`), so the comparator never silently lags what
+the server serves. The record itself is a build output (like `walk-coverage.json`), not a
+committed baseline: a 709-row file rewritten by every UI PR would be a conflict hotspot, so only
+the census is frozen. Entity-kind depth is reported, never gated: the generic Records surface is
+the floor, and a dedicated list/detail is a domain increment.
 
 `--self-test` runs the pure rule matrix on fixtures — no repository read, no clock, no network.
 """
@@ -422,7 +423,7 @@ def build_report(
             "routes": "an e2e file that visits the pattern (a parameterised route by same-segment template; a static sibling never credits it); NAV from status.rs; static + absent = missing-nav",
             "kinds": "a prefix with .list and .get; dedicated list/detail from the action classes, record-sheet from a literal kind= argument, generic_inspector from the records module runtime derivation",
             "machine_only": "the compiled role table grants Admin every tenant scope, so the live machine-only set is empty; the class is exercised by the self-test's KataExecutor-only arm",
-            "limits": "a dynamic ctx.invoke(action, …) counts only when the literal that feeds it is in the window; the record is a source proof, not a browser run",
+            "limits": "a dynamic ctx.invoke(action, …) counts only when the literal that feeds it is in the window; the ±2-line window is looser than a call-site count (an adjacent literal can be credited), so the baseline's earlier 186 call-site figure and this class's count measure different seams; the record is a source proof, not a browser run",
         },
         "summary": summary,
         "actions": actions,
@@ -458,11 +459,21 @@ def build_from_repo() -> dict[str, Any]:
 # ── command line ─────────────────────────────────────────────────────────────────────
 
 
+def gated(report: dict[str, Any]) -> bool:
+    """Whether `--check` exits non-zero: a UI gap or census drift."""
+    return bool(report["gaps"] or report.get("drift"))
+
+
 def read_gaps(report: dict[str, Any]) -> int:
     for gap in report["gaps"]:
         print(gap)
     for warning in report.get("drift") or []:
-        print(f"drift (not gated; the census is the walk's deliberate freeze): {warning}")
+        print(f"drift: {warning}")
+    if report.get("drift"):
+        print(
+            "build-web-coverage: the live registry and the frozen census disagree; re-freeze the "
+            "census in this change: python3 scripts/build-walk-coverage.py --freeze"
+        )
     print(
         "build-web-coverage: "
         f"{report['summary']['actions']} actions "
@@ -473,7 +484,7 @@ def read_gaps(report: dict[str, Any]) -> int:
         f"{report['summary']['routes_missing_nav']} missing NAV); "
         f"{report['summary']['kinds']} kinds"
     )
-    return 1 if report["gaps"] else 0
+    return 1 if gated(report) else 0
 
 
 def self_test() -> int:
@@ -608,6 +619,7 @@ impl Scope {
         {"/": {"today.spec.ts"}}, grants, scope_map,
     )
     ok(clean["gaps"] == [], "a clean fixture has no gaps")
+    ok(not gated(clean), "a clean fixture passes the check")
     new_route = build_report(
         census, {"cards.list", "cards.get"}, {"/": "Today", "/new": "New"}, clean_sources,
         clean_status, {"/": {"today.spec.ts"}}, grants, scope_map,
@@ -625,7 +637,14 @@ impl Scope {
     )
     ok(any("new.action: live, not in the frozen census" in row for row in new_action["drift"]),
        "a new action is drift")
-    ok(new_action["gaps"] == [], "action drift is not a UI gap")
+    ok(gated(new_action), "a new action fails the check")
+    removed_action = build_report(
+        census, {"cards.list"}, {"/": "Today"}, clean_sources, clean_status,
+        {"/": {"today.spec.ts"}}, grants, scope_map,
+    )
+    ok(any("cards.get: in the census, not in the live registry" in row
+           for row in removed_action["drift"]), "a removed action is drift")
+    ok(gated(removed_action), "a removed action fails the check")
     missing_nav = build_report(
         census, {"cards.list", "cards.get"}, {"/": "Today"}, clean_sources,
         'pub const NAV: &[Group] = &[\n    open("Other", "/other"),\n];',
@@ -649,7 +668,7 @@ impl Scope {
             print(f"FAIL: {failure}")
         print(f"build-web-coverage self-test: {len(failures)} failing")
         return 1
-    print("build-web-coverage self-test: 0 failing (30 checks)")
+    print("build-web-coverage self-test: 0 failing (34 checks)")
     return 0
 
 

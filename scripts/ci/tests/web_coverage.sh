@@ -60,8 +60,9 @@ else
 fi
 
 # 4. The end-state gate: no gap (every route has a spec visit, every top-level route is in NAV,
-#    no census drift). The record is a build output, so --write is for inspection and --check is
-#    the gate; before P3/P4 close the known gaps it fails by design, naming them.
+#    no census drift — route or action). The record is a build output, so --write is for
+#    inspection and --check is the gate; before P3/P4 close the known gaps it fails by design,
+#    naming them.
 if $B --check >/tmp/web-coverage-check.$$ 2>&1; then
   ok "check is green"
 else

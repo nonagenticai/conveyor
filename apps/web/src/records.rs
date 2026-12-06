@@ -252,6 +252,14 @@ pub fn RecordsPanel(actions: Vec<String>) -> impl IntoView {
                     <div class="panel problem" role="alert"><p>{error}</p></div>
                 }.into_any(),
                 Some(Ok(Some(record))) => {
+                    // Some kinds' `get` returns a wrapper view (`cards.get` → `{ card: … }`);
+                    // the record is the nested object under the kind's singular name when the
+                    // wrapper carries one. The flat rows (programmes, documents) pass through.
+                    let record = record
+                        .get(singular(&kind.get()))
+                        .filter(|inner| inner.is_object())
+                        .cloned()
+                        .unwrap_or(record);
                     let id = text(&record, "id");
                     let version = record.get("version").and_then(Value::as_i64);
                     let title = record_title(&record);
