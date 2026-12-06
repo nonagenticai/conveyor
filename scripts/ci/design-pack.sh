@@ -56,6 +56,8 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
