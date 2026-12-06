@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>B8 — the walk run that proves the target met · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/benefits/b8/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="b8--the-walk-run-that-proves-the-target-met">B8 — the walk run that proves the target met</h1>
+<p>The instrument is the walk suite's P6 gate, which marks a destination <code>verified</code> only when its Playwright spec ran and passed in the same job.</p>
+<ul>
+<li>Run: <a href="https://github.com/nonagenticai/conveyor/actions/runs/47209893212">https://github.com/nonagenticai/conveyor/actions/runs/47209893212</a></li>
+<li>Commit: <code>54f68ade537e5cd3fc63015c4e54ef6b94cfc706</code> (main, 2026-12-03T21:44Z push)</li>
+<li>The <code>walk</code> job's P6 step (2026-12-03T21:59:35Z): <code>walk coverage: routes 59 (absent 0, registered 0, verified 59); actions 683 (absent 0, reachable 0, schema-rendered 683); gaps 0</code></li>
+<li>The same run's <code>publish</code> job wrote the report-less claim snapshot (verified 0); #1428 fixes that wire so the published record carries the verification from now on.</li>
+<li>Baseline: B8 profile v3, 0 of 56 verified at 2026-11-27 (<code>10e6531</code>), target 52.</li>
+<li>Transition enacted 2026-11-29 (G0, the Gemba Walk deliverable). The walk suite became the merge gate on 2026-12-02 (#1307); the legacy practice retired then.</li>
+</ul>
+<p>This file is the evidence attached to the post-measurement, the transition row and the realisation. It records the run that exists; it does not claim the published walk-live record yet carries it — that is #1428's merge.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/benefits/b8/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

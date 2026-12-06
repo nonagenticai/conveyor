@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture Design — S02 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/standards-authoring/architecture-design/S02.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-design--s02">Architecture Design — S02</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>S02 builds the skeleton: a ten-member workspace (eight crates plus two apps) and one binary with <code>serve | migrate | worker | admin</code> over Postgres 18, carrying eleven platform tables, forced RLS, OIDC/dev auth, a fail-closed licence gate, a fenced job runner and a replaying SSE stream. It starts from a docs-only repository — no <code>Cargo.toml</code>, <code>crates/</code> or git — so the workspace is hand-built from the template's patterns, with <code>apps/web</code> reserved as an empty placeholder after S01's UI ADR. The gate is SPEC §8 S2: two tenants isolated including RLS, and login works. The 2026-11-09 process-model amendment adds <code>event.bus_stream_id</code> and <code>event.published_at</code> (migration 0033) and a Redis Streams relay in <code>apps/server</code> as a nudge, while Postgres <code>run</code>/<code>run_step</code>/<code>event</code> remain the record and re-deliver after a Redis loss.</p>
+<h2 id="aggregates-tables-and-actions">Aggregates, tables and actions</h2>
+<p>The slice creates exactly eleven tables — <code>tenant</code>, <code>app_user</code>, <code>membership</code>, <code>department</code>, <code>event</code>, <code>job</code>, <code>schedule</code>, <code>audit_event</code>, <code>action_invocation</code>, <code>idempotency_key</code>, <code>app_licence</code> — and no actions. Its endpoints are <code>GET /health</code>, <code>/health/live</code> (no DB), <code>/health/ready</code> (<code>SELECT 1</code> through the runtime pool), <code>/metrics</code>, <code>/api/me</code> and <code>/api/events?topics=…</code>, all in one <code>OpenApiRouter</code> whose <code>--print-openapi</code> document is emitted before config or DB. <code>migrations/0001_platform.sql</code> carries the eleven bodies, <code>ENABLE</code>+<code>FORCE</code> RLS, the <code>tenant_isolation</code> policy with <code>WITH CHECK</code>, and grants to <code>conveyor_runtime</code> with <code>REVOKE ALL ON _sqlx_migrations</code> and <code>REVOKE UPDATE, DELETE ON audit_event</code>; roles are superuser-created <code>conveyor_migrate</code> (owner) and <code>conveyor_runtime</code> (<code>NOSUPERUSER NOBYPASSRLS</code>). The job kinds are <code>event.prune</code>, <code>job.prune</code>, <code>idempotency.sweep</code> and <code>licence.sync</code>, and <code>pg_notify('conveyor_event', seq::text)</code> is a doorbell whose listener holds a dedicated direct connection because <code>LISTEN</code> is session-scoped and PgBouncer is transaction-pooled.</p>
+<h2 id="decisions">Decisions</h2>
+<p>S2-D1 puts <code>TenantId</code> in <code>crates/domain</code> and re-exports it, keeping the <code>store → domain</code> dependency direction; S2-D2 has roles created by a superuser and <code>migrate</code> assert <code>rolsuper = false AND rolbypassrls = false</code>; S2-D3 prunes per tenant in scoped transactions because no <code>BYPASSRLS</code> role exists; S2-D4 makes <code>pg_notify</code> a doorbell with subscribers re-querying their own scope, so no cross-tenant read path exists. S2-D5 keeps migrations at root <code>migrations/</code> embedded through <code>sqlx::migrate!("../../migrations")</code>, with a unit test asserting the embedded set; S2-D6 resolves dev principals through <code>membership</code>, never a client header; and S2-D7 keeps <code>apps/web</code> a dependency-free placeholder. The auth decision rejects a client-supplied tenant (<code>ACTIVE_TENANT_HEADER</code> is not carried), a JWT-shaped licence token is a hard 401 rather than a retry, and <code>RequireLicence</code> reads <code>app_licence</code> only so core requests never call the licences service.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate runs <code>cargo fmt --check</code>, workspace clippy with <code>-D warnings</code>, <code>cargo test --workspace</code>, the OpenAPI document check for <code>/api/events</code>, <code>migrate</code>, and <code>docker compose up -d --build</code> followed by <code>/health/ready</code>. The isolation proof runs as <code>conveyor_runtime</code> scoped to tenant A and requires zero of B's <code>event</code> rows, a forged <code>tenant_id=B</code> insert failing <code>WITH CHECK</code>, a superuser seeing both, and the owner also seeing zero to prove <code>FORCE</code>; the login proof is <code>Bearer dev:alice</code> returning 200 on <code>/api/me</code>, and <code>APP_ENV=production</code> exiting non-zero. The job proof sets <code>JOB_LEASE_SECS=2</code>, kills the worker mid-handler with <code>kill -9</code>, and requires the row to be reclaimed on lease expiry with <code>attempts</code> incremented and a stale token writing nothing. The SSE proof sends three events and requires a reconnect with <code>Last-Event-ID: &lt;e1.seq&gt;</code> to deliver e2 and e3 once each in sequence with B's events absent; the audit proof requires <code>UPDATE audit_event</code> to be denied as runtime; the licence proof requires 403 problem+json for no row and for an unknown status.</p>
+<h2 id="architecture-artefacts">Architecture artefacts</h2>
+<p>The design record is the migration, the role script and the served OpenAPI document: <code>migrations/0001_platform.sql</code>, <code>scripts/db-roles.sql</code>, the <code>--print-openapi</code> output, <code>compose.yaml</code>, and the server tests <code>rls.rs</code>, <code>events.rs</code> and <code>prune.rs</code> with the store tests <code>jobs</code>, <code>schedule</code> and <code>audit_idempotency</code>. The workspace pins the version set in <code>[workspace.dependencies]</code> and gives every crate <code>#![forbid(unsafe_code)]</code>, edition 2024 and toolchain 1.99.0. The UI surface <code>shell/login</code> is declared for S12 in contract terms only — sign in through OIDC, sign out, tenant switch and the <code>/api/me</code> read model — and no UI code is built here. No typed <code>architecture_artifact</code> row is recorded by this plan; the migration, role script, OpenAPI document and RLS tests are the design evidence.</p>
+<p>Sources: docs/plans/slices/S02-skeleton.md</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/standards-authoring/architecture-design/S02.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

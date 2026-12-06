@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Evidence — tranche-10 PI outputs carry the period in unit · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-10/evidence/pi-documents-unit.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="evidence--tranche-10-pi-outputs-carry-the-period-in-unit">Evidence — tranche-10 PI outputs carry the period in <code>unit</code></h1>
+<p>Measured 2026-11-28 on the replay record, snapshot <code>/tmp/snap-10</code>, after the two <code>documents.compose</code> + <code>documents.publish</code> acts and the <code>outputs.js</code> re-read.</p>
+<table>
+<thead>
+<tr>
+<th>output</th>
+<th>id</th>
+<th>project</th>
+<th>category</th>
+<th>unit</th>
+<th>published_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PI plan</td>
+<td><code>01a222e3-9670-70fc-8280-50493a8dfbab</code></td>
+<td>P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+<td><code>pi-plan</code></td>
+<td><code>tranche-10</code></td>
+<td><code>2026-11-28T16:01:10.244025+00:00</code></td>
+</tr>
+<tr>
+<td>PI objectives</td>
+<td><code>01a222e3-c641-7359-95fc-2faea4f9198d</code></td>
+<td>P0 <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code></td>
+<td><code>pi-objectives</code></td>
+<td><code>tranche-10</code></td>
+<td><code>2026-11-28T16:01:22.476896+00:00</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>DocumentComposeIn</code> carries <code>unit</code> (<code>crates/actions/src/documents/actions.rs</code>), and <code>verify-project.py::_published_for_period</code> reads the literal token <code>tranche-10</code> from the title or the unit, so composing the period into <code>unit</code> at creation is what makes every member's <code>pi_plan</code> and <code>pi_objectives</code> check see these rows. The snapshot's <code>outputs.js</code> returns both entries under <code>unit: "tranche-10"</code> and <code>project_id: 01a1dcb8…</code>, and the T5 preview passes <code>T5-pi-plan</code>, <code>T5-pi-objectives</code>, <code>T5-pi-cadence</code> and <code>T5-lessons</code> against the same snapshot.</p>
+<p>The plan gate is separate from the row state: <code>cadences.approve_plan</code> wrote the approval <code>01a222e4-408d-7d71-9931-913ecdfc054c</code> with gate <code>cadences.approve_plan</code>, status <code>approved</code>, a <code>rule</code> decision under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, and the <code>cadences.json</code> readback carries that object. The snapshot's <code>msp.json</code> carries the <code>pi</code> row's <code>meta.pi_plan</code> and <code>meta.documents</code> and its state stays <code>awaiting_approval</code>, as tranche 9's does. The snapshot's <code>work.json</code> does <strong>not</strong> project programme-level <code>cadences.approve_plan</code> approvals (its approvals are project- and card-scoped, plus one <code>tranches.review</code>), so the approval's readback is <code>cadences.json</code> and the live <code>approvals.get</code>, not <code>msp.json</code>.</p>
+<p><strong>Record transport.</strong> The replay copy on <code>127.0.0.1:55458</code> no longer carries the four tranche-10 cadence rows; measured 2026-11-28, its periods are <code>2026-PI-T19F</code>, <code>0</code>–<code>5</code> and <code>13</code>, and the database directory was recreated at <code>17:04:57</code> (superuser <code>pg_stat_file</code>; the cluster has been up since 2026-11-26). The snapshot above is the pinned evidence. The durable record is <code>docs/evidence/record/journal.jsonl</code> plus the <code>inputs/tr10/</code> files; the execution re-promotes the journal and re-reads this table before the factory dry run.</p>
+<p><strong>Correction (2026-11-28).</strong> The PI objectives compose input's O1, O2 and Business-value text was corrected before the execution re-promotion: the pack authors (does not publish) the outputs, the T5 red is the CODE packages and the preview's other rows, and the integer business values are named. The 16:09 snapshot's published body still carries the earlier text; the corrected input is the durable one and the re-promotion composes it. The readiness gate's review-round section records the old → new text.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-10/evidence/pi-documents-unit.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
