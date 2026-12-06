@@ -1415,6 +1415,7 @@ mod tests {
     use super::*;
     use crate::spec::Effect;
     use conveyor_auth::Role;
+    use serde_json::json;
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
         crate::registry::registry()
