@@ -1105,9 +1105,9 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
         !meta.to_string().contains("GOLD-ANSWER"),
         "the answer key must never reach the card: {meta}"
     );
-    let (status, process_id, process_version): (String, Uuid, i64) = sqlx::query_as(
-        "SELECT status, process_id, process_version FROM run
-          WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL",
+    let (status, process_id, process_version, inputs): (String, Uuid, i64, Value) = sqlx::query_as(
+        "SELECT status, process_id, process_version, inputs FROM run
+              WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL",
     )
     .bind(fixture.tenant.as_uuid())
     .bind(card_id)
@@ -1121,6 +1121,14 @@ async fn the_process_arm_starts_the_pinned_process_on_the_case_card_and_waits() 
     assert_eq!(
         process_version, 1,
         "the pinned version is the published one"
+    );
+    // @verify=BP-P1.1 — the case's spend ceiling travels on the started run; the spend gate
+    // refuses an unbudgeted model-calling run before its first call (measured 2026-12-06).
+    assert_eq!(
+        inputs["limits"]["cost_budget_usd"].as_f64(),
+        Some(5.0),
+        "the process run declares its spend budget; the spend gate refuses an unbudgeted \
+         model-calling run before its first call"
     );
     assert_eq!(status, "running");
     tx.commit().await.expect("commit");

@@ -85,6 +85,16 @@ const MAX_SOURCE_BYTES: usize = 64 * 1024;
 /// order as the shortest claim an `inference.chat` call can hold.
 const IN_FLIGHT_WAIT_FALLBACK_SECS: u16 = 30;
 
+/// The per-case spend ceiling the producer declares on a process-arm run.
+///
+/// The process arm's agent step is model-calling, and the spend gate (D45; `invoke.rs`
+/// `enforce_run_budget`) refuses a run that declares no budget **before any call** — measured
+/// 2026-12-06 (#1687): three probe cases, each `process_step_failed: tool_budget_exceeded`. A
+/// benchmark case is one bounded agent run, so the producer declares the ceiling on the run it
+/// starts, the same way `coach.rs` declares one for the runs it opens. The value follows the
+/// platform tests' convention for one agent run and is far above a case's actual spend.
+const PROCESS_CASE_BUDGET_USD: f64 = 5.0;
+
 fn want_uuid(payload: &Value, field: &str) -> Result<Uuid, JobFailure> {
     payload
         .get(field)
@@ -527,7 +537,13 @@ async fn produce_process(
         tenant,
         app_key,
         "process_runs.start",
-        json!({"card_id": card_id, "process_id": process_id, "inputs": {}}),
+        json!({
+            "card_id": card_id,
+            "process_id": process_id,
+            // The run's agent step is model-calling; the spend gate refuses an unbudgeted run
+            // before its first call, so the case's ceiling travels on the run's inputs.
+            "inputs": {"limits": {"cost_budget_usd": PROCESS_CASE_BUDGET_USD}},
+        }),
     )
     .await;
     match started {
