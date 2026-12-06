@@ -280,43 +280,63 @@
       "connections": {
         "b-c1": {
           "connection_id": "01a239fb-f6da-7ab7-96d6-3d61dabee8ed",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fa-e04e-7c02-aed6-5b08e542c68c",
+          "target_object_id": "01a239fb-48e1-7cdb-a1ec-009a271ecc75"
         },
         "b-c2": {
           "connection_id": "01a239fc-084c-7afd-8211-cf962583eeae",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fa-e04e-7c02-aed6-5b08e542c68c",
+          "target_object_id": "01a239fb-59ac-714f-8a28-d17e1a43a25b"
         },
         "b-c3": {
           "connection_id": "01a239fc-1a0e-7d86-89ca-7b2d75af6c80",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fa-f24c-7377-a601-35de1c5042f8",
+          "target_object_id": "01a239fb-6a30-7f02-b82b-f3ed4371868f"
         },
         "b-c4": {
           "connection_id": "01a239fc-2c30-704b-8fde-0ed5172eb411",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fa-f24c-7377-a601-35de1c5042f8",
+          "target_object_id": "01a239fb-7b7f-73f6-961c-c38e1367be87"
         },
         "b-c5": {
           "connection_id": "01a239fc-3e01-7a58-8574-bfdb947825de",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-035c-741e-8b97-5d41c71bfdd1",
+          "target_object_id": "01a239fb-8cf0-7bf0-a99b-64d453138b8f"
         },
         "b-c6": {
           "connection_id": "01a239fc-4fbc-7dcb-ade2-fda3dc0a9bfa",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-035c-741e-8b97-5d41c71bfdd1",
+          "target_object_id": "01a239fb-9e70-7d99-9d06-32dbe469574c"
         },
         "b-c7": {
           "connection_id": "01a239fc-6134-71b1-941e-47b15aa17df0",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-147d-7d10-b221-d37e62e9d61b",
+          "target_object_id": "01a239fb-af71-76b3-91ff-cf9a4e86bf5b"
         },
         "b-c8": {
           "connection_id": "01a239fc-7302-7cf6-879a-989605356e11",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-147d-7d10-b221-d37e62e9d61b",
+          "target_object_id": "01a239fb-c105-70b8-bfaa-efb92cf051fe"
         },
         "b-c9": {
           "connection_id": "01a239fc-84ab-712b-8d30-6315358f1b1f",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-26ae-7b88-a69b-1af148c6253f",
+          "target_object_id": "01a239fb-d395-7b13-99e0-68b30df0a567"
         },
         "b-c10": {
           "connection_id": "01a239fc-9676-75c4-bc0d-bfe2b39bce63",
-          "version": 1
+          "version": 2,
+          "source_object_id": "01a239fb-37ad-7bd3-bd63-780a7a1f7457",
+          "target_object_id": "01a239fb-e517-7fcc-bdcf-f0f31fd66482"
         }
       }
     }

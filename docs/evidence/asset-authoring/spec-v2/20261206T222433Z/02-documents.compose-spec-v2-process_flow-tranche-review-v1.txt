@@ -1,0 +1,3 @@
+# SPEC-V2 — Tranche review — the step table
+
+Action `documents.compose` from the published procedure 01a24d3e-eae0-777a-b3a6-72dcacf153d8.
