@@ -53,3 +53,47 @@ Measured from the goldens, because it decides how much of this is portable:
 The parity test compares each text field exactly where the baseline won in the reference, and inside
 a declared similarity bound elsewhere — the bound and the reason live with the test, never as a
 silent pass.
+
+---
+
+# The discovery contract (`contract/discovery/`)
+
+`openapi.lock.json` is the **declared** document of the discovery service
+(`conveyor-research-discovery`, `:8810`). Unlike the webscraper's lock it is not a capture — the
+service is new, so there is no reference to capture from. It is authored with the service, and
+`conveyor-research-discovery --check-lock` refuses a route the document does not carry, or an
+operation the router does not serve.
+
+## Sources and what they implement
+
+| adapter | search | references | citations | auth (all optional) |
+|---|---|---|---|---|
+| `semantic_scholar` | yes | yes | yes | `SEMANTIC_SCHOLAR_API_KEY` → `x-api-key` |
+| `arxiv` | yes | no | no | — |
+| `pubmed` | yes | yes | yes | `PUBMED_API_KEY` → `api_key` |
+| `europe_pmc` | yes | yes | yes | — |
+| `crossref` | yes | yes | **no** | `CROSSREF_MAILTO` → `mailto` |
+| `openalex` | yes | yes | yes | `OPENALEX_MAILTO` → `mailto` |
+| `core` | yes | no | no | `CORE_API_KEY` → `Authorization: Bearer` |
+| `openlibrary` | yes | no | no | — |
+| `google_books` | yes | no | no | `GOOGLE_BOOKS_API_KEY` → `key` |
+
+A route that needs a capability the named source lacks answers **`422 source_lacks_graph`**, never
+`[]`: an empty list would claim the paper cites nothing. Cross-Ref exposes references but not citing
+works, so its `citations` is `false` rather than a lie.
+
+## The rules that hold across adapters
+
+- **Identifiers are normalised when a work is built**, not at query time: DOI lowercased with the
+  `https://doi.org/` prefix stripped, arXiv version suffix stripped, OpenAlex short id uppercased.
+  Two sources that know one DOI under different spellings are one work.
+- **Dedupe is transitive** — a DOI from one source and an arXiv id from another join through a third
+  source that knows both.
+- **A source failure is never an empty result.** Every failure is a row in `sources_failed`; the
+  other sources still answer. The circuit breaker opens after five consecutive failures and
+  half-opens 60 s later.
+- **No database, no embeddings**: every answer is live. The citation graph this unit exposes is the
+  one the sources publish; the persistent graph and the conveyor scoring rubric are separate units.
+
+Deployment configuration is `DISCOVERY_<SOURCE>_URL` (per adapter, defaulting to the public base
+URL) plus the keys above; `PORT` defaults to 8810.
