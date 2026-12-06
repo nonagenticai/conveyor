@@ -121,7 +121,7 @@
       "key": "bs-governance",
       "kind": "business_service",
       "name": "Tranche governance",
-      "documentation": "The tranche review's continue, pause or stop decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
+      "documentation": "The tranche review's continue, pause, stop or close decision, exposed to the sponsoring group (P0 § 7; the record's capability entry)."
     }
   ],
   "relationships": [

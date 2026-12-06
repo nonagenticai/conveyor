@@ -58,10 +58,12 @@ grep -q 'continues, pauses, stops or closes' "$solution" || {
 
 # TCR.4 — the P0/T10 model documentation: the three-decision string is gone everywhere, and the
 # four-decision wording is present in both model sets.
-if grep -rq 'continue, pause or stop' \
+matches=$(grep -rn 'continue, pause or stop' \
     docs/architecture/p0/models docs/architecture/p0/manifest.json \
-    docs/architecture/t10/models docs/architecture/t10/manifest.json; then
-  echo "tranche_close_artefacts [TCR.4]: a three-decision string remains" >&2
+    docs/architecture/t10/models docs/architecture/t10/manifest.json || true)
+if [ -n "$matches" ]; then
+  echo "tranche_close_artefacts [TCR.4]: a three-decision string remains:" >&2
+  echo "$matches" >&2
   exit 1
 fi
 grep -rq 'continue, pause, stop or close' docs/architecture/p0/models || {
