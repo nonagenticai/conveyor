@@ -906,19 +906,31 @@ async fn derive_scenario_evidence(
 
 /// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
 ///
-/// Every action is trusted once the step and its run succeeded: the declaration is the step's
-/// claim and the engine recorded the attempt. The browser executor is the exception — its action
-/// only *enqueues* the media job — so the declaration is checked against the runner attempt: the
-/// job must have succeeded and produced the `report.json` artefact. A failing scenario fails the
-/// job (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
+/// The actions whose runner attempt can prove a scenario (conveyor#1589, owner 2026-12-06).
+///
+/// Deliberately one entry: the browser executor, whose job runs the scenario and writes the
+/// `report.json` the attempt must carry. A wider list is a decision about what a `@verify`
+/// command may be, not a side effect of an action happening to return a job id — several
+/// actions do (`publish.status`, `positions.get`) without dispatching anything. A future
+/// generic test-command executor adds itself here with its own acceptance.
+const SCENARIO_EXECUTORS: &[&str] = &[crate::media::RUN_GHERKIN];
+
+/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+///
+/// Executed evidence requires the scenario executor's own runner attempt: a step's declaration
+/// is the workflow author's claim, and a succeeded in-process action — a read-only `cards.get`,
+/// or a `publish.status` naming some other job — proves nothing. The step's action must be an
+/// allow-listed executor, its output must name the job it dispatched, and that job's latest
+/// attempt must have succeeded with the executor's report. A failing scenario fails the job
+/// (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
 /// attempt's status is the verdict — a failed job never proves a scenario, report or no report.
 async fn step_proves_scenario(
     conn: &mut PgConnection,
     tenant: TenantId,
     step: &store::work_package_spec::SucceededStep,
 ) -> Result<bool, ActionError> {
-    if step.action != crate::media::RUN_GHERKIN {
-        return Ok(true);
+    if !SCENARIO_EXECUTORS.contains(&step.action.as_str()) {
+        return Ok(false);
     }
     let Some(job_id) = step
         .output

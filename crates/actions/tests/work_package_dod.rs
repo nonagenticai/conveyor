@@ -483,6 +483,105 @@ async fn record_step(
     step
 }
 
+/// A succeeded step whose action dispatched a runner job the attempt verifies — the only way a
+/// declaration proves a scenario after the owner's 2026-12-06 rule. The media kind additionally
+/// carries the `report.json` artefact the executor writes.
+async fn record_runner_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    key: &str,
+) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let job_id = conveyor_store::jobs::enqueue_tx(
+        &mut tx,
+        seeded.tenant,
+        conveyor_actions::media::RUN_GHERKIN,
+        &Uuid::now_v7().to_string(),
+        json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the media job")
+    .expect("a fresh job");
+    tx.commit().await.expect("commit");
+    let step = record_step(
+        pg,
+        seeded,
+        run,
+        key,
+        conveyor_actions::media::RUN_GHERKIN,
+        json!({"job_id": job_id.to_string(), "kind": conveyor_actions::media::RUN_GHERKIN}),
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'media', 'ns', 'job', '{}'::jsonb, 'succeeded', '{}'::jsonb,
+                 jsonb_build_object('artefacts',
+                                    jsonb_build_array(jsonb_build_object('name', $3))))",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .bind(conveyor_actions::media::GHERKIN_REPORT)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the succeeded attempt with the report");
+    step
+}
+
+/// A succeeded step that merely *names* a runner job some other action returned: `publish.status`
+/// returns a real job id without dispatching one, so the scenario executor's allow-list is what
+/// refuses it.
+async fn record_referenced_job_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    key: &str,
+) -> Uuid {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let job_id = conveyor_store::jobs::enqueue_tx(
+        &mut tx,
+        seeded.tenant,
+        conveyor_actions::publish::PUBLISH_KIND,
+        &Uuid::now_v7().to_string(),
+        json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the publish job")
+    .expect("a fresh job");
+    tx.commit().await.expect("commit");
+    let step = record_step(
+        pg,
+        seeded,
+        run,
+        key,
+        "publish.status",
+        json!({"job_id": job_id.to_string(), "kind": conveyor_actions::publish::PUBLISH_KIND}),
+    )
+    .await;
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'publish', 'ns', 'job', '{}'::jsonb, 'succeeded', '{}'::jsonb, NULL)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the succeeded attempt");
+    step
+}
+
 /// The approval's derived evidence and its source marker.
 async fn approval_meta(
     pg: &support::Pg,
@@ -514,24 +613,8 @@ async fn evidence_is_derived_from_the_steps_that_verified_the_scenarios() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    let first = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-first-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
-    let second = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-second-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
+    let first = record_runner_step(&pg, &seeded, &run, "the-first-part").await;
+    let second = record_runner_step(&pg, &seeded, &run, "the-second-part").await;
 
     let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
@@ -582,15 +665,7 @@ async fn an_unverified_scenario_blocks_the_request() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    let _first = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-first-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
+    let _first = record_runner_step(&pg, &seeded, &run, "the-first-part").await;
 
     let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
@@ -771,16 +846,22 @@ async fn a_browser_step_needs_a_succeeded_attempt_with_the_report() {
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
 
-    // A failed attempt proves nothing either.
-    sqlx::query("UPDATE runner_run SET status = 'failed' WHERE tenant_id = $1 AND job_id = $2")
-        .bind(seeded.tenant_id)
-        .bind(job_id)
-        .execute(&pg.super_pool)
-        .await
-        .expect("the failed attempt");
+    // A failed attempt proves nothing either — even when it carries the report: the runner
+    // uploads the report on the failure path, so the status, not the artefact, is the verdict.
+    sqlx::query(
+        "UPDATE runner_run
+            SET status = 'failed',
+                result = '{\"artefacts\": [{\"name\": \"report.json\"}]}'::jsonb
+          WHERE tenant_id = $1 AND job_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(job_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the failed attempt with the report");
     let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
-        .expect_err("a failed attempt proves nothing");
+        .expect_err("a failed attempt proves nothing, report or no report");
     assert_eq!(refused.code, "work_package_evidence_unmet");
 
     // A succeeded attempt with no report is not the verdict either: the artefact is what the
@@ -834,24 +915,8 @@ async fn a_stale_spec_version_does_not_prove_a_scenario() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    let _first = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-first-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
-    let _second = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-second-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
+    let _first = record_runner_step(&pg, &seeded, &run, "the-first-part").await;
+    let _second = record_runner_step(&pg, &seeded, &run, "the-second-part").await;
 
     // The spec moves after the run pinned version 1: the run's steps are now stale evidence.
     let bumped = put_spec(
@@ -872,6 +937,76 @@ async fn a_stale_spec_version_does_not_prove_a_scenario() {
     assert!(
         refused.detail.contains("the-first-part") && refused.detail.contains("the-second-part"),
         "the refusal names the scenarios: {}",
+        refused.detail
+    );
+}
+
+/// @verify=bdd-evidence-runner-required — a step that ran nothing on the runner proves nothing.
+///
+/// The owner's 2026-12-06 rule: a step's declaration is the workflow author's claim; only a
+/// runner invocation turns it into executed evidence. A succeeded in-process `cards.get` step
+/// that declares the scenario is refused at close instead of counting as executed — and the
+/// same declaration with a succeeded runner attempt behind it derives the evidence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_declared_step_without_a_runner_invocation_proves_nothing() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
+    let _step = record_step(
+        &pg,
+        &seeded,
+        &run,
+        "one-spec-per-card",
+        "cards.get",
+        json!({"ok": true}),
+    )
+    .await;
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a declaration without a runner invocation proves nothing");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("one-spec-per-card"),
+        "the refusal names the scenario: {}",
+        refused.detail
+    );
+
+    // The same declaration with a runner attempt behind it derives the evidence.
+    let _runner = record_runner_step(&pg, &seeded, &run, "one-spec-per-card").await;
+    let gate = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("a runner-backed declaration derives the evidence");
+    assert_eq!(gate.status, 200, "{}", gate.body);
+}
+
+/// @verify=bdd-evidence-runner-required — a step that names a job some other action returned
+/// proves nothing: only the scenario executor's own runner attempt is evidence. The publish job
+/// here really succeeded; the step that references it dispatched nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_referenced_job_outside_the_scenario_executor_proves_nothing() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
+    assert_eq!(spec.status, 200, "{}", spec.body);
+    let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
+    let _step = record_referenced_job_step(&pg, &seeded, &run, "one-spec-per-card").await;
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("a referenced job is not a dispatch by the scenario executor");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+    assert!(
+        refused.detail.contains("one-spec-per-card"),
+        "the refusal names the scenario: {}",
         refused.detail
     );
 }

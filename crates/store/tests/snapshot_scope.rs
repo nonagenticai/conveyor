@@ -741,7 +741,7 @@ async fn the_public_dod_row_states_the_evidence_source() {
             position: 1,
             attempt: 1,
             node_id: Some("verify".to_owned()),
-            action: "cards.get".to_owned(),
+            action: "media.run_gherkin".to_owned(),
             input: serde_json::json!({}),
             input_hash: None,
             scenario_keys: vec!["the-spec-is-published".to_owned()],
@@ -749,6 +749,21 @@ async fn the_public_dod_row_states_the_evidence_source() {
     )
     .await
     .expect("start the step");
+    // A runner-backed step: the action dispatched a media job, and the succeeded attempt below
+    // (with the report) is what turns its declaration into executed evidence
+    // (conveyor#1589, owner 2026-12-06).
+    let job_id = store::jobs::enqueue_tx(
+        &mut tx,
+        f.tenant,
+        "media.run_gherkin",
+        &Uuid::now_v7().to_string(),
+        serde_json::json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the media job")
+    .expect("a fresh job");
     store::workflow::run::finish_step_tx(
         &mut tx,
         f.tenant,
@@ -756,7 +771,7 @@ async fn the_public_dod_row_states_the_evidence_source() {
         1,
         1,
         "succeeded",
-        &serde_json::json!({}),
+        &serde_json::json!({"job_id": job_id.to_string(), "kind": "media.run_gherkin"}),
         None,
         Some(0),
         None,
@@ -764,6 +779,41 @@ async fn the_public_dod_row_states_the_evidence_source() {
     .await
     .expect("finish the step");
     tx.commit().await.expect("commit the step");
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'media', 'ns', 'job', '{}'::jsonb, 'succeeded', '{}'::jsonb,
+                 jsonb_build_object('artefacts',
+                                    jsonb_build_array(jsonb_build_object('name', 'report.json'))))",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(job_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("the succeeded attempt carries the report");
+    // The fixture is the state the derivation produces: the step names the job and that job's
+    // attempt succeeded. Asserted here so the fixture cannot rot into a label with no runner.
+    let step_output: serde_json::Value =
+        sqlx::query_scalar("SELECT output FROM run_step WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(step)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the step output");
+    assert_eq!(
+        step_output["job_id"],
+        serde_json::json!(job_id.to_string()),
+        "the step names the job it dispatched"
+    );
+    let attempt_status: String =
+        sqlx::query_scalar("SELECT status FROM runner_run WHERE tenant_id = $1 AND job_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(job_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the attempt status");
+    assert_eq!(attempt_status, "succeeded");
     sqlx::query(
         "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
          VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
