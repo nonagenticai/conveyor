@@ -73,6 +73,9 @@ pub fn card_error(error: store::CardStoreError, action: &str) -> ActionError {
             "invalid_value",
             "the parent card is on another board",
         ),
+        feature @ store::CardStoreError::Feature(_) => {
+            crate::board::cards::card_store_error(feature, action)
+        }
     }
 }
 
