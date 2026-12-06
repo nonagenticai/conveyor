@@ -1,5 +1,15 @@
 {
   "adopted": {
+    "64": {
+      "issue": 890,
+      "merged": "2b466694527f49704bae1a87481bfa0b4e450f3d",
+      "merged_at": "2026-11-13T14:06:44Z"
+    },
+    "96": {
+      "issue": 891,
+      "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
+      "merged_at": "2026-11-14T09:36:36Z"
+    },
     "335": {
       "issue": 892,
       "merged": "d13ac865aff5078d9018c7d14f08b888a3b9ac6c",
@@ -9,6 +19,16 @@
       "issue": 893,
       "merged": "bee26c24d7ef02a9d4dc65c21dc0d3dccae7dea9",
       "merged_at": "2026-11-20T03:14:39Z"
+    },
+    "493": {
+      "issue": 1651,
+      "merged": "7d4e0d2757bf9cd14e2515c6950d5b3e20311988",
+      "merged_at": "2026-11-20T11:46:01Z"
+    },
+    "495": {
+      "issue": 1652,
+      "merged": "d2d6d348de4bcf8d20315fe8ebe90a9b47466f76",
+      "merged_at": "2026-11-20T12:36:47Z"
     },
     "591": {
       "issue": 894,
@@ -25,35 +45,20 @@
       "merged": "13f490c1750792c5e128e9d51093fa81ff39af5c",
       "merged_at": "2026-11-23T11:24:01Z"
     },
-    "64": {
-      "issue": 890,
-      "merged": "2b466694527f49704bae1a87481bfa0b4e450f3d",
-      "merged_at": "2026-11-13T14:06:44Z"
-    },
     "774": {
       "issue": 897,
       "merged": "f40b92410eddd0188717a820cbdac263fa0cc48e",
       "merged_at": "2026-11-27T02:09:49Z"
     },
-    "96": {
-      "issue": 891,
-      "merged": "268c05f1a0d3448955721b74bf59a14fcb0748e6",
-      "merged_at": "2026-11-14T09:36:36Z"
-    },
-    "493": {
-      "issue": 1651,
-      "merged": "7d4e0d2757bf9cd14e2515c6950d5b3e20311988",
-      "merged_at": "2026-11-20T11:46:01Z"
-    },
-    "495": {
-      "issue": 1652,
-      "merged": "d2d6d348de4bcf8d20315fe8ebe90a9b47466f76",
-      "merged_at": "2026-11-20T12:36:47Z"
-    },
     "946": {
       "issue": 1653,
       "merged": "9be99bc9c30114aec2aefea5904a34eb22010cc5",
       "merged_at": "2026-11-29T10:55:59Z"
+    },
+    "1659": {
+      "issue": 1691,
+      "merged": "44dcff5300c0db9f9a4fbfda0827457bc1f865eb",
+      "merged_at": "2026-12-06T09:09:44Z"
     }
   },
   "comment": "Adopted deliveries (#869, owner decision 2026-11-27): merged PRs that carried no closing keyword. Each entry pairs the PR with its closed retro unit record. This map is the PR's closing reference and is read by scripts/proof/collect_units.py; the merged PR bodies are not rewritten."
