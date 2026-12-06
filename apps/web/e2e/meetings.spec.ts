@@ -12,7 +12,7 @@ async function as(page: Page, login: string) {
   ]);
 }
 
-type MeetingFixture = { id: string; title: string };
+type MeetingFixture = { id: string; title: string; cardId: string };
 
 async function seedMeeting(request: APIRequestContext, title: string): Promise<MeetingFixture> {
   const stamp = Date.now();
@@ -64,7 +64,12 @@ async function seedMeeting(request: APIRequestContext, title: string): Promise<M
     response: "accepted",
   });
   await invoke(request, "meetings.open", { meeting_id: meeting.id });
-  return { id: meeting.id, title };
+  const detail = await invoke<{ meeting: { card_id: string } }>(
+    request,
+    "meetings.get",
+    { meeting_id: meeting.id },
+  );
+  return { id: meeting.id, title, cardId: detail.meeting.card_id };
 }
 
 test("the Meetings destination lists the forum and the room renders its record", async ({
@@ -133,4 +138,45 @@ test("the room does not overflow a phone or a tablet", async ({ page, request })
     );
     expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
   }
+});
+
+// conveyor#1702 D4 — a thread is anchored to the meeting's card, the only collaboration the
+// messaging model names; the room renders the thread and its notes from messages.list.
+test("@verify=D4.1 the meeting's card thread and its note render in the room", async ({
+  page,
+  request,
+}) => {
+  const tag = Date.now();
+  const meeting = await seedMeeting(request, `Thread meeting ${tag}`);
+  const members = await invoke<{ items: { user_id: string }[] }>(request, "members.list", {
+    limit: 50,
+  });
+  const programme = await invoke<{ id: string }>(request, "programmes.create", {
+    name: `Thread programme ${tag}`,
+  });
+  const seat = await invoke<{ id: string }>(request, "positions.create", {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programme.id,
+    holder_user_id: members.items[0].user_id,
+    title: `Thread seat ${tag}`,
+  });
+  const thread = await invoke<{ id: string }>(request, "messages.open_thread", {
+    subject_kind: "card",
+    subject_id: meeting.cardId,
+    position_id: seat.id,
+  });
+  await invoke(request, "messages.post", {
+    thread_id: thread.id,
+    to_position_id: seat.id,
+    intent: "ask",
+    body: `thread note ${tag}`,
+  });
+
+  await page.goto(`/meetings/${meeting.id}`);
+  const panel = page.getByTestId("collaboration-threads");
+  await expect(panel).toContainText(`card ${meeting.cardId}`);
+  await panel.getByRole("button", { name: "Notes" }).first().click();
+  await expect(page.getByTestId("thread-notes")).toContainText(`thread note ${tag}`);
+  await expect(page.locator(".problem")).toHaveCount(0);
 });

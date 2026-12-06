@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-06",
-    "git_sha": "fa5cb46e551e0a0655f2ca7e61949dec37a95a4d",
+    "git_sha": "e7e85dae847b850e63d21f04af306b8411429ad1",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -175,6 +175,13 @@
       "walk": "/design/requirements/:id",
       "room": "governance",
       "view": "RequirementDetail",
+      "owner": "S2"
+    },
+    {
+      "route": "/documents",
+      "walk": "/documents",
+      "room": "governance",
+      "view": "DocumentsScreen",
       "owner": "S2"
     },
     {

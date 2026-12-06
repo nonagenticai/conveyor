@@ -14,7 +14,7 @@
     "new": "tables: no migration creates or alters the table; actions: none of the actions the spec names exists; destinations: neither the route nor an ancestor exists"
   },
   "counts": {
-    "exists": 67,
+    "exists": 68,
     "extend": 9
   },
   "rows": [
@@ -841,6 +841,18 @@
         "docs/design/v2.js: page 'adm' — design reference, not implementation"
       ],
       "note": "V1 /architecture is the system map; the ADM capability at /design/adm and its actions are T9."
+    },
+    {
+      "id": "destination:Documents",
+      "spec_ref": "§10.5",
+      "kind": "destination",
+      "concept": "Documents",
+      "verdict": "exists",
+      "evidence": [
+        "apps/web/src/app.rs: route '/documents' found",
+        "apps/web/e2e/documents.spec.ts: present",
+        "apps/web/e2e/documents.spec.ts: route '/documents' referenced by a test"
+      ]
     },
     {
       "id": "destination:Plan",

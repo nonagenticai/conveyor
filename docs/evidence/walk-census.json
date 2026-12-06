@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-06",
-    "git_sha": "fa5cb46e551e0a0655f2ca7e61949dec37a95a4d",
+    "git_sha": "e7e85dae847b850e63d21f04af306b8411429ad1",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,14 +10,14 @@
     }
   },
   "counts": {
-    "routes": 60,
+    "routes": 61,
     "actions": 714,
     "attrs": 681,
     "manual": 33
   },
   "provenance": {
-    "app_sha256": "8dc84deaef4588dd06f6b15b552399765032b3b7d3f4440f6af9ad8b6f630b8a",
-    "actions_sha256": "dc1c2814276495e3925b639d80dd8da2f6853dede34c5a3c771ffb2e4fa69398",
+    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
+    "actions_sha256": "c8d65b7fa18a5d56db277c4c54b14763359485d71484a1e1b2d707744c85d474",
     "actions_json_sha256": "01be64c254152a17793a059353af3f0ea7c0eda99981b04a4f7c3c590432ce80",
     "scope_map_entries": 80
   },
@@ -191,6 +191,15 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/requirements.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/documents",
+      "walk": "/documents",
+      "view": "DocumentsScreen",
+      "room": "governance",
+      "owner": "S2",
+      "spec": "e2e/procedures-governance/documents.spec.ts",
       "status": "absent"
     },
     {
