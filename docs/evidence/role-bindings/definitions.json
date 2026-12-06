@@ -1,0 +1,29 @@
+[
+  {
+    "job_key": "pm",
+    "version": 2,
+    "limits_object": true,
+    "grants_typed": true,
+    "prompt_recipe": "agent@1",
+    "procedure_ref": "cap.project_management.select_type.sop",
+    "executor_kind": "procedure"
+  },
+  {
+    "job_key": "kanban_coach",
+    "version": 2,
+    "limits_object": true,
+    "grants_typed": true,
+    "prompt_recipe": "agent@1",
+    "procedure_ref": "cap.kanban_coach.handle_error.v2.triage.sop",
+    "executor_kind": "procedure"
+  },
+  {
+    "job_key": "sre",
+    "version": 2,
+    "limits_object": true,
+    "grants_typed": true,
+    "prompt_recipe": "agent@1",
+    "procedure_ref": null,
+    "executor_kind": "internal_agent"
+  }
+]

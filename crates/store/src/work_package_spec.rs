@@ -239,6 +239,48 @@ pub async fn evidence_on_card_tx(
     .await
 }
 
+/// One succeeded step of a card's current-spec runs, with what it declared and recorded.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct SucceededStep {
+    /// The step row (`run_step.id`).
+    pub step_id: Uuid,
+    /// The action the step executed (`run_step.action`).
+    pub action: String,
+    /// The step's recorded output, when it has one.
+    pub output: Option<Value>,
+    /// The scenario keys the step declared it verifies.
+    pub scenario_keys: Vec<String>,
+}
+
+/// The succeeded steps of the card's runs at the card's **current** spec version.
+///
+/// The predicates mirror [`evidence_on_card_tx`]: the step and its run succeeded, and the run's
+/// pinned spec version equals the card's current one. A queued, running, failed or stale run
+/// proves nothing; the caller decides how a step's declaration becomes evidence.
+pub async fn succeeded_steps_for_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Vec<SucceededStep>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT s.id AS step_id, s.action, s.output, s.scenario_keys
+           FROM run_step s
+           JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
+          WHERE s.tenant_id = $1 AND r.card_id = $2
+            AND s.status = 'succeeded' AND r.status = 'succeeded'
+            AND cardinality(s.scenario_keys) > 0
+            AND r.work_package_spec_version = (
+                SELECT version FROM work_package_spec
+                 WHERE tenant_id = $1 AND card_id = $2
+            )
+          ORDER BY s.finished_at DESC NULLS LAST, s.position DESC",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// Whether the card is a work package under SPEC_V2 §5.8.
 ///
 /// True for a card of the `delivery` card type, and for a card a

@@ -1,0 +1,223 @@
+# Absence check after the four approved destructive writes (#1633 F3)
+
+== read: model_views.list ==
+{
+  "items": []
+}
+== read: model_views.list ==
+{
+  "items": []
+}
+== read: model_relationships.list ==
+{
+  "items": [
+    {
+      "created_at": "2026-12-03T03:42:57.320848Z",
+      "id": "01a239ff-88aa-71b9-9005-bed3b51a7abb",
+      "kind": "access",
+      "meta": {
+        "authoring_key": "e-ac1"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-6bde-7e61-926b-b4d96acb4949",
+      "target_id": "01a239fe-39d1-7365-9fd8-136bc25d05b2",
+      "updated_at": "2026-12-03T03:42:57.320848Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:52.998971Z",
+      "id": "01a239ff-77ca-7587-b492-f8327211d324",
+      "kind": "serving",
+      "meta": {
+        "authoring_key": "e-s3"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-297c-712d-a96a-a817870e23c0",
+      "target_id": "01a239fd-e75c-7003-bbf8-c3ea4aa02b29",
+      "updated_at": "2026-12-03T03:42:52.998971Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:48.549732Z",
+      "id": "01a239ff-6681-7a43-b419-0567e8bc7a8d",
+      "kind": "serving",
+      "meta": {
+        "authoring_key": "e-s2"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-4a18-77a7-a397-92d72116ca22",
+      "target_id": "01a239fe-0782-745f-a531-f1bc8abe23bb",
+      "updated_at": "2026-12-03T03:42:48.549732Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:44.085882Z",
+      "id": "01a239ff-5505-7a23-833c-564c2dd83644",
+      "kind": "serving",
+      "meta": {
+        "authoring_key": "e-s1"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-39d1-7365-9fd8-136bc25d05b2",
+      "target_id": "01a239fe-0782-745f-a531-f1bc8abe23bb",
+      "updated_at": "2026-12-03T03:42:44.085882Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:39.737663Z",
+      "id": "01a239ff-441e-7a3e-b721-e2f0ed294645",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r7"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-297c-712d-a96a-a817870e23c0",
+      "target_id": "01a239fe-5b7e-7cbe-aebc-66a44a022c42",
+      "updated_at": "2026-12-03T03:42:39.737663Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:35.307805Z",
+      "id": "01a239ff-32ad-7684-86ca-0013b20b44c8",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r6"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-18cd-7798-b628-c1b777fd6af4",
+      "target_id": "01a239fe-4a18-77a7-a397-92d72116ca22",
+      "updated_at": "2026-12-03T03:42:35.307805Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:31.002916Z",
+      "id": "01a239ff-21d7-7d8b-8fa3-d6dc2a435218",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r5"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-18cd-7798-b628-c1b777fd6af4",
+      "target_id": "01a239fe-39d1-7365-9fd8-136bc25d05b2",
+      "updated_at": "2026-12-03T03:42:31.002916Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:26.625813Z",
+      "id": "01a239ff-10bc-71fb-9190-7dc896340696",
+      "kind": "triggering",
+      "meta": {
+        "authoring_key": "e-t2"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-f727-7795-80a0-75153742d795",
+      "target_id": "01a239fe-18cd-7798-b628-c1b777fd6af4",
+      "updated_at": "2026-12-03T03:42:26.625813Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:22.038295Z",
+      "id": "01a239fe-fed8-7203-a93f-58f776af2e90",
+      "kind": "triggering",
+      "meta": {
+        "authoring_key": "e-t1"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-e75c-7003-bbf8-c3ea4aa02b29",
+      "target_id": "01a239fe-297c-712d-a96a-a817870e23c0",
+      "updated_at": "2026-12-03T03:42:22.038295Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:17.653679Z",
+      "id": "01a239fe-edb3-71dc-a1af-678598cde733",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r4"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-18cd-7798-b628-c1b777fd6af4",
+      "target_id": "01a239fd-d66a-75c1-b211-7dd147258174",
+      "updated_at": "2026-12-03T03:42:17.653679Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:13.348058Z",
+      "id": "01a239fe-dce6-7762-81f3-b1500be4fd43",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r3"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fe-18cd-7798-b628-c1b777fd6af4",
+      "target_id": "01a239fd-c623-796e-854e-d15d4a14e733",
+      "updated_at": "2026-12-03T03:42:13.348058Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:09.091244Z",
+      "id": "01a239fe-cc49-7967-b41b-c1b0c1b2bbc8",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r2"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-c623-796e-854e-d15d4a14e733",
+      "target_id": "01a239fd-9317-7bf6-885b-0561949c8ba8",
+      "updated_at": "2026-12-03T03:42:09.091244Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:04.545858Z",
+      "id": "01a239fe-ba7e-7940-a367-d0c4a2808f0e",
+      "kind": "realization",
+      "meta": {
+        "authoring_key": "e-r1"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-9317-7bf6-885b-0561949c8ba8",
+      "target_id": "01a239fd-8242-75b9-b007-375243a80a8b",
+      "updated_at": "2026-12-03T03:42:04.545858Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:42:00.175918Z",
+      "id": "01a239fe-a96e-7c19-8c1f-7e5167e03bb9",
+      "kind": "influence",
+      "meta": {
+        "authoring_key": "e-i3"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-b64f-74af-ae68-25038868bde3",
+      "target_id": "01a239fd-8242-75b9-b007-375243a80a8b",
+      "updated_at": "2026-12-03T03:42:00.175918Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:41:55.574122Z",
+      "id": "01a239fe-977f-7d64-b236-3594d181ba59",
+      "kind": "influence",
+      "meta": {
+        "authoring_key": "e-i2"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-a43d-7378-a8e9-366e7ad672ba",
+      "target_id": "01a239fd-8242-75b9-b007-375243a80a8b",
+      "updated_at": "2026-12-03T03:41:55.574122Z",
+      "version": 1
+    },
+    {
+      "created_at": "2026-12-03T03:41:50.930465Z",
+      "id": "01a239fe-8556-720c-bd07-4ed4ad29f4e7",
+      "kind": "influence",
+      "meta": {
+        "authoring_key": "e-i1"
+      },
+      "model_id": "01a239fd-45e1-7b12-8725-e910a762248e",
+      "source_id": "01a239fd-717f-78c4-8efe-3d775e40d7da",
+      "target_id": "01a239fd-8242-75b9-b007-375243a80a8b",
+      "updated_at": "2026-12-03T03:41:50.930465Z",
+      "version": 1
+    }
+  ]
+}

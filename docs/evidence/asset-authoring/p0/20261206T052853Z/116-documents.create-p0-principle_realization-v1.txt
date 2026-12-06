@@ -1,0 +1,3 @@
+# P0 — Principle realization — the render
+
+Action `documents.create` (image/svg+xml, 9431 bytes) of the published graph 3336cb7eaa5a.

@@ -208,3 +208,356 @@ async fn bytes_that_are_not_the_declared_type_are_refused() {
         .await;
     assert_eq!(status, 415, "{body}");
 }
+
+// ── media.run_gherkin: a card's own spec ────────────────────────────────────────────────
+
+const TWO_SCENARIOS: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n\n  @verify=V2\n  Scenario: the second part\n    Given a work package\n    When the second part is executed\n    Then the second scenario passes\n";
+
+/// A §5.8-valid spec whose scenario is an outline: the domain validator accepts it and expands
+/// the example rows, but the CDP executor's closed grammar refuses `Scenario Outline`.
+const OUTLINE_SPEC: &str = "Feature: the outlined work package\n\n  @verify=O1\n  Scenario Outline: the page has a heading\n    Given I open \"<path>\"\n    When I scroll down 10\n    Then I expect to see \"<text>\"\n\n    Examples:\n      | path        | text    |\n      | /tmp/a.html | hello   |\n      | /tmp/b.html | goodbye |\n";
+
+fn ready_dor() -> Value {
+    json!({
+        "independent": {"met": true, "evidence": "no blocked-by link"},
+        "negotiable": {"met": true, "evidence": "outcome fixed; approach settled at delivery"},
+        "valuable": {"met": true, "evidence": "the story's so-that names the benefit"},
+        "estimable": {"met": true, "evidence": "baseline and every file are named"},
+        "small": {"met": true, "evidence": "one work package, one run"},
+        "testable": {"met": true, "evidence": "every scenario carries @verify"},
+    })
+}
+
+/// A card with a stored two-scenario spec. `cards.spec_put` serves any card, so the default
+/// project's `feature` card is enough; the action reads only the spec.
+async fn project_card_and_spec(running: &support::Running) -> String {
+    project_card_with_spec(running, TWO_SCENARIOS).await
+}
+
+/// The same project-and-card fixture over an arbitrary stored feature.
+async fn project_card_with_spec(running: &support::Running, feature: &str) -> String {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            "dev:alice",
+            json!({"title": "Gherkin card"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project = created["output"]["id"]
+        .as_str()
+        .expect("project")
+        .to_owned();
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            "dev:alice",
+            json!({"id": project}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board = view["output"]["boards"][0]["id"]
+        .as_str()
+        .expect("board")
+        .to_owned();
+    let (status, board_view) = running
+        .invoke(
+            "boards.get",
+            "dev:alice",
+            json!({"id": board}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board_view}");
+    let list = board_view["output"]["lists"][1]["list"]["id"]
+        .as_str()
+        .expect("lane")
+        .to_owned();
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            "dev:alice",
+            json!({
+                "board_id": board,
+                "list_id": list,
+                "name": "Gherkin card",
+                "card_type_code": "feature"
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    let card_id = card["output"]["id"].as_str().expect("card").to_owned();
+    let (status, spec) = running
+        .invoke(
+            "cards.spec_put",
+            "dev:alice",
+            json!({
+                "card_id": card_id,
+                "story_persona": "a delivery team",
+                "story_action": "the executor to run the card's own scenario",
+                "story_benefit": "the job is bound to the card's spec",
+                "feature": feature,
+                "dor": ready_dor(),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{spec}");
+    card_id
+}
+
+/// @verify=bdd-exec-card-scenario — a card and a scenario key replace the pasted feature.
+#[tokio::test]
+async fn run_gherkin_card_mode_enqueues_the_specs_scenario() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "the-first-part",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    assert_eq!(
+        params["scenario"],
+        json!("the first part"),
+        "the executor matches the resolved name, not the key: {payload}"
+    );
+    assert!(
+        params["feature"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("@verify=V1"),
+        "the card's own feature is what the job carries: {payload}"
+    );
+    let feature = params["feature"].as_str().unwrap_or_default();
+    assert!(
+        feature.contains("Scenario: the first part"),
+        "the selected scenario is sent as its own document: {payload}"
+    );
+    assert!(
+        !feature.contains("the second part"),
+        "the unselected scenario is not in the job: {payload}"
+    );
+    assert!(
+        params.get("card_id").is_none(),
+        "the card id is input-only: {payload}"
+    );
+    assert_eq!(
+        payload["outputs"][0]["name"],
+        json!("report.json"),
+        "the run declares the report it writes: {payload}"
+    );
+    assert_eq!(
+        payload["outputs"][0]["content_type"],
+        json!("application/json")
+    );
+}
+
+/// An outline is accepted by the domain validator and expanded; card mode must send the selected
+/// example row as a plain scenario the executor can parse, never the `Scenario Outline` document
+/// (the executor's closed grammar refuses the outline keyword by name).
+#[tokio::test]
+async fn run_gherkin_card_mode_expands_the_selected_outline_row() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_with_spec(&running, OUTLINE_SPEC).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "O1",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+
+    let payload = latest_payload(&pg, seeded.tenant, "media.run_gherkin").await;
+    let params = &payload["params"];
+    let feature = params["feature"].as_str().expect("the resolved feature");
+    assert_eq!(
+        params["scenario"],
+        json!("the page has a heading [/tmp/a.html, hello]"),
+        "the first example row is the resolved scenario: {payload}"
+    );
+    assert!(
+        feature.contains("Scenario: the page has a heading [/tmp/a.html, hello]"),
+        "the row is sent as a plain scenario: {payload}"
+    );
+    assert!(
+        feature.contains("Given I open \"/tmp/a.html\""),
+        "the placeholder is substituted: {payload}"
+    );
+    assert!(
+        feature.contains("Then I expect to see \"hello\""),
+        "the Then step carries the example cell: {payload}"
+    );
+    assert!(
+        feature.contains("@verify=O1"),
+        "the citation survives for a reader: {payload}"
+    );
+    assert!(
+        !feature.contains("Scenario Outline") && !feature.contains("<path>"),
+        "the executor never sees the outline document: {payload}"
+    );
+    assert!(
+        !feature.contains("/tmp/b.html") && !feature.contains("goodbye"),
+        "only the selected row is in the job: {payload}"
+    );
+}
+
+/// A spec row written before the validator refused a `Background` cannot run in card mode: the
+/// stored feature is re-validated when the card is read, the refusal is typed, and no job is
+/// enqueued — the background steps can never be silently dropped.
+#[tokio::test]
+async fn run_gherkin_card_mode_refuses_a_stored_rule_background_spec() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    // Replace the stored feature with a Rule-scoped Background document, as a row written
+    // before the validator refused it (`cards.spec_put` now refuses to write one).
+    let legacy = "Feature: a rule background\n  Rule: a rule\n    Background:\n      Given a shared precondition\n    @verify=P2-rb\n    Scenario: one scenario\n      Given a card\n      When the spec is written\n      Then one row exists\n";
+    sqlx::query(
+        "UPDATE work_package_spec SET feature = $1
+          WHERE tenant_id = $2 AND card_id = $3::uuid",
+    )
+    .bind(legacy)
+    .bind(seeded.tenant_id)
+    .bind(&card)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the legacy spec row");
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "the-first-part",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("work_package_scenarios_missing"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("Background"),
+        "the refusal names the Background: {body}"
+    );
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.run_gherkin'")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(jobs, 0, "a refused card mode enqueues nothing");
+}
+
+/// @verify=bdd-exec-unknown-key — a key the card does not declare is refused before any job.
+#[tokio::test]
+async fn run_gherkin_card_mode_refuses_an_unknown_scenario_before_enqueue() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let card = project_card_and_spec(&running).await;
+
+    let (status, body) = running
+        .invoke(
+            "media.run_gherkin",
+            "dev:alice",
+            json!({
+                "card_id": card,
+                "scenario": "not-a-scenario",
+                "target_url": "file:///tmp/parity.html",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(
+        body["type"],
+        json!("work_package_scenario_unknown"),
+        "{body}"
+    );
+    assert!(
+        body["detail"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("neither a scenario key"),
+        "{body}"
+    );
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM job WHERE kind = 'media.run_gherkin'")
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count jobs");
+    tx.commit().await.expect("commit");
+    assert_eq!(jobs, 0, "a refused citation opens no browser session");
+}

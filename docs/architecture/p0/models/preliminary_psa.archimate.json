@@ -1,0 +1,610 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "preliminary",
+  "plateau": "psa",
+  "authoring_key": "p0-archimate-preliminary-psa-v1",
+  "title": "P0 — Principles (Preliminary / PSA)",
+  "description": "The PF-1 principles P1–P10 derive from the programme's driver, assessment, goal and outcome, and are realized by P0's own governance components. Source: docs/plans/T9-architecture-capability.md (the PF-1 architecture-principles document), docs/plans/P0-programme-definition.md § 6 (B1 auditable decisions), and the live PF-1 catalogue's entries (row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0).",
+  "elements": [
+    {
+      "key": "drv-benefits",
+      "kind": "driver",
+      "name": "The programme is judged on realized benefits",
+      "documentation": "The benefit profiles and the benefits map are the measure of the programme (P0 § 6; the record's benefits row)."
+    },
+    {
+      "key": "asm-record",
+      "kind": "assessment",
+      "name": "The record is the programme's evidence",
+      "documentation": "Every decision, output and gate result is evidence in one record, computed rather than hand-written (the PF-1 catalogue's rationale)."
+    },
+    {
+      "key": "goal-audit",
+      "kind": "goal",
+      "name": "B1 Auditable decisions",
+      "documentation": "A decision can be traced to its evidence and its approver (P0 § 6, B1)."
+    },
+    {
+      "key": "out-reviewed",
+      "kind": "outcome",
+      "name": "A decision can be reviewed after the fact",
+      "documentation": "The evidence survives the decision, so a later review reads what was decided and why (P0 § 6)."
+    },
+    {
+      "key": "p1",
+      "kind": "principle",
+      "name": "P1 One model, one store, one action registry",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P1)."
+    },
+    {
+      "key": "p2",
+      "kind": "principle",
+      "name": "P2 Every mutation is an action; the database is not the API",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P2)."
+    },
+    {
+      "key": "p3",
+      "kind": "principle",
+      "name": "P3 Tenant isolation is structural, not a filter",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P3)."
+    },
+    {
+      "key": "p4",
+      "kind": "principle",
+      "name": "P4 Publication is a decision, never a side effect",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P4)."
+    },
+    {
+      "key": "p5",
+      "kind": "principle",
+      "name": "P5 Every output is versioned, attributable and reversible",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P5)."
+    },
+    {
+      "key": "p6",
+      "kind": "principle",
+      "name": "P6 Programme truth is computed, never hand-written",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P6)."
+    },
+    {
+      "key": "p7",
+      "kind": "principle",
+      "name": "P7 Gates refuse; a gate that never refuses is broken",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P7)."
+    },
+    {
+      "key": "p8",
+      "kind": "principle",
+      "name": "P8 Typed dependencies, explicit gates",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P8)."
+    },
+    {
+      "key": "p9",
+      "kind": "principle",
+      "name": "P9 Secrets never leave their boundary",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P9)."
+    },
+    {
+      "key": "p10",
+      "kind": "principle",
+      "name": "P10 The estate is one deployable service per concept, absorbed not duplicated",
+      "documentation": "The PF-1 architecture principle (the live principles catalogue, row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0, entry P10)."
+    },
+    {
+      "key": "sw-conveyor",
+      "kind": "system_software",
+      "name": "The conveyor image",
+      "documentation": "Serves the console and the design site from the same app image and carries the action layer (P0 § 3 item 3)."
+    },
+    {
+      "key": "ac-govrecord",
+      "kind": "application_component",
+      "name": "The governance record",
+      "documentation": "The contracts, baselines and reviews; publication is a decision recorded here (the record's solution-concept entry)."
+    },
+    {
+      "key": "ac-defset",
+      "kind": "application_component",
+      "name": "The definition set",
+      "documentation": "The 21 output categories published on P0 and the design site (the record's solution-concept entry; P0 § 8)."
+    },
+    {
+      "key": "ac-ledger",
+      "kind": "application_component",
+      "name": "The unit ledger",
+      "documentation": "Every delivery unit's issue carries its tranche, brief, ADM phase/plateau and benefits; the record is computed from it (P0 § 5)."
+    },
+    {
+      "key": "bs-assure",
+      "kind": "business_service",
+      "name": "Architecture assurance",
+      "documentation": "The architecture contract and the board's review that each delivery project's architecture must satisfy (P0 § 5)."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "d1",
+      "kind": "influence",
+      "source": "drv-benefits",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d2",
+      "kind": "influence",
+      "source": "asm-record",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d3",
+      "kind": "realization",
+      "source": "out-reviewed",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d4",
+      "kind": "influence",
+      "source": "p1",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d5",
+      "kind": "influence",
+      "source": "p2",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d6",
+      "kind": "influence",
+      "source": "p3",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d7",
+      "kind": "influence",
+      "source": "p4",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d8",
+      "kind": "influence",
+      "source": "p5",
+      "target": "goal-audit"
+    },
+    {
+      "key": "d9",
+      "kind": "influence",
+      "source": "p6",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d10",
+      "kind": "influence",
+      "source": "p7",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d11",
+      "kind": "influence",
+      "source": "p8",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d12",
+      "kind": "influence",
+      "source": "p9",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "d13",
+      "kind": "influence",
+      "source": "p10",
+      "target": "out-reviewed"
+    },
+    {
+      "key": "r1",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p1"
+    },
+    {
+      "key": "r2",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p2"
+    },
+    {
+      "key": "r3",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p3"
+    },
+    {
+      "key": "r4",
+      "kind": "realization",
+      "source": "ac-govrecord",
+      "target": "p4"
+    },
+    {
+      "key": "r5",
+      "kind": "realization",
+      "source": "ac-defset",
+      "target": "p5"
+    },
+    {
+      "key": "r6",
+      "kind": "realization",
+      "source": "ac-ledger",
+      "target": "p6"
+    },
+    {
+      "key": "r7",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p7"
+    },
+    {
+      "key": "r8",
+      "kind": "realization",
+      "source": "bs-assure",
+      "target": "p8"
+    },
+    {
+      "key": "r9",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p9"
+    },
+    {
+      "key": "r10",
+      "kind": "realization",
+      "source": "sw-conveyor",
+      "target": "p10"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-principle-derivation",
+      "artifact_type_key": "principle_derivation",
+      "kind": "archimate_view",
+      "name": "P0 — Principle derivation",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "drv-benefits",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "asm-record",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "goal-audit",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "out-reviewed",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "p1",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "p2",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "p3",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "p4",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "p5",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "p6",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "p7",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "p8",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "p9",
+          "bounds": {
+            "x": 600,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "p10",
+          "bounds": {
+            "x": 880,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        }
+      ],
+      "connections": [
+        "d1",
+        "d2",
+        "d3",
+        "d4",
+        "d5",
+        "d6",
+        "d7",
+        "d8",
+        "d9",
+        "d10",
+        "d11",
+        "d12",
+        "d13"
+      ]
+    },
+    {
+      "key": "view-principle-realization",
+      "artifact_type_key": "principle_realization",
+      "kind": "archimate_view",
+      "name": "P0 — Principle realization",
+      "meta": {
+        "viewpoint": "Motivation",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "p1",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "p2",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "p3",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "p4",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "p5",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "p6",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "p7",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "p8",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "p9",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "p10",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "bs-assure",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "ac-govrecord",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "ac-defset",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "ac-ledger",
+          "bounds": {
+            "x": 600,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "sw-conveyor",
+          "bounds": {
+            "x": 40,
+            "y": 680,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        }
+      ],
+      "connections": [
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8",
+        "r9",
+        "r10"
+      ]
+    }
+  ]
+}
