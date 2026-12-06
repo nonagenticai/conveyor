@@ -4,7 +4,7 @@ Receipt for conveyor#1478. Every value below was read from the live engine on 20
 record ids are the rows the actions wrote. The owner's direction of 2026-12-04 ("keep everything
 and extend", recorded on the issue) is the decision behind every justification here.
 
-## @verify=P1.1 — B2's zero-use toolkits carry a decision
+## @verify=BEN.P1.1 — B2's zero-use toolkits carry a decision
 
 The plan's `u6-inventory.md` instrument is still on the unmerged `issue/853-benefits-u6` lane; the
 product's own instrument answers the same question and is the one used here.
@@ -22,7 +22,7 @@ product's own instrument answers the same question and is the one used here.
   The first clause (every service a job uses is a toolkit) remains partial — inference is reached
   as an action with no toolkit — and is recorded as such, not claimed.
 
-## @verify=P2.1 — B7's sitting is held and its post measured
+## @verify=BEN.P2.1 — B7's sitting is held and its post measured
 
 - Meeting `01a24269-efc6-7a65-b3f4-99f093d53f90` (type `t19f_live_gate_forum` v2), convened by the
   accountable seat (`conveyor-approver`), closed at `2026-12-04T18:57:11Z`.
@@ -36,7 +36,7 @@ product's own instrument answers the same question and is the one used here.
 - Post `01a249be-43e0-7fd6-b9b7-e87836dadb71` (1.0 meeting); `benefits.transition_list` B7
   `post_measured_at: 2026-12-04T18:57:30Z` (transition `01a22618-9415-7b47-9945-fec119a57b23` v6).
 
-## @verify=P3.1 — B3's development run reaches live verification
+## @verify=BEN.P3.1 — B3's development run reaches live verification
 
 The first certified run of the `dev.*` family (#1420, closed; PR #1423 merged `07842b44`):
 
@@ -56,7 +56,7 @@ The first certified run of the `dev.*` family (#1420, closed; PR #1423 merged `0
   conveyor#837 predates the family and is not counted); transition
   `01a227ae-4f86-7b95-8dc0-8f1e259a4341` v5 with `post_measured_at` set.
 
-## @verify=P4.1 — B4's position is a recorded decision
+## @verify=BEN.P4.1 — B4's position is a recorded decision
 
 - Reachability re-evidenced: `https://conveyor.nonagentic.ai/`, `/design/` and
   `/design/index.html` return 200 (the API returns 401, as designed).
