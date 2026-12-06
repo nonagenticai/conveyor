@@ -319,6 +319,60 @@ Verify: `rg -n 'prompt_sha256|model_ref' crates/store/src/workflow/run.rs crates
 ```
 Verify: `rg -n 'Action|CheckerRule' crates/domain/src/procedure.rs crates/actions/src/process/judge.rs`; new test target `crates/actions/tests/inspection_action`.
 
+## Reuse sources
+
+- `crates/workflow/src/engine.rs:NodeOutcome::LoopItems` / `LoopState` / `advance_loops` /
+  `reset_body` / `succeeded` — the loop machinery extended with values, not duplicated by a second
+  node kind; iterations stay serial by construction.
+- `crates/workflow/src/definition.rs:NodeKind::Loop` with `items` / `max_iterations` /
+  `EdgeWhen::Each|Done` and body-node discovery — the existing graph foreach that keeps its schema.
+- `crates/workflow/src/scheduler.rs:nodes::loop_items` — the template resolver that gains the
+  `loops.<id>.item` and `loops.<id>.outputs` bindings.
+- `crates/workflow/src/recorded_flow.rs` — the recorded-flow walker that emits the loop bindings as
+  first-class references instead of only flattening `data/main`.
+- `crates/actions/src/documents/mod.rs:ALLOWED_CONTENT_TYPES` and `actions::bytes_match_type` — one
+  allowlist decision; the module doc requires both to change in the same commit.
+- `crates/actions/src/handlers.rs:jobs.list` / `jobs.retry` — the registration and tenant-scoping
+  pattern `jobs.get` copies; `crates/actions/src/media.rs:RENDER_HTML` is the job it must follow.
+- `crates/actions/src/integrations/github.rs:open_pull` / `list_pulls` and the shared
+  `request`/`send`/`check` auth and error mapping — reused by `get_pull` and `check_runs`; no new
+  credential.
+- `crates/actions/src/workflow/agent.rs:effective_model_ref` / `prompt_sha256` / `UsageContext` and
+  `crates/actions/src/process/judge.rs:judge_of` — values and dispatch that already exist and are
+  only persisted or given a new variant.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Carry values through a loop | Extend the existing `loop` node with `foreach` semantics | A second node kind would duplicate `items`, `max_iterations`, `Each/Done` and body discovery. |
+| Collected loop outputs | Derive them from body rows at replay, not a new source of truth | Preserves the trace-only invariant in `engine.rs`; a resumed run rebuilds the map. |
+| Iteration identity on a body step | Add `iteration` to `Step`/`NodeRequest` and compare it on resume | `RecordedStep` has no iteration field today, so replay cannot tell two iterations apart. |
+| Admit article HTML | Add `text/html` to the existing allowlist with a UTF-8/no-NUL text check | HTML has no binary magic bytes; allowlist and verification are one decision. |
+| Read one job | Add `jobs.get` beside `jobs.list` / `jobs.retry` | No generic conveyor-job read exists; `coding_jobs.get` is a different job family. |
+| Read a PR and its checks | Add `get_pull` / `check_runs` methods reusing the transport's auth path | `list_pulls` returns only open PRs; no check-run read exists anywhere. |
+| Pin an agent step | Persist `prompt_sha256` and `model_ref` as nullable columns on `run_step` | `capability_agent` has no version family, so the pair is the pin, not a new lineage. |
+| Action-backed inspection | Add `Inspection::Action` and keep `CheckerRule` closed | Widening `CheckerRule` would be the "second engine" its comment excludes. |
+
+## Risks
+
+1. **`foreach` changes engine state, replay equality and the recorded flow at once.** The failure
+   mode is a resumed run that plans a different iteration and trips `TraceDiverge`, or a body node
+   reading the previous iteration's item because `reset_body` did not clear the binding. Mitigation:
+   the loop row persists the array, body `input` records the iteration, and `resume` compares it.
+2. **`text/html` admits an active document to the object store.** The 10 MiB cap and a text check
+   are not an XSS policy; if the byte route ever serves this type inline, the serving boundary must
+   carry a sandbox/CSP decision (B09).
+3. **Action-backed inspection is close to the "second engine" the closed set excludes.** It is
+   justified only because the action registry is already tenant-scoped and bounded; publish-time
+   name validation and a refusal for an unknown action are mandatory.
+4. **Provenance columns can look authoritative after a bad backfill.** Rule: in-flight runs stay
+   null, only new agent steps carry values, and a null means "not recorded", never "no model".
+5. **`jobs.get` must not confirm existence across tenants.** A job id outside the tenant is a 404,
+   not a 403 that reveals the id exists; the read is tenant-scoped exactly like `jobs.list`.
+6. **GitHub `get_pull` / `check_runs` are two more read calls.** Rate limits are the operational
+   concern; both reuse the existing auth and error mapping, so there is no new credential risk.
+
 ## Dependencies
 
 - **B01** — consumes foreach, `jobs.get` and the §15 workflow shape; B01 cannot model

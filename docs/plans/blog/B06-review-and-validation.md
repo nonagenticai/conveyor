@@ -137,6 +137,53 @@ No shared engine change is required for the actions themselves: `ActionSpec` / `
 workflow `condition` to branch on a structured action result, that change belongs to B08 and is
 referenced, not restated.
 
+## Reuse sources
+
+- `scripts/blog_check.py:check_article` — today's deterministic checker and the behavioural
+  baseline that `blog.check` ports.
+- `scripts/blog_check.py:check_register` (line 421) — rejects a moved RQ status with no article;
+  row 7's existing rule.
+- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — `date(2026, 12, 7)`, the dossier row's
+  effective date behind row 15.
+- `crates/domain/src/procedure.rs:CheckerRule::{Always, NonEmpty}` — the closed `Inspection::Checker`
+  vocabulary; why the blog checker cannot be a procedure inspection.
+- `crates/workflow/src/engine.rs:Step` / `RecordedStep` — one planned step at a time, each executed
+  node recorded in a `run_step` row whose `output` carries findings and verdicts.
+- `crates/actions/src/registry.rs:ActionSpec` / `registry()` / `assert_registry_consistent()` — how
+  the new `crates/blog` actions are declared and registered.
+- B04's claim and artefact schema — read by `blog.claim_map` and `blog.dossier_slice`; row 5 cannot
+  join without it.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| L0 rows 1–16 | Build `blog.check` as a port of `scripts/blog_check.py:check_article` | The Python is the behavioural baseline; the spec is the semantic authority and a divergence is a checker defect |
+| L2 rows 3, 6, 12 | Reuse `agent.run` as a fresh `blog-editor` | A verdict without quoted evidence is refused, and the editor never moves run state |
+| Row 5 claim join and escalation | Build `blog.claim_map` plus a fresh `blog-fact-verifier` | No mechanical implementation exists today; a sentence answered from an open question is a failed assertion |
+| Correction scope | Build `blog-fixer` on `blog.dossier_slice` | It receives only failing sections and may change only those; every other beat stays byte-identical |
+| Per-step artefact storage | Reuse `run_step.output` (`RecordedStep`) | There is no per-step artefact table; claim maps and quoted verdicts ride there |
+| Checker as procedure inspection | Reject; use a workflow step and condition | `CheckerRule` is closed to `always \\| non_empty`; it cannot branch on action findings |
+| Differential baseline | Reuse the Python checker until the port is proven | Row 9 and the parity scenario compare the two finding sets |
+
+## Risks
+
+- **The port is a defect surface.** `blog.check` can diverge from `check_article` on any rule.
+  Mitigation: the differential test triages each divergence as a checker defect, the spec decides,
+  and the Python expectation is corrected alongside it.
+- **There is no artefact store.** A design that assumes a side table for claim maps or quoted
+  verdicts cannot run. Mitigation: outputs ride in `run_step.output` or are recomputed.
+- **Self-certification temptation.** An editor or verifier that wrote state could clear its own
+  verdict. Mitigation: L2 returns data only; only engine conditions transition the run.
+- **Row 15 could acquire a second authority.** Duplicating the dossier ledger here would create
+  one. Mitigation: `blog.check` calls the B03/B04 ledger and reports its findings, it does not
+  re-judge them.
+- **The site tree is a foreign input.** Its paths may not exist locally. Mitigation: read at the
+  pinned ref settled by B01; never assume local paths.
+- **`UNVERIFIABLE` is under-specified.** On rows 3, 6 or 12 the spec does not say whether it blocks
+  publication or routes to a human gate. Mitigation: it is recorded and never converted to PASS;
+  the question stays open.
+
 ## Acceptance criteria
 
 The scenarios below prove the review rung split: mechanical rows fail deterministically, and only

@@ -121,6 +121,60 @@ follow from registration; the name grammar (`spec.rs:913`) admits `blog.commissi
 `blog.start`. Lane ids are resolved from the project's boards returned by `projects.get`, never
 hard-coded UUIDs; a missing lane is a 422, not a silent fallback.
 
+## Reuse sources
+
+- `crates/actions/src/registry.rs:201` — collects `#[crate::action(...)]` declarations;
+  `registry.rs:170` validates the action manifest. Both actions register here.
+- `crates/actions/src/spec.rs:912` — `ActionSpec` (name, version, kind, schemas, scopes,
+  `idempotent`, `timeout_ms`, effect, tenancy); `spec.rs:913` is the `<plural resource>.<verb>` name
+  grammar.
+- `crates/actions/src/board/projects.rs:451` — `projects.get` (`IdIn`), returning the project with
+  its boards via `list_boards_tx`; the lane-id source for both actions.
+- `crates/actions/src/development.rs:1989` — `development_projects.list`; and
+  `crates/actions/src/spine/mod.rs:3061` — `portfolio.in_flight`. Neither resolves a project by key.
+- `crates/workflow/src/engine.rs:386` — the typed refusal for the procedure nesting limit
+  (`REFUSED_PREFIX` at `:743`), against the agent loop's `MAX_DEPTH = 0`.
+- `migrations/0097_work_package_card.sql` — `run_job_card_required` and
+  `wbs_node_work_package_card_required`, which make a cardless job run unrepresentable.
+- `nonagentic_homepage/.claude/agents/blog-commissioner.md` — the existing agent, its four shell
+  checks and its nine-field brief, which the actions replace.
+- `docs/blog/BACKLOG.md` / `docs/blog/research-questions.md` — the registers `commission_check`
+  parses at the pinned ref.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Action registration and HTTP/OpenAPI/MCP surface | Reuse `registry.rs:201` and `ActionSpec` (`spec.rs:912`) | the surface follows from registration and the name grammar admits both names |
+| Project read | New `projects.find` by key (B02 + B08); reuse `projects.get` only by id | no key lookup exists; list-then-filter is the missing `projects.list` and a race between two starts |
+| Claim signals | New B08 GitHub/path read client consumed by `blog.commission_check` | conveyor actions are DB handlers and no GitHub read action was found |
+| Card-before-run ordering | Reuse `migrations/0097_work_package_card.sql` | it makes a cardless job run or work-package node unrepresentable |
+| Brief storage | B08's card-document mechanism, not built here | the requirement is durable, workflow-addressable storage, not a particular table |
+| Nested article workflow | Deliberately not built | the engine refuses procedure nesting (`engine.rs:386`, `MAX_DEPTH = 0`) |
+| GitHub write and auto-split | Deliberately not built | the claim is read-only; a split is an owner/backlog decision recorded as `NEEDS-SPLIT` |
+
+## Risks
+
+- **No project lookup by key.** `blog.start` cannot resolve `blog-<slug>` without enumerating
+  projects, which races a second session. Mitigation: the new `projects.find` (B02 + B08);
+  list-then-filter is rejected, and public action versus private resolver is open question 1.
+- **Claim signals cross a repository boundary.** The actions are DB handlers while branches, PRs,
+  commits and paths live in the homepage repo, so a partial read could report `unclaimed`.
+  Mitigation: fail closed — any unreadable signal makes the verdict `unknown` and blocks start.
+- **Duplicate subjects live in prose.** §14 is an anti-pattern sentence, not a schema, so two
+  sessions could pass the four checks on two rows for one subject. Mitigation: the BACKLOG parser
+  refuses unless the subject is assigned exactly once, before any claim signal runs.
+- **Idempotency mechanism uninspected.** `ActionSpec.idempotent` is a bool whose keyed-replay store
+  was not inspected, so a replay could double-create. Mitigation: row-level idempotency keyed on
+  `(tenant, backlog_row, slug)`, returning a card already in `DOING` or later instead of reopening
+  it (open question 3).
+- **Brief storage assumed.** Typed-document support in the card/document store was not verified, so
+  the workflow's first node might have no document id. Mitigation: state the requirement as
+  durable, addressable storage owned by B08 (open question 5).
+- **Nesting refusal.** The commissioning agent cannot "call" the article workflow, so a design that
+  nests it is refused at runtime. Mitigation: `blog.start` records the card and run row as the
+  top-level transition and the engine advances from there.
+
 ## Acceptance criteria
 
 ```gherkin

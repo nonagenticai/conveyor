@@ -173,6 +173,57 @@ B05 owns these; nothing here is claimed to exist.
 `foreach` and any parallel node are **not** B05's: reference B08. No engine change is requested by
 this plan.
 
+## Reuse sources
+
+- `crates/actions/src/workflow/agent.rs:agent.run` — runs every writer, judge and synthesiser; it
+  takes its bounds from the release anatomy and lets a node lower, never raise them
+  (`cap_exceeds_bound`).
+- `crates/workflow/src/engine.rs:NodeOutcome::LoopItems` / `LoopState.items` — the count-only loop
+  that forces three fixed A/B/C nodes in place of an item-binding loop.
+- `crates/actions/src/prompt/mod.rs:PromptError::BudgetExceeded` / `prompt_over_budget` — the
+  per-beat slice budget that refuses rather than truncates.
+- `crates/actions/src/process/call.rs:process.call` — starts each child run with `parent_run_id`
+  and `step_id`; every workflow node is a procedure node around one agent run or tool.
+- `nonagentic_homepage/.claude/skills/blog-authoring/SKILL.md` — the current single-writer,
+  dossier-driven drafting instruction that this workflow replaces.
+- `docs/BLOG-SPEC.md` §3 (the boundary rule and claim/falsifier pair) and §14 (the anti-patterns) —
+  the prose rules that `blog.check_merge_plan` makes structural.
+- `blog.dossier_slice` — B04's tool, consumed one slice per beat; B05 blocks rather than reading
+  the dossier whole.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Three divergent framings | Build `blog.framings_plan` and three fixed nodes | `LoopItems(u32)` is a count; a loop would run the same slot three times and produce no divergence |
+| Framings beyond three | Build a terminal `NEEDS-SPLIT` result | The cap is 3 in v1 and lifts only with B08's `foreach` |
+| A fresh judge | Reuse `agent.run` as a new run | Its input is the three cores plus the rubric, with no writer conversation or reasoning |
+| Boundary and falsifier enforcement | Build `blog.check_merge_plan` | No machine check today inspects the `transfer` boundary or the `frontier` falsifier |
+| Section order, questions block and claim equality | Build `blog.check_shape` | `scripts/blog_check.py` validates citations, not this draft shape |
+| Procedure nodes around child runs | Reuse `process.call` | It already starts the child workflow with `parent_run_id` and `step_id` |
+| Per-beat context | Reuse `blog.dossier_slice` (B04) | Slice granularity is B04's contract; B05 must not read the dossier whole |
+
+## Risks
+
+- **Serial authoring is expensive.** Five agent runs in sequence with no parallel node; for one
+  article acceptable, at programme cadence the throughput ceiling. Mitigation: accepted for v1 and
+  named as B08's problem, not a knob B05 can turn.
+- **A loop would fake divergence.** An item-less loop repeats the same framing three times and
+  looks like divergence while producing none. Mitigation: three fixed A/B/C nodes until `foreach`
+  lands.
+- **A coarse B04 dossier slice.** The writer either receives more than its beat or overruns the
+  prompt budget and is refused. Mitigation: both outcomes are visible, never silently patched by
+  truncation; the remedy is a narrower slice in B04.
+- **A thin slice bounds the argument.** The writer cannot fetch an omitted artefact, so the
+  `mechanism` beat is limited to the evidence it was given. Mitigation: an open question in
+  `frontier` or a refusal, never invention.
+- **The judge is not epistemically independent.** It is a fresh run of the same model family on the
+  same local runtime. Mitigation: the deterministic merge guard and the hard boundary axis catch
+  absence, not weakness.
+- **The rubric can reward fluency.** A confidently written but weakly evidenced core can outrank a
+  plain, well-evidenced one. Mitigation: the merge guard constrains what can be selected; a human or
+  stronger-model spot check before publication remains an open question.
+
 ## Acceptance criteria
 
 ```gherkin

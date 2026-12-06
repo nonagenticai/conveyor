@@ -162,6 +162,60 @@ B01 owns data and process content, not a new engine action:
 The pinned-ref register reader is B03's; the publish-PR writer is B07's; shared platform enablers
 are B08's. This plan cites them and does not restate them.
 
+## Reuse sources
+
+- `migrations/0123_portfolio_hierarchy.sql` — the `portfolio` row, `programme.portfolio_id` and
+  `project.portfolio_id`, plus the portfolio position scope; the placement chain is consumed
+  unchanged.
+- `migrations/0051_tranche_review.sql` — the `programme_tranche_review` table (`decision`,
+  `evidence`, `reviewed_by`, `reviewed_at`); B01 adds no tranche record of its own.
+- `crates/store/src/seed.rs::catalogue()` — inserts `catalogue_entry` rows from `CATALOGUE_EXPORT`
+  (`include_str!("../../../seed/catalogue.json")`); the install path for the new project types.
+- `crates/store/src/process_seed.rs` — parses, validates and applies `seed/processes/`; the install
+  path for the `blog_article` list-stage processes.
+- `crates/actions/src/process/call.rs::execute` / `start_child` / `poll_child` — the existing child
+  process/workflow lifecycle a `blog_article` process step can call.
+- `crates/store/src/metrics.rs::tranche_rows_tx` / `usage_by_level_tx` / `benefit_rows_tx` — the
+  derived roll-ups the programme read uses instead of a stored total.
+- `docs/SPEC_V2.md` §5.8 / §5.1 — the unit contract (story, Gherkin, INVEST, DoD) and the
+  `project_dependency` edge model B01 applies to BACKLOG prerequisites.
+- `seed/processes/manifest.yaml` — the generated card-type index that must list the new
+  `blog_article` list-stage processes.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Portfolio/programme/project placement | Reuse `migrations/0123_portfolio_hierarchy.sql` | the columns and position scope exist; B01 adds no migration |
+| Tranche decision record | Reuse `programme_tranche_review` (`migrations/0051_tranche_review.sql`) | append-only table already carries decision, evidence, reviewer and time |
+| Blog project types and `blog_article` card type | New `seed/catalogue.json` entries `blog_programme` / `blog_article` | `program` has zero phases and zero card types; overloading it would hide the difference |
+| Process content for the card type | New `seed/processes/types/blog_article.yaml`; manifest regenerated | `manifest.yaml` is generated and marked "do not hand-edit" |
+| Programme roll-ups and dashboard | Reuse the derived reads in `metrics.rs` | there is no stored programme-total table; caching one would add a second source of truth |
+| Article binding to project, card and edges | New builtin `blog.programme_bind` | nothing idempotently binds an article slug, one work-package card and BACKLOG-derived edges; consume B08's binder if it exists |
+| Parent-project ownership | Deliberately not built | the schema has no parent link and §5.1 uses dependency edges; a `parent_project_id` column would create a second hierarchy |
+
+## Risks
+
+- **Overloading the `program` stub.** Reusing `program` would give the blog a zero-phase project
+  type, so a project could not start a run. Mitigation: separate `blog_programme`/`blog_article`
+  types, with the name left as B01's open question for the owner.
+- **No parent-project link.** "BLOG-PROGRAMME owns the articles" is not expressible as a tree; an
+  implementer could be tempted to add a column. Mitigation: ownership is stated as a sibling
+  relation plus `project_dependency` edges, and the schema change is recorded as rejected.
+- **No programme runtime.** WIP and cadence cannot be enforced by a scheduler that does not exist;
+  a plan claiming one would be false. Mitigation: a programme config key enforced at the draft
+  stage, plus tranche review records.
+- **Order-sensitive two-part install.** Processes installed without the catalogue or prompt
+  catalogue leave a project that cannot start a run (README's 2026-11-15 measurement: 123 agents,
+  0 prompt rows). Mitigation: install the catalogue and prompt catalogue first, then the processes,
+  in that order.
+- **Hand-edited manifest.** Editing `seed/processes/manifest.yaml` is a defect and lets card-type
+  lookup drift from the type files. Mitigation: regenerate it from the type files.
+- **Dual truth drifts.** A claimed BACKLOG row with no project, a published article with no row, or
+  a taxonomy id missing from `taxonomy.json`. Mitigation: record the drift as
+  `project_register_item(kind='issue')` on `BLOG-PROGRAMME`, reconciled by a person or B10; only
+  B07's publish PR writes a register.
+
 ## Acceptance criteria
 
 ```gherkin

@@ -170,6 +170,57 @@ Verify B10.5: crates/store/tests/blog_metrics.rs::tranche_review_and_throughput 
 Verify B10.6: scripts/blog_check.py --spec-bundle (to create, homepage repo)
 Verify B10.7: crates/store/tests/blog_metrics.rs::no_cadence_before_trust (to create)
 
+## Reuse sources
+
+- `crates/store/src/metrics.rs:rework_totals_tx` — rework as `run.attempt > 1` or a rejected
+  approval, returned as numerator and denominator (`ReworkTotals`).
+- `crates/store/src/metrics.rs:run_totals_tx`/`token_totals_tx` — run counts and `inference_call`
+  tokens over a window.
+- `crates/store/src/metrics.rs:gate_counts_tx` and `record_gate_refusal_tx` — per-gate
+  `approved`/`rejected`/`decided`/`with_evidence`/`refused` plus decision latency, and the refusal
+  row writer.
+- `crates/store/src/metrics.rs:usage_by_level_tx`/`conveyor_cost_tx`/`usage_summary_tx` — token and
+  money from `commercial_price` over `inference_call` and `TOOL_CALL_PRICE` over `tool_call`.
+- `crates/store/src/metrics.rs:tranche_rows_tx` and `flow_tx` — `programme_tranche` number/state
+  with the latest review decision, and WIP/throughput/cycle/lead/queue/block from `card.moved`.
+- `migrations/0051_tranche_review.sql` — `programme_tranche_review`: append-only
+  `continue|pause|stop` with non-empty `evidence` jsonb and `version`.
+- `docs/plans/03-DELIVERY.md` — the issue content contract (baseline `main@<sha>`, programme
+  `Tranche`/`Brief`, per-scenario DoD) the tranche review reads.
+- The existing `review.reject` approval writer (B06) and programme-manager tranche action — extended
+  with `checklist_row` and reused for the waiver `meta.kind = "waiver"` and the review row.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Article metrics | Build read action `blog.metrics` over the existing store functions | Queries write nothing; D37 and SPEC_V2 §7.5 forbid stored roll-ups |
+| Defect class | Extend `review.reject` with `checklist_row` in `approval.meta` | The rejection row already exists; class is a read-time join, not a new table |
+| Waiver | Reuse the approval writer with `meta.kind = "waiver"`, counted by `gate_counts_tx` | No new table; a waiver that cannot be counted is not a waiver |
+| Tranche review | Reuse the programme-manager tranche action writing `programme_tranche_review` | The append-only table and action already exist |
+| RQ loop | Build `blog.rq` as a gate on the publish PR; the register stays in the homepage repo | B10 can check a diff; it cannot own the cross-repo register |
+| Spec bundle check | Build `scripts/blog_check.py --spec-bundle` in the homepage repo (to create) | Refuses an undefined taxonomy value and a label absent from the pinned bundle |
+| Metric storage | Reject a materialised table or per-class counter | A stored roll-up drifts from the ledger and becomes an opinion |
+
+## Risks
+
+- **A stored roll-up drifting from the ledger.** Effect: the metric becomes an opinion and violates
+  D37/SPEC_V2 §7.5. Mitigation: metrics stay read-time queries; the cost is query latency, accepted
+  at pilot volume and revisitable only with a measured need.
+- **Small-n rates read as authoritative.** Effect: per-defect-class and per-article cost are noisy.
+  Mitigation: no scheduled review or automatic roll-up until the metrics are adjudged trustworthy;
+  the pilot reads `blog.metrics` as queries only.
+- **The defect class does not exist yet.** Effect: the class rate is a join over free-text prose
+  until `review.reject` writes `checklist_row`. Mitigation: standardise the row before quoting the
+  rate.
+- **`project.type = 'program'` is a stub.** Effect: a project row alone governs nothing. Mitigation:
+  the blog tranche must be a real `programme_tranche` row, confirmed before automation keys on it.
+- **The RQ register and taxonomy are cross-repo.** Effect: B10 cannot own the homepage data.
+  Mitigation: `blog.rq` is a gate on the publish PR, never a conveyor table.
+- **Migration naming drift.** Effect: `migrations/0051_tranche_review.sql` opens with a comment
+  naming `0048_tranche_review.sql`. Mitigation: treat the file as authoritative and correct the
+  stale header.
+
 ## Dependencies
 
 - **B01** — programme/delivery model; supplies the pinned RQ-register ref and the six questions.

@@ -226,6 +226,60 @@ Verify B07.5: `crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha (t
 Verify B07.6: `crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified (to create)`
 Verify B07.7: `crates/actions/tests/blog_verify_retrieval.rs::retrieval_confirmed_after_merge (to create)`
 
+## Reuse sources
+
+- `crates/actions/src/integrations/github.rs:GitHub::branch_head` / `commit_tree` / `tree` /
+  `create_blob` / `create_tree` / `create_commit` / `create_ref` / `open_pull` — the bounded Git
+  Data transport `blog.publish` composes once; the module header says **"Never merges."**
+- `crates/actions/src/integrations/github.rs:GitHub::list_pulls` — the adoption read (one page of
+  100, matched by the snapshot SHA in `PullSummary::body`), the #1158 adoption shape.
+- `crates/actions/src/documents/actions.rs:documents.create` — stores the rendered OG card as a
+  binary document; the same registration carries the typed document lifecycle.
+- `crates/actions/src/media.rs:RENDER_HTML` (`media.render_html`) — the registered media kind the
+  card HTML renders through; its bytes-versus-handle output is not yet pinned for a blog caller.
+- `crates/actions/src/documents/mod.rs:require_complete` / `require_public_content` /
+  `emit_document_event` and `crates/store/src/document.rs:create_document_tx` /
+  `write_document_revision_tx` — the document store and events used for authored inputs and outputs.
+- `crates/actions/src/publish.rs:PUBLISH_KIND` (`publish.design`) with `publish.start` /
+  `publish.status` — the job-shaped publish precedent; `blog.publish` is a blog-specific action,
+  not that kind.
+- `crates/workflow/src/engine.rs:Engine::advance` and `crates/workflow/src/agent.rs:28` — the
+  1200 s wall-clock loop ceiling that forces the fire-and-stop split.
+- `crates/actions/src/handlers.rs:jobs.list` / `jobs.retry` and `coding_jobs.get` — the closest
+  existing reads to the generic `jobs.get` B08 adds for awaiting a render.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Turn a file plan into one branch, commit and PR | Build `blog.publish` on the existing Git Data transport | `publish.design` is repository/design-shaped; the transport methods are a transport, not an action. |
+| Adopt an existing PR for the same snapshot | Reuse `list_pulls` and match the snapshot SHA in the PR body | No PR-get or ref-update exists, so adoption is a read the transport already offers. |
+| Render the 1200×630 OG card | Reuse `media.render_html` and `documents.create`; build `blog.og_render` as glue | The media kind is registered but no blog caller pins its output shape; B07 confirms it before completion. |
+| Await a render job | Reuse B08's `jobs.get`, else a synchronous helper | No generic `jobs.get` exists; only `jobs.list` and `coding_jobs.get`. |
+| Report merge state and check runs | Build on B08's GitHub `get_pull` and `check_runs` | `list_pulls` returns only open PRs; no merged SHA or check read is in `github.rs`. |
+| Prove retrieval, including the citation | Reuse the knowledge resync route and `faq_ask` `sources[]` | The citation renderer is a care-bus gap (#113); verify reads content plus `sources[]` rather than changing it. |
+| Build and serve the page, sitemap and `dist/` | Reuse the homepage CI (`make verify`, `scripts/build.py`) | Conveyor publishes source only; it must not run Python. |
+
+## Risks
+
+- **A run parks on the 1200 s cap.** Polling GitHub or the resync run until done fails typed at
+  `crates/workflow/src/agent.rs:28`; mitigation is the fire-and-stop split — fire the resync, record
+  the pending verification, complete it with a later bounded re-query.
+- **A second publish opens a duplicate PR.** The same snapshot must not create two PRs; mitigation
+  is the `list_pulls` match on the snapshot SHA in the PR body, returning `adopted=true`.
+- **An adopted PR cannot take a changed plan.** `github.rs` has `create_ref` but no update-ref; the
+  effect is a stale PR, and the mitigation is an open question — a transport extension or a
+  closed-then-republish rule — resolved before publish is claimed complete.
+- **`media.render_html` output is unproven for a blog caller.** If it returns bytes, an object
+  handle or a document id, `blog.og_render` is synchronous or needs `jobs.get`; the mitigation is
+  B08's contract confirmation before B07.1 is claimed.
+- **The care-bus citation gap (#113) can make verify "pass".** Answer text renders `[1]`, not the
+  URL, so a check on rendered links would pass an unfollowable citation; the mitigation is to check
+  the cited content and the `sources[]` URL instead.
+- **`dist/` may never reach the merged tree.** If homepage CI does not commit it, §13 rule 10 and
+  the sitemap check cannot both hold; the mitigation is a homepage/CI contract, never a
+  conveyor-side Python build.
+
 ## Dependencies
 
 - **B01** (programme and delivery model): publish is a workflow step and a job, not a request.

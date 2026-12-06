@@ -237,6 +237,51 @@ Verify: B03.6 — `cargo nextest -p conveyor-actions --test research_evidence b0
 Verify: B03.7 — `cargo nextest -p conveyor-actions --test research_evidence b03_7_web_capture_document`
 Verify: B03.8 — `cargo nextest -p conveyor-actions --test research_evidence b03_8_artifact_lookup_state`
 
+## Reuse sources
+
+- `nonagentic_homepage/scripts/research.py:262` `book` — the page-span query shape (`page_start` /
+  `page_end`) is the contract `research.book_query` must return.
+- `nonagentic_homepage/scripts/research.py:216` `media` — the search then transcript endpoint
+  sequence reused for `research.media_search` and `research.media_transcript`.
+- `nonagentic_homepage/scripts/research.py:179` `web` — the static-capture-then-store flow reused by
+  `research.web_capture`.
+- `nonagentic_homepage/scripts/research.py:347` `check_dossier` — the ledger discipline the evidence
+  must satisfy (`ledger`, `:435`, delegates to it).
+- `crates/actions/src/integrations/github.rs:298` `branch_head` and `:337` `tree` — reused directly
+  by `research.repo_snapshot` to resolve a branch to a sha and list it.
+- `crates/actions/src/integrations/research.rs:234` `webscraper.scrape_url` / `:245`
+  `webscraper.scrape_bulk` — reused as the fetch primitive under `research.web_capture`.
+- `crates/actions/src/spec.rs:912` `ActionSpec` and `crates/actions/src/registry.rs:199` / `:261`
+  (`assert_registry_consistent`) — the registration pattern each new spec follows.
+- `migrations/0055_tool_platform.sql` — the tool-platform schema the toolkit registration lands on.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Book query with page spans | Reuse the `research.py:262` contract; build an internal action | `HandlerRef::External` cannot set `X-Tenant-Id`, so the tenant must come from the caller's tenancy |
+| Web evidence capture | Reuse `webscraper.scrape_url`; build a composite | The raw passthrough stores no Markdown document and produces no typed `unavailable` |
+| Repo snapshot | Reuse `github.rs` `branch_head` + `tree` | The transport already exposes both reads |
+| Repo read at a sha | Reuse the transport; build one read-only blob method | `github.rs` has no file-at-ref read and is write-shaped, so the write path must not be reused to read |
+| Media search | Reuse the #688 bearer contract; external only while it holds, else internal | The engine already sends the bearer in `X-Tenant-Id` or `Authorization` |
+| Media transcript | Build as typed `unavailable` until #1674 | `HandlerRef` has no path templating and a GET carries no body |
+| Papers search | Build internal, fail closed | No provider exists in conveyor; an empty result would read as "no literature" |
+
+## Risks
+
+- **`media_transcript` blocked on #1674** — effect: the read cannot be declared today; mitigation:
+  ship a typed `unavailable` and let the scenario assert the refusal, switching to the read when B08
+  lands templating or a body-carrying POST read.
+- **Private shelf coverage and a 393-page PDF OOM** — effect: a cited edition may be missing;
+  mitigation: record it as an `open_question`, never cite a summary substitute.
+- **Write-shaped GitHub transport** — effect: a naive read piggybacks the `create_*` / `open_pull`
+  path; mitigation: a small read-only blob addition reviewed in the module, not a reuse of the
+  write path to read.
+- **Media header contract is open** — effect: `media_search` may be declared with the wrong kind;
+  mitigation: confirm against the live service and fall back to internal.
+- **Empty versus unavailable** — effect: a caller reads "nothing exists" as fact; mitigation: typed
+  `unavailable` / `not_found` distinct from an empty collection, and papers fail closed.
+
 ## Dependencies
 
 - **B01** — programme and delivery model; supplies the unit, project and card the research action runs

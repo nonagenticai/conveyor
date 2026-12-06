@@ -299,6 +299,50 @@ Verify: B04.5 — `cargo nextest run -p conveyor-blog --test slice verify_slice_
 Verify: B04.6 — `cargo nextest run -p conveyor-blog --test context verify_step_returns_ids_and_prompt_refuses_over_budget`.
 Verify: B04.7 — `cargo nextest run -p conveyor-blog --test differential` with `python3 scripts/blog_check.py --check` on the same `docs/blog/fixtures/`; the test asserts the two verdicts agree.
 
+## Reuse sources
+
+- `nonagentic_homepage/scripts/research.py:check_dossier` — the dossier rules (chapters, pages,
+  quote page, artefact ref and date) the Rust validator must agree with.
+- `scripts/blog_check.py:285-311` — source-id resolution against `docs/blog/sources.toml` and
+  declared == cited.
+- `scripts/blog_check.py:52-54`, `:322-351` — `RESEARCH_SINCE = 2026-12-07` and the dossier-presence
+  rule.
+- `scripts/blog_check.py:340-345` — imports `check_dossier` when the manifest carries `research:`.
+- `docs/blog/sources.toml` — the registry every `[[source]].id` resolves against.
+- `docs/blog/research/<slug>.toml` — the TOML interchange `blog.dossier_export` must emit.
+- `crates/actions/src/documents/mod.rs:42` `MAX_OUTPUT_BYTES`, `:35` `MAX_UPLOAD_BYTES`, `:53`
+  `ALLOWED_CONTENT_TYPES` — the document envelope slices and verdicts live in.
+- `crates/actions/src/prompt/mod.rs:74-75` "Refused, never truncated", `:124` `prompt_over_budget` —
+  the backstop that refuses an over-budget step instead of truncating.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| Dossier TOML shape | Reuse as interchange | `blog_check.py` is the authority at the site repo and the TOML is what it expects |
+| Dossier validation | Build a Rust subset, differential against `blog_check.py` | Conveyor must not fork the checker; a divergent rule is a Rust defect |
+| Merge, slice, export | Build in a new pure `crates/blog` crate | No typed evidence model, merge, slice or export exists in conveyor |
+| Evidence documents | Reuse the documents store | `application/json`, `text/plain` and `text/markdown` are already allowed |
+| Context budget | Reuse the refusal path | Budgets are characters today; refusal is the only protection and no token counting exists |
+| Five ledger tables | Build only at corpus mode | The pilot ships documents-only and this plan writes no migration |
+| Ledger storage | Build in conveyor's own database and role | One service, one database, one user; no other service reads them |
+
+## Risks
+
+- **Unverified key spelling (`pages` vs `page`, `chapters` vs `chapter`)** — effect: export freezes
+  the wrong shape; mitigation: confirm against `docs/blog/research/the-goal-is-throughput.toml` and
+  `check_dossier` before export freezes.
+- **Document ceilings (1 MiB output, `text/html` not allowed)** — effect: article HTML cannot be
+  stored; mitigation: store TOML/JSON/plain text only, widening is B08.
+- **No token counting or chunking** — effect: a claim-id slice can still exceed the char budget;
+  mitigation: the `prompt_over_budget` refusal, and a token-budgeted slicer is a named gap.
+- **Validator drift from `blog_check.py`** — effect: conveyor and site disagree on a dossier;
+  mitigation: shared `docs/blog/fixtures/` and a differential test that fails on a divergent rule.
+- **Stable-id normalization open** — effect: a paraphrase edit changes an id, or two claims on one
+  page collide; mitigation: deterministic SHA-256 over the key, recorded as an open question.
+- **Corpus mode is designed, not migrated** — effect: a pilot may be mistaken for the live ledger;
+  mitigation: the pilot is documents-only and the migration lands with corpus mode.
+
 ## Dependencies
 
 - **B01** — the workflow and step contract must carry `{document_id, sha256}` and verdicts in
