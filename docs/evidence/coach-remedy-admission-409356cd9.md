@@ -15,7 +15,9 @@
 
 ## Engine proof (at 409356cd9)
 
-Run against real Postgres 19 (the CI image) in a fresh container; the coach actions, the
+Run against real Postgres in a fresh container matching the repository's CI image
+(`ci-public.yml`: `PG_IMAGE: postgres:19`, `postgres:19 -c fsync=off -c max_connections=300
+--shm-size=1g`), via `cargo test -p conveyor-actions --test coach`; the coach actions, the
 transaction, the board rules and the gates are the production code.
 
 | Scenario | Command | Result |
@@ -32,5 +34,6 @@ fix the same triages apply `ask` and record `fallback_from` with the refused cla
 ## Live clause
 
 The DoD's live clause — the coach v2 remedy step re-proven in a live run after the image rolls —
-is recorded on the issue after the merge. The issue itself notes the reject is expected to be
-rare (the unit guarantees it fails loudly if it recurs).
+is recorded on the issue after the merge. The fallback is observable, not loud: the refused class
+and its reason are recorded in the remedy's `fallback_from` detail, and a caller-named remedy
+still returns the refusal. The issue itself notes the reject is expected to be rare.
