@@ -806,6 +806,137 @@ async fn a_low_confidence_triage_routes_to_ask() {
     );
 }
 
+// ── REMEDY.1 / REMEDY.2 — the implied remedy must be one the interruption can carry (#1645) ──
+
+/// `@verify=REMEDY.1` — a transient triage on a flow interruption routes to a remedy it can
+/// apply. A flow interruption has no failed run, so its class's retry is not applicable; the
+/// coach routes to the human ask and records the refused class, instead of failing with
+/// `coach.no_run`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_flow_interruption_routes_to_a_remedy_it_can_apply() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "flow interrupted").await;
+    let (status, body) = running
+        .invoke(
+            "coach.interrupt",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "trigger_kind": "board_event",
+                // A flow input carries its own repeat key (the producer's signature).
+                "signature": format!("board_event|card.moved|to:{active}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let interruption =
+        Uuid::parse_str(&text(output(&body), "interruption_id")).expect("the interruption id");
+
+    let (status, body) = triage(&running, interruption, "transient", 0.9).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(
+        status, 201,
+        "a lawful triage produces a lawful remedy: {body}"
+    );
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+
+    // The retry was refused by the interruption's own state, and the ask was APPLIED.
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(detail["effect"]["kind"], json!("ask"), "{detail}");
+    assert_eq!(
+        detail["fallback_from"]["remedy_class"],
+        json!("retry"),
+        "{detail}"
+    );
+    assert!(
+        detail["fallback_from"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("coach.no_run")),
+        "the record names the refused class and its reason: {detail}"
+    );
+    let (_, state, _, _, approval) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(state, "remedied");
+    assert!(approval.is_some(), "the ask opens a human gate");
+    assert_eq!(
+        root_runs_for(&pg, &seeded, &card, ASK_FR_KEY).await,
+        1,
+        "the ask hands the card to ask_fr"
+    );
+}
+
+/// `@verify=REMEDY.2` — a conveyor_defect triage on an intake card does not fail the run. The
+/// class's block cannot move a card from intake to waiting; the coach routes to the human ask
+/// and records the refused move, instead of failing with `card-move-not-allowed`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_defect_triage_on_an_intake_card_routes_to_ask() {
+    let (pg, running, seeded) = fixture().await;
+    publish_processes(&running).await;
+    let (board, _active, _waiting) = board_lanes(&pg, &seeded).await;
+    // The fixture board gets its intake lane; the project type's matrix has no intake entry, so
+    // a move out of intake is refused exactly as the live board refused it.
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    let intake = conveyor_store::list::insert_list_tx(
+        &mut tx,
+        seeded.tenant,
+        &conveyor_store::list::NewList::new(
+            Uuid::parse_str(&board).expect("board"),
+            "Intake",
+            Decimal::from(2),
+            ListKind::Intake,
+        ),
+    )
+    .await
+    .expect("the intake lane")
+    .id
+    .to_string();
+    tx.commit().await.expect("commit the intake lane");
+
+    let card = create_card(&running, &board, &intake, "feature", "intake card").await;
+    let run = fail_run(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    err_card(&pg, &seeded, &run).await;
+    let (interruption, _, _, _, _) = interruption_row(&pg, &seeded, &card).await;
+
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.95).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(
+        status, 201,
+        "a lawful triage produces a lawful remedy: {body}"
+    );
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+
+    // The block was refused by the board's rules, and the ask was APPLIED.
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(detail["effect"]["kind"], json!("ask"), "{detail}");
+    assert_eq!(
+        detail["fallback_from"]["remedy_class"],
+        json!("block"),
+        "{detail}"
+    );
+    assert!(
+        detail["fallback_from"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("card-move-not-allowed")),
+        "the record names the refused move: {detail}"
+    );
+    assert_eq!(
+        card_lane(&pg, &seeded, &card).await,
+        Uuid::parse_str(&intake).expect("intake id"),
+        "the card stays in intake: the block was not half-applied"
+    );
+    let (_, state, _, _, approval) = interruption_row(&pg, &seeded, &card).await;
+    assert_eq!(state, "remedied");
+    assert!(approval.is_some(), "the ask opens a human gate");
+}
+
 // ── P2.1 — a repeat signature escalates ───────────────────────────────────────────────────
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
