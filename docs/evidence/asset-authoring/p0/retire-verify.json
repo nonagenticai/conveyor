@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-12-06T05:45Z",
+  "legacy": [
+    {
+      "id": "01a2024b-0bc1-7f17-8b1a-d55fc47fcecd",
+      "title": "Principle derivation \u2014 benefits to principles",
+      "status": "superseded",
+      "version": 4,
+      "replaced_by_id": "01a249dd-2c20-771f-bffa-766cc304ca12",
+      "replacement_status": "approved"
+    },
+    {
+      "id": "01a2024b-64c6-722f-9001-bd4ef1df6e49",
+      "title": "Principle realization \u2014 principles to the code and gates that enforce them",
+      "status": "superseded",
+      "version": 4,
+      "replaced_by_id": "01a249dd-a224-7921-a842-1f7f2a2ad4e6",
+      "replacement_status": "approved"
+    }
+  ],
+  "coverage_projectless": 0,
+  "evidence": {
+    "retire": [
+      "docs/evidence/asset-authoring/p0/20261206T051634Z/09-architecture.artifacts_retire-principle-derivation.txt",
+      "docs/evidence/asset-authoring/p0/20261206T051634Z/10-architecture.artifacts_retire-principle-realization.txt"
+    ],
+    "coverage": "docs/evidence/asset-authoring/p0/coverage-live.txt"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "P0",
+  "artifact_type_key": "principle_derivation",
+  "authoring_key": "p0-principle_derivation-v1",
+  "model": "models/preliminary_psa.archimate.json",
+  "view": "view-principle-derivation",
+  "title": "P0 — Principle derivation",
+  "purpose": "Show how the PF-1 principles P1–P10 derive from the programme's driver and record assessment against B1 auditable decisions and the outcome the decision can be reviewed after the fact.",
+  "scope": "P0 — the PF-1 principle set against B1 (the record's benefits row; the PF-1 catalogue row 01a2024a-b65e-7ac0-85ae-9d5faa632ab0).",
+  "stakeholders": [
+    "The Architecture Board",
+    "the programme office",
+    "the delivery team"
+  ],
+  "building_block": "motivation",
+  "viewpoint": "Motivation",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

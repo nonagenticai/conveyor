@@ -1,0 +1,3 @@
+# P0 — Principles (Preliminary / PSA)
+
+Action `models.create` for project P0, archimate 3.2 at preliminary/psa. Source docs/architecture/p0/models/preliminary_psa.archimate.json (0f3091a914e4).
