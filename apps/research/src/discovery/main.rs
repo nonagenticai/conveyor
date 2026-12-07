@@ -71,8 +71,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
     init_tracing();
     let config = Config::from_env();
     let address = config.address();
-    let state =
-        AppState::new(config).map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
+    let state = AppState::new(config)
+        .await
+        .map_err(|error| -> Box<dyn std::error::Error> { error.into() })?;
     let app = router::build_app(state);
 
     let listener = tokio::net::TcpListener::bind(&address).await?;
