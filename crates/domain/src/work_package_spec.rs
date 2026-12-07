@@ -378,8 +378,19 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
                         .map(|step| ScenarioStep {
                             kind: step.kind.clone(),
                             text: substitute(&step.text, headers, cells),
-                            docstring: step.docstring.clone(),
-                            table: step.table.clone(),
+                            docstring: step
+                                .docstring
+                                .as_ref()
+                                .map(|docstring| substitute(docstring, headers, cells)),
+                            table: step.table.as_ref().map(|rows| {
+                                rows.iter()
+                                    .map(|row| {
+                                        row.iter()
+                                            .map(|cell| substitute(cell, headers, cells))
+                                            .collect::<Vec<String>>()
+                                    })
+                                    .collect::<Vec<Vec<String>>>()
+                            }),
                         })
                         .collect(),
                     verify: verify.clone(),

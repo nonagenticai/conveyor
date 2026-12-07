@@ -670,7 +670,9 @@ clause is not ready.
 space, so the id names the test (or the issue body's `Verify:` line); the command itself stays on that line. `Scenario
 Outline` is expanded when parsed, so each example is a scenario. A scenario with no observable outcome or no verification
 is a draft, not acceptance. The authored feature text is stored; the parsed form
-(`{key, name, given[], when[], then[], verify}`) is derived, and the scenario-name slug is the stable key. The media
+(`{key, name, given[], when[], then[], verify, steps[{kind, text, docstring?, table?}]}`) is derived, and the
+scenario-name slug is the stable key. The ordered `steps` array carries each step's docstring and data table (first
+row = header); an outline's example substitution reaches them as it reaches the step text. The media
 CDP runner (§10.5) is a restricted browser executor, not this parser.
 
 **The INVEST Definition of Ready.** A work package is pulled — a run starts, or a card is assigned — only when each
@@ -699,8 +701,13 @@ returns the typed 422, and the database CHECK is the second door. The refusal co
 `work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
 `work_package_scenario_unknown` and `work_package_evidence_unmet`.
 
+**A stored spec that no longer parses.** A row written before a validator change can fail to re-parse. Every read
+and run-start path then answers one typed `409 work_package_spec_unsupported`, naming the stored spec — never a
+path-specific code and never an internal error.
+
 **Read and write surface.** `cards.spec_get` returns the spec with the parsed scenarios and the computed DoD;
-`cards.spec_put` writes it with the card's ETag/If-Match. `cards.get` carries the same read model. A scenario key is
+`cards.spec_put` writes it with the card's ETag/If-Match. `cards.get` carries the same read model, and the served
+snapshot's work section carries the same parsed spec, including each scenario's ordered `steps`. A scenario key is
 stable for the life of the spec; renaming a scenario invalidates the evidence that named the old key, which is the
 intended behaviour.
 
