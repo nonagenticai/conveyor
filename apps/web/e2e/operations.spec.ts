@@ -276,3 +276,136 @@ test("without ops:read the queue and the runbooks name the missing read", async 
     "runbooks.list is not in this role's manifest",
   );
 });
+
+// #1444 P3.1 — the three engine reads beside the cluster panel: the host's metrics (load,
+// memory, disk), the dependency tier's health and the whole stack. Every value on screen is the
+// action's own output, so each panel is asserted against the stubbed action result.
+// @verify=P3.1
+test("the host metrics, the dependency health and the stack render", async ({ page }) => {
+  await page.route("**/api/actions/ops.host_metrics/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          host: "example",
+          mechanism: "ssh",
+          cpu: { load_1: 0.75, load_5: 0.5, load_15: 0.25, cores: 8 },
+          memory: { total_bytes: 17179869184, used_bytes: 8589934592 },
+          disk: {
+            mount: "/",
+            total_bytes: 107374182400,
+            used_bytes: 53687091200,
+            available_bytes: 53687091200,
+          },
+          captured_at_unix_ms: 1796601600000,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/ops.dependency_health/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          tier: "platform",
+          checked_at: "2026-12-07T00:00:00Z",
+          dependencies: [
+            {
+              key: "estate-up",
+              kind: "http",
+              status: "up",
+              checked_at: "2026-12-07T00:00:00Z",
+            },
+            {
+              key: "estate-down",
+              kind: "http",
+              status: "down",
+              checked_at: "2026-12-07T00:00:00Z",
+              reason: "answered HTTP 503",
+            },
+          ],
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/ops.stack/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          tier: "platform",
+          checked_at: "2026-12-07T00:00:00Z",
+          app: { name: "conveyor", version: "0.1.0", status: "up" },
+          pods: {
+            state: "withheld",
+            reason:
+              "no cluster credential in this process; ops.pods is dispatched through tools.call under a run's binding (#958)",
+          },
+          dependencies: {
+            tier: "platform",
+            checked_at: "2026-12-07T00:00:00Z",
+            dependencies: [
+              {
+                key: "estate-up",
+                kind: "http",
+                status: "up",
+                checked_at: "2026-12-07T00:00:00Z",
+              },
+            ],
+          },
+        },
+      }),
+    }),
+  );
+
+  await page.goto("/operations");
+  await page.getByRole("tab", { name: "Cluster & host" }).click();
+  await page.getByLabel("Host").fill("example");
+
+  await page.getByRole("button", { name: "Read the metrics" }).click();
+  const metrics = page.getByTestId("operations-host-metrics");
+  await expect(metrics).toContainText("0.75");
+  await expect(metrics).toContainText(/\b8\b/);
+
+  await page.getByRole("button", { name: "Read the dependencies" }).click();
+  const dependencies = page.getByTestId("operations-dependencies");
+  await expect(dependencies).toContainText("estate-up");
+  await expect(dependencies).toContainText("estate-down");
+  await expect(dependencies).toContainText("answered HTTP 503");
+
+  await page.getByRole("button", { name: "Read the whole stack" }).click();
+  const stack = page.getByTestId("operations-stack");
+  await expect(stack).toContainText("conveyor");
+  await expect(stack).toContainText("0.1.0");
+  await expect(stack).toContainText("withheld");
+  await expect(stack).toContainText("no cluster credential in this process");
+});
+
+// #1444 P3.3 — a role whose manifest omits the three ops reads must be told which action is
+// missing, from the manifest itself, instead of an empty panel or a client-side guess.
+// @verify=P3.3
+test("without the three ops reads the sections name the missing action", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: { name: string }) =>
+        !["ops.host_metrics", "ops.dependency_health", "ops.stack"].includes(entry.name),
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await page.goto("/operations");
+  await page.getByRole("tab", { name: "Cluster & host" }).click();
+  await expect(
+    page.getByTestId("operations-host-metrics").locator("p.field-hint"),
+  ).toContainText("ops.host_metrics");
+  await expect(
+    page.getByTestId("operations-dependencies").locator("p.field-hint"),
+  ).toContainText("ops.dependency_health");
+  await expect(
+    page.getByTestId("operations-stack").locator("p.field-hint"),
+  ).toContainText("ops.stack");
+});
