@@ -69,7 +69,7 @@ theorem invoke_only_when_granted (g : Gate) (r out : Result)
   cases g
   · decide
   · have h' : (none : Option Result) = some out := by simpa [invoke] using h
-    cases h' 
+    cases h'
 
 /-! ## Result exclusivity: document, job or refusal — exactly one -/
 
