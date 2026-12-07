@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Application communication
+
+Action `architecture.artifacts_create` for type application_communication at c/hld. Model 01a24d36-3046-77c6-b243-e3f25241fc7b, view 01a24d3a-feb7-7b3e-b709-34e09230cf27, graph 145cb1197032.

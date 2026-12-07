@@ -120,6 +120,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/build/process-map/:map_id": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
+    "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),

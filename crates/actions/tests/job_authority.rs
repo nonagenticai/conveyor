@@ -199,6 +199,7 @@ fn request(fixture: &Fixture, action: &str, input: Value) -> conveyor_actions::I
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: None,
+            benchmark_case_id: None,
         }),
     }
 }

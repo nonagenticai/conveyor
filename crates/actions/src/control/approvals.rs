@@ -31,11 +31,11 @@ use uuid::Uuid;
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::views::Page;
+use crate::views::{EmptyIn, Page};
 
 use super::views::{
     ApprovalDecideIn, ApprovalDecisionOut, ApprovalListIn, ApprovalOut, ApprovalRequestIn,
-    ScenarioEvidenceIn,
+    GateKindOut, ScenarioEvidenceIn,
 };
 use super::{approval_error, invalid, store_error};
 
@@ -1618,4 +1618,42 @@ pub async fn require_human_gate_tx(
         ));
     }
     Ok(Some(id))
+}
+
+// ── the gate vocabulary (P8) ────────────────────────────────────────────────────────────
+
+/// The global approval-gate vocabulary: every gate any tenant uses, its SAFe value boundary and
+/// how many approving decisions it requires. Read-only reference data; an unknown gate is
+/// auto-registered as boundary `other` by the database trigger at insert time.
+#[crate::action(
+    name = "gate_kinds.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gate_kinds_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    _input: EmptyIn,
+) -> Result<Page<GateKindOut>, ActionError> {
+    let records = store::approval::list_gate_kinds_tx(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    Ok(Page {
+        items: records
+            .iter()
+            .map(|record| GateKindOut {
+                key: record.key.clone(),
+                boundary: record.boundary.clone(),
+                required_decisions: record.required_decisions,
+                description: record.description.clone(),
+            })
+            .collect(),
+        next_cursor: None,
+    })
 }

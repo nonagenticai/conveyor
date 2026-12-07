@@ -1,0 +1,298 @@
+# B06 — Review and fact/statement validation
+
+## Context
+
+B06 owns `BLOG-SPEC.md` §13 (the per-article review checklist) and §14 (anti-patterns): the rung
+on which a drafted article is checked, judged, corrected and re-checked before publication. The
+spec is the authority; the checker is its port. This plan fixes the decision-rung split of the
+checklist as amended 2026-12-06, names the deterministic Rust actions, the L2 editorial judgement
+and the row-5 claim/artefact verifier, and bounds the correction loop.
+
+B06 covers the **16-row** checklist: rows 1–16. Rows 17–19 are the figure rows of §11 and belong
+to B09. Row 15 (from 2026-12-07 the manifest names its dossier) is deterministic, but its rule
+lives in the research ledger owned by B03/B04; B06 executes it, it does not re-judge it.
+
+## Current state
+
+- `scripts/blog_check.py:check_article` (site repo, `nonagenticai/nonagentic_homepage`) is today's
+  deterministic checker. It validates the manifest keys and ranges, the taxonomy/role/RQ vocabulary,
+  source ids and the declared-versus-cited sets, slug/i18n collisions, the seven beats and their
+  order, the closing `questions` block, word bands and the OG card. `check_register` (line 421)
+  rejects a moved RQ status with no article. `RESEARCH_SINCE = date(2026, 12, 7)` (line 54) makes
+  the dossier row effective from that date.
+- The Python deliberately does **not** judge tone or whether the argument holds (module docstring,
+  lines 16–18). Those rows are the spec's review checklist, applied by a fresh agent (§15 step 6,
+  `blog-editor`). Today that is a prose instruction, not an executable gate.
+- Row 5 ("every conveyor claim has a dated artefact") has no mechanical implementation: the
+  Python checks citations but not conveyor sentences against a dossier.
+- No Rust blog crate or blog actions exist in conveyor today. The target actions below are new.
+- Conveyor's procedure domain already defines the judge: `Inspection::Checker` with the closed rule
+  set `CheckerRule::{Always, NonEmpty}` (`crates/domain/src/procedure.rs`). The workflow engine
+  plans at most one `Step` at a time and records each executed node in a `run_step` row
+  (`crates/workflow/src/engine.rs`, `Step`, `RecordedStep`). Actions are declared as `ActionSpec`
+  and registered through `registry()` / `assert_registry_consistent()`
+  (`crates/actions/src/registry.rs`).
+
+## Target design
+
+One review workflow per article, after the drafting stage of B05. The rungs are ordered so a
+mechanical defect never reaches an agent and an editorial verdict never moves run state.
+
+### 3.1 Rung split of the 16 rows
+
+| §13 row | Check | Rung | Mechanism |
+|---|---|---|---|
+| 1 | Seven beats present, in order, fixed ids | L0 | `blog.check` |
+| 2 | `claim:` verbatim in the lede | L0 | `blog.check` |
+| 3 | `transfer` names what does not transfer | L0 + L2 | L0: section present and non-empty; L2: boundary named |
+| 4 | Citations resolve to chapter/page and a `sources.toml` id | L0 | `blog.check` |
+| 5 | Every conveyor claim has a dated artefact | L0 + verifier | `blog.claim_map` join; unresolved to fresh verifier |
+| 6 | `evidence:` matches what the piece shows | L0 + L2 | L0: value in taxonomy; L2: level matches |
+| 7 | RQ stance recorded; register updated if status moved | L0 | `blog.check` (`check_register`) |
+| 8 | `share-text` stands alone | L0 | `blog.check` (length, hashtags, context-free phrase rules) |
+| 9 | `blog_check.py --check` exits 0 | L0 | `blog.check` |
+| 10 | `make verify` green, `dist/` committed | L0 | `blog.index_check` |
+| 11 | OG card committed | L0 | `blog.check` / `blog.index_check` |
+| 12 | First 40 words answer the title | L0 + L2 | L0: extract the first 40 visible words; L2: they answer the title |
+| 13 | Every page in `dist/sitemap.xml` | L0 | `blog.index_check` |
+| 14 | Article count below the 1000-page cap | L0 | `blog.index_check` |
+| 15 | Dossier named; every citation covered by a claim | L0 | `blog.check` calls the B03/B04 dossier ledger |
+| 16 | Article appears in `dist/blog/feed.xml` with canonical URL | L0 | `blog.index_check` |
+
+**L0 — deterministic, `crates/blog`.** `blog.check` is a port of `check_article`; the spec is the
+authority and any disagreement is a checker defect, not a spec defect. It emits findings with
+`slug`, `rule`, `level` and `message`, and never a tone or argument verdict.
+
+**L2 — judgement, fresh `blog-editor` run.** Rows 3, 6 and 12 are judged by an editor agent that
+was not the writer's run. Each verdict is one of `PASS | FAIL | UNVERIFIABLE` and must carry the
+quoted evidence it judged (the transfer sentence, the evidence-bearing sentence, the first 40
+words). A verdict without a quote is refused.
+
+**Row 5 — join, then verify.** `blog.claim_map` splits the body into sentences, classifies the
+conveyor assertions, and joins each to dossier claims and their artefacts. A resolved sentence
+names a claim id and a dated artefact. Each unresolved sentence is handed to a fresh
+`blog-fact-verifier` run with the exact sentence and the candidate dossier rows. A sentence whose
+only candidate is an **open** question is a failed assertion, not a pass.
+
+**Correction.** `blog-fixer` receives only the failing sections and `blog.dossier_slice` of the
+claims those sections depend on; it may change those sections only. The mechanical and L2 checks
+then re-run on the whole article. Re-check is bounded at **three attempts**; a fourth failure
+stops the run with a terminal finding that names the last verdict.
+
+### 3.2 State and separation of duties
+
+- L0 returns findings; it does not edit.
+- L2 returns a verdict with quoted evidence; it does not move run state and does not edit.
+- The fixer edits only after a FAIL; it cannot clear its own verdict.
+- Only workflow conditions transition the run. The editor/verifier never write the `run` or the
+  `run_step` outcome.
+
+## Critical assessment
+
+- **A process step cannot name `blog.check` as its judge.** The procedure inspection is
+  `Inspection::Checker` and its rule vocabulary is closed to `always | non_empty`
+  (`crates/domain/src/procedure.rs`, `CheckerRule::{Always, NonEmpty}`). An inspection cannot be
+  "run this action and branch on its findings". `blog.check` therefore runs as a workflow step,
+  not a procedure inspection, and the workflow **condition** consumes its result
+  (`crates/workflow/src/engine.rs`, `Step` / condition verdict). Any design that tries to express
+  the blog checker as a procedure `inspection` is wrong and is rejected here.
+- **There is no per-step artefact table.** The engine persists `run` plus `run_step`; the executed
+  node's output is the row's `output` column (`crates/workflow/src/engine.rs`, `RecordedStep`).
+  Claim maps, quoted verdicts, candidate rows and findings must ride in `run_step.output` (or be
+  recomputed), not in a side table. A plan that assumes an artefact store does not exist.
+- **L2 never moves state.** The editor and verifier return data. Only the engine's condition
+  transitions the run; this is what makes a self-certifying writer impossible rather than merely
+  discouraged.
+- **The port is a defect surface, not a rewrite opportunity.** `check_article` is the behavioural
+  baseline; the spec is the semantic authority. The differential test below is the guard: a
+  divergence is triaged as a checker defect, the spec decides, and the Python expectation is
+  corrected alongside it.
+- **Row 15 is not a B06 judgement.** The dossier coverage rule is B03/B04's ledger; B06 calls it
+  from `blog.check` and reports its findings. Duplicating the ledger here would create two
+  authorities.
+- **The site tree is a foreign input.** `blog.check` validates the homepage repo's `blog/`,
+  `docs/blog/` and `assets/` tree, not conveyor's own tree. The action needs that tree at a pinned
+  ref (B01); it must not assume the paths exist locally.
+
+## Tools and engine changes
+
+New crate `crates/blog` (package `conveyor-blog`), registered in `crates/actions/src/registry.rs`
+as `ActionSpec`s. All are read-only; none writes the article.
+
+| Action | Input | Output |
+|---|---|---|
+| `blog.manifest_parse` | article text | `fields`, body, parse findings |
+| `blog.check` | article + taxonomy, sources, roles, RQs, OG dir, pinned site tree | findings `[{slug, rule, level, message}]`; exit-equivalent ok/deny |
+| `blog.claim_map` | article body + dossier | `{sentences: [{text, claim_id?, artefact?, state: resolved|unresolved|failed}], candidates}` |
+| `blog.dossier_slice` | dossier + affected claim ids | the minimal dossier subset for the fixer |
+| `blog.index_check` | dist tree, sitemap, feed, tracked assets | findings for rows 10, 13, 14, 16 |
+
+Agents (workflow nodes, not actions):
+- `blog-editor` — L2 rows 3, 6, 12; fresh run, quoted-evidence verdict.
+- `blog-fact-verifier` — row 5 unresolved sentences, with exact sentence and candidates.
+- `blog-fixer` — failing sections only, from `blog.dossier_slice`.
+
+No shared engine change is required for the actions themselves: `ActionSpec` / `ActionKind` and
+`registry()` already carry them (`crates/actions/src/registry.rs`). If B08 needs to extend the
+workflow `condition` to branch on a structured action result, that change belongs to B08 and is
+referenced, not restated.
+
+## Reuse sources
+
+- `scripts/blog_check.py:check_article` — today's deterministic checker and the behavioural
+  baseline that `blog.check` ports.
+- `scripts/blog_check.py:check_register` (line 421) — rejects a moved RQ status with no article;
+  row 7's existing rule.
+- `scripts/blog_check.py:RESEARCH_SINCE` (line 54) — `date(2026, 12, 7)`, the dossier row's
+  effective date behind row 15.
+- `crates/domain/src/procedure.rs:CheckerRule::{Always, NonEmpty}` — the closed `Inspection::Checker`
+  vocabulary; why the blog checker cannot be a procedure inspection.
+- `crates/workflow/src/engine.rs:Step` / `RecordedStep` — one planned step at a time, each executed
+  node recorded in a `run_step` row whose `output` carries findings and verdicts.
+- `crates/actions/src/registry.rs:ActionSpec` / `registry()` / `assert_registry_consistent()` — how
+  the new `crates/blog` actions are declared and registered.
+- B04's claim and artefact schema — read by `blog.claim_map` and `blog.dossier_slice`; row 5 cannot
+  join without it.
+
+## Build vs reuse
+
+| Need | Decision | Why |
+|---|---|---|
+| L0 rows 1–16 | Build `blog.check` as a port of `scripts/blog_check.py:check_article` | The Python is the behavioural baseline; the spec is the semantic authority and a divergence is a checker defect |
+| L2 rows 3, 6, 12 | Reuse `agent.run` as a fresh `blog-editor` | A verdict without quoted evidence is refused, and the editor never moves run state |
+| Row 5 claim join and escalation | Build `blog.claim_map` plus a fresh `blog-fact-verifier` | No mechanical implementation exists today; a sentence answered from an open question is a failed assertion |
+| Correction scope | Build `blog-fixer` on `blog.dossier_slice` | It receives only failing sections and may change only those; every other beat stays byte-identical |
+| Per-step artefact storage | Reuse `run_step.output` (`RecordedStep`) | There is no per-step artefact table; claim maps and quoted verdicts ride there |
+| Checker as procedure inspection | Reject; use a workflow step and condition | `CheckerRule` is closed to `always \\| non_empty`; it cannot branch on action findings |
+| Differential baseline | Reuse the Python checker until the port is proven | Row 9 and the parity scenario compare the two finding sets |
+
+## Risks
+
+- **The port is a defect surface.** `blog.check` can diverge from `check_article` on any rule.
+  Mitigation: the differential test triages each divergence as a checker defect, the spec decides,
+  and the Python expectation is corrected alongside it.
+- **There is no artefact store.** A design that assumes a side table for claim maps or quoted
+  verdicts cannot run. Mitigation: outputs ride in `run_step.output` or are recomputed.
+- **Self-certification temptation.** An editor or verifier that wrote state could clear its own
+  verdict. Mitigation: L2 returns data only; only engine conditions transition the run.
+- **Row 15 could acquire a second authority.** Duplicating the dossier ledger here would create
+  one. Mitigation: `blog.check` calls the B03/B04 ledger and reports its findings, it does not
+  re-judge them.
+- **The site tree is a foreign input.** Its paths may not exist locally. Mitigation: read at the
+  pinned ref settled by B01; never assume local paths.
+- **`UNVERIFIABLE` is under-specified.** On rows 3, 6 or 12 the spec does not say whether it blocks
+  publication or routes to a human gate. Mitigation: it is recorded and never converted to PASS;
+  the question stays open.
+
+## Acceptance criteria
+
+The scenarios below prove the review rung split: mechanical rows fail deterministically, and only
+the judgement rows reach a fresh editor.
+
+```
+Feature: Review and fact/statement validation for a blog article
+
+  @verify=B06.1
+  Scenario: The deterministic checker enforces the mechanical rows
+    Given an article whose seven beats, ids and order match BLOG-SPEC section 3 and whose manifest satisfies section 6
+    When blog.check runs over it
+    Then it returns zero findings
+    And a fixture with an out-of-order beat returns exactly one finding naming the beat
+
+  @verify=B06.2
+  Scenario: The boundary row fails on a quoted transfer sentence
+    Given an article whose transfer section maps the framework but never states what does not transfer
+    When a fresh blog-editor run applies row 3
+    Then it returns FAIL with the quoted transfer sentence that only maps
+    And a verdict without a quote is refused
+
+  @verify=B06.3
+  Scenario: The fixer touches only the failing section
+    Given an L2 FAIL on the transfer section
+    When blog-fixer runs with blog.dossier_slice of the affected claims
+    Then the transfer section changes
+    And every other beat is byte-identical
+
+  @verify=B06.4
+  Scenario: The re-check loop is bounded
+    Given an article that still fails after a fix
+    When blog.check and blog-editor have run three times
+    Then the run stops with a terminal finding naming the last verdict
+    And no fourth attempt is planned
+
+  @verify=B06.5
+  Scenario: The deterministic checker never judges tone
+    Given an article with hyperbolic prose that satisfies every mechanical rule
+    When blog.check runs
+    Then it returns zero findings
+    And it emits no tone or argument verdict
+
+  @verify=B06.6
+  Scenario: Row 5 joins claims to artefacts and escalates the unresolved
+    Given an article body and its dossier
+    When blog.claim_map extracts the conveyor sentences and joins them to claims
+    Then each resolved sentence names a dossier claim and a dated artefact
+    And each unresolved sentence goes to the fresh verifier with the exact sentence and candidate rows
+    And a sentence answered from an open question is reported as a failed assertion
+
+  @verify=B06.7
+  Scenario: The Rust checker is differentially equal to blog_check.py
+    Given the fixture corpus under docs/blog/fixtures/
+    When blog.check and scripts/blog_check.py --check both run over it
+    Then the finding set by slug, rule and message is equal
+    And any disagreement is recorded as a checker defect against the Rust port
+
+  @verify=B06.8
+  Scenario: The writer's run cannot certify its own article
+    Given the authoring run that produced the draft
+    When the L2 judgement is requested within that run
+    Then it is refused
+    And a fresh blog-editor run returns PASS, FAIL or UNVERIFIABLE with quoted evidence
+    And UNVERIFIABLE is recorded, never converted to PASS
+```
+
+Verify B06.1: crates/blog/tests/acceptance.rs::b06_1 (to create)
+Verify B06.2: crates/blog/tests/acceptance.rs::b06_2 (to create)
+Verify B06.3: crates/blog/tests/acceptance.rs::b06_3 (to create)
+Verify B06.4: crates/blog/tests/acceptance.rs::b06_4 (to create)
+Verify B06.5: crates/blog/tests/acceptance.rs::b06_5 (to create)
+Verify B06.6: crates/blog/tests/acceptance.rs::b06_6 (to create)
+Verify B06.7: crates/blog/tests/parity.rs::differential_blog_check_py (to create)
+Verify B06.8: crates/blog/tests/acceptance.rs::b06_8 (to create)
+
+## Dependencies
+
+- **B04 — dossier data model (hard):** `blog.claim_map` and `blog.dossier_slice` read its claim and
+  artefact schema; row 5 cannot join without it.
+- **B09 — content contract (hard):** the taxonomy, beat ids, front-matter vocabulary and the
+  figure rows 17–19; `blog.check` reads B09's vocabulary files.
+- **B03 — research and evidence (hard for row 15):** the dossier ledger is the authority B06 calls.
+- **B01 — programme and delivery model (hard):** the workflow that hosts the review stage, and the
+  pinned read of the homepage tree.
+- **B08 — engine enablers (soft):** only if a workflow `condition` must branch on a structured
+  action result.
+- **B07 — publish and retrieval (soft):** rows 13 and 16 read the same `dist/` tree; the live
+  retrieval check is B07's.
+- Unit: #1711.
+
+## Out of scope
+
+- Rows 17–19 and every figure/visual rule — B09, §11.
+- Live retrieval verification and the `knowledge-refresh` run — B07, §8/§15.
+- Tone, voice, style and anti-patterns beyond the deterministic phrase rules of rows 8 and 12; the
+  L2 editor judges only rows 3, 6 and 12.
+- Publishing, build and `dist/` generation beyond reading their outputs.
+- Re-writing the Python checker; it is the differential baseline until the port is proven.
+
+## Open questions
+
+1. Does `blog.check` read the homepage tree at a pinned ref from conveyor, or receive an uploaded
+   tree per run? B01 must settle it; the parity corpus location follows the answer.
+2. Does the parity test compare warnings as well as errors, or only the error set?
+3. Is `UNVERIFIABLE` on row 3, 6 or 12 a publication block or a human-gate route? The spec does
+   not say.
+4. Which model and tenant run `blog-editor` and `blog-fact-verifier`, and is independence from the
+   writer guaranteed by run identity alone?
+5. Does row 8's "read aloud" reduce to deterministic rules (length, hashtags, no "this article"),
+   or is the remaining half a fourth L2 item? The spec lists it under §13 but does not assign a
+   judge.

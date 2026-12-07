@@ -26,6 +26,10 @@ pub enum FetchError {
     Status { status: u16, message: String },
     #[error("{0}")]
     Transport(String),
+    /// The body exceeded the configured cap and was not buffered past it.
+    /// `MAX_RESPONSE_BYTES` (default 8 MiB) states the bound in the contract.
+    #[error("payload_too_large: the response body exceeds the {limit}-byte cap")]
+    TooLarge { limit: usize },
 }
 
 #[derive(Debug, Clone)]
@@ -42,6 +46,33 @@ pub struct FetchOptions<'a> {
     pub headers: Option<&'a BTreeMap<String, String>>,
     pub cookies: Option<&'a BTreeMap<String, String>>,
     pub allowed_hosts: &'a [String],
+    /// Hard cap on the response body. The read stops at the cap; it never
+    /// buffers the oversized body to measure it.
+    pub max_body_bytes: usize,
+}
+
+/// The `charset` parameter of a `Content-Type` header, if present.
+fn charset_label(content_type: &str) -> Option<&str> {
+    content_type.split(';').skip(1).find_map(|parameter| {
+        let (name, value) = parameter.split_once('=')?;
+        if name.trim().eq_ignore_ascii_case("charset") {
+            Some(value.trim().trim_matches('"'))
+        } else {
+            None
+        }
+    })
+}
+
+/// Decode a body with its declared charset, BOM-sniffed otherwise — the rules
+/// `reqwest::Response::text()` applies. Kept here because the capped read
+/// replaces `text()`, which would buffer the whole body before measuring it.
+fn decode_body(body: &[u8], charset: Option<&str>) -> String {
+    let encoding = charset
+        .map(str::as_bytes)
+        .and_then(encoding_rs::Encoding::for_label)
+        .unwrap_or(encoding_rs::UTF_8);
+    let (text, _, _) = encoding.decode(body);
+    text.into_owned()
 }
 
 pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<FetchedPage, FetchError> {
@@ -92,13 +123,37 @@ pub async fn fetch_page(url: &str, options: &FetchOptions<'_>) -> Result<Fetched
 
     let status = response.status();
     let final_url = response.url().to_string();
-    let html_content = response.text().await.map_err(|error| {
-        if error.is_timeout() {
-            FetchError::Timeout(error.to_string())
-        } else {
-            FetchError::Transport(error.to_string())
+    let charset = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(charset_label)
+        .map(str::to_string);
+
+    // Read in chunks and stop at the cap: the oversized body is never buffered.
+    let mut response = response;
+    let mut body: Vec<u8> = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) => {
+                if body.len().saturating_add(chunk.len()) > options.max_body_bytes {
+                    return Err(FetchError::TooLarge {
+                        limit: options.max_body_bytes,
+                    });
+                }
+                body.extend_from_slice(&chunk);
+            }
+            Ok(None) => break,
+            Err(error) => {
+                return Err(if error.is_timeout() {
+                    FetchError::Timeout(error.to_string())
+                } else {
+                    FetchError::Transport(error.to_string())
+                });
+            }
         }
-    })?;
+    }
+    let html_content = decode_body(&body, charset.as_deref());
 
     if !status.is_success() {
         return Err(FetchError::Status {

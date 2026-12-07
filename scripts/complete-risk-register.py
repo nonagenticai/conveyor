@@ -23,7 +23,7 @@ What "complete" means (``docs/SPEC_V2.md`` §5.5; ``scripts/check-registers.py``
   this rework") is retired with a recorded ``response``, never left anonymously accepted.
 
 The owner policy is explicit and auditable. The role text in ``meta.owner`` maps to one of the
-organisation's 22 jobs; a row with no role text falls back to the accountable project owner
+organisation's 31 jobs; a row with no role text falls back to the accountable project owner
 (``pm``), or ``programme_manager`` for a programme-scope row. The chosen basis is recorded in
 ``meta.owner_basis`` on the row.
 

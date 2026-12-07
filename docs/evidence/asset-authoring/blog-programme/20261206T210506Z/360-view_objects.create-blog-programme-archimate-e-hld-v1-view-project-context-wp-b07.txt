@@ -1,0 +1,3 @@
+# wp-b07 on BLOG-PROGRAMME — Project context
+
+Action `view_objects.create`.

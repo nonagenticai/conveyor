@@ -1,0 +1,3 @@
+# Publish the blog-editorial-review procedure
+
+Action `procedures.publish` with approval 01a24d56-1e5b-791f-8d36-91664a5a6fe3.

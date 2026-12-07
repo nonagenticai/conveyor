@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Application communication — the render
+
+Action `documents.create` (image/svg+xml, 7009 bytes) of the published graph 145cb1197032.

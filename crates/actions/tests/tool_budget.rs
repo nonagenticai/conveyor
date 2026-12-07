@@ -148,6 +148,7 @@ impl Fixture {
                 prompt_version: Some("1".to_owned()),
                 prompt_sha256: None,
                 correlation_id: None,
+                benchmark_case_id: None,
             }),
         }
     }

@@ -31,6 +31,10 @@ conveyor-analysis = { path = "../analysis" }
 # The three exchange actions (S08 B2) call the pure renderer; CONTRACT §1 records the edge.
 conveyor-render = { path = "../render" }
 conveyor-store = { path = "../store" }
+# #1735 P2/P3: the per-case benchmark session's exec transport (Session/ExecOut). The sandbox
+# tools dispatch on the pool through this client; the crate is transport-only and imports no
+# action, so the edge is one-way.
+conveyor-runner = { path = "../runner" }
 base64 = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }

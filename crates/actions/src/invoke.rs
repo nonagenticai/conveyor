@@ -219,6 +219,10 @@ pub struct UsageContext {
     pub prompt_sha256: Option<String>,
     /// The value sent as `X-Correlation-Id`.
     pub correlation_id: Option<String>,
+    /// The trusted benchmark case this invocation works inside (#1735 P3), when the caller is the
+    /// benchmark pipeline's agent loop. Set server-side by the executor from the producer's
+    /// request field; **never** read from a model-supplied tool input, whose schema is closed.
+    pub benchmark_case_id: Option<Uuid>,
 }
 
 /// The owned capture data one successful external call hands to `record_bookkeeping`.
@@ -240,6 +244,36 @@ struct CaptureRow {
     /// token call; a media call with no measurable unit is unpriced, never $0.
     usage_unit: Option<&'static str>,
     usage_units: Option<Decimal>,
+    latency_ms: i32,
+}
+
+/// The owned identity of one REFUSED external call, handed to `record_failure` (conveyor#1660).
+///
+/// Mirrors [`CaptureRow`]'s identity fields — the same join keys and prompt identity the caller
+/// supplied — plus the classification the refusal arm knows: the upstream provider's status (if
+/// any), the cause class derived from it, the invocation outcome and the wall time. Built only
+/// for a `captures_usage` action whose caller supplied a [`UsageContext`]; every other failure
+/// passes `None` and writes no ledger row.
+#[derive(Clone, Debug)]
+struct FailureRefusal<'a> {
+    caller_kind: conveyor_domain::inference::CallerKind,
+    run_id: Option<Uuid>,
+    run_step_id: Option<Uuid>,
+    conversation_turn_id: Option<Uuid>,
+    eval_run_id: Option<Uuid>,
+    prompt_ref: Option<&'a str>,
+    prompt_version: Option<&'a str>,
+    prompt_sha256: Option<&'a str>,
+    /// Owned: the success path moves the local `correlation` into its own row, and the failure
+    /// arm must not keep that switch alive as a borrow.
+    correlation_id: Option<String>,
+    model: &'a str,
+    /// The UPSTREAM provider's HTTP status; `None` when no status was seen.
+    status_code: Option<u16>,
+    /// `entitlement | request | configuration | outage`.
+    cause: &'static str,
+    /// `refused | error | timeout` — never `ok`.
+    outcome: &'static str,
     latency_ms: i32,
 }
 
@@ -568,11 +602,15 @@ impl ActionError {
     /// The upstream's body is deliberately NOT included: it is untrusted text that may echo a
     /// credential, a prompt or an internal hostname, and a problem body is rendered by clients.
     /// The call site logs the (truncated) body for operators instead.
-    pub fn external_refused(service: &str, status: u16) -> Self {
+    ///
+    /// `cause` is the domain's classification of the upstream status
+    /// (`classify_upstream_status(...).as_str()`), so the caller's problem and the refusal
+    /// ledger name the same reason for the same answer.
+    pub fn external_refused(service: &str, status: u16, cause: &str) -> Self {
         Self::new(
             422,
             "action-external-refused",
-            format!("{service} refused the call with {status}"),
+            format!("{service} refused the call with {status} ({cause})"),
         )
     }
 
@@ -1608,6 +1646,28 @@ pub async fn invoke_with_timeout(
             .await;
     }
 
+    // #1735 P3: a detached handler is the third engine-dispatched arm. It runs on the pool with
+    // no invocation transaction held — the sandbox exec can outlive a statement timeout — and
+    // only the engine (the agent loop, which passes `Authority::Internal`) may reach it.
+    if let crate::resolve::ResolvedHandler::Compiled(HandlerRef::Detached(handler)) = &spec.handler
+    {
+        if !matches!(request.authority, Authority::Internal) {
+            return Err(ActionError::new(
+                403,
+                "internal_action",
+                format!(
+                    "{} runs inside an agent loop and is not directly callable",
+                    spec.name
+                ),
+            ));
+        }
+        let compiled = registry.get(&spec.name).ok_or_else(ActionError::internal)?;
+        return invoke_detached(
+            pool, compiled, *handler, ctx, input, input_hash, &request, timeout_ms,
+        )
+        .await;
+    }
+
     match spec.kind {
         ActionKind::Internal => {
             let compiled = registry.get(&spec.name).ok_or_else(ActionError::internal)?;
@@ -1676,6 +1736,171 @@ async fn invoke_imported(
         call.timeout_ms,
     )
     .await
+}
+
+/// Dispatch a detached handler: claim, commit, run on the pool, then record in a second short
+/// transaction (#1735 P3).
+///
+/// The shape mirrors [`invoke_external`]'s claim: the idempotency key is claimed and **committed
+/// before** the handler runs, so neither the handler's exec nor its own queries can see or hold
+/// the claim's transaction. The bookkeeping ([`record_bookkeeping`]) writes `action_invocation`,
+/// `audit_event` and the replay response in a short transaction of its own.
+#[allow(clippy::too_many_arguments)] // the engine's dispatch inputs, as `run_step` has
+async fn invoke_detached(
+    pool: &PgPool,
+    spec: &crate::spec::ActionSpec,
+    handler: crate::spec::DetachedFn,
+    ctx: HandlerCtx,
+    input: Value,
+    input_hash: String,
+    request: &InvokeRequest,
+    timeout_ms: u32,
+) -> Result<InvokeOutcome, ActionError> {
+    let name = spec.static_name();
+    if let Some(key) = request.idempotency_key.as_deref() {
+        let mut tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        // The handler's own deadline bounds the claim: a worker killed mid-exec must not block a
+        // retry for a day (the external path's #900 lesson).
+        let claimed = idempotency::begin(
+            &mut tx,
+            ctx.tenant,
+            name,
+            key,
+            &input_hash,
+            idempotency::in_flight_ttl(spec.timeout_ms),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = name, "claim detached idempotency key");
+            ActionError::internal()
+        })?;
+        if !claimed {
+            let found = idempotency::lookup(&mut tx, ctx.tenant, name, key, &input_hash)
+                .await
+                .map_err(|_| ActionError::internal())?;
+            let _ = tx.rollback().await;
+            return match found {
+                Lookup::Replay {
+                    status_code,
+                    response,
+                } => Ok(InvokeOutcome {
+                    status: u16::try_from(status_code).unwrap_or(200),
+                    body: response,
+                    etag: None,
+                    replayed: true,
+                    invocation_id: None,
+                }),
+                Lookup::ConflictHash => Err(ActionError::idempotency(
+                    "the same Idempotency-Key names a different input",
+                )),
+                Lookup::InFlight { expires_at } => Err(ActionError::idempotency_in_flight(
+                    claim_wait(Some(expires_at)),
+                )),
+                Lookup::Miss => Err(ActionError::idempotency_in_flight(claim_wait(None))),
+            };
+        }
+        tx.commit().await.map_err(|_| ActionError::internal())?;
+    }
+    // A dropped future (caller gone, deploy) must release the committed claim, exactly as the
+    // external path does (#577).
+    let claim = ClaimRelease::arm(pool, ctx.tenant, name, request.idempotency_key.as_deref());
+    let claim_settled = claim.as_ref().map(ClaimRelease::settled_flag);
+
+    let started = Instant::now();
+    let work = handler(pool, ctx.clone(), input);
+    let outcome = tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), work).await;
+    let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
+    let output = match outcome {
+        Ok(Ok(output)) => output,
+        Ok(Err(error)) => {
+            // A refusal is evidence like any other: the caller gets the typed error and the
+            // ledger sees the failed invocation (the internal path's rule).
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                error.outcome(),
+                error.audit_status(),
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(error);
+        }
+        Err(_) => {
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                "timeout",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(ActionError::timeout(name, timeout_ms));
+        }
+    };
+    let response = InvocationResponse::new(
+        output.value.clone(),
+        request.request_id.clone(),
+        elapsed as u64,
+    );
+    let body = if output.status == 204 {
+        Value::Null
+    } else {
+        serde_json::to_value(&response).map_err(ActionError::serialize)?
+    };
+
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = name, "begin detached bookkeeping");
+            ActionError::internal()
+        })?;
+    store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
+        .await
+        .map_err(|_| ActionError::internal())?;
+    let invocation_id = record_bookkeeping(
+        &mut tx,
+        ctx.tenant,
+        name,
+        spec.version,
+        &spec.spec_hash(),
+        &ctx.call(),
+        &input_hash,
+        request,
+        "ok",
+        elapsed,
+        "ok",
+        i32::from(output.status),
+        &body,
+        None,
+    )
+    .await?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, action = name, "commit detached bookkeeping");
+        ActionError::internal()
+    })?;
+    settle_claim(&claim_settled);
+    Ok(InvokeOutcome {
+        status: output.status,
+        body,
+        etag: output.etag,
+        replayed: false,
+        invocation_id: Some(invocation_id),
+    })
 }
 
 async fn invoke_internal(
@@ -1876,6 +2101,7 @@ async fn invoke_internal(
                 error.outcome(),
                 error.audit_status(),
                 elapsed,
+                None,
             )
             .await;
             Err(error)
@@ -1894,6 +2120,7 @@ async fn invoke_internal(
                 "timeout",
                 "error",
                 elapsed,
+                None,
             )
             .await;
             Err(ActionError::timeout(&spec.name, timeout_ms))
@@ -2343,6 +2570,8 @@ async fn invoke_external(
             "refused",
             "refused",
             elapsed,
+            // No call was made, so there is no refusal to classify.
+            None,
         )
         .await;
         settle_claim(&claim_settled);
@@ -2365,6 +2594,8 @@ async fn invoke_external(
             "error",
             "error",
             elapsed,
+            // No call was made: there is no upstream answer to classify.
+            None,
         )
         .await;
         settle_claim(&claim_settled);
@@ -2412,6 +2643,8 @@ async fn invoke_external(
                         "error",
                         "error",
                         elapsed,
+                        // A missing credential refuses before the call: nothing to classify.
+                        None,
                     )
                     .await;
                     settle_claim(&claim_settled);
@@ -2576,36 +2809,88 @@ async fn invoke_external(
     let failure_ctx = (*ctx).clone();
     let failure_hash = input_hash.clone();
     let failure_settled = claim_settled.clone();
-    let failure = |error: ActionError, breaker: bool| {
-        let failure_ctx = failure_ctx.clone();
-        let failure_hash = failure_hash.clone();
-        let settled = failure_settled.clone();
-        async move {
-            if breaker {
-                breaker_record_failure(ctx.tenant, call.name, Instant::now());
-            }
-            record_failure(
-                pool,
-                call.name,
-                call.version,
-                &failure_ctx,
-                &failure_hash,
-                request,
-                error.outcome(),
-                error.audit_status(),
-                elapsed,
-            )
-            .await;
-            // AFTER the recorder: `record_failure` releases the claim itself, so disarming first
-            // would leave the row behind if this future is dropped mid-recorder. A late duplicate
-            // delete is the harmless side, and this ordering has none.
-            settle_claim(&settled);
-            Err(error)
+    // The refusal row's identity (conveyor#1660). Built only for a metered call whose caller
+    // supplied a usage context: a pre-send refusal records nothing because no call was made, and
+    // a non-model external action has no ledger to write. Each arm fills the status, the cause
+    // and the invocation outcome.
+    let refusal_base = (call.captures_usage && request.usage.is_some()).then(|| {
+        let usage = request.usage.as_ref().expect("checked in the condition");
+        FailureRefusal {
+            caller_kind: usage.caller_kind,
+            run_id: usage.run_id,
+            run_step_id: usage.run_step_id,
+            conversation_turn_id: usage.conversation_turn_id,
+            eval_run_id: usage.eval_run_id,
+            prompt_ref: usage.prompt_ref.as_deref(),
+            prompt_version: usage.prompt_version.as_deref(),
+            prompt_sha256: usage.prompt_sha256.as_deref(),
+            correlation_id: correlation.clone(),
+            model: request
+                .input
+                .get("model")
+                .and_then(Value::as_str)
+                .filter(|model| !model.is_empty())
+                .unwrap_or("unrouted"),
+            status_code: None,
+            cause: conveyor_domain::inference::RefusalCause::Outage.as_str(),
+            outcome: "error",
+            latency_ms: elapsed,
         }
-    };
+    });
+    let failure =
+        |error: ActionError, breaker: bool, refusal: Option<(Option<u16>, &'static str)>| {
+            let failure_ctx = failure_ctx.clone();
+            let failure_hash = failure_hash.clone();
+            let settled = failure_settled.clone();
+            // The row this arm wrote, when the call was metered and carried a usage context. A
+            // refusal tuple with no base (a non-metered action) writes nothing.
+            let refusal_row = match (refusal_base.as_ref(), refusal) {
+                (Some(base), Some((status_code, cause))) => Some(FailureRefusal {
+                    status_code,
+                    cause,
+                    outcome: error.outcome(),
+                    ..base.clone()
+                }),
+                _ => None,
+            };
+            async move {
+                if breaker {
+                    breaker_record_failure(ctx.tenant, call.name, Instant::now());
+                }
+                record_failure(
+                    pool,
+                    call.name,
+                    call.version,
+                    &failure_ctx,
+                    &failure_hash,
+                    request,
+                    error.outcome(),
+                    error.audit_status(),
+                    elapsed,
+                    refusal_row.as_ref(),
+                )
+                .await;
+                // AFTER the recorder: `record_failure` releases the claim itself, so disarming first
+                // would leave the row behind if this future is dropped mid-recorder. A late duplicate
+                // delete is the harmless side, and this ordering has none.
+                settle_claim(&settled);
+                Err(error)
+            }
+        };
 
     let (status, body) = match result {
-        Err(_) => return failure(ActionError::timeout(call.name, timeout_ms), false).await,
+        Err(_) => {
+            return failure(
+                ActionError::timeout(call.name, timeout_ms),
+                false,
+                // No status: the provider never answered, which the rule classes as an outage.
+                Some((
+                    None,
+                    conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                )),
+            )
+            .await;
+        }
         Ok(Err(error)) => {
             // Debug, not Display: reqwest's Display is the generic "error sending request for
             // url (...)"; the Debug form carries the source chain (connect vs send vs reset),
@@ -2614,7 +2899,16 @@ async fn invoke_external(
             // Distinct from `upstream_failed`: the service never ANSWERED, so a caller cannot
             // tell a refused connection from a reset after delivery. It must not retry this the
             // way it retries a 5xx (the request may already have been served and billed).
-            return failure(ActionError::upstream_unreachable(service), true).await;
+            return failure(
+                ActionError::upstream_unreachable(service),
+                true,
+                // Transport failure, no status: the provider's side of the contract.
+                Some((
+                    None,
+                    conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                )),
+            )
+            .await;
         }
         Ok(Ok(response)) => response,
     };
@@ -2643,9 +2937,11 @@ async fn invoke_external(
         );
         // Never trip the breaker: the host is answering, the credential is what is wrong, and an
         // open breaker would keep refusing the call after the tenant seals a valid licence.
+        let cause = conveyor_domain::inference::classify_upstream_status(Some(status.as_u16()));
         return failure(
             ActionError::licence_refused(service, ctx.tenant, marker),
             false,
+            Some((Some(status.as_u16()), cause.as_str())),
         )
         .await;
     }
@@ -2661,20 +2957,39 @@ async fn invoke_external(
             upstream = %truncate(&detail),
             "external service refused the call"
         );
+        let cause = conveyor_domain::inference::classify_upstream_status(Some(status.as_u16()));
         return failure(
-            ActionError::external_refused(service, status.as_u16()),
+            ActionError::external_refused(service, status.as_u16(), cause.as_str()),
             false,
+            Some((Some(status.as_u16()), cause.as_str())),
         )
         .await;
     }
     if status.is_server_error() {
-        return failure(ActionError::upstream_failed(service, status.as_u16()), true).await;
+        return failure(
+            ActionError::upstream_failed(service, status.as_u16()),
+            true,
+            Some((
+                Some(status.as_u16()),
+                conveyor_domain::inference::RefusalCause::Outage.as_str(),
+            )),
+        )
+        .await;
     }
     let output: Value = match serde_json::from_slice(&body) {
         Ok(value) => value,
         Err(error) => {
             tracing::warn!(%error, action = call.name, "external response was not JSON");
-            return failure(ActionError::upstream_failed(service, status.as_u16()), true).await;
+            // A 2xx the engine cannot read is the provider failing its own contract.
+            return failure(
+                ActionError::upstream_failed(service, status.as_u16()),
+                true,
+                Some((
+                    Some(status.as_u16()),
+                    conveyor_domain::inference::RefusalCause::Outage.as_str(),
+                )),
+            )
+            .await;
         }
     };
     breaker_record_success(ctx.tenant, call.name);
@@ -3136,6 +3451,12 @@ pub(crate) async fn record_unavailable_decision(
 }
 
 /// Record a refused/error/timeout invocation in its own short transaction.
+///
+/// When the failed call was a metered model call, `refusal` carries the identity and the
+/// classification of the upstream answer and one `inference_call` row is written beside the
+/// invocation and audit rows (conveyor#1660). That write runs under its own savepoint and never
+/// propagates: a ledger fault must not roll back the failure record, and bookkeeping never
+/// changes the call's outcome.
 #[allow(clippy::too_many_arguments)]
 async fn record_failure(
     pool: &PgPool,
@@ -3147,6 +3468,7 @@ async fn record_failure(
     outcome: &'static str,
     audit_status: &'static str,
     duration_ms: i32,
+    refusal: Option<&FailureRefusal<'_>>,
 ) {
     let tenant = ctx.tenant;
     let short = async {
@@ -3162,7 +3484,7 @@ async fn record_failure(
             duration_ms,
             trace_id: request.trace_id.as_deref(),
         };
-        store::actions::record_invocation(&mut tx, tenant, &record).await?;
+        let invocation_id = store::actions::record_invocation(&mut tx, tenant, &record).await?;
         let mut entry = AuditEntry::service(action, audit_status);
         entry.actor_id = Some(ctx.actor_id);
         entry.actor_kind = sanitize_actor_kind(&ctx.actor_kind);
@@ -3171,6 +3493,54 @@ async fn record_failure(
         audit::record(&mut tx, tenant, &entry)
             .await
             .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
+        // S16 (conveyor#1660): a refused model call leaves a classified ledger row, the same
+        // row shape a successful call writes. It runs under its own savepoint so a ledger fault
+        // rolls back only its own row — the invocation and audit records above stand, and the
+        // caller's outcome is already decided.
+        if let Some(refusal) = refusal {
+            let call = store::inference::NewRefusalCall {
+                action_invocation_id: Some(invocation_id),
+                trace_id: request.trace_id.as_deref(),
+                correlation_id: refusal.correlation_id.as_deref(),
+                caller_kind: refusal.caller_kind.as_str(),
+                run_id: refusal.run_id,
+                run_step_id: refusal.run_step_id,
+                conversation_turn_id: refusal.conversation_turn_id,
+                eval_run_id: refusal.eval_run_id,
+                prompt_ref: refusal.prompt_ref,
+                prompt_version: refusal.prompt_version,
+                prompt_sha256: refusal.prompt_sha256,
+                model: refusal.model,
+                latency_ms: refusal.latency_ms,
+                outcome: refusal.outcome,
+                status_code: refusal.status_code.map(i32::from),
+                cause: refusal.cause,
+            };
+            match sqlx::query("SAVEPOINT s16_refusal").execute(&mut *tx).await {
+                Ok(_) => match store::inference::insert_refusal_tx(&mut tx, tenant, &call).await {
+                    Ok(_) => {
+                        let _ = sqlx::query("RELEASE SAVEPOINT s16_refusal")
+                            .execute(&mut *tx)
+                            .await;
+                    }
+                    Err(error) => {
+                        let _ = sqlx::query("ROLLBACK TO SAVEPOINT s16_refusal")
+                            .execute(&mut *tx)
+                            .await;
+                        tracing::warn!(
+                            %error,
+                            action = action,
+                            "inference refusal ledger write failed; the failure record stands"
+                        );
+                    }
+                },
+                Err(error) => tracing::warn!(
+                    %error,
+                    action = action,
+                    "inference refusal ledger savepoint failed; the failure record stands"
+                ),
+            }
+        }
         // v1-w4b-5: a refusal is the gate saying no, and the handler's own transaction rolled
         // back, so the durable record belongs here with the invocation and the audit event.
         // The gate is the input's `gate` when it names one; otherwise the action itself is the

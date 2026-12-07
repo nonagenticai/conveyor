@@ -1,0 +1,3 @@
+# Request publish 01a24d2d-aaf4-72e3-bf02-ae8442ba7540
+
+Action `documents.request_publish` at If-Match 1.

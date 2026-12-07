@@ -387,6 +387,10 @@ async fn the_scientific_toolkit_publishes_published_and_calls() {
     );
 }
 
+/// An unset destination is the typed refusal, never a call to a guessed host — the same path a
+/// missing `CONVEYOR_EXTERNAL_STRATA_RAG_URL` took before #1699 set it.
+///
+/// @verify=t14-unset-destination-stays-typed
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unconfigured_toolkit_is_draft_and_uncallable() {
     let _serial = SERIAL.lock().await;
@@ -480,6 +484,10 @@ async fn a_failed_probe_unbinds_and_the_call_is_409() {
 
 // ── P2.2 ────────────────────────────────────────────────────────────────────────────────
 
+/// @verify=t14-webscraper-probe-lists-tools
+/// @verify=t14-webscraper-live-call
+/// @verify=t14-media-discovery-probe-lists-tools
+/// @verify=t14-catalogue-probe-has-no-unconfigured-row
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_probe_green_toolkit_is_callable() {
     let _serial = SERIAL.lock().await;
@@ -649,10 +657,13 @@ async fn the_published_tool_carries_its_contract() {
 
 // ── #561: the research and Lean wave ─────────────────────────────────────────────────────
 
-/// #561 P4.3: the research and Lean manifests publish once, each as a draft; a draft resolves no
-/// binding, and the probe reports the destination's health path instead of inventing one.
+/// @verify=t14-webscraper-published
+/// #561 P4.3: the research and Lean manifests publish once. #1672 publishes the scraper (its
+/// destination is configured and the service answers); the Lean toolkit stays a draft until its
+/// own live call is recorded. A draft resolves no binding; the published scraper binds and answers
+/// through the broker.
 ///
-/// A draft has no resolvable binding, so there is nothing for a failed probe to disable here; the
+/// A draft has no resolvable binding, so there is nothing for a failed probe to disable; the
 /// unbind/re-enable path is the published `coding` binding in `a_failed_probe_unbinds_and_the_call_is_409`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_research_and_lean_wave_publishes_once() {
@@ -662,7 +673,10 @@ async fn the_research_and_lean_wave_publishes_once() {
     support::set_env("CONVEYOR_EXTERNAL_LEAN4_URL", &fixture.stub.base);
 
     let first = fixture.publish().await;
-    for key in ["webscraper", "lean4"] {
+    // #1672 publishes the scraper: its destination is set on both deployed containers and the
+    // service answers, so the T14 gate (a probe and one live call) is met. The Lean toolkit stays
+    // a draft until its own live call is recorded.
+    for (key, expected) in [("webscraper", "published"), ("lean4", "draft")] {
         let row = outcomes(&first)
             .into_iter()
             .find(|(k, _, _)| k == key)
@@ -673,7 +687,7 @@ async fn the_research_and_lean_wave_publishes_once() {
             "{key}: {first}"
         );
         let (status, version) = fixture.toolkit_status(key).await;
-        assert_eq!((status.as_str(), version), ("draft", 1), "{key}");
+        assert_eq!((status.as_str(), version), (expected, 1), "{key}");
     }
 
     let second = fixture.publish().await;
@@ -686,14 +700,12 @@ async fn the_research_and_lean_wave_publishes_once() {
         assert_eq!(row.2, 1, "{key}: {second}");
     }
 
-    // A draft binds nothing: the broker refuses before any destination call.
-    fixture.bind("webscraper", "read").await;
+    // A draft binds nothing: the broker refuses before any destination call. `lean4` is the
+    // wave's remaining draft, so the assertion lives there now.
+    fixture.bind("lean4", "read").await;
     let hits = fixture.stub.hits();
     let (code, body) = fixture
-        .call(
-            "webscraper.scrape_url",
-            json!({"url": "https://example.test/page"}),
-        )
+        .call("lean4.check", json!({"source": "#check 1"}))
         .await;
     assert_eq!(code, 409, "{body}");
     assert_eq!(body["type"], "tool_not_ready", "{body}");

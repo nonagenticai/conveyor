@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Programme cadence
+
+Action `architecture.artifacts_supersede` at If-Match 2.

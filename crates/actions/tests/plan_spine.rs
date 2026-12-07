@@ -1468,11 +1468,27 @@ async fn cadences_and_stakeholder_profiles_are_rows() {
     let (_pg, running, _seeded) = fixture().await;
     let programme = create_programme(&running, "Cadence programme").await;
 
+    // P4: a PI is a timeboxed commitment inside a tranche (the ART).
+    let (status, tranche) = running
+        .invoke(
+            "tranches.create",
+            "dev:alice",
+            json!({"programme_id": programme, "number": 0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{tranche}");
+    let tranche_id = id_of(output(&tranche), "id");
+
     let (status, cadence) = running
         .invoke(
             "cadences.create",
             "dev:alice",
-            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1"}),
+            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1",
+                   "tranche_id": tranche_id, "starts_on": "2027-01-05",
+                   "ends_on": "2027-03-29"}),
             None,
             None,
             None,

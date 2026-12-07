@@ -64,7 +64,10 @@ pub struct ExternalAction {
 /// What an imported action dispatches to.
 #[derive(Clone, Debug)]
 pub enum ResolvedHandler {
-    /// A compiled handler reference (internal, external, broker or tool destination).
+    /// A compiled handler reference (internal, external, broker, tool destination or detached).
+    /// A detached handler (#1735 P3) is compiled-only: an imported action row can never name one,
+    /// because [`ResolvedAction::from_row`] only ever builds [`Self::External`] or
+    /// [`Self::Workflow`].
     Compiled(crate::spec::HandlerRef),
     /// An imported HTTP operation.
     External(ExternalAction),

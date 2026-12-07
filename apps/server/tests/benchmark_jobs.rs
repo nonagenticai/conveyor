@@ -314,6 +314,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use conveyor_domain::TenantId;
+use conveyor_server::benchmark_producer::produce;
 use conveyor_server::benchmark_worker;
 use conveyor_store as store;
 use conveyor_store::benchmark::{NewRun, SeedDocument, SeedInstance};
@@ -324,6 +325,10 @@ struct Stub {
     jobs: Arc<Mutex<Vec<String>>>,
     events: Arc<Mutex<Vec<String>>>,
     log: Arc<Mutex<String>>,
+    /// Every created object body, so a test can assert the session Job's P2 manifest (#1735 P4).
+    manifests: Arc<Mutex<Vec<serde_json::Value>>>,
+    /// Every session exec argv, in order.
+    execs: Arc<Mutex<Vec<String>>>,
 }
 
 impl Stub {
@@ -345,6 +350,7 @@ async fn create_configmap(
         .unwrap_or_default()
         .to_owned();
     stub.record(format!("configmap:create:{name}"));
+    stub.manifests.lock().expect("manifests").push(body.clone());
     (StatusCode::CREATED, Json(body))
 }
 
@@ -358,6 +364,7 @@ async fn create_job(
         .to_owned();
     stub.jobs.lock().expect("jobs").push(name.clone());
     stub.record(format!("job:create:{name}"));
+    stub.manifests.lock().expect("manifests").push(body.clone());
     (StatusCode::CREATED, Json(body))
 }
 
@@ -365,9 +372,35 @@ async fn get_job(
     State(stub): State<Stub>,
     Path((_ns, name)): Path<(String, String)>,
 ) -> impl IntoResponse {
-    // The stub finishes every Job immediately, so the second tick reads it Succeeded.
     stub.record(format!("job:get:{name}"));
+    // A session Job must stay Running until the ready marker is read; every other Job is the
+    // grading Job, and the stub finishes it immediately so the second tick reads it Succeeded.
+    if name.starts_with("swbs-") {
+        return Json(json!({"status": {"active": 1}}));
+    }
     Json(json!({"status": {"succeeded": 1}}))
+}
+
+/// The run's session Jobs, found by the `conveyor/run` label the P2 client sends.
+///
+/// The name is synthesised deterministically for the run, so a test can bind a case to it without
+/// creating a Job first (the cancel and reaper paths delete by label, not by stored name).
+async fn list_jobs(
+    State(stub): State<Stub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> impl IntoResponse {
+    let selector = query.get("labelSelector").cloned().unwrap_or_default();
+    stub.record(format!("jobs:list:{selector}"));
+    let session = selector
+        .split(',')
+        .find_map(|pair| pair.strip_prefix("conveyor/run="))
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .map(|run| format!("swbs-{}-case-a1", &run.simple().to_string()[..12]));
+    let items: Vec<serde_json::Value> = session
+        .into_iter()
+        .map(|name| json!({"metadata": {"name": name}}))
+        .collect();
+    Json(json!({ "items": items }))
 }
 
 async fn list_pods(Query(query): Query<HashMap<String, String>>) -> impl IntoResponse {
@@ -376,7 +409,8 @@ async fn list_pods(Query(query): Query<HashMap<String, String>>) -> impl IntoRes
         .and_then(|selector| selector.strip_prefix("job-name="))
         .map(|name| format!("{name}-pod"))
         .unwrap_or_else(|| "pod".to_owned());
-    Json(json!({"items": [{"metadata": {"name": pod}}]}))
+    // `phase` matters: the session exec resolves the *Running* pod by it (#1735 P2).
+    Json(json!({"items": [{"metadata": {"name": pod}, "status": {"phase": "Running"}}]}))
 }
 
 async fn read_log(
@@ -384,7 +418,54 @@ async fn read_log(
     Path((_ns, pod)): Path<(String, String)>,
 ) -> impl IntoResponse {
     stub.record(format!("pod:log:{pod}"));
+    if pod.starts_with("swbs-") {
+        // The P2 session script prints this once the test patch is applied and committed.
+        return "CONVEYOR_SESSION_READY\n".to_owned();
+    }
     stub.log.lock().expect("log").clone()
+}
+
+/// The Kubernetes exec WebSocket the P2 client dials (protocol v5).
+///
+/// It records the argv, then answers the client's stdin-close with the command's stdout on
+/// channel 1 and a `Success` status on channel 3. `git diff HEAD` answers the workspace diff; the
+/// other git steps answer nothing.
+async fn exec(
+    ws: axum::extract::ws::WebSocketUpgrade,
+    Query(pairs): Query<Vec<(String, String)>>,
+    State(stub): State<Stub>,
+) -> axum::response::Response {
+    let argv: Vec<String> = pairs
+        .iter()
+        .filter(|(key, _)| key == "command")
+        .map(|(_, value)| value.clone())
+        .collect();
+    stub.execs.lock().expect("execs").push(argv.join(" "));
+    stub.record(format!("exec:{}", argv.join(" ")));
+    let is_diff = argv.join(" ") == "git diff HEAD";
+    ws.protocols(["v5.channel.k8s.io"])
+        .on_upgrade(move |mut socket| async move {
+            use axum::extract::ws::Message;
+            // The client writes stdin (none here) and closes the channel even when empty.
+            while let Some(Ok(message)) = socket.recv().await {
+                if let Message::Binary(bytes) = message
+                    && bytes.first() == Some(&255)
+                {
+                    break;
+                }
+            }
+            if is_diff {
+                let mut frame = vec![1u8];
+                frame.extend_from_slice(SESSION_DIFF.as_bytes());
+                if socket.send(Message::Binary(frame.into())).await.is_err() {
+                    return;
+                }
+            }
+            let status = json!({"status": "Success"}).to_string();
+            let mut frame = vec![3u8];
+            frame.extend_from_slice(status.as_bytes());
+            let _ = socket.send(Message::Binary(frame.into())).await;
+        })
 }
 
 async fn delete_job(
@@ -401,6 +482,67 @@ async fn delete_configmap(
 ) -> impl IntoResponse {
     stub.record(format!("configmap:delete:{name}"));
     StatusCode::OK
+}
+
+/// The workspace diff the fake session returns for `git diff HEAD` — source only; the producer
+/// resets the test-patch paths before diffing, so a test file never appears here.
+const SESSION_DIFF: &str = "diff --git a/django/core.py b/django/core.py\n\
+--- a/django/core.py\n\
++++ b/django/core.py\n\
+@@ -1 +1 @@\n\
+-a\n\
++b\n";
+
+/// The stub Kubernetes API the P2 session client and the S17 driver share.
+fn stub_app(stub: Stub) -> Router {
+    Router::new()
+        .route("/api/v1/namespaces/{ns}/configmaps", post(create_configmap))
+        .route(
+            "/api/v1/namespaces/{ns}/configmaps/{name}",
+            delete(delete_configmap),
+        )
+        .route(
+            "/apis/batch/v1/namespaces/{ns}/jobs",
+            get(list_jobs).post(create_job),
+        )
+        .route(
+            "/apis/batch/v1/namespaces/{ns}/jobs/{name}",
+            get(get_job).delete(delete_job),
+        )
+        .route("/api/v1/namespaces/{ns}/pods", get(list_pods))
+        .route("/api/v1/namespaces/{ns}/pods/{pod}/log", get(read_log))
+        .route("/api/v1/namespaces/{ns}/pods/{pod}/exec", get(exec))
+        .with_state(stub)
+}
+
+/// Serialises the two tests that configure the process-global session runbook.
+static SESSION_SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Serve the stub API and return its base URL.
+async fn serve(app: Router) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    format!("http://{address}")
+}
+
+/// A minimal inference router: one final answer, no tools.
+async fn inference(Json(_body): Json<serde_json::Value>) -> impl IntoResponse {
+    Json(json!({
+        "id": "chatcmpl-jobs",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [{
+            "index": 0,
+            "message": {"role": "assistant", "content": "done"},
+            "finish_reason": "stop",
+        }],
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+    }))
 }
 
 fn instance(id: &str) -> SeedInstance {
@@ -439,27 +581,7 @@ async fn the_driver_starts_grades_and_finishes_a_control_run() {
     let stub = Stub::default();
     *stub.log.lock().expect("log") =
         ">>>>> Applied Patch\n>>>>> conveyor-bench eval\n\n>>>>> End Test Output\n".to_owned();
-    let app = Router::new()
-        .route("/api/v1/namespaces/{ns}/configmaps", post(create_configmap))
-        .route(
-            "/api/v1/namespaces/{ns}/configmaps/{name}",
-            delete(delete_configmap),
-        )
-        .route("/apis/batch/v1/namespaces/{ns}/jobs", post(create_job))
-        .route(
-            "/apis/batch/v1/namespaces/{ns}/jobs/{name}",
-            get(get_job).delete(delete_job),
-        )
-        .route("/api/v1/namespaces/{ns}/pods", get(list_pods))
-        .route("/api/v1/namespaces/{ns}/pods/{pod}/log", get(read_log))
-        .with_state(stub.clone());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("bind the stub");
-    let address = listener.local_addr().expect("stub address");
-    tokio::spawn(async move {
-        let _ = axum::serve(listener, app).await;
-    });
+    let address = serve(stub_app(stub.clone())).await;
 
     // The in-memory backend is the object store's own implementation (S09's test path); the
     // driver keeps every log as an S09 document, so the test needs a real sink.
@@ -509,7 +631,7 @@ async fn the_driver_starts_grades_and_finishes_a_control_run() {
 
     let config = SandboxConfig {
         namespace: "swe-bench".to_owned(),
-        api_url: format!("http://{address}"),
+        api_url: address.clone(),
         token: "test".to_owned(),
         ca_pem: None,
         node_selector: None,
@@ -611,4 +733,494 @@ async fn the_driver_starts_grades_and_finishes_a_control_run() {
         "every case carries the grader's verdict and its stored log"
     );
     tx.rollback().await.ok();
+}
+
+// ── #1735 P4: the producer's case session against the same stub API ────────────────────────
+
+/// The instance the session tests seed: a real test patch (so the producer derives the path it
+/// resets before the workspace diff) and the P1.2 eval-script markers.
+fn session_instance(id: &str) -> SeedInstance {
+    SeedInstance {
+        instance_id: id.to_owned(),
+        repo: "django/django".to_owned(),
+        base_commit: "0".repeat(40),
+        image: pinned_image(id),
+        problem_statement: "fix it".to_owned(),
+        oracle_files: vec!["django/core.py".to_owned()],
+        gold_patch: "GOLD-ANSWER".to_owned(),
+        test_patch: concat!(
+            "diff --git a/tests/test_core.py b/tests/test_core.py\n",
+            "--- a/tests/test_core.py\n",
+            "+++ b/tests/test_core.py\n",
+            "@@ -1 +1 @@\n",
+            "-old\n",
+            "+new\n",
+        )
+        .to_owned(),
+        fail_to_pass: vec!["tests/test_core.py::test_fix".to_owned()],
+        pass_to_pass: vec!["tests/test_core.py::test_keep".to_owned()],
+        eval_script: "#!/bin/bash\n: '>>>>> Start Test Output'\npython -m pytest tests/test_core.py\n: '>>>>> End Test Output'\n"
+            .to_owned(),
+        parser: "parse_log_django".to_owned(),
+    }
+}
+
+fn session_seed(instances: Vec<SeedInstance>) -> SeedDocument {
+    SeedDocument {
+        schema: 1,
+        slug: format!("session-{}", Uuid::now_v7()),
+        dataset: "SWE-bench/SWE-bench_Verified".to_owned(),
+        dataset_revision: "rev".to_owned(),
+        swebench_version: "5.0.2".to_owned(),
+        parser_version: "swebench-5.0.2".to_owned(),
+        image_lock_sha256: "lock".to_owned(),
+        seed_sha256: format!("seed-{}", Uuid::now_v7()),
+        instances,
+    }
+}
+
+/// One tenant with one active member (the actor an agent run resolves).
+async fn session_tenant(db: &common::TestDb, slug: &str) -> TenantId {
+    let tenant_id: Uuid =
+        sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id")
+            .bind(slug)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("tenant");
+    let actor: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (display_name) VALUES ('session actor') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("actor");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+        .bind(tenant_id)
+        .bind(actor)
+        .execute(&db.super_pool)
+        .await
+        .expect("the tenant's actor");
+    TenantId::from_uuid(tenant_id).expect("non-nil tenant")
+}
+
+/// Seed one run over `instances` and return its id and the case ids by instance id.
+async fn session_run(
+    db: &common::TestDb,
+    tenant: TenantId,
+    arm: &str,
+    agent: Option<Uuid>,
+    options: &serde_json::Value,
+    instances: &[&str],
+) -> (Uuid, Vec<(String, Uuid)>) {
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scoped");
+    let (suite, _) = store::benchmark::seed_suite_tx(
+        &mut tx,
+        tenant,
+        &session_seed(instances.iter().map(|id| session_instance(id)).collect()),
+    )
+    .await
+    .expect("suite");
+    let ids: Vec<String> = instances.iter().map(|id| (*id).to_owned()).collect();
+    let run = store::benchmark::create_run_tx(
+        &mut tx,
+        tenant,
+        &NewRun {
+            suite_id: suite.id,
+            arm,
+            subject_kind: if agent.is_some() {
+                "capability_agent"
+            } else {
+                "suite"
+            },
+            capability_agent_id: agent,
+            process_id: None,
+            subject_version: agent.map(|_| 1),
+            label: "session-proof",
+            options,
+            instance_ids: &ids,
+        },
+    )
+    .await
+    .expect("run");
+    let rows: Vec<(String, Uuid)> = sqlx::query_as(
+        "SELECT instance_id, id FROM benchmark_case
+          WHERE tenant_id = $1 AND benchmark_run_id = $2 ORDER BY instance_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run.id)
+    .fetch_all(&mut *tx)
+    .await
+    .expect("cases");
+    tx.commit().await.expect("commit");
+    (run.id, rows)
+}
+
+/// @verify=EXECTOOLS-P4.2 — the producer creates the P2 session Job, waits for the ready marker,
+/// extracts the workspace diff with the test-patch paths reset, and deletes the session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_producer_runs_the_case_session_and_the_workspace_diff_excludes_the_test_patch() {
+    let _serial = SESSION_SERIAL.lock().await;
+    let stub = Stub::default();
+    let api = serve(stub_app(stub.clone())).await;
+    let inference_url = serve(Router::new().route("/api/chat/completions", post(inference))).await;
+    // SAFETY: the session tests serialise on `SESSION_SERIAL`; the values are set before any
+    // session or inference client is built in this test binary.
+    unsafe {
+        std::env::set_var("RUNNER_NAMESPACE", "swe-bench");
+        std::env::set_var("RUNNER_API_URL", &api);
+        std::env::set_var("RUNNER_TOKEN", "test-token");
+        std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference_url);
+        std::env::set_var("CONVEYOR_S3_BACKEND", "memory");
+    }
+
+    let db = common::TestDb::fresh().await;
+    let tenant = session_tenant(&db, "bench-session").await;
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scoped");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'bench', 'Bench', 'active') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("capability");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, status, model_ref, max_iterations,
+              timeout_secs, allowed_actions)
+         VALUES ($1, $2, 'session-agent', 'tool_agent', 'active', 'test-model', 8, 300, $3)
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(capability)
+    .bind(
+        [
+            "benchmark_sandbox.read_file",
+            "benchmark_sandbox.edit_file",
+            "benchmark_sandbox.run_tests",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .expect("agent");
+    tx.commit().await.expect("commit");
+    let options = json!({
+        "agent_snapshot": {
+            "model_ref": "test-model",
+            "prompt_ref": null,
+            "allowed_actions": [
+                "benchmark_sandbox.read_file",
+                "benchmark_sandbox.edit_file",
+                "benchmark_sandbox.run_tests"
+            ],
+            "max_iterations": 8,
+            "timeout_secs": 300,
+            "version": 1,
+        }
+    });
+    let (run_id, cases) = session_run(
+        &db,
+        tenant,
+        "conveyor",
+        Some(agent),
+        &options,
+        &["repo__i-0"],
+    )
+    .await;
+    let payload = json!({"run_id": run_id.to_string(), "instance_id": "repo__i-0"});
+
+    produce(&db.runtime, tenant, "conveyor", &payload)
+        .await
+        .expect("produce");
+
+    // The session Job is the P2 manifest: deterministic name (with the attempt), no service
+    // account token, the `session` container, the grader's caps and a bounded lifetime.
+    let manifests = stub.manifests.lock().expect("manifests").clone();
+    let job = manifests
+        .iter()
+        .find(|manifest| {
+            manifest["kind"] == json!("Job")
+                && manifest["metadata"]["name"]
+                    .as_str()
+                    .is_some_and(|name| name.starts_with("swbs-"))
+        })
+        .unwrap_or_else(|| panic!("no session Job was created: {manifests:#?}"));
+    let name = job["metadata"]["name"].as_str().expect("job name");
+    assert!(
+        name.ends_with("-a1"),
+        "the session name carries the attempt: {name}"
+    );
+    assert_eq!(
+        job["metadata"]["labels"]["app.kubernetes.io/name"],
+        json!("conveyor-bench-session"),
+        "the session label is distinct from the grader's"
+    );
+    assert_eq!(job["spec"]["activeDeadlineSeconds"], json!(2400));
+    let pod = &job["spec"]["template"]["spec"];
+    assert_eq!(pod["automountServiceAccountToken"], json!(false));
+    assert!(
+        pod.get("serviceAccountName").is_none(),
+        "the session pod names no service account: {pod}"
+    );
+    assert_eq!(pod["containers"][0]["name"], json!("session"));
+    assert_eq!(
+        pod["containers"][0]["image"],
+        json!(pinned_image("repo__i-0"))
+    );
+    let configmap_name = format!("{name}-cfg");
+    let configmap = manifests
+        .iter()
+        .find(|manifest| manifest["metadata"]["name"] == json!(configmap_name))
+        .unwrap_or_else(|| panic!("no session ConfigMap was created: {manifests:#?}"));
+    assert!(
+        configmap["data"]["test.patch"]
+            .as_str()
+            .is_some_and(|patch| patch.contains("tests/test_core.py")),
+        "the session ConfigMap carries the case's test patch"
+    );
+
+    // The extraction resets the test-patch path to HEAD before diffing: the test file can never
+    // appear in the extracted diff.
+    let execs = stub.execs.lock().expect("execs").clone();
+    assert_eq!(
+        execs,
+        vec![
+            "git checkout HEAD -- tests/test_core.py".to_owned(),
+            "git add -N -A".to_owned(),
+            "git diff HEAD".to_owned(),
+        ],
+        "the test-patch path is reset before the workspace diff"
+    );
+
+    let (status, patch, session_ref): (String, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT produce_status, patch, session_ref FROM benchmark_case
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cases[0].1)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("case row");
+    assert_eq!(status, "ok");
+    assert_eq!(
+        patch.as_deref(),
+        Some(SESSION_DIFF),
+        "the workspace diff is the patch"
+    );
+    assert!(
+        session_ref.is_none(),
+        "the session binding is cleared after the produce: {session_ref:?}"
+    );
+    let events = stub.events();
+    assert!(
+        events.contains(&format!("job:delete:{name}")),
+        "the session Job is deleted on the success path: {events:?}"
+    );
+}
+
+/// @verify=EXECTOOLS-P4.2 — a case whose producer holds a session occupies one in-flight slot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_producing_case_counts_as_an_in_flight_slot() {
+    let stub = Stub::default();
+    let api = serve(stub_app(stub.clone())).await;
+    // SAFETY: set before the object store is built; no other test reads this value concurrently.
+    unsafe {
+        std::env::set_var("CONVEYOR_S3_BACKEND", "memory");
+    }
+    let objects =
+        conveyor_actions::integrations::objects::Objects::from_env().expect("memory object store");
+    let db = common::TestDb::fresh().await;
+    let tenant = session_tenant(&db, "bench-slot").await;
+    let (run_id, cases) = session_run(
+        &db,
+        tenant,
+        "gold",
+        None,
+        &json!({"concurrency": 1}),
+        &["django__django-1", "django__django-2"],
+    )
+    .await;
+    // The first case is being produced in its session; it is the run's only in-flight slot.
+    sqlx::query("UPDATE benchmark_case SET session_ref = 'swbs-slot-a1' WHERE id = $1")
+        .bind(cases[0].1)
+        .execute(&db.super_pool)
+        .await
+        .expect("bind the session");
+
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scoped");
+    let running = store::benchmark::running_cases_tx(&mut tx, tenant, run_id)
+        .await
+        .expect("running cases");
+    tx.commit().await.expect("commit");
+    assert_eq!(running.len(), 1, "one in-flight case: {running:?}");
+    assert_eq!(running[0].session_ref.as_deref(), Some("swbs-slot-a1"));
+    assert!(running[0].sandbox_ref.is_none());
+
+    let sandbox = Sandbox::new(SandboxConfig {
+        namespace: "swe-bench".to_owned(),
+        api_url: api,
+        token: "test".to_owned(),
+        ca_pem: None,
+        node_selector: None,
+        toleration: None,
+        pull_secret: DEFAULT_PULL_SECRET.to_owned(),
+        timeout: Duration::from_secs(5),
+    })
+    .expect("sandbox");
+    let payload = json!({ "run_id": run_id });
+    benchmark_worker::poll_with(&db.runtime, tenant, &payload, &sandbox, &objects)
+        .await
+        .expect("tick with the slot held");
+    assert!(
+        stub.jobs.lock().expect("jobs").is_empty(),
+        "a producing case holds the run's only slot: no grading Job may start"
+    );
+
+    // The producer finished and cleared its binding: the freed slot starts exactly one Job.
+    sqlx::query("UPDATE benchmark_case SET session_ref = NULL WHERE id = $1")
+        .bind(cases[0].1)
+        .execute(&db.super_pool)
+        .await
+        .expect("clear the session");
+    benchmark_worker::poll_with(&db.runtime, tenant, &payload, &sandbox, &objects)
+        .await
+        .expect("tick with the slot freed");
+    assert_eq!(
+        stub.jobs.lock().expect("jobs").len(),
+        1,
+        "the freed slot starts one grading Job, never more than the concurrency"
+    );
+}
+
+/// @verify=EXECTOOLS-P4.2 — cancel and reap delete the run's session Jobs by label and clear the
+/// case bindings.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cancel_and_reap_delete_the_session_and_clear_the_ref() {
+    let _serial = SESSION_SERIAL.lock().await;
+    let stub = Stub::default();
+    let api = serve(stub_app(stub.clone())).await;
+    // SAFETY: serialised with the other session test; set before any client is built.
+    unsafe {
+        std::env::set_var("RUNNER_NAMESPACE", "swe-bench");
+        std::env::set_var("RUNNER_API_URL", &api);
+        std::env::set_var("RUNNER_TOKEN", "test-token");
+        std::env::set_var("CONVEYOR_S3_BACKEND", "memory");
+    }
+    let objects =
+        conveyor_actions::integrations::objects::Objects::from_env().expect("memory object store");
+    let db = common::TestDb::fresh().await;
+    let tenant = session_tenant(&db, "bench-cancel").await;
+
+    // ── cancel: the run's session is deleted by its label and the binding is cleared ─────
+    let (cancel_run, cancel_cases) =
+        session_run(&db, tenant, "gold", None, &json!({}), &["django__django-1"]).await;
+    let cancel_session = format!("swbs-{}-case-a1", &cancel_run.simple().to_string()[..12]);
+    sqlx::query("UPDATE benchmark_case SET session_ref = $3 WHERE id = $1 AND tenant_id = $2")
+        .bind(cancel_cases[0].1)
+        .bind(tenant.as_uuid())
+        .bind(&cancel_session)
+        .execute(&db.super_pool)
+        .await
+        .expect("bind the cancel session");
+    sqlx::query(
+        "UPDATE benchmark_run SET cancel_requested_at = now() WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cancel_run)
+    .execute(&db.super_pool)
+    .await
+    .expect("request the cancel");
+    let sandbox = Sandbox::new(SandboxConfig {
+        namespace: "swe-bench".to_owned(),
+        api_url: api.clone(),
+        token: "test".to_owned(),
+        ca_pem: None,
+        node_selector: None,
+        toleration: None,
+        pull_secret: DEFAULT_PULL_SECRET.to_owned(),
+        timeout: Duration::from_secs(5),
+    })
+    .expect("sandbox");
+    benchmark_worker::poll_with(
+        &db.runtime,
+        tenant,
+        &json!({ "run_id": cancel_run }),
+        &sandbox,
+        &objects,
+    )
+    .await
+    .expect("cancel tick");
+    let (status, session_ref): (String, Option<String>) = sqlx::query_as(
+        "SELECT r.status, c.session_ref FROM benchmark_run r
+           JOIN benchmark_case c ON c.tenant_id = r.tenant_id AND c.benchmark_run_id = r.id
+          WHERE r.tenant_id = $1 AND r.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cancel_run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("cancel state");
+    assert_eq!(status, "cancelled");
+    assert!(
+        session_ref.is_none(),
+        "cancel clears the session binding: {session_ref:?}"
+    );
+    let events = stub.events();
+    assert!(
+        events.contains(&format!("job:delete:{cancel_session}")),
+        "cancel deletes the session Job by the run label: {events:?}"
+    );
+
+    // ── reap: a dead driver's run is failed and its session deleted ─────────────────────
+    let (reap_run, reap_cases) =
+        session_run(&db, tenant, "gold", None, &json!({}), &["django__django-2"]).await;
+    let reap_session = format!("swbs-{}-case-a1", &reap_run.simple().to_string()[..12]);
+    sqlx::query("UPDATE benchmark_case SET session_ref = $3 WHERE id = $1 AND tenant_id = $2")
+        .bind(reap_cases[0].1)
+        .bind(tenant.as_uuid())
+        .bind(&reap_session)
+        .execute(&db.super_pool)
+        .await
+        .expect("bind the reap session");
+    sqlx::query(
+        "UPDATE benchmark_run
+            SET status = 'running', last_polled_at = now() - interval '10 minutes'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(reap_run)
+    .execute(&db.super_pool)
+    .await
+    .expect("stale the run");
+    benchmark_worker::reap(&db.runtime, tenant)
+        .await
+        .expect("reap");
+    let (status, error, session_ref): (String, Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT r.status, r.error, c.session_ref FROM benchmark_run r
+           JOIN benchmark_case c ON c.tenant_id = r.tenant_id AND c.benchmark_run_id = r.id
+          WHERE r.tenant_id = $1 AND r.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(reap_run)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("reap state");
+    assert_eq!(status, "failed");
+    assert_eq!(error.as_deref(), Some("driver_stalled"));
+    assert!(
+        session_ref.is_none(),
+        "the reaper clears the stale session binding: {session_ref:?}"
+    );
+    let events = stub.events();
+    assert!(
+        events.contains(&format!("job:delete:{reap_session}")),
+        "the reaper deletes the stale session Job: {events:?}"
+    );
 }

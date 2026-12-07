@@ -1188,17 +1188,37 @@ conformance. The standard's full catalogue is the reference; the tenant's `adm_p
 phase and plateau, and that set grows with the assessed maturity. The phases, artefacts and gates are the ones the
 organisation will actually use and measure.
 
-### 8.2 SAFe as the programme cadence
+### 8.2 SAFe 6.0 as the programme cadence
 
-| SAFe concept | V2 implementation |
+V2 targets **SAFe 6.0** as its programme cadence at three claim levels: **L1 rows** — every concept
+below is a typed row or an explicit exclusion; **L2 gates** — every value-boundary gate is an
+enumerated `gate_kind` with a declared boundary; **L3 measures** — every `implemented` claim in the
+output standard's `standards` map resolves to a migration table or a registered action, checked by
+`crates/actions/tests/framework_targets.rs`. D79 records the pin; §8.6 states what is not claimed.
+
+| SAFe 6.0 concept | V2 implementation |
 |---|---|
-| Portfolio | a first-class row holding programmes and solo projects; budget and strategy sit above it; the in-flight set is a read over its members |
-| Programme / ART | a `programme` with `shared_config`, a project dependency graph, a cadence and a standing backlog |
-| PI planning | a `programme_cadence(kind='pi')` job that materialises the next cadence's draft cards from the backlog, ordered by WSJF, subject to WIP limits; a person approves the plan |
+| Value stream | a `value_stream` row under the portfolio; a programme names its value stream |
+| Portfolio | a first-class row holding programmes and solo projects; strategic themes, value-stream budgets and the epic kanban sit on it; the in-flight set is a read over its members |
+| Programme | a `programme` with `shared_config`, a project dependency graph, a cadence and a standing backlog; it belongs to one value stream |
+| ART (Agile Release Train) | the **programme tranche**: a group of projects around a common topic or area within the programme. Teams, PI cadences and features are scoped to it. A tranche is not a PI (§8.3) — it is the train the PIs run on |
+| Team | a persistent `team` row joined to a tranche (`tranche_team`), with joined-on and left-on dates |
+| PI | a `programme_cadence(kind='pi')` with a fixed `starts_on`/`ends_on` timebox, contained in a tranche |
+| PI planning | the PI cadence's planning job materialises the next cadence's draft cards from the backlog, ordered by WSJF, subject to WIP limits; a person approves the plan. The PI records **PI objectives** (planned and actual business value, per team), the **ROAM** risk set and a **confidence vote** per team |
 | Backlog refinement | a scheduled job that re-scores WSJF and flags stale items |
+| Epic → Feature → Enabler → Story | `epic` is a portfolio-scoped row with a horizon, a lean business case and a funding state; `feature` is tranche-scoped (the ART) and team-bound, with an enabler kind; a `card` is the story and links to its feature |
+| Architectural runway (NFRs) | a `nonfunctional_requirement` row carries an ISO/IEC 25010 quality attribute, a measurable target and its measurement, scoped to **exactly one** programme, project or enabler `feature`; an enabler traces to the `architecture_artifact` rows it builds through `trace_link` |
+| Business capability | `business_capability` is the capability catalogue; it is distinct from the AI-agent `capability` aggregate (see the note below) |
 | System demo | a cadence event requiring each completed deliverable to exhibit its evidence; no demo, no credit |
 | Inspect & adapt | a retro card producing lessons and kata candidates; owned by the coach |
-| Lean governance | gates at value boundaries (phase/increment), not per card |
+| Lean governance | gates at value boundaries (phase/increment), enumerated in a `gate_kind` vocabulary, not per card |
+| Release on demand | a cadence kind `release` plus the recorded release evidence; conveyor records releases, it does not deploy estates |
+| Large Solution | **excluded** — solution trains, solution intent and supplier coordination are out of scope for a single-value-stream programme (§8.6) |
+
+**Two capabilities, two tables.** `capability` is the **AI-agent** aggregate
+(`migrations/0020_capability.sql`: model and prompt references); the SAFe/TOGAF business capability
+is `business_capability`. The table comment on `capability` says so, so an audit that reads
+`capability` for portfolio capability sees the collision instead of a false pass.
 
 Each event in the table is a **meeting instance** (§6.8) of a tenant `meeting_type`: PI planning's items resolve the
 plan approval and the capacity commitments, the system demo's items exhibit evidence, and inspect & adapt's items
@@ -1322,9 +1342,19 @@ screen answers one question end to end: *which requirement does this run prove, 
 
 No TOGAF certification, no SAFe compliance badge, no PMP certification, no MSP certification or conformance badge. No
 full ADM conformance, no ArchiMate modelling tool (a diagram is a document with typed metadata and a viewpoint, not a
-live metamodel), no portfolio optimiser, no schedule solver, no benefit-forecasting model. The claim is narrower
-and testable: **the artefacts and gates the organisation uses are rows, the process runs, the benefit is measured
-against a baseline, and the evidence is traceable.**
+live metamodel), no portfolio optimiser, no schedule solver, no benefit-forecasting model.
+
+The **SAFe 6.0 conformance target (D79)** is narrower and machine-checked at three claim levels:
+**L1 rows** — every concept in §8.2 is a typed row or an explicit exclusion; **L2 gates** — every
+value-boundary gate is an enumerated `gate_kind` with a declared boundary; **L3 measures** — every
+`implemented` claim in the output standard's `standards` map resolves to a migration table or a
+registered action, and every exclusion names its reason. The **Large Solution** level — solution
+trains, solution intent and supplier coordination — is a deliberate exclusion for a
+single-value-stream programme, not an omission; it is stated in §8.2, in D79 and in the output
+standard. Conveyor records releases and their evidence; it does not deploy estates.
+
+The claim remains narrower and testable: **the artefacts and gates the organisation uses are rows,
+the process runs, the benefit is measured against a baseline, and the evidence is traceable.**
 
 ---
 
@@ -1595,6 +1625,7 @@ destinations below and rehomes the operator navigation around them.
 | **Meetings** | `/meetings`, `/meetings/:id` | my invitations and seats; the meeting room (agenda with pre-reads and evidence, participants by department and seat, live positions and the rule's outcome); the asynchronous decision queue; minutes and action items; forum history, decision latency and meeting load | T19 | `meetings.spec.ts` |
 | **Programme** | `/programme` | mandate, brief, blueprint and business case; benefit profiles and the benefits map; projects dossier; tranches and end-of-tranche reviews; stakeholder profiles; transition and realised benefits | T10 | `programme.spec.ts` |
 | **Architecture** | `/design/adm` | Preliminary capability, ADM phases A–H with their artefact sets and contracts, the artefact repository, compliance reviews and waivers, the Statement of Architecture Work and the Request for Architecture Work | T9 | `adm.spec.ts` |
+| **Documents** | `/documents` | the tenant's documents and outputs: the filterable list, compose and upload, the detail with its Markdown body, the revision history and the publish window | S09 | `documents.spec.ts` |
 | **Plan** | `/plan` (V1: `/boards`) | WBS, baseline vs forecast, registers, change control, each work package's §5.8 spec; the Boards tab joins the project's GitHub issues | T1 | `plan.spec.ts` |
 | **Improve** | `/improve` (V1: `/evals/improvement`) | coach triage, the kata queue and six Gets, lessons, adoption | T4, T5 | `improve.spec.ts` |
 | **Operations** | `/operations` | incidents, on-call, runbooks, dry-run and gated writes, postmortems, andon | T7 | `operations.spec.ts` |
@@ -2163,6 +2194,7 @@ decision forum.
 | **D76** | **The escalation path is computed, not described** | An escalation resolves to the lowest ancestor in the chain holding the decision class, or refuses `409 no_authority_in_chain`. `charter.escalation path` becomes advisory; the chain is authoritative. This replaces §6.6 rule 6's hardcoded order (owner, 2026-11-30) |
 | **D77** | **The sole-holder waiver** | A tenant with exactly one active human member may record `self_approval = allowed` on a governance gate; that human may then decide the gate, and the decision records `sole_holder_waiver: true` in `via`. The waiver is inert the moment a second human joins; the quorum and §11.4's destructive-ops floor are untouched (owner, 2026-12-01) |
 | **D78** | **The owner's 2026-12-02 core mechanics** | The owner re-scopes five mechanics (2026-12-02; the measured backlog is `docs/plans/inception/GEMBA-WALK/11-backend-feature-inventory.md`, U1–U16). **Portfolios:** a tenant runs one or more first-class portfolios; each holds programmes and solo projects; a programme holds projects; a project belongs to exactly one portfolio, through its programme or directly as a solo project (`portfolio_id` on `programme` and `project`; a solo project has `portfolio_id` and no `programme_id`); the in-flight set is a read over the portfolio's members. **Presence and live run interaction:** a tenant presence read and stream, stop via `runs.cancel`, and a `runs.nudge` that pauses the executor at the next step/tool boundary, injects the steering message and resumes; agent-to-agent messaging uses the collaboration layer. **Andon:** global per tenant today, with a `scope_kind`/`scope_id` model that is tenant-configurable for future floor, group, agent, portfolio, programme, project and work-package scopes. **Full stack:** kata target surfaces extend to the application, cluster and host; operations monitors the whole stack the conveyor runs on, including its deployed dependencies, with two-tier access (platform operators see the estate; tenant operations seats see a redacted health summary plus their own app and runs). **Collaboration:** the §6.6/§6.8 mechanics stand; the structured requests, message threads and three queues are completed in U14. The detail is designed in U2, U3, U8, U11, U14 and U15; this decision records the requirement, not a built state. **Supersedes D49 in part** and amends the andon scope and kata surface lists (owner, 2026-12-02) |
+| **D79** | **SAFe 6.0 as the conformance target, with the Large Solution level excluded** | V2 pins the output standard's framework families to editions — **SAFe 6.0**, TOGAF 10, MSP 5th edition, PMBOK Guide 7th edition, SPEC V2 and 03-DELIVERY — and makes the SAFe claim machine-checked at three levels. **L1 rows:** every SAFe concept in §8.2 is a typed row (value stream, tranche-as-ART, team membership, epic/feature/enabler/story, PI objectives, ROAM risks, confidence votes, strategic themes, value-stream budgets, business capability, non-functional requirements and the architectural runway) or an explicit exclusion. **L2 gates:** every value-boundary gate is an enumerated `gate_kind` with its boundary, and an unknown gate auto-registers as boundary `other` rather than bypassing the vocabulary. **L3 measures:** the output standard's `standards` block declares each template's edition and a concept→implementation map; `framework_targets.rs` refuses an `implemented` claim that does not resolve to a migration table or a registered action, and asserts the required concept set is complete. The **Large Solution** level (solution trains, solution intent, supplier coordination) is excluded as correct scoping for a single-value-stream programme, and the exclusion is stated in §8.2, §8.6 and the concept map. The AI-agent `capability` aggregate keeps its name; the business capability is `business_capability`, with a table comment naming the collision. (proposed 2026-12-05, from the SAFe 6.0 conformance review; the programme tranche is the ART and a tranche is a topic/area grouping of projects — owner model, 2026-12-05) |
 
 **D70–D76 are adopted (owner, 2026-11-30).** They record the recommendation prepared for issue #1070. The owner's
 instruction in the 2026-11-30 session approved this lane on the owner's behalf, and the table rows carry the owner

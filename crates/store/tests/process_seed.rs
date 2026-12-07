@@ -158,23 +158,24 @@ fn the_coach_steps_carry_their_own_sop() {
         ["the_remedy_comes_from_the_class"],
         "the remedy SOP carries only the remedy criterion"
     );
-    let inspection = &remedy_sop.inspection;
-    assert_eq!(
-        inspection["kind"],
-        serde_json::json!("laya"),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["threshold"],
-        serde_json::json!(0.7),
-        "{inspection}"
-    );
-    assert_eq!(
-        inspection["max_rejects"],
-        serde_json::json!(2),
-        "{inspection}"
-    );
-
+    // Both coach steps are engine-enforced: `coach.triage` refuses an out-of-set class, an
+    // out-of-range confidence and an empty narrative, and `coach.remedy` computes the class's one
+    // remedy. The SOPs therefore carry a deterministic checker — a laya verdict on a one-shot
+    // step added noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its
+    // reject could not rerun the action (coach#1642). The criteria texts stay the contract.
+    for sop in [triage_sop, remedy_sop] {
+        let inspection = &sop.inspection;
+        assert_eq!(
+            inspection["kind"],
+            serde_json::json!("checker"),
+            "{inspection}"
+        );
+        assert_eq!(
+            inspection["rule"],
+            serde_json::json!("non_empty"),
+            "{inspection}"
+        );
+    }
     // The structural criteria are engine tests: no SOP may carry them as judge criteria.
     // `one_interruption_one_card` is bound to
     // crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy
@@ -464,7 +465,7 @@ async fn applying_the_catalogue_twice_inserts_nothing_and_creates_no_version_two
     assert_eq!(agent.1.as_deref(), Some("development_bug_fix"));
     assert_eq!(agent.2, "active");
     assert_eq!(agent.3.as_deref(), Some("agent@1"));
-    assert_eq!(agent.4, "claude-sonnet-5-5");
+    assert_eq!(agent.4, "local-llm");
     assert_eq!(agent.5, 12);
     assert_eq!(agent.6, 300);
     let tools: Vec<String> = sqlx::query_scalar(
@@ -939,4 +940,39 @@ fn the_manifest_matches_the_type_files_exactly() {
         "four processes for each of the 70 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
+}
+
+/// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
+///
+/// conveyor#1704: the router's `claude` provider is disabled, and its registry names `local-llm`
+/// "the model-agnostic name every consumer should use". A seed pinned to `claude-sonnet-5-5` seeded 125
+/// unrunnable agents into a fresh tenant (#1661's drill: the coach run failed `404
+/// (configuration)`), while the live tenant had been hand-edited to `local-llm`. This pins the
+/// alias so the shipped catalogue cannot drift back to a model nothing serves.
+#[test]
+fn every_seeded_agent_names_the_served_model() {
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
+
+    let mut agents: Vec<(&str, &str)> = Vec::new();
+    for file in &catalogue.types {
+        for agent in &file.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    if let Some(named) = &catalogue.named {
+        for agent in &named.agents {
+            agents.push((agent.key.as_str(), agent.model.as_str()));
+        }
+    }
+    assert!(!agents.is_empty(), "the seed defines agents");
+
+    let wrong: Vec<(&str, &str)> = agents
+        .iter()
+        .copied()
+        .filter(|(_, model)| *model != "local-llm")
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "every seeded agent must name the served alias `local-llm`; found: {wrong:?}"
+    );
 }

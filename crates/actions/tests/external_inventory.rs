@@ -110,6 +110,12 @@ fn external_services(registry: &Registry) -> BTreeSet<&str> {
         .collect()
 }
 
+/// The `strata_rag` and `scientific` rows are the two destinations #1699 wired into the deployed
+/// containers: the row's `service` is the `HandlerRef::External{service}` key, upper-cased into
+/// `CONVEYOR_EXTERNAL_<SERVICE>_URL`, which is exactly what the live jsonpath read checks.
+///
+/// @verify=t14-retrieval-destination-configured
+/// @verify=t14-scientific-destination-configured
 #[test]
 fn every_external_destination_is_classified() {
     let registry = registry();
