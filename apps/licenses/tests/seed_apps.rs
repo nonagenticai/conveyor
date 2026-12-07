@@ -6,6 +6,7 @@ mod common;
 use conveyor_licenses::commands::seed_apps;
 use conveyor_licenses::db;
 
+/// @verify=seed-apps-creates-key
 #[tokio::test]
 async fn a_fresh_database_gets_the_conveyor_app() {
     let database = common::fresh().await;
@@ -54,6 +55,7 @@ async fn a_fresh_database_gets_the_conveyor_app() {
     );
 }
 
+/// @verify=seed-apps-idempotent
 #[tokio::test]
 async fn a_second_run_writes_nothing_and_keeps_the_same_app() {
     let database = common::fresh().await;
