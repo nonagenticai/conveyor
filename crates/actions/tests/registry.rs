@@ -1082,7 +1082,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    assert_eq!((internal, external), (737, 36));
+    assert_eq!((internal, external), (741, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

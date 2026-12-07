@@ -459,7 +459,7 @@ mod tests {
         // #1735 (S18 executor tools) adds the three internal `benchmark_sandbox.*` actions
         // (`read_file`, `edit_file`, `run_tests`): 763 -> 766.
         // #1716 (B04) adds the four internal `blog.dossier_*` actions: 773 -> 777.
-        // The merged registry: 691 internal + 25 external.
+        // The merged registry: 741 internal + 36 external.
         assert_eq!(
             registry.len(),
             777,

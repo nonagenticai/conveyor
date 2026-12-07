@@ -4580,9 +4580,6 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
     let alice = serde_json::to_value(ctx.alice_user).expect("uuid");
     let mut out = vec![
         // BEGIN registry-gen: generated samples — replace with a curated sample
-        // #1716: the four B04 dossier actions. A curated sample would build a dossier document
-        // per round; the generated sample proves transport parity on the refusal until B04's
-        // corpus mode gives them a fixture.
         plain("blog.dossier_export", json!({}), None),
         plain("blog.dossier_merge", json!({}), None),
         plain("blog.dossier_slice", json!({}), None),
