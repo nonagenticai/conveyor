@@ -74,6 +74,35 @@ async fn stub_asr_host(
     (base, hits, body)
 }
 
+/// An ASR host that refuses with the licence gate's shape: the status and body the gate returns
+/// when the tenant's credential is not admitted.
+async fn stub_asr_refusing(status: u16, body: Value) -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let counter = hits.clone();
+    let app = axum::Router::new().route(
+        "/v1/audio/transcriptions",
+        axum::routing::post(move || {
+            let counter = counter.clone();
+            let body = body.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                (
+                    axum::http::StatusCode::from_u16(status).expect("a valid fixture status"),
+                    axum::Json(body),
+                )
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the refusing ASR stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, hits)
+}
+
 /// Seal the tenant's `licence.token`, the credential the ASR host's gate introspects.
 async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
     let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
@@ -127,10 +156,13 @@ fn shots() -> Value {
     ])
 }
 
-/// The host's answer: "first" 0.5–1.5s into shot 0, "second" 0.5–2.0s into shot 1.
+/// The host's answer: "first" 0.5–1.5s into shot 0, "second" 0.5–2.0s into shot 1. The first
+/// segment also carries the host's optional word timings, so the "words never reach the output"
+/// assertion is not vacuous: a variant that passed segments through would leak them.
 fn two_segments() -> Value {
     json!([
-        {"start": 0.5, "end": 1.5, "text": "first"},
+        {"start": 0.5, "end": 1.5, "text": "first",
+         "words": [{"start": 0.5, "end": 0.9, "text": "first"}]},
         {"start": 2.5, "end": 4.0, "text": "second"},
     ])
 }
@@ -366,6 +398,72 @@ async fn vtt_export_header_and_timestamps() {
     assert!(
         body.contains("00:00:00.500 --> 00:00:01.500"),
         "the timestamp uses the WebVTT dot separator: {body}"
+    );
+}
+
+/// An unsealed licence is a typed 503 before any call: the host resolves the tenant from the
+/// token itself, so there is nothing to send.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unsealed_licence_refuses_before_the_call() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+    let (base, hits, _) = stub_asr_host(two_segments()).await;
+    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("an unsealed licence must refuse");
+
+    assert_eq!(error.status, 503, "{}", error.detail);
+    assert_eq!(hits.load(Ordering::SeqCst), 0, "refused before the call");
+}
+
+/// A gate refusal is the tenant's licence being unusable — a typed 403, never a passthrough 401.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_refusal_is_a_typed_licence_refusal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+    let (base, hits) =
+        stub_asr_refusing(401, json!({"detail": "INVALID_TOKEN token_not_found"})).await;
+    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("the gate refusal must surface");
+
+    assert_eq!(error.status, 403, "{}", error.detail);
+    assert!(
+        error.code.contains("licence"),
+        "the refusal names the licence, not a generic upstream error: {}",
+        error.code
+    );
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        1,
+        "the call reached the gate once"
     );
 }
 
