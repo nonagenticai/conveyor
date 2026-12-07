@@ -1,5 +1,8 @@
 //! The discovery HTTP surface: health, sources, federated search, and the two
-//! graph routes.
+//! graph routes — each read reachable by id-in-path (GET) and by id-in-body
+//! (POST). The POST forms exist for the conveyor engine: a declared action's
+//! path is static and a GET carries no body, so the by-id reads it dispatches
+//! are body-carrying.
 //!
 //! Every adapter is queried concurrently and independently: one source failing
 //! is a row in `sources_failed`, never a failed request. A source that cannot
@@ -36,7 +39,7 @@ use crate::discovery::store::Direction;
 use crate::models::{ErrorDetail, ErrorResponse};
 use crate::router::{now_iso8601, request_id};
 
-/// The eight operations of the service, in `METHOD path` spelling.
+/// The twelve operations of the service, in `METHOD path` spelling.
 pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/health"),
     ("GET", "/health/live"),
@@ -46,6 +49,11 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/discovery/papers/{id}"),
     ("GET", "/api/discovery/papers/{id}/references"),
     ("GET", "/api/discovery/papers/{id}/citations"),
+    // The body-carrying forms the conveyor action surface dispatches: a declared
+    // action cannot path-template, and a GET carries no body.
+    ("POST", "/api/discovery/papers/read"),
+    ("POST", "/api/discovery/papers/references"),
+    ("POST", "/api/discovery/papers/citations"),
     ("POST", "/api/discovery/snowball"),
 ];
 
@@ -279,6 +287,9 @@ pub fn build_app(state: AppState) -> Router {
         .route("/api/discovery/papers/{id}", get(paper))
         .route("/api/discovery/papers/{id}/references", get(references))
         .route("/api/discovery/papers/{id}/citations", get(citations))
+        .route("/api/discovery/papers/read", post(read_paper))
+        .route("/api/discovery/papers/references", post(read_references))
+        .route("/api/discovery/papers/citations", post(read_citations))
         .route("/api/discovery/snowball", post(snowball))
         .with_state(Arc::new(state))
 }
@@ -460,6 +471,29 @@ async fn search(
 }
 
 async fn paper(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    paper_by_id(state, id).await
+}
+
+/// The body the engine sends: a declared action's path is static, so the id travels.
+#[derive(Debug, Deserialize)]
+struct ReadIn {
+    id: String,
+}
+
+async fn read_paper(
+    State(state): State<Arc<AppState>>,
+    payload: Result<Json<ReadIn>, JsonRejection>,
+) -> Response {
+    let request = match payload {
+        Ok(Json(request)) => request,
+        Err(rejection) => {
+            return error_json(rejection.status(), "invalid_request", rejection.body_text());
+        }
+    };
+    paper_by_id(state, request.id).await
+}
+
+async fn paper_by_id(state: Arc<AppState>, id: String) -> Response {
     let Some(identifier) = ids::parse(&id) else {
         return error_json(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -516,6 +550,55 @@ async fn citations(
     Query(query): Query<GraphQuery>,
 ) -> Response {
     graph(state, id, query, Capability::Citations).await
+}
+
+/// The body the engine sends for a graph read: the id travels in the body and
+/// the source list keeps the GET route's comma-separated spelling, so one
+/// contract covers both forms.
+#[derive(Debug, Deserialize)]
+struct GraphIn {
+    id: String,
+    #[serde(default)]
+    sources: Option<String>,
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+async fn read_references(
+    State(state): State<Arc<AppState>>,
+    payload: Result<Json<GraphIn>, JsonRejection>,
+) -> Response {
+    read_graph(state, payload, Capability::References).await
+}
+
+async fn read_citations(
+    State(state): State<Arc<AppState>>,
+    payload: Result<Json<GraphIn>, JsonRejection>,
+) -> Response {
+    read_graph(state, payload, Capability::Citations).await
+}
+
+async fn read_graph(
+    state: Arc<AppState>,
+    payload: Result<Json<GraphIn>, JsonRejection>,
+    capability: Capability,
+) -> Response {
+    let request = match payload {
+        Ok(Json(request)) => request,
+        Err(rejection) => {
+            return error_json(rejection.status(), "invalid_request", rejection.body_text());
+        }
+    };
+    graph(
+        state,
+        request.id,
+        GraphQuery {
+            sources: request.sources,
+            limit: request.limit,
+        },
+        capability,
+    )
+    .await
 }
 
 async fn graph(

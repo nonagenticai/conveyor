@@ -184,6 +184,10 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
 
     stream_matrix = msp.get("stream_matrix") or {}
 
+    iterations = architecture.get("iterations") or []
+    dependencies = msp.get("benefit_dependencies") or []
+    bindings = msp.get("plan_bindings") or []
+
     review_decisions = Counter(
         review.get("decision") for review in tranche_reviews if review.get("decision")
     )
@@ -250,6 +254,9 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
             "tranches": len(stream_matrix.get("tranches") or []),
             "unassigned": len(stream_matrix.get("unassigned") or []),
         },
+        "iterations": {"total": len(iterations), "focus_cells": sum(len(row.get("focus") or []) for row in iterations)},
+        "benefit_dependencies": {"total": len(dependencies)},
+        "plan_bindings": {"total": len(bindings)},
     }
 
 

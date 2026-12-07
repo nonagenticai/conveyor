@@ -1090,3 +1090,94 @@ async fn snapshot_plan_bindings_are_projected() {
         "the asset's project is a filter, not a published field: {row}"
     );
 }
+
+/// @verify=portfolio-membership-snapshot — the programme and project rows name the portfolio they
+/// belong to: a programme keeps its own, a solo project its explicit membership, and a
+/// programme-bound project inherits its programme's (#1778, SPEC_V2 §5.1).
+#[tokio::test]
+async fn snapshot_rows_carry_their_portfolio_membership() {
+    let db = common::TestDb::fresh().await;
+    let tenant_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('portfolio-membership', 'Portfolio membership')
+         RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the tenant");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    let portfolio: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, 'programme-office', 'Programme office') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the portfolio");
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, portfolio_id, name)
+         VALUES ($1, $2, 'Delivery programme') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(portfolio)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the programme");
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scoped tx");
+    // The solo project names its portfolio explicitly: no programme to inherit from.
+    let mut solo_input = store::project::NewProject::new("SOLO", "The solo project");
+    solo_input.portfolio_id = Some(portfolio);
+    let solo = store::project::insert_project_tx(&mut tx, tenant, &solo_input)
+        .await
+        .expect("insert the solo project");
+    store::board::insert_board_tx(
+        &mut tx,
+        tenant,
+        &store::board::NewBoard::new(solo.id, "Solo board"),
+    )
+    .await
+    .expect("insert the solo board");
+    // A programme-bound project inherits its programme's portfolio.
+    let mut bound_input = store::project::NewProject::new("BOUND", "The bound project");
+    bound_input.programme_id = Some(programme);
+    let bound = store::project::insert_project_tx(&mut tx, tenant, &bound_input)
+        .await
+        .expect("insert the bound project");
+    store::board::insert_board_tx(
+        &mut tx,
+        tenant,
+        &store::board::NewBoard::new(bound.id, "Bound board"),
+    )
+    .await
+    .expect("insert the bound board");
+    tx.commit().await.expect("commit the fixture");
+
+    let data = snapshot(&db, tenant).await;
+    let programme_rows = data.programme["programme"].as_array().expect("programmes");
+    let row = programme_rows
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(programme))
+        .expect("the programme row is public");
+    assert_eq!(
+        row["portfolio_id"],
+        serde_json::json!(portfolio),
+        "the programme names its portfolio: {row}"
+    );
+    for (name, id) in [
+        ("the solo project", solo.id),
+        ("the programme-bound project", bound.id),
+    ] {
+        let row = data.programme["projects"]
+            .as_array()
+            .expect("projects")
+            .iter()
+            .find(|row| row["id"] == serde_json::json!(id))
+            .unwrap_or_else(|| panic!("{name} is public"));
+        assert_eq!(
+            row["portfolio_id"],
+            serde_json::json!(portfolio),
+            "{name} names its portfolio: {row}"
+        );
+    }
+}

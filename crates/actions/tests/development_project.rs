@@ -97,6 +97,10 @@ async fn close_with_github(
     if let Some((run_id, head)) = support::ci_evidence(pg, tenant, development_project_id).await {
         github.add_run(&run_id, "success", &head);
     }
+    // #1764: the close also resolves the deployed digest against the registry and re-observes
+    // the live check. The fixture's sources serve the recorded digest, so this test's subject
+    // (the other closure rules) is unchanged.
+    let _receipt = support::seed_receipt_sources(pg, tenant, development_project_id).await;
     let outcome = conveyor_actions::invoke_with_build(
         &pg.runtime,
         registry(),
