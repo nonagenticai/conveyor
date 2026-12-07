@@ -26,6 +26,9 @@ pub mod architecture;
 pub mod authoring;
 // S17: the benchmark harness — suites, runs, cases.
 pub mod benchmark;
+// #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
+// through the detached handler with no invocation transaction held.
+pub mod benchmark_sandbox;
 pub mod board;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;

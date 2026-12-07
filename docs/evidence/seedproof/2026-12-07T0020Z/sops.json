@@ -1,0 +1,14 @@
+{
+ "cap.kanban_coach.handle_error.v2.triage.sop": {
+  "key": "cap.kanban_coach.handle_error.v2.triage.sop",
+  "id": "01a24da0-245f-7c4d-815d-2db8b5c6489b",
+  "version": 1,
+  "status": "published"
+ },
+ "cap.kanban_coach.handle_error.v2.remedy.sop": {
+  "key": "cap.kanban_coach.handle_error.v2.remedy.sop",
+  "id": "01a24da0-24f8-78ee-9f97-4c27a9c4da94",
+  "version": 1,
+  "status": "published"
+ }
+}

@@ -1,0 +1,3 @@
+# SPEC-V2 — Tranche review
+
+Action `procedures.ingest_process` from processes/tranche_review.bpmn (7247c2aa3c9c). The source lands as a governed sop_source asset.

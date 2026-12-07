@@ -9,6 +9,7 @@ pub mod boards;
 pub mod cockpit;
 pub mod copilot;
 pub mod decision_inbox;
+pub mod documents;
 pub mod evals;
 pub mod execution;
 pub mod feedback;

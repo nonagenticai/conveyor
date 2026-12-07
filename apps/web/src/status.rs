@@ -164,6 +164,7 @@ pub const NAV: &[Group] = &[
                 "/architecture",
                 Gate::Action("models.list"),
             ),
+            gated("Documents", "/documents", Gate::Action("documents.list")),
             gated("Admin", "/settings/admin", Gate::Action("actions.list")),
         ],
     },

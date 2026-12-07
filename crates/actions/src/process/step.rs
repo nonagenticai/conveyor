@@ -835,6 +835,7 @@ async fn invoke_and_record(
                 "run:{}:{}:{}",
                 row.run_id, row.position, row.attempt
             )),
+            benchmark_case_id: None,
         }),
     };
 

@@ -647,13 +647,17 @@ mod tests {
                 // its auto-register trigger and the approval.gate foreign key
                 // (0149_gate_kind.sql).
                 (149, "gate kind".to_owned()),
+                // #1735 P1: the benchmark case session's ref on the measured case; the comment
+                // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
+                (150, "benchmark case session".to_owned()),
                 // conveyor#1725 P6 (M5T): the per-tenant service endpoint registry — one
                 // destination per (tenant, service), the inference row copied, and the
-                // rolling-deploy compatibility view (0150_tenant_service_endpoint.sql).
-                (150, "tenant service endpoint".to_owned()),
+                // rolling-deploy compatibility view (0151_tenant_service_endpoint.sql, renumbered
+                // above main's 0150 at the S14 merge).
+                (151, "tenant service endpoint".to_owned()),
                 // conveyor#1725 P6 (M5T): the contract step — the compatibility view and the
-                // retired single-purpose table are dropped (0151_drop_tenant_inference_view.sql).
-                (151, "drop tenant inference view".to_owned()),
+                // retired single-purpose table are dropped (0152_drop_tenant_inference_view.sql).
+                (152, "drop tenant inference view".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

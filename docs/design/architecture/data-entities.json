@@ -3706,7 +3706,7 @@
     {
       "table": "tenant_service_endpoint",
       "context": "inference",
-      "created_in": "0150_tenant_service_endpoint.sql",
+      "created_in": "0151_tenant_service_endpoint.sql",
       "tenancy": "force",
       "lifecycle": "mutable (updated in place)",
       "core": false,

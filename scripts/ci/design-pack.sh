@@ -45,6 +45,9 @@ DATA=(
   # their committed evidence (the operator path cannot run in CI).
   "bash scripts/ci/tests/check-p0-notation.sh"
   "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
+  # operator path cannot run in CI, so the committed read-backs are asserted.
+  "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
@@ -56,6 +59,8 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -119,9 +124,15 @@ DATA=(
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
+  # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
+  "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
+  "bash scripts/ci/tests/serde_json_audit.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -147,6 +158,9 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
+  # or unreadable one yields no number, and the step runs the same helper the fixture does.
+  "bash scripts/ci/tests/ci_timing.sh"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
@@ -163,6 +177,9 @@ DATA=(
   "bash scripts/ci/tests/role_bindings.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

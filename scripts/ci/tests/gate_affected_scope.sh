@@ -29,7 +29,7 @@ trap 'rm -rf "$SB"' EXIT
 REPO="$SB/repo"
 BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
-  "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$BIN"
+  "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
@@ -48,14 +48,16 @@ cat "$SB/affected.txt" 2>/dev/null || true
 EOF
 chmod +x "$REPO/scripts/ci/affected.sh"
 
-# cargo (fmt/metadata) never compiles.
-cat > "$BIN/cargo" <<'EOF'
+# cargo (fmt/metadata) never compiles. The metadata answer names two packages: `demo-pkg` for the
+# gate runs, and `conveyor-actions`, which the script's own --self-test resolves (#1744).
+cat > "$BIN/cargo" <<EOF
 #!/usr/bin/env bash
-case "${1:-}" in
-  metadata) echo '{}' ;;
+case "\${1:-}" in
+  metadata) echo '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml"},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}' ;;
 esac
 exit 0
 EOF
+printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\n' > "$REPO/crates/conveyor-actions/Cargo.toml"
 
 # cargo-guard: clippy passes; `test -p ...` models the demo package's one assertion.
 cat > "$BIN/cargo-guard" <<EOF
@@ -114,10 +116,12 @@ if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; el
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
-grep -q 'check 2b: cargo test -p demo-pkg --lib --tests' "$SB/out.log" \
+# @verify=GATEAFFECTED.2
+grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
   && ok "check 2b runs the affected package's tests" \
   || bad "check 2b must run the affected package's tests"
-grep -qx -e '-p demo-pkg --lib --tests' "$SB/test-invocations" 2>/dev/null \
+# @verify=GATEAFFECTED.1
+grep -qx -e '-p demo-pkg --lib --tests -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
   && ok "the changed package's test target is among the selected tests" \
   || bad "the changed package's test target was not selected"
 grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
@@ -153,5 +157,19 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 [ ! -s "$SB/test-invocations" ] \
   && ok "no package test target runs on a docs-only diff" \
   || bad "a docs-only diff must run no package test target"
+
+# 4. the edited script's own self-test stays green (#1744).
+# @verify=GATEAFFECTED.3
+rm -f "$SB/affected.txt"
+if ( cd "$REPO" && PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
+    > "$SB/selftest.log" 2>&1; then
+  ok "the gate script's self-test passes"
+  grep -q 'gate-affected self-test: passed=[0-9][0-9]* failed=0' "$SB/selftest.log" \
+    && ok "the self-test reports zero failures" \
+    || bad "the self-test must report zero failures"
+else
+  bad "the gate script's self-test must pass (see $SB/selftest.log)"
+  cat "$SB/selftest.log"
+fi
 
 exit "$fail"

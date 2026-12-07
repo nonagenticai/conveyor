@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 5161 bytes) of the published graph 80fef49b52c1.

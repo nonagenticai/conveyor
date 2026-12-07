@@ -24,6 +24,7 @@ use crate::screens::boards::{BoardIndex, BoardScreen};
 use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
+use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
@@ -255,6 +256,7 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
+                            <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>

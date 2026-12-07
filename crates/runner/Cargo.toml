@@ -9,9 +9,16 @@ publish.workspace = true
 
 [dependencies]
 conveyor-domain = { path = "../domain" }
+base64 = { workspace = true }
+futures-util = { workspace = true }
 # The same choice recorded in `apps/server/src/sandbox.rs`: five REST calls, not `kube`.
 reqwest = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
+# The benchmark session's exec: the Kubernetes exec WebSocket protocol over the API server's
+# TLS, verified against the cluster CA (`tokio-rustls`), never the webpki roots.
+tokio-rustls = { workspace = true }
+tokio-tungstenite = { workspace = true, features = ["connect", "__rustls-tls"] }
 uuid = { workspace = true }

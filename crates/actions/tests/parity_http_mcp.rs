@@ -7776,6 +7776,26 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             403,
         ),
+        // ── #1735 P3: the benchmark sandbox tools ─────────────────────────────────────────
+        // Agent-loop only: the shared `invoke` refuses a direct HTTP or MCP caller with the SAME
+        // typed `403 internal_action` on both transports, before any case read or session exec.
+        expecting(
+            plain(
+                "benchmark_sandbox.read_file",
+                json!({"path": "src/core.py"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(
+            plain(
+                "benchmark_sandbox.edit_file",
+                json!({"path": "src/core.py", "old": "a", "new": "b"}),
+                None,
+            ),
+            403,
+        ),
+        expecting(plain("benchmark_sandbox.run_tests", json!({}), None), 403),
         // ── #78: the incident lifecycle (T7, SPEC_V2 §9.2/§10.4) ──────────────────────────
         // The four card-scoped actions name an incident that does not exist, so both transports
         // answer the SAME `card` 404; `ops.mitigate` names no approval, so its destructive gate

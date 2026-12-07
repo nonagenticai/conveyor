@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-06",
-    "git_sha": "d8bb574bb927b90678a7858af2de4b84db610d0c",
+    "date": "2026-12-07",
+    "git_sha": "5af659510b1859d322086573d0ac5dcf03e3cb7e",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -10,15 +10,15 @@
     }
   },
   "counts": {
-    "routes": 60,
-    "actions": 763,
+    "routes": 61,
+    "actions": 766,
     "attrs": 730,
-    "manual": 33
+    "manual": 36
   },
   "provenance": {
-    "app_sha256": "7bd02848faf6c6cf9adcccad8eaaee1453c4e502f74997103f061fc0ca7670b3",
-    "actions_sha256": "2bcf7dc60523661860b26e2cc21d09eab458e6ea3c77d1b2a0e564439005c5d1",
-    "actions_json_sha256": "6c6ab7009c4eefb0c06e993fd9524341ef67bbb64dfcb442b2e6646948e73478",
+    "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
+    "actions_sha256": "8143a8f2853c4c74e60a5b7f7f8c8295daaf32be81699f9598d399b418a90a23",
+    "actions_json_sha256": "919adfce9877066f4419d0f92ea7000fb8046738ae2d541eab95e5840e22397a",
     "scope_map_entries": 80
   },
   "routes": [
@@ -191,6 +191,15 @@
       "room": "governance",
       "owner": "S2",
       "spec": "e2e/procedures-governance/requirements.spec.ts",
+      "status": "absent"
+    },
+    {
+      "pattern": "/documents",
+      "walk": "/documents",
+      "view": "DocumentsScreen",
+      "room": "governance",
+      "owner": "S2",
+      "spec": "e2e/procedures-governance/documents.spec.ts",
       "status": "absent"
     },
     {
@@ -1807,6 +1816,45 @@
         "benchmarks:read"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "benchmark_sandbox.edit_file",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "benchmark_sandbox.read_file",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "benchmark_sandbox.run_tests",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {
