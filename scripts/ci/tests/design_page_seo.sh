@@ -53,25 +53,41 @@ else
   bad "design-gates: check-seo is not in the design-pack command list"
 fi
 
+# @verify=seo-mutation-scoped
 expect_failure() {
-  local label="$1" page="$2" script="$3"
+  local label="$1" page="$2" mode="$3"
   local out="$tmp/mutation.out"
-  if node "$CHECK" all --root "$mut" >"$out" 2>&1; then
-    bad "design-gates: the $label mutation passed the checker"
+  if node "$CHECK" "$mode" --root "$mut" >"$out" 2>&1; then
+    bad "design-gates: the $label mutation passed the $mode check"
   elif grep -qF "$page" "$out"; then
-    ok "design-gates: the $label mutation fails and names $page"
+    ok "design-gates: the $label mutation fails the $mode check and names $page"
   else
-    bad "design-gates: the $label mutation failed without naming $page"
+    bad "design-gates: the $label mutation failed $mode without naming $page"
   fi
 }
 
-# A page without a canonical fails by name.
-grep -v 'rel="canonical"' "$mut/game.html" >"$mut/game.mutation" && mv "$mut/game.mutation" "$mut/game.html"
+expect_pass() {
+  local label="$1" mode="$2"
+  local out="$tmp/mutation.out"
+  if node "$CHECK" "$mode" --root "$mut" >"$out" 2>&1; then
+    ok "design-gates: $mode is untouched by the $label mutation"
+  else
+    bad "design-gates: the $label mutation also broke $mode: $(tail -2 "$out" | tr '\n' ' ')"
+  fi
+}
+
+# @verify=seo-canonical-isolated
+
+# A page without a canonical fails by name — only the canonical link is removed, in place, so the
+# card and the graph stay intact and the mutation is judged by the canonical mode alone (#1798).
+perl -0pi -e 's{<link rel="canonical" href="[^"]+"\s*/?>}{}' "$mut/game.html"
 expect_failure "missing canonical" "game.html" canonical
+expect_pass "missing canonical" social
+expect_pass "missing canonical" jsonld
 cp docs/design/game.html "$mut/"
 
 # A page without og:image fails by name.
-grep -v 'property="og:image"' "$mut/studio.html" >"$mut/studio.mutation" && mv "$mut/studio.mutation" "$mut/studio.html"
+perl -0pi -e 's{<meta property="og:image" content="[^"]*"\s*/?>}{}' "$mut/studio.html"
 expect_failure "missing og:image" "studio.html" social
 cp docs/design/studio.html "$mut/"
 
@@ -79,6 +95,19 @@ cp docs/design/studio.html "$mut/"
 perl -0pi -e 's{<script type="application/ld\+json">.*?</script>}{}s' "$mut/studio.html"
 expect_failure "missing JSON-LD" "studio.html" jsonld
 cp docs/design/studio.html "$mut/"
+
+# The gate must fail when a check family is deleted (#1798): a scratch copy without checkCanonical
+# exits non-zero in canonical mode over the pristine pages, so no green run can survive the loss.
+# @verify=seo-zero-checks
+cp "$CHECK" "$tmp/check-seo-deleted.cjs"
+perl -0pi -e 's{^  canonical: checkCanonical,\n}{}m' "$tmp/check-seo-deleted.cjs"
+if node "$tmp/check-seo-deleted.cjs" canonical --root "$mut" >"$tmp/deleted.out" 2>&1; then
+  bad "design-gates: deleting checkCanonical still passes the canonical mode"
+elif grep -qF "zero checks" "$tmp/deleted.out"; then
+  ok "design-gates: deleting checkCanonical fails the canonical mode by name"
+else
+  bad "design-gates: deleting checkCanonical failed without naming the zero-check run"
+fi
 
 # With the pages restored the checker is green again, so the mutations were the only difference.
 if node "$CHECK" all --root "$mut" >"$tmp/restored.out" 2>&1; then

@@ -223,7 +223,7 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 14] = [
+    const PREFIXES: [(&str, &str); 15] = [
         ("fixtures", ""),
         ("image_gen", ""),
         // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
@@ -245,6 +245,9 @@ fn every_external_action_declares_its_services_path_prefix() {
         // #1673: the media binary mounts /api/search, /api/collections, /api/score and
         // /api/search/sources (apps/research/src/media/mod.rs).
         ("media_discovery", "/api"),
+        // #1743: the discovery binary mounts /api/discovery/sources, /search, /papers/* and
+        // /snowball (apps/research/src/discovery/router.rs).
+        ("discovery", "/api"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();

@@ -139,12 +139,14 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-07
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-07T07:21Z**, produced by the
-deployed engine (manifest migration 150, git sha `794b936a8`; the record's generated stamp is
+from a fresh, read-only snapshot of the live programme at **2026-12-07T09:54Z**, produced by the
+deployed engine (manifest migration 150, git sha `fd9d8b7f`; the record's generated stamp is
 2026-12-06T23:49Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-07/figures.json`; no count
-below is typed from memory. This re-measure was forced by the new freshness check (#1708), whose
-first live run named the six figures that had moved since the 2026-12-06 measure.
+projections are committed in `docs/evidence/study-snapshot-2026-12-07-2/figures.json`; no count
+below is typed from memory. This re-measure follows #1710's three snapshot projections and the
+programme data acts: the public snapshot now carries the architecture iterations, the benefit
+dependencies and the plan↔profile bindings, and the daily freshness check (#1708) guards every
+figure below.
 
 - **The programme carries 55 projects**: 46 closed, 7 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
@@ -171,14 +173,14 @@ first live run named the six figures that had moved since the 2026-12-06 measure
 - **One `benefits_realization_plan` is live and approved**
   (`benefits_realization_plan_programme_definition`), alongside the eight approved strategy assets
   (the seven governance strategies and the benefits strategy). The 0136 binding table is live; the
-  plan carries **0** profile bindings until the programme office binds it, and the approval gate
-  is forward-only — it refuses a **new** approval, never backfills history.
+  plan carries **9** plan↔profile bindings, and the approval gate is forward-only — it refuses a
+  **new** approval, never backfills history.
 - **Streams, iterations and benefit dependencies are measured, not assumed.** The stream × tranche
-  matrix (0140) reports **0 streams, 0 cells, 17 tranches and 55 unassigned projects**; the
-  architecture iterations (0141) and the benefit dependency edges (0136) are **0** live rows. The
-  matrix and iteration actions are the write paths; the programme-manager and BCM data acts are
-  the unit's stated scope. The public snapshot carries no iteration section — the read actions are
-  the surface — and that gap is a recorded follow-up, not a hidden claim.
+  matrix (0140) reports **5 streams, 85 cells, 17 tranches and 0 unassigned projects**; the
+  architecture iterations (0141) carry **165** rows with **1,760** focus cells, and the benefit
+  dependency edges (0136) number **4**. The public snapshot now carries all three
+  (`architecture.iterations`, `msp.benefit_dependencies`, `msp.plan_bindings`), so this page, the
+  evidence and the public record read the same rows.
 
 The historical decision-forum chains remain live: T19 (decision forums) closed at tranche 4 with
 its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 assertions; T19F
@@ -188,8 +190,8 @@ its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 asse
 The units that deepened the model are rows in the same programme: #1590 adds the register's
 assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
-iteration focus matrix. #1594 was the first re-measure and #1637 is this one, with the mapping
-below.
+iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure and
+#1755 (this one, after #1710's projections) followed, with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -308,7 +310,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-07/` — the measured figures behind §5, the command, the
+- `docs/evidence/study-snapshot-2026-12-07-2/` — the measured figures behind §5, the command, the
   deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303

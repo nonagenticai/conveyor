@@ -91,6 +91,14 @@ pub enum SessionError {
     /// `RUNNER_NAMESPACE` (or the in-cluster API address) is unset.
     #[error("the session runner is not configured")]
     NotConfigured,
+    /// `SANDBOX_NAMESPACE` is unset or empty: the case session has no sandbox namespace.
+    ///
+    /// The session is a benchmark sandbox object and must live where the worker's `pods/exec`
+    /// grant, the sandbox quota and the pull secret are; the runner's own namespace is not it.
+    #[error(
+        "SANDBOX_NAMESPACE is unset or empty; the case session needs the benchmark sandbox namespace"
+    )]
+    SandboxNamespace,
     /// The service-account credential, the cluster CA, or the API host was unusable.
     #[error("session credential: {0}")]
     Credential(String),
@@ -178,19 +186,51 @@ impl Session {
         })
     }
 
-    /// Build from the process environment and read the optional placement pin.
+    /// Build from the process environment.
+    ///
+    /// The session is a benchmark sandbox object: its Job, ConfigMap, pod lookup and exec URL
+    /// use `SANDBOX_NAMESPACE` — where the worker's `pods/exec` grant, the sandbox quota and the
+    /// pull secret are — never the runner's own `RUNNER_NAMESPACE`. A missing or empty
+    /// `SANDBOX_NAMESPACE` is a typed refusal, never a silent fallback.
     ///
     /// `SESSION_NODE_SELECTOR` / `SESSION_TOLERATION` name the session's placement explicitly;
     /// when unset they fall back to the grader's `SANDBOX_NODE_SELECTOR` / `SANDBOX_TOLERATION`,
     /// so a session lands beside the grader it belongs to by default.
     pub fn from_env() -> Result<Self, SessionError> {
-        let config = ClusterConfig::from_env()?;
-        let node_selector = env_value("SESSION_NODE_SELECTOR")
-            .or_else(|| env_value("SANDBOX_NODE_SELECTOR"))
+        Self::from_lookup(
+            |key| std::env::var(key).ok(),
+            |path| std::fs::read(path).ok(),
+        )
+    }
+
+    /// Build from a lookup pair, as [`ClusterConfig::from_lookup`] does, and bind the session to
+    /// the benchmark sandbox namespace.
+    ///
+    /// The base client config still needs the runner's service account, API address and pull
+    /// secret (`RUNNER_NAMESPACE` et al.); only the namespace is replaced by `SANDBOX_NAMESPACE`,
+    /// because that is where the session's RBAC, quota and image pull secret live. The split is
+    /// the live defect the first probe measured (#1748): inheriting `conveyor-jobs` put every
+    /// exec outside the worker's `pods/exec` grant.
+    pub fn from_lookup(
+        get: impl Fn(&str) -> Option<String>,
+        read: impl Fn(&str) -> Option<Vec<u8>>,
+    ) -> Result<Self, SessionError> {
+        let namespace = get("SANDBOX_NAMESPACE")
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
+            .ok_or(SessionError::SandboxNamespace)?;
+        let mut config = ClusterConfig::from_lookup(&get, &read)?;
+        config.namespace = namespace;
+        let node_selector = get("SESSION_NODE_SELECTOR")
+            .or_else(|| get("SANDBOX_NODE_SELECTOR"))
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
             .map(|raw| parse_selector(&raw))
             .transpose()?;
-        let toleration = env_value("SESSION_TOLERATION")
-            .or_else(|| env_value("SANDBOX_TOLERATION"))
+        let toleration = get("SESSION_TOLERATION")
+            .or_else(|| get("SANDBOX_TOLERATION"))
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty())
             .map(|raw| parse_toleration(&raw))
             .transpose()?;
         Ok(Self::new(config)?.with_schedule(node_selector, toleration))
@@ -991,13 +1031,6 @@ fn percent_encode(value: &str) -> String {
         }
     }
     encoded
-}
-
-fn env_value(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty())
 }
 
 fn parse_selector(raw: &str) -> Result<NodeSelector, SessionError> {
