@@ -213,7 +213,7 @@ fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
 
     let lean4 = manifests()
         .expect("the embedded toolkit manifests parse")
-        .into_iter()
+        .iter()
         .find(|manifest| manifest.key.as_str() == "lean4")
         .expect("the lean4 manifest is embedded");
     assert_eq!(
