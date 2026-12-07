@@ -28,3 +28,28 @@ the w2v functionality is correctly implemented, nor any runtime/delivery fact. I
 delivery certificates are a **separate grade**.
 Check: `POST /api/check {"source": "<contents of StudioToolRun.lean>"}` on the lean4 prover
 (pure core Lean, no Mathlib, no `native_decide`); a `valid` answer means the kernel accepted it.
+
+## W2V absorption disposition — `W2vAbsorption.lean`
+
+`W2vAbsorption.lean` models the absorption of the nine w2v content-tool families into the
+conveyor (studio-tools unit; `docs/plans/05-W2V-ABSORPTION.md` §D2/D10). Each family has
+exactly one disposition: an absorbed conveyor action (one or several), an action family owned
+by another lane, or an explicit not-implemented state.
+
+### Proven (model properties, for every family)
+
+- `disposition_total` — every one of the nine families has a substantive disposition.
+- `disposition_exclusive` — a family is in exactly one disposition class (absorbed / owned elsewhere / not implemented).
+- `no_family_unimplemented` — in the measured state no family is in the not-implemented class.
+- `absorbed_names_a_registered_action` — every action an absorbed family names is in the declared registry.
+- `no_family_unaccounted` — the family list is exactly the nine w2v families (closed enumeration).
+- `registered_actions_render`, `webdesign_arrives_with_1725`, `playwright_names_the_public_actions`, `video_editing_is_owned_elsewhere` — the registry spelling and the measured state notes.
+
+### Assumed, not proven
+
+Refinement: that the Rust actions implement the w2v behaviour. This proves the **disposition
+model** — coverage and exclusivity of the mapping — not that the implementation refines it, and
+no live or delivery fact. The model records the disposition, not the current registration:
+`produce.redesign` is declared by the action estate and lands with #1725 (absent from
+`main@8dda4df7c4`). Check like the file above with `POST /api/check` (pure core Lean, no
+Mathlib, no `native_decide`).
