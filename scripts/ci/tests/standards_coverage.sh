@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# standards_coverage.sh — a declared standards category cannot silently lose its population
+# (conveyor#1776 P1). Thin wrapper around scripts/ci/standards_coverage.py.
+#
+#   bash scripts/ci/tests/standards_coverage.sh             # the committed record; exits its status
+#   bash scripts/ci/tests/standards_coverage.sh --self-test # the four verdicts on temp fixtures
+#
+# The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
+# in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
+# a named remedy — the pack is a build output, and a fresh checkout legitimately has none, so it
+# is never a pass and never a silent skip.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+record="docs/design/data/standards.json"
+check="scripts/ci/standards_coverage.py"
+
+if [ "${1:-}" = "--self-test" ]; then
+  exec python3 -I "$check" --self-test
+fi
+
+if [ "$#" -eq 0 ]; then
+  if [ ! -f "$record" ]; then
+    echo "standards_coverage: $record is absent; category coverage cannot be measured." >&2
+    echo "standards_coverage: materialise the build output with 'bash scripts/ci/fetch-design-pack.sh'," >&2
+    echo "standards_coverage: then re-run. Exiting 2 — never a pass." >&2
+    exit 2
+  fi
+  exec python3 -I "$check"
+fi
+
+# Any other flag (--json, an explicit --record) is the Python CLI's to validate.
+exec python3 -I "$check" "$@"
