@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "794b936a8c441e55d2e6b94986aca5318bb31e89",
+    "git_sha": "a9d10a17a0b4c77f687f4ddb67e4e8dd8f323c24",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 767,
+    "actions": 768,
     "attrs": 731,
-    "manual": 36
+    "manual": 37
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "a54ff44549691bdb8a8e592f4476b90c0d707b5804670ce60237e47f95a0d021",
-    "actions_json_sha256": "638bf9e0cb5858c7bc36b2397e92b8c3fe9cd6b4b9075918b23edf62c2511884",
+    "actions_sha256": "13978907ca1c0e6c50d7b84afda31905329a79a104b6817af6e54a668fcd38fc",
+    "actions_json_sha256": "dfe32a5bd09a7715328d52035765a6923df8ca771bd1435dab9899edaf73a48a",
     "scope_map_entries": 80
   },
   "routes": [
@@ -6033,6 +6033,19 @@
     },
     {
       "name": "media.generate_image",
+      "source": "manual",
+      "kind": "external",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "media.generate_svg",
       "source": "manual",
       "kind": "external",
       "effect": "spend",
