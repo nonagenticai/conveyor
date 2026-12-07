@@ -46,6 +46,9 @@ test("the overview lists all six panes, their grant state and the tab bar", asyn
   for (const { slug } of PANES) {
     await expect(page.getByTestId(`studio-tab-${slug}`)).toBeVisible();
   }
+
+  // The shell's nav entry: a granted pane means the destination is in the sidebar.
+  await expect(page.getByRole("link", { name: "Content studio" }).first()).toBeVisible();
 });
 
 test("the design pane is either the planned state naming produce.redesign or the working form", async ({
@@ -126,9 +129,10 @@ test("the transcribe pane picks a document and refuses an empty selection", asyn
   await page.goto("/studio/transcribe");
   const picker = page.getByTestId("studio-transcribe-document");
   const noList = page.getByTestId("studio-transcribe-no-list");
+  const empty = page.getByText("No document in this tenant yet");
   await expect(
-    picker.or(noList).first(),
-    "media.transcribe must be granted and documents.list readable or explicitly absent; the pane rendered neither the picker nor the no-list note",
+    picker.or(noList).or(empty).first(),
+    "media.transcribe must be granted and documents.list readable or explicitly absent; the pane rendered neither the picker, the no-list note, nor the empty-tenant message",
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Transcription is planned")).toBeHidden();
 
@@ -138,8 +142,12 @@ test("the transcribe pane picks a document and refuses an empty selection", asyn
     await expect(page.getByTestId("studio-transcribe-notice")).toContainText(
       "Choose an audio document to transcribe.",
     );
-  } else {
+  } else if (await noList.isVisible()) {
     await expect(noList).toBeVisible();
+    await expect(picker).toBeHidden();
+  } else {
+    // An empty tenant: the pane names what would create a document, never a fake picker.
+    await expect(empty).toBeVisible();
     await expect(picker).toBeHidden();
   }
 });

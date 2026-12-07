@@ -139,9 +139,13 @@ pub fn VoicePane() -> impl IntoView {
                         {move || notice.get().map(|message| view! {
                             <p class="notice" role="alert" data-testid="studio-voice-notice">{message}</p>
                         })}
-                        <div data-testid="studio-voice-document">
-                            <DocumentArtifact id=document/>
-                        </div>
+                        // The container exists only when a document was returned: an always-present
+                        // wrapper would make "is there a player?" true on every response.
+                        {move || document.get().map(|_| view! {
+                            <div data-testid="studio-voice-document">
+                                <DocumentArtifact id=document/>
+                            </div>
+                        })}
                     </section>
                 }
                 .into_any()
