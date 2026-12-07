@@ -8,6 +8,7 @@
 //! `cargo nextest -p conveyor-actions --test research_evidence`.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::to_bytes;
@@ -15,13 +16,17 @@ use axum::extract::{Request, State};
 use axum::response::{IntoResponse, Response};
 use conveyor_actions::integrations::github::{GitHub, RepoRef};
 use conveyor_actions::integrations::research_evidence::{
-    ArtifactKind, ArtifactLookupIn, BookQueryIn, CaptureResult, book_query, capture_static,
-    document_from_capture, media_search, media_transcript, papers_search, repo_read, repo_snapshot,
+    ArtifactKind, ArtifactLookupIn, BookQueryIn, CaptureResult, artifact_lookup, book_query,
+    capture_document_id, capture_static, document_from_capture, media_search, media_transcript,
+    papers_search, repo_read, repo_snapshot, research_http,
 };
 use conveyor_actions::integrations::strata::{RAG_URL_ENV, Strata};
 use conveyor_domain::TenantId;
 use serde_json::{Value, json};
 use uuid::Uuid;
+
+/// A realistic, full 40-hex commit SHA: `repo_read` must refuse anything shorter (a branch).
+const SHA: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 
 fn tenant() -> TenantId {
     TenantId::from_uuid(Uuid::from_u128(42)).expect("a non-nil tenant")
@@ -103,6 +108,16 @@ async fn stub_handler(State(stub): State<Stub>, request: Request) -> Response {
         body: body.clone(),
     });
 
+    // A deliberately slow scrape, so a test can prove a client timeout is a typed absence.
+    if path == "/api/scrape/url"
+        && body
+            .get("url")
+            .and_then(Value::as_str)
+            .is_some_and(|url| url.contains("slow"))
+    {
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    }
+
     let (status, value) = respond(&method, &path, &authorization, &body);
     (status, axum::Json(value)).into_response()
 }
@@ -146,18 +161,36 @@ fn respond(
         ("GET", "/repos/o/r/contents/docs/blog/missing.toml") => {
             (S::NOT_FOUND, json!({"message": "Not Found"}))
         }
-        ("POST", "/api/query") => (
-            ok,
-            json!({
-                "results": [
-                    {"title": "A Book", "source": "edition-1", "page_start": 12, "page_end": 14, "text": "one"},
-                    {"title": "Another Book", "source": "edition-2", "page_start": 3, "page_end": 5, "text": "two"}
-                ]
-            }),
-        ),
+        ("POST", "/api/query") => {
+            let malformed = body
+                .get("query")
+                .and_then(Value::as_str)
+                .is_some_and(|query| query.contains("malformed"));
+            if malformed {
+                // A wrong-shaped `results` member: not an array, so not a no-hits answer.
+                (ok, json!({"results": {"oops": true}}))
+            } else {
+                (
+                    ok,
+                    json!({
+                        "results": [
+                            {"title": "A Book", "source": "edition-1", "page_start": 12, "page_end": 14, "text": "one"},
+                            {"title": "Another Book", "source": "edition-2", "page_start": 3, "page_end": 5, "text": "two"}
+                        ]
+                    }),
+                )
+            }
+        }
         ("POST", "/api/search") => {
             if authorization == "Bearer refuse" {
                 (S::UNAUTHORIZED, json!({"detail": "licence required"}))
+            } else if body
+                .get("query")
+                .and_then(Value::as_str)
+                .is_some_and(|query| query.contains("malformed"))
+            {
+                // An `items` member that is not an array: never read as an empty result.
+                (ok, json!({"items": "nope"}))
             } else {
                 (ok, json!({"items": [{"id": "m1", "title": "clip"}]}))
             }
@@ -194,6 +227,28 @@ fn respond(
             }),
         ),
         ("GET", "/repos/o/r/pulls/999") => (S::NOT_FOUND, json!({"message": "Not Found"})),
+        ("GET", "/repos/o/r/pulls/8") => (
+            ok,
+            json!({
+                "number": 8,
+                "state": "open",
+                "merged": false,
+                "merged_at": null,
+                "head": {"sha": "head-8"},
+                "merge_commit_sha": null
+            }),
+        ),
+        ("GET", "/repos/o/r/pulls/9") => (
+            ok,
+            json!({
+                "number": 9,
+                "state": "open",
+                "merged": false,
+                "merged_at": null,
+                "head": {"sha": "head-9"},
+                "merge_commit_sha": null
+            }),
+        ),
         ("GET", "/repos/o/r/commits/abc") => (ok, json!({"sha": "abc"})),
         ("GET", "/repos/o/r/commits/merge-7/check-runs") => (
             ok,
@@ -204,6 +259,19 @@ fn respond(
             json!({"check_runs": [{"name": "ci", "status": "completed", "conclusion": "success"}]}),
         ),
         ("GET", "/repos/o/r/commits/branch-1/check-runs") => (ok, json!({"check_runs": []})),
+        // A check-runs read that 404s for a PR whose state resolved.
+        ("GET", "/repos/o/r/commits/head-8/check-runs") => {
+            (S::NOT_FOUND, json!({"message": "Not Found"}))
+        }
+        // A wrong-shaped check-runs body (no `check_runs` array).
+        ("GET", "/repos/o/r/commits/head-9/check-runs") => (ok, json!({"runs": []})),
+        // The pinned file's commit has a genuinely empty check-run array.
+        (method, path)
+            if method == "GET"
+                && path == format!("/repos/o/r/commits/{SHA}/check-runs").as_str() =>
+        {
+            (ok, json!({"check_runs": []}))
+        }
         _ => (S::NOT_FOUND, json!({"message": "no stub", "path": path})),
     }
 }
@@ -229,13 +297,20 @@ async fn start() -> (Stub, String) {
 /// unresolved branch is a typed `unavailable`, never an empty snapshot.
 #[tokio::test]
 async fn b03_1_repo_snapshot_pins() {
-    let (_stub, base) = start().await;
+    let (stub, base) = start().await;
     let github = GitHub::with_api("token", &base).expect("github");
 
     let found =
         serde_json::to_value(repo_snapshot(&github, &repo(), "main", &[]).await).expect("json");
     assert_eq!(found["status"], "found");
     assert_eq!(found["commit"], "commit-1");
+    assert_eq!(
+        stub.find("GET", "/repos/o/r/git/ref/heads/main")
+            .expect("the branch read")
+            .authorization,
+        "Bearer token",
+        "the GitHub bearer is sent"
+    );
     let entries = found["entries"].as_array().expect("entries");
     assert_eq!(
         entries.len(),
@@ -268,10 +343,9 @@ async fn b03_2_repo_read_pins_sha() {
     let (stub, base) = start().await;
     let github = GitHub::with_api("token", &base).expect("github");
 
-    let found = serde_json::to_value(
-        repo_read(&github, &repo(), "commit-1", "docs/blog/sources.toml").await,
-    )
-    .expect("json");
+    let found =
+        serde_json::to_value(repo_read(&github, &repo(), SHA, "docs/blog/sources.toml").await)
+            .expect("json");
     assert_eq!(found["status"], "found");
     assert_eq!(found["content"], "# sources\n");
     assert_eq!(found["blob_sha"], "blob-sources");
@@ -284,13 +358,26 @@ async fn b03_2_repo_read_pins_sha() {
         .find("GET", "/repos/o/r/contents/docs/blog/sources.toml")
         .expect("a contents read");
     assert_eq!(
-        contents.query, "ref=commit-1",
-        "the read is pinned to the commit"
+        contents.query,
+        format!("ref={SHA}"),
+        "the read is pinned to the commit sha"
+    );
+
+    // A branch name is a moving ref: refused before any call.
+    let branch =
+        serde_json::to_value(repo_read(&github, &repo(), "main", "docs/blog/sources.toml").await)
+            .expect("json");
+    assert_eq!(branch["status"], "refused");
+    assert!(
+        !stub
+            .recorded()
+            .iter()
+            .any(|request| request.query == "ref=main"),
+        "a branch must never reach GitHub as a ref"
     );
 
     let refused =
-        serde_json::to_value(repo_read(&github, &repo(), "commit-1", "src/main.rs").await)
-            .expect("json");
+        serde_json::to_value(repo_read(&github, &repo(), SHA, "src/main.rs").await).expect("json");
     assert_eq!(refused["status"], "refused");
     assert!(
         stub.find("GET", "/repos/o/r/contents/src/main.rs")
@@ -298,10 +385,9 @@ async fn b03_2_repo_read_pins_sha() {
         "a path outside the allow-list is never read"
     );
 
-    let missing = serde_json::to_value(
-        repo_read(&github, &repo(), "commit-1", "docs/blog/missing.toml").await,
-    )
-    .expect("json");
+    let missing =
+        serde_json::to_value(repo_read(&github, &repo(), SHA, "docs/blog/missing.toml").await)
+            .expect("json");
     assert_eq!(missing["status"], "not_found");
 }
 
@@ -365,6 +451,17 @@ async fn b03_3_book_query_page_spans() {
     assert!(
         serde_json::from_value::<BookQueryIn>(json!({"query": "q", "tenant": "forged"})).is_err()
     );
+
+    // A wrong-shaped `results` member is a typed absence, never a Found with no hits.
+    let malformed = serde_json::to_value(
+        book_query(&strata, "tenant-token", tenant, "malformed", &[], &[], 4).await,
+    )
+    .expect("json");
+    assert_eq!(malformed["status"], "unavailable");
+    assert!(
+        malformed.get("hits").is_none(),
+        "not an empty hit list: {malformed}"
+    );
 }
 
 // ── B03.4 ───────────────────────────────────────────────────────────────────────────────────
@@ -397,6 +494,13 @@ async fn b03_4_media_search_unavailable() {
         .expect("json");
     assert_eq!(refused["status"], "unavailable");
     assert!(refused.get("items").is_none());
+
+    // A wrong-shaped `items` member is a typed absence, never an empty item list.
+    let malformed =
+        serde_json::to_value(media_search(&http, &base, Some("good"), "malformed", 5).await)
+            .expect("json");
+    assert_eq!(malformed["status"], "unavailable");
+    assert!(malformed.get("items").is_none());
 }
 
 // ── B03.5 ───────────────────────────────────────────────────────────────────────────────────
@@ -456,7 +560,7 @@ async fn b03_6_papers_fail_closed() {
 #[tokio::test]
 async fn b03_7_web_capture_document() {
     let (_stub, base) = start().await;
-    let http = reqwest::Client::new();
+    let http = research_http(Duration::from_secs(5));
 
     let capture = match capture_static(&http, &base, "https://example.test/page").await {
         CaptureResult::Captured(capture) => capture,
@@ -475,6 +579,10 @@ async fn b03_7_web_capture_document() {
         "the Markdown is what is stored"
     );
     assert_eq!(document.content_hash.as_deref().map(str::len), Some(64));
+    // Content-addressed: a repeat capture of unchanged evidence is the same row.
+    let again = document_from_capture(&capture, Uuid::now_v7());
+    assert_eq!(document.id, again.id);
+    assert_eq!(document.id, capture_document_id(&capture));
 
     let js_only = capture_static(&http, &base, "https://example.test/js-only").await;
     match js_only {
@@ -485,6 +593,18 @@ async fn b03_7_web_capture_document() {
             );
         }
         CaptureResult::Captured(_) => panic!("a JS-only page must not be captured"),
+    }
+
+    // A client timeout is a typed `unavailable`, not a hung call or a fabricated capture.
+    let slow = research_http(Duration::from_millis(100));
+    match capture_static(&slow, &base, "https://example.test/slow").await {
+        CaptureResult::Unavailable { reason } => {
+            assert!(
+                reason.contains("timed out"),
+                "a timeout is named as one: {reason}"
+            );
+        }
+        CaptureResult::Captured(_) => panic!("a slow page must not be captured within the timeout"),
     }
 }
 
@@ -503,11 +623,7 @@ async fn b03_8_artifact_lookup_state() {
         reference: "7".to_owned(),
         pin: None,
     };
-    let found = serde_json::to_value(
-        conveyor_actions::integrations::research_evidence::artifact_lookup(&github, &repo(), &pr)
-            .await,
-    )
-    .expect("json");
+    let found = serde_json::to_value(artifact_lookup(&github, &repo(), &pr).await).expect("json");
     assert_eq!(found["status"], "found");
     assert_eq!(found["kind"], "pr");
     assert_eq!(found["state"], "merged");
@@ -520,36 +636,80 @@ async fn b03_8_artifact_lookup_state() {
         reference: "999".to_owned(),
         ..pr.clone()
     };
-    let missing = serde_json::to_value(
-        conveyor_actions::integrations::research_evidence::artifact_lookup(
-            &github,
-            &repo(),
-            &unknown,
-        )
-        .await,
-    )
-    .expect("json");
+    let missing =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &unknown).await).expect("json");
     assert_eq!(missing["status"], "not_found");
     assert!(
         missing.get("state").is_none(),
         "no invented state: {missing}"
     );
 
+    // The PR resolves but its check runs cannot be read: a typed absence, not Found{[]}.
+    let no_checks = ArtifactLookupIn {
+        reference: "8".to_owned(),
+        ..pr.clone()
+    };
+    let no_checks =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &no_checks).await).expect("json");
+    assert_eq!(no_checks["status"], "unavailable");
+    assert!(
+        no_checks.get("check_runs").is_none(),
+        "an unread check-runs list is not an empty Found: {no_checks}"
+    );
+
+    // A wrong-shaped check-runs body is likewise a typed absence.
+    let malformed = ArtifactLookupIn {
+        reference: "9".to_owned(),
+        ..pr.clone()
+    };
+    let malformed =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &malformed).await).expect("json");
+    assert_eq!(malformed["status"], "unavailable");
+
     let branch = ArtifactLookupIn {
         kind: ArtifactKind::Branch,
         reference: "branch".to_owned(),
-        ..pr
+        ..pr.clone()
     };
-    let branch = serde_json::to_value(
-        conveyor_actions::integrations::research_evidence::artifact_lookup(
-            &github,
-            &repo(),
-            &branch,
-        )
-        .await,
-    )
-    .expect("json");
+    let branch =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &branch).await).expect("json");
     assert_eq!(branch["status"], "found");
     assert_eq!(branch["sha"], "branch-1");
     assert_eq!(branch["state"], "branch");
+
+    // A file read requires a full-sha pin; the default branch is a moving ref.
+    let file = "docs/blog/sources.toml".to_owned();
+    let unpinned = ArtifactLookupIn {
+        kind: ArtifactKind::File,
+        reference: file.clone(),
+        pin: None,
+        ..pr.clone()
+    };
+    let unpinned =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &unpinned).await).expect("json");
+    assert_eq!(unpinned["status"], "unavailable");
+    let branch_pin = ArtifactLookupIn {
+        kind: ArtifactKind::File,
+        reference: file.clone(),
+        pin: Some("main".to_owned()),
+        ..pr.clone()
+    };
+    let branch_pin =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &branch_pin).await).expect("json");
+    assert_eq!(branch_pin["status"], "unavailable");
+    let pinned = ArtifactLookupIn {
+        kind: ArtifactKind::File,
+        reference: file,
+        pin: Some(SHA.to_owned()),
+        ..pr
+    };
+    let pinned =
+        serde_json::to_value(artifact_lookup(&github, &repo(), &pinned).await).expect("json");
+    assert_eq!(pinned["status"], "found");
+    assert_eq!(pinned["sha"], "blob-sources");
+    assert_eq!(
+        pinned["check_runs"].as_array().map(Vec::len),
+        Some(0),
+        "a genuinely empty check-run array stays a Found with no checks"
+    );
 }

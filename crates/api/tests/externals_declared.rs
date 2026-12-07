@@ -88,8 +88,9 @@ fn no_handler_calls_a_service_directly() {
     //   * `research_evidence.rs` — #1715's research family. The book query must set `X-Tenant-Id`
     //     from the caller's tenancy (an external handler would let a caller forge it), and the other
     //     reads must return a typed `unavailable`/`not_found` rather than the engine's failed call;
-    //     the composite web capture also stores a document. Same shape as `ingest.rs`/`produce.rs`;
-    //     every read has a bounded deadline and returns a typed absence. Added 2026-12-07.
+    //     the composite web capture also stores a content-addressed document. Same shape as
+    //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
+    //     2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
     const ALLOWED: [&str; 13] = [
         "invoke.rs",

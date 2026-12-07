@@ -1,7 +1,10 @@
 #![forbid(unsafe_code)]
-//! B03 (#1715): the research family — eight read-only evidence acquisitions.
+//! B03 (#1715): the research family — eight evidence acquisitions.
 //!
-//! Each operation is one builtin `ActionSpec`, `Effect::Read`, idempotent, with a closed input
+//! Seven are `Effect::Read`; `research.web_capture` is an `Effect::Write` because it stores a
+//! document, but it is idempotent: the row id is content-addressed over the URL and the Markdown's
+//! hash, so a repeat capture of unchanged evidence resolves to the same row rather than duplicating
+//! it. Every operation is one builtin `ActionSpec` with a closed input
 //! (`#[serde(deny_unknown_fields)]`). The result distinguishes evidence from a **typed absence**:
 //! an `unavailable { reason }` or `not_found` is a successful document, not a bare error and not an
 //! empty collection a writer could read as "nothing exists". The two rules this area enforces are
@@ -21,6 +24,8 @@
 //! reads are plain bounded HTTP against configured base URLs. Every external failure becomes a
 //! typed absence; only a database failure (the captured document) is an `ActionError`.
 
+use std::time::Duration;
+
 use conveyor_domain::TenantId;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -36,9 +41,9 @@ use crate::integrations::github::{GitHub, GitHubError, RepoRef};
 use crate::integrations::strata::{RAG_TOKEN_SECRET, Strata, StrataError};
 use crate::invoke::{ActionError, HandlerCtx};
 
-/// A platform-wide read token, when the tenant has not sealed its own.
-pub const GITHUB_TOKEN_ENV: &str = "CONVEYOR_RESEARCH_GITHUB_TOKEN";
-/// The per-tenant sealed GitHub read token.
+/// The per-tenant sealed GitHub read token. There is **no** platform fallback: a tenant read of a
+/// repository uses that tenant's own credential, never a shared token that would widen the repos
+/// one tenant could reach.
 pub const GITHUB_TOKEN_SECRET: &str = "github.token";
 /// The media-discovery base URL (the engine's external-service name, `media_discovery`).
 const MEDIA_URL_ENV: &str = "CONVEYOR_EXTERNAL_MEDIA_DISCOVERY_URL";
@@ -112,7 +117,8 @@ pub enum RepoReadOut {
         /// The sha256 of the bytes, lowercase hex.
         content_sha256: String,
     },
-    /// The path is not under the research allow-list; it was never read.
+    /// The path is not under the research allow-list, or the commit is not a full SHA; it was
+    /// never read.
     Refused {
         /// The refused path.
         path: String,
@@ -471,7 +477,17 @@ fn is_selected(path: &str, patterns: &[String]) -> bool {
 }
 
 /// `research.repo_read`: read one file at a pinned commit, inside the research allow-list.
+///
+/// The commit must be a full 40-hex SHA: a branch name is a moving ref and contradicts the
+/// action's guarantee that a dossier names the exact bytes it was produced from.
 pub async fn repo_read(github: &GitHub, repo: &RepoRef, commit: &str, path: &str) -> RepoReadOut {
+    if !is_full_sha(commit) {
+        return RepoReadOut::Refused {
+            path: path.to_owned(),
+            reason: "commit must be a full 40-hex sha; a branch is a moving ref and is refused"
+                .to_owned(),
+        };
+    }
     if !allowed_path(path) {
         return RepoReadOut::Refused {
             path: path.to_owned(),
@@ -492,6 +508,11 @@ pub async fn repo_read(github: &GitHub, repo: &RepoRef, commit: &str, path: &str
             reason: error.to_string(),
         },
     }
+}
+
+/// Whether `value` is a full 40-character hexadecimal SHA-1.
+pub fn is_full_sha(value: &str) -> bool {
+    value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// The research allow-list: the `docs/blog/` subtree and the six named registers.
@@ -517,8 +538,16 @@ pub async fn book_query(
         body["source_ids"] = json!(source_ids);
     }
     match strata.query(token, tenant, &body).await {
-        Ok(results) => BookQueryOut::Found {
-            hits: book_hits(&results),
+        // `Strata::query` returns the `results` member. Only a real array is a sheet of hits: an
+        // empty array is a Found with no passages, but a missing or wrong-shaped payload is a
+        // typed `unavailable` and never reads as "the shelf has nothing".
+        Ok(results) => match results.as_array() {
+            Some(rows) => BookQueryOut::Found {
+                hits: book_hits(rows),
+            },
+            None => BookQueryOut::Unavailable {
+                reason: "strata-rag answered a results field that is not an array".to_owned(),
+            },
         },
         Err(StrataError::Unauthorized) => BookQueryOut::Unavailable {
             reason: "strata-rag rejected the tenant token".to_owned(),
@@ -530,45 +559,40 @@ pub async fn book_query(
 }
 
 /// Map the shelf's hit objects to page-span hits. A missing span is `0`, never invented.
-fn book_hits(results: &Value) -> Vec<BookHit> {
-    results
-        .as_array()
-        .map(|rows| {
-            rows.iter()
-                .map(|hit| {
-                    let source = hit
-                        .get("source")
-                        .and_then(Value::as_str)
-                        .unwrap_or_default()
-                        .to_owned();
-                    let title = hit
-                        .get("title")
-                        .and_then(Value::as_str)
-                        .filter(|title| !title.is_empty())
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| source.clone());
-                    let span = |name: &str| {
-                        hit.get(name).and_then(Value::as_u64).or_else(|| {
-                            hit.get("metadata")
-                                .and_then(|meta| meta.get(name))
-                                .and_then(Value::as_u64)
-                        })
-                    };
-                    BookHit {
-                        title,
-                        source,
-                        page_start: span("page_start").unwrap_or(0) as u32,
-                        page_end: span("page_end").unwrap_or(0) as u32,
-                        text: hit
-                            .get("text")
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned(),
-                    }
+fn book_hits(rows: &[Value]) -> Vec<BookHit> {
+    rows.iter()
+        .map(|hit| {
+            let source = hit
+                .get("source")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned();
+            let title = hit
+                .get("title")
+                .and_then(Value::as_str)
+                .filter(|title| !title.is_empty())
+                .map(str::to_owned)
+                .unwrap_or_else(|| source.clone());
+            let span = |name: &str| {
+                hit.get(name).and_then(Value::as_u64).or_else(|| {
+                    hit.get("metadata")
+                        .and_then(|meta| meta.get(name))
+                        .and_then(Value::as_u64)
                 })
-                .collect()
+            };
+            BookHit {
+                title,
+                source,
+                page_start: span("page_start").unwrap_or(0) as u32,
+                page_end: span("page_end").unwrap_or(0) as u32,
+                text: hit
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+            }
         })
-        .unwrap_or_default()
+        .collect()
 }
 
 /// `research.media_search`: `POST /api/search` behind the licence bearer.
@@ -600,7 +624,7 @@ pub async fn media_search(
         Ok(response) => response,
         Err(error) => {
             return MediaSearchOut::Unavailable {
-                reason: format!("media-discovery could not be reached: {error}"),
+                reason: transport_reason("media-discovery", &error),
             };
         }
     };
@@ -616,13 +640,19 @@ pub async fn media_search(
             reason: format!("media-discovery answered HTTP {status}"),
         };
     }
-    let items = body
-        .get("items")
-        .or_else(|| body.get("results"))
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    MediaSearchOut::Found { items }
+    // Only a real `items`/`results` array is Found; an empty array is a genuine no-hits answer,
+    // while a missing or wrong-shaped payload is a typed `unavailable`.
+    match body.get("items").or_else(|| body.get("results")) {
+        Some(Value::Array(items)) => MediaSearchOut::Found {
+            items: items.clone(),
+        },
+        Some(_) => MediaSearchOut::Unavailable {
+            reason: "media-discovery answered an items field that is not an array".to_owned(),
+        },
+        None => MediaSearchOut::Unavailable {
+            reason: "media-discovery answered a body with no items array".to_owned(),
+        },
+    }
 }
 
 /// `research.media_transcript`: `GET /api/items/{id}/transcript`. The handler contract can
@@ -652,7 +682,7 @@ pub async fn media_transcript(
         Ok(response) => response,
         Err(error) => {
             return MediaTranscriptOut::Unavailable {
-                reason: format!("media-discovery could not be reached: {error}"),
+                reason: transport_reason("media-discovery", &error),
             };
         }
     };
@@ -707,7 +737,7 @@ pub async fn papers_search(
         Ok(response) => response,
         Err(error) => {
             return PapersSearchOut::Unavailable {
-                reason: format!("the literature provider could not be reached: {error}"),
+                reason: transport_reason("the literature provider", &error),
             };
         }
     };
@@ -786,7 +816,7 @@ pub async fn capture_static(
         Ok(response) => response,
         Err(error) => {
             return CaptureResult::Unavailable {
-                reason: format!("the webscraper could not be reached: {error}"),
+                reason: transport_reason("the webscraper", &error),
             };
         }
     };
@@ -841,12 +871,23 @@ pub async fn capture_static(
     })
 }
 
+/// The content-addressed id a capture is stored under: UUIDv5 over the URL and the Markdown's
+/// sha256. A repeat capture of unchanged evidence maps to the same row, so the write is idempotent.
+pub fn capture_document_id(capture: &Capture) -> Uuid {
+    let content_hash = sha256_hex(capture.markdown.as_bytes());
+    let name = format!(
+        "conveyor:research.web_capture:{}\n{}",
+        capture.url, content_hash
+    );
+    Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes())
+}
+
 /// The body-only evidence row a capture is stored as. Pure, so a test can assert the row the
 /// handler would write without a database.
 pub fn document_from_capture(capture: &Capture, actor_id: Uuid) -> store::document::NewDocument {
     let content_hash = sha256_hex(capture.markdown.as_bytes());
     store::document::NewDocument {
-        id: Uuid::now_v7(),
+        id: capture_document_id(capture),
         project_id: None,
         card_id: None,
         parent_document_id: None,
@@ -887,7 +928,16 @@ pub async fn artifact_lookup(
             };
             match github.pull(repo, number).await {
                 Ok(pull) => {
-                    let check_runs = checks(github, repo, &pull.sha).await;
+                    let check_runs = match checks(github, repo, &pull.sha).await {
+                        Ok(runs) => runs,
+                        Err(reason) => {
+                            return ArtifactLookupOut::Unavailable {
+                                reason: format!(
+                                    "the pull resolved but its check runs could not be read: {reason}"
+                                ),
+                            };
+                        }
+                    };
                     ArtifactLookupOut::Found {
                         kind: "pr".to_owned(),
                         reference: number.to_string(),
@@ -912,7 +962,16 @@ pub async fn artifact_lookup(
         }
         ArtifactKind::Commit => match github.commit_sha(repo, reference).await {
             Ok(sha) => {
-                let check_runs = checks(github, repo, &sha).await;
+                let check_runs = match checks(github, repo, &sha).await {
+                    Ok(runs) => runs,
+                    Err(reason) => {
+                        return ArtifactLookupOut::Unavailable {
+                            reason: format!(
+                                "the commit resolved but its check runs could not be read: {reason}"
+                            ),
+                        };
+                    }
+                };
                 ArtifactLookupOut::Found {
                     kind: "commit".to_owned(),
                     reference: reference.to_owned(),
@@ -932,7 +991,16 @@ pub async fn artifact_lookup(
         },
         ArtifactKind::Branch => match github.branch_head(repo, reference).await {
             Ok(sha) => {
-                let check_runs = checks(github, repo, &sha).await;
+                let check_runs = match checks(github, repo, &sha).await {
+                    Ok(runs) => runs,
+                    Err(reason) => {
+                        return ArtifactLookupOut::Unavailable {
+                            reason: format!(
+                                "the branch resolved but its check runs could not be read: {reason}"
+                            ),
+                        };
+                    }
+                };
                 ArtifactLookupOut::Found {
                     kind: "branch".to_owned(),
                     reference: reference.to_owned(),
@@ -951,12 +1019,34 @@ pub async fn artifact_lookup(
             },
         },
         ArtifactKind::File => {
-            let pin = input.pin.as_deref().filter(|pin| !pin.trim().is_empty());
-            match github.file_at(repo, reference, pin).await {
+            // A file read must be pinned to a commit; the default branch is a moving ref.
+            let Some(pin) = input
+                .pin
+                .as_deref()
+                .map(str::trim)
+                .filter(|pin| !pin.is_empty())
+            else {
+                return ArtifactLookupOut::Unavailable {
+                    reason: "a file lookup requires a pin (a full 40-hex sha); a default branch is a moving ref".to_owned(),
+                };
+            };
+            if !is_full_sha(pin) {
+                return ArtifactLookupOut::Unavailable {
+                    reason: "the file pin must be a full 40-hex sha; a branch is a moving ref"
+                        .to_owned(),
+                };
+            }
+            match github.file_at(repo, reference, Some(pin)).await {
                 Ok(file) => {
-                    let check_runs = match pin {
-                        Some(pin) => checks(github, repo, pin).await,
-                        None => Vec::new(),
+                    let check_runs = match checks(github, repo, pin).await {
+                        Ok(runs) => runs,
+                        Err(reason) => {
+                            return ArtifactLookupOut::Unavailable {
+                                reason: format!(
+                                    "the file resolved but its commit's check runs could not be read: {reason}"
+                                ),
+                            };
+                        }
                     };
                     ArtifactLookupOut::Found {
                         kind: "file".to_owned(),
@@ -979,19 +1069,23 @@ pub async fn artifact_lookup(
     }
 }
 
-/// The check runs on a commit; an unavailable list is empty, never a fabricated success.
-async fn checks(github: &GitHub, repo: &RepoRef, reference: &str) -> Vec<RunCheck> {
+/// The check runs on a commit. A missing or wrong-shaped payload is an error (the caller turns it
+/// into a typed `unavailable`), never a fabricated empty list; a genuinely empty `check_runs` array
+/// is `Ok(vec![])` and stays a Found with no checks.
+async fn checks(github: &GitHub, repo: &RepoRef, reference: &str) -> Result<Vec<RunCheck>, String> {
     github
         .check_runs(repo, reference)
         .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|run| RunCheck {
-            name: run.name,
-            status: run.status,
-            conclusion: run.conclusion,
+        .map(|runs| {
+            runs.into_iter()
+                .map(|run| RunCheck {
+                    name: run.name,
+                    status: run.status,
+                    conclusion: run.conclusion,
+                })
+                .collect()
         })
-        .collect()
+        .map_err(|error| error.to_string())
 }
 
 // ── the handlers (one ActionSpec each, through the macro) ───────────────────────────────────
@@ -1015,7 +1109,7 @@ async fn research_repo_snapshot(
     let Some(github) = github_client(&mut *tx, ctx.tenant).await else {
         return Ok(RepoSnapshotOut::Unavailable {
             reason: format!(
-                "GitHub is not configured: no {GITHUB_TOKEN_SECRET} secret and no {GITHUB_TOKEN_ENV}"
+                "GitHub is not configured: the tenant has no {GITHUB_TOKEN_SECRET} secret"
             ),
         });
     };
@@ -1049,10 +1143,17 @@ async fn research_repo_read(
             reason: format!("the path is outside the research allow-list ({RESEARCH_PREFIX})"),
         });
     }
+    if !is_full_sha(&input.commit) {
+        return Ok(RepoReadOut::Refused {
+            path: input.path,
+            reason: "commit must be a full 40-hex sha; a branch is a moving ref and is refused"
+                .to_owned(),
+        });
+    }
     let Some(github) = github_client(&mut *tx, ctx.tenant).await else {
         return Ok(RepoReadOut::Unavailable {
             reason: format!(
-                "GitHub is not configured: no {GITHUB_TOKEN_SECRET} secret and no {GITHUB_TOKEN_ENV}"
+                "GitHub is not configured: the tenant has no {GITHUB_TOKEN_SECRET} secret"
             ),
         });
     };
@@ -1137,7 +1238,7 @@ async fn research_media_search(
 ) -> Result<MediaSearchOut, ActionError> {
     let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
     let token = media_token(&mut *tx, ctx.tenant).await;
-    let http = reqwest::Client::new();
+    let http = research_http(Duration::from_secs(30));
     Ok(media_search(
         &http,
         &base,
@@ -1166,7 +1267,7 @@ async fn research_media_transcript(
 ) -> Result<MediaTranscriptOut, ActionError> {
     let base = first_env(&[MEDIA_URL_ENV, MEDIA_URL_FALLBACK]).unwrap_or_default();
     let token = media_token(&mut *tx, ctx.tenant).await;
-    let http = reqwest::Client::new();
+    let http = research_http(Duration::from_secs(30));
     Ok(media_transcript(&http, &base, token.as_deref(), &input.item_id).await)
 }
 
@@ -1187,7 +1288,7 @@ async fn research_papers_search(
     input: PapersSearchIn,
 ) -> Result<PapersSearchOut, ActionError> {
     let url = env_nonempty(LITERATURE_URL_ENV);
-    let http = reqwest::Client::new();
+    let http = research_http(Duration::from_secs(30));
     Ok(papers_search(&http, url.as_deref(), &input.query).await)
 }
 
@@ -1198,7 +1299,7 @@ async fn research_papers_search(
     scopes = ["integrations:read"],
     idempotent = true,
     timeout_ms = 120000,
-    effect = "read",
+    effect = "write",
     confirm = "none",
     tenancy = "tenant"
 )]
@@ -1212,12 +1313,28 @@ async fn research_web_capture(
             reason: "the webscraper is not configured".to_owned(),
         });
     };
-    let http = reqwest::Client::new();
+    let http = research_http(Duration::from_secs(120));
     let capture = match capture_static(&http, &base, &input.url).await {
         CaptureResult::Captured(capture) => capture,
         CaptureResult::Unavailable { reason } => return Ok(WebCaptureOut::Unavailable { reason }),
     };
     let document = document_from_capture(&capture, ctx.actor_id);
+    // The document id is content-addressed (URL + Markdown hash), so a repeat capture of unchanged
+    // evidence resolves to the same row instead of duplicating it.
+    if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "research.web_capture: read the existing document");
+            ActionError::internal()
+        })?
+    {
+        return Ok(WebCaptureOut::Found {
+            document_id: existing.id.to_string(),
+            title: existing.title,
+            links: capture.links,
+            word_count: capture.word_count,
+        });
+    }
     let stored = store::document::create_document_tx(&mut *tx, ctx.tenant, &document)
         .await
         .map_err(|error| {
@@ -1251,7 +1368,7 @@ async fn research_artifact_lookup(
     let Some(github) = github_client(&mut *tx, ctx.tenant).await else {
         return Ok(ArtifactLookupOut::Unavailable {
             reason: format!(
-                "GitHub is not configured: no {GITHUB_TOKEN_SECRET} secret and no {GITHUB_TOKEN_ENV}"
+                "GitHub is not configured: the tenant has no {GITHUB_TOKEN_SECRET} secret"
             ),
         });
     };
@@ -1267,14 +1384,15 @@ async fn research_artifact_lookup(
 
 /// Build the GitHub read client from the tenant's sealed token, or the platform env token.
 async fn github_client(conn: &mut PgConnection, tenant: TenantId) -> Option<GitHub> {
+    // The tenant's own sealed token only. A platform fallback would let one tenant read any repo a
+    // shared credential can reach, so there is deliberately none.
     let token = match store::secret::open_named_tx(&mut *conn, tenant, GITHUB_TOKEN_SECRET).await {
         Ok(bytes) => String::from_utf8(bytes)
             .ok()
             .map(|token| token.trim().to_owned())
             .filter(|token| !token.is_empty()),
         Err(_) => None,
-    }
-    .or_else(|| env_nonempty(GITHUB_TOKEN_ENV));
+    };
     let token = token?;
     // `GitHub::new` reads `CONVEYOR_GITHUB_API_BASE` (the test stub) or the public API.
     GitHub::new(token).ok()
@@ -1314,6 +1432,23 @@ fn bearer_from_bytes(bytes: Vec<u8>) -> Option<String> {
 /// A usable bearer: present and non-empty.
 fn usable_token(token: Option<&str>) -> Option<&str> {
     token.map(str::trim).filter(|token| !token.is_empty())
+}
+
+/// A bounded HTTP client: no research transport may outlive `timeout`.
+pub fn research_http(timeout: Duration) -> reqwest::Client {
+    reqwest::Client::builder()
+        .timeout(timeout)
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new())
+}
+
+/// A transport failure's typed reason, naming a timeout distinctly from unreachability.
+fn transport_reason(label: &str, error: &reqwest::Error) -> String {
+    if error.is_timeout() {
+        format!("{label} timed out: {error}")
+    } else {
+        format!("{label} could not be reached: {error}")
+    }
 }
 
 /// The first non-empty environment variable in `names`.
@@ -1409,13 +1544,14 @@ mod tests {
 
     #[test]
     fn a_book_hit_carries_its_page_span() {
-        let hits = book_hits(&json!([{
+        let rows = json!([{
             "title": "A Book",
             "source": "edition-1",
             "page_start": 12,
             "page_end": 14,
             "text": "passage"
-        }]));
+        }]);
+        let hits = book_hits(rows.as_array().expect("an array"));
         assert_eq!(
             hits,
             vec![BookHit {
@@ -1427,8 +1563,20 @@ mod tests {
             }]
         );
         // A metadata-carried span is read too; a missing span is 0, never invented.
-        let meta = book_hits(&json!([{"source": "e", "metadata": {"page_start": 3}}]));
+        let meta_rows = json!([{"source": "e", "metadata": {"page_start": 3}}]);
+        let meta = book_hits(meta_rows.as_array().expect("an array"));
         assert_eq!((meta[0].page_start, meta[0].page_end), (3, 0));
+        // An empty array is a genuine no-hits answer, distinct from an unavailable payload.
+        assert!(book_hits(&[]).is_empty());
+    }
+
+    #[test]
+    fn a_request_sha_is_a_full_sha_and_nothing_else() {
+        assert!(is_full_sha("a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"));
+        assert!(!is_full_sha("main"));
+        assert!(!is_full_sha("a1b2c3d4"));
+        assert!(!is_full_sha(""));
+        assert!(!is_full_sha("g1b2c3d4e5f60718293a4b5c6d7e8f9012345678"));
     }
 
     #[test]
@@ -1438,7 +1586,7 @@ mod tests {
             title: "Page".to_owned(),
             markdown: "# Hello\n\nworld".to_owned(),
             links: vec!["https://example.test/a".to_owned()],
-            word_count: 2,
+            word_count: 3,
         };
         let document = document_from_capture(&capture, Uuid::now_v7());
         assert_eq!(document.kind, "document");
@@ -1452,7 +1600,15 @@ mod tests {
             document.external_ref.as_deref(),
             Some("https://example.test/page")
         );
-        assert_eq!(document.meta["word_count"], 2);
+        assert_eq!(document.meta["word_count"], 3);
+        // The id is content-addressed: a repeat capture maps to the same row.
+        let again = document_from_capture(&capture, Uuid::now_v7());
+        assert_eq!(document.id, again.id);
+        assert_eq!(document.id, capture_document_id(&capture));
+        // A changed body changes the id, so new evidence is a new row.
+        let mut changed = capture.clone();
+        changed.markdown.push_str("\nmore");
+        assert_ne!(capture_document_id(&capture), capture_document_id(&changed));
     }
 
     #[test]
