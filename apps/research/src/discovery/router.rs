@@ -14,6 +14,7 @@ use axum::Json;
 use axum::Router;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -30,6 +31,8 @@ use crate::discovery::models::{
     AdapterCapabilities, GraphResponse, SearchRequest, SearchResponse, SourceStatus,
     SourcesResponse, Work,
 };
+use crate::discovery::snowball::{self, SnowballError};
+use crate::discovery::store::Direction;
 use crate::models::{ErrorDetail, ErrorResponse};
 use crate::router::{now_iso8601, request_id};
 
@@ -43,6 +46,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/discovery/papers/{id}"),
     ("GET", "/api/discovery/papers/{id}/references"),
     ("GET", "/api/discovery/papers/{id}/citations"),
+    ("POST", "/api/discovery/snowball"),
 ];
 
 /// Default port. Deliberately not 8000 (taken on this estate) and not the
@@ -77,6 +81,10 @@ pub struct Config {
     pub bind_host: String,
     pub bind_port: u16,
     pub request_timeout_seconds: f64,
+    /// The graph database. Absent is a supported mode: the live routes still answer and the
+    /// snowball refuses `503 store_unconfigured`.
+    pub database_url: Option<String>,
+    pub db_max_connections: u32,
     pub semantic_scholar: AdapterEndpoint,
     pub arxiv: AdapterEndpoint,
     pub pubmed: AdapterEndpoint,
@@ -100,6 +108,13 @@ impl Config {
                 .ok()
                 .and_then(|value| value.parse().ok())
                 .unwrap_or(30.0),
+            database_url: std::env::var("DATABASE_URL")
+                .ok()
+                .filter(|url| !url.trim().is_empty()),
+            db_max_connections: std::env::var("DB_MAX_CONNECTIONS")
+                .ok()
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(5),
             semantic_scholar: AdapterEndpoint::from_env(
                 "https://api.semanticscholar.org/graph/v1",
                 "DISCOVERY_SEMANTIC_SCHOLAR_URL",
@@ -166,10 +181,11 @@ impl Config {
 pub struct AppState {
     pub config: Arc<Config>,
     pub sources: Vec<Source>,
+    pub store: Option<crate::discovery::store::Store>,
 }
 
 impl AppState {
-    pub fn new(config: Config) -> Result<Self, String> {
+    pub async fn new(config: Config) -> Result<Self, String> {
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs_f64(
                 config.request_timeout_seconds.max(1.0),
@@ -177,9 +193,18 @@ impl AppState {
             .build()
             .map_err(|error| format!("cannot build the HTTP client: {error}"))?;
         let sources = build_sources(&config, client);
+        let store = match &config.database_url {
+            Some(url) => Some(
+                crate::discovery::store::Store::connect(url, config.db_max_connections)
+                    .await
+                    .map_err(|error| format!("the graph database is unavailable: {error}"))?,
+            ),
+            None => None,
+        };
         Ok(Self {
             config: Arc::new(config),
             sources,
+            store,
         })
     }
 }
@@ -254,6 +279,7 @@ pub fn build_app(state: AppState) -> Router {
         .route("/api/discovery/papers/{id}", get(paper))
         .route("/api/discovery/papers/{id}/references", get(references))
         .route("/api/discovery/papers/{id}/citations", get(citations))
+        .route("/api/discovery/snowball", post(snowball))
         .with_state(Arc::new(state))
 }
 
@@ -564,6 +590,111 @@ fn partition(
         }
     }
     (succeeded, failed)
+}
+
+#[derive(Debug, Deserialize)]
+struct SnowballIn {
+    seed: String,
+    #[serde(default)]
+    direction: Option<String>,
+    #[serde(default = "default_depth")]
+    max_depth: usize,
+    #[serde(default = "default_limit")]
+    limit: usize,
+    #[serde(default)]
+    sources: Option<Vec<String>>,
+}
+
+fn default_depth() -> usize {
+    1
+}
+
+fn default_limit() -> usize {
+    100
+}
+
+/// `POST /api/discovery/snowball` — stored edges are reused; only the frontier's unknown pairs
+/// reach an upstream source. The caller's tenant is the `x-tenant-id` header: the service sits
+/// behind the cluster's ext-authz, which sets it.
+async fn snowball(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    payload: Result<Json<SnowballIn>, JsonRejection>,
+) -> Response {
+    let request = match payload {
+        Ok(Json(request)) => request,
+        Err(rejection) => {
+            return error_json(rejection.status(), "invalid_request", rejection.body_text());
+        }
+    };
+    let Some(store) = state.store.as_ref() else {
+        return error_json(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "store_unconfigured",
+            "the graph store is not configured on this deployment (DATABASE_URL)".to_string(),
+        );
+    };
+    let tenant = headers
+        .get("x-tenant-id")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| uuid::Uuid::parse_str(value).ok());
+    let Some(tenant) = tenant else {
+        return error_json(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "tenant_required",
+            "x-tenant-id: a UUID tenant header is required".to_string(),
+        );
+    };
+    let direction = match request.direction.as_deref() {
+        None => Direction::Both,
+        Some(raw) => match Direction::parse(raw) {
+            Some(direction) => direction,
+            None => {
+                return error_json(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "invalid_request",
+                    format!("direction: '{raw}' is not backward, forward or both"),
+                );
+            }
+        },
+    };
+    let snowball_request = snowball::SnowballRequest {
+        seed: request.seed,
+        direction,
+        max_depth: request.max_depth,
+        limit: request.limit,
+        sources: request.sources,
+    };
+    match snowball::run(store, &state.sources, tenant, &snowball_request).await {
+        Ok(outcome) => Json(outcome).into_response(),
+        Err(error @ (SnowballError::DepthAboveCap | SnowballError::LimitAboveCap)) => {
+            let code = match error {
+                SnowballError::DepthAboveCap => "depth_above_cap",
+                _ => "limit_above_cap",
+            };
+            error_json(StatusCode::UNPROCESSABLE_ENTITY, code, error.to_string())
+        }
+        Err(error @ SnowballError::InvalidSeed(_)) => error_json(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_identifier",
+            error.to_string(),
+        ),
+        Err(error @ SnowballError::UnknownSource(_)) => error_json(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unknown_source",
+            error.to_string(),
+        ),
+        Err(error @ SnowballError::SourceLacksGraph(_)) => error_json(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "source_lacks_graph",
+            error.to_string(),
+        ),
+        Err(SnowballError::Store(error)) => error_json(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "store_error",
+            error.to_string(),
+        ),
+    }
 }
 
 fn error_json(status: StatusCode, code: &str, message: String) -> Response {
