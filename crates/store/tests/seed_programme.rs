@@ -206,11 +206,14 @@ async fn seed_programme_does_not_reopen_a_closed_project() {
     seed_programme(&db.super_pool, Some("status"))
         .await
         .expect("seed");
-    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND key = 'S05'")
+    // S04's seed status is `active`; the live lifecycle closes it. A refresh must not rewrite
+    // the closed row back to the seed's plan status. S05 would not discriminate: its seed status
+    // is already `closed`, so closing it here would leave the old code's comparison equal.
+    sqlx::query("UPDATE project SET status = 'closed' WHERE tenant_id = $1 AND key = 'S04'")
         .bind(seeded.tenant)
         .execute(&db.super_pool)
         .await
-        .expect("close S05, as the closure gate would");
+        .expect("close S04, as the closure gate would");
 
     let second = seed_programme(&db.super_pool, Some("status"))
         .await
@@ -220,7 +223,7 @@ async fn seed_programme_does_not_reopen_a_closed_project() {
         "the seed rewrote a row it does not own"
     );
     let status: String =
-        sqlx::query_scalar("SELECT status FROM project WHERE tenant_id = $1 AND key = 'S05'")
+        sqlx::query_scalar("SELECT status FROM project WHERE tenant_id = $1 AND key = 'S04'")
             .bind(seeded.tenant)
             .fetch_one(&db.super_pool)
             .await

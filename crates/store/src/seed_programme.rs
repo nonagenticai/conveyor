@@ -613,8 +613,8 @@ struct ExistingProject {
 ///
 /// `status` is creation-only. The project lifecycle is the live register's (`projects.close`,
 /// `projects.reopen`, the gates); the seed's `status` is the bootstrap value for a row it inserts.
-/// An existing row's status is never rewritten: measured 2026-12-04, a refresh over a closed
-/// estate would have reopened every closed project from the seed's plan status.
+/// An existing row's status is never rewritten: measured 2026-12-04, a refresh would have reset
+/// the live lifecycle to the seed's plan status (projects closed live would have reopened).
 async fn upsert_project(
     conn: &mut PgConnection,
     tenant_id: Uuid,
