@@ -57,6 +57,12 @@ ALLOW: dict[str, str] = {
     ),
     "crates/actions/src/integrations/strata.rs": "declared transport: integration",
     "crates/actions/src/integrations/youtube.rs": "declared transport: integration",
+    # B07's blog verification reads the merge commit through the tenant's sealed credential and
+    # the read-only GitHub client, so it is a declared transport.
+    "crates/actions/src/blog/verify.rs": (
+        "declared transport: blog verification reads the tenant's sealed credential and the "
+        "read-only GitHub client"
+    ),
     # Identity-provider and licence calls: Keycloak discovery/JWKS, machine tokens, licence
     # introspection. These are authentication, not product egress through the engine.
     "crates/auth/src/jwks.rs": "declared transport: identity provider",
