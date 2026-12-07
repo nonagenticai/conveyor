@@ -190,13 +190,27 @@ function checkJsonLd(pages) {
 
 const pages = new Map(PAGES.map(({ file }) => [file, read(file)]));
 
-if (mode === "canonical" || mode === "all") checkCanonical(pages);
-if (mode === "social" || mode === "all") checkSocial(pages);
-if (mode === "jsonld" || mode === "all") checkJsonLd(pages);
-
 if (!["canonical", "social", "jsonld", "all"].includes(mode)) {
   console.error(`check-seo: unknown mode ${mode}`);
   process.exit(2);
+}
+
+// Each selected mode must actually run checks: a mode whose function was deleted, or whose
+// guard was never reached, prints "0 checks" and would otherwise exit 0 (#1798).
+const MODES = {
+  canonical: checkCanonical,
+  social: checkSocial,
+  jsonld: checkJsonLd,
+};
+for (const name of mode === "all" ? ["canonical", "social", "jsonld"] : [mode]) {
+  const run = MODES[name];
+  if (!run) {
+    bad(`${name} mode ran zero checks (the check function is absent)`);
+    continue;
+  }
+  const before = checks;
+  run(pages);
+  if (checks === before) bad(`${name} mode ran zero checks`);
 }
 
 console.log(`check-seo: ${checks - failed}/${checks} checks passed (${mode})`);
