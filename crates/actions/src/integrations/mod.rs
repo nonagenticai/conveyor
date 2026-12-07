@@ -24,6 +24,8 @@ pub mod imagegen;
 pub mod inference;
 pub mod ingest;
 pub mod objects;
+// #1764: the closure receipt's registry manifest read and live-check probe.
+pub mod registry;
 pub mod strata;
 // T14: the scientific processor's five read actions (`scientific_stats.*`, `scientific_formal.*`).
 pub mod scientific;

@@ -26,6 +26,8 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
 use axum::routing::{any, get, post};
 use conveyor_api::{AppState, Config};
 use conveyor_domain::TenantId;
@@ -1396,6 +1398,225 @@ impl GitHubStub {
             github_read_token: Some("test-github-read-token".to_owned()),
             github_api_base: self.base.clone(),
         }
+    }
+}
+
+// ── the registry and live-check stubs (#1764) ─────────────────────────────────────────────
+
+/// The project `meta` key the closure receipt reads its sources from (#1764).
+pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
+
+/// A container-registry v2 stub for the closure receipt (#1764).
+///
+/// `HEAD /v2/<repository>/manifests/<reference>` answers `200` with the configured
+/// `Docker-Content-Digest`; anything else answers `404`, as a registry does for an absent
+/// manifest.
+pub struct RegistryStub {
+    /// The base URL to put in the project's `receipt_sources.registry`.
+    pub base: String,
+    /// How many manifest reads the stub answered.
+    pub hits: StubHits,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl RegistryStub {
+    /// Start a stub serving `digest` at `repository:reference`.
+    pub async fn start(repository: &str, reference: &str, digest: &str) -> RegistryStub {
+        let repository = repository.to_owned();
+        let reference = reference.to_owned();
+        let digest = digest.to_owned();
+        let hits = StubHits::default();
+        let handler_hits = hits.clone();
+        let app = Router::new().route(
+            "/v2/{*rest}",
+            any(move |Path(rest): Path<String>| {
+                let repository = repository.clone();
+                let reference = reference.clone();
+                let digest = digest.clone();
+                let hits = handler_hits.clone();
+                async move {
+                    hits.record();
+                    if rest == format!("{repository}/manifests/{reference}") {
+                        (StatusCode::OK, [("docker-content-digest", digest)]).into_response()
+                    } else {
+                        StatusCode::NOT_FOUND.into_response()
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind registry stub");
+        let addr = listener.local_addr().expect("registry stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        RegistryStub {
+            base: format!("http://{addr}"),
+            hits,
+            task,
+        }
+    }
+}
+
+/// A live-check probe stub for the closure receipt (#1764).
+///
+/// `GET /health` answers the configured status with a JSON body naming `digest`.
+pub struct ProbeStub {
+    /// The base URL; [`Self::check_url`] is the URL the evidence records.
+    pub base: String,
+    /// How many live-check probes the stub answered.
+    pub hits: StubHits,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl ProbeStub {
+    /// Start a stub answering `status` with `digest`.
+    pub async fn start(status: u16, digest: &str) -> ProbeStub {
+        let digest = digest.to_owned();
+        let hits = StubHits::default();
+        let handler_hits = hits.clone();
+        let app = Router::new().route(
+            "/health",
+            get(move || {
+                let digest = digest.clone();
+                let hits = handler_hits.clone();
+                async move {
+                    hits.record();
+                    let status =
+                        StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+                    (status, axum::Json(json!({"digest": digest}))).into_response()
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind probe stub");
+        let addr = listener.local_addr().expect("probe stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        ProbeStub {
+            base: format!("http://{addr}"),
+            hits,
+            task,
+        }
+    }
+
+    /// The `check_url` the `live_verify` evidence records.
+    pub fn check_url(&self) -> String {
+        format!("{}/health", self.base)
+    }
+}
+
+/// Point one development project's closure receipt at a registry source and its tenant secret.
+///
+/// The secret is sealed on the runtime role; the coordinates are merged into the chartered
+/// project row's `meta` (never the action input, so the served schema is unchanged).
+pub async fn point_receipt_sources(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+    registry_base: &str,
+    repository: &str,
+    reference: &str,
+) -> String {
+    let id = Uuid::parse_str(development_project_id).expect("a development project uuid");
+    let project_id: Uuid = sqlx::query_scalar(
+        "SELECT project_id FROM development_project WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the chartered project");
+    let secret = format!("receipt.registry.{}", Uuid::now_v7().simple());
+    let mut tx = begin_scoped(&pg.runtime, tenant)
+        .await
+        .expect("scope the receipt secret");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        &secret,
+        br#"{"token":"test-registry-credential"}"#,
+        "tenant",
+    )
+    .await
+    .expect("seal the registry credential");
+    tx.commit().await.expect("commit the receipt secret");
+    let meta = json!({
+        RECEIPT_SOURCES_META: {
+            "secret": secret,
+            "registry": registry_base,
+            "repository": repository,
+            "reference": reference,
+        }
+    });
+    sqlx::query("UPDATE project SET meta = meta || $3::jsonb WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .bind(meta)
+        .execute(&pg.super_pool)
+        .await
+        .expect("point the project at its receipt sources");
+    secret
+}
+
+/// A happy-path registry and live-check source for one development project.
+pub struct ReceiptStubs {
+    /// The registry the receipt resolves against.
+    pub registry: RegistryStub,
+    /// The live check the receipt re-observes.
+    pub probe: ProbeStub,
+    /// The tenant secret name carrying the registry credential.
+    pub secret: String,
+}
+
+/// Give one development project a registry and probe that serve its recorded deploy digest,
+/// and record the probe's URL as the `live_verify` step's `check_url`.
+///
+/// This is the fixture for tests whose subject is elsewhere (the close path's other rules): the
+/// #1764 sources exist and agree, so they add no refusal of their own.
+pub async fn seed_receipt_sources(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+) -> ReceiptStubs {
+    let digest: String = sqlx::query_scalar(
+        "SELECT coalesce(evidence->>'digest', '') FROM development_step
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'deploy'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the deploy step");
+    let registry = RegistryStub::start("nonagenticai/conveyor", "latest", &digest).await;
+    let probe = ProbeStub::start(200, &digest).await;
+    let secret = point_receipt_sources(
+        pg,
+        tenant,
+        development_project_id,
+        &registry.base,
+        "nonagenticai/conveyor",
+        "latest",
+    )
+    .await;
+    sqlx::query(
+        "UPDATE development_step
+            SET evidence = evidence || $3::jsonb
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'live_verify'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .bind(json!({"check_url": probe.check_url()}))
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the live check's URL");
+    ReceiptStubs {
+        registry,
+        probe,
+        secret,
     }
 }
 

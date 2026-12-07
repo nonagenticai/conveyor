@@ -50,6 +50,9 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
+use crate::integrations::registry::{
+    ProbeError, Registry, RegistryCredential, RegistryError, probe_live_check,
+};
 
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -75,6 +78,76 @@ pub const DEV_DEPLOY_STAGE: &str = "deploy";
 /// The `approval.kind` every development gate carries. The decision writer uses it (together
 /// with `meta.development_project_id`) to refuse the implementer.
 pub const GATE_KIND: &str = "development";
+
+/// The ordinary project row's `meta` key naming the closure receipt's sources (#1764).
+///
+/// The owner's decision of 2026-12-07 makes the registry credential a caller-named tenant
+/// secret, never a guessed default. The secret's *name* and the registry manifest the receipt
+/// resolves live on the `project` row the development project charters, so the close input stays
+/// unchanged (and the served action schema is untouched):
+///
+/// ```json
+/// {"receipt_sources": {"secret": "<tenant secret name>", "registry": "https://registry.internal:5000",
+///                      "repository": "nonagenticai/conveyor", "reference": "latest"}}
+/// ```
+pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
+
+/// The sources one closure receipt resolves against (#1764).
+struct ReceiptSources {
+    /// The tenant secret holding the registry credential.
+    secret: String,
+    /// The registry v2 base URL.
+    registry: String,
+    /// The repository path inside the registry.
+    repository: String,
+    /// The manifest tag or digest the receipt resolves.
+    reference: String,
+}
+
+/// Read [`RECEIPT_SOURCES_META`] from the chartered project row.
+///
+/// A missing key is a `503`, never a default: the receipt sources are tenant data named at
+/// close, and a guess would certify a source the caller did not name.
+fn receipt_sources(meta: &Value) -> Result<ReceiptSources, ActionError> {
+    let object = meta
+        .get(RECEIPT_SOURCES_META)
+        .filter(|value| value.is_object())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: project meta carries no \
+                     {RECEIPT_SOURCES_META} object naming the tenant secret and the registry \
+                     manifest"
+                ),
+            )
+        })?;
+    let text = |key: &str| {
+        object
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
+    let missing = |key: &str| {
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: {RECEIPT_SOURCES_META}.{key} is not \
+                 configured on the project row"
+            ),
+        )
+    };
+    Ok(ReceiptSources {
+        secret: text("secret").ok_or_else(|| missing("secret"))?,
+        registry: text("registry").ok_or_else(|| missing("registry"))?,
+        repository: text("repository").ok_or_else(|| missing("repository"))?,
+        reference: text("reference").ok_or_else(|| missing("reference"))?,
+    })
+}
 
 /// The actions whose `approval_policy` row may carry T6's earned auto-merge terms.
 ///
@@ -1830,6 +1903,30 @@ async fn development_projects_close(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
+    // #1764 P3 (CRR.5): a closure carries the delivery evidence the rule names or it is refused.
+    // There is no record-only exemption: a project with no run, merge or digest is re-certified
+    // through the merged-PR path, not closed by the record. This is checked before any source is
+    // opened so the refusal names exactly what is missing, not a downstream symptom.
+    let missing_delivery: Vec<&str> = [
+        ("ci_run_id", ci_run_id.as_str()),
+        ("merge_sha", merge_sha.as_str()),
+        ("deployed_digest", deployed_digest),
+    ]
+    .into_iter()
+    .filter(|(_, value)| value.is_empty())
+    .map(|(name, _)| name)
+    .collect();
+    if !missing_delivery.is_empty() {
+        return Err(ActionError::new(
+            409,
+            "delivery_evidence_missing",
+            format!(
+                "the closure receipt is refused: the closure carries no delivery evidence; \
+                 missing {}",
+                missing_delivery.join(", ")
+            ),
+        ));
+    }
     // #1480 P1: the receipt's run and merge resolve against GitHub, not the evidence strings.
     // The transport supplies the read token (the HTTP door takes it from its `Config`); an
     // unconfigured token is refused, never an anonymous call.
@@ -1963,6 +2060,152 @@ async fn development_projects_close(
             ),
         ));
     }
+    // #1764 P1 (CRR.1/CRR.2): the recorded deployed digest must resolve to the registry's
+    // manifest digest. The sources are tenant data on the chartered project row; a missing one
+    // is a 503, never a guessed default.
+    let chartered = store::project::get_project_tx(&mut *tx, ctx.tenant, project.project_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the closure receipt's project row");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)?;
+    let sources = receipt_sources(&chartered.meta)?;
+    let payload = store::secret::open_named_tx(&mut *tx, ctx.tenant, &sources.secret)
+        .await
+        .map_err(|error| {
+            tracing::error!(
+                %error,
+                secret = %sources.secret,
+                "open the closure receipt's registry credential"
+            );
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: tenant secret {:?} is absent or \
+                     cannot be opened",
+                    sources.secret
+                ),
+            )
+        })?;
+    let credential = RegistryCredential::from_secret(&payload).map_err(|error| {
+        tracing::error!(
+            %error,
+            secret = %sources.secret,
+            "read the closure receipt's registry credential"
+        );
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: tenant secret {:?} does not carry a \
+                 usable registry credential",
+                sources.secret
+            ),
+        )
+    })?;
+    let registry = Registry::new(&sources.registry, credential).map_err(|error| {
+        tracing::error!(%error, "build the closure receipt's registry client");
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            format!(
+                "the closure receipt cannot be resolved: the registry source {:?} is not an \
+                 http(s) URL",
+                sources.registry
+            ),
+        )
+    })?;
+    let registry_digest = registry
+        .manifest_digest(&sources.repository, &sources.reference)
+        .await
+        .map_err(|error| match error {
+            RegistryError::NotFound { repo, reference } => ActionError::new(
+                409,
+                "digest_not_in_registry",
+                format!(
+                    "the closure receipt is refused: the recorded deployed digest \
+                     {deployed_digest:?} has no manifest at {repo}:{reference}"
+                ),
+            ),
+            RegistryError::Auth => ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                format!(
+                    "the closure receipt cannot be resolved: the registry refused the tenant \
+                     secret {:?}",
+                    sources.secret
+                ),
+            ),
+            RegistryError::Unavailable(detail) => {
+                tracing::error!(detail = %detail, "resolve the closure's registry digest");
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: the registry is unavailable \
+                         for {}:{}",
+                        sources.repository, sources.reference
+                    ),
+                )
+            }
+        })?;
+    if registry_digest != deployed_digest {
+        return Err(ActionError::new(
+            409,
+            "digest_not_in_registry",
+            format!(
+                "the closure receipt is refused: the recorded deployed digest \
+                 {deployed_digest:?} is not the registry manifest digest {registry_digest:?} at \
+                 {}:{}",
+                sources.repository, sources.reference
+            ),
+        ));
+    }
+    // #1764 P2 (CRR.3/CRR.4): the live check is observed, not copied. The recorded check_url is
+    // re-observed; a status or digest that cannot be reproduced refuses the closure.
+    let check_url = live
+        .evidence
+        .get("check_url")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "live_check_unreproducible",
+                "the closure receipt is refused: live_verify evidence carries no check_url, so \
+                 the live check cannot be re-observed",
+            )
+        })?;
+    let observation = probe_live_check(check_url, deployed_digest)
+        .await
+        .map_err(|error| {
+            let detail = match error {
+                ProbeError::InvalidUrl(detail) | ProbeError::Unavailable(detail) => detail,
+            };
+            tracing::error!(detail = %detail, "probe the closure's live check");
+            ActionError::new(
+                503,
+                "receipt_resolution_unavailable",
+                format!(
+                    "the closure receipt cannot be resolved: the live check at {check_url:?} \
+                     could not be observed"
+                ),
+            )
+        })?;
+    if observation.status != 200 || observation.digest.as_deref() != Some(deployed_digest) {
+        return Err(ActionError::new(
+            409,
+            "live_check_unreproducible",
+            format!(
+                "the closure receipt is refused: GET {check_url} observed status {} with digest \
+                 {:?}, not the deployed digest {deployed_digest:?}",
+                observation.status, observation.digest
+            ),
+        ));
+    }
     // The schema generation the deploy applied (P3.2: the closure is schema-aware). Older
     // records, written before #669, carry no generation and render `null` honestly.
     let migration_generation = deployed
@@ -2003,6 +2246,15 @@ async fn development_projects_close(
             "migration_generation": migration_generation,
         },
         "live_check": live.evidence,
+        // #1764: the observations this close actually made, not the recorded strings it read.
+        "registry_digest": registry_digest,
+        "serving_digest": observation.digest.clone(),
+        "live_check_observed": {
+            "url": check_url,
+            "status": observation.status,
+            "digest": observation.digest,
+            "checked_at": observation.checked_at,
+        },
         "rollback": rollback.map(|row| row.evidence.clone()),
         "dod": dod,
     });
