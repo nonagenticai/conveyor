@@ -43,6 +43,9 @@ async fn close(
     {
         github.add_run(&run_id, "success", &head);
     }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt = support::seed_receipt_sources(pg, seeded.tenant, development_project_id).await;
     conveyor_actions::invoke_with_build(
         &pg.runtime,
         conveyor_actions::registry(),

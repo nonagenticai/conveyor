@@ -919,9 +919,11 @@ window.installV2 = function (api, enterprise) {
               : ""
           }`
         : null;
+    // #1778: when the snapshot names each row's portfolio the L1 list is grouped by membership
+    // (with an explicit unassigned group); a snapshot without the field keeps the flat list.
     const rows = view
       ? D.trancheRows(view.projects, view.artefacts, data.work ? data.work.progress : null)
-      : [...l1.programmes, ...l1.standalone];
+      : l1.grouped || [...l1.programmes, ...l1.standalone];
     const linked = rows.map((row) =>
       row.group
         ? row

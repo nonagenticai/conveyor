@@ -37,6 +37,10 @@ processes:
   - {key: bdd_test_improvement.DONE, file: types/bdd_test_improvement.yaml, list: done}
   - {key: bdd_test_improvement.QA, file: types/bdd_test_improvement.yaml, list: qa}
   - {key: bdd_test_improvement.READY, file: types/bdd_test_improvement.yaml, list: ready}
+  - {key: blog_article.DOING, file: types/blog_article.yaml, list: doing}
+  - {key: blog_article.DONE, file: types/blog_article.yaml, list: done}
+  - {key: blog_article.QA, file: types/blog_article.yaml, list: qa}
+  - {key: blog_article.READY, file: types/blog_article.yaml, list: ready}
   - {key: bug_analysis.DOING, file: types/bug_analysis.yaml, list: doing}
   - {key: bug_analysis.DONE, file: types/bug_analysis.yaml, list: done}
   - {key: bug_analysis.QA, file: types/bug_analysis.yaml, list: qa}

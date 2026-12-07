@@ -326,6 +326,10 @@ pub struct JobView {
     pub created_at: DateTime<Utc>,
     /// When the row last changed.
     pub updated_at: DateTime<Utc>,
+    /// The recorded result of the job's latest runner attempt, when one exists (§B08.5). `None`
+    /// for a job that has not produced a result yet, and omitted from every other job view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Value>,
 }
 
 /// `jobs.list` input: `{status?} + PageIn`.
