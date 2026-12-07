@@ -285,13 +285,13 @@ fn parse_rqs(text: &str) -> BTreeMap<String, String> {
             current = Some(id);
             continue;
         }
-        if let Some(id) = current.as_ref() {
-            if let Some(caps) = status.captures(line.trim()) {
-                if let Some(value) = caps.get(1) {
-                    found.insert(id.clone(), value.as_str().to_string());
-                }
-                current = None;
+        if let Some(id) = current.as_ref()
+            && let Some(caps) = status.captures(line.trim())
+        {
+            if let Some(value) = caps.get(1) {
+                found.insert(id.clone(), value.as_str().to_string());
             }
+            current = None;
         }
     }
     found

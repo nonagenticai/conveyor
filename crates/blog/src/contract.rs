@@ -549,18 +549,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             );
             research_ok = false;
         }
-    } else if let Some(published) = published {
-        if published >= research_since() {
-            collector.push(
-                "research.required",
-                Severity::Error,
-                format!(
-                    "an article published from {} must name its dossier in research:",
-                    research_since()
-                ),
-            );
-            research_ok = false;
-        }
+    } else if let Some(published) = published
+        && published >= research_since()
+    {
+        collector.push(
+            "research.required",
+            Severity::Error,
+            format!(
+                "an article published from {} must name its dossier in research:",
+                research_since()
+            ),
+        );
+        research_ok = false;
     }
     verdicts.insert("research".to_string(), verdict(research_ok));
 
@@ -1023,10 +1023,8 @@ fn cited_sources(body: &str, sources: &BTreeSet<String>) -> BTreeSet<String> {
         let wrapped = format!("({inner})");
         if let Some(found) = cite.captures(&wrapped) {
             let anchored = found.get(0).is_some_and(|m| m.start() == 0);
-            if anchored {
-                if let Some(id) = found.get(1) {
-                    cited.insert(id.as_str().to_string());
-                }
+            if anchored && let Some(id) = found.get(1) {
+                cited.insert(id.as_str().to_string());
             }
         }
     }
@@ -1112,10 +1110,10 @@ fn skipped_heading(body: &str) -> Option<(u32, u32)> {
         .collect();
     let mut previous: Option<u32> = None;
     for level in levels {
-        if let Some(prior) = previous {
-            if level > prior + 1 {
-                return Some((prior, level));
-            }
+        if let Some(prior) = previous
+            && level > prior + 1
+        {
+            return Some((prior, level));
         }
         previous = Some(level);
     }
@@ -1166,10 +1164,10 @@ fn low_contrast_pair(body: &str) -> Option<(String, String, f64)> {
         };
         let foreground = foreground.get(1)?.as_str().to_string();
         let backdrop = backdrop.get(1)?.as_str().to_string();
-        if let Some(ratio) = contrast_ratio(&foreground, &backdrop) {
-            if ratio < 4.5 {
-                return Some((foreground, backdrop, ratio));
-            }
+        if let Some(ratio) = contrast_ratio(&foreground, &backdrop)
+            && ratio < 4.5
+        {
+            return Some((foreground, backdrop, ratio));
         }
     }
     None
@@ -1198,7 +1196,7 @@ fn hex_rgb(hex: &str) -> Option<(f64, f64, f64)> {
     let expanded = match digits.len() {
         3 => digits
             .chars()
-            .flat_map(|character| std::iter::repeat(character).take(2))
+            .flat_map(|character| std::iter::repeat_n(character, 2))
             .collect::<String>(),
         6 => digits.to_string(),
         _ => return None,
