@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "a8f463d44e9bcc99e82700e74184c787882f347e",
+    "git_sha": "446d5c59dcb82cce8d0ec07ac78b1e08cb7c9945",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 801,
-    "attrs": 759,
+    "actions": 799,
+    "attrs": 757,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "f8297846e708a5ddb09b459605b726e0d651f4a39c8941cf70c1b7f36214b2bd",
-    "actions_json_sha256": "75151e49b55a7ad0ff3cb6affa8e8b465669eb2d7ab35cb9c4de7aabef3eb39d",
+    "actions_sha256": "1bdf7d786af9ec5c0c888997c6780d8c33b7c0975750bf7be79fd878c4be642f",
+    "actions_json_sha256": "f46ddf5b5e7a64492984070f77f6be46919fec2b1cd89a78aa805aa0e4589485",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2203,6 +2203,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.commission_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.contract_check",
       "source": "attr",
       "kind": "internal",
@@ -2323,51 +2338,6 @@
       "status": "absent"
     },
     {
-      "name": "blog.og_render",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 60000,
-      "scopes": [
-        "documents:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "blog.pr_status",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 60000,
-      "scopes": [
-        "documents:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "blog.publish",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 120000,
-      "scopes": [
-        "projects:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "blog.review_certify",
       "source": "attr",
       "kind": "internal",
@@ -2413,16 +2383,18 @@
       "status": "absent"
     },
     {
-      "name": "blog.verify_retrieval",
+      "name": "blog.start",
       "source": "attr",
       "kind": "internal",
       "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 120000,
+      "idempotent": true,
+      "timeout_ms": 60000,
       "scopes": [
-        "documents:read"
+        "documents:write",
+        "processes:write",
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

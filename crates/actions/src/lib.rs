@@ -33,6 +33,9 @@ pub mod board;
 // #1721 (B09): the blog content contract — `blog.manifest_parse`, `blog.vocabulary_load` and
 // `blog.contract_check`, the one implementation the homepage checker ports onto.
 pub mod blog;
+// #1714 (B02): commissioning — prove a BACKLOG row unclaimed and start it exactly once.
+pub mod blog_commission;
+pub mod blog_start;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
 // #1317 (GEMBA-WALK U5): the running image's own build identity.
