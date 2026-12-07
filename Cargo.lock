@@ -2688,6 +2688,7 @@ dependencies = [
  "conveyor-analysis",
  "conveyor-api",
  "conveyor-auth",
+ "conveyor-blog",
  "conveyor-bus",
  "conveyor-deck",
  "conveyor-domain",
@@ -2826,6 +2827,20 @@ dependencies = [
  "tower",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "conveyor-blog"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "toml",
 ]
 
 [[package]]

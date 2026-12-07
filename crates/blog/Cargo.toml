@@ -1,0 +1,28 @@
+[package]
+name = "conveyor-blog"
+description = "B09 (#1721): the one blog content contract — manifest parser, pinned vocabulary and contract check."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Dates are the manifest's published/updated, parsed strictly; the crate never reads a clock.
+chrono = { workspace = true }
+# The manifest, section and citation regular expressions are the pinned Python's, re-expressed
+# without backreferences (the Rust engine has none).
+regex = { workspace = true }
+# The action surface embeds these documents, so the types carry their own JSON schemas.
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# The vocabulary digest and the corpus evidence are sha256 of the pinned bytes.
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+# `sources.toml` is read exactly as Python's `tomllib` reads it: top-level table ids.
+toml = { workspace = true }
+
+[dev-dependencies]
+# The differential oracle emits JSON; the tests compare its fields and body to the Rust parse.
+serde_json = { workspace = true }

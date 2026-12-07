@@ -1,0 +1,326 @@
+//! The vocabulary loader — reads the pinned homepage contract files, vendors nothing.
+//!
+//! The taxonomy, the role map, the research-question register, the source registry and the
+//! `I18N_PAGES` basename set are homepage data. conveyor reads them **at the pinned
+//! `content_ref`** (B01's commit), records a sha256 for each, and never writes or copies them.
+//! This module is pure: the file contents arrive as [`VocabularyInput`] strings and are parsed
+//! here, so the loader can be tested without a filesystem and the pipeline never forks the
+//! vocabulary. Malformed input is an error, never an empty set.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
+use regex::Regex;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+/// The pinned files, verbatim, plus the ref they were read at.
+///
+/// `content_ref` names the homepage commit. The five byte strings are the files at that commit;
+/// their sha256 become the digests the evidence records.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VocabularyInput {
+    /// The homepage commit the files were read at (B01's pin).
+    pub content_ref: String,
+    /// `docs/blog/taxonomy.json`.
+    pub taxonomy_json: String,
+    /// `docs/blog/role-map.md`.
+    pub role_map_md: String,
+    /// `docs/blog/research-questions.md`.
+    pub research_questions_md: String,
+    /// `docs/blog/sources.toml`.
+    pub sources_toml: String,
+    /// `scripts/build.py` — only its `I18N_PAGES` block is read.
+    pub build_py: String,
+}
+
+/// The taxonomy's id sets and word bands, exactly as the checker reads them.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Taxonomy {
+    /// `beats.order` — the seven argument beats, in order.
+    pub beats: Vec<String>,
+    /// `series` ids mapped to their `[min, max]` word band.
+    pub series: BTreeMap<String, [u64; 2]>,
+    /// `audience` ids.
+    pub audience: BTreeSet<String>,
+    /// `evidence` ids.
+    pub evidence: BTreeSet<String>,
+    /// `stance` ids (RQs).
+    pub stance: BTreeSet<String>,
+    /// `relevance` ids (roles).
+    pub relevance: BTreeSet<String>,
+    /// `topics` ids.
+    pub topics: BTreeSet<String>,
+}
+
+/// The parsed vocabulary and the sha256 of each source file.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Vocabulary {
+    /// The homepage commit these files were read at.
+    pub content_ref: String,
+    /// `taxonomy.json`, `role-map.md`, `research-questions.md`, `sources.toml`, `build.py` → hex.
+    pub digests: BTreeMap<String, String>,
+    /// The taxonomy's id sets and word bands.
+    pub taxonomy: Taxonomy,
+    /// Role ids: the backticked-kebab first cells of `role-map.md`'s tables.
+    pub roles: BTreeSet<String>,
+    /// Research-question ids mapped to their register status (`open`, `partial`, …).
+    pub rqs: BTreeMap<String, String>,
+    /// Source ids: the top-level table names of `sources.toml`.
+    pub sources: BTreeSet<String>,
+    /// `I18N_PAGES` basenames read out of `build.py`.
+    pub i18n_basenames: BTreeSet<String>,
+}
+
+/// A malformed pinned file. The loader refuses rather than falling back to an empty set.
+#[derive(Debug, thiserror::Error)]
+pub enum LoadError {
+    /// `field` (the file or key) is not what the contract requires.
+    #[error("{field}: {detail}")]
+    Invalid {
+        /// The file or key that failed.
+        field: &'static str,
+        /// What was wrong.
+        detail: String,
+    },
+}
+
+impl LoadError {
+    fn invalid(field: &'static str, detail: impl Into<String>) -> Self {
+        Self::Invalid {
+            field,
+            detail: detail.into(),
+        }
+    }
+
+    /// The file or key that failed, for an action's `errors[].field`.
+    pub fn field(&self) -> &'static str {
+        match self {
+            Self::Invalid { field, .. } => field,
+        }
+    }
+}
+
+/// Parse the pinned files into a [`Vocabulary`], recording a sha256 for each.
+pub fn load_vocabulary(input: &VocabularyInput) -> Result<Vocabulary, LoadError> {
+    let taxonomy = parse_taxonomy(&input.taxonomy_json)?;
+    let sources = parse_sources(&input.sources_toml)?;
+    let roles = parse_roles(&input.role_map_md);
+    let rqs = parse_rqs(&input.research_questions_md);
+    let i18n_basenames = parse_i18n_basenames(&input.build_py);
+
+    let mut digests = BTreeMap::new();
+    digests.insert(
+        "taxonomy.json".to_string(),
+        sha256_hex(input.taxonomy_json.as_bytes()),
+    );
+    digests.insert(
+        "role-map.md".to_string(),
+        sha256_hex(input.role_map_md.as_bytes()),
+    );
+    digests.insert(
+        "research-questions.md".to_string(),
+        sha256_hex(input.research_questions_md.as_bytes()),
+    );
+    digests.insert(
+        "sources.toml".to_string(),
+        sha256_hex(input.sources_toml.as_bytes()),
+    );
+    digests.insert(
+        "build.py".to_string(),
+        sha256_hex(input.build_py.as_bytes()),
+    );
+
+    Ok(Vocabulary {
+        content_ref: input.content_ref.clone(),
+        digests,
+        taxonomy,
+        roles,
+        rqs,
+        sources,
+        i18n_basenames,
+    })
+}
+
+fn parse_taxonomy(text: &str) -> Result<Taxonomy, LoadError> {
+    let value: serde_json::Value = serde_json::from_str(text)
+        .map_err(|error| LoadError::invalid("taxonomy.json", format!("not valid JSON: {error}")))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "top level is not an object"))?;
+
+    let id_set = |key: &str| -> Result<BTreeSet<String>, LoadError> {
+        object
+            .get(key)
+            .and_then(|value| value.as_object())
+            .map(|table| table.keys().cloned().collect())
+            .ok_or_else(|| LoadError::invalid("taxonomy.json", format!("'{key}' is not an object")))
+    };
+
+    let beats_object = object
+        .get("beats")
+        .and_then(|value| value.as_object())
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats' is not an object"))?;
+    let order = beats_object
+        .get("order")
+        .and_then(|value| value.as_array())
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats.order' is not an array"))?;
+    let beats: Vec<String> = order
+        .iter()
+        .map(|value| value.as_str().map(str::to_string))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "'beats.order' has a non-string"))?;
+
+    let series_object = object
+        .get("series")
+        .and_then(|value| value.as_object())
+        .ok_or_else(|| LoadError::invalid("taxonomy.json", "'series' is not an object"))?;
+    let mut series = BTreeMap::new();
+    for (id, definition) in series_object {
+        let words = definition
+            .get("words")
+            .and_then(|value| value.as_array())
+            .ok_or_else(|| {
+                LoadError::invalid("taxonomy.json", format!("series '{id}' has no words array"))
+            })?;
+        let lo = words
+            .first()
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| {
+                LoadError::invalid(
+                    "taxonomy.json",
+                    format!("series '{id}' words[0] is not a number"),
+                )
+            })?;
+        let hi = words
+            .get(1)
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| {
+                LoadError::invalid(
+                    "taxonomy.json",
+                    format!("series '{id}' words[1] is not a number"),
+                )
+            })?;
+        series.insert(id.clone(), [lo, hi]);
+    }
+
+    Ok(Taxonomy {
+        beats,
+        series,
+        audience: id_set("audience")?,
+        evidence: id_set("evidence")?,
+        stance: id_set("stance")?,
+        relevance: id_set("relevance")?,
+        topics: id_set("topics")?,
+    })
+}
+
+fn parse_sources(text: &str) -> Result<BTreeSet<String>, LoadError> {
+    let value: toml::Value = toml::from_str(text)
+        .map_err(|error| LoadError::invalid("sources.toml", format!("not valid TOML: {error}")))?;
+    let table = value
+        .as_table()
+        .ok_or_else(|| LoadError::invalid("sources.toml", "top level is not a table"))?;
+    Ok(table.keys().cloned().collect())
+}
+
+fn parse_roles(text: &str) -> BTreeSet<String> {
+    let mut ids = BTreeSet::new();
+    for line in text.split('\n') {
+        if !line.starts_with('|') {
+            continue;
+        }
+        let cells: Vec<&str> = line
+            .trim()
+            .trim_matches('|')
+            .split('|')
+            .map(str::trim)
+            .collect();
+        if cells.len() < 2 {
+            continue;
+        }
+        if let Some(id) = backticked_role(cells[0]) {
+            ids.insert(id.to_string());
+        }
+    }
+    ids
+}
+
+/// `^\`([a-z0-9][a-z0-9-]+)\`$` — the checker's `load_roles` cell rule.
+fn backticked_role(cell: &str) -> Option<&str> {
+    let inner = cell.strip_prefix('`')?.strip_suffix('`')?;
+    let bytes = inner.as_bytes();
+    if bytes.len() < 2 {
+        return None;
+    }
+    let first = bytes[0];
+    let rest = &bytes[1..];
+    let valid_first = first.is_ascii_lowercase() || first.is_ascii_digit();
+    let valid_rest = rest
+        .iter()
+        .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-');
+    (valid_first && valid_rest).then_some(inner)
+}
+
+fn parse_rqs(text: &str) -> BTreeMap<String, String> {
+    static HEADING: OnceLock<Regex> = OnceLock::new();
+    static STATUS: OnceLock<Regex> = OnceLock::new();
+    let heading = HEADING
+        .get_or_init(|| Regex::new(r"^(?:#{1,6}\s+)?(RQ-\d+)\s+[—–-]").expect("rq heading regex"));
+    let status = STATUS.get_or_init(|| Regex::new(r"^status:\s*(\w+)").expect("rq status regex"));
+
+    let mut found: BTreeMap<String, String> = BTreeMap::new();
+    let mut current: Option<String> = None;
+    for line in text.split('\n') {
+        if let Some(caps) = heading.captures(line) {
+            let id = caps
+                .get(1)
+                .map(|m| m.as_str().to_string())
+                .unwrap_or_default();
+            found
+                .entry(id.clone())
+                .or_insert_with(|| "unknown".to_string());
+            current = Some(id);
+            continue;
+        }
+        if let Some(id) = current.as_ref() {
+            if let Some(caps) = status.captures(line.trim()) {
+                if let Some(value) = caps.get(1) {
+                    found.insert(id.clone(), value.as_str().to_string());
+                }
+                current = None;
+            }
+        }
+    }
+    found
+}
+
+fn parse_i18n_basenames(text: &str) -> BTreeSet<String> {
+    static BLOCK: OnceLock<Regex> = OnceLock::new();
+    static NAME: OnceLock<Regex> = OnceLock::new();
+    let block = BLOCK.get_or_init(|| {
+        Regex::new(r"(?s)I18N_PAGES:\s*set\[str\]\s*=\s*\{(.*?)\n\}").expect("i18n block regex")
+    });
+    let name = NAME.get_or_init(|| Regex::new(r#""([^"]+)""#).expect("i18n name regex"));
+    match block.captures(text) {
+        Some(caps) => {
+            let inner = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            name.captures_iter(inner)
+                .filter_map(|caps| caps.get(1).map(|m| m.as_str().to_string()))
+                .collect()
+        }
+        None => BTreeSet::new(),
+    }
+}
+
+/// sha256, lowercase hex.
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}

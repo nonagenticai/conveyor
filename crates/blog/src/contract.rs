@@ -1,0 +1,1065 @@
+//! The contract check — field ranges, the pinned vocabulary, citations, furniture, the social
+//! card, the slug and the word band, each a stable rule id.
+//!
+//! [`check_article`] is the pure engine; [`check_corpus`] runs it over many articles (the
+//! migration report B09.7 names). Findings are **per rule**: a single violated rule yields one
+//! finding whose message may list several offending values. The evidence mirrors the
+//! `contract-evidence.json` the plan describes: the `content_ref`, the vocabulary digests, each
+//! field's verdict, the furniture-absence verdict, the OG-card probe and the slug/i18n result.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
+
+use chrono::NaiveDate;
+use regex::Regex;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+use crate::finding::{Finding, Severity};
+use crate::manifest::parse_manifest;
+use crate::vocabulary::Vocabulary;
+
+/// The research dossier became mandatory from this publication date (the checker's
+/// `RESEARCH_SINCE`). Earlier articles are not retro-fitted.
+fn research_since() -> NaiveDate {
+    NaiveDate::from_ymd_opt(2026, 12, 7).expect("a valid date")
+}
+
+/// One article to check: its slug, its bytes and, optionally, its committed OG card.
+#[derive(Clone, Copy)]
+pub struct ArticleInput<'a> {
+    /// The slug the article is served at (`/blog/<slug>`); usually the file stem.
+    pub slug: &'a str,
+    /// The article source: the `<!--build ... -->` manifest plus the body.
+    pub source: &'a str,
+    /// The committed OG card's PNG bytes, when the article declares `og-slug`.
+    pub og_card_png: Option<&'a [u8]>,
+}
+
+/// What was found at the declared `og-slug`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct OgVerdict {
+    /// The `og-slug` the manifest declared, if any.
+    pub slug: Option<String>,
+    /// Whether a card was supplied.
+    pub present: bool,
+    /// The card's IHDR width, when it parsed as a PNG.
+    pub width: Option<u64>,
+    /// The card's IHDR height, when it parsed as a PNG.
+    pub height: Option<u64>,
+}
+
+/// The slug's legality and its i18n-collision result.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SlugVerdict {
+    /// The slug under check.
+    pub value: String,
+    /// How many `-`-separated words it has (the cap is 6).
+    pub words: u64,
+    /// Whether it is kebab-case.
+    pub kebab: bool,
+    /// Whether `<slug>.html` is an `I18N_PAGES` basename.
+    pub i18n_collision: bool,
+}
+
+/// The machine evidence for one article (`contract-evidence.json`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArticleEvidence {
+    /// The canonical URL, `/blog/<slug>`.
+    pub canonical_url: String,
+    /// The visible word count the word band is judged against.
+    pub words: u64,
+    /// The `<section id=…>` ids, in document order.
+    pub sections: Vec<String>,
+    /// One verdict per manifest field: `ok` or `failed`.
+    pub field_verdicts: BTreeMap<String, String>,
+    /// True when the source authors no build-generated furniture.
+    pub furniture_absent: bool,
+    /// The OG-card probe.
+    pub og: OgVerdict,
+    /// The slug/i18n result.
+    pub slug: SlugVerdict,
+    /// True for a `generated:` build-time page (which is not checked as an article).
+    pub generated_page: bool,
+}
+
+/// One article's findings plus its evidence.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArticleReport {
+    /// The article slug.
+    pub slug: String,
+    /// The contract findings (empty when the article is clean).
+    pub findings: Vec<Finding>,
+    /// The machine evidence.
+    pub evidence: ArticleEvidence,
+}
+
+/// A corpus run: the pinned context the findings were judged against, and per-article results.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CorpusReport {
+    /// The homepage commit the vocabulary was read at.
+    pub content_ref: String,
+    /// The sha256 of each vocabulary file.
+    pub digests: BTreeMap<String, String>,
+    /// One report per input article, in input order.
+    pub articles: Vec<ArticleReport>,
+    /// The slugs that carry at least one finding (the B09.7 migration list).
+    pub affected: Vec<String>,
+}
+
+/// Check one article against the pinned vocabulary.
+pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> ArticleReport {
+    let slug = article.slug;
+    let mut collector = Collector::new(slug);
+    let mut verdicts: BTreeMap<String, String> = BTreeMap::new();
+
+    let Some(parsed) = parse_manifest(article.source) else {
+        collector.push(
+            "manifest.missing_block",
+            Severity::Error,
+            "no <!--build ... --> manifest at the top of the file",
+        );
+        return ArticleReport {
+            slug: slug.to_string(),
+            findings: collector.into_findings(),
+            evidence: default_evidence(slug, false),
+        };
+    };
+
+    if parsed.fields.contains_key(crate::manifest::GENERATED_KEY) {
+        return ArticleReport {
+            slug: slug.to_string(),
+            findings: Vec::new(),
+            evidence: default_evidence(slug, true),
+        };
+    }
+
+    let body = parsed.body.as_str();
+    let fields = &parsed.fields;
+    let get = |key: &str| fields.get(key).map(String::as_str).unwrap_or("");
+    let visible = visible_text(body);
+    let words = visible.split_whitespace().count() as u64;
+
+    // -- manifest key sets --------------------------------------------------
+    {
+        let known = crate::manifest::known_keys();
+        let required = crate::manifest::required_keys();
+        let present: BTreeSet<&str> = fields.keys().map(String::as_str).collect();
+        let unknown: Vec<&str> = fields
+            .keys()
+            .filter(|key| !known.contains(key.as_str()))
+            .map(String::as_str)
+            .collect();
+        let missing: Vec<&str> = required
+            .iter()
+            .copied()
+            .filter(|key| !present.contains(*key))
+            .collect();
+        if !unknown.is_empty() {
+            collector.push(
+                "manifest.unknown_key",
+                Severity::Error,
+                format!(
+                    "manifest has keys the pipeline does not know: {}",
+                    unknown.join(", ")
+                ),
+            );
+        }
+        if !missing.is_empty() {
+            collector.push(
+                "manifest.missing_key",
+                Severity::Error,
+                format!("manifest is missing: {}", missing.join(", ")),
+            );
+        }
+    }
+
+    // -- slug ---------------------------------------------------------------
+    let slug_words = slug.split('-').count() as u64;
+    let kebab = is_kebab(slug);
+    let i18n_collision = vocabulary.i18n_basenames.contains(&format!("{slug}.html"));
+    if !kebab {
+        collector.push("slug.kebab", Severity::Error, "slug is not kebab-case");
+    }
+    if slug_words > 6 {
+        collector.push(
+            "slug.words",
+            Severity::Error,
+            format!("slug is {slug_words} words; the cap is 6"),
+        );
+    }
+    if i18n_collision {
+        collector.push(
+            "slug.i18n_collision",
+            Severity::Error,
+            format!(
+                "'{slug}.html' is in I18N_PAGES — an EN-only blog basename must not collide with it"
+            ),
+        );
+    }
+    verdicts.insert(
+        "slug".to_string(),
+        verdict(kebab && slug_words <= 6 && !i18n_collision),
+    );
+
+    // -- title --------------------------------------------------------------
+    let title = get("title");
+    let mut title_ok = true;
+    if !(10..=60).contains(&char_len(title)) {
+        collector.push(
+            "title.range",
+            Severity::Error,
+            format!("title is {} chars; expected 10–60", char_len(title)),
+        );
+        title_ok = false;
+    }
+    if title.contains(": ") {
+        collector.push(
+            "title.colon_suffix",
+            Severity::Error,
+            "title has a colon-suffix ('Name: explainer'); the title is a claim, not a label",
+        );
+        title_ok = false;
+    }
+    verdicts.insert("title".to_string(), verdict(title_ok));
+
+    // -- desc ---------------------------------------------------------------
+    let desc_tag = get("desc");
+    let mut desc_ok = true;
+    match desc_regex().captures(desc_tag) {
+        Some(caps) => {
+            let content = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            if !(110..=160).contains(&char_len(content)) {
+                collector.push(
+                    "desc.range",
+                    Severity::Error,
+                    format!(
+                        "description is {} chars; expected 110–160",
+                        char_len(content)
+                    ),
+                );
+                desc_ok = false;
+            }
+        }
+        None => {
+            collector.push(
+                "desc.tag",
+                Severity::Error,
+                "desc must be a full <meta name=\"description\" content=\"…\"> tag",
+            );
+            desc_ok = false;
+        }
+    }
+    verdicts.insert("desc".to_string(), verdict(desc_ok));
+
+    // -- claim --------------------------------------------------------------
+    let claim = get("claim");
+    let mut claim_ok = true;
+    if claim.is_empty() {
+        collector.push("claim.empty", Severity::Error, "claim is empty");
+        claim_ok = false;
+    } else {
+        if char_len(claim) > 200 {
+            collector.push(
+                "claim.length",
+                Severity::Error,
+                format!("claim is {} chars; the cap is 200", char_len(claim)),
+            );
+            claim_ok = false;
+        }
+        if sentence_count(claim) != 1 {
+            collector.push(
+                "claim.sentences",
+                Severity::Error,
+                "claim must be exactly one sentence",
+            );
+            claim_ok = false;
+        }
+        if !visible.contains(normalize_ws(claim).as_str()) {
+            collector.push(
+                "claim.verbatim",
+                Severity::Error,
+                "claim does not appear verbatim in the body — the lede must repeat it word for word",
+            );
+            claim_ok = false;
+        }
+    }
+    verdicts.insert("claim".to_string(), verdict(claim_ok));
+
+    // -- series / audience / topics / evidence -----------------------------
+    let series = get("series");
+    let band = match vocabulary.taxonomy.series.get(series) {
+        Some([lo, hi]) => (*lo, *hi),
+        None => {
+            collector.push(
+                "vocab.unknown_series",
+                Severity::Error,
+                format!("series '{series}' is not in taxonomy.json"),
+            );
+            (0, 1_000_000)
+        }
+    };
+    verdicts.insert(
+        "series".to_string(),
+        verdict(vocabulary.taxonomy.series.contains_key(series)),
+    );
+
+    let audiences = csv(get("audience"));
+    let mut audience_ok = (1..=2).contains(&audiences.len());
+    if !audience_ok {
+        collector.push(
+            "audience.count",
+            Severity::Error,
+            format!("{} audiences; expected 1 or 2", audiences.len()),
+        );
+    }
+    let unknown_audience: Vec<&String> = audiences
+        .iter()
+        .filter(|audience| !vocabulary.taxonomy.audience.contains(audience.as_str()))
+        .collect();
+    if !unknown_audience.is_empty() {
+        collector.push(
+            "vocab.unknown_audience",
+            Severity::Error,
+            format!(
+                "audience not in taxonomy.json: {}",
+                join(unknown_audience.into_iter().map(String::as_str))
+            ),
+        );
+        audience_ok = false;
+    }
+    verdicts.insert("audience".to_string(), verdict(audience_ok));
+
+    let topics = csv(get("topics"));
+    let mut topics_ok = (2..=5).contains(&topics.len());
+    if !topics_ok {
+        collector.push(
+            "topics.count",
+            Severity::Error,
+            format!("{} topics; expected 2–5", topics.len()),
+        );
+    }
+    let unknown_topics: Vec<&String> = topics
+        .iter()
+        .filter(|topic| !vocabulary.taxonomy.topics.contains(topic.as_str()))
+        .collect();
+    if !unknown_topics.is_empty() {
+        collector.push(
+            "vocab.unknown_topic",
+            Severity::Error,
+            format!(
+                "topic not in taxonomy.json: {}",
+                join(unknown_topics.into_iter().map(String::as_str))
+            ),
+        );
+        topics_ok = false;
+    }
+    verdicts.insert("topics".to_string(), verdict(topics_ok));
+
+    let evidence = get("evidence");
+    let evidence_ok = vocabulary.taxonomy.evidence.contains(evidence);
+    if !evidence_ok {
+        collector.push(
+            "vocab.unknown_evidence",
+            Severity::Error,
+            format!("evidence '{evidence}' is not one of hypothesis | demonstrated | measured"),
+        );
+    }
+    verdicts.insert("evidence".to_string(), verdict(evidence_ok));
+
+    // -- roles --------------------------------------------------------------
+    let role_pairs = pairs(get("roles"));
+    let mut roles_ok = true;
+    let mut primaries = 0u64;
+    let mut unknown_roles: Vec<&str> = Vec::new();
+    let mut bad_relevance: Vec<String> = Vec::new();
+    for (id, relevance) in &role_pairs {
+        if !vocabulary.roles.contains(id.as_str()) {
+            unknown_roles.push(id.as_str());
+            roles_ok = false;
+        }
+        if !vocabulary.taxonomy.relevance.contains(relevance.as_str()) {
+            bad_relevance.push(format!("{id}:{relevance}"));
+            roles_ok = false;
+        }
+        if relevance == "primary" {
+            primaries += 1;
+        }
+    }
+    if !unknown_roles.is_empty() {
+        collector.push(
+            "vocab.unknown_role",
+            Severity::Error,
+            format!("role not in role-map.md: {}", unknown_roles.join(", ")),
+        );
+    }
+    if !bad_relevance.is_empty() {
+        collector.push(
+            "vocab.unknown_relevance",
+            Severity::Error,
+            format!(
+                "role relevance not in taxonomy.json: {}",
+                bad_relevance.join(", ")
+            ),
+        );
+    }
+    if primaries > 3 {
+        collector.push(
+            "roles.too_many_primary",
+            Severity::Error,
+            format!(
+                "{primaries} primary roles; the cap is 3 (a piece that helps everyone helps no one)"
+            ),
+        );
+        roles_ok = false;
+    }
+    verdicts.insert("roles".to_string(), verdict(roles_ok));
+
+    // -- research questions -------------------------------------------------
+    let rq_pairs = pairs(get("rqs"));
+    let mut rqs_ok = true;
+    let mut unknown_rqs: Vec<&str> = Vec::new();
+    let mut bad_stance: Vec<String> = Vec::new();
+    for (id, stance) in &rq_pairs {
+        if !vocabulary.rqs.contains_key(id.as_str()) {
+            unknown_rqs.push(id.as_str());
+            rqs_ok = false;
+        }
+        if !vocabulary.taxonomy.stance.contains(stance.as_str()) {
+            bad_stance.push(format!("{id}:{stance}"));
+            rqs_ok = false;
+        }
+    }
+    if !unknown_rqs.is_empty() {
+        collector.push(
+            "vocab.unknown_rq",
+            Severity::Error,
+            format!(
+                "research question not in research-questions.md: {}",
+                unknown_rqs.join(", ")
+            ),
+        );
+    }
+    if !bad_stance.is_empty() {
+        collector.push(
+            "vocab.unknown_stance",
+            Severity::Error,
+            format!("RQ stance not in taxonomy.json: {}", bad_stance.join(", ")),
+        );
+    }
+    verdicts.insert("rqs".to_string(), verdict(rqs_ok));
+
+    // -- sources: declared == cited ----------------------------------------
+    let declared: BTreeSet<String> = csv(get("sources"))
+        .into_iter()
+        .filter(|source| source.as_str() != "none" && !source.is_empty())
+        .collect();
+    let mut sources_ok = true;
+    let unknown_sources: Vec<&String> = declared
+        .iter()
+        .filter(|source| !vocabulary.sources.contains(source.as_str()))
+        .collect();
+    if !unknown_sources.is_empty() {
+        collector.push(
+            "sources.unknown",
+            Severity::Error,
+            format!(
+                "source not in sources.toml: {}",
+                join(unknown_sources.into_iter().map(String::as_str))
+            ),
+        );
+        sources_ok = false;
+    }
+    let cited = cited_sources(body, &vocabulary.sources);
+    if let Some(loose) = loose_citation(body, &vocabulary.sources) {
+        collector.push(
+            "sources.citation_outside_span",
+            Severity::Error,
+            format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
+        );
+        sources_ok = false;
+    }
+    let unlisted: Vec<&String> = cited.difference(&declared).collect();
+    let uncited: Vec<&String> = declared.difference(&cited).collect();
+    if !unlisted.is_empty() || !uncited.is_empty() {
+        let mut message = String::new();
+        if !unlisted.is_empty() {
+            message.push_str(&format!(
+                "cites but does not list in sources: {}",
+                join(unlisted.into_iter().map(String::as_str))
+            ));
+        }
+        if !uncited.is_empty() {
+            if !message.is_empty() {
+                message.push_str("; ");
+            }
+            message.push_str(&format!(
+                "lists in sources but never cites: {}",
+                join(uncited.into_iter().map(String::as_str))
+            ));
+        }
+        collector.push("sources.citation_parity", Severity::Error, message);
+        sources_ok = false;
+    }
+    if series == "origins" && declared.is_empty() {
+        collector.push(
+            "sources.origins_empty",
+            Severity::Error,
+            "an origins article must cite at least one source",
+        );
+        sources_ok = false;
+    }
+    verdicts.insert("sources".to_string(), verdict(sources_ok));
+
+    // -- dates --------------------------------------------------------------
+    let published = parse_date(get("published"));
+    let updated = parse_date(get("updated"));
+    let mut dates_ok = true;
+    match (published, updated) {
+        (Some(published), Some(updated)) => {
+            if updated < published {
+                collector.push(
+                    "date.order",
+                    Severity::Error,
+                    "updated is earlier than published",
+                );
+                dates_ok = false;
+            }
+        }
+        _ => {
+            collector.push(
+                "date.format",
+                Severity::Error,
+                "published/updated must be YYYY-MM-DD",
+            );
+            dates_ok = false;
+        }
+    }
+    verdicts.insert("published/updated".to_string(), verdict(dates_ok));
+
+    // -- research dossier (path + presence; the ledger lives in B06) --------
+    let research = get("research").trim();
+    let mut research_ok = true;
+    if !research.is_empty() {
+        if !valid_research_path(research) {
+            collector.push(
+                "research.path",
+                Severity::Error,
+                format!("research: '{research}' must be a relative path under research/*.toml"),
+            );
+            research_ok = false;
+        }
+    } else if let Some(published) = published {
+        if published >= research_since() {
+            collector.push(
+                "research.required",
+                Severity::Error,
+                format!(
+                    "an article published from {} must name its dossier in research:",
+                    research_since()
+                ),
+            );
+            research_ok = false;
+        }
+    }
+    verdicts.insert("research".to_string(), verdict(research_ok));
+
+    // -- scripts ------------------------------------------------------------
+    let mut scripts_ok = true;
+    let bad_scripts: Vec<String> = csv(get("scripts"))
+        .into_iter()
+        .filter(|entry| !entry.ends_with(".js") || entry.contains('/'))
+        .collect();
+    if !bad_scripts.is_empty() {
+        collector.push(
+            "scripts.basename",
+            Severity::Error,
+            format!(
+                "scripts must be bare file names ending in .js: {}",
+                bad_scripts.join(", ")
+            ),
+        );
+        scripts_ok = false;
+    }
+    verdicts.insert("scripts".to_string(), verdict(scripts_ok));
+
+    // -- sharing ------------------------------------------------------------
+    let share = get("share-text");
+    let mut share_ok = true;
+    if char_len(share) > 200 {
+        collector.push(
+            "share.length",
+            Severity::Error,
+            format!("share-text is {} chars; the cap is 200", char_len(share)),
+        );
+        share_ok = false;
+    }
+    if count_hashtags(share) > 2 {
+        collector.push(
+            "share.hashtags",
+            Severity::Error,
+            "share-text carries more than 2 hashtags",
+        );
+        share_ok = false;
+    }
+    if share.split_whitespace().count() < 8 {
+        collector.push(
+            "share.short",
+            Severity::Warn,
+            "share-text is very short — check it still says something on its own",
+        );
+    }
+    if share.to_ascii_lowercase().contains("this article") {
+        collector.push(
+            "share.self_reference",
+            Severity::Error,
+            "share-text refers to 'this article'; a card must work with no context",
+        );
+        share_ok = false;
+    }
+    verdicts.insert("share-text".to_string(), verdict(share_ok));
+
+    // -- the social card ----------------------------------------------------
+    let declared_og = get("og-slug");
+    let expected_og = format!("blog-{slug}");
+    let mut og = OgVerdict {
+        slug: (!declared_og.is_empty()).then(|| declared_og.to_string()),
+        present: false,
+        width: None,
+        height: None,
+    };
+    let mut og_ok = true;
+    if declared_og != expected_og {
+        collector.push(
+            "og.slug_mismatch",
+            Severity::Error,
+            format!("og-slug is '{declared_og}'; it must be '{expected_og}'"),
+        );
+        og_ok = false;
+    } else {
+        match article.og_card_png {
+            None => {
+                collector.push(
+                    "og.missing",
+                    Severity::Error,
+                    format!("no card supplied for {declared_og}"),
+                );
+                og_ok = false;
+            }
+            Some(bytes) => match png_dimensions(bytes) {
+                Some((width, height)) => {
+                    og.present = true;
+                    og.width = Some(width);
+                    og.height = Some(height);
+                    if (width, height) != (1200, 630) {
+                        collector.push(
+                            "og.dimensions",
+                            Severity::Error,
+                            format!("card is {width}x{height}; the contract is 1200x630"),
+                        );
+                        og_ok = false;
+                    }
+                }
+                None => {
+                    og.present = true;
+                    collector.push(
+                        "og.invalid",
+                        Severity::Error,
+                        "the card bytes are not a PNG with an IHDR header",
+                    );
+                    og_ok = false;
+                }
+            },
+        }
+    }
+    verdicts.insert("og-slug".to_string(), verdict(og_ok));
+
+    // -- the seven beats ----------------------------------------------------
+    let ids = section_ids(body);
+    let order = &vocabulary.taxonomy.beats;
+    let present: Vec<String> = order
+        .iter()
+        .filter(|beat| ids.contains(beat))
+        .cloned()
+        .collect();
+    let mut beats_ok = true;
+    if present.as_slice() != order.as_slice() {
+        let missing: Vec<&str> = order
+            .iter()
+            .filter(|beat| !ids.contains(beat))
+            .map(String::as_str)
+            .collect();
+        collector.push(
+            "beats.missing",
+            Severity::Error,
+            format!("missing argument beats: {}", missing.join(", ")),
+        );
+        beats_ok = false;
+    } else {
+        let positions: Vec<usize> = order
+            .iter()
+            .map(|beat| ids.iter().position(|id| id == beat).unwrap_or(usize::MAX))
+            .collect();
+        if positions.windows(2).any(|window| window[0] > window[1]) {
+            collector.push(
+                "beats.order",
+                Severity::Error,
+                "the seven beats are out of order",
+            );
+            beats_ok = false;
+        }
+    }
+    if !ids.iter().any(|id| id == "questions") {
+        collector.push(
+            "questions.missing",
+            Severity::Error,
+            "no closing 'questions' section (the retrieval Q&A block)",
+        );
+        beats_ok = false;
+    }
+    verdicts.insert("beats".to_string(), verdict(beats_ok));
+
+    // -- furniture is derived, never authored ------------------------------
+    let authored = authored_furniture(body);
+    let furniture_absent = authored.is_empty();
+    if !furniture_absent {
+        collector.push(
+            "furniture.authored",
+            Severity::Error,
+            format!(
+                "the source authors build-generated furniture: {}",
+                authored.join(", ")
+            ),
+        );
+    }
+    verdicts.insert("furniture".to_string(), verdict(furniture_absent));
+
+    // -- length -------------------------------------------------------------
+    let (lo, hi) = band;
+    if !(lo..=hi).contains(&words) {
+        collector.push(
+            "words.range",
+            Severity::Error,
+            format!("{words} words; {series} expects {lo}–{hi}"),
+        );
+    }
+
+    ArticleReport {
+        slug: slug.to_string(),
+        findings: collector.into_findings(),
+        evidence: ArticleEvidence {
+            canonical_url: format!("/blog/{slug}"),
+            words,
+            sections: ids,
+            field_verdicts: verdicts,
+            furniture_absent,
+            og,
+            slug: SlugVerdict {
+                value: slug.to_string(),
+                words: slug_words,
+                kebab,
+                i18n_collision,
+            },
+            generated_page: false,
+        },
+    }
+}
+
+/// Run the contract check over a corpus; `affected` names every slug with a finding.
+pub fn check_corpus(articles: &[ArticleInput<'_>], vocabulary: &Vocabulary) -> CorpusReport {
+    let reports: Vec<ArticleReport> = articles
+        .iter()
+        .map(|article| check_article(*article, vocabulary))
+        .collect();
+    let affected = reports
+        .iter()
+        .filter(|report| !report.findings.is_empty())
+        .map(|report| report.slug.clone())
+        .collect();
+    CorpusReport {
+        content_ref: vocabulary.content_ref.clone(),
+        digests: vocabulary.digests.clone(),
+        articles: reports,
+        affected,
+    }
+}
+
+// ── collector ───────────────────────────────────────────────────────────────────────────
+
+/// One finding per rule: a second violation of the same rule extends the first finding's
+/// message rather than adding a duplicate row.
+struct Collector<'a> {
+    slug: &'a str,
+    findings: Vec<Finding>,
+    index: BTreeMap<String, usize>,
+}
+
+impl<'a> Collector<'a> {
+    fn new(slug: &'a str) -> Self {
+        Self {
+            slug,
+            findings: Vec::new(),
+            index: BTreeMap::new(),
+        }
+    }
+
+    fn push(&mut self, rule: &str, level: Severity, message: impl Into<String>) {
+        let message = message.into();
+        if let Some(&position) = self.index.get(rule) {
+            let finding = &mut self.findings[position];
+            finding.message.push_str("; ");
+            finding.message.push_str(&message);
+        } else {
+            self.index.insert(rule.to_string(), self.findings.len());
+            self.findings.push(Finding {
+                rule: rule.to_string(),
+                level,
+                slug: self.slug.to_string(),
+                message,
+            });
+        }
+    }
+
+    fn into_findings(self) -> Vec<Finding> {
+        self.findings
+    }
+}
+
+// ── helpers ────────────────────────────────────────────────────────────────────────────
+
+fn verdict(ok: bool) -> String {
+    if ok {
+        "ok".to_string()
+    } else {
+        "failed".to_string()
+    }
+}
+
+fn default_evidence(slug: &str, generated_page: bool) -> ArticleEvidence {
+    ArticleEvidence {
+        canonical_url: format!("/blog/{slug}"),
+        words: 0,
+        sections: Vec::new(),
+        field_verdicts: BTreeMap::new(),
+        furniture_absent: true,
+        og: OgVerdict {
+            slug: None,
+            present: false,
+            width: None,
+            height: None,
+        },
+        slug: SlugVerdict {
+            value: slug.to_string(),
+            words: slug.split('-').count() as u64,
+            kebab: is_kebab(slug),
+            i18n_collision: false,
+        },
+        generated_page,
+    }
+}
+
+fn join<'a>(values: impl Iterator<Item = &'a str>) -> String {
+    values.collect::<Vec<_>>().join(", ")
+}
+
+fn char_len(value: &str) -> u64 {
+    value.chars().count() as u64
+}
+
+fn csv(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn pairs(value: &str) -> Vec<(String, String)> {
+    csv(value)
+        .into_iter()
+        .map(|item| match item.split_once(':') {
+            Some((key, value)) => (key.trim().to_string(), value.trim().to_string()),
+            None => (item.trim().to_string(), String::new()),
+        })
+        .collect()
+}
+
+fn normalize_ws(value: &str) -> String {
+    ws_regex().replace_all(value, " ").trim().to_string()
+}
+
+fn visible_text(fragment: &str) -> String {
+    let stripped = script_style_regex().replace_all(fragment, " ");
+    let without_tags = tag_regex().replace_all(stripped.as_ref(), " ");
+    ws_regex()
+        .replace_all(without_tags.as_ref(), " ")
+        .trim()
+        .to_string()
+}
+
+fn sentence_count(text: &str) -> usize {
+    sentence_regex().find_iter(text.trim()).count()
+}
+
+fn count_hashtags(text: &str) -> usize {
+    hashtag_regex().find_iter(text).count()
+}
+
+fn is_kebab(slug: &str) -> bool {
+    kebab_regex().is_match(slug)
+}
+
+fn parse_date(value: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(value, "%Y-%m-%d").ok()
+}
+
+fn valid_research_path(value: &str) -> bool {
+    if value.starts_with('/') {
+        return false;
+    }
+    let path = std::path::Path::new(value);
+    if path
+        .components()
+        .any(|component| component == std::path::Component::ParentDir)
+    {
+        return false;
+    }
+    if path.extension().and_then(|extension| extension.to_str()) != Some("toml") {
+        return false;
+    }
+    matches!(
+        path.components().next(),
+        Some(std::path::Component::Normal(first)) if first == "research"
+    )
+}
+
+/// The PNG IHDR width and height (big-endian), or `None` when the bytes are not a PNG.
+fn png_dimensions(bytes: &[u8]) -> Option<(u64, u64)> {
+    if bytes.len() < 24 {
+        return None;
+    }
+    if &bytes[0..8] != b"\x89PNG\r\n\x1a\n" {
+        return None;
+    }
+    if &bytes[12..16] != b"IHDR" {
+        return None;
+    }
+    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
+    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
+    Some((u64::from(width), u64::from(height)))
+}
+
+fn section_ids(body: &str) -> Vec<String> {
+    section_regex()
+        .captures_iter(body)
+        .filter_map(|caps| caps.get(1).map(|m| m.as_str().to_string()))
+        .collect()
+}
+
+/// The citations that appear inside `<span class="cite">…</span>`, as source ids.
+fn cited_sources(body: &str, sources: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut cited = BTreeSet::new();
+    if sources.is_empty() {
+        return cited;
+    }
+    let cite = cite_regex(sources);
+    let span = span_regex();
+    for caps in span.captures_iter(body) {
+        let inner = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+        let wrapped = format!("({inner})");
+        if let Some(found) = cite.captures(&wrapped) {
+            let anchored = found.get(0).is_some_and(|m| m.start() == 0);
+            if anchored {
+                if let Some(id) = found.get(1) {
+                    cited.insert(id.as_str().to_string());
+                }
+            }
+        }
+    }
+    cited
+}
+
+/// A citation of a known source that is *not* inside a `<span class="cite">`.
+fn loose_citation(body: &str, sources: &BTreeSet<String>) -> Option<String> {
+    if sources.is_empty() {
+        return None;
+    }
+    let stripped = span_regex().replace_all(body, "");
+    cite_regex(sources)
+        .captures(&stripped)
+        .and_then(|caps| caps.get(1).map(|m| m.as_str().to_string()))
+}
+
+fn authored_furniture(body: &str) -> Vec<&'static str> {
+    let mut found = Vec::new();
+    if json_ld_regex().is_match(body) {
+        found.push("a JSON-LD node");
+    }
+    if byline_regex().is_match(body) {
+        found.push("a byline");
+    }
+    if related_regex().is_match(body) {
+        found.push("a related block");
+    }
+    if body.to_ascii_lowercase().contains("feed.xml") {
+        found.push("feed markup");
+    }
+    found
+}
+
+fn cite_regex(sources: &BTreeSet<String>) -> Regex {
+    let alternatives: Vec<String> = sources.iter().map(|id| regex::escape(id)).collect();
+    let pattern = format!(r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)", alternatives.join("|"));
+    Regex::new(&pattern).expect("cite regex")
+}
+
+macro_rules! regex {
+    ($fn_name:ident, $pattern:literal, $label:literal) => {
+        fn $fn_name() -> &'static Regex {
+            static RE: OnceLock<Regex> = OnceLock::new();
+            RE.get_or_init(|| Regex::new($pattern).expect($label))
+        }
+    };
+}
+
+regex!(
+    desc_regex,
+    r#"name="description"\s+content="([^"]*)""#,
+    "desc regex"
+);
+regex!(
+    script_style_regex,
+    r"(?s)<script\b.*?</script>|<style\b.*?</style>",
+    "script/style regex"
+);
+regex!(tag_regex, r"<[^>]+>", "tag regex");
+regex!(ws_regex, r"\s+", "whitespace regex");
+regex!(sentence_regex, r"[.!?](?:\s|$)", "sentence regex");
+regex!(hashtag_regex, r"#\w+", "hashtag regex");
+regex!(kebab_regex, r"^[a-z0-9]+(?:-[a-z0-9]+)*$", "kebab regex");
+regex!(
+    section_regex,
+    r#"<section[^>]*\bid="([a-z-]+)""#,
+    "section regex"
+);
+regex!(
+    span_regex,
+    r#"(?s)<span class="cite">\((.*?)\)</span>"#,
+    "cite span regex"
+);
+regex!(
+    json_ld_regex,
+    r#"(?i)<script[^>]*type\s*=\s*"application/ld\+json""#,
+    "json-ld regex"
+);
+regex!(
+    byline_regex,
+    r#"(?i)class\s*=\s*"[^"]*\bbyline\b[^"]*""#,
+    "byline regex"
+);
+regex!(
+    related_regex,
+    r#"(?i)(class\s*=\s*"[^"]*\brelated\b[^"]*"|id\s*=\s*"related")"#,
+    "related regex"
+);

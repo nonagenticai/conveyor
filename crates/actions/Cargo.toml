@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 conveyor-actions-derive = { path = "../actions-derive" }
 conveyor-auth = { path = "../auth" }
+# #1721 (B09): the blog content contract's one parser, vocabulary and contract check.
+conveyor-blog = { path = "../blog" }
 # #161 P3: `decks.render` renders the deck model; the action layer holds no OOXML writer.
 conveyor-deck = { path = "../deck" }
 # #366: `sheets.export` and `sheets.import` — the workbook model, its writer and its reader.
