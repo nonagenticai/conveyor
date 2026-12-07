@@ -638,6 +638,7 @@ async fn a_client_side_timeout_records_a_timeout_outage_row() {
             run_step_id: None,
             conversation_turn_id: None,
             eval_run_id: None,
+            benchmark_case_id: None,
             prompt_ref: None,
             prompt_version: None,
             prompt_sha256: None,
