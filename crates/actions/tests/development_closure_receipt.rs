@@ -111,11 +111,21 @@ async fn prepared_with(
     probe_status: u16,
     probe_digest: &str,
 ) -> Prepared {
+    let probe = support::ProbeStub::start(probe_status, probe_digest).await;
+    prepared_with_probe(compare, registry_digest, probe).await
+}
+
+/// [`prepared_with`] with an already-started probe, for scenarios whose response body is
+/// deliberately not the stub's JSON digest.
+async fn prepared_with_probe(
+    compare: &str,
+    registry_digest: &str,
+    probe: support::ProbeStub,
+) -> Prepared {
     let pg = support::Pg::fresh().await;
     let github = support::GitHubStub::start(compare).await;
     let registry =
         support::RegistryStub::start(REGISTRY_REPO, REGISTRY_REFERENCE, registry_digest).await;
-    let probe = support::ProbeStub::start(probe_status, probe_digest).await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running =
         support::Running::start_with_config(support::config_with_github(&pg, &github.base)).await;
@@ -487,6 +497,28 @@ async fn an_unreproducible_live_check_is_refused() {
         "the refusal names the expected digest: {body}"
     );
     assert_eq!(closure_count(&p).await, 0, "no closure is written");
+
+    // A 200 body that merely contains the digest — not a JSON `digest`, no
+    // `Docker-Content-Digest` header — is not an observation: the close must be refused.
+    let echo_probe =
+        support::ProbeStub::start_with_body(200, &format!("deployed image {DIGEST} on the node"))
+            .await;
+    let q = prepared_with_probe("ahead", DIGEST, echo_probe).await;
+    q.github.add_run(RUN_ID, "success", HEAD);
+    let (status, body) = refused(
+        &q.running,
+        ALICE,
+        "development_projects.close",
+        json!({"development_project_id": q.dev}),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], json!("live_check_unreproducible"), "{body}");
+    assert_eq!(
+        closure_count(&q).await,
+        0,
+        "a body that only mentions the digest does not close"
+    );
 }
 
 /// @verify=CRR.5 — a closure with no run, merge or digest is refused and names what is missing.

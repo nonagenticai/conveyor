@@ -15,6 +15,7 @@
 //! **Unset is a refusal.** A missing `check_url`, an unopenable secret or a malformed credential
 //! is answered by the caller as `503` or `409`; no source is guessed.
 
+use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -258,9 +259,14 @@ pub enum ProbeError {
 
 /// Re-observe the live check at `url`.
 ///
-/// The body is read as JSON first (`{"digest": "..."}`); when it is not JSON carrying a digest,
-/// the expected digest must occur literally in the body. A response of any status is returned as
-/// an observation so the caller can name what it saw; only a transport failure is an error.
+/// The serving digest is taken from, in order: a JSON body field `digest`; the
+/// `Docker-Content-Digest` response header; or a body that equals the expected digest after
+/// trimming. A body that merely *mentions* the digest is not an observation — the match is
+/// structured or exact, never a substring. A response of any status is returned as an
+/// observation so the caller can name what it saw; only a transport failure is an error.
+///
+/// The URL is refused when its host is `localhost`, a `*.localhost` name, or a literal IP that
+/// is loopback, link-local, unspecified or multicast (IPv4, IPv6 and IPv4-mapped IPv6).
 pub async fn probe_live_check(
     url: &str,
     expected_digest: &str,
@@ -271,6 +277,11 @@ pub async fn probe_live_check(
         return Err(ProbeError::InvalidUrl(
             "the live-check URL must be http(s)".into(),
         ));
+    }
+    if let Some(reason) = forbidden_host(parsed.host_str().unwrap_or_default()) {
+        return Err(ProbeError::InvalidUrl(format!(
+            "the live-check URL host is not allowed: {reason}"
+        )));
     }
     let client = Client::builder()
         .timeout(Duration::from_millis(LIVE_CHECK_TIMEOUT_MS))
@@ -284,8 +295,26 @@ pub async fn probe_live_check(
         .await
         .map_err(|error| ProbeError::Unavailable(error.to_string()))?;
     let status = response.status().as_u16();
+    let header_digest = response
+        .headers()
+        .get("docker-content-digest")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     let body = response.text().await.unwrap_or_default();
-    let json_digest = serde_json::from_str::<Value>(&body).ok().and_then(|value| {
+    let digest = observed_digest(header_digest.as_deref(), &body, expected_digest);
+    Ok(LiveCheckObservation {
+        status,
+        digest,
+        checked_at: Utc::now(),
+    })
+}
+
+/// The digest a live-check response actually reports, from a structured source or an exact body.
+///
+/// Order: JSON field `digest`; then the `Docker-Content-Digest` header; then a body that equals
+/// the expected digest after trimming. A body that merely contains the digest is not a match.
+fn observed_digest(header: Option<&str>, body: &str, expected: &str) -> Option<String> {
+    let json_digest = serde_json::from_str::<Value>(body).ok().and_then(|value| {
         value
             .get("digest")
             .and_then(Value::as_str)
@@ -293,15 +322,62 @@ pub async fn probe_live_check(
             .filter(|digest| !digest.is_empty())
             .map(str::to_owned)
     });
-    let digest = json_digest.or_else(|| {
-        (!expected_digest.is_empty() && body.contains(expected_digest))
-            .then(|| expected_digest.to_owned())
-    });
-    Ok(LiveCheckObservation {
-        status,
-        digest,
-        checked_at: Utc::now(),
-    })
+    if json_digest.is_some() {
+        return json_digest;
+    }
+    if let Some(header) = header.map(str::trim).filter(|value| !value.is_empty()) {
+        return Some(header.to_owned());
+    }
+    (!expected.is_empty() && body.trim() == expected).then(|| expected.to_owned())
+}
+
+/// Why a literal live-check host is not a routable liveness target, if it is one.
+///
+/// This reads only the literal host. A DNS name that resolves to a forbidden address is not
+/// caught here — the probe does not pin the resolved address, so a rebinding name is outside
+/// this guard's scope.
+fn forbidden_host(host: &str) -> Option<&'static str> {
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    if host == "localhost" || host.ends_with(".localhost") {
+        return Some("localhost is not a routable liveness target");
+    }
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    match bare.parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => forbidden_v4(&ip),
+        Ok(IpAddr::V6(ip)) => {
+            if let Some(mapped) = ip.to_ipv4_mapped() {
+                return forbidden_v4(&mapped);
+            }
+            if ip.is_loopback() {
+                Some("a loopback address")
+            } else if ip.is_unspecified() {
+                Some("an unspecified address")
+            } else if ip.is_multicast() {
+                Some("a multicast address")
+            } else if ip.segments()[0] & 0xffc0 == 0xfe80 {
+                // `Ipv6Addr::is_unicast_link_local` is unstable; this is its stable form.
+                Some("a link-local address")
+            } else {
+                None
+            }
+        }
+        Err(_) => None,
+    }
+}
+
+/// Why a literal IPv4 address is not a routable liveness target, if it is one.
+fn forbidden_v4(ip: &Ipv4Addr) -> Option<&'static str> {
+    if ip.is_loopback() {
+        Some("a loopback address")
+    } else if ip.is_link_local() {
+        Some("a link-local address")
+    } else if ip.is_unspecified() {
+        Some("an unspecified address")
+    } else if ip.is_multicast() {
+        Some("a multicast address")
+    } else {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -339,5 +415,83 @@ mod tests {
         let debug = format!("{credential:?}");
         assert!(!debug.contains("secret-token-value"), "{debug}");
         assert!(debug.contains("<redacted>"), "{debug}");
+    }
+
+    #[test]
+    fn a_json_digest_wins_over_the_header() {
+        assert_eq!(
+            observed_digest(
+                Some("sha256:header"),
+                r#"{"digest": "sha256:json"}"#,
+                "sha256:expected"
+            )
+            .as_deref(),
+            Some("sha256:json")
+        );
+    }
+
+    #[test]
+    fn the_header_is_used_when_the_body_reports_none() {
+        assert_eq!(
+            observed_digest(Some("  sha256:header\n"), "ok", "sha256:expected").as_deref(),
+            Some("sha256:header")
+        );
+    }
+
+    #[test]
+    fn an_exact_body_is_accepted_after_trimming() {
+        assert_eq!(
+            observed_digest(None, "\n sha256:expected \n", "sha256:expected").as_deref(),
+            Some("sha256:expected")
+        );
+    }
+
+    #[test]
+    fn a_body_that_merely_mentions_the_digest_is_refused() {
+        assert_eq!(
+            observed_digest(
+                None,
+                "<html><body>serving sha256:expected now</body></html>",
+                "sha256:expected"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn forbidden_hosts_are_refused() {
+        for host in [
+            "169.254.169.254",
+            "127.0.0.1",
+            "::1",
+            "[::1]",
+            "::ffff:169.254.169.254",
+            "[::ffff:169.254.169.254]",
+            "localhost",
+            "x.localhost",
+            "0.0.0.0",
+            "fe80::1",
+            "224.0.0.1",
+        ] {
+            assert!(
+                forbidden_host(host).is_some(),
+                "{host} must be refused as a live-check host"
+            );
+        }
+    }
+
+    #[test]
+    fn routable_hosts_are_allowed() {
+        for host in [
+            "10.0.0.5",
+            "203.0.113.10",
+            "registry.example",
+            "2606:4700::1",
+        ] {
+            assert!(
+                forbidden_host(host).is_none(),
+                "{host} must be allowed as a live-check host"
+            );
+        }
     }
 }

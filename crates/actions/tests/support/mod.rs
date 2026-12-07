@@ -1473,19 +1473,37 @@ pub struct ProbeStub {
 impl ProbeStub {
     /// Start a stub answering `status` with `digest`.
     pub async fn start(status: u16, digest: &str) -> ProbeStub {
-        let digest = digest.to_owned();
+        Self::serve(
+            status,
+            json!({"digest": digest}).to_string(),
+            "application/json",
+        )
+        .await
+    }
+
+    /// Start a stub answering `status` with a raw `body` and no `Docker-Content-Digest` header.
+    pub async fn start_with_body(status: u16, body: &str) -> ProbeStub {
+        Self::serve(status, body.to_owned(), "text/plain; charset=utf-8").await
+    }
+
+    async fn serve(status: u16, body: String, content_type: &'static str) -> ProbeStub {
         let hits = StubHits::default();
         let handler_hits = hits.clone();
         let app = Router::new().route(
             "/health",
             get(move || {
-                let digest = digest.clone();
+                let body = body.clone();
                 let hits = handler_hits.clone();
                 async move {
                     hits.record();
                     let status =
                         StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-                    (status, axum::Json(json!({"digest": digest}))).into_response()
+                    let mut headers = axum::http::HeaderMap::new();
+                    headers.insert(
+                        axum::http::header::CONTENT_TYPE,
+                        axum::http::HeaderValue::from_static(content_type),
+                    );
+                    (status, headers, body).into_response()
                 }
             }),
         );
