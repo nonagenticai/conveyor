@@ -32,6 +32,9 @@ use conveyor_domain::ListKind;
 const TOKEN: &str = "dev:alice";
 const APP_KEY: &str = "conveyor";
 
+/// @verify=TESTORDER.1 — the three environment-binding tests are serialised so the binary is
+/// order-independent under the libtest harness.
+///
 /// Serialises the three tests that bind the process-global external URLs.
 ///
 /// Under the libtest harness one binary's tests share a process: two of these setting the same
