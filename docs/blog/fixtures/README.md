@@ -13,7 +13,9 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
 - `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
   dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
   `<span class="cite">(source, ch. N, pp. X–Y)</span>` citation) and a `.declared` sidecar (the
-  manifest `sources:` ids) for the coverage verdict.
+  manifest `sources:` ids) for the coverage verdict. `cite-loose` (a proper citation outside a
+  span), `cite-unmarked` (an in-span `p.` citation, which the pinned checker does not count) and
+  `cite-uncovered` (an unregistered source) exercise the pinned blog_check.py rule at `:291`/`:301`.
 - `homepage/` — **verbatim** copies of the homepage contract files at the pin:
   `taxonomy-pinned.json` (from `docs/blog/taxonomy.json`), `role-map.md`,
   `research-questions.md`, `sources.toml`, and the full `build.py`. They are not a conveyor

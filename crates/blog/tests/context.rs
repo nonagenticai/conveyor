@@ -2,6 +2,12 @@
 //!
 //! Verify: B04.6 `verify_step_returns_ids_and_prompt_refuses_over_budget`
 //! (`cargo nextest run -p conveyor-blog --test context`).
+//!
+//! **Scope of the over-budget claim.** `fit_prompt` is a pure mirror of the live prompt
+//! compiler's rule (`crates/domain/src/prompt.rs`: characters, `measured > limit`, refusal code
+//! `prompt_over_budget`, never truncation). This test proves the mirror and the step-payload
+//! shape; it does **not** execute the live compiler. B01 wires the real compiler into the step
+//! and B08 owns any budget change. (B04.7's differential is the separate oracle-agreement test.)
 
 mod common;
 

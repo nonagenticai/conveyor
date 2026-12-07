@@ -140,6 +140,7 @@ fn dossier_validation_matches_pinned_python() {
 
     let mut ok = 0usize;
     let mut failed = 0usize;
+    let mut failing: Vec<String> = Vec::new();
     for path in fixtures {
         let text = std::fs::read_to_string(&path).expect("read a dossier fixture");
         let dossier = conveyor_blog::parse_dossier(&text)
@@ -164,6 +165,10 @@ fn dossier_validation_matches_pinned_python() {
             .get("ok")
             .and_then(serde_json::Value::as_bool)
             .expect("the oracle verdict");
+        let python_errors = python
+            .get("errors")
+            .and_then(serde_json::Value::as_array)
+            .expect("the oracle errors array");
         assert_eq!(
             report.ok,
             python_ok,
@@ -172,14 +177,41 @@ fn dossier_validation_matches_pinned_python() {
             report.errors,
             python
         );
+        // Stronger than the verdict: the rule counts agree, so no rule is silently missing.
+        assert_eq!(
+            report.errors.len(),
+            python_errors.len(),
+            "error-count disagreement on {}: rust={:?} python={}",
+            path.display(),
+            report.errors,
+            python
+        );
         if report.ok {
             ok += 1;
         } else {
             failed += 1;
+            failing.push(
+                path.file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or_default()
+                    .to_owned(),
+            );
         }
     }
     assert!(ok > 0, "the corpus has no passing dossier");
     assert!(failed > 0, "the corpus has no failing dossier");
+    // The pinned citation rule must actually be exercised: a loose citation, an in-span
+    // non-marker citation, and an unregistered source each fail on both sides.
+    for name in [
+        "cite-loose.toml",
+        "cite-unmarked.toml",
+        "cite-uncovered.toml",
+    ] {
+        assert!(
+            failing.iter().any(|fixture| fixture == name),
+            "the divergence fixture {name} is not failing: {failing:?}"
+        );
+    }
 }
 
 #[test]

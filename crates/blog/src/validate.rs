@@ -179,6 +179,54 @@ pub fn extract_citations(article: &str) -> Vec<Citation> {
     citations
 }
 
+/// The pinned `blog_check.py:291` citation regex: a citation names a **registered** source and
+/// carries one of the `ch.|§|pt.|pp.` markers. `None` when the registry is empty (the pinned
+/// checker then treats every citation as loose).
+fn registered_cite_re(registry: &SourceRegistry) -> Option<Regex> {
+    if registry.ids.is_empty() {
+        return None;
+    }
+    let alternation: Vec<String> = registry.ids.iter().map(|id| regex::escape(id)).collect();
+    Regex::new(&format!(
+        r"\(({}),\s*(?:ch\.|§|pt\.|pp\.)",
+        alternation.join("|")
+    ))
+    .ok()
+}
+
+/// The pinned `blog_check.py` citation set: source ids whose `<span class="cite">` inner text
+/// matches `(registered-source, marker …)`. An unmarked or unregistered span is **not** a
+/// citation — this is the rule the old `extract_citations`-only path got wrong.
+pub fn pinned_citations(article: &str, registry: &SourceRegistry) -> BTreeSet<String> {
+    let mut cited = BTreeSet::new();
+    let Some(cite_re) = registered_cite_re(registry) else {
+        return cited;
+    };
+    for captures in cite_span_re().captures_iter(article) {
+        let wrapped = format!("({})", &captures[1]);
+        if let Some(m) = cite_re.captures_at(&wrapped, 0) {
+            let anchored = m.get(0).map_or(false, |whole| whole.start() == 0);
+            if anchored {
+                if let Some(id) = m.get(1) {
+                    cited.insert(id.as_str().to_owned());
+                }
+            }
+        }
+    }
+    cited
+}
+
+/// The pinned `blog_check.py:301` loose-citation error: a `(registered-source, marker …)`
+/// citation found outside any `<span class="cite">`. Returns the source id.
+pub fn loose_citation(article: &str, registry: &SourceRegistry) -> Option<String> {
+    let cite_re = registered_cite_re(registry)?;
+    let stripped = cite_span_re().replace_all(article, "");
+    cite_re
+        .captures(&stripped)
+        .and_then(|m| m.get(1))
+        .map(|id| id.as_str().to_owned())
+}
+
 /// Validate one dossier, optionally against a source registry and an article.
 pub fn validate(
     dossier: &Dossier,
@@ -349,12 +397,42 @@ pub fn validate(
             .filter(|id| !id.is_empty() && id.as_str() != "none")
             .cloned()
             .collect();
-        let mut cited: BTreeSet<String> = BTreeSet::new();
+
+        // -- blog_check.py source half (pinned) -------------------------------
+        if let Some(registry) = registry {
+            for source_id in &declared {
+                if !registry.ids.contains(source_id) {
+                    errors.push(issue(
+                        "declared.unregistered",
+                        format!("declared[{source_id}]"),
+                        format!("source '{source_id}' is not in sources.toml"),
+                    ));
+                }
+            }
+        }
+        // The pinned `cited` set: registered, marked spans only. An explicit-citation caller
+        // has no article text, so its named ids are the citation set instead.
+        let cited: BTreeSet<String> = match (&article.source, registry) {
+            (Some(source), Some(registry)) => pinned_citations(source, registry),
+            _ => citations
+                .iter()
+                .map(|citation| citation.source_id.clone())
+                .collect(),
+        };
+        if let (Some(source), Some(registry)) = (&article.source, registry) {
+            if let Some(loose) = loose_citation(source, registry) {
+                errors.push(issue(
+                    "citation.loose",
+                    format!("citation[{loose}]"),
+                    format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
+                ));
+            }
+        }
+
+        // -- research.py:check_dossier coverage half --------------------------
         let mut cited_then_claimed: BTreeSet<String> = BTreeSet::new();
         let mut citation_not_in_claims: BTreeSet<String> = BTreeSet::new();
-
         for citation in &citations {
-            cited.insert(citation.source_id.clone());
             let span = match page_span(&citation.pages) {
                 Some(span) => span,
                 None => {
@@ -470,12 +548,24 @@ mod tests {
     }
 
     #[test]
-    fn citations_are_only_spans() {
+    fn a_loose_citation_is_reported_not_skipped() {
+        // The pinned blog_check.py rule: a proper citation outside a span is an error, not a
+        // silently skipped string. (The old extractor-only path skipped it — the B04.7 defect.)
+        let registry = SourceRegistry::from_ids(["goldratt-goal".to_owned()]);
         let article = r#"<p>A (<span class="cite">(goldratt-goal, ch. 8, pp. 66–67)</span>)
         and a loose (goldratt-goal, ch. 8, pp. 66–67) one.</p>"#;
-        let citations = extract_citations(article);
-        assert_eq!(citations.len(), 1);
-        assert_eq!(citations[0].source_id, "goldratt-goal");
-        assert_eq!(citations[0].chapter.as_deref(), Some("8"));
+        assert_eq!(
+            loose_citation(article, &registry).as_deref(),
+            Some("goldratt-goal"),
+            "a citation outside <span> is the loose-citation error, not skipped"
+        );
+        assert!(pinned_citations(article, &registry).contains("goldratt-goal"));
+
+        // `p.` is a valid dossier page but not a blog_check citation marker (ch.|§|pt.|pp.).
+        let unmarked = r#"<span class="cite">(goldratt-goal, p. 66)</span>"#;
+        assert!(
+            pinned_citations(unmarked, &registry).is_empty(),
+            "an unmarked span is not a citation"
+        );
     }
 }

@@ -103,11 +103,46 @@ def check_dossier(path: Path, registry: dict, article_text: str | None,
         bad.append(f"{path}: the article lists '{sid}' in sources: but the dossier has no claim for it")
 
     if article_text is not None:
-        cited: set[str] = set()
+        # -- blog_check.py source half (pinned, verbatim) ----------------------
+        # A citation is `<span class="cite">(registered-source, <marker> …)</span>` where the
+        # marker is one of `ch.|§|pt.|pp.`; the same shape outside a span is the loose
+        # citation error at scripts/blog_check.py:301. `cited` is therefore the registered,
+        # marked ids only — an unmarked or unregistered span is not a citation.
+        declared = set(declared_sources or ())
+        registry_ids = set(registry)
+        for sid in sorted(declared):
+            if sid not in registry_ids:
+                bad.append(f"article: source '{sid}' is not in sources.toml")
+        if registry_ids:
+            cite_re = re.compile(
+                r"\((%s),\s*(?:ch\.|§|pt\.|pp\.)"
+                % "|".join(sorted(map(re.escape, registry_ids)))
+            )
+            span_re = re.compile(r'<span class="cite">\((.*?)\)</span>', re.DOTALL)
+            cited: set[str] = set()
+            for inner in span_re.findall(article_text):
+                m = cite_re.match(f"({inner})")
+                if m:
+                    cited.add(m.group(1))
+            loose = cite_re.search(span_re.sub("", article_text))
+            if loose:
+                bad.append(
+                    f"article: a citation for '{loose.group(1)}' is not inside "
+                    f'<span class="cite">…</span>'
+                )
+        else:
+            cited = set()
+        for sid in sorted(cited - declared):
+            bad.append(f"article: cites '{sid}' but does not list it in sources:")
+        for sid in sorted(declared - cited):
+            bad.append(
+                f"article: lists '{sid}' in sources: but never cites it (a book list is not a citation)"
+            )
+
+        # -- research.py:check_dossier article half (the dossier coverage rule) --
         for inner in CITE_SPAN_RE.findall(article_text):
             sid, _, rest = inner.partition(",")
             sid = sid.strip()
-            cited.add(sid)
             span = _pages(rest)
             if span is None:
                 bad.append(f"article: citation ({inner}) has no page range")
@@ -126,11 +161,6 @@ def check_dossier(path: Path, registry: dict, article_text: str | None,
                         break
             if not ok:
                 bad.append(f"article: citation ({inner}) is not covered by a dossier claim for '{sid}'")
-        # blog_check.py: declared == cited.
-        for sid in sorted(cited - set(declared_sources or ())):
-            bad.append(f"article: cites '{sid}' but does not list it in sources:")
-        for sid in sorted(set(declared_sources or ()) - cited):
-            bad.append(f"article: lists '{sid}' in sources: but never cites it (a book list is not a citation)")
     return bad
 
 
