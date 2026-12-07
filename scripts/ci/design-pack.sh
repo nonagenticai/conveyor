@@ -61,6 +61,8 @@ DATA=(
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
+  # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
+  "bash scripts/ci/tests/prepush_actionlint.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -144,6 +146,8 @@ DATA=(
   "bash scripts/ci/tests/serde_json_audit.sh"
   # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
   "bash scripts/ci/tests/t20_delivery.sh"
+  # #1808: the T20 design document states its delivered typed rows; the check binds it to the pack.
+  "REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh"
   # #1811: the publication gate's policy row follows the action to tools.publish (carrier proof).
   "bash scripts/ci/tests/tools_publish_gate.sh"
   # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
