@@ -67,6 +67,12 @@ const RAW: &[(&str, &str)] = &[
         "media_discovery",
         include_str!("../../../../seed/toolkits/media_discovery.json"),
     ),
+    // T14 (#1743): the scholarly discovery service's five read tools. Draft until the
+    // deployment answers and a dated probe and call receipt exist (#1767).
+    (
+        "discovery",
+        include_str!("../../../../seed/toolkits/discovery.json"),
+    ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.

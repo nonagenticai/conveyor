@@ -48,7 +48,7 @@
     {
       "label": "research-and-lean-services",
       "status": "live",
-      "services": ["webscraper", "media_discovery", "lean4", "scientific"],
+      "services": ["webscraper", "media_discovery", "discovery", "lean4", "scientific"],
       "evidence": "docs/SPEC_V2.md §11.2; apps/research/contract/*/openapi.lock.json; apps/lean4-prover/contract/openapi.lock.json"
     },
     {
@@ -425,6 +425,25 @@
     { "source": "research-and-lean-services", "operation": "scientific.verify", "method": "POST", "path": "/api/formal/verify",
       "consumer": "apps/scientific", "sample": "apps/scientific/contract/openapi.lock.json",
       "disposition": "ALREADY-PRESENT", "target": "tool:scientific.verify" },
+
+    { "source": "research-and-lean-services", "operation": "discovery.sources", "method": "GET", "path": "/api/discovery/sources",
+      "consumer": "apps/research (discovery binary)", "sample": "apps/research/contract/discovery/openapi.lock.json",
+      "disposition": "ALREADY-PRESENT", "target": "tool:discovery.sources", "measured": "2026-12-07" },
+    { "source": "research-and-lean-services", "operation": "discovery.search", "method": "POST", "path": "/api/discovery/search",
+      "consumer": "apps/research (discovery binary)", "sample": "apps/research/contract/discovery/openapi.lock.json",
+      "disposition": "ALREADY-PRESENT", "target": "tool:discovery.search", "measured": "2026-12-07" },
+    { "source": "research-and-lean-services", "operation": "discovery.paper", "method": "POST", "path": "/api/discovery/papers/read",
+      "consumer": "apps/research (discovery binary)", "sample": "apps/research/contract/discovery/openapi.lock.json",
+      "disposition": "ALREADY-PRESENT", "target": "tool:discovery.paper", "measured": "2026-12-07",
+      "query": "body-carrying form added by #1743: a declared action cannot path-template, so the id travels in the body" },
+    { "source": "research-and-lean-services", "operation": "discovery.references", "method": "POST", "path": "/api/discovery/papers/references",
+      "consumer": "apps/research (discovery binary)", "sample": "apps/research/contract/discovery/openapi.lock.json",
+      "disposition": "ALREADY-PRESENT", "target": "tool:discovery.references", "measured": "2026-12-07",
+      "query": "body-carrying form added by #1743, for the same reason" },
+    { "source": "research-and-lean-services", "operation": "discovery.citations", "method": "POST", "path": "/api/discovery/papers/citations",
+      "consumer": "apps/research (discovery binary)", "sample": "apps/research/contract/discovery/openapi.lock.json",
+      "disposition": "ALREADY-PRESENT", "target": "tool:discovery.citations", "measured": "2026-12-07",
+      "query": "body-carrying form added by #1743, for the same reason" },
 
     { "source": "conveyor-operations", "operation": "ops.pods", "method": "GET", "path": "/api/v1/namespaces/{namespace}/pods",
       "consumer": "the broker's internal destination (crates/actions/src/broker.rs)", "sample": "crates/actions/tests/ops_toolkit.rs",
