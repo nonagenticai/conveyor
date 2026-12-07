@@ -1,0 +1,292 @@
+//! #1768 — the scheduled refresh of sealed minted upstream tokens.
+//!
+//! The licences mint caps a token at 60 minutes (`apps/licenses`' route accepts `ttl_minutes`
+//! 1..=60), so the engine must re-mint the tokens it already holds; these tests prove the
+//! routine rotates only the minted rows, the refusal leaves them unchanged, and the worker's
+//! dispatch arm runs the routine through the config-built bundle-minter client.
+//!
+//! The KEK is the harness's test key; the stub licences service is a literal-loopback HTTP
+//! server, which `is_secure_service_url` accepts for the OAuth token URL.
+
+mod common;
+
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::extract::State;
+use axum::http::{StatusCode, Uri};
+use axum::response::{IntoResponse, Response};
+use conveyor_auth::LicenceSyncClient;
+use conveyor_domain::TenantId;
+use conveyor_server::admin::upstream_tokens::refresh_minted_tokens;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// The test KEK the sealer and every secret in this file share (the harness pattern).
+const TEST_KEK: &str = "Y29udmV5b3ItdGVzdC1rZWstMzJieXRlcy1sb25nISE=";
+
+fn set_kek() {
+    // SAFETY: set before the first `sealer()` call in this binary; the keystore caches it once.
+    unsafe {
+        std::env::set_var("CONVEYOR_SECRET_KEK", TEST_KEK);
+    }
+}
+
+#[derive(Default)]
+struct StubState {
+    /// Every URI the stub was asked for, so a test can prove which apps were minted.
+    calls: Mutex<Vec<String>>,
+    /// When set, the mint route answers 403 and nothing is rotated.
+    refuse: bool,
+}
+
+async fn answer(State(state): State<Arc<StubState>>, uri: Uri) -> Response {
+    state
+        .calls
+        .lock()
+        .expect("the stub's call log")
+        .push(uri.to_string());
+    if uri.path().ends_with("/token") {
+        return axum::Json(json!({"access_token": "stub-access", "expires_in": 3600}))
+            .into_response();
+    }
+    if uri.path().contains("/bundle-token") {
+        if state.refuse {
+            return (
+                StatusCode::FORBIDDEN,
+                axum::Json(json!({"detail": "no active licence"})),
+            )
+                .into_response();
+        }
+        return axum::Json(json!({
+            "token": "fresh-token",
+            "expires_at": "2030-01-01T00:00:00Z",
+            "license_id": "lic-2"
+        }))
+        .into_response();
+    }
+    (StatusCode::NOT_FOUND, axum::Json(json!({}))).into_response()
+}
+
+struct Stub {
+    base: String,
+    state: Arc<StubState>,
+}
+
+impl Stub {
+    async fn start(refuse: bool) -> Stub {
+        let state = Arc::new(StubState {
+            calls: Mutex::new(Vec::new()),
+            refuse,
+        });
+        let app = Router::new().fallback(answer).with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the licences stub");
+        let addr = listener.local_addr().expect("stub addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        Stub {
+            base: format!("http://{addr}"),
+            state,
+        }
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.state
+            .calls
+            .lock()
+            .expect("the stub's call log")
+            .clone()
+    }
+}
+
+async fn a_tenant(db: &common::TestDb) -> TenantId {
+    let id: Uuid =
+        sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id")
+            .bind(format!("refresh-{}", Uuid::now_v7().simple()))
+            .bind("Refresh test")
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("seed a tenant");
+    TenantId::from_uuid(id).expect("non-nil")
+}
+
+async fn seed_secret(db: &common::TestDb, tenant: TenantId, name: &str, value: &str) {
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the secret write");
+    store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
+        .await
+        .expect("create the secret");
+    tx.commit().await.expect("commit the secret");
+}
+
+async fn open_secret(db: &common::TestDb, tenant: TenantId, name: &str) -> Option<Vec<u8>> {
+    let mut tx = store::begin_scoped(&db.runtime, tenant)
+        .await
+        .expect("scope the secret read");
+    let opened = store::secret::open_named_tx(&mut tx, tenant, name).await;
+    let _ = tx.rollback().await;
+    match opened {
+        Ok(value) => Some(value),
+        Err(store::secret::SecretError::NotFound) => None,
+        Err(error) => panic!("open {name}: {error}"),
+    }
+}
+
+fn minted_envelope() -> String {
+    json!({
+        "token": "old-token",
+        "expires_at": "2020-01-01T00:00:00Z",
+        "source": "licences",
+        "licence_id": "lic-1"
+    })
+    .to_string()
+}
+
+/// @verify=token-refresh-minted
+#[tokio::test]
+async fn minted_tokens_are_rotated_and_byo_rows_are_untouched() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+    seed_secret(&db, tenant, "inference.token", "byo-raw-token").await;
+
+    let stub = Stub::start(false).await;
+    let minter = LicenceSyncClient::new(&stub.base).expect("the licences client");
+
+    let report = refresh_minted_tokens(&db.runtime, &minter, tenant).await;
+
+    assert_eq!(report.refreshed.len(), 1, "{report:?}");
+    assert_eq!(report.refreshed[0].secret, "lean4.token");
+    assert_eq!(report.skipped, vec!["inference.token"]);
+    assert!(report.failed.is_empty(), "{report:?}");
+
+    let after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "lean4.token")
+            .await
+            .expect("the lean4 row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(after["token"], "fresh-token");
+    assert_eq!(after["source"], "licences");
+    assert_eq!(after["expires_at"], "2030-01-01T00:00:00Z");
+
+    assert_eq!(
+        open_secret(&db, tenant, "inference.token").await,
+        Some(b"byo-raw-token".to_vec()),
+        "a BYO row is byte-identical"
+    );
+    assert!(
+        open_secret(&db, tenant, "speech.token").await.is_none(),
+        "an unused service gains no row"
+    );
+
+    let calls = stub.calls();
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
+        "the mint used the lean4 app: {calls:?}"
+    );
+    assert!(
+        !calls.iter().any(|uri| uri.contains("app=inference-router")),
+        "a BYO row is never minted: {calls:?}"
+    );
+}
+
+/// @verify=token-refresh-refused
+#[tokio::test]
+async fn a_refused_mint_leaves_the_row_unchanged() {
+    set_kek();
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    let before = minted_envelope();
+    seed_secret(&db, tenant, "lean4.token", &before).await;
+
+    let stub = Stub::start(true).await;
+    let minter = LicenceSyncClient::new(&stub.base).expect("the licences client");
+
+    let report = refresh_minted_tokens(&db.runtime, &minter, tenant).await;
+
+    assert!(report.refreshed.is_empty(), "{report:?}");
+    assert_eq!(report.failed.len(), 1, "{report:?}");
+    assert_eq!(report.failed[0].0, "lean4.token");
+    assert!(
+        !format!("{report:?}").contains("old-token"),
+        "the report never carries a token"
+    );
+    assert_eq!(
+        open_secret(&db, tenant, "lean4.token").await,
+        Some(before.into_bytes()),
+        "a refused mint leaves the row unchanged"
+    );
+}
+
+/// @verify=token-refresh-scheduled
+#[tokio::test]
+async fn the_refresh_runs_from_the_schedule_and_the_dispatch_arm() {
+    set_kek();
+    // The cron is the mechanism: four attempts inside a 60-minute token's life.
+    assert!(
+        store::DEFAULT_SCHEDULES
+            .iter()
+            .any(|(kind, cron)| *kind == "upstream_token.refresh" && *cron == "*/15 * * * *"),
+        "upstream_token.refresh is not a */15 schedule row"
+    );
+
+    let db = common::TestDb::fresh().await;
+    let tenant = a_tenant(&db).await;
+    seed_secret(&db, tenant, "lean4.token", &minted_envelope()).await;
+
+    let stub = Stub::start(false).await;
+    let config = conveyor_server::Config::from_lookup({
+        let base = stub.base.clone();
+        let db_url = db.runtime_url.clone();
+        move |key| match key {
+            "DATABASE_URL" | "DATABASE_LISTEN_URL" | "DATABASE_MIGRATE_URL" => Some(db_url.clone()),
+            "LICENCES_BASE_URL" => Some(base.clone()),
+            "SERVICE_TOKEN_URL" => Some(format!("{base}/token")),
+            "BUNDLE_MINTER_CLIENT_ID" => Some("conveyor-bundle-minter".into()),
+            "BUNDLE_MINTER_CLIENT_SECRET" => Some("stub-secret".into()),
+            "APP_KEY" => Some("conveyor".into()),
+            _ => None,
+        }
+    })
+    .expect("a test config");
+
+    conveyor_server::worker::run_kind(
+        &db.runtime,
+        &config,
+        None,
+        tenant,
+        "upstream_token.refresh",
+        &json!({}),
+    )
+    .await
+    .expect("the refresh job completes");
+
+    let after: Value = serde_json::from_slice(
+        &open_secret(&db, tenant, "lean4.token")
+            .await
+            .expect("the lean4 row"),
+    )
+    .expect("a JSON envelope");
+    assert_eq!(after["token"], "fresh-token");
+
+    let calls = stub.calls();
+    assert!(
+        calls.iter().any(|uri| uri == "/token"),
+        "the bundle-minter client authenticated: {calls:?}"
+    );
+    assert!(
+        calls
+            .iter()
+            .any(|uri| uri.contains("/bundle-token") && uri.contains("app=lean4-prover")),
+        "the dispatch arm minted lean4: {calls:?}"
+    );
+}
