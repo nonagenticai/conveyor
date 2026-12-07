@@ -295,6 +295,17 @@ async fn spec_get_refuses_a_stored_background_spec_with_the_typed_409() {
     .await
     .expect_err("a stored Background: is refused on read");
     assert_unsupported(&refused, &card);
+
+    // `cards.get` carries the same read model: the same row refuses there too, and the refusal
+    // is the typed 409 rather than the scrubbed 500 the card view once produced.
+    let refused_via_card = call(
+        &pg,
+        &seeded,
+        request(seeded.user_id, "cards.get", json!({"id": card})),
+    )
+    .await
+    .expect_err("the card read refuses the same stored row");
+    assert_unsupported(&refused_via_card, &card);
 }
 
 /// @verify=spec-legacy-run — a run start re-parsing the same row answers the typed 409 and

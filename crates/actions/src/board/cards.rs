@@ -583,11 +583,7 @@ async fn cards_get(
     input: IdIn,
 ) -> Result<HandlerOutput<CardView>, ActionError> {
     let view = card_view_tx(&mut *tx, ctx.tenant, input.id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "read card view");
-            ActionError::internal()
-        })?
+        .await?
         .ok_or_else(|| ActionError::resource_not_found("card"))?;
     // conveyor#1453 P2: the read carries the version an edit is preconditioned on, from the
     // same helper `programmes.get` uses. The representation is unchanged.

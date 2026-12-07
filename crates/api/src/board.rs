@@ -359,10 +359,7 @@ pub async fn card(
     let mut tx = begin(&state, caller.tenant).await?;
     let document = conveyor_actions::board::read::card_view_tx(&mut tx, caller.tenant, id)
         .await
-        .map_err(|error| {
-            tracing::error!(%error, "card view");
-            ApiError::internal("the card could not be read")
-        })?
+        .map_err(ApiError::from_action)?
         .ok_or_else(|| ApiError::not_found("no such card in this tenant"))?;
     tx.commit().await?;
     Ok(Json(serde_json::to_value(document).unwrap_or(Value::Null)))

@@ -325,8 +325,8 @@ struct Draft {
 }
 
 /// Expand one parsed scenario: a plain scenario yields one, an outline yields one per example
-/// row with `<column>` placeholders substituted in the name and every step's text (a docstring
-/// or data table is verbatim authored structure and is never substituted).
+/// row with `<column>` placeholders substituted in the name, every step's text, and each step's
+/// docstring and data-table cells.
 fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
     let verify = verify_id(&raw.tags).ok_or_else(|| {
         SpecError::ScenarioInvalid(format!(
