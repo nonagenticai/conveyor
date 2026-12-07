@@ -1,11 +1,13 @@
-//! @verify=B08.7 — a step records model and prompt-hash provenance only when it is an agent step.
+//! Row-shape half of B08.7 — a step records model and prompt-hash provenance only when it is an
+//! agent step.
 //!
 //! This target pins the **row-shape** half of the scenario: a node that is not an agent step leaves
-//! both columns null, and replay never diverges on the pair. The affirmative half — that an agent
-//! step's two values equal the inference ledger's — is driven through the real producer in
+//! both columns null, and replay never diverges on the pair. The scenario's single `@verify` binding
+//! lives on the decisive producer test in
 //! `crates/actions/tests/agent_run_resolved.rs::the_agent_step_row_records_the_model_and_prompt_hash_the_ledger_saw`,
-//! because provenance is written by the executor (`workflow::node::persist_tick`) from the output
-//! `agent::drive` produces, not by a value the scheduler can fabricate.
+//! which drives the real `agent::drive` producer; provenance is written by the executor
+//! (`workflow::node::persist_tick`) from the output `agent::drive` produces, not by a value the
+//! scheduler can fabricate.
 
 use conveyor_domain::template::TemplateCtx;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
