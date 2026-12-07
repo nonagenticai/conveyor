@@ -1,0 +1,15 @@
+{
+  "dry_run": true,
+  "toolkits": [
+    {
+      "bindings_disabled": 0,
+      "bindings_restored": 0,
+      "http_status": 200,
+      "key": "lean4",
+      "latency_ms": 55,
+      "probe": "live",
+      "service": "lean4",
+      "toolkit_version": 1
+    }
+  ]
+}
