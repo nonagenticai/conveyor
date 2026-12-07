@@ -43,10 +43,7 @@ pub fn slice(
         .claims()
         .filter_map(|(_, claim)| claim.stable_id.clone())
         .collect();
-    if let Some(unknown) = claim_ids
-        .iter()
-        .find(|id| !all.iter().any(|known| known == *id))
-    {
+    if let Some(unknown) = claim_ids.iter().find(|id| !all.contains(*id)) {
         return Err(SliceError::Unknown(unknown.clone()));
     }
     let unique: Vec<&String> = {

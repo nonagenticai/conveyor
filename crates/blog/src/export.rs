@@ -47,7 +47,7 @@ pub fn export(rows: &ExportRows) -> Result<String, crate::BlogError> {
         artefact: rows.artefacts.clone(),
         open_question: rows.open_questions.clone(),
     };
-    Ok(dossier.to_toml()?)
+    dossier.to_toml()
 }
 
 /// The sha256 of an exported document, over its exact bytes.

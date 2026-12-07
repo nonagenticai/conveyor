@@ -192,11 +192,3 @@ pub(crate) fn artefacts_for(dossier: &Dossier, ids: &[String]) -> Vec<Artefact> 
 pub(crate) fn questions(dossier: &Dossier) -> Vec<OpenQuestion> {
     dossier.open_question.clone()
 }
-
-/// Claims that carry `stable_id`, as (source id, claim) pairs.
-pub(crate) fn identified_claims(dossier: &Dossier) -> Vec<(&str, &SourceClaim)> {
-    dossier
-        .claims()
-        .filter(|(_, claim)| claim.stable_id.is_some())
-        .collect()
-}

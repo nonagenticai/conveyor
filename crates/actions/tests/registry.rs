@@ -165,7 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 773] = [
+const EXPECTED: [&str; 777] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -271,6 +271,10 @@ const EXPECTED: [&str; 773] = [
     "benefits.update",
     "billing.rollup",
     "billing.summary",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
     "boards.get",
     "boards.set_member",
     "business_capabilities.create",
