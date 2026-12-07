@@ -580,6 +580,7 @@ async fn upload_report(harness: &Harness, body: &[u8]) -> String {
     hex(body)
 }
 
+// @verify=studio-artefacts-1
 #[tokio::test(flavor = "multi_thread")]
 async fn human_list_returns_the_uploaded_artefact_with_its_sha() {
     let harness = harness().await;
@@ -606,6 +607,7 @@ async fn human_list_returns_the_uploaded_artefact_with_its_sha() {
     );
 }
 
+// @verify=studio-artefacts-1
 #[tokio::test(flavor = "multi_thread")]
 async fn human_bytes_route_returns_the_stored_bytes_with_the_etag() {
     let harness = harness().await;
@@ -652,6 +654,7 @@ async fn an_unknown_job_is_a_404_on_both_human_routes() {
 ///
 /// The env mutation is process-wide by design: the gate runs this binary with `--test-threads=1`
 /// and CI's nextest gives each test its own process.
+// @verify=studio-artefacts-3
 #[tokio::test(flavor = "multi_thread")]
 async fn unconfigured_object_storage_is_a_typed_503() {
     let harness = harness().await;
@@ -680,6 +683,7 @@ async fn unconfigured_object_storage_is_a_typed_503() {
     );
 }
 
+// @verify=studio-artefacts-2
 #[tokio::test(flavor = "multi_thread")]
 async fn a_job_owned_by_another_tenant_is_unreadable() {
     let harness = harness().await;

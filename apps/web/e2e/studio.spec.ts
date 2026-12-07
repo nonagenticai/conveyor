@@ -74,7 +74,7 @@ const PANES = [
 
 const STATE = /^(granted|not in this role's manifest)$/;
 
-test("the overview lists all six panes, their grant state and the tab bar", async ({ page }) => {
+test("@verify=studio-shell-1 the overview lists all six panes, their grant state and the tab bar", async ({ page }) => {
   await page.goto("/studio");
   await expect(page.getByRole("heading", { name: "Content studio" })).toBeVisible();
 
@@ -90,6 +90,11 @@ test("the overview lists all six panes, their grant state and the tab bar", asyn
     await expect(row, `the overview has one row for ${label}`).toHaveCount(1);
     const cell = row.locator("td").nth(2);
     await expect(cell, `${label}'s state cell carries a known state`).toHaveText(STATE);
+    // The second cell is the pane's action list; it must name at least one real action.
+    await expect(
+      row.locator("td").nth(1),
+      `${label}'s row names its actions`,
+    ).toHaveText(/[a-z]+\.[a-z_]+/);
     // `innerText` carries the pill's CSS uppercase; the state token is the lowercase word.
     states.push((await cell.innerText()).trim().toLowerCase());
   }
@@ -108,7 +113,7 @@ test("the overview lists all six panes, their grant state and the tab bar", asyn
   await expect(page.getByRole("link", { name: "Content studio" }).first()).toBeVisible();
 });
 
-test("the design pane is either the planned state naming produce.redesign or the working form", async ({
+test("@verify=studio-design-1 the design pane is either the planned state naming produce.redesign or the working form", async ({
   page,
 }) => {
   await page.goto("/studio/design");
@@ -125,7 +130,7 @@ test("the design pane is either the planned state naming produce.redesign or the
   }
 });
 
-test("the decks pane renders the prefilled example to a PDF and offers the download", async ({
+test("@verify=studio-decks-1 the decks pane renders the prefilled example to a PDF and offers the download", async ({
   page,
 }) => {
   await page.goto("/studio/decks");
@@ -151,7 +156,7 @@ test("the decks pane renders the prefilled example to a PDF and offers the downl
   await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
 });
 
-test("a refused deck is the server's own field error, verbatim", async ({ page }) => {
+test("@verify=studio-decks-2 a refused deck is the server's own field error, verbatim", async ({ page }) => {
   await page.goto("/studio/decks");
   const json = page.getByTestId("studio-decks-json");
   await expect(
@@ -170,7 +175,7 @@ test("a refused deck is the server's own field error, verbatim", async ({ page }
   await expect(page.getByTestId("studio-decks-result")).toBeHidden();
 });
 
-test("a voice submit is a real document or the unconfigured notice, never a silent success", async ({
+test("@verify=studio-voice-1 @verify=studio-voice-2 a voice submit is a real document or the unconfigured notice, never a silent success", async ({
   page,
 }) => {
   await page.goto("/studio/voice");
@@ -204,7 +209,7 @@ test("a voice submit is a real document or the unconfigured notice, never a sile
   }
 });
 
-test("the transcribe pane picks a stored audio document and requests its transcript", async ({
+test("@verify=studio-asr-1 @verify=studio-asr-2 the transcribe pane picks a stored audio document and requests its transcript", async ({
   page,
   request,
 }) => {
@@ -250,7 +255,7 @@ test("the transcribe pane picks a stored audio document and requests its transcr
   await expect(text).toBeHidden();
 });
 
-test("the record pane rejects a non-URL client-side", async ({ page }) => {
+test("@verify=studio-record-1 the record pane rejects a non-URL client-side", async ({ page }) => {
   await page.goto("/studio/record");
   const url = page.getByTestId("studio-record-url");
   await expect(
@@ -266,7 +271,7 @@ test("the record pane rejects a non-URL client-side", async ({ page }) => {
   );
 });
 
-test("the gherkin form refuses an empty feature without queueing a job", async ({ page }) => {
+test("@verify=studio-gherkin-1 the gherkin form refuses an empty feature without queueing a job", async ({ page }) => {
   await page.goto("/studio/record");
   const feature = page.getByTestId("studio-gherkin-text");
   // dev:alice holds `media.run_gherkin`; a planned pane here is a missing grant, not a pass.
@@ -284,7 +289,7 @@ test("the gherkin form refuses an empty feature without queueing a job", async (
   );
 });
 
-test("the video pane shows the kind select and rejects malformed JSON", async ({ page }) => {
+test("@verify=studio-video-1 @verify=studio-video-2 the video pane shows the kind select and rejects malformed JSON", async ({ page }) => {
   await page.goto("/studio/video");
   const kind = page.getByTestId("studio-video-kind");
   await expect(
@@ -307,9 +312,13 @@ test("the video pane shows the kind select and rejects malformed JSON", async ({
     page.locator('[data-testid*="trim"], [data-testid*="split"], [data-testid*="ripple"]'),
     "the video pane must offer no trim, split or ripple control",
   ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /trim|split|ripple/i }),
+    "no button offers an edit gesture",
+  ).toHaveCount(0);
 });
 
-test("an unknown studio pane is a named planned state", async ({ page }) => {
+test("@verify=studio-shell-2 an unknown studio pane is a named planned state", async ({ page }) => {
   await page.goto("/studio/not-a-tool");
 
   await expect(
@@ -333,7 +342,7 @@ test("an unknown studio pane is a named planned state", async ({ page }) => {
   }
 });
 
-test("every pane deep link is either its form or a planned state naming the action", async ({
+test("@verify=studio-shell-2 every pane deep link is either its form or a planned state naming the action", async ({
   page,
 }) => {
   for (const { slug, root, planned } of PANES) {
@@ -361,7 +370,7 @@ test("every pane deep link is either its form or a planned state naming the acti
   }
 });
 
-test("the overview grant state matches the deep link", async ({ page }) => {
+test("@verify=studio-shell-2 the overview grant state matches the deep link", async ({ page }) => {
   for (const { slug, label, root, planned } of PANES) {
     await page.goto("/studio");
     const row = page
