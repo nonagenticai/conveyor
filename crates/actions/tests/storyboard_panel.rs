@@ -423,6 +423,11 @@ async fn stale_reorder_refused_and_version_is_immutable() {
         .collect();
     // The restored draft's panels start UNapproved: a restore must be approved again, or the
     // approve loop below would pass on a copy that silently carried the source's stamps.
+    assert_eq!(
+        v2_panels.len(),
+        ids.len(),
+        "a restore copies every source panel (an empty draft must not pass vacuously)"
+    );
     assert!(
         v2["scenes"][0]["panels"]
             .as_array()

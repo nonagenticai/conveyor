@@ -299,6 +299,13 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   expect(saved.speed).toBe(0.5);
   await expect(editor).toContainText(phrase);
 
+  // The preview bound is a product rule proved WITHOUT a configured speech host: the control
+  // says a long saved line is previewed, so removing the bound/label reds this assertion
+  // whether or not TTS answers in CI.
+  await expect(page.getByTestId("audition-bound").first()).toContainText(
+    "preview: first 240 characters",
+  );
+
   // Audition: a BOUNDED preview (first 240 characters) of the saved line, and no row written.
   const beforeAudition = await lineCount();
   const probe = await attempt(() =>
@@ -325,7 +332,8 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   await editor.getByTestId("vo-save").click();
   // The clamp is announced (not silently applied) and the stored line is at the ceiling.
   await expect(page.getByTestId("storyboard-refusal")).toContainText("0.5–2.0 bound");
-  await expect.poll(async () => (await lines())[0]?.speed).toBe(2);
+  // A save with no line selected APPENDS, so the clamped line is the last one, not the first.
+  await expect.poll(async () => (await lines()).at(-1)?.speed).toBe(2);
 
   // Feedback: a production case tagged with the step, for the version the form names.
   await page.getByTestId("feedback-step").selectOption("storyboard");
