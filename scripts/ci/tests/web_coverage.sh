@@ -44,7 +44,7 @@ if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 s = d["summary"]
-assert s["actions"] == 790, s
+assert s["actions"] == 797, s
 assert s["routes"] == 61, s
 assert s["control"] + s["gate"] + s["palette"] + s["machine_only"] == s["actions"], s
 assert s["unclassified"] == 0, s
