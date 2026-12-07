@@ -1609,21 +1609,12 @@ async fn action_verdict(
             // `invoke` answers the invocation envelope (`{output, request_id, duration_ms}`);
             // the judge's answer document is its `output`.
             let answer = outcome.body.get("output").unwrap_or(&outcome.body);
-            match answer.get("accepted").and_then(Value::as_bool) {
-                Some(accepted) => Ok(JudgeCall::Verdict {
-                    verdict: judge::Verdict {
-                        accepted,
-                        score: None,
-                        reason: answer
-                            .get("detail")
-                            .and_then(Value::as_str)
-                            .unwrap_or("the action judge's verdict")
-                            .to_owned(),
-                        raw: answer.clone(),
-                    },
+            match judge::action_verdict(answer) {
+                Ok(verdict) => Ok(JudgeCall::Verdict {
+                    verdict,
                     evidence: DecisionEvidence::default(),
                 }),
-                None => Ok(JudgeCall::Unavailable(format!(
+                Err(_) => Ok(JudgeCall::Unavailable(format!(
                     "the action judge {action} answered without an `accepted` verdict"
                 ))),
             }
