@@ -38,9 +38,13 @@ table has one row per `@verify` at the PR head; the DoD is not done until every 
      `python3 scripts/check-skills.py --check` when a skill changed.
    Paste command, result and SHA. **No PR until green.**
 4. **One issue is one branch and exactly one PR.** A live `issue/<n>-*` branch or an open PR from
-   one is the work in flight; a claimed issue with neither is a reservation. The queue is visible,
-   not fenced — there is no lane cap (the owner withdrew it on 2026-11-29): read the board's queue
-   report and choose. Never open a second PR for the same issue, and never a draft PR to probe CI.
+   one is the work in flight; a claimed issue with neither is a reservation. The claim is gated by
+   the WIP cap — four active lanes at claim time, checked by
+   `python3 scripts/ci/board.py --repo nonagenticai/conveyor --claim-check <n>`. An over-cap claim
+   proceeds only with an audited `--override-reason "<why>"` recorded in the claim comment;
+   existing claims are honoured, and new claims wait until the count is below four. The owner
+   withdrew the earlier four-lane limit on 2026-11-29 and asked for a WIP cap on 2026-12-07.
+   Never open a second PR for the same issue, and never a draft PR to probe CI.
 5. **Open exactly one non-draft PR**:
    ```bash
    gh pr create --base main --head issue/N-<slug> \

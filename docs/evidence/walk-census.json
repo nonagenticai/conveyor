@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "794b936a8c441e55d2e6b94986aca5318bb31e89",
+    "git_sha": "95f35661bc7f3ea3323b96d2e1f5ce1605157310",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 767,
+    "actions": 772,
     "attrs": 730,
-    "manual": 37
+    "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "d898cdd6714efd9af698f06a904f25af299b4978f50a3b3efbd4632eb8306aee",
-    "actions_json_sha256": "8c276418d3b555f087035ed474e93641629fffb9aad50341ef46c309a30c0211",
+    "actions_sha256": "f3d76aa6c58463db51c7c7c36a3e351ff654f3ebecb15ccc5e895d4246665427",
+    "actions_json_sha256": "c2d877e7f50d626b137d5d5ca1cce554e8c5d0c3b759a60d48eecc314bdda480",
     "scope_map_entries": 80
   },
   "routes": [
@@ -3723,6 +3723,71 @@
         "projects:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.citations",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.paper",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.references",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.search",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.sources",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

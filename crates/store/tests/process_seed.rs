@@ -917,7 +917,7 @@ fn the_manifest_matches_the_type_files_exactly() {
     }
 
     let raw = include_str!("../../../seed/processes/manifest.yaml");
-    let manifest: Manifest = serde_yaml::from_str(raw).expect("the manifest parses");
+    let manifest: Manifest = serde_saphyr::from_str(raw).expect("the manifest parses");
     assert_eq!(manifest.version, 1);
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue validates");
@@ -940,6 +940,137 @@ fn the_manifest_matches_the_type_files_exactly() {
         "four processes for each of the 71 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
+}
+
+/// @verify=YAMLFIX.2 — the replacement parser reads **every** seed document on disk, not only the
+/// exemplar: each `types/*.yaml`, `named.yaml`, `maps.yaml`, `workflows/*.yaml` and the generated
+/// `manifest.yaml` parses, and the embedded catalogue builds from the same files.
+#[test]
+fn every_seed_yaml_parses_and_the_catalogue_builds() {
+    #[derive(serde::Deserialize)]
+    struct Manifest {
+        version: i32,
+        processes: Vec<ManifestEntry>,
+    }
+    #[derive(serde::Deserialize)]
+    struct ManifestEntry {
+        key: String,
+        file: String,
+        list: String,
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../seed/processes")
+        .canonicalize()
+        .expect("seed/processes exists");
+    let files = walk_yaml(&root);
+    let mut manifests = 0usize;
+    for path in &files {
+        let relative = path
+            .strip_prefix(&root)
+            .expect("the walk stays under the seed root")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let yaml = std::fs::read_to_string(path).expect("the seed file is UTF-8");
+        match relative.as_str() {
+            "manifest.yaml" => {
+                let manifest: Manifest =
+                    serde_saphyr::from_str(&yaml).expect("the manifest parses");
+                assert_eq!(manifest.version, 1);
+                assert_eq!(
+                    manifest.processes.len(),
+                    280,
+                    "the reviewed index of the 280"
+                );
+                for process in &manifest.processes {
+                    assert!(!process.key.is_empty(), "a manifest entry has no key");
+                    assert!(!process.file.is_empty(), "a manifest entry has no file");
+                    assert!(!process.list.is_empty(), "a manifest entry has no list");
+                    manifests += 1;
+                }
+            }
+            "named.yaml" => {
+                process_seed::parse_named_file(&relative, &yaml)
+                    .expect("named.yaml parses and validates");
+            }
+            "maps.yaml" => {
+                process_seed::parse_maps_file(&relative, &yaml)
+                    .expect("maps.yaml parses and validates");
+            }
+            _ if relative.starts_with("types/") => {
+                let file = process_seed::parse_type_file(&relative, &yaml)
+                    .expect("a type file parses and validates");
+                assert_eq!(file.processes.len(), 4, "four stages per type: {relative}");
+            }
+            _ if relative.starts_with("workflows/") => {
+                process_seed::parse_workflows_file(&relative, &yaml)
+                    .expect("a workflow file parses and validates");
+            }
+            other => panic!("unexpected YAML under seed/processes: {other}"),
+        }
+    }
+    assert_eq!(
+        files.len(),
+        74,
+        "three top-level, 70 type and one workflow file"
+    );
+    assert_eq!(manifests, 280, "the manifest indexes the 280");
+
+    let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
+    assert_eq!(catalogue.types.len(), 70, "one file per card type");
+    assert_eq!(
+        catalogue
+            .types
+            .iter()
+            .map(|file| file.processes.len())
+            .sum::<usize>(),
+        280,
+        "four processes for each of the 70 types"
+    );
+}
+
+/// Every `.yaml` file under `dir`, recursively and in a deterministic order.
+fn walk_yaml(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(current) = stack.pop() {
+        let mut entries: Vec<_> = std::fs::read_dir(&current)
+            .expect("the seed directory is readable")
+            .map(|entry| entry.expect("a readable entry").path())
+            .collect();
+        entries.sort();
+        for path in entries {
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.extension().and_then(|ext| ext.to_str()) == Some("yaml") {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    files
+}
+
+/// @verify=YAMLFIX.2 — a malformed document still fails with the seed `file` and the parse
+/// problem named: `ProcessSeedError::Parse` renders `seed file {file}: {source}`.
+#[test]
+fn a_malformed_document_names_the_file_and_the_parse_problem() {
+    let error =
+        process_seed::parse_type_file("types/broken_type.yaml", "card_type: [unterminated\n")
+            .expect_err("invalid YAML is refused");
+    match &error {
+        ProcessSeedError::Parse { file, source } => {
+            assert_eq!(file, "types/broken_type.yaml");
+            assert!(
+                !source.to_string().is_empty(),
+                "the parser names the problem"
+            );
+        }
+        other => panic!("expected Parse, got {other:?}"),
+    }
+    let rendered = error.to_string();
+    assert!(rendered.contains("seed file"), "{rendered}");
+    assert!(rendered.contains("types/broken_type.yaml"), "{rendered}");
 }
 
 /// @verify=SEEDMODEL.1 — every agent the seed defines names the model the router serves.
