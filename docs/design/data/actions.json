@@ -366,6 +366,7 @@
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
+    "media.generate_svg",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",

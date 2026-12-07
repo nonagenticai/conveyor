@@ -165,7 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 767] = [
+const EXPECTED: [&str; 768] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -532,6 +532,7 @@ const EXPECTED: [&str; 767] = [
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
+    "media.generate_svg",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -1072,7 +1073,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    assert_eq!((internal, external), (737, 30));
+    // conveyor#1692 adds the internal `models.export_bpmn` and main's conveyor#1746 adds the
+    // external `media.generate_svg`: 736 -> 737 internal, 30 -> 31 external; 768 total.
+    assert_eq!((internal, external), (737, 31));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

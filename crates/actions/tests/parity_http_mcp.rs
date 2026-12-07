@@ -7515,6 +7515,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             503,
         ),
+        // #1746: the same property for the SVG host. The address is resolved BEFORE the document
+        // is opened, so an unset `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL` is the typed refusal on
+        // both transports and the sample needs no stored image.
+        expecting(
+            plain(
+                "media.generate_svg",
+                json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
         // ── #170/#171/#958: the ops.* cluster verbs (T7) ──────────────────────────────────
         // A cluster verb is a toolkit operation the broker dispatches under a run's binding
         // (#958); a direct HTTP or MCP caller is refused by the shared `invoke` with the SAME
