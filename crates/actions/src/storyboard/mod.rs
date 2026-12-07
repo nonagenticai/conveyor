@@ -580,8 +580,10 @@ fn vocabulary(value: &str, allowed: &[&str], field: &str) -> Result<(), ActionEr
 pub(crate) fn panel_input(
     input: &PanelIn,
 ) -> Result<store::storyboard::StoryboardPanelInput, ActionError> {
-    let mut out = store::storyboard::StoryboardPanelInput::default();
-    out.id = input.id;
+    let mut out = store::storyboard::StoryboardPanelInput {
+        id: input.id,
+        ..Default::default()
+    };
     out.action_description.clone_from(&input.action_description);
     if let Some(dialogue) = &input.dialogue {
         out.dialogue.clone_from(dialogue);
