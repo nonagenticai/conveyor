@@ -368,7 +368,7 @@ test("the host metrics, the dependency health and the stack render", async ({ pa
   await page.getByRole("button", { name: "Read the metrics" }).click();
   const metrics = page.getByTestId("operations-host-metrics");
   await expect(metrics).toContainText("0.75");
-  await expect(metrics).toContainText(/\b8\b/);
+  await expect(metrics).toContainText(/Cores\s*8/);
 
   await page.getByRole("button", { name: "Read the dependencies" }).click();
   const dependencies = page.getByTestId("operations-dependencies");
