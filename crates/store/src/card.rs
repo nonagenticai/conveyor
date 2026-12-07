@@ -47,6 +47,9 @@ pub struct NewCard {
     /// The job binding the card is assigned to (SPEC_V2 §4.4; S21 step 6). The action layer
     /// validates that the id is a live binding in this tenant before the write.
     pub job_binding_id: Option<Uuid>,
+    /// The SAFe feature the card (story) delivers (#1595 P3; SPEC_V2 §8.2). The store requires
+    /// the feature to be in the board project's tranche (the ART).
+    pub feature_id: Option<Uuid>,
     /// Kind-specific fields.
     pub meta: Value,
 }
@@ -70,6 +73,7 @@ impl NewCard {
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Value::Object(serde_json::Map::new()),
         }
     }
@@ -96,6 +100,9 @@ pub enum CardStoreError {
     /// A referenced parent does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
+    /// The named feature is not in the card's project tranche.
+    #[error(transparent)]
+    Feature(#[from] crate::safe_work_items::FeatureLinkError),
     /// The database refused the statement.
     #[error(transparent)]
     Database(#[from] sqlx::Error),
@@ -158,6 +165,15 @@ pub async fn insert_card_tx(
     ensure_parent_tx(conn, tenant, Parent::CardType, input.card_type_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.assignee_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.created_by).await?;
+    if let Some(feature_id) = input.feature_id {
+        crate::safe_work_items::ensure_feature_in_card_tranche_tx(
+            conn,
+            tenant,
+            input.list_id,
+            feature_id,
+        )
+        .await?;
+    }
     if let Some(parent_card_id) = input.parent_card_id {
         ensure_parent_tx(conn, tenant, Parent::Card, parent_card_id).await?;
         let parent_board: Option<Uuid> =
@@ -190,8 +206,8 @@ pub async fn insert_card_tx(
     let sql = format!(
         "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, parent_card_id,
                            name, description, position, due_at, assignee_id, created_by,
-                           job_binding_id, meta)
-         SELECT $1, l.board_id, l.id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+                           job_binding_id, feature_id, meta)
+         SELECT $1, l.board_id, l.id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13
            FROM list l
           WHERE l.tenant_id = $1 AND l.id = $2
          RETURNING {COLUMNS}"
@@ -208,6 +224,7 @@ pub async fn insert_card_tx(
         .bind(input.assignee_id)
         .bind(input.created_by)
         .bind(input.job_binding_id)
+        .bind(input.feature_id)
         .bind(&input.meta)
         .fetch_optional(&mut *conn)
         .await?;
@@ -455,6 +472,8 @@ pub struct CardRecord {
     pub created_by: Option<Uuid>,
     /// The job binding the card is assigned to (S21 step 6), when one is named.
     pub job_binding_id: Option<Uuid>,
+    /// The SAFe feature the card (story) delivers (#1595 P3), when one is named.
+    pub feature_id: Option<Uuid>,
     /// Kind-specific fields.
     pub meta: Value,
     /// The card type's stable code (`card_type.code`).
@@ -489,6 +508,7 @@ struct CardRecordRow {
     stopwatch_seconds: i32,
     created_by: Option<Uuid>,
     job_binding_id: Option<Uuid>,
+    feature_id: Option<Uuid>,
     meta: Value,
     card_type_code: String,
     created_at: chrono::DateTime<chrono::Utc>,
@@ -522,6 +542,7 @@ impl From<CardRecordRow> for CardRecord {
             stopwatch_seconds: row.stopwatch_seconds,
             created_by: row.created_by,
             job_binding_id: row.job_binding_id,
+            feature_id: row.feature_id,
             meta: row.meta,
             card_type_code: row.card_type_code,
             created_at: row.created_at,
@@ -534,7 +555,7 @@ const RECORD_COLUMNS: &str = "c.id, c.list_id, c.card_type_id, c.board_id, c.arc
      c.assignee_id, c.lease_expires_at, c.lease_token, c.claim_fence, c.prev_list_id, \
      c.list_changed_at, c.version, c.name, c.description, c.position, c.parent_card_id, \
      c.due_at, c.due_done_at, c.stopwatch_started_at, c.stopwatch_seconds, c.created_by, \
-     c.job_binding_id, c.meta, c.created_at, c.updated_at, t.code AS card_type_code";
+     c.job_binding_id, c.feature_id, c.meta, c.created_at, c.updated_at, t.code AS card_type_code";
 
 /// Read one card as a record inside the caller's scoped transaction.
 pub async fn get_card_record_tx(
@@ -666,6 +687,53 @@ pub async fn card_page_in_list_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// One keyset page of a tenant's live cards of one type, newest first.
+///
+/// Tenant-wide rather than board-scoped: the incident desk asks "every incident this tenant
+/// has", and `card_page_tx` requires a board. `state` and `severity` filter inside the query,
+/// because a post-filter would return short pages and a cursor that skips rows. The incident
+/// state is derived from the meta timestamps exactly as `ops::incidents::state_of` derives it.
+pub async fn list_cards_by_type_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    type_code: &str,
+    state: Option<&str>,
+    severity: Option<&str>,
+    cursor: Option<(chrono::DateTime<chrono::Utc>, Uuid)>,
+    limit: i64,
+) -> Result<Vec<CardRecord>, sqlx::Error> {
+    const STATE: &str = "CASE WHEN c.meta->>'resolved_at' IS NOT NULL THEN 'resolved' \
+         WHEN c.meta->>'mitigated_at' IS NOT NULL THEN 'mitigated' \
+         WHEN c.meta->>'triaged_at' IS NOT NULL THEN 'triaged' ELSE 'open' END";
+    let limit = limit.max(1);
+    let (cursor_at, cursor_id) = match cursor {
+        Some((at, id)) => (Some(at), Some(id)),
+        None => (None, None),
+    };
+    let sql = format!(
+        "SELECT {RECORD_COLUMNS}
+           FROM card c
+           JOIN card_type t ON t.tenant_id = c.tenant_id AND t.id = c.card_type_id
+          WHERE c.tenant_id = $1 AND t.code = $2 AND c.archived_at IS NULL
+            AND ($3::text IS NULL OR {STATE} = $3)
+            AND ($4::text IS NULL OR c.meta->>'severity' = $4)
+            AND ($5::timestamptz IS NULL OR (c.created_at, c.id) < ($5, $6))
+          ORDER BY c.created_at DESC, c.id DESC
+          LIMIT $7"
+    );
+    let rows: Vec<CardRecordRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(type_code)
+        .bind(state)
+        .bind(severity)
+        .bind(cursor_at)
+        .bind(cursor_id)
+        .bind(limit)
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
 /// How many live (unstamped) cards sit in one lane.
 ///
 /// The WIP pull counts the active lane before it moves anything; a page would cap the count
@@ -699,6 +767,9 @@ pub struct CardUpdate {
     /// The job binding to assign the card to; absent leaves the assignment unchanged (S21
     /// step 6). The action layer validates the id before the write.
     pub job_binding_id: Option<Uuid>,
+    /// The SAFe feature to link; absent leaves the link unchanged (#1595 P3). The store requires
+    /// the feature to be in the card's project tranche.
+    pub feature_id: Option<Uuid>,
 }
 
 /// Update a card's content, guarded by its version. `None` means absent or stale.
@@ -708,7 +779,13 @@ pub async fn update_card_tx(
     id: Uuid,
     patch: &CardUpdate,
     expected_version: Version,
-) -> Result<Option<CardRecord>, sqlx::Error> {
+) -> Result<Option<CardRecord>, CardStoreError> {
+    if let Some(feature_id) = patch.feature_id {
+        crate::safe_work_items::ensure_feature_in_card_tranche_for_card_tx(
+            conn, tenant, id, feature_id,
+        )
+        .await?;
+    }
     let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
     let updated: Option<Uuid> = sqlx::query_scalar(
         "UPDATE card
@@ -721,9 +798,10 @@ pub async fn update_card_tx(
                     ELSE NULL
                 END,
                 job_binding_id = coalesce($7::uuid, job_binding_id),
+                feature_id = coalesce($8::uuid, feature_id),
                 version = version + 1,
                 updated_at = now()
-          WHERE tenant_id = $1 AND id = $2 AND version = $8
+          WHERE tenant_id = $1 AND id = $2 AND version = $9
           RETURNING id",
     )
     .bind(tenant.as_uuid())
@@ -733,6 +811,37 @@ pub async fn update_card_tx(
     .bind(patch.due_at)
     .bind(patch.due_done)
     .bind(patch.job_binding_id)
+    .bind(patch.feature_id)
+    .bind(expected)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match updated {
+        None => Ok(None),
+        Some(_) => Ok(get_card_record_tx(conn, tenant, id).await?),
+    }
+}
+
+/// Clear a card's SAFe feature link, guarded by its version. `None` means absent or stale.
+///
+/// `update_card_tx` treats an absent `feature_id` as unchanged (the `job_binding_id`
+/// precedent), so clearing is its own store call behind `cards.remove_feature`.
+pub async fn clear_card_feature_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    expected_version: Version,
+) -> Result<Option<CardRecord>, sqlx::Error> {
+    let expected = i64::try_from(expected_version.get()).unwrap_or(i64::MAX);
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE card
+            SET feature_id = NULL,
+                version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $3
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
     .bind(expected)
     .fetch_optional(&mut *conn)
     .await?;

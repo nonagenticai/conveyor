@@ -88,6 +88,34 @@ def load_json(path: Path) -> Any:
 # ── risk register ───────────────────────────────────────────────────────────────
 
 
+def risk_links(raw: Any) -> list[dict[str, Any]]:
+    """The link entries a risk row carries, in either grammar.
+
+    `registers.update` stores links as the object `{cards, requirements, decisions}` — its
+    `validate_links` refuses anything else (`crates/actions/src/spine/mod.rs`). The register's
+    own rule (`risk_missing`) counts a non-empty array in that object as a link, and the live
+    programme risks carry exactly that shape. Older rows and the self-test fixtures carry a bare
+    list of entries. Normalise both here: a dict entry is kept, a string entry becomes a
+    `relates_to` target, and an entry naming a risk by `target` keeps its `kind` so an
+    `escalated_from` edge is still resolved by `item_id` when one is present.
+    """
+    if isinstance(raw, list):
+        return [entry for entry in raw if isinstance(entry, dict)]
+    if not isinstance(raw, dict):
+        return []
+    out: list[dict[str, Any]] = []
+    for key in ("cards", "requirements", "decisions"):
+        entries = raw.get(key)
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if isinstance(entry, dict):
+                out.append(entry)
+            elif isinstance(entry, str) and entry.strip():
+                out.append({"kind": "relates_to", "target": entry.strip()})
+    return out
+
+
 def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     risks = [row for row in items if str(row.get("kind")) == "risk"]
@@ -132,7 +160,7 @@ def check_risks(items: list[dict[str, Any]], today: date) -> list[dict[str, str]
                 )
             )
         if non_empty(row.get("programme_id")):
-            links = [link for link in (row.get("links") or []) if isinstance(link, dict)]
+            links = risk_links(row.get("links"))
             escalations = [link for link in links if link.get("kind") == "escalated_from"]
             # A programme risk is either an escalation aggregate (an escalated_from edge to the
             # project risk it aggregates) or a direct programme risk (a relates_to link to what
@@ -586,19 +614,12 @@ def check_benefits(
                 )
             )
 
-    if profiles and not any(
-        "token" in json.dumps(profile).lower()
-        and "deliverable" in json.dumps(profile).lower()
-        for profile in profiles
-    ):
-        out.append(
-            finding(
-                "benefit_kpi_unrecorded",
-                "P1",
-                "B7",
-                "no benefit profile records tokens per accepted deliverable",
-            )
-        )
+    # The owner's 2026-11-26 decision retires the token-spend KPI (recorded on #853 and in
+    # docs/evidence/v1-conformance-findings.json: the "Programme appraisal" ADR records
+    # quality-with-least-rework as the programme measure and B7's target is the meetings
+    # benefit). The register therefore no longer demands a profile carrying "tokens per accepted
+    # deliverable": `profile_groups`' performance group already requires a non-empty `kpis`
+    # field, so dropping the retired demand loses no completeness check.
     return out
 
 
@@ -781,6 +802,28 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect(not checks(report), "the good fixture passes")
 
+        # The owner's 2026-11-26 decision retires the token-spend KPI (#853). A B7 profile that
+        # records another measure instead is complete, and the retired token-spend expectation
+        # must never re-enter the rule: this case fails if the old "token"+"deliverable" demand
+        # is restored, because it carries neither word.
+        retired_kpi_profile = {
+            **good_kpi,
+            "description": "The meetings benefit",
+            "objectives": ["hold every planned tranche review"],
+            "observable_outcome": "every planned tranche review is held",
+            "baseline": "10 reviews",
+            "target": "every planned review",
+            "measurement_method": "count of held reviews",
+        }
+        write(profiles=[good_profile, retired_kpi_profile],
+              links=[good_link, good_kpi_link],
+              measures=[good_measure, good_kpi_measure],
+              realisation=[{"reference": "B1", "state": "on_track"},
+                           {"reference": "B7", "state": "on_track"}])
+        report = run_checks(snapshot, root, today)
+        expect("benefit_kpi_unrecorded" not in checks(report),
+               "the retired token-spend KPI is not demanded (owner decision 2026-11-26, #853)")
+
         write(risks=[{**good_risk, "owner_job_id": None}])
         report = run_checks(snapshot, root, today)
         expect("risk_incomplete" in checks(report), "a risk without an owner is refused")
@@ -797,6 +840,41 @@ def self_test() -> int:
         report = run_checks(snapshot, root, today)
         expect("risk_unlinked" not in checks(report),
                "a direct programme risk with a relates_to link is operated")
+
+        # The engine's grammar is the object {cards, requirements, decisions}
+        # (`validate_links` in crates/actions/src/spine/mod.rs); the live programme risks carry
+        # it. A non-empty array in that object is a link, and a string entry is a relates_to
+        # target. This is the shape R1-R14 carry, so the rule must read it.
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "relates_to", "target": "benefit/B1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "the object link grammar is read as a link")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": ["benefit/B1"]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" not in checks(report),
+               "a string requirement is a relates_to target")
+        write(risks=[{**good_risk, "programme_id": "p",
+                      "links": {"cards": [], "decisions": [], "requirements": []}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_unlinked" in checks(report), "an empty object carries no link")
+        # An escalated_from entry keeps its kind in the object grammar and resolves by item_id.
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "r1"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" not in checks(report),
+               "an escalated_from entry resolves its item_id through the object grammar")
+        write(risks=[good_risk,
+                     {**good_risk, "id": "r2", "code": "R2", "programme_id": "p",
+                      "links": {"cards": [], "decisions": [],
+                                "requirements": [{"kind": "escalated_from", "item_id": "nope"}]}}])
+        report = run_checks(snapshot, root, today)
+        expect("risk_escalation_unresolved" in checks(report),
+               "an unresolved escalated_from entry is a finding")
 
         write(issues=[{**good_issue, "meta": {}, "owner_job_id": None}])
         report = run_checks(snapshot, root, today)
@@ -916,6 +994,7 @@ def main() -> int:
         snapshot, Path(args.repo_root), only=set(args.only) if args.only else None
     )
     if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(human(report), file=sys.stderr)
     print(json.dumps(report, indent=2))

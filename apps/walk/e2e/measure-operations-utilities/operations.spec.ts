@@ -101,3 +101,73 @@ test("an unconfigured ops family is one honest gate", async ({ page }) => {
   await expect(page.getByTestId("ops-gate")).toContainText("conveyor-worker");
   await expect(page.locator(".problem")).toHaveCount(0);
 });
+
+// #1388 (U9) P3.2/P3.3 — the incident desk: the tenant queue and the published runbook set,
+// with the empty, error and withheld states each rendering their own panel.
+
+/** The five cluster reads, mocked empty, so the new sections are the only variable. */
+async function emptyClusterReads(page: any) {
+  for (const action of ["ops.pods", "ops.events", "ops.ci_status", "ops.deployments", "ops.flux_status"]) {
+    await page.route(`**/api/actions/${action}/invocations`, (route: any) => json(route, { items: [] }));
+  }
+}
+
+test("the incident queue and the runbook set render", async ({ page }) => {
+  await emptyClusterReads(page);
+  await page.route("**/api/actions/incidents.list/invocations", (route: any) =>
+    json(route, {
+      items: [
+        { id: "inc-1", service: "conveyor", severity: "sev1", state: "open", detected_at: "2026-12-04T00:00:00Z" },
+      ],
+    }),
+  );
+  await page.route("**/api/actions/runbooks.list/invocations", (route: any) =>
+    json(route, {
+      items: [{ id: "rb-1", key: "rb.restart", title: "Restart the worker", version: 1, runbook: true }],
+    }),
+  );
+  await page.goto("/operations");
+  await expect(page.getByTestId("operations-incidents")).toContainText("conveyor");
+  await expect(page.getByTestId("operations-incidents")).toContainText("sev1");
+  await expect(page.getByTestId("operations-runbooks")).toContainText("Restart the worker");
+});
+
+test("the empty incident queue and runbook set are the app's own messages", async ({ page }) => {
+  await emptyClusterReads(page);
+  await page.route("**/api/actions/incidents.list/invocations", (route: any) => json(route, { items: [] }));
+  await page.route("**/api/actions/runbooks.list/invocations", (route: any) => json(route, { items: [] }));
+  await page.goto("/operations");
+  await expect(page.getByText("No incident in this tenant.")).toBeVisible();
+  await expect(page.getByText("No published runbook in this tenant.")).toBeVisible();
+});
+
+test("a failing queue read shows the server's problem beside the healthy sections", async ({ page }) => {
+  await emptyClusterReads(page);
+  await page.route("**/api/actions/incidents.list/invocations", (route: any) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/problem+json",
+      body: JSON.stringify({ title: "Internal Server Error", status: 500, detail: "the incident queue failed" }),
+    }),
+  );
+  await page.route("**/api/actions/runbooks.list/invocations", (route: any) => json(route, { items: [] }));
+  await page.goto("/operations");
+  await expect(page.locator(".problem")).toContainText("the incident queue failed");
+  // One refused read never blanks its siblings.
+  await expect(page.getByText("No pod in the conveyor namespace.")).toBeVisible();
+});
+
+test("without the incident reads the desk names the missing actions", async ({ page }) => {
+  await page.route(/\/api\/actions$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.actions = (body.actions ?? []).filter(
+      (entry: any) => !["incidents.list", "runbooks.list"].includes(entry.name),
+    );
+    await route.fulfill({ response, body: JSON.stringify(body) });
+  });
+  await emptyClusterReads(page);
+  await page.goto("/operations");
+  await expect(page.getByText(/incidents\.list is not in this role's manifest/)).toBeVisible();
+  await expect(page.getByText(/runbooks\.list is not in this role's manifest/)).toBeVisible();
+});

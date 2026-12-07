@@ -89,6 +89,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({}),
         },
     )
@@ -162,6 +163,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({
                 "service": "conveyor",
                 "severity": "sev2",
@@ -556,6 +558,45 @@ async fn test_rows_are_excluded_and_listed() {
     }
 }
 
+/// @verify=benchmark-host-excluded @verify=benchmark-host-listed — The benchmark producer's
+/// host project is test residue (#1705). Its key is the pre-marker form `benchmark-<uuid>`;
+/// the row and its board/card stay out of the public pack, and the exclusion is visible under
+/// `programme.test_projects`.
+#[tokio::test]
+async fn benchmark_host_is_excluded_and_listed() {
+    let (db, f) = fixture().await;
+    let key = "benchmark-01a24c7d-3f5a-791f-85f5-f3bf78dc3c43";
+    let (project, board, card, ..) = project_tree(&db, f.tenant, None, Some("active"), key).await;
+
+    let data = snapshot(&db, f.tenant).await;
+    assert!(
+        !has(&data.programme["projects"], project),
+        "a benchmark host is not a programme project"
+    );
+    let excluded = data.programme["test_projects"]
+        .as_array()
+        .expect("test_projects is an array");
+    assert!(
+        excluded.iter().any(|row| {
+            row.get("key") == Some(&serde_json::json!(key))
+                && row.get("reason")
+                    == Some(&serde_json::json!(
+                        "the benchmark producer's pre-marker host project key"
+                    ))
+        }),
+        "the benchmark host is listed with its reason: {excluded:?}"
+    );
+    for (name, section, id) in [
+        ("board", &data.work["boards"], board),
+        ("card", &data.work["cards"], card),
+    ] {
+        assert!(
+            !has(section, id),
+            "the benchmark host's {name} is not public: {section}"
+        );
+    }
+}
+
 /// §5.8 (conveyor#1099): the public work section carries each run's scenario plan and each
 /// step's keys, so every client reads the same execution binding.
 #[tokio::test]
@@ -706,4 +747,346 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
             "a card without a spec carries none"
         );
     }
+}
+
+/// @verify=bdd-served-executed — the served snapshot's DoD row states how its evidence was
+/// obtained. The action's `DodRowOut.source` is the application projection; this is the record
+/// P4's live probe reads.
+#[tokio::test]
+async fn the_public_dod_row_states_the_evidence_source() {
+    let (db, f) = fixture().await;
+    // A succeeded run of the card, and a succeeded step whose own scenario_keys carry the spec's
+    // one scenario. The approved card_done gate cites the STEP — P4's clause — and records that
+    // the evidence was derived from it.
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, card_id, project_id, status, scenario_keys,
+                          work_package_spec_version)
+         VALUES ($1, $2, $3, 'succeeded', ARRAY['the-spec-is-published']::text[],
+                 (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2))
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(f.initiative_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the succeeded run");
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let step = store::workflow::run::start_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        &store::workflow::run::NewWorkflowStep {
+            position: 1,
+            attempt: 1,
+            node_id: Some("verify".to_owned()),
+            action: "media.run_gherkin".to_owned(),
+            input: serde_json::json!({}),
+            input_hash: None,
+            scenario_keys: vec!["the-spec-is-published".to_owned()],
+        },
+    )
+    .await
+    .expect("start the step");
+    // A runner-backed step: the action dispatched a media job, and the succeeded attempt below
+    // (with the report) is what turns its declaration into executed evidence
+    // (conveyor#1589, owner 2026-12-06).
+    let job_id = store::jobs::enqueue_tx(
+        &mut tx,
+        f.tenant,
+        "media.run_gherkin",
+        &Uuid::now_v7().to_string(),
+        serde_json::json!({}),
+        None,
+        2,
+    )
+    .await
+    .expect("enqueue the media job")
+    .expect("a fresh job");
+    store::workflow::run::finish_step_tx(
+        &mut tx,
+        f.tenant,
+        run,
+        1,
+        1,
+        "succeeded",
+        &serde_json::json!({"job_id": job_id.to_string(), "kind": "media.run_gherkin"}),
+        None,
+        Some(0),
+        None,
+    )
+    .await
+    .expect("finish the step");
+    tx.commit().await.expect("commit the step");
+    sqlx::query(
+        "INSERT INTO runner_run
+             (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
+              progress, result)
+         VALUES ($1, $2, 1, 'media', 'ns', 'job', '{}'::jsonb, 'succeeded', '{}'::jsonb,
+                 jsonb_build_object('artefacts',
+                                    jsonb_build_array(jsonb_build_object('name', 'report.json'))))",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(job_id)
+    .execute(&db.super_pool)
+    .await
+    .expect("the succeeded attempt carries the report");
+    // The fixture is the state the derivation produces: the step names the job and that job's
+    // attempt succeeded. Asserted here so the fixture cannot rot into a label with no runner.
+    let step_output: serde_json::Value =
+        sqlx::query_scalar("SELECT output FROM run_step WHERE tenant_id = $1 AND id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(step)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the step output");
+    assert_eq!(
+        step_output["job_id"],
+        serde_json::json!(job_id.to_string()),
+        "the step names the job it dispatched"
+    );
+    let attempt_status: String =
+        sqlx::query_scalar("SELECT status FROM runner_run WHERE tenant_id = $1 AND job_id = $2")
+            .bind(f.tenant.as_uuid())
+            .bind(job_id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("the attempt status");
+    assert_eq!(attempt_status, "succeeded");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, meta)
+         VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_card)
+    .bind(serde_json::json!({
+        "evidence": [{"scenario": "the-spec-is-published", "step_id": step.to_string()}],
+        "evidence_source": "executed",
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("the approved card_done gate");
+
+    let data = snapshot(&db, f.tenant).await;
+    let cards = data.work["cards"].as_array().expect("cards");
+    let card = cards
+        .iter()
+        .find(|row| {
+            row.get("id").and_then(Value::as_str) == Some(f.initiative_card.to_string().as_str())
+        })
+        .expect("the card is public");
+    let dod = card["spec"]["dod"].as_array().expect("the DoD rows");
+    assert_eq!(dod.len(), 1, "{dod:?}");
+    assert_eq!(
+        dod[0]["verified"],
+        serde_json::json!(true),
+        "the succeeded step's evidence verifies the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["evidence"][0]["step_id"],
+        serde_json::json!(step.to_string()),
+        "the served row cites the step whose scenario_keys carry the scenario: {dod:?}"
+    );
+    assert_eq!(
+        dod[0]["source"],
+        serde_json::json!("executed"),
+        "the served DoD row states the evidence was executed: {dod:?}"
+    );
+}
+
+// ── #1710: the three live-only surfaces the study evidence read out of band ──────────────────
+
+async fn programme_id(db: &common::TestDb, tenant: TenantId) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM programme WHERE tenant_id = $1 LIMIT 1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the fixture programme")
+}
+
+async fn insert_iteration(db: &common::TestDb, tenant: TenantId, project: Uuid) -> Uuid {
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scoped tx");
+    // The helper is called twice by the iterations test; the second call reuses the type.
+    let type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO artifact_type
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, position)
+         VALUES ($1, 'adr_log', 'ADR log', 'catalog', 'a', 'hld', 0)
+         ON CONFLICT (tenant_id, key, phase_code, plateau)
+         DO UPDATE SET name = EXCLUDED.name
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the artifact type");
+    let iteration: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_iteration (tenant_id, project_id, kind, ordinal, title)
+         VALUES ($1, $2, 'development', 1, 'Round one') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the iteration");
+    sqlx::query(
+        "INSERT INTO architecture_iteration_focus
+             (tenant_id, iteration_id, artifact_type_id, focus)
+         VALUES ($1, $2, $3, 'core')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration)
+    .bind(type_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the focus");
+    tx.commit().await.expect("commit the iteration");
+    iteration
+}
+
+/// @verify=snapshot-iterations
+#[tokio::test]
+async fn snapshot_iterations_are_projected() {
+    let (db, f) = fixture().await;
+    let iteration = insert_iteration(&db, f.tenant, f.bound_project).await;
+    // A draft project is not portfolio work; its iteration must not reach the public record.
+    let hidden = insert_iteration(&db, f.tenant, f.draft_project).await;
+    let data = snapshot(&db, f.tenant).await;
+    let iterations = data.architecture["iterations"]
+        .as_array()
+        .expect("the iterations array");
+    let row = iterations
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(iteration.to_string()))
+        .expect("the bound project's iteration is public");
+    assert_eq!(row["project_key"], serde_json::json!("BOUND"));
+    assert_eq!(row["kind"], serde_json::json!("development"));
+    assert_eq!(row["ordinal"], serde_json::json!(1));
+    assert_eq!(row["title"], serde_json::json!("Round one"));
+    assert_eq!(
+        row["focus"],
+        serde_json::json!([{"artifact_type_key": "adr_log", "focus": "core"}]),
+        "the iteration carries its focus values: {row}"
+    );
+    assert!(
+        !iterations
+            .iter()
+            .any(|row| row["id"] == serde_json::json!(hidden.to_string())),
+        "a draft project's iteration stays out of the public record: {iterations:?}"
+    );
+}
+
+/// @verify=snapshot-benefit-dependencies
+#[tokio::test]
+async fn snapshot_benefit_dependencies_are_projected() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let from: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B1') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the dependent benefit");
+    let to: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B2') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the prerequisite benefit");
+    sqlx::query(
+        "INSERT INTO benefit_dependency (tenant_id, programme_id, benefit_id, depends_on_id)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .bind(from)
+    .bind(to)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the dependency edge");
+    tx.commit().await.expect("commit the edge");
+
+    let data = snapshot(&db, f.tenant).await;
+    let edges = data.msp["benefit_dependencies"]
+        .as_array()
+        .expect("the benefit dependencies array");
+    let edge = edges
+        .iter()
+        .find(|row| row["benefit_key"] == serde_json::json!("B1"))
+        .expect("the edge is public");
+    assert_eq!(
+        edge["depends_on_key"],
+        serde_json::json!("B2"),
+        "the edge names its target benefit key: {edge}"
+    );
+}
+
+/// @verify=snapshot-plan-bindings
+#[tokio::test]
+async fn snapshot_plan_bindings_are_projected() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, status)
+         VALUES ($1, 'benefits_realization_plan', 'plan-1', 'Plan one', 'approved')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the plan asset");
+    let profile: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B9') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the bound profile");
+    sqlx::query(
+        "INSERT INTO governed_asset_benefit_binding
+             (tenant_id, governed_asset_id, benefit_profile_id)
+         VALUES ($1, $2, $3)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(asset)
+    .bind(profile)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the binding");
+    tx.commit().await.expect("commit the binding");
+
+    let data = snapshot(&db, f.tenant).await;
+    let bindings = data.msp["plan_bindings"]
+        .as_array()
+        .expect("the plan bindings array");
+    let row = bindings
+        .iter()
+        .find(|row| row["plan_key"] == serde_json::json!("plan-1"))
+        .expect("the binding is public");
+    assert_eq!(
+        row["profile_key"],
+        serde_json::json!("B9"),
+        "the binding names its plan and profile keys: {row}"
+    );
+    assert!(
+        row.get("project_id").is_none(),
+        "the asset's project is a filter, not a published field: {row}"
+    );
 }

@@ -134,6 +134,68 @@ pub async fn tenant_actor(pool: &PgPool, tenant: TenantId) -> Result<Option<Uuid
     Ok(id)
 }
 
+/// The `oidc_subject` an agent principal is minted under.
+///
+/// `app_user` carries no `tenant_id` (`0001_platform.sql`) and the agent catalogue is per-tenant
+/// (`UNIQUE (tenant_id, key)`), so the tenant id is part of the subject. The `agent:` prefix never
+/// collides with the `licence:` service principals (`crates/auth/src/machine.rs`).
+pub fn agent_subject(tenant: TenantId, key: &str) -> String {
+    format!("agent:{}:{key}", tenant.as_uuid())
+}
+
+/// Mint (or find) the `app_user` of kind `agent` for one capability agent.
+///
+/// Called by both create paths — the action's `create_agent_tx` and the catalogue seeder's direct
+/// INSERT — because a principal that exists for only one of them is the same defect as the dead
+/// `toolset` slot: a mechanism half the estate never reaches.
+pub async fn ensure_agent_principal_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<Uuid, sqlx::Error> {
+    let subject = agent_subject(tenant, key);
+    sqlx::query(
+        "INSERT INTO app_user (oidc_subject, display_name, kind)
+         VALUES ($1, $2, 'agent')
+         ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL DO NOTHING",
+    )
+    .bind(&subject)
+    .bind(key)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query_scalar("SELECT id FROM app_user WHERE oidc_subject = $1")
+        .bind(&subject)
+        .fetch_one(conn)
+        .await
+}
+
+/// The principal an agent's own invocations are attributed to, when it has one.
+///
+/// A missing or inactive principal returns `None`; the caller falls back to the tenant actor so an
+/// agent installed before the backfill keeps working. This is attribution, never authorization:
+/// `invoke` performs no membership check on the actor.
+pub async fn agent_actor(
+    pool: &PgPool,
+    tenant: TenantId,
+    agent_id: Uuid,
+) -> Result<Option<Uuid>, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT u.id
+           FROM capability_agent a
+           JOIN app_user u
+             ON u.oidc_subject = 'agent:' || a.tenant_id::text || ':' || a.key
+            AND u.kind = 'agent'
+          WHERE a.tenant_id = $1 AND a.id = $2 AND u.status = 'active'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(agent_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
 /// The first active member of `tenant` other than `excluded` — the distinct approver §5.4
 /// requires. `None` means the tenant has no second member, and the caller must report that
 /// rather than relaxing the exclusion (ledger v1-w4b-4).

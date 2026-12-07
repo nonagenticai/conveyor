@@ -1,0 +1,180 @@
+# projects.update — S14
+
+at: 2026-12-04T14:47:35.568197+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "S14 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:43:37.490939+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23d01-0c68-7c8a-a338-86abf9828fbe",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S14 Cutover (retrospective, 2026-11-28)"
+    },
+    {
+     "approved_at": "2026-12-03T17:43:17.449947+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23d00-c0d1-798d-8b16-2b0947f6c323",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S14 Cutover (retrospective, 2026-11-28)"
+    },
+    {
+     "id": "01a23fc5-7237-7d59-a7d8-1d449b81b799",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-12-04T06:37:14.154093+00:00"
+    },
+    {
+     "id": "01a22b9d-79cd-7b3b-9e46-152b689160bd",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-30T08:41:09.882457+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-d3d4-76b0-ab96-42db5186065a",
+     "kind": "document",
+     "title": "Evidence \u2014 S14 Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka"
+    }
+   ],
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S14 (Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka) is closed. The recorded close reason: S14 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d01-0c68-7c8a-a338-86abf9828fbe`, `01a23d00-c0d1-798d-8b16-2b0947f6c323`; Phase-G review(s): `01a23fc5-7237-7d59-a7d8-1d449b81b799` (consistent), `01a22b9d-79cd-7b3b-9e46-152b689160bd` (consistent).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-766a-7acb-926e-ceef76daae9d",
+   "name": "Board",
+   "project_id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S14-cutover.md",
+  "id": "01a1d039-0d2f-75f2-a1fb-aa95893aa206",
+  "key": "S14",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "S14 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "S14 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project.",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:43:37.490939+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23d01-0c68-7c8a-a338-86abf9828fbe",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S14 Cutover (retrospective, 2026-11-28)"
+     },
+     {
+      "approved_at": "2026-12-03T17:43:17.449947+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23d00-c0d1-798d-8b16-2b0947f6c323",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S14 Cutover (retrospective, 2026-11-28)"
+     },
+     {
+      "id": "01a23fc5-7237-7d59-a7d8-1d449b81b799",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-12-04T06:37:14.154093+00:00"
+     },
+     {
+      "id": "01a22b9d-79cd-7b3b-9e46-152b689160bd",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-30T08:41:09.882457+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-d3d4-76b0-ab96-42db5186065a",
+      "kind": "document",
+      "title": "Evidence \u2014 S14 Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka"
+     }
+    ],
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S14 (Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka) is closed. The recorded close reason: S14 closure: the closure review is published, the closure gate is approved, the delivered scope, its contracts and Phase-G review are live, and the rework register carries no open package for the project. The delivery was contracted in `01a23d01-0c68-7c8a-a338-86abf9828fbe`, `01a23d00-c0d1-798d-8b16-2b0947f6c323`; Phase-G review(s): `01a23fc5-7237-7d59-a7d8-1d449b81b799` (consistent), `01a22b9d-79cd-7b3b-9e46-152b689160bd` (consistent).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S00"
+    },
+    {
+     "kind": "needs",
+     "to": "S06b"
+    },
+    {
+     "kind": "needs",
+     "to": "S12"
+    },
+    {
+     "kind": "needs",
+     "to": "S13"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    8,
+    29
+   ],
+   "measured_status": "partial",
+   "plan": "docs/plans/slices/S14-cutover.md",
+   "plan_status": "executed (2026-11-18; gitops-production",
+   "plateau": "delivery",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 11,
+   "viability": "rework"
+  },
+  "name": "Cutover \u2014 deploy, seed, rehearse, decommission fr / RM / Planka",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

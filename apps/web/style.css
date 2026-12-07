@@ -99,37 +99,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 code,kbd,samp{font-family:var(--mono);font-size:.88em}
 kbd{border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface-2);font-size:.78em}
 
-/* ── shell ─────────────────────────────────────────────────────────────── */
-.topbar{
-  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
-  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));
-  padding-inline:max(16px,env(safe-area-inset-left,0px));
-  background:color-mix(in srgb,var(--bg) 88%,transparent);
-  backdrop-filter:blur(10px);
-  border-bottom:1px solid var(--rule);
-}
-.topbar-in{
-  max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:16px;
-  min-height:56px;padding-block:8px;flex-wrap:wrap;
-}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:14px;letter-spacing:-.01em}
-.brand .mark{
-  width:22px;height:22px;border-radius:6px;background:var(--accent);color:var(--on-accent);
-  display:grid;place-items:center;font:700 11px/1 var(--mono);flex:none;
-}
-.brand small{display:block;font:500 11px/1.3 var(--mono);color:var(--ink-3);letter-spacing:.02em}
-.topbar .spacer{flex:1 1 auto}
-.toggle{
-  display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule-2);
-  background:var(--surface);border-radius:999px;padding:5px 10px 5px 6px;
-  font:600 12px/1 var(--sans);color:var(--ink-2);cursor:pointer;
-}
-.toggle:hover{border-color:var(--accent);color:var(--ink)}
-.switch{width:30px;height:18px;border-radius:999px;background:var(--surface-3);position:relative;transition:background .16s ease}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-soft);transition:transform .16s ease}
-[data-adv="on"] .switch{background:var(--accent)}
-[data-adv="on"] .switch::after{transform:translateX(12px)}
-[data-adv="on"] .toggle{color:var(--ink);border-color:var(--accent)}
 
 .wrap{max-width:1320px;margin:0 auto}
 .doc{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;align-items:start}
@@ -225,18 +194,6 @@ td .mono{font-family:var(--mono);font-size:.86em;color:var(--ink-3)}
   flex:1 1 auto;min-width:0;background:var(--surface);border:1px solid var(--rule);border-radius:5px;
   padding:4px 8px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.app{display:grid;grid-template-columns:168px minmax(0,1fr);font-size:12px;line-height:1.45;min-height:360px}
-.rail{background:var(--surface-2);border-right:1px solid var(--rule);padding:10px 8px;display:flex;flex-direction:column;gap:1px}
-.rail .who{padding:6px 8px 10px;font:600 10px/1.3 var(--mono);color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--rule);margin-bottom:6px}
-.rail a{
-  display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:5px;
-  color:var(--ink-2);text-decoration:none;font-size:12px;border-left:2px solid transparent;
-}
-.rail a:hover{background:var(--surface-3);color:var(--ink)}
-.rail a.on{background:var(--surface);color:var(--ink);font-weight:640;border-left-color:var(--accent);box-shadow:inset 0 0 0 1px var(--rule)}
-.rail .grp{font:600 9.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);padding:12px 8px 4px}
-.rail .cnt{font:600 9.5px/1 var(--mono);background:var(--surface-3);padding:2px 4px;border-radius:3px;color:var(--ink-2)}
-.rail a.on .cnt{background:var(--accent-soft);color:var(--accent)}
 .main{padding:14px 16px 18px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .mtop{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .mtop h4{font-size:15px;letter-spacing:-.01em}
@@ -432,16 +389,8 @@ footer{border-top:1px solid var(--rule);margin-top:8px;padding-top:18px;font-siz
   .lanes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:760px){
-  .app{grid-template-columns:1fr}
   .panel{overflow-x:auto}
   .mx{min-width:460px}
-  .rail{
-    flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--rule);
-    padding:6px;gap:2px;align-items:center;
-  }
-  .rail .who,.rail .grp{display:none}
-  .rail a{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;padding:5px 8px}
-  .rail a.on{border-left:0;border-bottom-color:var(--accent);box-shadow:none}
   .main{padding:12px}
   .hero{padding-block:36px 12px}
   .lede{font-size:17px}
@@ -453,26 +402,9 @@ footer{border-top:1px solid var(--rule);margin-top:8px;padding-top:18px;font-siz
   *{transition:none!important;animation:none!important}
 }
 
-/* ── the app shell ──────────────────────────────────────────────────────────
-   The block above styles the design document; this block is the application.
-   Tokens are not redeclared: one palette, two consumers. */
+/* ── legacy screens ─────────────────────────────────────────────────────── */
 html,body{height:100%}
 body{padding:0}
-.app{min-height:100vh;display:flex;flex-direction:column}
-.layout{
-  display:grid;grid-template-columns:232px minmax(0,1fr);
-  width:100%;max-width:1440px;margin:0 auto;flex:1 1 auto;min-height:0;
-}
-.rail{border-right:1px solid var(--rule);padding:14px 10px;display:flex;flex-direction:column;gap:10px}
-.rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.rail-list a{text-decoration:none;color:inherit}
-.nav-item{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:8px 10px;border-radius:8px;font:500 13.5px/1.2 var(--sans);color:var(--ink-2);
-}
-.nav-item:hover{background:var(--surface-2);color:var(--ink)}
-.nav-item.planned{color:var(--ink-3);cursor:default}
-.rail-foot{margin-top:auto;padding:10px;border-top:1px solid var(--rule)}
 .content{padding:26px 30px 64px;min-width:0}
 .screen{max-width:1120px;margin:0 auto}
 .screen-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
@@ -512,8 +444,6 @@ body{padding:0}
 .field input,.tenant-switch select{border:1px solid var(--rule-2);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 10px;font:14px/1.4 var(--sans)}
 .tenant-switch select{padding:5px 8px;font-size:12px}
 .who{font:600 12px/1 var(--sans);color:var(--ink-2)}
-.topbar-in{max-width:1440px}
-.brand{text-decoration:none;color:inherit}
 .toast{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;align-items:center;gap:12px;max-width:min(520px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--rule-2);border-left:4px solid var(--bad);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow);font-size:13px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
@@ -525,14 +455,10 @@ body{padding:0}
 .approval-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .approval-actions .refusal{font-size:12px}
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr}
-  .rail{display:none}
   .grid-2{grid-template-columns:1fr}
   .content{padding:16px}
   .screen-head h1{font-size:23px}
 }
-/* the design's topbar assumes the document's 16px body padding; the app has none */
-.topbar{margin-inline:0;padding-inline:16px}
 
 /* ── board ─────────────────────────────────────────────────────────────── */
 .board-screen{max-width:1320px}
@@ -671,3 +597,15 @@ body{padding:0}
 .pm-label{font:600 12px var(--sans);fill:var(--ink)}
 .pm-sub{font:10px var(--mono);fill:var(--ink-3)}
 .pm-edge{font:9px var(--mono);fill:var(--ink-3);text-anchor:middle}
+
+/* ── the shell status rail (#1456) ────────────────────────────────────────────
+   One line in the statusbar. It shrinks and clips rather than forcing the page to
+   scroll: the shell's statusbar must never make a screen overflow horizontally. */
+.status-rail{display:flex;align-items:center;gap:6px 10px;flex:1 1 0;min-width:0;overflow:hidden}
+.status-rail > span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-rail .rail-presence-item{opacity:.85}
+.status-rail .rail-refusal{color:var(--bad)}
+.status-rail .rail-act{white-space:nowrap;cursor:pointer}
+@media (max-width:760px){
+  .status-rail .rail-presence-item{display:none}
+}

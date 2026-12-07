@@ -1,0 +1,732 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-archimate-e-hld-v1",
+  "title": "BLOG-PROGRAMME — Project context and benefits (E / HLD)",
+  "description": "The ten work packages and their deliverables against the systems they touch, and the four measured outcomes that make the bet testable.",
+  "elements": [
+    {
+      "key": "drv-bet",
+      "kind": "driver",
+      "name": "AI effort scales in tokens, not headcount",
+      "documentation": ""
+    },
+    {
+      "key": "goal-exec",
+      "kind": "goal",
+      "name": "Make the organisation's frameworks executable",
+      "documentation": ""
+    },
+    {
+      "key": "out-cycle",
+      "kind": "outcome",
+      "name": "Article cycle time is measured per unit",
+      "documentation": ""
+    },
+    {
+      "key": "out-rework",
+      "kind": "outcome",
+      "name": "Rework is counted per failing checklist row",
+      "documentation": ""
+    },
+    {
+      "key": "out-cost",
+      "kind": "outcome",
+      "name": "Cost per accepted article is derived from the ledger",
+      "documentation": ""
+    },
+    {
+      "key": "out-retrieval",
+      "kind": "outcome",
+      "name": "A published article answers a site-chat question",
+      "documentation": ""
+    },
+    {
+      "key": "ass-measure",
+      "kind": "assessment",
+      "name": "Every measure is derived from run, step and inference rows",
+      "documentation": ""
+    },
+    {
+      "key": "wp-b01",
+      "kind": "work_package",
+      "name": "B01 programme and delivery model",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b01",
+      "kind": "deliverable",
+      "name": "B01 programme and delivery model — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b02",
+      "kind": "work_package",
+      "name": "B02 commissioning and claim",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b02",
+      "kind": "deliverable",
+      "name": "B02 commissioning and claim — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b03",
+      "kind": "work_package",
+      "name": "B03 research and evidence acquisition",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b03",
+      "kind": "deliverable",
+      "name": "B03 research and evidence acquisition — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b04",
+      "kind": "work_package",
+      "name": "B04 dossier and evidence data model",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b04",
+      "kind": "deliverable",
+      "name": "B04 dossier and evidence data model — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b05",
+      "kind": "work_package",
+      "name": "B05 divergent authoring",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b05",
+      "kind": "deliverable",
+      "name": "B05 divergent authoring — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b06",
+      "kind": "work_package",
+      "name": "B06 review and fact validation",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b06",
+      "kind": "deliverable",
+      "name": "B06 review and fact validation — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b07",
+      "kind": "work_package",
+      "name": "B07 publish and retrieval verification",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b07",
+      "kind": "deliverable",
+      "name": "B07 publish and retrieval verification — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b08",
+      "kind": "work_package",
+      "name": "B08 engine and platform enablers",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b08",
+      "kind": "deliverable",
+      "name": "B08 engine and platform enablers — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b09",
+      "kind": "work_package",
+      "name": "B09 content contract and taxonomy",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b09",
+      "kind": "deliverable",
+      "name": "B09 content contract and taxonomy — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "wp-b10",
+      "kind": "work_package",
+      "name": "B10 programme governance and metrics",
+      "documentation": "One delivery unit; one issue, one branch, one PR."
+    },
+    {
+      "key": "dl-b10",
+      "kind": "deliverable",
+      "name": "B10 programme governance and metrics — plan, artefacts and acceptance",
+      "documentation": "The unit's published evidence."
+    },
+    {
+      "key": "ac-engine",
+      "kind": "application_component",
+      "name": "Conveyor engine",
+      "documentation": ""
+    },
+    {
+      "key": "ac-tools",
+      "kind": "application_component",
+      "name": "Builtin action registry",
+      "documentation": ""
+    },
+    {
+      "key": "ac-github",
+      "kind": "application_component",
+      "name": "GitHub transport",
+      "documentation": ""
+    },
+    {
+      "key": "ac-router",
+      "kind": "application_component",
+      "name": "Inference router",
+      "documentation": ""
+    },
+    {
+      "key": "ac-chat",
+      "kind": "application_component",
+      "name": "Site chat service",
+      "documentation": ""
+    }
+  ],
+  "relationships": [
+    {
+      "key": "e1",
+      "kind": "composition",
+      "source": "wp-b01",
+      "target": "dl-b01"
+    },
+    {
+      "key": "e2",
+      "kind": "composition",
+      "source": "wp-b02",
+      "target": "dl-b02"
+    },
+    {
+      "key": "e3",
+      "kind": "composition",
+      "source": "wp-b03",
+      "target": "dl-b03"
+    },
+    {
+      "key": "e4",
+      "kind": "composition",
+      "source": "wp-b04",
+      "target": "dl-b04"
+    },
+    {
+      "key": "e5",
+      "kind": "composition",
+      "source": "wp-b05",
+      "target": "dl-b05"
+    },
+    {
+      "key": "e6",
+      "kind": "composition",
+      "source": "wp-b06",
+      "target": "dl-b06"
+    },
+    {
+      "key": "e7",
+      "kind": "composition",
+      "source": "wp-b07",
+      "target": "dl-b07"
+    },
+    {
+      "key": "e8",
+      "kind": "composition",
+      "source": "wp-b08",
+      "target": "dl-b08"
+    },
+    {
+      "key": "e9",
+      "kind": "composition",
+      "source": "wp-b09",
+      "target": "dl-b09"
+    },
+    {
+      "key": "e10",
+      "kind": "composition",
+      "source": "wp-b10",
+      "target": "dl-b10"
+    },
+    {
+      "key": "e11",
+      "kind": "serving",
+      "source": "wp-b02",
+      "target": "ac-tools"
+    },
+    {
+      "key": "e12",
+      "kind": "serving",
+      "source": "wp-b03",
+      "target": "ac-tools"
+    },
+    {
+      "key": "e13",
+      "kind": "serving",
+      "source": "wp-b05",
+      "target": "ac-router"
+    },
+    {
+      "key": "e14",
+      "kind": "serving",
+      "source": "wp-b07",
+      "target": "ac-github"
+    },
+    {
+      "key": "e15",
+      "kind": "serving",
+      "source": "wp-b07",
+      "target": "ac-chat"
+    },
+    {
+      "key": "e16",
+      "kind": "serving",
+      "source": "wp-b08",
+      "target": "ac-engine"
+    },
+    {
+      "key": "e17",
+      "kind": "influence",
+      "source": "drv-bet",
+      "target": "goal-exec"
+    },
+    {
+      "key": "e18",
+      "kind": "realization",
+      "source": "out-cycle",
+      "target": "goal-exec"
+    },
+    {
+      "key": "e19",
+      "kind": "realization",
+      "source": "out-rework",
+      "target": "goal-exec"
+    },
+    {
+      "key": "e20",
+      "kind": "realization",
+      "source": "out-cost",
+      "target": "goal-exec"
+    },
+    {
+      "key": "e21",
+      "kind": "realization",
+      "source": "out-retrieval",
+      "target": "goal-exec"
+    },
+    {
+      "key": "e22",
+      "kind": "association",
+      "source": "ass-measure",
+      "target": "out-cycle"
+    },
+    {
+      "key": "e23",
+      "kind": "association",
+      "source": "ass-measure",
+      "target": "out-rework"
+    },
+    {
+      "key": "e24",
+      "kind": "association",
+      "source": "ass-measure",
+      "target": "out-cost"
+    },
+    {
+      "key": "e25",
+      "kind": "association",
+      "source": "ass-measure",
+      "target": "out-retrieval"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Project context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "wp-b01",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "dl-b01",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "wp-b02",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "dl-b02",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "wp-b03",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "dl-b03",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "wp-b04",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "dl-b04",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "wp-b05",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "dl-b05",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "wp-b06",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "dl-b06",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        },
+        {
+          "element": "wp-b07",
+          "bounds": {
+            "x": 40,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 12
+        },
+        {
+          "element": "dl-b07",
+          "bounds": {
+            "x": 300,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 13
+        },
+        {
+          "element": "wp-b08",
+          "bounds": {
+            "x": 560,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 14
+        },
+        {
+          "element": "dl-b08",
+          "bounds": {
+            "x": 820,
+            "y": 400,
+            "w": 200,
+            "h": 70
+          },
+          "position": 15
+        },
+        {
+          "element": "wp-b09",
+          "bounds": {
+            "x": 40,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 16
+        },
+        {
+          "element": "dl-b09",
+          "bounds": {
+            "x": 300,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 17
+        },
+        {
+          "element": "wp-b10",
+          "bounds": {
+            "x": 560,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 18
+        },
+        {
+          "element": "dl-b10",
+          "bounds": {
+            "x": 820,
+            "y": 520,
+            "w": 200,
+            "h": 70
+          },
+          "position": 19
+        },
+        {
+          "element": "ac-engine",
+          "bounds": {
+            "x": 40,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 20
+        },
+        {
+          "element": "ac-tools",
+          "bounds": {
+            "x": 300,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 21
+        },
+        {
+          "element": "ac-github",
+          "bounds": {
+            "x": 560,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 22
+        },
+        {
+          "element": "ac-router",
+          "bounds": {
+            "x": 820,
+            "y": 640,
+            "w": 200,
+            "h": 70
+          },
+          "position": 23
+        },
+        {
+          "element": "ac-chat",
+          "bounds": {
+            "x": 40,
+            "y": 760,
+            "w": 200,
+            "h": 70
+          },
+          "position": 24
+        }
+      ],
+      "connections": [
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "e5",
+        "e6",
+        "e7",
+        "e8",
+        "e9",
+        "e10",
+        "e11",
+        "e12",
+        "e13",
+        "e14",
+        "e15",
+        "e16"
+      ]
+    },
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "drv-bet",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "goal-exec",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "out-cycle",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "out-rework",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "out-cost",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "out-retrieval",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "ass-measure",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        }
+      ],
+      "connections": [
+        "e17",
+        "e18",
+        "e19",
+        "e20",
+        "e21",
+        "e22",
+        "e23",
+        "e24",
+        "e25"
+      ]
+    }
+  ]
+}

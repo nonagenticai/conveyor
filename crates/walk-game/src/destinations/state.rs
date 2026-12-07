@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::spawn_local;
 
-use crate::destinations::screens::{self, ScreenSpec, WriteSpec};
+use crate::destinations::screens::{self, ActionSpec, BoardSpec, ScreenSpec, WriteSpec};
 use crate::platform::runtime;
 use crate::ui::schema::{FieldSpec, fields_from_schema};
 
@@ -78,6 +78,29 @@ pub struct Open {
     pub generation: u64,
 }
 
+/// The open board action: a card/lane action sheet, or the move picker.
+#[derive(Debug, Clone)]
+pub struct BoardAction {
+    /// The action name.
+    pub action: String,
+    /// The button label the row showed.
+    pub label: String,
+    /// The acted-on row's id (a card or a lane).
+    pub row_id: String,
+    /// The whole row (the map's values are the sheet's context).
+    pub row: Value,
+    /// A move: the input field the player picks a lane for (`list_id`).
+    pub move_to: Option<String>,
+    /// Whether an approval id is required (destructive).
+    pub destructive: bool,
+    /// The row's held version (the write's `If-Match`).
+    pub if_match: Option<i64>,
+    /// The input keys the row supplies (the id), merged into the submit.
+    pub prefill: Value,
+    /// The schema sheet's describe state.
+    pub form: ActionForm,
+}
+
 /// The whole screen state.
 #[derive(Default)]
 pub struct State {
@@ -91,6 +114,10 @@ pub struct State {
     pub write: Option<ActionForm>,
     /// The console's selected action (only on a `console` screen).
     pub console: Option<ActionForm>,
+    /// The open board action (a card/lane sheet or the move picker).
+    pub board: Option<BoardAction>,
+    /// The board's live topic, when the open screen subscribes.
+    pub live_topic: Option<String>,
     /// The number of successful writes.
     pub writes: u32,
     /// The topic the last successful write subscribed to.
@@ -113,6 +140,8 @@ impl State {
             reads: Vec::new(),
             write: None,
             console: None,
+            board: None,
+            live_topic: None,
             writes: 0,
             subscribed: None,
             seen_frames: 0,
@@ -172,16 +201,19 @@ pub fn open(path: &str) -> bool {
     let Some((spec, params)) = screens::match_path(&screens, path) else {
         return false;
     };
+    let reads = spec.read_specs();
     let generation = with(|state| {
         state.revision += 1;
-        state.reads = vec![ReadStatus::Idle; spec.reads.len()];
+        state.reads = vec![ReadStatus::Idle; reads.len()];
         state.write = None;
         state.console = None;
+        state.board = None;
+        state.live_topic = None;
         state.subscribed = None;
         state.open = Some(Open {
             path: path.to_string(),
             spec: spec.clone(),
-            params,
+            params: params.clone(),
             generation: state.revision,
         });
         state.revision
@@ -189,6 +221,16 @@ pub fn open(path: &str) -> bool {
     if spec.console {
         with(|state| {
             state.console = Some(console_form(manifest_default_action()));
+        });
+    }
+    // The board's live topic (one stream: a new board replaces the old subscription).
+    if let Some(live) = spec.board().and_then(|board| board.live.as_ref())
+        && let Some(topic) = screens::resolve_path(&live.topic, &params)
+        && runtime::subscribe_topic(&topic).is_ok()
+    {
+        with(|state| {
+            state.live_topic = Some(topic);
+            state.seen_frames = runtime::sse_frames();
         });
     }
     load_reads(generation);
@@ -206,6 +248,8 @@ pub fn close() {
         state.reads.clear();
         state.write = None;
         state.console = None;
+        state.board = None;
+        state.live_topic = None;
         state.subscribed = None;
         state.revision += 1;
     });
@@ -248,7 +292,7 @@ pub fn load_reads(generation: u64) {
         state
             .open
             .as_ref()
-            .map(|open| (open.spec.reads.clone(), open.params.clone()))
+            .map(|open| (open.spec.read_specs(), open.params.clone()))
     }) else {
         return;
     };
@@ -321,6 +365,46 @@ pub fn refetch() {
     }
 }
 
+/// Loads the reads and any newly granted write when the platform manifest arrives.
+pub fn manifest_changed() {
+    let Some((generation, write)) = with(|state| {
+        state.open.as_ref().map(|open| {
+            let write = if state.write.is_none() {
+                open.spec.write.clone()
+            } else {
+                None
+            };
+            (open.generation, write)
+        })
+    }) else {
+        return;
+    };
+    load_reads(generation);
+    if let Some(write) = write {
+        describe_write(write, generation);
+    }
+}
+
+/// Refetches the open board when its live stream delivered a frame since the last refetch.
+/// The board owns the one stream while it is open (the platform bridge holds one at a time).
+pub fn stream_tick() {
+    if with(|state| state.live_topic.is_none()) {
+        return;
+    }
+    let frames = runtime::sse_frames();
+    let changed = with(|state| {
+        if state.seen_frames == frames {
+            false
+        } else {
+            state.seen_frames = frames;
+            true
+        }
+    });
+    if changed {
+        refetch();
+    }
+}
+
 fn action_form(action: &str) -> ActionForm {
     ActionForm {
         action: action.to_string(),
@@ -366,6 +450,9 @@ fn describe_write(write: WriteSpec, generation: u64) {
             }
             Err(problem) => {
                 with(|state| {
+                    if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                        return;
+                    }
                     if let Some(form) = state.write.as_mut() {
                         form.describe = DescribeStatus::Failed(problem.text());
                         state.revision += 1;
@@ -497,6 +584,209 @@ pub fn write_outcome() -> Option<String> {
     with(|state| state.write.as_ref().and_then(|form| form.outcome.clone()))
 }
 
+// ── the board ────────────────────────────────────────────────────────────────────────────
+
+/// Opens a card's or lane's action: the lane picker for a move, the schema sheet otherwise.
+pub fn board_action(spec: &ActionSpec, row: &Value) {
+    if !runtime::granted(&spec.action) {
+        return;
+    }
+    let row_id = screens::row_id(row);
+    if row_id.is_empty() {
+        return;
+    }
+    let if_match = spec.version_of(row);
+    with(|state| {
+        state.board = Some(BoardAction {
+            action: spec.action.clone(),
+            label: spec.label().to_string(),
+            row_id: row_id.clone(),
+            row: row.clone(),
+            move_to: spec.move_to.clone(),
+            destructive: spec.destructive,
+            if_match,
+            prefill: json!({ "id": row_id }),
+            form: action_form(&spec.action),
+        });
+        state.revision += 1;
+    });
+    touch();
+    if spec.move_to.is_some() {
+        // The picker draws from the board read; there is no schema to describe.
+        with(|state| {
+            if let Some(board) = state.board.as_mut() {
+                board.form.describe = DescribeStatus::Ready;
+                state.revision += 1;
+            }
+        });
+        return;
+    }
+    let name = spec.action.clone();
+    spawn_local(async move {
+        match runtime::describe(&name).await {
+            Ok(value) => {
+                let mut fields = fields_from_schema(value.get("input").unwrap_or(&Value::Null));
+                // The row supplies the id; asking the player to type it would be a lie.
+                fields.retain(|field| field.name != "id");
+                let effect = value
+                    .get("effect")
+                    .and_then(Value::as_str)
+                    .unwrap_or("write")
+                    .to_string();
+                with(|state| {
+                    if let Some(board) = state.board.as_mut()
+                        && board.action == name
+                    {
+                        board.form.describe = DescribeStatus::Ready;
+                        board.form.fields = fields;
+                        board.form.destructive = board.destructive || effect == "destructive";
+                        board.form.effect = effect;
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+            Err(problem) => {
+                with(|state| {
+                    if let Some(board) = state.board.as_mut() {
+                        board.form.describe = DescribeStatus::Failed(problem.text());
+                        state.revision += 1;
+                    }
+                });
+                touch();
+            }
+        }
+    });
+}
+
+/// The open board action, for the renderer.
+pub fn board_action_state() -> Option<BoardAction> {
+    with(|state| state.board.clone())
+}
+
+/// Closes the board action sheet.
+pub fn board_cancel() {
+    with(|state| {
+        state.board = None;
+        state.revision += 1;
+    });
+    touch();
+}
+
+/// Records the board action's outcome. It is painted in place (like the screen write's), so a
+/// refusal never rebuilds the panel and never clears the typed values.
+fn set_board_outcome(outcome: Option<String>) {
+    with(|state| {
+        if let Some(board) = state.board.as_mut() {
+            board.form.outcome = outcome;
+        }
+    });
+}
+
+/// Moves the card of the open move action into `lane_id`.
+pub fn board_pick_lane(lane_id: &str) {
+    let Some((board, input)) = with(|state| {
+        let board = state.board.clone()?;
+        let target = board.move_to.clone()?;
+        let mut input = board.prefill.clone();
+        input.as_object_mut()?.insert(target, json!(lane_id));
+        Some((board, input))
+    }) else {
+        return;
+    };
+    with(|state| {
+        if let Some(current) = state.board.as_mut() {
+            current.form.attempts += 1;
+            current.form.outcome = None;
+        }
+    });
+    spawn_local(async move {
+        match runtime::invoke_action(&board.action, input, board.if_match, None).await {
+            Ok(_) => {
+                with(|state| state.writes += 1);
+                set_board_outcome(Some(format!("{} succeeded", board.action)));
+                refetch();
+            }
+            Err(problem) => {
+                let stale = problem.status == 412;
+                set_board_outcome(Some(problem.text()));
+                if stale {
+                    refetch();
+                }
+            }
+        }
+    });
+}
+
+/// Submits the open schema action: the id comes from the row; a destructive action needs an
+/// approval id before any request is sent, and a stale `If-Match` refetches the board.
+pub fn board_submit(mut object: Value) {
+    let Some(board) = board_action_state() else {
+        return;
+    };
+    let approval = object
+        .as_object_mut()
+        .and_then(|map| map.remove("approval_id"))
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
+    if board.form.destructive && approval.trim().is_empty() {
+        set_board_outcome(Some(
+            crate::ui::render::widgets::confirm::APPROVAL_REQUIRED.to_string(),
+        ));
+        return;
+    }
+    let mut input = board.prefill.clone();
+    if let (Some(base), Some(extra)) = (input.as_object_mut(), object.as_object()) {
+        for (key, value) in extra {
+            base.insert(key.clone(), value.clone());
+        }
+    }
+    with(|state| {
+        if let Some(current) = state.board.as_mut() {
+            current.form.attempts += 1;
+            current.form.outcome = None;
+        }
+    });
+    let approval = (!approval.trim().is_empty()).then_some(approval);
+    spawn_local(async move {
+        match runtime::invoke_action(&board.action, input, board.if_match, approval.as_deref())
+            .await
+        {
+            Ok(_) => {
+                with(|state| state.writes += 1);
+                set_board_outcome(Some(format!("{} succeeded", board.action)));
+                refetch();
+            }
+            Err(problem) => {
+                let stale = problem.status == 412;
+                set_board_outcome(Some(problem.text()));
+                if stale {
+                    refetch();
+                }
+            }
+        }
+    });
+}
+
+/// The board's lanes and cards from the reads the loader filled (empty until they land).
+pub fn board_rows(spec: &BoardSpec) -> Option<(Vec<Value>, Vec<Value>)> {
+    let (board_index, cards_index) = with(|state| {
+        state
+            .open
+            .as_ref()
+            .and_then(|open| open.spec.board_read_indices())
+    })?;
+    let lanes = match read_status(board_index) {
+        ReadStatus::Ready(view) => screens::lanes(&view, spec),
+        _ => Vec::new(),
+    };
+    let cards = match read_status(cards_index) {
+        ReadStatus::Ready(value) => screens::rows(&value).into_iter().cloned().collect(),
+        _ => Vec::new(),
+    };
+    Some((lanes, cards))
+}
+
 // ── the action console ───────────────────────────────────────────────────────────────────
 
 fn manifest_default_action() -> String {
@@ -617,7 +907,7 @@ pub fn snapshot() -> Value {
             .as_ref()
             .map(|open| {
                 open.spec
-                    .reads
+                    .read_specs()
                     .iter()
                     .zip(state.reads.iter())
                     .map(|(spec, status)| {
@@ -664,6 +954,54 @@ pub fn snapshot() -> Value {
                 "outcome": form.outcome,
             })
         });
+        let board = state.open.as_ref().and_then(|open| {
+            let spec = open.spec.board()?;
+            let (board_index, cards_index) = open.spec.board_read_indices()?;
+            let lanes: Vec<Value> = match state.reads.get(board_index) {
+                Some(ReadStatus::Ready(view)) => screens::lanes(view, spec)
+                    .into_iter()
+                    .map(|lane| {
+                        let cards: Vec<Value> = match state.reads.get(cards_index) {
+                            Some(ReadStatus::Ready(page)) => {
+                                screens::lane_cards(&screens::rows(page), &lane, &spec.lane_key)
+                                    .into_iter()
+                                    .map(|card| {
+                                        json!({
+                                            "id": screens::row_id(card),
+                                            "name": screens::row_name(card),
+                                            "list_id": card.get(&spec.lane_key).cloned(),
+                                            "version": card.get("version").cloned(),
+                                            "status": card.get("status").cloned(),
+                                            "card_type_code": card.get("card_type_code").cloned(),
+                                        })
+                                    })
+                                    .collect()
+                            }
+                            _ => Vec::new(),
+                        };
+                        json!({
+                            "id": screens::row_id(&lane),
+                            "name": screens::row_name(&lane),
+                            "version": lane.get("version").cloned(),
+                            "cards": cards,
+                        })
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let action = state.board.as_ref().map(|board| {
+                json!({
+                    "action": board.action,
+                    "row": board.row_id,
+                    "state": describe_word(&board.form.describe),
+                    "destructive": board.form.destructive,
+                    "move_to": board.move_to,
+                    "attempts": board.form.attempts,
+                    "outcome": board.form.outcome,
+                })
+            });
+            Some(json!({ "lanes": lanes, "action": action }))
+        });
         json!({
             "open": state.open.as_ref().map(|open| open.path.clone()),
             "path": state.open.as_ref().map(|open| open.spec.path.clone()),
@@ -672,6 +1010,7 @@ pub fn snapshot() -> Value {
             "reads": reads,
             "write": write,
             "console": console,
+            "board": board,
             "writes": state.writes,
             "subscribed": state.subscribed,
         })

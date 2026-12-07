@@ -1,0 +1,21 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "execution",
+      "reason": "the delivering push run at 5df381cb53a7b44cfc64303426fbd13c593c3aed is absent; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "a_step_claims_runs_and_records_its_resolved_input_and_output",
+        "the_exemplar_type_file_yields_four_processes_and_five_sops"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 338
+}

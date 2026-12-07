@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Fixture matrix for the merge verdict (conveyor#1475). Three claims, offline:
+#   1. a red `checks-shard` job at the merge SHA makes the verdict red and names the shard + run;
+#   2. an aggregate `checks` that is green because the test job was skipped is not green;
+#   3. every shard `success` is green.
+# The flattening and shard selection live in scripts/ci/gh_shards.py; its `--self-test` case table
+# is run here, so the verdict and this harness read the same rules (#1656 P4 re-delivery).
+# No network, no clock: the live half is the `merge-verdict` job on the push to main.
+#
+# @verify=redo-1475 — both contract harnesses are re-run at the package head (#1656 P4).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+P="python3 scripts/ci/merge_verdict.py"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fail=0
+
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+
+# The shared helper's case table: red/skipped/missing shard, the API page wrapper, docs-only.
+if out=$(python3 -I scripts/ci/gh_shards.py --self-test 2>&1); then
+  ok "the shared shard helper's case table passes"
+else
+  bad "the shared shard helper's case table drifted: $out"
+fi
+
+write_run() {
+  local out="$1" id="$2" shard1="$3" shard2="$4" shard3="$5" shard4="$6" aggregate="$7"
+  cat >"$out" <<EOF
+{
+  "id": $id,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks", "conclusion": "$aggregate"},
+    {"name": "checks-shard (1)", "conclusion": "$shard1"},
+    {"name": "checks-shard (2)", "conclusion": "$shard2"},
+    {"name": "checks-shard (3)", "conclusion": "$shard3"},
+    {"name": "checks-shard (4)", "conclusion": "$shard4"}
+  ]
+}
+EOF
+}
+
+# PC.5 — a red shard at the merge SHA is red, naming the shard and its run.
+# @verify=PC.5
+run="$tmp/red-shard.json"
+write_run "$run" 9001 failure success success success failure
+rc=0
+out=$($P --run-json "$run" --label 1475 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (1)"* ]] && [[ "$out" == *"9001"* ]] \
+    && [[ "$out" == *"RED"* ]]; then
+  ok "PC.5 a red shard is red and names the shard and its run"
+else
+  bad "PC.5 expected exit 1 naming checks-shard (1) and 9001, got exit $rc: $out"
+fi
+
+# PC.6 — an aggregate green because the test job was skipped is not green.
+# @verify=PC.6
+run="$tmp/skipped-shard.json"
+write_run "$run" 9002 success skipped success success success
+rc=0
+out=$($P --run-json "$run" --label 1475 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"skipped"* ]]; then
+  ok "PC.6 a skipped test job is not green and is named"
+else
+  bad "PC.6 expected exit 1 naming checks-shard (2) skipped, got exit $rc: $out"
+fi
+
+# Green — every shard success (the aggregate is not the verdict).
+run="$tmp/green.json"
+write_run "$run" 9003 success success success success success
+if out=$($P --run-json "$run" --label 1475 2>&1); then
+  ok "every shard success is green"
+else
+  bad "an all-success run was refused: $out"
+fi
+
+# No shard at all — the test job did not run, so the verdict is not green.
+run="$tmp/no-shard.json"
+cat >"$run" <<'EOF'
+{
+  "id": 9004,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"name": "classify", "conclusion": "success"},
+    {"name": "checks", "conclusion": "success"}
+  ]
+}
+EOF
+rc=0
+out=$($P --run-json "$run" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"did not run"* ]]; then
+  ok "a run with no checks-shard job is not green"
+else
+  bad "expected exit 1 stating the test job did not run, got exit $rc: $out"
+fi
+
+# The live jobs API wraps every page as {"total_count": N, "jobs": [...]}; the first live run
+# of the verdict returned RED on an all-green run because only plain lists were flattened.
+run="$tmp/api-pages.json"
+cat >"$run" <<'EOF'
+{
+  "id": 9005,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"total_count": 4, "jobs": [
+      {"name": "checks-shard (1)", "conclusion": "success"},
+      {"name": "checks-shard (2)", "conclusion": "success"},
+      {"name": "checks-shard (3)", "conclusion": "success"},
+      {"name": "checks-shard (4)", "conclusion": "success"}
+    ]}
+  ]
+}
+EOF
+if out=$($P --run-json "$run" 2>&1); then
+  ok "the jobs API's page wrapper is flattened (the first live run's defect)"
+else
+  bad "the jobs API page shape was not flattened: $out"
+fi
+
+# The wrapper is not a green shortcut: a red shard inside the API page shape is still red.
+run="$tmp/api-pages-red.json"
+cat >"$run" <<'EOF'
+{
+  "id": 9006,
+  "head_sha": "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432",
+  "jobs": [
+    {"total_count": 4, "jobs": [
+      {"name": "checks-shard (1)", "conclusion": "success"},
+      {"name": "checks-shard (2)", "conclusion": "failure"},
+      {"name": "checks-shard (3)", "conclusion": "success"},
+      {"name": "checks-shard (4)", "conclusion": "success"}
+    ]}
+  ]
+}
+EOF
+rc=0
+out=$($P --run-json "$run" 2>&1) || rc=$?
+if [ "$rc" -eq 1 ] && [[ "$out" == *"checks-shard (2)"* ]] && [[ "$out" == *"9006"* ]]; then
+  ok "a red shard inside the jobs API page wrapper is red and named"
+else
+  bad "expected exit 1 naming checks-shard (2) in 9006, got exit $rc: $out"
+fi
+
+# A docs-only push legitimately runs no test job; the verdict says so instead of reddening main.
+rc=0
+out=$($P --run-json "$tmp/no-shard.json" --docs-only true 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"GREEN"* ]]; then
+  ok "a docs-only run with no test job is green, stated as docs-only"
+else
+  bad "a docs-only run expected exit 0 green, got exit $rc: $out"
+fi
+
+# A docs-only run whose shard job is recorded as skipped is still green.
+rc=0
+out=$($P --run-json "$tmp/skipped-shard.json" --docs-only true 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [[ "$out" == *"GREEN"* ]]; then
+  ok "a docs-only run with a skipped shard job is green"
+else
+  bad "a docs-only skipped shard expected exit 0 green, got exit $rc: $out"
+fi
+
+# The JSON verdict record is written when asked.
+run="$tmp/green.json"
+json="$tmp/verdict.json"
+if $P --run-json "$run" --json-out "$json" >/dev/null 2>&1; then
+  python3 - "$json" <<'PY'
+import json, sys
+record = json.load(open(sys.argv[1], encoding="utf-8"))
+assert record["verdict"] == "green", record
+assert len(record["shards"]) == 4, record["shards"]
+assert record["schema"] == "conveyor.merge-verdict/1", record["schema"]
+PY
+  if [ "$?" -eq 0 ]; then
+    ok "the verdict record names every shard and the run"
+  else
+    bad "the verdict record is missing a shard or the schema"
+  fi
+else
+  bad "the verdict record was not written"
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "merge_verdict: FAILED"
+  exit 1
+fi
+echo "merge_verdict: all fixtures passed"

@@ -185,8 +185,28 @@ async fn model_relationships_update(
         }
     }
 
+    // An endpoint change is judged against the relationship's own model; an effective
+    // source equal to the effective target is the same self-edge create refuses.
+    let source_id = input.source_id.unwrap_or(before.source_id);
+    let target_id = input.target_id.unwrap_or(before.target_id);
+    if source_id == target_id {
+        return Err(invalid(
+            "target_id",
+            "invalid_value",
+            "a relationship cannot relate an element to itself",
+        ));
+    }
+    if input.source_id.is_some() {
+        ensure_end_in_model(&mut *tx, &ctx, "source_id", before.model_id, source_id).await?;
+    }
+    if input.target_id.is_some() {
+        ensure_end_in_model(&mut *tx, &ctx, "target_id", before.model_id, target_id).await?;
+    }
+
     let patch = RelationshipPatch {
         kind: input.kind,
+        source_id: input.source_id,
+        target_id: input.target_id,
         meta: input.meta,
     };
 

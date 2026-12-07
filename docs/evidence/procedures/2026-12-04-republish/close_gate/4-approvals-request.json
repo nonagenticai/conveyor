@@ -1,0 +1,20 @@
+{
+ "approvals": 0,
+ "card_id": null,
+ "created_at": "2026-12-04T19:54:19.208279Z",
+ "decisions": [],
+ "description": "Publish the corrected procedure 'close_gate' (#1543)",
+ "expires_at": null,
+ "gate": "procedures.publish",
+ "id": "01a2429f-33bf-7c36-b438-ea3c1df3fce0",
+ "kind": "action",
+ "project_id": null,
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "pending",
+ "target": "01a2429f-16a9-787e-b3f8-a2165abd3bc3",
+ "version": 1
+}

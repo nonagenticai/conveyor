@@ -1,0 +1,19 @@
+{
+  "schema": "register-ratchet/v1",
+  "measured_at": "2026-12-04T05:54:19.737422+00:00",
+  "measured_from": "refs/heads/design-pack-live",
+  "snapshot_sha": "929c1fe7d5be55d30677e092f47d4f38900f7cc4",
+  "counts": {
+    "adr_bad_key": 7,
+    "adr_content_mismatch": 1,
+    "adr_missing_row": 26,
+    "benefit_group_incomplete": 2,
+    "benefit_kpi_unrecorded": 1,
+    "benefit_post_missing": 4,
+    "risk_acceptance_unjustified": 10,
+    "risk_incomplete": 134,
+    "risk_review_overdue": 14,
+    "risk_unlinked": 14
+  },
+  "reason": "The high-water measurement that starts the retrofit (issue #1442). The register gap may only shrink from here: the campaign authors the typed MSP set, the ADR register, the per-project decisions and the risk/benefit remediations. A check may not grow; a new check with rows fails; a cleared check passes. This is a measurement record, not a governance re-baseline, so it carries no approval fields."
+}

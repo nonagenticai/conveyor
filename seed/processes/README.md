@@ -83,7 +83,7 @@ agent:                                  # ONE capability_agent for the type
   key: development_bug_fix              # tenant-unique; equals process_key by convention
   role: process_agent
   prompt: agent                         # the compiled prompt recipe (0030's `agent`)
-  model: claude-sonnet-5-5              # model registry ref
+  model: local-llm              # model registry ref
   max_iterations: 12
   timeout_secs: 300                    # the agent loop's bound (the DB allows 1..=300); the
                                        # inference.chat action bound must not be shorter

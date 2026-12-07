@@ -32,6 +32,14 @@ tokio = { version = "1.53.3", features = ["full"] }
 # The browser image drives Chromium over CDP: a client-side websocket, no TLS (ws:// on loopback),
 # and `handshake` only. Pinned like every other dependency; nothing else in the workspace uses it.
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+# The benchmark session's exec dials the API server with the cluster CA as its only root store
+# (#1735 P2). The provider is named explicitly (`aws-lc-rs`, already built through reqwest), so
+# the rustls default-provider ambiguity cannot arise; `webpki-roots` is deliberately absent.
+tokio-rustls = { version = "0.26.6", default-features = false, features = [
+    "logging",
+    "tls12",
+    "aws_lc_rs",
+] }
 axum = "0.8.9"
 # Runtime queries only (sqlx::query / query_as with binds). The `macros` feature exists for
 # `sqlx::migrate!`, which embeds migrations/ and needs no database at build time. `uuid`
@@ -235,3 +243,8 @@ gherkin = { version = "0.16.0", default-features = false, features = ["parser"] 
 # build-artifact pruner maintains 25-35 GiB free for exactly this reason.
 [profile.dev]
 debug = 1
+
+# Keep the Bevy game within its wasm transfer budget (CR-WALK-005).
+[profile.release.package.walk-game]
+opt-level = "z"
+codegen-units = 1

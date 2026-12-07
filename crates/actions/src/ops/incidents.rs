@@ -46,6 +46,7 @@ use crate::board::views::CardCreateIn;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::process::views::ProcessRunStartIn;
 use crate::spec::HandlerOutput;
+use crate::views::{Page, PageIn};
 use conveyor_store as store;
 
 use super::writes::{target_flag_flip, target_restart, target_rollback, target_scale};
@@ -373,6 +374,7 @@ async fn ops_incident(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 META_SERVICE: service,
                 META_SEVERITY: severity,
@@ -955,4 +957,88 @@ async fn ops_resolve(
     )
     .await?;
     Ok(HandlerOutput::ok(view(&updated)))
+}
+
+// ── incidents.list ─────────────────────────────────────────────────────────────────────
+
+/// The four incident states, derived from the meta timestamps exactly as `state_of` derives
+/// them. The SQL in `list_cards_by_type_tx` repeats the same CASE.
+pub const INCIDENT_STATES: [&str; 4] = ["open", "triaged", "mitigated", "resolved"];
+
+/// `incidents.list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct IncidentsListIn {
+    /// `open | triaged | mitigated | resolved`; absent means every state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// One of the tenant's configured severities; absent means every severity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<String>,
+    /// The shared pagination envelope.
+    #[serde(flatten)]
+    pub page: PageIn,
+}
+
+/// One page of the tenant's incidents across every board, newest first.
+///
+/// The desk's read: `cards.list` needs a board, so before this the only way to find an
+/// incident was to know where it was opened.
+#[crate::action(
+    name = "incidents.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["ops:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn incidents_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IncidentsListIn,
+) -> Result<Page<IncidentOut>, ActionError> {
+    if let Some(state) = input
+        .state
+        .as_deref()
+        .filter(|state| !INCIDENT_STATES.contains(state))
+    {
+        return Err(invalid(
+            "state",
+            "invalid_value",
+            format!("{state:?} is not one of {}", INCIDENT_STATES.join(", ")),
+        ));
+    }
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let cursor = match input.page.cursor.as_deref() {
+        None => None,
+        Some(raw) => Some(store::actions::decode_time_cursor(raw).ok_or_else(|| {
+            invalid(
+                "cursor",
+                "invalid_cursor",
+                "not a cursor this service issued",
+            )
+        })?),
+    };
+    let mut rows = store::card::list_cards_by_type_tx(
+        &mut *tx,
+        ctx.tenant,
+        INCIDENT_CARD_TYPE,
+        input.state.as_deref(),
+        input.severity.as_deref(),
+        cursor,
+        limit + 1,
+    )
+    .await
+    .map_err(|error| store_failure("incidents.list: read the queue", error))?;
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last()
+            .map(|row| store::actions::encode_time_cursor(row.created_at, row.card.id))
+    } else {
+        None
+    };
+    let items: Vec<IncidentOut> = rows.iter().map(view).collect();
+    Ok(Page { items, next_cursor })
 }

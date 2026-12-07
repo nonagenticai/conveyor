@@ -31,6 +31,11 @@ fi
 # The snapshot's evidence index is relative to the repo root, so run from there.
 cd "$root"
 
+# The rolling ref has ONE leased writer: .github/workflows/design-pack-publish.yml on main
+# (#1675). This script neither reads nor pushes that ref. Its data/ half is gitignored and a
+# build output; it ships through the homepage PR below, while the ref's database-derived files
+# are carried forward by the live publisher (owner-gated).
+
 # The pack is assembled in a temp directory and copied in only after the conformance audit.
 # A failed audit therefore leaves the published data and output pages untouched.
 tmp="$(mktemp -d)"
@@ -44,10 +49,21 @@ mkdir -p "$tmp/data" "$tmp/docs" "$tmp/conformance"
 #    Refresh the registry only.
 "$root/scripts/fetch-issues.sh" "$tmp/data/issues.json"
 
-# 2. The rows come from the live database, not from a fixture.
+# 2. The rows come from the live database, not from a fixture. The snapshot's git_sha names the
+#    commit the record is published from and must be on main (#1494 P2): a publish staged from a
+#    branch worktree must not stamp the record with that branch's claim commit.
+head="$(git -C "$root" rev-parse HEAD)"
+if git -C "$root" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+  if ! git -C "$root" merge-base --is-ancestor "$head" refs/remotes/origin/main; then
+    echo "publish-data: HEAD $head is not on origin/main; publish from main so the record cites main" >&2
+    exit 1
+  fi
+else
+  echo "publish-data: warning: origin/main is not fetched; cannot prove HEAD $head is on main" >&2
+fi
 snapshot_args=(snapshot --tenant "$tenant" --out "$tmp/data" --issues "$tmp/data/issues.json")
 snapshot_args+=(--outputs-dir "$tmp/docs")
-snapshot_args+=(--git-sha "$(git -C "$root" rev-parse HEAD)")
+snapshot_args+=(--git-sha "$head")
 if [ -n "${SNAPSHOT_DATABASE_URL:-}" ]; then
   snapshot_args+=(--database-url "$SNAPSHOT_DATABASE_URL")
 fi
@@ -55,6 +71,14 @@ if [ -n "${GENERATED_AT:-}" ]; then
   snapshot_args+=(--generated-at "$GENERATED_AT")
 fi
 "$conveyor" "${snapshot_args[@]}"
+
+# 2b. The register checker runs on the draft, and its counts are ratcheted against the committed
+#     high-water mark: the register gap may shrink, never grow (#1442). The audit below converts
+#     the report into rework packages, so the same findings are visible in one ledger.
+python3 "$root/scripts/check-registers.py" --snapshot "$tmp/data" \
+  --out "$tmp/conformance/registers.json"
+python3 "$root/scripts/check-evidence-ratchet.py" \
+  --registers "$tmp/conformance/registers.json"
 
 # 2a. The audit evaluates the coverage the pack ships. A temp snapshot carries no `coverage.json`,
 #     so `status_source_drift` would never fire on the live record even though the committed pack,
@@ -82,6 +106,13 @@ fi
 # copy: a random /var/folders path would change every run and leak into the public tree.
 audit_args=(--snapshot "$tmp/data" --out "$tmp/conformance" --snapshot-label docs/design/data)
 audit_args+=(--path-label "$tmp/conformance/standards-findings.json=docs/evidence/standards-findings.json")
+# Every other register input is passed by absolute path below; label each one too. A publish run
+# from a worktree or a temp tree otherwise embeds that run's path in every package's acceptance
+# command, and no reader can re-execute it (#1556 CA.1).
+audit_args+=(--path-label "$root/docs/evidence/v1-conformance-findings.json=docs/evidence/v1-conformance-findings.json")
+for n in 3 4 5; do
+  audit_args+=(--path-label "$root/docs/evidence/record-w$n/deep-review-findings.json=docs/evidence/record-w$n/deep-review-findings.json")
+done
 python3 "$root/scripts/audit-programme-conformance.py" "${audit_args[@]}" --report
 test -f "$tmp/conformance/conformance-gap-register.json" || {
   echo "publish-data: the audit produced no gap register" >&2
@@ -108,6 +139,7 @@ python3 "$root/scripts/audit-programme-conformance.py" "${audit_args[@]}" \
   --deep-review "$root/docs/evidence/record-w3/deep-review-findings.json" \
   --deep-review "$root/docs/evidence/record-w4/deep-review-findings.json" \
   --deep-review "$root/docs/evidence/record-w5/deep-review-findings.json" \
+  --registers "$tmp/conformance/registers.json" \
   --report --rework-out "$tmp/conformance/rework.json"
 test -f "$tmp/conformance/rework.json" || {
   echo "publish-data: the audit produced no rework register" >&2
@@ -126,6 +158,14 @@ test -f "$tmp/data/rework.json" || {
   echo "publish-data: the snapshot did not publish the rework register" >&2
   exit 1
 }
+
+# 3b-2. The delivery record carries the unit corpus (#1579 P1.2). Both snapshot passes have now
+#       written delivery.json; its `units` are the governed database rows. The proof corpus is a
+#       committed artefact under docs/evidence/units/<run>/delivery.json, and this adds it as
+#       `delivery.corpus` so the published record lists the units the guarantees were measured
+#       on. No committed corpus leaves the file untouched; a malformed one fails the publish.
+python3 "$root/scripts/proof/merge-delivery-corpus.py" \
+  --data "$tmp/data" --evidence "$root/docs/evidence/units"
 
 # 3c. Strict is the default: a new or worsened P0/P1, an expired ledger entry, or a ledger entry
 #     with no live gap fails the publish. The final gap register is what gets published.
@@ -219,6 +259,14 @@ target.write_text(
     encoding="utf-8",
 )
 PY
+# The asset-authoring register (#1451) is a build output of the pack installed above, never a
+# branch artefact: seed the tracked template's prose, then generate the table. Generated before
+# build-docs so the page is rendered from — and the index hashed against — the installed record,
+# exactly as the Markdown pages above are.
+mkdir -p "$root/docs/plans"
+cp "$root/scripts/templates/asset-authoring-register.md" "$root/docs/plans/asset-authoring.md"
+python3 -I "$root/scripts/model-artefacts.py" --coverage --report --format md \
+  --out "$root/docs/plans/asset-authoring.md" >/dev/null
 python3 "$pack/scripts/build-docs.py"
 rsync -a --delete "$tmp/docs/standards/" "$pack/docs/standards/"
 # The platform output pages are the snapshot's projection of the record: a page this record no
@@ -248,8 +296,14 @@ rsync -a --delete --exclude '*.md' --exclude 'scripts/' --exclude 'issues.json' 
 echo "publish-data: mirrored $pack → $homepage/design (runtime files + data/)"
 echo "publish-data: now run (cd $homepage && make verify), review the diff, and open the homepage PR"
 # The pack is a build output (#1215): the repository keeps source only, and the app/CI read the
-# rolling ref. Until this publish is on the ref, a fresh checkout's build carries the previous
-# database snapshot.
-echo "publish-data: push the build output to the rolling ref:"
-echo "  commit=\$(bash scripts/ci/build-design-pack-ref.sh \"design-pack-live: from \$(git rev-parse HEAD)\")"
-echo "  git push --force origin \"\$commit:refs/heads/design-pack-live\""
+# rolling ref. The source-derived half on the ref is regenerated by the publisher; the data/ half
+# here is gitignored and never reaches the ref from this working tree.
+# The rolling ref has ONE leased writer: .github/workflows/design-pack-publish.yml on main. A hand
+# push from a branch (measured 2026-12-06) force-updated the live ref and poisoned every open PR.
+# Dispatch the publisher rather than pushing a working tree (#1675). It leases the ref and carries
+# the PREVIOUS ref's database-derived files forward, so the DB snapshot half requires the live
+# publisher's carried ref (owner-gated): this run's snapshot ships via the homepage PR, and the
+# ref picks it up when the carried base carries it. Never hand-push the ref to install it.
+echo "publish-data: the rolling ref is written only by the publisher; dispatch it after the source is on main:"
+echo "  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main"
+echo "publish-data: the ref's DB snapshot half is the live publisher's carried ref (owner-gated); this run's data/ ships via the homepage PR"

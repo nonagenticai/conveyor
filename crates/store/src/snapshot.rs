@@ -81,8 +81,8 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key), '[]'::jsonb) FROM (
              SELECT p.id, p.key, p.name, p.description, p.status, p.programme_id,
-                    p.project_type_code, p.phase_code, p.repo_url, p.meta, p.version,
-                    p.created_at, p.updated_at,
+                    p.project_type_code, p.phase_code, p.repo_url, p.programme_stage, p.meta,
+                    p.version, p.created_at, p.updated_at,
                     (SELECT count(*) FROM board b WHERE b.project_id = p.id) AS board_count,
                     (SELECT count(*) FROM board b JOIN card c ON c.board_id = b.id
                       WHERE b.project_id = p.id) AS card_count
@@ -113,7 +113,8 @@ pub async fn snapshot_tx(
     let mut cards = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at, t.id), '[]'::jsonb) FROM (
-             SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.parent_card_id, c.name,
+             SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
+                    c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
                     u.display_name AS assignee_name, c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
@@ -472,6 +473,56 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #1710: the three live-only surfaces the study's 2026-12-06 evidence had to read out of
+    // band. Each is an additive section, so the public record carries them and the evidence
+    // needs no supplementary live read. `benefit_dependency` is programme-level (its profiles
+    // are the programme's); the binding follows its plan asset's project boundary below.
+    let benefit_dependencies = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.benefit_key, t.depends_on_key), '[]'::jsonb) FROM (
+             SELECT b.reference AS benefit_key, d.reference AS depends_on_key
+               FROM benefit_dependency bd
+               JOIN benefit_profile b ON b.id = bd.benefit_id
+               JOIN benefit_profile d ON d.id = bd.depends_on_id
+              WHERE bd.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut plan_bindings = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.plan_key, t.profile_key), '[]'::jsonb) FROM (
+             SELECT a.key AS plan_key, p.reference AS profile_key, a.project_id
+               FROM governed_asset_benefit_binding gb
+               JOIN governed_asset a ON a.id = gb.governed_asset_id
+               JOIN benefit_profile p ON p.id = gb.benefit_profile_id
+              WHERE gb.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // An iteration carries its focus values (one per artefact type) inline; an absent focus row
+    // is a blank cell and is reported as absent, never invented.
+    let mut architecture_iterations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_key, t.kind, t.ordinal), '[]'::jsonb) FROM (
+             SELECT i.id, i.project_id, p.key AS project_key, i.kind, i.ordinal, i.title, i.version,
+                    COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object(
+                                   'artifact_type_key', at.key,
+                                   'focus', f.focus)
+                               ORDER BY at.key)
+                          FROM architecture_iteration_focus f
+                          JOIN artifact_type at ON at.id = f.artifact_type_id
+                         WHERE f.tenant_id = i.tenant_id AND f.iteration_id = i.id
+                    ), '[]'::jsonb) AS focus
+               FROM architecture_iteration i
+               JOIN project p ON p.id = i.project_id
+              WHERE i.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     let benefit_transitions = rows(
         &mut *conn,
         // The realization record carries the measured values its dates refer to: the latest
@@ -513,7 +564,7 @@ pub async fn snapshot_tx(
     let tranches = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.number), '[]'::jsonb) FROM (
-             SELECT id, programme_id, number, state, entry_criteria, exit_criteria, baseline_ref,
+             SELECT id, programme_id, number, name, state, entry_criteria, exit_criteria, baseline_ref,
                     review_at, authorised_at, authorisation_review_id, version, created_at,
                     updated_at
                FROM programme_tranche WHERE tenant_id = $1
@@ -521,8 +572,112 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let tranche_reviews = rows(
+    let value_streams = rows(
         &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, status, owner_user_id, meta, version,
+                    created_at, updated_at
+               FROM value_stream WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let teams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, key, name, status, meta, version, created_at, updated_at
+               FROM team WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let tranche_teams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.team_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, tranche_id, team_id, created_at
+               FROM tranche_team WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let business_capabilities = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, parent_id, key, name, description, status, meta, version,
+                    created_at, updated_at
+               FROM business_capability WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let epics = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, description, state, value_stream_id, horizon,
+                    business_case, funding_state, funded_cents, meta, version, created_at,
+                    updated_at
+               FROM epic WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let strategic_themes = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.portfolio_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, portfolio_id, key, name, description, status, meta, version, created_at,
+                    updated_at
+               FROM strategic_theme WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let value_stream_budgets = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.value_stream_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, value_stream_id, label, amount_cents, meta, version, created_at, updated_at
+               FROM value_stream_budget WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let features = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, tranche_id, epic_id, team_id, key, name, description, enabler_kind,
+                    status, meta, version, created_at, updated_at
+               FROM feature WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let programme_streams = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.code), '[]'::jsonb) FROM (
+             SELECT id, programme_id, code, title, owner_job_id, retired_at, version
+               FROM programme_stream WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let project_stream_memberships = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id), '[]'::jsonb) FROM (
+             SELECT project_id, stream_id FROM project_stream_membership
+              WHERE tenant_id = $1 AND effective_to IS NULL
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let project_tranche_memberships = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id), '[]'::jsonb) FROM (
+             SELECT project_id, tranche_id FROM project_tranche_membership
+              WHERE tenant_id = $1 AND effective_to IS NULL
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let tranche_reviews = rows(        &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.reviewed_at, t.id), '[]'::jsonb) FROM (
              SELECT r.id, r.tranche_id, r.decision, r.evidence, r.reviewed_by,
                     u.display_name AS reviewer_name, r.reviewed_at, r.version
@@ -550,8 +705,41 @@ pub async fn snapshot_tx(
     let cadences = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.kind, t.period, t.id), '[]'::jsonb) FROM (
-             SELECT id, programme_id, kind, period, state, meta, version, created_at, updated_at
+             SELECT id, programme_id, kind, period, tranche_id, starts_on, ends_on, state, meta,
+                    version, created_at, updated_at
                FROM programme_cadence WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // The PI commitment half (#1595 P4): per-team objectives with planned/actual value, ROAM
+    // risks and one confidence vote per team per PI. They travel beside `cadences` in `msp`,
+    // because a PI is the cadence row they hang off.
+    let pi_objectives = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.team_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, key, name, planned_value, actual_value, status,
+                    meta, version, created_at, updated_at
+               FROM pi_objective WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let pi_risks = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, key, description, roam, owner_user_id, mitigation,
+                    meta, version, created_at, updated_at
+               FROM pi_risk WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let pi_confidence_votes = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.cadence_id, t.team_id, t.id), '[]'::jsonb) FROM (
+             SELECT id, cadence_id, team_id, vote, meta, version, created_at, updated_at
+               FROM pi_confidence_vote WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -608,7 +796,10 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT id, project_id, programme_id, kind, code, title, body, owner_job_id, status,
                     severity, probability, impact, response, review_at, links, baseline_ref, meta,
-                    version, created_at, updated_at
+                    version, created_at, updated_at,
+                    probability_after, impact_after, proximity_on, expected_value,
+                    response_category, residual_note, action_owner_job_id, raised_on,
+                    resolved_on, raised_by_job_id, category, change_item_id, resolution, lessons
                FROM project_register_item WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -685,8 +876,9 @@ pub async fn snapshot_tx(
     let mut architecture_contracts = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.phase_code, t.kind, t.created_at, t.id), '[]'::jsonb) FROM (
-             SELECT id, project_id, kind, phase_code, title, body, status, approval_id,
-                    approved_by, requested_by, approved_at, supersedes_id, superseded_by_id,
+             SELECT id, project_id, kind, phase_code, title, body, enacting_actions,
+                    terminal_reason, status, approval_id, approved_by, requested_by, approved_at,
+                    supersedes_id, superseded_by_id,
                     COALESCE(body -> 'links', '{}'::jsonb) AS links,
                     COALESCE(body -> 'meta', '{}'::jsonb) AS meta,
                     version, created_at, updated_at
@@ -754,6 +946,19 @@ pub async fn snapshot_tx(
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.assessed_at DESC, t.role, t.category), '[]'::jsonb) FROM (
              SELECT id, assessment_id, role, job_key, category, proficiency, assessed_at, evidence
                FROM architecture_skill_assessment WHERE tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // #1595 P9: the architectural runway's non-functional requirements, one typed row scoped to
+    // exactly one programme, project or enabler feature.
+    let nonfunctional_requirements = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.quality_attribute, t.key, t.id), '[]'::jsonb) FROM (
+             SELECT id, programme_id, project_id, feature_id, key, name, description,
+                    quality_attribute, target, measurement, status, meta, version,
+                    created_at, updated_at
+               FROM nonfunctional_requirement WHERE tenant_id = $1
          ) t",
         tenant_id,
     )
@@ -905,6 +1110,23 @@ pub async fn snapshot_tx(
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
+    // #1710: the iterations follow their project's boundary (the column is NOT NULL); a plan
+    // binding follows its plan asset's project and stays when the asset is programme-level,
+    // exactly as documents and architecture rows do. The asset's project id is a filter only,
+    // not part of the published row.
+    retain_ids(&mut architecture_iterations, "project_id", &bound_projects);
+    if let Some(rows) = plan_bindings.as_array_mut() {
+        rows.retain(|row| {
+            row.get("project_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_projects.contains(id))
+        });
+        for row in rows.iter_mut() {
+            if let Some(object) = row.as_object_mut() {
+                object.remove("project_id");
+            }
+        }
+    }
 
     // Per-project and per-card spend for the delivery view. The metering aggregate is the one
     // priced read (tokens stored, money derived); it is built AFTER the boundary so a filtered
@@ -960,6 +1182,9 @@ pub async fn snapshot_tx(
     let dependency_section = dependencies(&projects);
     let tranche_reconciliation_section =
         tranche_reconciliation(&tranches, &tranche_reviews, &projects);
+    // P7: the PI attainment read over the already-loaded commitment rows, same arithmetic as
+    // `metrics.predictability` — no stored metric row.
+    let predictability_section = predictability(&cadences, &pi_objectives, &teams);
     let phase_progress_section = phase_progress(
         &projects,
         &architecture_artifacts,
@@ -1096,6 +1321,16 @@ pub async fn snapshot_tx(
     )
     .await?;
 
+    // #1592: the stream × tranche matrix, read from the membership rows the same transaction
+    // just selected. `project.meta.tranche` is deliberately not consulted.
+    let stream_matrix_section = stream_matrix(
+        &programme_streams,
+        &tranches,
+        &projects,
+        &project_stream_memberships,
+        &project_tranche_memberships,
+    );
+
     Ok(SnapshotData {
         programme: json!({
             "programme": programme,
@@ -1136,11 +1371,24 @@ pub async fn snapshot_tx(
             "benefit_links": benefit_links,
             "benefit_transitions": benefit_transitions,
             "benefit_measurements": benefit_measurements,
+            "benefit_dependencies": benefit_dependencies,
+            "plan_bindings": plan_bindings,
             "stakeholder_profiles": stakeholder_profiles,
             "tranches": tranches,
+            "value_streams": value_streams,
+            "teams": teams,
+            "tranche_teams": tranche_teams,
+            "business_capabilities": business_capabilities,
+            "epics": epics,
+            "strategic_themes": strategic_themes,
+            "value_stream_budgets": value_stream_budgets,
+            "features": features,
             "tranche_reviews": tranche_reviews,
             "programme_baselines": programme_baselines,
             "cadences": cadences,
+            "pi_objectives": pi_objectives,
+            "pi_risks": pi_risks,
+            "pi_confidence_votes": pi_confidence_votes,
             "demo_credits": demo_credits,
             "lessons": lessons,
             "wbs_nodes": wbs_nodes,
@@ -1149,7 +1397,9 @@ pub async fn snapshot_tx(
             "project_dependencies": project_dependencies,
             "benefit_realisation": benefit_realisation_section,
             "dependencies": dependency_section,
-            "tranche_reconciliation": tranche_reconciliation_section
+            "tranche_reconciliation": tranche_reconciliation_section,
+            "predictability": predictability_section,
+            "stream_matrix": stream_matrix_section
         }),
         artefacts: json!({"governed_assets": assets, "documents": documents}),
         architecture: json!({
@@ -1163,7 +1413,9 @@ pub async fn snapshot_tx(
             "board": architecture_board,
             "maturity": architecture_maturity,
             "skills": architecture_skills,
-            "phase_progress": phase_progress_section
+            "nonfunctional_requirements": nonfunctional_requirements,
+            "phase_progress": phase_progress_section,
+            "iterations": architecture_iterations
         }),
         ops: json!({
             "incidents": incidents
@@ -1216,6 +1468,16 @@ fn test_row_reason(row: &Value) -> Option<&'static str> {
     let key = row.get("key").and_then(Value::as_str).unwrap_or_default();
     if LEGACY_TEST_PROJECT_KEYS.contains(&key) {
         return Some("a known pre-marker e2e project key");
+    }
+    // The benchmark producer's host project is plumbing for one run's cards, keyed
+    // `benchmark-{run.id}`. The marker above is the contract; this key rule is the bridge for
+    // the hosts created before the producer marked them (#1705) and for any run that started
+    // before the deploy.
+    if key
+        .strip_prefix("benchmark-")
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+    {
+        return Some("the benchmark producer's pre-marker host project key");
     }
     None
 }
@@ -1326,9 +1588,11 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                     .get("retired_at")
                     .is_some_and(|value| !value.is_null())
             };
-            let state = if rows.iter().any(retired) {
-                "retired"
-            } else if rows.iter().any(|transition| {
+            // A post reading is the realisation. `retired_at` records the legacy practice's
+            // retirement, not the benefit's: a benefit whose old practice is retired and whose
+            // post reading exists is realised, and the retired state is reserved for a benefit
+            // retired without a realised reading.
+            let realised = rows.iter().any(|transition| {
                 transition
                     .get("post_measured_at")
                     .is_some_and(|value| !value.is_null())
@@ -1337,8 +1601,11 @@ fn benefit_realisation(profiles: &Value, transitions: &Value, projects: &Value) 
                         .and_then(|evidence| evidence.get("post_value"))
                         .and_then(Value::as_f64)
                         .is_some()
-            }) {
+            });
+            let state = if realised {
                 "realised"
+            } else if rows.iter().any(retired) {
+                "retired"
             } else if rows.iter().any(enacted) {
                 "transitioned"
             } else if baseline_value.is_some() {
@@ -1567,6 +1834,98 @@ fn dependency_cycles(nodes: &BTreeSet<&str>, edges: &BTreeSet<DependencyEdge>) -
     cycles
 }
 
+/// `msp.stream_matrix`: the streams × tranches cells with their current projects, plus every
+/// project missing an active stream or tranche membership.
+///
+/// The membership rows decide; `project.meta.tranche` is the declared legacy value and is
+/// deliberately never read here. A retired stream keeps its column and its cells are empty
+/// unless a project still holds an active membership on it (which the assignment rules prevent).
+fn stream_matrix(
+    streams: &Value,
+    tranches: &Value,
+    projects: &Value,
+    stream_memberships: &Value,
+    tranche_memberships: &Value,
+) -> Value {
+    fn pairs(value: &Value, column: &str) -> HashMap<String, String> {
+        value
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|row| {
+                let project = row.get("project_id")?.as_str()?;
+                let target = row.get(column)?.as_str()?;
+                Some((project.to_owned(), target.to_owned()))
+            })
+            .collect()
+    }
+    fn project_ref(project: &Value) -> Value {
+        json!({
+            "id": project.get("id").cloned().unwrap_or(Value::Null),
+            "key": project.get("key").cloned().unwrap_or(Value::Null),
+            "name": project.get("name").cloned().unwrap_or(Value::Null),
+            "programme_id": project.get("programme_id").cloned().unwrap_or(Value::Null),
+            "status": project.get("status").cloned().unwrap_or(Value::Null),
+        })
+    }
+    let stream_of = pairs(stream_memberships, "stream_id");
+    let tranche_of = pairs(tranche_memberships, "tranche_id");
+    let streams = streams.as_array().map(Vec::as_slice).unwrap_or_default();
+    let tranches = tranches.as_array().map(Vec::as_slice).unwrap_or_default();
+    let projects = projects.as_array().map(Vec::as_slice).unwrap_or_default();
+    let mut cells: Vec<Value> = Vec::new();
+    for stream in streams {
+        let (Some(stream_id), Some(programme_id)) = (
+            stream.get("id").and_then(Value::as_str),
+            stream.get("programme_id").and_then(Value::as_str),
+        ) else {
+            continue;
+        };
+        for tranche in tranches {
+            if tranche.get("programme_id").and_then(Value::as_str) != Some(programme_id) {
+                continue;
+            }
+            let Some(tranche_id) = tranche.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            let in_cell: Vec<Value> = projects
+                .iter()
+                .filter(|project| {
+                    let Some(id) = project.get("id").and_then(Value::as_str) else {
+                        return false;
+                    };
+                    project.get("programme_id").and_then(Value::as_str) == Some(programme_id)
+                        && stream_of.get(id).map(String::as_str) == Some(stream_id)
+                        && tranche_of.get(id).map(String::as_str) == Some(tranche_id)
+                })
+                .map(project_ref)
+                .collect();
+            cells.push(json!({
+                "stream_id": stream_id,
+                "tranche_id": tranche_id,
+                "projects": in_cell,
+            }));
+        }
+    }
+    let unassigned: Vec<Value> = projects
+        .iter()
+        .filter(|project| {
+            let Some(id) = project.get("id").and_then(Value::as_str) else {
+                return false;
+            };
+            !stream_of.contains_key(id) || !tranche_of.contains_key(id)
+        })
+        .map(project_ref)
+        .collect();
+    json!({
+        "streams": streams,
+        "tranches": tranches,
+        "cells": cells,
+        "unassigned": unassigned,
+    })
+}
+
 /// `msp.tranche_reconciliation`: one entry per tranche, sorted by number. The review is the
 /// latest one; `authorised` is true only when its decision is `continue`. A closed project in a
 /// tranche with no such decision is a flag, not a correction — the snapshot reports it.
@@ -1665,6 +2024,130 @@ fn tranche_reconciliation(tranches: &Value, reviews: &Value, projects: &Value) -
     Value::Array(entries.into_iter().map(|(_, _, entry)| entry).collect())
 }
 
+/// `msp.predictability`: one entry per PI cadence, with its per-team objective totals and the
+/// attainment ratio. The arithmetic is `metrics.predictability`'s: attainment is actual ÷
+/// planned over the measured objectives only; with no denominator it is null, never zero.
+fn predictability(cadences: &Value, pi_objectives: &Value, teams: &Value) -> Value {
+    let team_key: HashMap<&str, &str> = teams
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|team| {
+            Some((
+                team.get("id")?.as_str()?,
+                team.get("key").and_then(Value::as_str).unwrap_or_default(),
+            ))
+        })
+        .collect();
+    // (cadence_id, team_id) → [objectives, measured, planned, measured planned, actual].
+    let mut totals: BTreeMap<(&str, &str), [i64; 5]> = BTreeMap::new();
+    for objective in pi_objectives
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let Some(cadence_id) = objective.get("cadence_id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(team_id) = objective.get("team_id").and_then(Value::as_str) else {
+            continue;
+        };
+        let planned = objective
+            .get("planned_value")
+            .and_then(Value::as_i64)
+            .unwrap_or_default();
+        let actual = objective.get("actual_value").and_then(Value::as_i64);
+        let entry = totals.entry((cadence_id, team_id)).or_default();
+        entry[0] += 1;
+        entry[2] += planned;
+        if let Some(actual) = actual {
+            entry[1] += 1;
+            entry[3] += planned;
+            entry[4] += actual;
+        }
+    }
+    let ratio = |actual: i64, measured_planned: i64, measured: i64| {
+        if measured == 0 || measured_planned == 0 {
+            Value::Null
+        } else {
+            json!(actual as f64 / measured_planned as f64)
+        }
+    };
+    let mut pis: Vec<Value> = cadences
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter(|cadence| cadence.get("kind").and_then(Value::as_str) == Some("pi"))
+        .map(|cadence| {
+            let cadence_id = cadence
+                .get("id")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let mut rows: Vec<(&str, [i64; 5])> = totals
+                .iter()
+                .filter(|((id, _), _)| *id == cadence_id)
+                .map(|((_, team_id), values)| (*team_id, *values))
+                .collect();
+            rows.sort_by_key(|(team_id, _)| team_key.get(*team_id).copied().unwrap_or_default());
+            let mut objective_count = 0i64;
+            let mut measured_count = 0i64;
+            let mut planned_value = 0i64;
+            let mut measured_planned_value = 0i64;
+            let mut actual_value = 0i64;
+            let mut team_rows: Vec<Value> = Vec::with_capacity(rows.len());
+            for (team_id, values) in rows {
+                objective_count += values[0];
+                measured_count += values[1];
+                planned_value += values[2];
+                measured_planned_value += values[3];
+                actual_value += values[4];
+                team_rows.push(json!({
+                    "team_id": team_id,
+                    "team_key": team_key.get(team_id).copied().unwrap_or_default(),
+                    "objective_count": values[0],
+                    "measured_objective_count": values[1],
+                    "planned_value": values[2],
+                    "actual_value": (values[1] > 0).then_some(values[4]),
+                    "attainment": ratio(values[4], values[3], values[1]),
+                }));
+            }
+            json!({
+                "cadence_id": cadence_id,
+                "period": cadence.get("period").cloned().unwrap_or(Value::Null),
+                "starts_on": cadence.get("starts_on").cloned().unwrap_or(Value::Null),
+                "ends_on": cadence.get("ends_on").cloned().unwrap_or(Value::Null),
+                "objective_count": objective_count,
+                "measured_objective_count": measured_count,
+                "planned_value": (objective_count > 0).then_some(planned_value),
+                "actual_value": (measured_count > 0).then_some(actual_value),
+                "attainment": ratio(actual_value, measured_planned_value, measured_count),
+                "teams": team_rows,
+            })
+        })
+        .collect();
+    pis.sort_by(|left, right| {
+        let left_start = left.get("starts_on").and_then(Value::as_str);
+        let right_start = right.get("starts_on").and_then(Value::as_str);
+        left_start
+            .is_none()
+            .cmp(&right_start.is_none())
+            .then_with(|| left_start.cmp(&right_start))
+            .then_with(|| {
+                left.get("period")
+                    .and_then(Value::as_str)
+                    .cmp(&right.get("period").and_then(Value::as_str))
+            })
+            .then_with(|| {
+                left.get("cadence_id")
+                    .and_then(Value::as_str)
+                    .cmp(&right.get("cadence_id").and_then(Value::as_str))
+            })
+    });
+    Value::Array(pis)
+}
+
 /// A `meta.tranche` value is a number in the seed and may be a numeric string in a hand edit.
 fn tranche_number(value: &Value) -> Option<i64> {
     value
@@ -1694,6 +2177,27 @@ fn row_is_later(candidate: &Value, current: &Value, timestamp: &str) -> bool {
                     .unwrap_or_default())
 }
 
+/// The live delivery contract's own order — `approved_at DESC NULLS LAST, id DESC`, as
+/// `live_delivery_contract_tx` reads it (not `created_at`).
+fn delivery_contract_is_later(candidate: &Value, current: &Value) -> bool {
+    let candidate_at = candidate.get("approved_at").and_then(Value::as_str);
+    let current_at = current.get("approved_at").and_then(Value::as_str);
+    let candidate_id = candidate
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let current_id = current
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match (candidate_at, current_at) {
+        (Some(a), Some(b)) => a > b || (a == b && candidate_id > current_id),
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (None, None) => candidate_id > current_id,
+    }
+}
+
 /// `architecture.phase_progress`: one entry per project that declares `meta.adm_phase` (or has a
 /// contract), sorted by project key. Phases `a..h` are always listed; `preliminary` is listed only
 /// when declared. A phase is `evidenced` by the same rows the phase gate reads: an APPROVED
@@ -1719,6 +2223,10 @@ fn phase_progress(
         }
     }
     let mut contract_by_phase: HashMap<(String, String), &Value> = HashMap::new();
+    // The Phase-G gate reads the project's live DELIVERY contract, whichever phase that contract
+    // names (`live_delivery_contract_tx`; the live rows name `f`). Keying the review by the
+    // contract's own phase_code left every G/H cell unevidenced (conveyor#1575).
+    let mut delivery_contract_by_project: HashMap<&str, &Value> = HashMap::new();
     // Whether a project is listed at all still reads every contract it has; evidence is the
     // narrower live-only set below.
     let mut projects_with_contracts: HashSet<&str> = HashSet::new();
@@ -1732,6 +2240,14 @@ fn phase_progress(
         projects_with_contracts.insert(project);
         if contract.get("status").and_then(Value::as_str) != Some("live") {
             continue;
+        }
+        if contract.get("kind").and_then(Value::as_str) == Some("delivery_contract") {
+            let replace = delivery_contract_by_project
+                .get(project)
+                .is_none_or(|current| delivery_contract_is_later(contract, current));
+            if replace {
+                delivery_contract_by_project.insert(project, contract);
+            }
         }
         let key = (project.to_owned(), phase.to_owned());
         let replace = contract_by_phase
@@ -1778,7 +2294,13 @@ fn phase_progress(
         let mut next_required = Value::Null;
         for phase in order {
             let phase_key = (id.to_owned(), phase.to_owned());
-            let contract = contract_by_phase.get(&phase_key).copied();
+            // G and H are gated by the live delivery contract and its review; A–F by the
+            // contract the phase itself names.
+            let contract = if phase == "g" || phase == "h" {
+                delivery_contract_by_project.get(id).copied()
+            } else {
+                contract_by_phase.get(&phase_key).copied()
+            };
             let compliance = contract
                 .and_then(|contract| contract.get("id").and_then(Value::as_str))
                 .and_then(|contract_id| review_by_contract.get(contract_id))
@@ -1788,8 +2310,19 @@ fn phase_progress(
                         "reviewed_at": review.get("reviewed_at").cloned().unwrap_or(Value::Null),
                     })
                 });
-            let evidenced =
-                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some();
+            // G and H are review-gated: a live contract alone does not evidence them. G closes
+            // on the delivery contract's compliance review; H on the review's typed outcome.
+            // A–F keep their approved-artefact/live-contract evidence (conveyor#1575).
+            let evidenced = if phase == "g" {
+                compliance.is_some()
+            } else if phase == "h" {
+                compliance
+                    .as_ref()
+                    .and_then(|review| review.get("outcome"))
+                    .is_some_and(|outcome| !outcome.is_null())
+            } else {
+                artifact_phases.contains(&phase_key) || contract.is_some() || compliance.is_some()
+            };
             if !evidenced && next_required.is_null() {
                 next_required = Value::String(phase.to_owned());
             }
@@ -1810,9 +2343,8 @@ fn phase_progress(
             .map(|phase| {
                 json!({
                     "adm_phase": phase,
-                    "plateau": project
-                        .get("meta")
-                        .and_then(|meta| meta.get("plateau"))
+                    "programme_stage": project
+                        .get("programme_stage")
                         .cloned()
                         .unwrap_or(Value::Null),
                 })
@@ -1936,6 +2468,10 @@ async fn attach_work_package_specs(
         let meta =
             crate::approval::approved_card_gate_meta_tx(&mut *conn, tenant, card_id, "card_done")
                 .await?;
+        let source = meta
+            .as_ref()
+            .and_then(|meta| meta.get("evidence_source"))
+            .and_then(Value::as_str);
         let evidence: Vec<Value> = meta
             .as_ref()
             .and_then(|meta| meta.get("evidence"))
@@ -1946,6 +2482,19 @@ async fn attach_work_package_specs(
             &mut *conn, tenant, card_id, &scenarios, &evidence,
         )
         .await?;
+        // The served row states how its evidence was obtained (`executed` from a run,
+        // `asserted` by a person), exactly as the action's `DodRowOut.source` does; only a
+        // verified row has evidence to source. P4 reads this record.
+        let mut dod = json!(dod);
+        if let Some(source) = source {
+            for row in dod.as_array_mut().into_iter().flatten() {
+                if row.get("verified").and_then(Value::as_bool) == Some(true)
+                    && let Some(object) = row.as_object_mut()
+                {
+                    object.insert("source".to_owned(), Value::String(source.to_owned()));
+                }
+            }
+        }
         let published = json!({
             "story": {
                 "persona": input.story_persona,

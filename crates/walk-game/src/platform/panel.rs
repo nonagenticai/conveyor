@@ -55,9 +55,9 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
                 position_type: PositionType::Absolute,
                 // Below the game bar (the HUD is top-full-width) and clear of the aisle the
                 // world specs click to focus the canvas (bottom-left).
-                top: Val::Px(120.0),
-                left: Val::Px(tokens.space[2]),
-                width: Val::Px(380.0),
+                top: Val::Px(60.0),
+                right: Val::Px(tokens.space[2]),
+                width: Val::Px(276.0),
                 flex_direction: FlexDirection::Column,
                 ..default()
             },
@@ -66,24 +66,17 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
 
     let (status, title, subtitle) = runtime::with(|rt| {
         let title = match (&rt.principal, rt.status) {
+            (_, Status::TenantRequired) => "Choose a tenant".to_string(),
             (Some((display, _)), _) if !display.is_empty() => display.clone(),
             _ => match rt.status {
-                Status::Booting => "Booting…".to_string(),
+                Status::Booting => "Connecting…".to_string(),
                 Status::SignedOut => "Not signed in".to_string(),
+                Status::TenantRequired => "Choose a tenant".to_string(),
                 Status::SignedIn => "Signed in".to_string(),
-                Status::Error => "Bridge error".to_string(),
+                Status::Error => "Sign-in unavailable".to_string(),
             },
         };
-        let subtitle = if rt.tenant_slug.is_empty() {
-            format!("{} · {} actions", rt.auth_mode, rt.manifest.len())
-        } else {
-            format!(
-                "{} · tenant {} · {} actions",
-                rt.auth_mode,
-                rt.tenant_slug,
-                rt.manifest.len()
-            )
-        };
+        let subtitle = (!rt.tenant_slug.is_empty()).then(|| rt.tenant_slug.clone());
         (rt.status, title, subtitle)
     });
 
@@ -92,63 +85,20 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
         root,
         tokens,
         PanelSpec {
-            eyebrow: Some("Platform bridge".to_string()),
+            eyebrow: None,
             title: Some(title),
-            subtitle: Some(subtitle),
+            subtitle,
+            header: None,
         },
     );
 
-    let lines = runtime::with(|rt| {
-        let mut lines = Vec::new();
-        lines.push(format!(
-            "decisions {} · writes {} · listed {}",
-            rt.decisions.len(),
-            rt.writes,
-            rt.listed
-        ));
-        let route = rt.route.hash();
-        lines.push(if route.is_empty() {
-            "route (entry state)".to_string()
-        } else {
-            format!("route {route}")
-        });
-        if let Some(topic) = rt.sse_topic.as_deref() {
-            lines.push(format!(
-                "live {topic} · {} frames · last {}",
-                rt.sse_frames,
-                if rt.sse_last.is_empty() {
-                    "none"
-                } else {
-                    rt.sse_last.as_str()
-                }
-            ));
-        } else {
-            lines.push("live no stream".to_string());
-        }
-        if let Some(problem) = rt.problem.as_ref() {
-            lines.push(format!("refused: {}", problem.text()));
-        }
-        if let Some(error) = rt.error.as_ref() {
-            lines.push(format!("error: {error}"));
-        }
-        if let Some(selected) = rt.selected.as_ref() {
-            lines.push(format!(
-                "selected {} v{} — {}",
-                selected.id, selected.version, selected.title
-            ));
-        }
-        lines
-    });
-    for line in lines {
-        let role = if line.starts_with("refused:") || line.starts_with("error:") {
-            TextRole::Hint
-        } else {
-            TextRole::Body
-        };
-        style::spawn_line(commands, panel, tokens, role, line);
+    if let Some(problem) = runtime::with(|rt| rt.problem.as_ref().map(|problem| problem.text())) {
+        style::spawn_line(commands, panel, tokens, TextRole::Hint, problem);
     }
 
-    let row = commands.spawn(style::row_node(tokens)).id();
+    let mut button_row = style::row_node(tokens);
+    button_row.flex_wrap = FlexWrap::Wrap;
+    let row = commands.spawn(button_row).id();
     commands.entity(panel).add_child(row);
 
     match status {
@@ -166,6 +116,33 @@ fn spawn(commands: &mut Commands, tokens: &Tokens) {
             commands
                 .entity(sign_in)
                 .observe(|_: On<Activate>| runtime::sign_in());
+        }
+        Status::TenantRequired => {
+            // One button per membership the server named; the rule re-checks the id, so the
+            // click can only ever select a real row (#1546).
+            let memberships = runtime::with(|rt| rt.memberships.clone());
+            for membership in memberships {
+                let label = if membership.name.is_empty() {
+                    membership.slug.clone()
+                } else {
+                    membership.name.clone()
+                };
+                let key = format!("platform.tenant.{}", membership.slug);
+                let id = membership.id.clone();
+                let choose = button::spawn_button(
+                    commands,
+                    row,
+                    tokens,
+                    &ButtonSpec {
+                        key,
+                        label,
+                        kind: ButtonKind::Primary,
+                    },
+                );
+                commands
+                    .entity(choose)
+                    .observe(move |_: On<Activate>| runtime::choose_tenant(&id));
+            }
         }
         Status::SignedIn => {
             let create = button::spawn_button(

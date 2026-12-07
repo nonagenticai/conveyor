@@ -28,13 +28,14 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::views::Page;
+use crate::views::{EmptyIn, Page};
 
 use super::views::{
     ApprovalDecideIn, ApprovalDecisionOut, ApprovalListIn, ApprovalOut, ApprovalRequestIn,
-    ScenarioEvidenceIn,
+    GateKindOut, ScenarioEvidenceIn,
 };
 use super::{approval_error, invalid, store_error};
 
@@ -588,13 +589,48 @@ async fn approvals_request(
     // scenario (`{scenario, run_id|step_id}`). The typed `{kind, id}` list has no product writer
     // for that shape, so it is validated here — ownership included, at request time — and
     // appended to the same `meta.evidence` array the done gate reads.
-    let scenario = resolve_scenario_evidence(
+    let mut scenario = resolve_scenario_evidence(
         &mut *tx,
         ctx.tenant,
         input.card_id,
         &input.scenario_evidence,
     )
     .await?;
+    // §5.8 (conveyor#1589): when the caller names no evidence, the card's own succeeded steps
+    // are the evidence. The derivation runs before `require_typed`, so a `card_done` request
+    // with `require_evidence: true` is not refused `gate_evidence_missing` on its way to being
+    // satisfied (or refused `work_package_evidence_unmet`). A hand-typed list is an assertion;
+    // the derivation is an execution.
+    let mut evidence_source = if scenario.is_empty() {
+        None
+    } else {
+        Some("asserted")
+    };
+    // §5.8 (conveyor#1589): the derivation is for a request that names NO evidence at all.
+    // Typed evidence is the caller's evidence; letting the derivation run over it turned a
+    // supplied-evidence close into a 422 against the card's unverified spec.
+    if scenario.is_empty()
+        && input.evidence.is_empty()
+        && waiver.is_none()
+        && gate == CARD_DONE_GATE
+        && let Some(card_id) = input.card_id
+        && let Some(derived) = derive_scenario_evidence(&mut *tx, ctx.tenant, card_id).await?
+    {
+        scenario = derived;
+        evidence_source = Some("executed");
+    }
+    // A waiver is stored only when the gate can hold one — a gate that requires evidence, or
+    // the close gate's own reason — and nothing else supplies evidence. The source marker is
+    // keyed on that same condition: a reason the gate ignores must not claim the evidence was
+    // asserted, because no evidence was supplied or stored.
+    let scenario_supplied = !scenario.is_empty();
+    let waiver_stored = (require || (gate == CARD_DONE_GATE && input.card_id.is_some()))
+        && !scenario_supplied
+        && input.evidence.is_empty()
+        && waiver.is_some();
+    if waiver_stored {
+        evidence_source = Some("asserted");
+    }
     // The typed resolution refuses only an empty typed list, so it is asked to require evidence
     // only when nothing else supplies it: scenario evidence counts, and a waiver excuses the
     // requirement only when there is no evidence at all. Scenario evidence is appended to
@@ -611,16 +647,23 @@ async fn approvals_request(
         input.pinned_spec_sha256.as_deref(),
     )
     .await?;
-    let scenario_supplied = !scenario.is_empty();
     evidence.extend(scenario);
     if !evidence.is_empty() {
         meta.insert("evidence".to_owned(), Value::Array(evidence));
     }
-    if require
-        && !scenario_supplied
-        && input.evidence.is_empty()
-        && let Some(reason) = waiver
-    {
+    // The override metric reads this marker: `executed` evidence was derived from a run,
+    // `asserted` evidence was supplied by a person (a hand-typed list or a stored waiver).
+    if let Some(source) = evidence_source {
+        meta.insert(
+            "evidence_source".to_owned(),
+            Value::String(source.to_owned()),
+        );
+    }
+    // A `card_done` waiver is the close gate's one override; it is stored whether or not the
+    // request asked for evidence, because the done move requires one either way (§5.8). For
+    // every other gate `require` remains the condition, so a reason supplied to a gate with
+    // nothing to waive is still ignored.
+    if waiver_stored && let Some(reason) = waiver {
         meta.insert(
             "evidence_waiver".to_owned(),
             Value::String(reason.to_owned()),
@@ -682,6 +725,39 @@ async fn resolve_scenario_evidence(
              the card whose scenario it proves",
         ));
     };
+    // SPEC_V2 §5.8: a citation may be the scenario key (the name slug) or the authored
+    // `@verify` id. Resolve it to the key once, before the ownership check: run and step plans
+    // record the key, so a raw `@verify` id would otherwise read as a scenario the step never
+    // verified. An unknown citation is a typed refusal, never a silent non-match.
+    let spec = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, card_id = %card_id, "approvals.request: read the spec");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "work_package_scenario_unknown",
+                "per-scenario evidence names a card with no work-package spec",
+            )
+        })?;
+    let parsed = conveyor_domain::work_package_spec::validate(
+        &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: spec.story_persona.clone(),
+            story_action: spec.story_action.clone(),
+            story_benefit: spec.story_benefit.clone(),
+            feature: spec.feature.clone(),
+            dor: spec.dor.clone(),
+        },
+    )
+    .map_err(|error| {
+        ActionError::new(
+            422,
+            "work_package_scenarios_missing",
+            format!("the work package's stored feature yields no acceptance scenario: {error}"),
+        )
+    })?;
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         let scenario = item.scenario.trim();
@@ -692,6 +768,19 @@ async fn resolve_scenario_evidence(
                 "each per-scenario evidence item needs a scenario key",
             ));
         }
+        let resolved = parsed
+            .iter()
+            .find(|candidate| candidate.key == scenario || candidate.verify == scenario)
+            .ok_or_else(|| {
+                ActionError::new(
+                    422,
+                    "work_package_scenario_unknown",
+                    format!(
+                        "scenario {scenario:?} is neither a scenario key nor an @verify id of \
+                         the card's spec"
+                    ),
+                )
+            })?;
         let (run_id, step_id) = match (item.run_id, item.step_id) {
             (Some(run_id), None) => (Some(run_id), None),
             (None, Some(step_id)) => (None, Some(step_id)),
@@ -704,7 +793,12 @@ async fn resolve_scenario_evidence(
             }
         };
         let owned = store::work_package_spec::evidence_on_card_tx(
-            &mut *conn, tenant, card_id, scenario, run_id, step_id,
+            &mut *conn,
+            tenant,
+            card_id,
+            &resolved.key,
+            run_id,
+            step_id,
         )
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
@@ -719,17 +813,159 @@ async fn resolve_scenario_evidence(
                 ),
             ));
         }
+        // The stored object names the resolved key, so the DoD projection matches it even when
+        // the caller cited the `@verify` id.
         out.push(match run_id {
-            Some(run_id) => json!({ "scenario": scenario, "run_id": run_id }),
-            None => json!({ "scenario": scenario, "step_id": step_id }),
+            Some(run_id) => json!({ "scenario": resolved.key, "run_id": run_id }),
+            None => json!({ "scenario": resolved.key, "step_id": step_id }),
         });
     }
     Ok(out)
 }
 
+/// Derive one evidence object per acceptance scenario from the card's succeeded steps.
+///
+/// `None` means the card has no work-package spec — there is nothing to derive, and the
+/// type-level Definition of Done applies. A spec scenario with no succeeded step that proves it
+/// is refused by name (`422 work_package_evidence_unmet`), so the close gate cannot open on a
+/// partial run. The caller marks a `Some` result `"executed"`.
+async fn derive_scenario_evidence(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Vec<Value>>, ActionError> {
+    // §5.8 is the work package's rule. A card that merely holds a spec is not closed per
+    // scenario, so there is nothing to derive and nothing to refuse when the request names no
+    // evidence.
+    if !store::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+    {
+        return Ok(None);
+    }
+    let Some(spec) = store::work_package_spec::get_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, card_id = %card_id, "approvals.request: read the spec");
+            ActionError::internal()
+        })?
+    else {
+        return Ok(None);
+    };
+    let scenarios = conveyor_domain::work_package_spec::validate(
+        &conveyor_domain::work_package_spec::WorkPackageSpecIn {
+            story_persona: spec.story_persona,
+            story_action: spec.story_action,
+            story_benefit: spec.story_benefit,
+            feature: spec.feature,
+            dor: spec.dor,
+        },
+    )
+    .map_err(|error| {
+        ActionError::new(
+            422,
+            "work_package_scenarios_missing",
+            format!("the work package's stored feature yields no acceptance scenario: {error}"),
+        )
+    })?;
+    let steps = store::work_package_spec::succeeded_steps_for_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    let mut evidence = Vec::with_capacity(scenarios.len());
+    let mut missing = Vec::new();
+    for scenario in &scenarios {
+        let mut verified = None;
+        for step in &steps {
+            if !step.scenario_keys.iter().any(|key| key == &scenario.key) {
+                continue;
+            }
+            if step_proves_scenario(&mut *conn, tenant, step).await? {
+                verified = Some(step.step_id);
+                break;
+            }
+        }
+        match verified {
+            Some(step_id) => {
+                evidence.push(json!({ "scenario": scenario.key, "step_id": step_id }));
+            }
+            None => missing.push(scenario.key.clone()),
+        }
+    }
+    if !missing.is_empty() {
+        return Err(ActionError::new(
+            422,
+            "work_package_evidence_unmet",
+            format!(
+                "the work package's scenario(s) {} have no succeeded step that proves them",
+                missing.join(", ")
+            ),
+        ));
+    }
+    Ok(Some(evidence))
+}
+
+/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+///
+/// The actions whose runner attempt can prove a scenario (conveyor#1589, owner 2026-12-06).
+///
+/// Deliberately one entry: the browser executor, whose job runs the scenario and writes the
+/// `report.json` the attempt must carry. A wider list is a decision about what a `@verify`
+/// command may be, not a side effect of an action happening to return a job id — several
+/// actions do (`publish.status`, `positions.get`) without dispatching anything. A future
+/// generic test-command executor adds itself here with its own acceptance.
+const SCENARIO_EXECUTORS: &[&str] = &[crate::media::RUN_GHERKIN];
+
+/// Whether a succeeded step's declaration is enough evidence for the scenarios it carries.
+///
+/// Executed evidence requires the scenario executor's own runner attempt: a step's declaration
+/// is the workflow author's claim, and a succeeded in-process action — a read-only `cards.get`,
+/// or a `publish.status` naming some other job — proves nothing. The step's action must be an
+/// allow-listed executor, its output must name the job it dispatched, and that job's latest
+/// attempt must have succeeded with the executor's report. A failing scenario fails the job
+/// (P2); the report is uploaded even on a failed attempt so the run says what failed, but the
+/// attempt's status is the verdict — a failed job never proves a scenario, report or no report.
+async fn step_proves_scenario(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    step: &store::work_package_spec::SucceededStep,
+) -> Result<bool, ActionError> {
+    if !SCENARIO_EXECUTORS.contains(&step.action.as_str()) {
+        return Ok(false);
+    }
+    let Some(job_id) = step
+        .output
+        .as_ref()
+        .and_then(|output| output.get("job_id"))
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+    else {
+        return Ok(false);
+    };
+    let Some(attempt) = store::runner::latest_tx(&mut *conn, tenant, job_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?
+    else {
+        return Ok(false);
+    };
+    if attempt.status != "succeeded" {
+        return Ok(false);
+    }
+    Ok(attempt
+        .result
+        .as_ref()
+        .and_then(|result| result.get("artefacts"))
+        .and_then(Value::as_array)
+        .is_some_and(|rows| {
+            rows.iter().any(|row| {
+                row.get("name").and_then(Value::as_str) == Some(crate::media::GHERKIN_REPORT)
+            })
+        }))
+}
+
 /// The gate an action passes before it reaches its effect.
 ///
-/// SPEC_V2 §11.4: `destructive` = approval + dry-run + dual control. The approval row is the
+/// SPEC_V2 §11.4: `destructive` = approval + dry-run; the tenant policy's decision count is the
+/// only quorum (owner ruling 2026-12-04 removed the hard-coded two-human floor). The approval row is the
 /// control-plane primitive this crate already owns; this function is the one place a handler
 /// asks it, so `ops.restart`, `ops.scale` and `ops.rollback` cannot disagree about what an
 /// approval authorises. It runs in the caller's transaction and **before any cluster call**.
@@ -822,47 +1058,17 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // T7 / v1-w1b-4: the four cluster writes and the incident mitigation carry SPEC_V2 §6.5's
-    // human dual control. The tenant policy may raise the floor; it may never lower this one.
-    // The dry-run half of the rule is checked at the invoke boundary, where the input is known.
-    if OPS_CONTROLLED.contains(&action) {
-        if record.approval.required_decisions < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_required",
-                format!(
-                    "{action} needs an approval with at least two decisions; approval {id} has {}",
-                    record.approval.required_decisions
-                ),
-            ));
-        }
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[id])
-                .await
-                .map_err(|error| approval_error(error, action))?;
-        let approvers: std::collections::BTreeSet<_> = decisions
-            .iter()
-            .filter(|decision| decision.decision == "approve")
-            .map(|decision| decision.approver_id)
-            .collect();
-        if approvers.len() < 2 {
-            return Err(ActionError::new(
-                403,
-                "dual_control_not_met",
-                format!(
-                    "{action} needs two distinct approvers; approval {id} has {}",
-                    approvers.len()
-                ),
-            ));
-        }
-    }
+    // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
+    // former hard-coded two-human quorum was never approved and is removed). A policy that
+    // requires more decisions still binds, because the floor is read live here; an absent row
+    // means one decision.
     Ok(id)
 }
 
-/// The destructive ops actions that carry §6.5's dual control and dry-run rule.
+/// The destructive ops actions that carry the dry-run predecessor rule.
 ///
 /// The four cluster writes and the incident mitigation wrapper. `ops.host_restart_unit` is a
-/// host-unit verb outside §6.5's four; it keeps the single-approval `require_approval_tx` path.
+/// host-unit verb outside this set; the dry-run check does not apply to it.
 const OPS_CONTROLLED: &[&str] = &[
     "ops.restart",
     "ops.scale",
@@ -870,15 +1076,6 @@ const OPS_CONTROLLED: &[&str] = &[
     "ops.flag_flip",
     "ops.mitigate",
 ];
-
-/// Whether `action` is one of the ops actions SPEC_V2 §6.5 puts under human dual control.
-///
-/// The invoke boundary refuses such a call unless its approval carries a two-decision quorum and
-/// two distinct human approvers. Every creator of that gate — the console flow, a copilot
-/// proposal — must open it with the quorum, or the approved call could never run.
-pub fn requires_dual_control(action: &str) -> bool {
-    OPS_CONTROLLED.contains(&action)
-}
 
 /// The dry-run half of §6.5: the real call must follow a recorded dry run of the same action
 /// and input.
@@ -965,7 +1162,7 @@ fn resolve_request_target(
             format!("no action named {action:?}"),
         )
     })?;
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         return Err(invalid(
             "action",
             "invalid_value",
@@ -979,7 +1176,8 @@ fn resolve_request_target(
             "naming an action requires the input it will be invoked with",
         ));
     };
-    let computed = compute(input).map_err(|detail| invalid("input", "invalid_value", &detail))?;
+    let computed = (approval_target.compute)(input)
+        .map_err(|detail| invalid("input", "invalid_value", &detail))?;
     if let Some(literal) = &literal
         && literal != &computed
     {
@@ -1020,11 +1218,11 @@ pub async fn enforce_destructive_gate(
     if spec.effect != crate::spec::Effect::Destructive {
         return Ok(());
     }
-    let Some(compute) = spec.approval_target else {
+    let Some(approval_target) = spec.approval_target else {
         // Ungated by design until #283 declares its target; the burn-down test is the ledger.
         return Ok(());
     };
-    let target = compute(input).map_err(|detail| {
+    let target = (approval_target.compute)(input).map_err(|detail| {
         ActionError::invalid_input(vec![crate::spec::FieldError {
             field: "input".to_owned(),
             code: "invalid_value".to_owned(),
@@ -1420,4 +1618,42 @@ pub async fn require_human_gate_tx(
         ));
     }
     Ok(Some(id))
+}
+
+// ── the gate vocabulary (P8) ────────────────────────────────────────────────────────────
+
+/// The global approval-gate vocabulary: every gate any tenant uses, its SAFe value boundary and
+/// how many approving decisions it requires. Read-only reference data; an unknown gate is
+/// auto-registered as boundary `other` by the database trigger at insert time.
+#[crate::action(
+    name = "gate_kinds.list",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn gate_kinds_list(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    _input: EmptyIn,
+) -> Result<Page<GateKindOut>, ActionError> {
+    let records = store::approval::list_gate_kinds_tx(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    Ok(Page {
+        items: records
+            .iter()
+            .map(|record| GateKindOut {
+                key: record.key.clone(),
+                boundary: record.boundary.clone(),
+                required_decisions: record.required_decisions,
+                description: record.description.clone(),
+            })
+            .collect(),
+        next_cursor: None,
+    })
 }

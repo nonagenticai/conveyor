@@ -1,0 +1,14 @@
+{
+  "subject": "SPEC-V2",
+  "kind": "request_for_architecture",
+  "phase_code": "a",
+  "title": "Request for Architecture Work — SPEC-V2",
+  "body": {
+    "Purpose": "SPEC_V2 is the design record of the V2 organisational operating model: it turns the conveyor from a work system into an organisation by adding industry → department(s) → job, immutable releases and tenant-scoped bindings to V1's work machine, over four units only — job, card, approval, run. It makes TOGAF ADM, SAFe cadence, PMP artefacts and MSP programme and benefit management executable rows and gates, and states that a meeting is a decision forum over those units. The request is for the architecture work that adopts and maintains this model, because the differentiator is not multi-agent conversation but that every handoff, decision and claim is a durable row with an owner, a state and a proof.",
+    "Scope": "The work covers the whole operating model: the four units, the organisation and work hierarchies, the decision ladder rule → laya → generation → human, the executable TOGAF/SAFe/PMP/MSP rigour, self-development and operations, the tool estate, metering, the §10.5 UI additions, and the T0–T20 delivery plan with its gates. It deliberately does not re-open any V1 slice, and it claims no TOGAF, SAFe, PMP or MSP certification, no full ADM conformance, no ArchiMate modelling tool, no portfolio optimiser, no schedule solver and no benefit-forecasting model. Where the document and the live record disagree, the record is the measurement and the divergence is a finding to reconcile, not a licence to edit the text.",
+    "Decision": "The decision requested is adoption of SPEC_V2 as the V2 operating model: the adoption record of 2026-11-26 states three review sessions — a deep adversarial audit returned NO with four findings, all fixed, and a fresh validator returned PASS — and the decisions run to D76, with D70–D76 adopted 2026-11-30. Adoption commits the slices to their §12 gates, each of which is executable, and to the T12 one-organisation-loop acceptance: one tenant runs request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson, all audited within budget, with one benefit baselined before its transition and measured after it, the delta attributable to the operational area."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

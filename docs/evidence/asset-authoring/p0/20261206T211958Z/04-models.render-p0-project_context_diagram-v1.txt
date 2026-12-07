@@ -1,0 +1,3 @@
+# Verify render P0 — Programme definition project context
+
+Action `models.render` as the verification probe.

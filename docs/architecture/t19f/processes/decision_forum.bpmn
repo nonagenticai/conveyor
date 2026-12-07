@@ -23,11 +23,16 @@
 
     <sequenceFlow id="flow_1" sourceRef="meeting_opened" targetRef="adopt_the_agenda"/>
     <sequenceFlow id="flow_2" sourceRef="adopt_the_agenda" targetRef="record_each_position"/>
-    <sequenceFlow id="flow_3" sourceRef="record_each_position" targetRef="quorum_met"/>
+    <sequenceFlow id="flow_3" sourceRef="record_each_position" targetRef="positions_valid"/>
     <sequenceFlow id="flow_4" sourceRef="quorum_met" targetRef="defer_the_item_inquorate"/>
     <sequenceFlow id="flow_5" sourceRef="defer_the_item_inquorate" targetRef="item_deferred"/>
     <sequenceFlow id="flow_6" sourceRef="quorum_met" targetRef="close_the_item_with_dissent"/>
     <sequenceFlow id="flow_7" sourceRef="close_the_item_with_dissent" targetRef="publish_the_minutes"/>
     <sequenceFlow id="flow_8" sourceRef="publish_the_minutes" targetRef="item_decided"/>
+    <exclusiveGateway id="positions_valid" name="Every position valid?"/>
+    <userTask id="roll_back_the_invalid_position" name="Roll back the invalid position and re-record it"/>
+    <sequenceFlow id="flow_9" sourceRef="positions_valid" targetRef="quorum_met"/>
+    <sequenceFlow id="flow_10" sourceRef="positions_valid" targetRef="roll_back_the_invalid_position"/>
+    <sequenceFlow id="flow_11" sourceRef="roll_back_the_invalid_position" targetRef="record_each_position"/>
   </process>
 </definitions>

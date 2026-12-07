@@ -1,7 +1,48 @@
 {
   "schema": 1,
-  "source": "docs/evidence/walk-census.json (the 59 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
+  "source": "docs/evidence/walk-census.json (the census routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
   "screens": [
+    {
+      "path": "/documents",
+      "title": "Documents",
+      "lede": "The tenant's outputs: the list and its filters, the Markdown body, the revisions and the publish window.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "documents.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Documents",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Category",
+              "key": "category"
+            },
+            {
+              "label": "Unit",
+              "key": "unit"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ]
+    },
     {
       "path": "/",
       "title": "Today",
@@ -262,33 +303,24 @@
     {
       "path": "/board/:board_id",
       "title": "Board",
-      "lede": "The board's lanes and cards.",
+      "lede": "The board's lanes and cards, moved and archived with their versions.",
       "level": 4,
-      "reads": [
+      "sections": [
         {
-          "get": "/api/boards/$board_id",
-          "input": {},
-          "title": "Board",
-          "columns": [
-            {
-              "label": "Name",
-              "key": "name"
-            },
-            {
-              "label": "Project",
-              "key": "project_id"
-            },
-            {
-              "label": "Updated",
-              "key": "updated_at"
-            }
-          ]
-        },
-        {
-          "get": "/api/boards/$board_id/cards?limit=200",
-          "input": {},
-          "title": "Cards",
-          "columns": [
+          "kind": "board",
+          "board": {
+            "get": "/api/boards/$board_id",
+            "input": {},
+            "title": "Board"
+          },
+          "cards": {
+            "get": "/api/boards/$board_id/cards?limit=200",
+            "input": {},
+            "title": "Cards"
+          },
+          "lanes_key": "lists",
+          "lane_key": "list_id",
+          "card_columns": [
             {
               "label": "Card",
               "key": "name"
@@ -305,7 +337,42 @@
               "label": "Version",
               "key": "version"
             }
-          ]
+          ],
+          "card_actions": [
+            {
+              "action": "cards.update",
+              "label": "Edit",
+              "if_match_key": "version"
+            },
+            {
+              "action": "cards.move",
+              "label": "Move",
+              "move_to": "list_id",
+              "if_match_key": "version"
+            },
+            {
+              "action": "cards.archive",
+              "label": "Archive",
+              "destructive": true,
+              "if_match_key": "version"
+            }
+          ],
+          "lane_actions": [
+            {
+              "action": "lists.update",
+              "label": "Rename",
+              "if_match_key": "version"
+            }
+          ],
+          "empty_lane": "No card in this lane.",
+          "live": {
+            "topic": "board:$board_id",
+            "events": [
+              "resync",
+              "card.",
+              "list."
+            ]
+          }
         }
       ],
       "write": {
@@ -1612,6 +1679,48 @@
       }
     },
     {
+      "path": "/recipes",
+      "title": "Prompt recipes",
+      "lede": "A recipe holds the sections one prompt compiles; a version is immutable and its lifecycle is create, activate, retire.",
+      "level": 3,
+      "reads": [
+        {
+          "action": "prompt_recipes.list",
+          "input": {
+            "limit": 100
+          },
+          "title": "Versions",
+          "columns": [
+            {
+              "label": "Recipe",
+              "key": "key"
+            },
+            {
+              "label": "Ver",
+              "key": "version"
+            },
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ],
+      "write": {
+        "action": "prompt_recipes.create",
+        "label": "New recipe",
+        "destructive": false
+      }
+    },
+    {
       "path": "/measure/usage",
       "title": "Usage",
       "lede": "The tenant's metering and the conveyor's own ledger figure over the last 30 days. Each source reports its own availability; a failed read is never a zero.",
@@ -2133,7 +2242,7 @@
     {
       "path": "/platform",
       "title": "Platform",
-      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments — and the action console, where every manifest action is describable and invocable.",
+      "lede": "The estate's own reads: Flux reconciliation, recent CI runs and the conveyor namespace's deployments \u2014 and the action console, where every manifest action is describable and invocable.",
       "level": 6,
       "reads": [
         {

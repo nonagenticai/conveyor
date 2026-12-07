@@ -34,6 +34,7 @@ fn config() -> AgentConfig {
         prompt_sha256: None,
         run_id: None,
         run_step_id: None,
+        benchmark_case_id: None,
         depth: None,
     }
 }

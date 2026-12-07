@@ -74,10 +74,25 @@ ALLOW: dict[str, str] = {
     "apps/billing-shim/src/upstream.rs": "service client: billing-shim",
     "apps/inference-router/src/auth.rs": "service client: inference-router",
     "apps/inference-router/src/billing.rs": "service client: inference-router",
+    # The shadow classifier's one outbound call (a detached, timeout-bounded, fail-open
+    # observation of the tool-free population; conveyor#1534).
+    "apps/inference-router/src/laya.rs": "service client: inference-router shadow classifier",
     "apps/inference-router/src/provider/openai.rs": "service client: inference-router",
     "apps/licenses/src/billing/metering.rs": "service client: licenses",
     "apps/media/src/common/runner.rs": "service client: media",
     "apps/research/src/fetch.rs": "service client: research",
+    # The discovery service's vendor clients: nine published scholarly APIs, every call
+    # through one shared client with a per-source token-bucket rate limit and circuit
+    # breaker (apps/research/src/discovery/resilience.rs). No caller-supplied URL reaches
+    # them: each base address is deployment configuration, defaulted to a constant.
+    "apps/research/src/discovery/adapters/mod.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/core.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/crossref.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/google_books.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/openalex.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/pubmed.rs": "service client: research discovery",
+    "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
+    "apps/research/src/discovery/router.rs": "service client: research discovery",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
     "apps/scientific/src/clients/inference.rs": "service client: scientific",

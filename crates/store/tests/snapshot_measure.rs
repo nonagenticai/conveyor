@@ -95,6 +95,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({}),
         },
     )
@@ -115,6 +116,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({}),
         },
     )
@@ -135,6 +137,7 @@ async fn project_tree(
                 assignee_id: None,
                 created_by: None,
                 job_binding_id: None,
+                feature_id: None,
                 meta: serde_json::json!({}),
             },
         )
@@ -546,6 +549,57 @@ async fn a_placeholder_baseline_benefit_is_unbaselined_and_carries_its_transitio
     );
 }
 
+/// A transition with a post reading is `realised` even when its `retired_at` records the legacy
+/// practice's retirement: retiring the old practice is not retiring the benefit.
+#[tokio::test]
+async fn a_retired_legacy_practice_does_not_hide_a_realised_benefit() {
+    let (db, tenant, programme, project) = programme_fixture().await;
+    let benefit: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile
+             (tenant_id, programme_id, project_id, reference, baseline, target,
+              measurement_method, operational_area)
+         VALUES ($1, $2, $3, 'B-2', $4, $5, 'walk coverage', 'Benefits owner')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .bind(project.project)
+    .bind(serde_json::json!({
+        "value": 0.0,
+        "measured_at": "2026-11-27T00:00:00Z",
+        "unit": "routes"
+    }))
+    .bind(serde_json::json!({"value": 52.0, "unit": "routes"}))
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the benefit");
+    sqlx::query(
+        "INSERT INTO benefit_transition
+             (tenant_id, benefit_id, baseline_measured_at, enacted_at,
+              post_measured_at, retired_at, evidence)
+         VALUES ($1, $2, '2026-11-27T00:00:00Z', '2026-11-29T00:00:00Z',
+                 '2026-12-03T00:00:00Z', '2026-12-02T00:00:00Z', $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(benefit)
+    .bind(serde_json::json!({"baseline_value": 0.0, "post_value": 59.0}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the transition");
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.msp["benefit_realisation"]
+        .as_array()
+        .expect("benefit_realisation is an array");
+    let row = rows
+        .iter()
+        .find(|row| row["reference"] == "B-2")
+        .expect("the benefit");
+    assert_eq!(row["state"], "realised", "{row}");
+    assert_eq!(row["latest_post"], serde_json::json!(59.0), "{row}");
+    assert_eq!(row["delta"], serde_json::json!(59.0), "{row}");
+}
+
 /// The declared graph publishes typed and untyped edges, an unknown target and a cycle; nothing
 /// is invented and nothing is fatal.
 #[tokio::test]
@@ -692,8 +746,8 @@ async fn a_tranche_with_a_closed_project_and_no_review_is_flagged() {
 async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
     let (db, tenant, _programme, project) = programme_fixture().await;
     let review_by = reviewer(&db).await;
-    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
-        .bind(serde_json::json!({"adm_phase": "b", "plateau": "hld"}))
+    sqlx::query("UPDATE project SET meta = $1, programme_stage = 'capability' WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "b"}))
         .bind(project.project)
         .execute(&db.super_pool)
         .await
@@ -742,7 +796,7 @@ async fn a_declared_adm_phase_reports_contract_compliance_and_next_required() {
         .find(|row| row["project"] == "MSP")
         .expect("the declaring project");
     assert_eq!(row["declared"]["adm_phase"], "b");
-    assert_eq!(row["declared"]["plateau"], "hld");
+    assert_eq!(row["declared"]["programme_stage"], "capability");
     let phases = row["phases"].as_array().expect("phases");
     assert_eq!(phases.len(), 8, "a..h; preliminary is not declared");
     assert_eq!(phases[0]["phase"], "a");
@@ -853,6 +907,122 @@ async fn only_approved_artefacts_and_live_contracts_evidence_a_phase() {
     );
 }
 
+// @verify=arch-snapshot-join.1
+/// conveyor#1575: G and H are gated by the project's live DELIVERY contract, whichever phase that
+/// contract names — the live rows name `f`. Keying the review by the contract's own `phase_code`
+/// left every G/H cell unevidenced, so the record contradicted an accepted `phases_advance("g")`.
+#[tokio::test]
+async fn the_live_delivery_contract_evidences_the_g_and_h_phases() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
+    sqlx::query(
+        "INSERT INTO architecture_compliance_review
+             (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by, outcome)
+         VALUES ($1, $2, $3, 'compliant', '[]'::jsonb, '[]'::jsonb, $4, $5)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(contract)
+    .bind(review_by)
+    .bind(serde_json::json!({"kind": "change"}))
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the compliance review");
+    let data = snapshot(&db, tenant).await;
+    let row = data.architecture["phase_progress"]
+        .as_array()
+        .expect("phase_progress is an array")
+        .iter()
+        .find(|row| row["project"] == "MSP")
+        .expect("the declaring project");
+    let phases = row["phases"].as_array().expect("phases");
+    let phase = |code: &str| {
+        phases
+            .iter()
+            .find(|phase| phase["phase"] == code)
+            .unwrap_or_else(|| panic!("phase {code} in {row}"))
+    };
+    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
+    assert_eq!(phase("g")["contract"]["kind"], "delivery_contract");
+    assert!(phase("g")["compliance"].is_object());
+    assert_eq!(phase("h")["state"], "evidenced", "{}", phase("h"));
+    assert_eq!(
+        phase("h")["compliance"]["outcome"],
+        serde_json::json!({"kind": "change"})
+    );
+}
+
+// @verify=arch-snapshot-join.2
+/// The delivery contract's review evidences G on its own; H additionally needs the typed outcome.
+#[tokio::test]
+async fn a_delivery_review_without_an_outcome_leaves_h_unevidenced() {
+    let (db, tenant, _programme, project) = programme_fixture().await;
+    let review_by = reviewer(&db).await;
+    sqlx::query("UPDATE project SET meta = $1 WHERE id = $2")
+        .bind(serde_json::json!({"adm_phase": "g", "plateau": "hld"}))
+        .bind(project.project)
+        .execute(&db.super_pool)
+        .await
+        .expect("declare the ADM phase");
+    let contract: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_contract
+             (tenant_id, project_id, kind, phase_code, title, status)
+         VALUES ($1, $2, 'delivery_contract', 'f', 'Delivery contract', 'live')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the delivery contract");
+    sqlx::query(
+        "INSERT INTO architecture_compliance_review
+             (tenant_id, project_id, contract_id, level, findings, evidence, reviewed_by)
+         VALUES ($1, $2, $3, 'compliant', '[]'::jsonb, '[]'::jsonb, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project.project)
+    .bind(contract)
+    .bind(review_by)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the compliance review");
+    let data = snapshot(&db, tenant).await;
+    let row = data.architecture["phase_progress"]
+        .as_array()
+        .expect("phase_progress is an array")
+        .iter()
+        .find(|row| row["project"] == "MSP")
+        .expect("the declaring project");
+    let phases = row["phases"].as_array().expect("phases");
+    let phase = |code: &str| {
+        phases
+            .iter()
+            .find(|phase| phase["phase"] == code)
+            .unwrap_or_else(|| panic!("phase {code} in {row}"))
+    };
+    assert_eq!(phase("g")["state"], "evidenced", "{}", phase("g"));
+    assert_eq!(phase("h")["state"], "not-evidenced", "{}", phase("h"));
+    assert!(phase("h")["compliance"]["outcome"].is_null());
+}
+
 /// A rework card's meta keys are projected onto the card row; absent meta is JSON null, never an
 /// empty string.
 #[tokio::test]
@@ -875,6 +1045,7 @@ async fn a_card_publishes_its_rework_keys_and_absent_meta_is_null() {
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({
                 "rework_key": "RW-1",
                 "rule": "rule-x",
@@ -902,4 +1073,164 @@ async fn a_card_publishes_its_rework_keys_and_absent_meta_is_null() {
     assert!(plain["rework_key"].is_null(), "{plain}");
     assert!(plain["rule"].is_null(), "{plain}");
     assert!(plain["severity"].is_null(), "{plain}");
+}
+
+/// P7: `msp.predictability` is computed on read from the committed PI rows — actual over
+/// planned across the MEASURED objectives only, and a PI with no objectives reporting nulls,
+/// never zeros.
+#[tokio::test]
+async fn msp_predictability_reports_measured_attainment_and_nulls() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name)
+         VALUES ($1, $2, 1, 'ART One') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tranche");
+    let mut teams = Vec::new();
+    for (key, name) in [("stream-a", "Stream A"), ("stream-b", "Stream B")] {
+        let team: Uuid = sqlx::query_scalar(
+            "INSERT INTO team (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("team");
+        sqlx::query(
+            "INSERT INTO tranche_team (tenant_id, tranche_id, team_id) VALUES ($1, $2, $3)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(tranche)
+        .bind(team)
+        .execute(&db.super_pool)
+        .await
+        .expect("membership");
+        teams.push(team);
+    }
+    let mut pis = Vec::new();
+    for (period, starts_on, ends_on) in [
+        ("PI 1", "2026-01-05", "2026-01-16"),
+        ("PI 2", "2026-01-19", "2026-01-30"),
+    ] {
+        let cadence: Uuid = sqlx::query_scalar(
+            "INSERT INTO programme_cadence
+                (tenant_id, programme_id, kind, period, tranche_id, starts_on, ends_on)
+             VALUES ($1, $2, 'pi', $3, $4, $5, $6) RETURNING id",
+        )
+        .bind(tenant.as_uuid())
+        .bind(programme)
+        .bind(period)
+        .bind(tranche)
+        .bind(starts_on.parse::<chrono::NaiveDate>().expect("start"))
+        .bind(ends_on.parse::<chrono::NaiveDate>().expect("end"))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("cadence");
+        pis.push(cadence);
+    }
+    // PI 1: one measured objective (100 planned / 80 actual) and one committed but unmeasured
+    // objective (50 planned, no actual). PI 2 carries no objective at all.
+    for (team_id, key, planned, actual) in [
+        (teams[0], "obj-a", 100, Some(80)),
+        (teams[1], "obj-b", 50, None),
+    ] {
+        sqlx::query(
+            "INSERT INTO pi_objective
+                (tenant_id, cadence_id, team_id, key, name, planned_value, actual_value, status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'done')",
+        )
+        .bind(tenant.as_uuid())
+        .bind(pis[0])
+        .bind(team_id)
+        .bind(key)
+        .bind(format!("Objective {key}"))
+        .bind(planned)
+        .bind(actual)
+        .execute(&db.super_pool)
+        .await
+        .expect("objective");
+    }
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.msp["predictability"]
+        .as_array()
+        .expect("predictability is an array");
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    assert_eq!(rows[0]["period"], "PI 1", "{rows:?}");
+    let first = &rows[0];
+    assert_eq!(first["objective_count"], 2, "{first}");
+    assert_eq!(first["measured_objective_count"], 1, "{first}");
+    assert_eq!(first["planned_value"], 150, "{first}");
+    assert_eq!(first["actual_value"], 80, "{first}");
+    let attainment = first["attainment"].as_f64().expect("attainment");
+    assert!(
+        (attainment - 0.8).abs() < 1e-9,
+        "actual over the MEASURED planned value (100, not the committed 150): {first}"
+    );
+    let team_rows = first["teams"].as_array().expect("teams");
+    assert_eq!(team_rows.len(), 2, "{first}");
+    assert_eq!(team_rows[0]["team_key"], "stream-a");
+    assert!(
+        team_rows[1]["actual_value"].is_null(),
+        "the unmeasured team has no actual value, never zero: {first}"
+    );
+    assert!(
+        team_rows[1]["attainment"].is_null(),
+        "the unmeasured team has no denominator, never zero: {first}"
+    );
+    let second = &rows[1];
+    assert_eq!(second["period"], "PI 2", "{rows:?}");
+    assert!(
+        second["planned_value"].is_null(),
+        "a PI with no objective has no planned total, never zero: {second}"
+    );
+    assert!(
+        second["actual_value"].is_null(),
+        "a PI with no objective has no actual total, never zero: {second}"
+    );
+    assert!(
+        second["attainment"].is_null(),
+        "a PI with no denominator has null attainment, never zero: {second}"
+    );
+}
+
+/// P9: the architecture snapshot carries the runway's NFR rows with their scope, attribute,
+/// target and measurement — the pack's public evidence for the conformance claim.
+#[tokio::test]
+async fn architecture_nonfunctional_requirements_carry_their_scope() {
+    let (db, tenant, programme, _project) = programme_fixture().await;
+    sqlx::query(
+        "INSERT INTO nonfunctional_requirement
+             (tenant_id, programme_id, key, name, quality_attribute, target, measurement, status)
+         VALUES ($1, $2, 'NFR-PERF-1', 'p95 latency', 'performance_efficiency',
+                 'p95 under 300 ms', 'the gateway histogram, read weekly', 'accepted')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme)
+    .execute(&db.super_pool)
+    .await
+    .expect("insert the NFR");
+
+    let data = snapshot(&db, tenant).await;
+    let rows = data.architecture["nonfunctional_requirements"]
+        .as_array()
+        .expect("nonfunctional_requirements is an array");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let row = &rows[0];
+    assert_eq!(row["key"], "NFR-PERF-1");
+    assert_eq!(row["quality_attribute"], "performance_efficiency");
+    assert_eq!(row["status"], "accepted");
+    assert_eq!(
+        row["programme_id"],
+        serde_json::json!(programme.to_string())
+    );
+    assert!(row["project_id"].is_null(), "{row}");
+    assert!(row["feature_id"].is_null(), "{row}");
+    assert_eq!(row["target"], "p95 under 300 ms");
+    assert_eq!(row["measurement"], "the gateway histogram, read weekly");
 }

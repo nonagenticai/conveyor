@@ -266,6 +266,19 @@ impl Catalog {
         owner
     }
 
+    /// Whether `alias`'s single enabled owner is declared `customer_eligible`.
+    ///
+    /// This is the catalog's own "may serve customers" rule (the flag the listing endpoints and
+    /// policy authoring read), and the route hint's population gate reads the same value so the
+    /// two cannot disagree. Anything that is not a single enabled eligible owner — an unknown
+    /// alias, a shared/ambiguous one, a disabled owner, an ineligible one — answers `false`;
+    /// selection then fails open to the caller's existing route.
+    pub fn alias_owner_is_customer_eligible(&self, alias: &str) -> bool {
+        self.alias_owner(alias)
+            .and_then(|owner| self.provider(owner))
+            .is_some_and(|provider| provider.customer_eligible)
+    }
+
     /// Whether `alias` is chain-shared (declared by two or more enabled providers). Such an alias
     /// has no single owner, so `alias_owner` returns `None` and it rides `default_chain` by design.
     pub fn is_shared_alias(&self, alias: &str) -> bool {
@@ -382,6 +395,71 @@ default_chain: [pgx-local, deepseek]
         let catalog = catalog(&yaml).expect("deliberate sharing");
         // Shared means it must NOT auto-pin.
         assert_eq!(catalog.alias_owner("local-llm"), None);
+    }
+
+    /// The hint's population gate reads the same flag the listings do, and anything that is not a
+    /// single enabled eligible owner fails closed (selection then fails open to today's chain).
+    #[test]
+    fn the_hint_eligibility_lookup_reads_only_an_enabled_eligible_owner() {
+        let base = catalog(BASE).expect("valid");
+        assert!(base.alias_owner_is_customer_eligible("local-llm"));
+        assert!(base.alias_owner_is_customer_eligible("tier-high"));
+        assert!(!base.alias_owner_is_customer_eligible("unknown-alias"));
+
+        let yaml = r#"
+providers:
+  - name: primary
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8001/v1
+    model: m
+  - name: ineligible
+    enabled: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8002/v1
+    model: m
+    model_aliases:
+      tier-low: m
+  - name: off
+    enabled: false
+    protocol: openai
+    endpoint: http://127.0.0.1:8003/v1
+    model: m
+    model_aliases:
+      tier-off: m
+default_chain: [primary]
+"#;
+        let ineligible = catalog(yaml).expect("valid");
+        // Enabled but not customer-eligible.
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-low"));
+        // Declared only by a disabled provider.
+        assert!(!ineligible.alias_owner_is_customer_eligible("tier-off"));
+
+        let shared = r#"
+providers:
+  - name: a
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8001/v1
+    model: m
+    model_aliases:
+      tier-low: m
+  - name: b
+    enabled: true
+    customer_eligible: true
+    protocol: openai
+    endpoint: http://127.0.0.1:8002/v1
+    model: m
+    model_aliases:
+      tier-low: m
+default_chain: [a]
+shared_aliases: [tier-low]
+"#;
+        let shared_catalog = catalog(shared).expect("deliberate sharing");
+        // Shared aliases have no single owner, so they cannot carry a hint.
+        assert!(!shared_catalog.alias_owner_is_customer_eligible("tier-low"));
     }
 
     #[test]

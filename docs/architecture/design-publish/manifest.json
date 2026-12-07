@@ -6,7 +6,7 @@
   "sources": [
     "docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
     "docs/evidence/rework/DESIGN-PUBLISH.md",
-    "docs/plans/asset-authoring.md row 14",
+    "the live register's row 14",
     "docs/SPEC_V2.md § 8.1",
     "the record's four typed rows and their entries"
   ],
@@ -41,12 +41,12 @@
     "bpmn": {
       "required": false,
       "keys": [],
-      "reason": "The three flows the evidence names are already recorded or automated elsewhere: the tenant's release loop is the delivery-unit lifecycle (SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e), the improvement loop is the kata job (S18's design, 'no second state machine'), and the broker call path is application behaviour in the approved solution concept.",
+      "reason": "The three flows the evidence names are already recorded or automated elsewhere: the tenant's release loop is the delivery-unit lifecycle (SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2), the improvement loop is the kata job (S18's design, 'no second state machine'), and the broker call path is application behaviour in the approved solution concept.",
       "sources": [
         "docs/evidence/rework/DESIGN-PUBLISH.md § The workflow and its acceptance criterion — failed run → inspect → approve a release → monitor",
         "docs/evidence/rework/DESIGN-PUBLISH.md § The improvement loop is one loop and § The broker is the one call path",
         "docs/plans/slices/S18-kata-improvement.md § 9 — the loop has no second state machine",
-        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-c726-7601-b4dd-f9aeb1faad0e"
+        "SPEC-V2's delivery-unit lifecycle process_flow 01a237aa-0fdc-775c-8a92-2b0eebfda7f2"
       ]
     }
   }

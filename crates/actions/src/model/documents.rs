@@ -320,6 +320,12 @@ pub struct RelationshipUpdateIn {
     /// The new kind — re-validated against the profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
+    /// The new source element; it must be an element of the relationship's own model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<Uuid>,
+    /// The new target element; it must be an element of the relationship's own model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_id: Option<Uuid>,
     /// Replace the metadata document.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
@@ -555,6 +561,12 @@ pub struct ConnectionUpdateIn {
     /// The new styling.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<Value>,
+    /// The new source object; it must be drawn on the connection's own view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_object_id: Option<Uuid>,
+    /// The new target object; it must be drawn on the connection's own view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_object_id: Option<Uuid>,
 }
 
 // ── the four read-only tools ────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
 #
 # ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
@@ -34,12 +35,52 @@ DATA=(
   "python3 scripts/build-v2-coverage.py --check"
   # #1221: the modelling instrument is CI-enforced — the harness self-test, the register's
   # consistency with the record, and the skills' drift check. One source, both local gates.
+  # #1425: the skills checker's own self-test runs here too, so the seeded-key and prose checks
+  # are witnessed failing on their fixtures in the same list that runs them green.
   "python3 -I scripts/model-artefacts.py --self-test"
   "python3 -I scripts/model-artefacts.py --coverage --check"
+  # #1633: P0's standing notation findings are asserted over the committed models (the
+  # profile check does not police layer-skipping serving, parallel edges, row layers or the
+  # pinned motivation edges of the two principle views), and the two live scenarios assert
+  # their committed evidence (the operator path cannot run in CI).
+  "bash scripts/ci/tests/check-p0-notation.sh"
+  "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
+  # operator path cannot run in CI, so the committed read-backs are asserted.
+  "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"
+  # #1575: every registered architecture.* action is declared by at least one plan's
+  # adds_actions; the union is the vocabulary the record is measured against.
+  "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
+  "bash scripts/ci/tests/architecture_record_invariants.sh self-test"
+  # #1575: the live repair driver's plan (dry-run) and self-test, so the mapping that repairs the
+  # 20 untyped and 14 superseded-contract artefacts cannot rot unnoticed.
+  "python3 -I scripts/repair/architecture_record_invariants.py --self-test"
+  # #1578: every T19F use case has an owner (or a recorded descope), the realization link is
+  # per use case, and the data family declares one owner.
+  "bash scripts/ci/tests/use_case_owners.sh"
+  "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
+  "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
   "python3 scripts/audit-programme-conformance.py --check-standard"
-  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the register checker's findings are ratcheted against their measured high-water
+  # mark (no growth), and the audit converts them into rework packages. The register checker
+  # runs before the audit because the audit reads its report.
+  "python3 -I scripts/check-registers.py --self-test"
+  "python3 -I scripts/check-registers.py --snapshot docs/design/data --out \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 -I scripts/check-evidence-ratchet.py --registers \"\$RUNNER_TEMP/conformance/registers.json\""
+  "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --report --registers \"\$RUNNER_TEMP/conformance/registers.json\" --rework-out \"\$RUNNER_TEMP/conformance/rework.json\" --out \"\$RUNNER_TEMP/conformance\""
+  # #1442: the four rules, the register, the rework packages and the ratchet in one test the
+  # PR contract binds the unit's scenarios to.
+  "bash scripts/ci/tests/conformance_instrument.sh"
+  # #1481: the typed MSP set — the 15 composes and 5 archives, the refined_vision determination
+  # and the untouched GEMBA-WALK rows, witnessed from the committed receipts.
+  "bash scripts/ci/tests/msp_definition_set.sh"
+  # #1468: the record packages — the 52 determinations, the 68 published outputs and the 2
+  # GEMBA-WALK archives, witnessed from the committed receipts.
+  "bash scripts/ci/tests/rework_record_packages.sh"
   # #1010 P2: a baseline entry whose gap the committed pack no longer carries is stale; it is
   # caught here, on the pull request, naming the entry — never at the live publish.
   "python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --stale-baseline-check --baseline docs/evidence/conformance-baseline.json"
@@ -55,9 +96,15 @@ DATA=(
   # checked here; no branch carries it, so no pack refresh can leave it stale.
   "python3 -I scripts/check-v2-gap-ledger.py --self-test"
   "python3 -I scripts/check-v2-gap-ledger.py"
+  # #1568: the Build Control snapshot's classification — a cancelled run is not a failure, the
+  # latest run per check name wins — is a pure-function gate, no network in CI.
+  "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
+  "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
+  "bash scripts/ci/tests/design_pack_guard.sh"
   "bash scripts/ci/tests/record_ref.sh"
   "bash scripts/ci/tests/build_docs_preserve.sh"
   "bash scripts/ci/tests/walk_coverage.sh"
@@ -71,13 +118,34 @@ DATA=(
   # that tracks it — or carries a copy that disagrees with a fresh generation — fails here.
   "bash scripts/ci/check-record-analysis-page-untracked.sh --self-test"
   "bash scripts/ci/check-record-analysis-page-untracked.sh"
+  # #1451: the asset-authoring register is generated by build-design-pack.sh from its template and
+  # the pack; a tracked copy, a missing ignore rule or a stale built copy fails here.
+  "bash scripts/ci/check-record-asset-authoring-untracked.sh --self-test"
+  "bash scripts/ci/check-record-asset-authoring-untracked.sh"
+  # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
+  "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
+  # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
+  "bash scripts/ci/tests/gate_affected_scope.sh"
+  # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
+  "bash scripts/ci/tests/check_study_freshness.sh"
   "bash scripts/ci/tests/design_pack.sh"
+  # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
+  # and the per-check elapsed output are asserted at the head, in this list.
+  "bash scripts/ci/tests/design_pack_cap.sh"
+  # #1579: the delivery record carries the unit corpus, one contract baseline and one rule.
+  "bash scripts/ci/tests/delivery_record.sh"
   # #1318/#1364: the gap ledger's test — a fresh tree builds and passes, a tracked ledger is
   # refused, an on-disk stale copy cannot affect the check, and two builds are byte-identical.
   "bash scripts/ci/tests/gap_ledger_group_test.sh"
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
+  "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
+  # walk/publish scope and the sanctioned publisher dispatch.
+  "bash scripts/ci/tests/pre_merge_validation.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -88,6 +156,31 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
+  # or unreadable one yields no number, and the step runs the same helper the fixture does.
+  "bash scripts/ci/tests/ci_timing.sh"
+  # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
+  "bash scripts/ci/tests/media_images.sh"
+  # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
+  # Verify, and the read-only live re-probe (a named SKIP without the documented kubectl access).
+  "bash scripts/ci/tests/scientific_cutover.sh"
+  # #1656 P4 (#1475): the PR contract binds every @verify id to a tagged test and refuses a bare
+  # DoD cell; the merge verdict reads the checks-shard jobs at the merge SHA and refuses a red or
+  # skipped shard. Both harnesses run their own case tables (the shard helper's included).
+  "bash scripts/ci/tests/pr_contract.sh"
+  "bash scripts/ci/tests/merge_verdict.sh"
+  # #1476: the live delivery-contract Phase-G reviews — 23 receipts on the live contract ids.
+  "bash scripts/ci/tests/live_contract_reviews.sh"
+  # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
+  "bash scripts/ci/tests/role_bindings.sh"
+  # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
+  "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
+  # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
+  # anomaly dispositions.
+  "bash scripts/ci/tests/choice_analysis.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
@@ -102,6 +195,11 @@ DATA=(
   # scan and its self-test run in the one list CI and both local gates execute.
   "python3 -I scripts/check-egress.py --self-test"
   "python3 -I scripts/check-egress.py --check"
+  # #1421: the merge-queue alarm's reconcile is exercised against a fake gh — a run measured on
+  # an older head never labels and clears a stale queue-red, and a current head still labels.
+  "bash scripts/ci/tests/queue_alarm_test.sh"
+  # #1470: the decision register's seed, its live rows and its published register are checked here.
+  "bash scripts/ci/tests/seed_adr_register.sh"
 )
 
 SURFACES=(
@@ -140,22 +238,62 @@ playwright_local() {
   [ -f node_modules/playwright/package.json ]
 }
 
+# timed — run one listed command and print its elapsed seconds on BOTH paths (#1415). A killed
+# job used to report the step as UNKNOWN STEP with no check named; one line per command makes
+# the slow or killed check identifiable from the run log. The format lives here once so the
+# runner, the self-test and the cap test all witness the same output.
+timed() {
+  local cmd="$1" start=$SECONDS rc=0 elapsed
+  echo "==> $cmd"
+  bash -c "$cmd" || rc=$?
+  elapsed=$((SECONDS - start))
+  if [ "$rc" -eq 0 ]; then
+    echo "==> [${elapsed}s] $cmd"
+  else
+    echo "==> [${elapsed}s] $cmd (FAILED)" >&2
+  fi
+  return "$rc"
+}
+
 run_list() {
   local label="$1"; shift
-  local cmd
+  local cmd start=$SECONDS failures=() failed
   for cmd in "$@"; do
-    echo "==> $cmd"
-    if ! bash -c "$cmd"; then
+    if ! timed "$cmd"; then
       echo "design-pack: FAILED ($label) — $cmd" >&2
+      # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
+      # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
+      if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+        failures+=("$cmd")
+        continue
+      fi
       exit 1
     fi
   done
+  if [ "${#failures[@]}" -ne 0 ]; then
+    # Recycle the format per failure: passing the whole array to one printf consumes two
+    # arguments per cycle, so with two failures the second line lost its label and the third
+    # its command (audit finding 5, #1675).
+    for failed in "${failures[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "$failed" >&2
+    done
+    echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    exit 1
+  fi
+  # The list's own elapsed time, so a job killed between checks still names the phase (#1415).
+  echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }
 
 build_pack() {
   [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && return 0
   bash scripts/ci/build-design-pack.sh
 }
+
+# DESIGN_PACK_LIB_ONLY=1: definitions only. scripts/ci/tests/design_pack_cap.sh sources this
+# file to exercise `timed`/`run_list` without running a mode; sourcing returns, executing exits.
+if [ "${DESIGN_PACK_LIB_ONLY:-0}" = "1" ]; then
+  return 0 2>/dev/null || exit 0
+fi
 
 case "$MODE" in
   --data)
@@ -198,6 +336,11 @@ case "$MODE" in
     if ! grep -qF "scripts/ci/design-pack.sh --data" .github/workflows/ci-public.yml; then drift=yes; fi
     check "ci-public calls this list, not a copy" "$drift" "no"
     check "no newline in a command" "$(printf '%s\n' "${DATA[@]}" "${SURFACES[@]}" | grep -c '^$' || true)" "0"
+    # #1415: a completed command reports its elapsed seconds; a killed job can then name the
+    # slow check instead of reporting UNKNOWN STEP.
+    probe="$(run_list probe "true" 2>&1 || true)"
+    check "a listed command reports its elapsed seconds" "$(printf '%s\n' "$probe" | grep -cE '^==> \[[0-9]+s\] true$' || true)" "1"
+    check "the list reports its own elapsed total" "$(printf '%s\n' "$probe" | grep -cE '^==> \[[0-9]+s\] probe list complete' || true)" "1"
     echo "design-pack self-test: passed=$pass failed=$failed"
     [ "$failed" -eq 0 ]
     ;;

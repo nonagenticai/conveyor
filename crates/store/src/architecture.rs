@@ -93,6 +93,17 @@ pub enum ArchitectureRule {
     /// The outcome names a change that is not an approved change row of the project.
     #[error("the outcome's change {0} is not an approved change row of this project")]
     OutcomeNotApproved(Uuid),
+    /// A phase-H outcome names exactly one change or kata, with only that kind's keys.
+    #[error("the {kind} phase-H outcome may not carry {key:?}; it names exactly one outcome")]
+    OutcomeShape {
+        /// The declared kind.
+        kind: String,
+        /// The key that does not belong to it.
+        key: String,
+    },
+    /// The project already records its one phase-H outcome.
+    #[error("the project already records its one phase-H outcome")]
+    OutcomeAlreadyRecorded,
     /// The score set is not the standard's full set.
     #[error("the {what} assessment is missing or repeats {value:?}")]
     AssessmentIncomplete {
@@ -124,6 +135,14 @@ pub enum ArchitectureRule {
     /// Phase G's live delivery contract has no compliance review.
     #[error("Phase G needs a compliance review of the live delivery contract")]
     ComplianceReviewMissing,
+    /// An artefact cannot be approved without its standard type.
+    #[error("an artefact is approved only when it names its standard type")]
+    ArtifactTypeRequired,
+    /// A contract cannot be approved without a declared enacting action.
+    #[error(
+        "a contract is approved only when it declares at least one architecture.* enacting action"
+    )]
+    EnactingActionRequired,
     /// The Phase-G review is non-conformant and no waiver covers it.
     #[error("a non-conformant Phase-G review needs an active, unexpired waiver")]
     ComplianceWaiverMissing,
@@ -136,6 +155,27 @@ pub enum ArchitectureRule {
     /// The deferral's approval is not an approved decision about this project.
     #[error("the kata deferral {0} is not an approved decision of this project")]
     KataDeferralNotApproved(Uuid),
+    /// An iteration kind outside `development | transition | governance` (0138).
+    #[error("unknown architecture iteration kind {kind:?}")]
+    IterationKindUnknown {
+        /// The caller's value.
+        kind: String,
+    },
+    /// An iteration ordinal below 1.
+    #[error("an architecture iteration ordinal starts at 1")]
+    IterationOrdinalInvalid,
+    /// A focus outside `core | light | informal` (0138).
+    #[error("unknown architecture iteration focus {focus:?}")]
+    FocusUnknown {
+        /// The caller's value.
+        focus: String,
+    },
+    /// A mandatory artefact type cannot be marked `informal`: the focus never weakens the gate.
+    #[error("the mandatory artefact type {artifact_type:?} cannot be informal")]
+    MandatoryFocusInformal {
+        /// The artefact type's stable key.
+        artifact_type: String,
+    },
 }
 
 /// An artefact row.
@@ -315,6 +355,10 @@ pub struct ContractRecord {
     pub title: String,
     /// The contract body.
     pub body: Value,
+    /// The `architecture.*` actions the contract declares it enacts.
+    pub enacting_actions: Vec<String>,
+    /// Why a superseded contract has no successor, when it is terminal.
+    pub terminal_reason: Option<String>,
     /// draft | live | superseded.
     pub status: String,
     /// The approving gate.
@@ -432,6 +476,8 @@ pub struct PhaseAdvance {
     pub artifact_ids: Vec<Uuid>,
     /// The live contract that closed it, if one was required.
     pub contract_id: Option<Uuid>,
+    /// The compliance review that evidenced the phase, for a review-gated phase (G/H).
+    pub review_id: Option<Uuid>,
 }
 
 const ARTIFACT_COLUMNS: &str = "id, project_id, artifact_type_id, phase_code, plateau, \
@@ -445,8 +491,9 @@ const PROFILE_COLUMNS: &str = "id, key, name, phase_set, artifact_requirements, 
     status, adopted_at, board_decision_id, version";
 const BODY_COLUMNS: &str = "id, kind, key, name, charter, commissioning_authority, \
     decision_limits, members, meeting_type_key, status, version";
-const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, status, \
-    approval_id, approved_by, approved_at, requested_by, supersedes_id, superseded_by_id, version";
+const CONTRACT_COLUMNS: &str = "id, project_id, kind, phase_code, title, body, enacting_actions, \
+    terminal_reason, status, approval_id, approved_by, approved_at, requested_by, supersedes_id, \
+    superseded_by_id, version";
 const REVIEW_COLUMNS: &str = "id, project_id, contract_id, level, findings, evidence, outcome, \
     reviewed_by, reviewed_at, version";
 const WAIVER_COLUMNS: &str = "id, review_id, owner_user_id, reason, cost_impact, risk_impact, \
@@ -870,6 +917,245 @@ pub async fn list_standard_tx(
         .await?)
 }
 
+// ── architecture iterations and their focus matrix (#1593) ──────────────────────────────
+
+/// The guide's iteration kinds (slide 22).
+const ITERATION_KINDS: [&str; 3] = ["development", "transition", "governance"];
+/// The guide's per-artefact focus levels.
+const FOCUS_LEVELS: [&str; 3] = ["core", "light", "informal"];
+
+const ITERATION_COLUMNS: &str =
+    "id, project_id, kind, ordinal, title, version, created_at, updated_at";
+
+/// One architecture iteration.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct IterationRecord {
+    /// Row id.
+    pub id: Uuid,
+    /// The project the iteration belongs to.
+    pub project_id: Uuid,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number within the kind, from 1.
+    pub ordinal: i32,
+    /// A display title; empty when absent.
+    pub title: String,
+    /// The optimistic-concurrency version.
+    pub version: i64,
+    /// When the row was created.
+    pub created_at: DateTime<Utc>,
+    /// When it last changed.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The fields a new iteration carries.
+#[derive(Clone, Debug)]
+pub struct NewIteration {
+    /// The project.
+    pub project_id: Uuid,
+    /// `development | transition | governance`.
+    pub kind: String,
+    /// The round number, from 1.
+    pub ordinal: i32,
+    /// A display title.
+    pub title: String,
+}
+
+/// Create one iteration; a duplicate (project, kind, ordinal) is the store's `409`.
+pub async fn create_iteration_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    new: &NewIteration,
+) -> Result<IterationRecord, ArchitectureStoreError> {
+    if !ITERATION_KINDS.contains(&new.kind.as_str()) {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::IterationKindUnknown {
+                kind: new.kind.clone(),
+            },
+        ));
+    }
+    if new.ordinal < 1 {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::IterationOrdinalInvalid,
+        ));
+    }
+    let project_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM project WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(new.project_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !project_exists {
+        return Err(ArchitectureStoreError::NotFound("project"));
+    }
+    let sql = format!(
+        "INSERT INTO architecture_iteration (tenant_id, project_id, kind, ordinal, title)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING {ITERATION_COLUMNS}"
+    );
+    let row: IterationRecord = sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(new.project_id)
+        .bind(&new.kind)
+        .bind(new.ordinal)
+        .bind(new.title.trim())
+        .fetch_one(&mut *conn)
+        .await?;
+    Ok(row)
+}
+
+/// List a project's iterations in kind/ordinal order.
+pub async fn list_iterations_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<IterationRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {ITERATION_COLUMNS} FROM architecture_iteration
+          WHERE tenant_id = $1 AND project_id = $2
+          ORDER BY kind, ordinal"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(project_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// Read one iteration.
+pub async fn get_iteration_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<IterationRecord>, ArchitectureStoreError> {
+    let sql = format!(
+        "SELECT {ITERATION_COLUMNS} FROM architecture_iteration
+          WHERE tenant_id = $1 AND id = $2"
+    );
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?)
+}
+
+/// One artefact type of the iteration's focus matrix; `focus` is `None` for a blank cell.
+#[derive(Clone, Debug, sqlx::FromRow)]
+pub struct IterationFocusRecord {
+    /// The artefact type id.
+    pub artifact_type_id: Uuid,
+    /// The artefact type's stable key.
+    pub artifact_type_key: String,
+    /// `core | light | informal`, or `None` when the matrix leaves the cell blank.
+    pub focus: Option<String>,
+    /// Whether the standard marks the artefact type mandatory.
+    pub mandatory: bool,
+}
+
+/// The iteration's focus over every artefact type of the tenant's standard.
+pub async fn list_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+) -> Result<Vec<IterationFocusRecord>, ArchitectureStoreError> {
+    let sql = "SELECT t.id AS artifact_type_id, t.key AS artifact_type_key, t.mandatory, f.focus
+                 FROM artifact_type t
+                 LEFT JOIN architecture_iteration_focus f
+                   ON f.tenant_id = t.tenant_id AND f.artifact_type_id = t.id
+                  AND f.iteration_id = $2
+                WHERE t.tenant_id = $1
+                ORDER BY t.phase_code, t.plateau, t.position, t.key";
+    Ok(sqlx::query_as(AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(iteration_id)
+        .fetch_all(&mut *conn)
+        .await?)
+}
+
+/// Set one cell of the focus matrix.
+///
+/// A mandatory artefact type cannot be `informal`: the focus is an additional tailoring layer,
+/// never a way to weaken the phase gate that `mandatory_sets_tx` enforces.
+pub async fn set_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+    artifact_type_id: Uuid,
+    focus: &str,
+) -> Result<(), ArchitectureStoreError> {
+    if !FOCUS_LEVELS.contains(&focus) {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::FocusUnknown {
+                focus: focus.to_owned(),
+            },
+        ));
+    }
+    let iteration_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM architecture_iteration WHERE tenant_id = $1 AND id = $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if !iteration_exists {
+        return Err(ArchitectureStoreError::NotFound("architecture iteration"));
+    }
+    let artifact: Option<(String, bool)> =
+        sqlx::query_as("SELECT key, mandatory FROM artifact_type WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(artifact_type_id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((key, mandatory)) = artifact else {
+        return Err(ArchitectureStoreError::NotFound("artifact type"));
+    };
+    if mandatory && focus == "informal" {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::MandatoryFocusInformal { artifact_type: key },
+        ));
+    }
+    sqlx::query(
+        "INSERT INTO architecture_iteration_focus
+             (tenant_id, iteration_id, artifact_type_id, focus)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tenant_id, iteration_id, artifact_type_id)
+         DO UPDATE SET focus = EXCLUDED.focus,
+                       version = architecture_iteration_focus.version + 1,
+                       updated_at = now()",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .bind(artifact_type_id)
+    .bind(focus)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Clear one cell of the focus matrix; a missing row is a `404`.
+pub async fn clear_iteration_focus_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    iteration_id: Uuid,
+    artifact_type_id: Uuid,
+) -> Result<(), ArchitectureStoreError> {
+    let removed = sqlx::query(
+        "DELETE FROM architecture_iteration_focus
+          WHERE tenant_id = $1 AND iteration_id = $2 AND artifact_type_id = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration_id)
+    .bind(artifact_type_id)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if removed == 0 {
+        return Err(ArchitectureStoreError::NotFound("iteration focus"));
+    }
+    Ok(())
+}
+
 async fn insert_entries_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1167,6 +1453,13 @@ pub async fn approve_artifact_tx(
     if current.version != expected {
         return Err(ArchitectureStoreError::Stale("architecture artefact"));
     }
+    // An approved artefact is a claim about the standard's type; an untyped row cannot say
+    // which mandatory requirement it satisfies (conveyor#1575, P2).
+    if current.artifact_type_id.is_none() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::ArtifactTypeRequired,
+        ));
+    }
     ensure_artifact_complete_tx(&mut *conn, tenant, &current).await?;
     let sql = format!(
         "UPDATE architecture_artifact
@@ -1187,6 +1480,13 @@ pub async fn approve_artifact_tx(
 }
 
 /// Supersede an artefact with a new draft version; the approved body is unchanged.
+///
+/// The new draft carries the source's `architecture_artifact_entry` rows in the same
+/// transaction (#1628), so a catalogue, principles catalogue or matrix stays complete for its
+/// approve. The source's `expected` version guards the final write: if the source moved under
+/// the caller (a concurrent `update_artifact_tx`, or a second supersede), the function returns
+/// [`ArchitectureStoreError::Stale`] and the caller's transaction rolls back rather than
+/// committing a draft that missed a concurrently committed entry.
 pub async fn supersede_artifact_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1224,17 +1524,44 @@ pub async fn supersede_artifact_tx(
         .bind(author)
         .fetch_one(&mut *conn)
         .await?;
+    // A supersede carries the artefact's body (#1628): a catalog, principles catalog or matrix
+    // is its entries, and the approve refuses an empty one. The copy is in this transaction, so
+    // a failure leaves the source approved and no bodyless draft behind. A new artefact has no
+    // entries, so the insert is idempotent by construction.
     sqlx::query(
-        "UPDATE architecture_artifact
-            SET status = 'superseded', superseded_by_id = $3, version = version + 1,
-                updated_at = now()
-          WHERE tenant_id = $1 AND id = $2",
+        "INSERT INTO architecture_artifact_entry
+            (tenant_id, artifact_id, axis_a, axis_b, value, position)
+         SELECT tenant_id, $3, axis_a, axis_b, value, position
+           FROM architecture_artifact_entry
+          WHERE tenant_id = $1 AND artifact_id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(record.id)
     .execute(&mut *conn)
     .await?;
+    // The source can move between the read above and this write: a draft/in_review source is
+    // editable through `update_artifact_tx` (which appends entries), and a second supersede can
+    // race this one. The expected version is the guard. Without it a concurrent edit committed
+    // after the entries snapshot would land on the source while the new draft silently lacks
+    // it; with it the statement matches no row and the caller gets `Stale`, so its transaction
+    // rolls back — no draft, no lost cell — and the caller retries on the fresh version.
+    let superseded = sqlx::query(
+        "UPDATE architecture_artifact
+            SET status = 'superseded', superseded_by_id = $3, version = version + 1,
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2 AND version = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(record.id)
+    .bind(expected)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if superseded == 0 {
+        return Err(ArchitectureStoreError::Stale("architecture artefact"));
+    }
     Ok(record)
 }
 
@@ -2204,10 +2531,25 @@ pub async fn request_contract_tx(
         .execute(&mut *conn)
         .await?;
     }
+    // The declaration is authored in the contract body; the typed column is the projection the
+    // approve validates, so an untyped JSON blob cannot pass as a declared action set
+    // (conveyor#1575, P3).
+    let enacting_actions: Vec<String> = new
+        .body
+        .get("enacting_actions")
+        .and_then(Value::as_array)
+        .map(|rows| {
+            rows.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     let sql = format!(
         "INSERT INTO architecture_contract
-            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            (tenant_id, project_id, kind, phase_code, title, body, supersedes_id, requested_by,
+             enacting_actions)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING {CONTRACT_COLUMNS}"
     );
     let record: ContractRecord = sqlx::query_as(AssertSqlSafe(sql))
@@ -2219,6 +2561,7 @@ pub async fn request_contract_tx(
         .bind(&new.body)
         .bind(new.supersedes_id)
         .bind(new.requested_by)
+        .bind(&enacting_actions)
         .fetch_one(&mut *conn)
         .await
         .map_err(ArchitectureStoreError::Database)?;
@@ -2259,6 +2602,13 @@ pub async fn approve_contract_tx(
             what: "architecture contract",
             why: "only a draft contract can be approved",
         });
+    }
+    // A contract is the vocabulary of the actions it enacts; an approval without one is a
+    // contract that promises nothing (conveyor#1575, P3).
+    if current.enacting_actions.is_empty() {
+        return Err(ArchitectureStoreError::Illegal(
+            ArchitectureRule::EnactingActionRequired,
+        ));
     }
     let live: bool = sqlx::query_scalar(
         "SELECT EXISTS (
@@ -2757,11 +3107,18 @@ pub async fn advance_phase_tx(
             }
         }
     }
+    // The review id the phase's evidence cites. The capability's rule table (`PHASE_RULES`)
+    // says which phases are review-gated; this code applies the rule, it does not name a phase.
+    let mut compliance_review_id: Option<Uuid> = None;
+    let rule = vocab::phase_rule(requested);
     // Phase G is the design gate for every delivery project, whatever its track: a live
     // delivery contract, its one compliance review, and — for a non-conformant verdict — an
     // active waiver. The profile's own contract kind above is additional, never a substitute.
-    if requested == "g" {
+    if rule.is_some_and(|rule| rule.closes_on_design_gate) {
         let contract = assert_phase_g_tx(&mut *conn, tenant, project_id).await?;
+        compliance_review_id = review_for_contract_tx(&mut *conn, tenant, contract.id)
+            .await?
+            .map(|review| review.id);
         contract_id.get_or_insert(contract.id);
     }
     // Phase H: EXACTLY ONE typed outcome must be recorded, and it must sit on the project's
@@ -2769,9 +3126,9 @@ pub async fn advance_phase_tx(
     // other contract (a draft, or a non-delivery kind) is not the phase's improvement verdict,
     // and a second outcome is a conflict rather than a stronger case. The partial unique index
     // `architecture_compliance_review_one_outcome` refuses the second row at the table.
-    if requested == "h" {
-        let outcomes: Vec<(String, String)> = sqlx::query_as(
-            "SELECT c.status, c.kind
+    if rule.is_some_and(|rule| rule.closes_on_typed_outcome) {
+        let outcomes: Vec<(Uuid, String, String)> = sqlx::query_as(
+            "SELECT r.id, c.status, c.kind
                FROM architecture_compliance_review r
                JOIN architecture_contract c
                  ON c.tenant_id = r.tenant_id AND c.id = r.contract_id
@@ -2788,8 +3145,11 @@ pub async fn advance_phase_tx(
                     ArchitectureRule::OutcomeRequired,
                 ));
             }
-            [(status, kind)]
-                if status.as_str() == "live" && kind.as_str() == "delivery_contract" => {}
+            [(review_id, status, kind)]
+                if status.as_str() == "live" && kind.as_str() == "delivery_contract" =>
+            {
+                compliance_review_id = Some(*review_id);
+            }
             [_] => {
                 return Err(ArchitectureStoreError::Illegal(
                     ArchitectureRule::OutcomeNotOnDeliveryContract,
@@ -2806,6 +3166,7 @@ pub async fn advance_phase_tx(
     let evidence = json!({
         "artifacts": artifact_ids.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "contract": contract_id.map(|id| id.to_string()),
+        "compliance_review": compliance_review_id.map(|id| id.to_string()),
     });
     // $3, not $4: three binds are supplied, and Postgres refuses a gap in the parameter list.
     sqlx::query(
@@ -2823,6 +3184,7 @@ pub async fn advance_phase_tx(
         next_phase: vocab::next_phase(requested).map(str::to_owned),
         artifact_ids,
         contract_id,
+        review_id: compliance_review_id,
     })
 }
 
@@ -2867,12 +3229,28 @@ pub async fn record_review_tx(
         });
     }
     if let Some(outcome) = &new.outcome {
-        let kind = outcome.get("kind").and_then(Value::as_str).unwrap_or("");
-        if kind != "change" && kind != "kata" {
+        // The rule table owns the outcome's shape: one kind, and only that kind's keys. A
+        // change that also carries a kata (or any other key) is a second outcome, refused.
+        let Some(object) = outcome.as_object() else {
+            return Err(ArchitectureStoreError::Conflict {
+                what: "phase-H outcome",
+                why: "the outcome is an object naming exactly one change or kata",
+            });
+        };
+        let kind = object.get("kind").and_then(Value::as_str).unwrap_or("");
+        let Some(allowed) = vocab::outcome_keys(kind) else {
             return Err(ArchitectureStoreError::Conflict {
                 what: "phase-H outcome",
                 why: "the outcome kind must be change or kata",
             });
+        };
+        if let Some(key) = object.keys().find(|key| !allowed.contains(&key.as_str())) {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::OutcomeShape {
+                    kind: kind.to_owned(),
+                    key: key.as_str().to_owned(),
+                },
+            ));
         }
         if kind == "change" {
             let change_id = outcome
@@ -2979,6 +3357,25 @@ pub async fn record_review_tx(
                     }
                 }
             }
+        }
+        // One project, one outcome. The kind's own checks run first, so a malformed or
+        // unapproved second outcome is refused for its defect; a well-formed second outcome is
+        // refused by name here, before the table's partial unique index
+        // (`architecture_compliance_review_one_outcome`) turns it into a raw database error.
+        let recorded: bool = sqlx::query_scalar(
+            "SELECT EXISTS (
+                SELECT 1 FROM architecture_compliance_review
+                 WHERE tenant_id = $1 AND project_id = $2 AND outcome IS NOT NULL
+            )",
+        )
+        .bind(tenant.as_uuid())
+        .bind(new.project_id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if recorded {
+            return Err(ArchitectureStoreError::Illegal(
+                ArchitectureRule::OutcomeAlreadyRecorded,
+            ));
         }
     }
     let sql = format!(

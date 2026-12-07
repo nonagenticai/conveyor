@@ -11,10 +11,16 @@ source says*, and that is a small, hand-written model plus the facts rendered in
 |---|---|---|
 | **Instance** | one record's facts satisfy the model (`checkSlice facts = true` / `checkRecord facts = true` / `checkLedger facts = true`, closed `by decide`) | rendered per record by `crates/actions/src/proof/render.rs` |
 | **Universal** | the model's own properties, for every state (`closed_is_terminal`, `no_self_transition`, `accepted_path_carries_evidence`) | `DeliveryModel.lean`, proven once |
-| **Bundle** | a release's leaf certificate digests are exactly the expected set, with no duplicate and none missing | rendered by `crates/actions/src/proof/programme.rs` |
+| **Bundle** | a release's leaf certificate digests are exactly the expected set, with no duplicate and none missing; the release gate separately resolves each named certificate and refuses an `unproven` leaf | rendered by `crates/actions/src/proof/programme.rs`; resolved by `crates/actions/src/pm/mod.rs` |
 
 An instance certificate is only worth what the model is worth, which is why the model travels
 **inside every certificate's source**: a reader does not have to trust our copy of it.
+
+**A bundle is a set statement, not a verdict about its leaves.** The release gate
+(`resolve_lean_proof`) resolves every certificate a bundle names against the stored row: the leaf
+must be `proven`, on the bundle's specification, with an intact digest and facts, and must not
+itself be a bundle. A bundle that names an `unproven` leaf is refused, naming the slice and the
+verdict, so a `proven` bundle cannot launder an unproven leaf.
 
 ## What is proven, and what is assumed
 

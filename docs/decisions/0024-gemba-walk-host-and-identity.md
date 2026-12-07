@@ -4,8 +4,8 @@
 delegation of 2026-11-22 (reference `01a1fb9f-ac2d-732d-b274-1079be3dd2b3`; expiry 2027-02-18) —
 not a human signature · **Owner direction:** 2026-11-27 · **Change request:** CR-WALK-001
 (`docs/plans/inception/GEMBA-WALK/08-change-request-001-host-and-identity.md`)
-**Supersedes in part:** ADR 0021 decision 1 (the `/walk/` sub-site on the operator origin) and
-decision 4's "same public client" default; SPEC_V2 D67 in part.
+**Supersedes in part:** ADR 0021 decision 1 (the `/walk/` sub-site on the operator origin),
+decision 4's "same public client" default, and its app-normative stance.
 
 ## Context
 

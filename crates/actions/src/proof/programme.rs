@@ -11,10 +11,11 @@
 //! * each leaf names a distinct **certificate digest**, so one certificate cannot stand in for two
 //!   slices.
 //!
-//! What it does not prove: that a leaf's digest names a certificate that is `proven`. That is the
-//! store's own check (a certificate's verdict is fixed at write time and its digest covers it), and
-//! a reader who wants it re-runs `proofs.reverify` for each leaf. The bundle is a set statement, and
-//! pretending otherwise would be the exact kind of over-claim this corpus exists to avoid.
+//! The bundle itself is therefore a **set statement**. The release gate
+//! ([`crate::pm::resolve_lean_proof`]) resolves each leaf digest against the stored certificate and
+//! refuses a bundle with an `unproven`, missing, tampered or off-spec leaf, so a `proven` bundle
+//! cannot launder an unproven leaf. A reader can still re-run `proofs.reverify` for each leaf; the
+//! bundle is not itself a verdict about its leaves.
 //!
 //! The expected set is an **input**, named by the caller and recorded in the evidence document. It
 //! is never re-derived at prove time: a slice becoming built is a new certificate and a new bundle,
@@ -39,11 +40,13 @@ use super::render;
 /// request carries the four delivery artefacts, owner 2026-12-02), and again at the #1244
 /// merge (the work-package spec artefact and `run.work_package_spec_version`), and again at
 /// the #1237 merge, where this lane's §5.8 public-record edit met main's walk-coverage, D78
-/// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer). The Lean
+/// and #1244 spec edits, and again at the #1169 merge (§4.7/§10.3, the U4 data layer), and at
+/// the #1595 lane merge (the SAFe 6.0 pin: §8.2 rewritten to the tranche-as-ART model, §8.6,
+/// D79). The Lean
 /// model (`DeliveryModel.lean`) is unchanged,
 /// so this is a spec re-pin, not a model edit: certificates stored under the previous digest
 /// remain valid against the model they were proven on and are never re-rendered.
-pub const SPEC_V2_SHA256: &str = "fab4e4a8da2c7db419893417611b56696171c5a372d4682d4c9794f372bc43de";
+pub const SPEC_V2_SHA256: &str = "9bb6fccc4fccb2e2d3dd4298ae07c0f3f6e30abc254b6a63362311c693ef4d21";
 
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
@@ -96,4 +99,39 @@ pub fn facts(expected: &[String], leaves: &[Leaf]) -> Value {
         "expected": expected,
         "leaves": leaves,
     })
+}
+
+/// The leaves a programme bundle's facts name, fail-closed on a malformed document.
+///
+/// The release gate must read the same leaf pairs [`facts`] wrote, so the shape lives beside it
+/// rather than being re-interpreted in the gate. A bundle whose facts are not a programme document,
+/// whose `leaves` is not an array of `[slice, digest]` pairs, or which names no leaf is refused
+/// rather than silently treated as a bundle with nothing to check.
+pub fn leaf_pairs(facts: &Value) -> Result<Vec<Leaf>, String> {
+    if facts.get("kind").and_then(Value::as_str) != Some("programme") {
+        return Err(format!(
+            "kind is {:?}, not \"programme\"",
+            facts.get("kind").and_then(Value::as_str)
+        ));
+    }
+    let Some(leaves) = facts.get("leaves").and_then(Value::as_array) else {
+        return Err("leaves is not an array".to_owned());
+    };
+    if leaves.is_empty() {
+        return Err("leaves names no leaf".to_owned());
+    }
+    let mut pairs = Vec::with_capacity(leaves.len());
+    for (index, leaf) in leaves.iter().enumerate() {
+        let Some(pair) = leaf.as_array().filter(|pair| pair.len() == 2) else {
+            return Err(format!("leaf {index} is not a [slice, digest] pair"));
+        };
+        let (Some(slice), Some(digest)) = (pair[0].as_str(), pair[1].as_str()) else {
+            return Err(format!("leaf {index} does not name two strings"));
+        };
+        if slice.is_empty() || digest.is_empty() {
+            return Err(format!("leaf {index} has an empty slice or digest"));
+        }
+        pairs.push(Leaf::new(slice, digest));
+    }
+    Ok(pairs)
 }

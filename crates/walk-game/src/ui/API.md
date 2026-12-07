@@ -56,13 +56,13 @@ API), give every interactive node a `UiKey`, and return the entities the caller 
 
 | module | frozen surface |
 |---|---|
-| `panel` | `PanelSpec { eyebrow, title, subtitle }`, `spawn_panel(..) -> Entity` |
+| `panel` | `PanelSpec { eyebrow, title, subtitle, header }` (LOOK-3 adds the optional image header), `spawn_panel(..) -> Entity` |
 | `button` | `ButtonSpec { key, label, kind }` (`ButtonKind::{Default, Primary, Ghost, Danger}`), `spawn_button(..) -> Entity`; emits `bevy_ui_widgets::Activate` |
 | `tabs` | `TabItem { key, label }`, `spawn_tabs(..) -> (Entity, Vec<Entity>)`, `TabKey`, `selected_key(..)`; selection is the list's `SelectedTab` |
 | `list` | `ListRowSpec { title, subtitle }`, `ListSpec { key, rows, active, max_height }`, `spawn_list(..) -> (Entity, Vec<Entity>)`, `RowKey`, `select_row(..)`, `key_rows(..)`; emits `ValueChange<Entity>` / `ReselectListRow` |
 | `table` | `TableColumn { label, width }`, `TableRowSpec { cells }`, `TableSpec`, `spawn_table(..) -> (Entity, Vec<Entity>)`; rows are list items (same events) |
 | `input` | `InputSpec { key, label, hint, initial, multiline }`, `spawn_input(..) -> (block, editable)`; the editable entity carries `EditableText` + `TextInput` |
-| `form` | `FormSpec { key, fields: Vec<FieldSpec>, submit, notify }` (P6 addition: `notify` — the widget toasts on validation; a screen that owns the submit sets false and reports the server's outcome itself), `Forms` registry, `FormRuntime { fields, slots, errors, submitted, pending, attempts, notify }`, `spawn_form(..)`; validation is `ui::form::validate`, errors render verbatim (`name: required`) |
+| `form` | `FormSpec { key, fields: Vec<FieldSpec>, submit, notify, initial }` (P6 addition: `notify` — the widget toasts on validation; a screen that owns the submit sets false and reports the server's outcome itself. D1 addition, additive: `initial` seeds named fields — the board's sheet edits the row it holds), `Forms` registry, `FormRuntime { fields, slots, errors, submitted, pending, attempts, notify }`, `spawn_form(..)`; validation is `ui::form::validate`, errors render verbatim (`name: required`) |
 | `scroll` | `ScrollSpec { key, lines, height }`, `spawn_scroll(..) -> Entity`; wheel + PageUp/PageDown |
 | `modal` | `ModalSpec { key, title, width }`, `ModalStack { open, is_open, top, close }`, `open_modal(..) -> dialog Entity`, `close_modal(..)`; the barrier root traps focus and closes on Esc/backdrop |
 | `toast` | `ToastKind::{Info, Success, Refusal}`, `Toasts::push(..)`, 4 s lifetime |

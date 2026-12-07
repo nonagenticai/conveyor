@@ -38,7 +38,10 @@ impl Plugin for DestinationsPlugin {
                 Startup,
                 install_entries.after(crate::shell::palette::build_entries),
             )
-            .add_systems(Update, (route_sync, screen::sync, submit, escape).chain());
+            .add_systems(
+                Update,
+                (route_sync, screen::sync, submit, stream_frames, escape).chain(),
+            );
     }
 }
 
@@ -68,11 +71,15 @@ fn route_sync(
         && state::open(&path)
     {
         let level = state::open_level().unwrap_or(0);
-        runtime::mark_pending(Route {
+        let route = Route {
             level: Some(level),
             room: None,
             dest: Some(path),
-        });
+        };
+        // A player action creates a history entry. Pending then keeps the
+        // mirror from writing the departing floor over that new entry.
+        runtime::write_route(route.clone());
+        runtime::mark_pending(route);
         floor.0 = Some(level);
         selection.room = None;
     }
@@ -97,9 +104,9 @@ fn route_sync(
         (None, Some(_)) => state::close(),
         (None, None) => {}
     }
-    // The manifest arriving (sign-in) is what turns the denied reads live: reload them.
+    // A deep link can open before sign-in publishes the manifest.
     if state::is_open() && runtime::manifest_len() != state::manifest_len() {
-        state::refetch();
+        state::manifest_changed();
     }
 }
 
@@ -117,6 +124,17 @@ fn submit(mut forms: ResMut<Forms>) {
     {
         state::console_submit(object);
     }
+    // The board's action sheet: a card's or a lane's schema form.
+    if state::board_action_state().is_some()
+        && let Some(object) = forms.take_submitted(screen::board_form_key())
+    {
+        state::board_submit(object);
+    }
+}
+
+/// A live frame on the board's topic refetches the board (the issue's live-update scenario).
+fn stream_frames() {
+    state::stream_tick();
 }
 
 /// Esc closes the destination (unless a modal or a text field has the keyboard).

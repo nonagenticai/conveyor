@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="def-unbounded_loop" targetNamespace="http://example.invalid/unbounded_loop">
+  <bpmn:process id="unbounded_loop_process" name="unbounded_loop" isExecutable="false">
+    <bpmn:startEvent id="start">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="review">
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:incoming>f4</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="gateway_loop">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="revise">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="end_done">
+      <bpmn:incoming>f5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="review"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="review" targetRef="gateway_loop"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="gateway_loop" targetRef="revise" name="retry"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="revise" targetRef="review"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="gateway_loop" targetRef="end_done" name="done"/>
+  </bpmn:process>
+</bpmn:definitions>

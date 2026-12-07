@@ -32,7 +32,8 @@ The walk's parity claim is machine-checked, never prose. This script has two job
 
 `--gate=P6` is the strict completeness mode wired at S4: an absent census row is a failure.
 `--check` deliberately accepts absence — a destination owned by a not-yet-started sibling is
-`absent`, not a gap. The four failure modes are fixture-tested by `--self-test`.
+`absent`, not a gap. The five failure modes (the fifth is #1457's unclassified app-only action)
+are fixture-tested by `--self-test`.
 
 The census is a frozen comparator. When actions or routes land after the freeze, the live
 drift is recorded in the coverage (`drift`) and fails `--gate=P6`; it does not fail `--check`,
@@ -119,6 +120,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/build/process-map/:map_id": ("procedures", "S2", "e2e/procedures-governance/process-map.spec.ts"),
     "/authoring": ("procedures", "S2", "e2e/procedures-governance/authoring.spec.ts"),
     "/design/adm": ("governance", "S2", "e2e/procedures-governance/adm.spec.ts"),
+    "/documents": ("governance", "S2", "e2e/procedures-governance/documents.spec.ts"),
     "/architecture": ("governance", "S2", "e2e/procedures-governance/architecture.spec.ts"),
     "/design/requirements": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
     "/design/requirements/:id": ("governance", "S2", "e2e/procedures-governance/requirements.spec.ts"),
@@ -139,6 +141,7 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     "/measure": ("measure", "S3", "e2e/measure-operations-utilities/measure.spec.ts"),
     "/measure/usage": ("measure", "S3", "e2e/measure-operations-utilities/usage.spec.ts"),
     "/measure/prompt-audit": ("measure", "S3", "e2e/measure-operations-utilities/prompt-audit.spec.ts"),
+    "/recipes": ("measure", "S3", "e2e/measure-operations-utilities/recipes.spec.ts"),
     "/metering": ("measure", "S3", "e2e/measure-operations-utilities/metering.spec.ts"),
     "/operations": ("operations", "S3", "e2e/measure-operations-utilities/operations.spec.ts"),
     "/search": ("utilities", "S3", "e2e/measure-operations-utilities/search.spec.ts"),
@@ -639,6 +642,41 @@ def modules_present() -> dict[str, bool]:
     return detect_modules(walk_sources(WALK))
 
 
+def walk_action_names() -> set[str]:
+    """The action names the walk's own source references.
+
+    A destination names its action as a string literal (`ctx.hasAction("evals.list")`,
+    `ctx.api.invoke("benchmarks.runs", …)`). A name found in a shipped source file is an
+    affordance seam; a name found only in a `*.test.js` is a test, not a control, so tests are
+    excluded exactly as the capability greps exclude them.
+    """
+    pattern = re.compile(r'"([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)"')
+    found: set[str] = set()
+    for path in (WALK / "src").rglob("*.js"):
+        if path.name.endswith(".test.js"):
+            continue
+        found.update(pattern.findall(path.read_text()))
+    return found
+
+
+def web_action_names(census: dict[str, Any]) -> set[str]:
+    """The census actions the operator console references.
+
+    `apps/web` is the console; a census action named there and absent from the walk's source is
+    the app-only row P4 dispositions. The check is a literal reference, the same proof class the
+    capability greps use: a source seam, not a browser.
+    """
+    names = {row["name"] for row in census["actions"]}
+    console = ROOT / "apps/web/src"
+    found: set[str] = set()
+    for path in console.rglob("*.rs"):
+        text = path.read_text()
+        for name in names:
+            if f'"{name}"' in text:
+                found.add(name)
+    return found
+
+
 def normalize_spec(file: str) -> str:
     """A Playwright report file as a walk-relative spec path.
 
@@ -757,6 +795,9 @@ def build_coverage(
             gaps.append(f"exemption {surface!r}: no signer")
         if surface not in known_surfaces:
             gaps.append(f"exemption {surface!r}: not a census surface")
+        disposition = ex.get("disposition", "exempt")
+        if disposition not in ("plan", "exempt"):
+            gaps.append(f"exemption {surface!r}: disposition {disposition!r} is not plan|exempt")
         try:
             when = dt.date.fromisoformat(expires)
         except ValueError:
@@ -765,6 +806,17 @@ def build_coverage(
         if when < today:
             expired.append(surface)
             gaps.append(f"exemption {surface!r}: expired {expires}")
+
+    # P4 (#1457): every action the console references and the walk's source does not is
+    # app-only. It carries a disposition — a walk source reference is the affordance; otherwise
+    # the committed exemption record names it with a reason (a §4.2 plan or a deliberate
+    # web-only surface). No app-only row stays unclassified.
+    walk_names = walk_action_names()
+    app_only = sorted(web_action_names(census) - walk_names)
+    exempt_surfaces = {ex.get("surface", "") for ex in exemptions}
+    for name in app_only:
+        if name not in exempt_surfaces:
+            gaps.append(f"action {name}: app-only and unclassified")
 
     # Live drift: the census is the comparator, so a changed source is reported and fails P6,
     # never silently absorbed.
@@ -798,6 +850,9 @@ def build_coverage(
         "actions_absent": sum(1 for a in actions if a["status"] == "absent"),
         "actions_reachable": sum(1 for a in actions if a["status"] == "reachable"),
         "actions_schema_rendered": sum(1 for a in actions if a["status"] == "schema-rendered"),
+        # P4 (#1457): the console-referenced, walk-absent set and its disposition coverage.
+        "actions_app_only": len(app_only),
+        "actions_app_only_unclassified": sum(1 for name in app_only if name not in exempt_surfaces),
     }
     return {
         "schema": 1,
@@ -927,6 +982,24 @@ def self_test() -> int:
     action_claim = {"routes": [], "actions": [{"name": "x.read", "status": "reachable"}]}
     gaps = build_coverage(census, {}, [], committed=action_claim, modules=no_caps)["gaps"]
     ok(any("has no action-sheet module" in g for g in gaps), "failure 2: action claim without a sheet")
+
+    # Failure 5 (#1457): an app-only action must carry a disposition. The two source scans are
+    # patched to the fixture so the case needs no repo source; the exemption row is the plan.
+    global web_action_names, walk_action_names
+    saved_web, saved_walk = web_action_names, walk_action_names
+    try:
+        web_action_names = lambda _census: {"x.read"}
+        walk_action_names = lambda: set()
+        gaps = build_coverage(census, {}, [], committed=None, modules=no_caps)["gaps"]
+        ok(any("x.read: app-only and unclassified" in g for g in gaps),
+           "failure 5: app-only action without a disposition")
+        dispositioned = [{"surface": "x.read", "disposition": "plan", "reason": "fixture plan",
+                          "signer": "fixture", "expires": "2099-01-01"}]
+        gaps = build_coverage(census, {}, dispositioned, committed=None, modules=no_caps)["gaps"]
+        ok(not any("app-only and unclassified" in g for g in gaps),
+           "failure 5: dispositioned action is classified")
+    finally:
+        web_action_names, walk_action_names = saved_web, saved_walk
 
     verified_cov = {"routes": [{"walk": "/x", "registered": True, "status": "verified"}],
                     "actions": []}
@@ -1165,7 +1238,23 @@ def check_screens(census: dict[str, Any]) -> list[str]:
         level = screen.get("level")
         if not isinstance(level, int) or not 0 <= level <= 8:
             gaps.append(f"screens: {path!r} level is {level!r}, expected 0..8")
-        reads = screen.get("reads") or []
+        reads = list(screen.get("reads") or [])
+        for section in screen.get("sections") or []:
+            kind = section.get("kind")
+            if kind == "board":
+                reads.extend([section.get("board") or {}, section.get("cards") or {}])
+                for action in (section.get("card_actions") or []) + (
+                    section.get("lane_actions") or []
+                ):
+                    if action.get("action") not in actions:
+                        gaps.append(
+                            f"screens: {path!r} board action {action.get('action')!r} "
+                            "is not a census action"
+                        )
+            elif kind == "table":
+                reads.append(section)
+            else:
+                gaps.append(f"screens: {path!r} has an unknown section kind {kind!r}")
         for read in reads:
             action = read.get("action")
             get = read.get("get")

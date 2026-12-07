@@ -1,0 +1,231 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-archimate-b-hld-v1",
+  "title": "BLOG-PROGRAMME — Business capability map (B / HLD)",
+  "description": "The eight capabilities a spec-compliant article exercises, from commission to retrieval assurance, with programme governance over them.",
+  "elements": [
+    {
+      "key": "cap-root",
+      "kind": "capability",
+      "name": "Blog programme",
+      "documentation": "One project per article, one run per article, one published evidence trail."
+    },
+    {
+      "key": "cap-commission",
+      "kind": "capability",
+      "name": "Commissioning",
+      "documentation": "One unclaimed BACKLOG row becomes a brief and a card, with the claim proved."
+    },
+    {
+      "key": "cap-evidence",
+      "kind": "capability",
+      "name": "Evidence acquisition",
+      "documentation": "Book, media, paper, web and repository evidence acquired with a citation that resolves."
+    },
+    {
+      "key": "cap-assurance",
+      "kind": "capability",
+      "name": "Evidence assurance",
+      "documentation": "Claims merged, validated and sliced; an unobtainable source stays an open question."
+    },
+    {
+      "key": "cap-authoring",
+      "kind": "capability",
+      "name": "Argument authoring",
+      "documentation": "Three framings judged, one article synthesised from slices, seven beats in order."
+    },
+    {
+      "key": "cap-review",
+      "kind": "capability",
+      "name": "Review and validation",
+      "documentation": "Mechanical rules and fresh editorial judgement, with a bounded fix loop."
+    },
+    {
+      "key": "cap-publish",
+      "kind": "capability",
+      "name": "Publication",
+      "documentation": "One PR with article, dossier, OG card and BACKLOG edit; no merge by conveyor."
+    },
+    {
+      "key": "cap-retrieval",
+      "kind": "capability",
+      "name": "Retrieval assurance",
+      "documentation": "The merged page is in the sitemap, ingested, and answers a site-chat question."
+    },
+    {
+      "key": "cap-govern",
+      "kind": "capability",
+      "name": "Programme governance",
+      "documentation": "Cycle time, rework, cost and gate refusals derived from the ledger."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b1",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-commission"
+    },
+    {
+      "key": "b2",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-evidence"
+    },
+    {
+      "key": "b3",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-assurance"
+    },
+    {
+      "key": "b4",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-authoring"
+    },
+    {
+      "key": "b5",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-review"
+    },
+    {
+      "key": "b6",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-publish"
+    },
+    {
+      "key": "b7",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-retrieval"
+    },
+    {
+      "key": "b8",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-govern"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "BLOG-PROGRAMME — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-root",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-commission",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-evidence",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-assurance",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-authoring",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-review",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-publish",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-retrieval",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "cap-govern",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5",
+        "b6",
+        "b7",
+        "b8"
+      ]
+    }
+  ]
+}

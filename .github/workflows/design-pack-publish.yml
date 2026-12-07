@@ -12,6 +12,24 @@ name: design-pack-publish
 on:
   push:
     branches: [main]
+    # #1675: the publisher is the one writer of refs/heads/design-pack-live and every main push
+    # used to serialize on it. Run it only for a change that can alter the pack; the manual
+    # publish still uses workflow_dispatch.
+    paths:
+      - "docs/design/**"
+      - "docs/decisions/**"
+      - "docs/evidence/**"
+      # #1675 re-audit: every script the publish executes, not only design-pack.sh. --data
+      # materialises the ref (build-design-pack.sh -> fetch-design-pack.sh), builds the source
+      # half, then runs board.py and the check-*.py checks; the publish commit is built by
+      # build-design-pack-ref.sh and the control snapshot written by control_snapshot.py. A
+      # change to any of them changes what the publish writes, so any of them must trigger it.
+      - "scripts/ci/*design-pack*.sh"
+      - "scripts/ci/*design-pack*.py"
+      - "scripts/ci/control_snapshot.py"
+      - "scripts/ci/board.py"
+      - "scripts/ci/check-*.py"
+      - "scripts/ci/tests/*.sh"
   workflow_dispatch:
 
 # Never cancel a publish: a force-update of the ref is atomic, and a mid-flight cancel would
@@ -30,6 +48,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      # The control snapshot (#1568) reads the queue truthfully: pull requests, their check runs
+      # and commit statuses, units and the merge queue. An unreadable section is recorded as
+      # unknown, never invented.
+      checks: read
+      issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -37,27 +61,70 @@ jobs:
           # origin/main~1 is the bootstrap source on the merge that removes the pack from the tree
           # (fetch-design-pack.sh walks back to the commit that still carries it).
           fetch-depth: 2
+      - name: mint the ci-bot App token (the machine-refs ruleset bypasses only this app)
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); these two publish jobs are their only
+          # consumers, on default-branch pushes.
+          app-id: ${{ secrets.CI_BOT_APP_ID }}
+          # zizmor: ignore[secrets-outside-env] — the ci-bot App credentials are repository
+          # secrets by design (no environment holds them); these two publish jobs are their only
+          # consumers, on default-branch pushes.
+          private-key: ${{ secrets.CI_BOT_APP_PRIVATE_KEY }}
+          # Scoped to the one ref push this job makes; the token never inherits the app's
+          # blanket installation permissions (zizmor github-app).
+          permission-contents: write
       - name: pandoc (the pages are rendered from source)
         run: |
           if ! command -v pandoc >/dev/null 2>&1; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq pandoc
           fi
-      - name: the pack's data checks (the one list CI runs)
-        run: bash scripts/ci/design-pack.sh --data
       - name: one atomic ref update, never a pull request
         env:
           GIT_AUTHOR_NAME: design pack publisher
           GIT_AUTHOR_EMAIL: record-publisher@nonagentic.ai
           GIT_COMMITTER_NAME: design pack publisher
           GIT_COMMITTER_EMAIL: record-publisher@nonagentic.ai
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
-          # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
-          # and a failed generation above never reaches this step, so the previous ref stands.
-          git push --force \
-            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "$commit:refs/heads/design-pack-live"
+          remote="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Two writers move this ref: this job and docs/design/scripts/publish-data.sh. Each
+          # attempt reads the ref immediately before the rebuild and leases the push on that
+          # value. When the ref exists, the rebuild runs with PACK_REQUIRE_REF=1: the strict fetch
+          # either consumes exactly that ref or fails the job — never a bootstrap fallback the
+          # lease cannot see. If a writer moves the ref in between, the lease is refused and the
+          # retry re-reads and rebuilds on the new base. The first publish has no ref to lease,
+          # so it builds from the bootstrap.
+          for attempt in 1 2 3; do
+            current=$(git ls-remote origin refs/heads/design-pack-live | cut -f1)
+            if [ -n "$current" ]; then
+              PACK_REQUIRE_REF=1 bash scripts/ci/design-pack.sh --data
+            else
+              bash scripts/ci/design-pack.sh --data
+            fi
+            # #1568: the mock's Build Control page reads this snapshot. It is measured at
+            # publish time from the authenticated Actions token; every unreadable field is
+            # recorded as unknown and named in the snapshot's errors, never fabricated. A failed
+            # run halts before the push, so the previous ref (with its older reading) stands and
+            # the page labels it stale.
+            GH_TOKEN="${GITHUB_TOKEN}" GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
+              SOURCE_SHA="${GITHUB_SHA}" \
+              python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+            commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
+            # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
+            # and a failed generation above never reaches this step, so the previous ref stands.
+            if git push \
+              --force-with-lease="refs/heads/design-pack-live:${current}" \
+              "$remote" "$commit:refs/heads/design-pack-live"; then
+              echo "design-pack-live: published $commit (attempt $attempt)"
+              exit 0
+            fi
+            echo "design-pack-live: lease refused; rebuilding on the new base (attempt $attempt)" >&2
+          done
+          echo "design-pack-live: 3 attempts lost the lease; another writer holds the ref" >&2
+          exit 1

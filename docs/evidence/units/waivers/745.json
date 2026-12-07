@@ -1,0 +1,24 @@
+{
+  "approval_url": "https://github.com/nonagenticai/conveyor/issues/1486#issuecomment-7413512504",
+  "approved_at": "2026-12-04",
+  "approved_by": "georgiedekker",
+  "class": "repairable",
+  "gaps": [
+    {
+      "kind": "execution",
+      "reason": "the delivering push run at 7388a4d04983b7acab8eb309bdc5feaa3c07c367 is superseded; the tests' execution is unproven (the red or missing run is classified by #1477)",
+      "tags": [
+        "a_captured_bundle_produces_findings_in_each_deterministic_family",
+        "changed_attributes_are_named_with_their_direction",
+        "a_sparse_page_produces_content_findings",
+        "an_unsupported_claim_is_named_and_a_supported_one_is_not",
+        "the_registry_is_exactly_the_declared_set"
+      ]
+    }
+  ],
+  "prepared_at": "2026-12-04",
+  "prepared_by": "m4/claude conveyor#1486 session",
+  "schema": "conveyor.bdd-waiver/1",
+  "status": "approved",
+  "unit": 745
+}

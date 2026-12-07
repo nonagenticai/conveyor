@@ -91,6 +91,119 @@ pub struct WriteSpec {
     pub subscribe: Option<String>,
 }
 
+/// One screen section (schema v2): a read table, or the board.
+///
+/// A section is additive: a row that carries none parses exactly as v1 did, and the renderer
+/// keeps the v1 path for it. The board section is what makes a destination a real work surface
+/// instead of a flat table — lanes, cards and the per-row versioned actions.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Section {
+    /// One read block rendered as a table (the v1 block, addressable inside a section list).
+    Table(ReadSpec),
+    /// The board: lanes, cards and their actions (boxed: it is much larger than a table).
+    Board(Box<BoardSpec>),
+}
+
+/// One row action on the board (a card's or a lane's).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ActionSpec {
+    /// The action name (must be in the manifest to be drawn).
+    pub action: String,
+    /// The button's label.
+    #[serde(default)]
+    pub label: String,
+    /// Whether the action carries an approval id (the confirmation gate).
+    #[serde(default)]
+    pub destructive: bool,
+    /// The row property sent as `If-Match` (`version`).
+    #[serde(default)]
+    pub if_match_key: Option<String>,
+    /// A move: the input field the player picks a lane for (`list_id`); no schema sheet.
+    #[serde(default)]
+    pub move_to: Option<String>,
+}
+
+impl ActionSpec {
+    /// The button label (the action name when the catalog names none).
+    pub fn label(&self) -> &str {
+        if self.label.is_empty() {
+            &self.action
+        } else {
+            &self.label
+        }
+    }
+
+    /// The row's held version, when the action is versioned.
+    pub fn version_of(&self, row: &Value) -> Option<i64> {
+        self.if_match_key
+            .as_deref()
+            .and_then(|key| row.get(key))
+            .and_then(Value::as_i64)
+    }
+}
+
+/// The board section: two reads and the row actions.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BoardSpec {
+    /// The board view (`GET /api/boards/$board_id`); the lanes live at `lanes_key`.
+    pub board: ReadSpec,
+    /// The cards page (`GET /api/boards/$board_id/cards?limit=200`).
+    pub cards: ReadSpec,
+    /// The view key holding the lanes.
+    #[serde(default = "lanes_key_default")]
+    pub lanes_key: String,
+    /// The card property that names its lane.
+    #[serde(default = "lane_key_default")]
+    pub lane_key: String,
+    /// The columns drawn on each card row.
+    #[serde(default)]
+    pub card_columns: Vec<Column>,
+    /// The actions every card offers.
+    #[serde(default)]
+    pub card_actions: Vec<ActionSpec>,
+    /// The actions every lane offers.
+    #[serde(default)]
+    pub lane_actions: Vec<ActionSpec>,
+    /// The text an empty lane shows.
+    #[serde(default = "empty_lane_default")]
+    pub empty_lane: String,
+    /// The live subscription.
+    #[serde(default)]
+    pub live: Option<LiveSpec>,
+}
+
+fn lanes_key_default() -> String {
+    "lists".to_string()
+}
+
+fn lane_key_default() -> String {
+    "list_id".to_string()
+}
+
+fn empty_lane_default() -> String {
+    "No card in this lane.".to_string()
+}
+
+/// The board's live subscription.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct LiveSpec {
+    /// The topic template (`board:$board_id`); `$name` resolves from the path parameters.
+    pub topic: String,
+    /// The event names or prefixes the board refetches on (`resync`, `card.`, `list.`).
+    #[serde(default)]
+    pub events: Vec<String>,
+}
+
+impl LiveSpec {
+    /// Whether an event name is one the board follows.
+    pub fn wants(&self, event: &str) -> bool {
+        self.events
+            .iter()
+            .any(|filter| event == filter || event.starts_with(filter))
+    }
+}
+
 /// One destination screen.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ScreenSpec {
@@ -104,7 +217,10 @@ pub struct ScreenSpec {
     /// The floor the destination lives on (SPEC §4.1; 0 = Strategic 2).
     #[serde(default)]
     pub level: Option<u32>,
-    /// The read blocks, in display order.
+    /// The ordered sections (schema v2). Empty for a v1 row.
+    #[serde(default)]
+    pub sections: Vec<Section>,
+    /// The read blocks, in display order (the v1 path).
     #[serde(default)]
     pub reads: Vec<ReadSpec>,
     /// The primary write, when the destination owns one.
@@ -117,6 +233,45 @@ pub struct ScreenSpec {
     /// The generic action console: every manifest action, describable and invocable.
     #[serde(default)]
     pub console: bool,
+}
+
+impl ScreenSpec {
+    /// Every read the screen fetches, in display order: the sections' reads first, then the
+    /// legacy `reads` (a v2 row carries its blocks only in `sections`).
+    pub fn read_specs(&self) -> Vec<ReadSpec> {
+        let mut out = Vec::new();
+        for section in &self.sections {
+            match section {
+                Section::Table(read) => out.push(read.clone()),
+                Section::Board(board) => {
+                    out.push(board.board.clone());
+                    out.push(board.cards.clone());
+                }
+            }
+        }
+        out.extend(self.reads.iter().cloned());
+        out
+    }
+
+    /// The board section, if the screen has one.
+    pub fn board(&self) -> Option<&BoardSpec> {
+        self.sections.iter().find_map(|section| match section {
+            Section::Board(board) => Some(board.as_ref()),
+            Section::Table(_) => None,
+        })
+    }
+
+    /// The board section's two read indexes (board view, cards page), when it has one.
+    pub fn board_read_indices(&self) -> Option<(usize, usize)> {
+        let mut index = 0;
+        for section in &self.sections {
+            match section {
+                Section::Table(_) => index += 1,
+                Section::Board(_) => return Some((index, index + 1)),
+            }
+        }
+        None
+    }
 }
 
 #[derive(Deserialize)]
@@ -221,6 +376,47 @@ pub fn resolve_input(
     }
 }
 
+/// A row's id (empty when the row carries none — a missing id is never an id).
+pub fn row_id(row: &Value) -> String {
+    row.get("id")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// A row's display name (falls back to its id).
+pub fn row_name(row: &Value) -> String {
+    row.get("name")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| row_id(row))
+}
+
+/// The lanes a board view carries: the `lanes_key` array, unwrapping the `{ "list": … }`
+/// wrapper the view uses when it joins a lane with its counts.
+pub fn lanes(view: &Value, spec: &BoardSpec) -> Vec<Value> {
+    view.get(&spec.lanes_key)
+        .and_then(Value::as_array)
+        .map(|entries| {
+            entries
+                .iter()
+                .map(|entry| entry.get("list").cloned().unwrap_or_else(|| entry.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The cards of one lane.
+pub fn lane_cards<'a>(cards: &'a [&'a Value], lane: &Value, lane_key: &str) -> Vec<&'a Value> {
+    let id = row_id(lane);
+    cards
+        .iter()
+        .copied()
+        .filter(|card| card.get(lane_key).and_then(Value::as_str) == Some(id.as_str()))
+        .collect()
+}
+
 /// The rows an action output renders: `items` when present, an array as-is, a single object as
 /// one row. A scalar has no rows.
 pub fn rows(value: &Value) -> Vec<&Value> {
@@ -268,13 +464,66 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn the_legacy_rows_keep_parsing_unchanged() {
+        // A v1 row carries reads and one write and no sections: the v2 model must not move it.
+        let screens = load();
+        let feedback = screens
+            .iter()
+            .find(|screen| screen.path == "/feedback")
+            .expect("the feedback row");
+        assert!(feedback.sections.is_empty());
+        assert!(!feedback.reads.is_empty());
+        assert!(feedback.write.is_some());
+        assert_eq!(feedback.read_specs().len(), feedback.reads.len());
+        assert!(feedback.board().is_none());
+        assert!(feedback.board_read_indices().is_none());
+    }
+
+    #[test]
+    fn the_board_row_parses_as_a_board_section() {
+        let screens = load();
+        let board = screens
+            .iter()
+            .find(|screen| screen.path == "/board/:board_id")
+            .expect("the board row");
+        let spec = board.board().expect("a board section");
+        assert_eq!(spec.lanes_key, "lists");
+        assert_eq!(spec.lane_key, "list_id");
+        assert_eq!(spec.empty_lane, "No card in this lane.");
+        assert_eq!(spec.card_columns.len(), 4);
+        // The actions the JS board owns, in the order it draws them.
+        let actions: Vec<&str> = spec
+            .card_actions
+            .iter()
+            .map(|action| action.action.as_str())
+            .collect();
+        assert_eq!(actions, ["cards.update", "cards.move", "cards.archive"]);
+        let archive = &spec.card_actions[2];
+        assert!(archive.destructive);
+        assert_eq!(archive.if_match_key.as_deref(), Some("version"));
+        let live = spec.live.as_ref().expect("the live topic");
+        assert_eq!(live.topic, "board:$board_id");
+        assert!(live.wants("resync"));
+        assert!(live.wants("card.updated"));
+        assert!(live.wants("list.updated"));
+        assert!(!live.wants("governed_asset.updated"));
+        // The section's two reads are the screen's reads, in order.
+        assert_eq!(board.read_specs().len(), 2);
+        assert_eq!(board.board_read_indices(), Some((0, 1)));
+        assert!(board.read_specs()[0].get.as_deref() == Some("/api/boards/$board_id"));
+        assert!(
+            board.read_specs()[1].get.as_deref() == Some("/api/boards/$board_id/cards?limit=200")
+        );
+    }
+
+    #[test]
     fn the_catalog_carries_every_census_route_once() {
         let screens = load();
-        assert_eq!(screens.len(), 59, "one screen per census route");
+        assert_eq!(screens.len(), 61, "one screen per census route");
         let mut paths: Vec<&str> = screens.iter().map(|screen| screen.path.as_str()).collect();
         paths.sort_unstable();
         paths.dedup();
-        assert_eq!(paths.len(), 59, "every path appears once");
+        assert_eq!(paths.len(), 61, "every path appears once");
     }
 
     #[test]

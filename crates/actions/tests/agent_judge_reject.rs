@@ -1,0 +1,445 @@
+//! conveyor#1642 — an agent step keeps the judge-reject rerun contract.
+//!
+//! A computed step's action has already applied its effect, so its reject is final; an agent
+//! step is a model the next attempt can improve, so a reject still reruns the position with the
+//! judge's reason in the input, and the reject budget is unchanged.
+//!
+//! `cargo test -p conveyor-actions --test agent_judge_reject`.
+
+mod support;
+
+use std::sync::{Arc, Mutex};
+
+use conveyor_store::begin_scoped;
+use serde_json::{Value, json};
+use support::LayaStub;
+use uuid::Uuid;
+
+const TOKEN: &str = "dev:alice";
+const PROCESS_KEY: &str = "dev-agent-judge";
+
+/// The base URL the external invoker reads for the `laya` service.
+const LAYA_URL_ENV: &str = "CONVEYOR_EXTERNAL_LAYA_URL";
+
+/// `CONVEYOR_EXTERNAL_LAYA_URL` is process-wide; this binary has one test, which holds the lock
+/// for its whole body.
+static LAYA_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+async fn fixture() -> (support::Pg, support::Running, support::Seeded) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    (pg, running, seeded)
+}
+
+fn output(body: &Value) -> &Value {
+    body.get("output").unwrap_or(body)
+}
+
+fn text(value: &Value, field: &str) -> String {
+    value[field]
+        .as_str()
+        .unwrap_or_else(|| panic!("{field} is not a string in {value}"))
+        .to_owned()
+}
+
+/// A project, its board and lane, and a feature card.
+async fn board_card_and_lane(running: &support::Running) -> String {
+    let (status, created) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({"title": format!("Agent judge {}", Uuid::now_v7().simple()),
+                   "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let project_id = text(output(&created), "id");
+    let (status, view) = running
+        .invoke(
+            "projects.get",
+            TOKEN,
+            json!({"id": project_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{view}");
+    let board_id = text(&output(&view)["boards"][0], "id");
+    let (status, board) = running
+        .invoke(
+            "boards.get",
+            TOKEN,
+            json!({"id": board_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{board}");
+    let lane = output(&board)["lists"]
+        .as_array()
+        .expect("lists")
+        .iter()
+        .find(|row| row["list"]["kind"] == "active")
+        .unwrap_or_else(|| panic!("no active lane in {board}"));
+    let lane_id = text(&lane["list"], "id");
+    let (status, card) = running
+        .invoke(
+            "cards.create",
+            TOKEN,
+            json!({"board_id": board_id, "list_id": lane_id,
+                   "name": "Agent judge", "card_type_code": "feature"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{card}");
+    text(output(&card), "id")
+}
+
+/// One active capability and one active process agent.
+async fn seed_agent(pg: &support::Pg, seeded: &support::Seeded) -> (Uuid, Uuid) {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let (capability_id,): (Uuid,) = sqlx::query_as(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'cap.agent.judge', 'Agent judge', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability");
+    let (agent_id,): (Uuid,) = sqlx::query_as(
+        "INSERT INTO capability_agent
+             (tenant_id, capability_id, key, role, process_key, status, model_ref,
+              prompt_ref, params, allowed_actions, max_iterations, timeout_secs)
+         VALUES ($1, $2, 'judged', 'process_agent', $3, 'active', 'model-judged',
+                 'agent@1', '{}'::jsonb, ARRAY[]::text[], 4, 60)
+         RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .bind(capability_id)
+    .bind(PROCESS_KEY)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert executor");
+    tx.commit().await.expect("commit");
+    (capability_id, agent_id)
+}
+
+/// A one-step agent process with the SOP, published and started under its capability.
+async fn published_and_started(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    sop: &str,
+    capability: Uuid,
+    agent: Uuid,
+    card: &str,
+) -> String {
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": PROCESS_KEY,
+                "title": "One judged agent",
+                "steps": [
+                    {"kind": "agent", "process_agent_id": agent, "procedure_id": sop,
+                     "input_template": {"messages": [{"role": "user", "content": "first"}]}}
+                ]
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let process = text(output(&body), "id");
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    sqlx::query("UPDATE process SET capability_id = $1 WHERE id = $2")
+        .bind(capability)
+        .bind(Uuid::parse_str(&process).expect("process id"))
+        .execute(&mut *tx)
+        .await
+        .expect("bind capability");
+    tx.commit().await.expect("commit");
+
+    let (status, published) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": process}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{published}");
+    let (status, started) = running
+        .invoke(
+            "process_runs.start",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "process_key": PROCESS_KEY,
+                "inputs": {"limits": {"cost_budget_usd": 1.0}}
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{started}");
+    text(output(&started), "id")
+}
+
+/// A stub that records every inference request body and answers text (one turn).
+async fn stub_router() -> (String, Arc<Mutex<Vec<Value>>>) {
+    let bodies: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = bodies.clone();
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+            let state = state.clone();
+            async move {
+                state.lock().expect("bodies").push(body);
+                axum::Json(json!({
+                    "id": "chatcmpl-agent-judge",
+                    "choices": [{
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "done"},
+                        "finish_reason": "stop"
+                    }],
+                    "usage": {"total_tokens": 3}
+                }))
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, bodies)
+}
+
+async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::secret::create_secret_tx(
+        &mut tx,
+        seeded.tenant,
+        "laya.token",
+        b"test-laya-token",
+        "tenant",
+    )
+    .await
+    .expect("seal the laya token");
+    tx.commit().await.expect("commit the laya token");
+}
+
+async fn publish_laya_sop(running: &support::Running) -> String {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            TOKEN,
+            json!({
+                "key": "judge.agent",
+                "title": "SOP judge.agent",
+                "acceptance_criteria": ["the step's output is complete"],
+                "inspection": {"kind": "laya", "max_rejects": 2},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "procedures.publish",
+            TOKEN,
+            json!({"procedure_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    id
+}
+
+async fn execute(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    position: i32,
+    attempt: i32,
+) {
+    conveyor_actions::process::step::execute_step(
+        &pg.runtime,
+        seeded.tenant,
+        "conveyor",
+        Uuid::parse_str(run).expect("run id"),
+        position,
+        attempt,
+    )
+    .await
+    .unwrap_or_else(|failure| panic!("step {position}/{attempt} failed: {}", failure.message));
+}
+
+async fn step_row(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    position: i32,
+    attempt: i32,
+) -> Option<(String, Value, Option<String>)> {
+    sqlx::query_as(
+        "SELECT status, input, error FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = $3 AND attempt = $4",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(run).expect("run id"))
+    .bind(position)
+    .bind(attempt)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the run_step row")
+}
+
+async fn live_jobs(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    position: i32,
+    attempt: i32,
+) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM job
+          WHERE tenant_id = $1 AND kind = 'process.step'
+            AND payload->>'run_id' = $2
+            AND payload->>'position' = $3
+            AND payload->>'attempt' = $4
+            AND status IN ('pending', 'running')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .bind(position.to_string())
+    .bind(attempt.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("live job count")
+}
+
+async fn attempt_count(pg: &support::Pg, seeded: &support::Seeded, run: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM run_step WHERE tenant_id = $1 AND run_id = $2 AND position = 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(run).expect("run id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("attempt count")
+}
+
+async fn run_status(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+) -> (String, Option<String>) {
+    sqlx::query_as("SELECT status, error_class FROM run WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(Uuid::parse_str(run).expect("run id"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the run row")
+}
+
+/// @verify=RETRY.2 — an agent step's reject still gives the model the reason, and the budget
+/// still bounds the reruns.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_step_reruns_a_judge_reject_with_the_reason() {
+    let _env = LAYA_ENV.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let (router, bodies) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    let laya = LayaStub::start(json!({
+        "answers": {"accept": {"score": 0.1, "reason": "does not meet the criteria"}}
+    }))
+    .await;
+    support::set_env(LAYA_URL_ENV, &laya.base);
+    seal_laya_token(&pg, &seeded).await;
+
+    let card = board_card_and_lane(&running).await;
+    let (capability, agent) = seed_agent(&pg, &seeded).await;
+    let sop = publish_laya_sop(&running).await;
+    let run = published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+
+    // Attempt 1: the agent ran and the judge rejected it; the rerun is appended.
+    let (status, _, error) = step_row(&pg, &seeded, &run, 1, 1).await.expect("attempt 1");
+    assert_eq!(status, "failed", "{error:?}");
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.starts_with("process.judge_rejected:")),
+        "the record names the judge refusal, got {error:?}"
+    );
+    assert_eq!(
+        attempt_count(&pg, &seeded, &run).await,
+        2,
+        "the agent rerun is appended"
+    );
+    assert_eq!(
+        live_jobs(&pg, &seeded, &run, 1, 2).await,
+        1,
+        "the rerun's job is queued for the next attempt"
+    );
+    assert_eq!(bodies.lock().expect("bodies").len(), 1);
+    assert_eq!(laya.hits.get(), 1);
+
+    execute(&pg, &seeded, &run, 1, 2).await;
+
+    // Attempt 2: the reason rode the input, the model ran again, and the budget (2) ended it.
+    let (status, input, error) = step_row(&pg, &seeded, &run, 1, 2).await.expect("attempt 2");
+    assert_eq!(status, "failed", "{error:?}");
+    assert_eq!(
+        input["_judge_reason"],
+        json!("does not meet the criteria"),
+        "the rerun is told what the last output was refused for"
+    );
+    assert_eq!(
+        bodies.lock().expect("bodies").len(),
+        2,
+        "the model ran again"
+    );
+    assert_eq!(laya.hits.get(), 2);
+    assert_eq!(
+        attempt_count(&pg, &seeded, &run).await,
+        2,
+        "the budget appends no third"
+    );
+    let (state, error_class) = run_status(&pg, &seeded, &run).await;
+    assert_eq!(state, "failed");
+    assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+}

@@ -1,0 +1,188 @@
+# projects.update — S11
+
+at: 2026-12-04T14:47:33.244528+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T17:41:01.244964+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23cfe-ac60-7dd3-afd2-5f75864eb34e",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)"
+    },
+    {
+     "approved_at": "2026-12-04T05:43:34.923974+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f94-40ff-76e2-b679-f5f3f90d6d20",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 S11"
+    },
+    {
+     "approved_at": "2026-12-03T17:40:42.37555+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23cfe-6194-71c5-8340-25d90466aeec",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery Contract \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)"
+    },
+    {
+     "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+     "kind": "compliance_review",
+     "level": "compliant",
+     "outcome": null,
+     "reviewed_at": "2026-11-29T17:50:59.274216+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a1e687-9c8a-73e1-b864-6280aaa00fe9",
+     "kind": "document",
+     "title": "Evidence \u2014 S11 Processes, steps and SOPs \u2014 executable documentation"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "S11 (Processes, steps and SOPs \u2014 executable documentation) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfe-ac60-7dd3-afd2-5f75864eb34e`, `01a23f94-40ff-76e2-b679-f5f3f90d6d20`, `01a23cfe-6194-71c5-8340-25d90466aeec`; Phase-G review(s): `01a2286e-7cdb-7433-abe9-3fe15cc9f120` (compliant).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-6e48-7b2f-a419-30d37f1118db",
+   "name": "Board",
+   "project_id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "Plan: docs/plans/slices/S11-procedures.md",
+  "id": "01a1d039-0d2d-7ec6-aef0-4096ea66e7a4",
+  "key": "S11",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 6 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 6 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T17:41:01.244964+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23cfe-ac60-7dd3-afd2-5f75864eb34e",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)"
+     },
+     {
+      "approved_at": "2026-12-04T05:43:34.923974+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f94-40ff-76e2-b679-f5f3f90d6d20",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 S11"
+     },
+     {
+      "approved_at": "2026-12-03T17:40:42.37555+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23cfe-6194-71c5-8340-25d90466aeec",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery Contract \u2014 S11 Processes, Steps and SOPs (retrospective, 2026-11-27)"
+     },
+     {
+      "id": "01a2286e-7cdb-7433-abe9-3fe15cc9f120",
+      "kind": "compliance_review",
+      "level": "compliant",
+      "outcome": null,
+      "reviewed_at": "2026-11-29T17:50:59.274216+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a1e687-9c8a-73e1-b864-6280aaa00fe9",
+      "kind": "document",
+      "title": "Evidence \u2014 S11 Processes, steps and SOPs \u2014 executable documentation"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "S11 (Processes, steps and SOPs \u2014 executable documentation) is closed. The recorded close reason: the retrospective rework of tranche 6 (#526) The delivery was contracted in `01a23cfe-ac60-7dd3-afd2-5f75864eb34e`, `01a23f94-40ff-76e2-b679-f5f3f90d6d20`, `01a23cfe-6194-71c5-8340-25d90466aeec`; Phase-G review(s): `01a2286e-7cdb-7433-abe9-3fe15cc9f120` (compliant).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "S03"
+    },
+    {
+     "kind": "needs",
+     "to": "S04"
+    },
+    {
+     "kind": "needs",
+     "to": "S06"
+    },
+    {
+     "kind": "needs",
+     "to": "S07"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "issues": [
+    5
+   ],
+   "measured_status": "built",
+   "plan": "docs/plans/slices/S11-procedures.md",
+   "plan_status": "built 2026-11-09 (steps 1\u201312); amended 2026-11-09 (process/step/SOP split \u2014 migration 0033)",
+   "plateau": "delivery",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 6 (#526)",
+   "reopened_at": "2026-11-29T17:48:03.119361+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v1",
+   "tranche": 6,
+   "viability": "rework"
+  },
+  "name": "Processes, steps and SOPs \u2014 executable documentation",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

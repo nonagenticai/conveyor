@@ -62,7 +62,9 @@ async fn fixture() -> Fixture {
             kind: "delivery_contract".to_owned(),
             phase_code: "f".to_owned(),
             title: "Delivery contract".to_owned(),
-            body: json!({}),
+            // conveyor#1575 P3: a contract approves only when it declares the architecture.*
+            // actions it enacts.
+            body: json!({ "enacting_actions": ["architecture.contracts_approve"] }),
             requested_by: seeded.user_id,
             supersedes_id: None,
         },
@@ -303,9 +305,9 @@ async fn a_live_contract_resolves_the_gate() {
     // The trace edge is read back through the action, filtered at the end the gate wrote from.
     // The row itself is asserted on BOTH ends: P4.1 is the asset → project edge, not merely an
     // edge. The action's end-type vocabulary is the store's `END_TYPES`
-    // (crates/store/src/trace_link.rs), which admits `governed_asset`, `card`, `project` and a
-    // published `document`; this read filters on `from_*` because that is the end the gate
-    // wrote from.
+    // (crates/store/src/trace_link.rs), which admits `governed_asset`, `card`, `project`, a
+    // published `document`, a `feature` and an `architecture_artifact`; this read filters on
+    // `from_*` because that is the end the gate wrote from.
     let (status, body) = fixture
         .running
         .invoke(

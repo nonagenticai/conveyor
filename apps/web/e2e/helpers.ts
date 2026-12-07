@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
@@ -18,6 +19,19 @@ function oidcToken(): string {
     throw new Error(`no OIDC token at ${TOKEN_FILE}; did oidc.setup.ts run?`);
   }
   return oidc;
+}
+
+/**
+ * The repository root above the Playwright working directory (`apps/web`), found by the file
+ * the #1441 probes run. Works from `apps/web` (the documented command) and from the root.
+ */
+export function repoRoot(): string {
+  let dir = process.cwd();
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (existsSync(join(dir, "scripts", "build-v2-coverage.py"))) return dir;
+    dir = dirname(dir);
+  }
+  throw new Error(`the repository root is not above ${process.cwd()}`);
 }
 
 /** The bearer for one dev principal, or the captured OIDC token against a deployed app. */

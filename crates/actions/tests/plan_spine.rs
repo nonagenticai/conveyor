@@ -1411,8 +1411,9 @@ async fn a_tranche_review_without_evidence_is_refused() {
     let id = id_of(output(&tranche), "id");
 
     let delegation = support::delegation_ref(&running, "dev:alice").await;
-    let input =
-        json!({"id": id, "decision": "continue", "delegation_ref": delegation, "evidence": {}});
+    let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
+    let input = json!({"id": id, "decision": "continue", "delegation_ref": delegation,
+                       "document_id": document, "evidence": {}});
     let gate = support::review_gate(&running, "dev:alice", &input).await;
     let (status, refused) = running
         .invoke_approved("tranches.review", "dev:alice", input, None, gate)
@@ -1448,6 +1449,7 @@ async fn a_tranche_review_without_evidence_is_refused() {
         "id": id,
         "decision": "continue",
         "delegation_ref": delegation,
+        "document_id": document,
         "evidence": evidence
     });
     let gate = support::review_gate(&running, "dev:alice", &input).await;
@@ -1466,11 +1468,27 @@ async fn cadences_and_stakeholder_profiles_are_rows() {
     let (_pg, running, _seeded) = fixture().await;
     let programme = create_programme(&running, "Cadence programme").await;
 
+    // P4: a PI is a timeboxed commitment inside a tranche (the ART).
+    let (status, tranche) = running
+        .invoke(
+            "tranches.create",
+            "dev:alice",
+            json!({"programme_id": programme, "number": 0}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{tranche}");
+    let tranche_id = id_of(output(&tranche), "id");
+
     let (status, cadence) = running
         .invoke(
             "cadences.create",
             "dev:alice",
-            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1"}),
+            json!({"programme_id": programme, "kind": "pi", "period": "PI-2027.1",
+                   "tranche_id": tranche_id, "starts_on": "2027-01-05",
+                   "ends_on": "2027-03-29"}),
             None,
             None,
             None,

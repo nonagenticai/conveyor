@@ -17,6 +17,16 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
   `@verify` id on a `Scenario:` with `Given`/`When`/`Then`), the six INVEST rows with evidence in
   `## Definition of ready`, and a `## Definition of done` table with one row per issue `@verify`
   id whose evidence cell is filled.
+- BINDING (#1475): every issue `@verify` id resolves to a test file in the PR tree that *tags*
+  the literal id (`@verify=<id>`), or to a cited, successful recorded run. A prose mention is not
+  a binding — that distinction is the unit's own audit finding (1,214 name-only tags). An id
+  bound by no tag and no run is refused; so is an id tagged by more than one test file
+  (ambiguous).
+- EVIDENCE (#1475): a DoD row is satisfied only by the parts in `EVIDENCE_RULES` — a filled
+  evidence cell, a command, a passing result and the PR head SHA — wherever they sit in the row
+  (the template's Command/Result/SHA columns or one evidence cell). The report names each part
+  the row is missing; `to fill`, a placeholder or a bare word is refused. The audit measured the
+  old rule accepting any non-empty string (`dod_gaps`, pre-2026-12-04).
 - FORWARD-ONLY: a linked issue created before `CONTRACT_SINCE` (2026-12-02) is skipped with a
   statement, never reddened retroactively. A PR naming no issue (a small fix) is not applicable.
 - Every missing artefact or key is named in the report, so one edit fixes the body.
@@ -24,8 +34,9 @@ THE RULES (docs/plans/03-DELIVERY.md § "Issue content contract"; SPEC_V2 §5.8)
 The issue-side definitions are `issue_contract.py`'s. This module adds only the PR-side rules and
 never forks the story, scenario or INVEST definitions.
 
-CLI (offline; the workflow fetches the bodies):
+CLI (offline; the workflow fetches the bodies and passes the checked-out tree):
     pr_contract.py --pr-body PATH --issue-body PATH --issue-created YYYY-MM-DD [--issue-number N]
+                   [--tree PATH] [--head-sha SHA] [--repo OWNER/NAME] [--runs PATH]
 Exit 0 pass or not applicable, 1 contract gaps (each named), 2 unreadable input.
 """
 
@@ -33,9 +44,19 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
+import os
 import re
+import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Callable
+
+# This module's own directory carries `issue_contract`. CI and the harnesses run from the repo
+# root, and an isolated (`-I`) interpreter does not put the script directory on `sys.path`; the
+# same pattern as `board.py`, so the contract runs under either invocation.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import issue_contract as contract
 
@@ -213,12 +234,233 @@ def _is_unfilled(value: str) -> bool:
     )
 
 
-def dod_gaps(pr_body: str, issue_ids: list[str]) -> list[str]:
-    """One `## Definition of done` row per issue `@verify` id, its evidence cell filled."""
+# ── #1475: the id binds a tagged test; the row carries a resolvable result ──────────────────
+
+# The repo's test vocabulary. A source file is not a binding; only a file the runner would
+# execute can carry the id of an executed test.
+TEST_FILE_RE = re.compile(
+    r"^(?:test_.*\.(?:py|sh|rs|ts|tsx|js|jsx)|.*_test\.(?:py|rs|ts|tsx|js|jsx)"
+    r"|.*\.(?:test|spec)\.(?:ts|tsx|js|jsx))$",
+    re.I,
+)
+TEST_DIRS = frozenset({"tests", "test", "__tests__", "e2e"})
+SKIP_DIRS = frozenset({".git", "node_modules", "target", ".worktrees", "dist", "build"})
+MAX_TEST_BYTES = 1_000_000
+
+# A command a DoD row can name: a backticked span, or a cell that starts with a known runner.
+RUNNER_RE = re.compile(
+    r"^(?:\$ )?(?:bash|sh|python3?|cargo|node|npm|pnpm|yarn|bun|make|go|uv|just|deno)\b",
+    re.I,
+)
+# A passing result. `pass` also matches `passed`; `exit 0`, `green` and `success` are the others.
+SUCCESS_RE = re.compile(r"(?i)\b(?:exit\s*0|pass(?:ed)?|green|success(?:ful)?)\b|✅")
+# A cited recorded run: `Recorded run: <url|id>`. The run is the fallback for an id no test tags.
+RECORDED_RUN_RE = re.compile(r"(?im)^\s*[*_`]*Recorded run:\s*(\S+)")
+RUN_ID_RE = re.compile(r"(?:actions/runs/)?(\d{6,})")
+# A backticked span that only restates the table's header is not a command.
+PLACEHOLDER_SPANS = frozenset({"command", "test", "done", "result", "sha"})
+
+
+def is_test_path(relative: str) -> bool:
+    parts = relative.split("/")
+    if any(part in TEST_DIRS for part in parts[:-1]):
+        return True
+    return bool(TEST_FILE_RE.match(parts[-1]))
+
+
+def test_files(tree: Path) -> dict[str, str]:
+    """Every test file in the tree, relative path -> text.
+
+    Generated trees are pruned during the walk, not after it: CI passes the whole workspace and
+    `target/` alone is large enough that walking it would dominate the check.
+    """
+    found: dict[str, str] = {}
+    for root, dirs, names in os.walk(tree):
+        dirs[:] = sorted(part for part in dirs if part not in SKIP_DIRS)
+        for name in names:
+            path = Path(root, name)
+            relative = path.relative_to(tree).as_posix()
+            if not is_test_path(relative):
+                continue
+            try:
+                if path.stat().st_size > MAX_TEST_BYTES:
+                    continue
+                found[relative] = path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+    return found
+
+
+def verify_bindings(tree: Path) -> dict[str, tuple[str, ...]]:
+    """Every `@verify` id a test *tags*, mapped to the file(s) carrying the tag.
+
+    The tag is the binding; a prose mention is not — that is the unit's own audit finding (1,214
+    tags were name-only because presence anywhere counted). The tag vocabulary is
+    `issue_contract.VERIFY_TAG_RE`'s, so the issue parser and this resolver cannot disagree.
+    """
+    bindings: dict[str, set[str]] = {}
+    for relative, text in test_files(tree).items():
+        for verify_id in contract.VERIFY_TAG_RE.findall(text):
+            bindings.setdefault(verify_id, set()).add(relative)
+    return {verify_id: tuple(sorted(paths)) for verify_id, paths in bindings.items()}
+
+
+def _live_run_conclusion(repo: str, run_id: str) -> str:
+    command = ["gh", "api", f"repos/{repo}/actions/runs/{run_id}", "--jq", ".conclusion"]
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    return result.stdout.strip() if result.returncode == 0 else "unresolved"
+
+
+def _recorded_runs(body: str, repo: str, runs: Path | None) -> list[tuple[str, str]]:
+    """The cited recorded runs and their conclusions (offline fixture, else the GitHub API)."""
+    fixture: Any = None
+    if runs is not None:
+        try:
+            fixture = json.loads(runs.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            fixture = {}
+    recorded: list[tuple[str, str]] = []
+    for citation in RECORDED_RUN_RE.findall(body):
+        match = RUN_ID_RE.search(citation)
+        if not match:
+            recorded.append((citation, "unresolved"))
+            continue
+        run_id = match.group(1)
+        if fixture is None:
+            conclusion = _live_run_conclusion(repo, run_id)
+        elif isinstance(fixture, dict):
+            conclusion = str(fixture.get(run_id, "unresolved"))
+        else:
+            conclusion = next(
+                (
+                    str(row.get("conclusion", "unresolved"))
+                    for row in fixture
+                    if isinstance(row, dict) and str(row.get("id")) == run_id
+                ),
+                "unresolved",
+            )
+        recorded.append((run_id, conclusion))
+    return recorded
+
+
+def verify_resolution_gaps(
+    issue_ids: list[str],
+    tree: Path,
+    pr_body: str,
+    repo: str,
+    runs: Path | None,
+) -> list[str]:
+    """Every issue `@verify` id binds one tagged test, or a cited successful recorded run.
+
+    An unbound id may fall back to a cited run. An ambiguous id (two distinct test files tag it)
+    may not: the test that would execute is not identifiable, so no run can stand in for one.
+    """
+    if not issue_ids:
+        return []
+    bindings = verify_bindings(tree)
+    unbound = [verify_id for verify_id in issue_ids if not bindings.get(verify_id)]
+    ambiguous = [
+        (verify_id, bindings[verify_id])
+        for verify_id in issue_ids
+        if len(bindings.get(verify_id, ())) > 1
+    ]
+    gaps: list[str] = []
+    if unbound:
+        recorded = _recorded_runs(pr_body, repo, runs)
+        if not any(conclusion == "success" for _, conclusion in recorded):
+            if recorded:
+                cited = ", ".join(f"{run_id} {conclusion}" for run_id, conclusion in recorded)
+                gaps.extend(
+                    f"a successful recorded run for `{verify_id}` (cited runs: {cited})"
+                    for verify_id in unbound
+                )
+            else:
+                gaps.extend(
+                    f"a tagged test for `{verify_id}` in the PR tree" for verify_id in unbound
+                )
+    for verify_id, paths in ambiguous:
+        gaps.append(
+            f"one tagged test for `{verify_id}` "
+            f"(the tag appears in {len(paths)}: {', '.join(paths[:3])})"
+        )
+    return gaps
+
+
+@dataclass(frozen=True)
+class EvidenceRow:
+    """One Definition-of-done row as the evidence rules see it."""
+
+    cells: tuple[str, ...]
+    value: str
+    head_sha: str | None
+
+    @property
+    def text(self) -> str:
+        return " | ".join(self.cells)
+
+
+def _names_command(row: EvidenceRow) -> bool:
+    for span in re.findall(r"`([^`\n]+)`", row.text):
+        inner = span.strip()
+        if not inner or re.fullmatch(r"<[^>]*>", inner):
+            continue
+        if inner.lower() in PLACEHOLDER_SPANS:
+            continue
+        return True
+    return any(RUNNER_RE.match(cell.strip()) for cell in row.cells if cell.strip())
+
+
+def _names_head_sha(row: EvidenceRow) -> bool:
+    if not row.head_sha:
+        return False
+    head = row.head_sha.lower()
+    for token in re.findall(r"\b[0-9a-f]{7,40}\b", row.text, re.I):
+        token = token.lower()
+        if head.startswith(token) or token.startswith(head):
+            return True
+    return False
+
+
+@dataclass(frozen=True)
+class EvidenceRule:
+    """One required part of a DoD evidence row; `gap` is what the report names when it fails."""
+
+    gap: str
+    holds: Callable[[EvidenceRow], bool]
+
+
+# The one rule table the DoD check reads. A row is satisfied only when every rule holds, and the
+# report names each missing part in this order. `filled` is first so `to fill` is named as such,
+# not as three deeper failures.
+EVIDENCE_RULES = (
+    EvidenceRule("a filled evidence cell", lambda row: not _is_unfilled(row.value)),
+    EvidenceRule("a command", _names_command),
+    EvidenceRule("a passing result", lambda row: bool(SUCCESS_RE.search(row.text))),
+    EvidenceRule("the PR head SHA", _names_head_sha),
+)
+
+
+def evidence_gaps(row: EvidenceRow) -> list[str]:
+    """The evidence parts this DoD row is missing, in the rule table's order (empty = pass)."""
+    return [rule.gap for rule in EVIDENCE_RULES if not rule.holds(row)]
+
+
+def _join_gaps(gaps: list[str]) -> str:
+    if len(gaps) <= 1:
+        return "".join(gaps)
+    return f"{', '.join(gaps[:-1])} and {gaps[-1]}"
+
+
+def dod_gaps(
+    pr_body: str, issue_ids: list[str], head_sha: str | None = None
+) -> list[str]:
+    """One `## Definition of done` row per issue `@verify` id, its evidence resolvable."""
     section = _section_text_any_heading(pr_body, "Definition of done")
     if section is None:
         return ["`Definition of done` section with one evidence row per scenario"]
-    found: dict[str, bool] = {}
+    # Per id, the smallest set of missing evidence parts across its rows (empty = satisfied):
+    # one satisfying row satisfies the id, and the report names what the best row still lacks.
+    found: dict[str, list[str]] = {}
     header: list[str] | None = None
     for line in section.splitlines():
         stripped = line.strip()
@@ -233,21 +475,34 @@ def dod_gaps(pr_body: str, issue_ids: list[str]) -> list[str]:
             continue
         index = _evidence_index(header)
         value = cells[index] if index < len(cells) else ""
-        evidenced = not _is_unfilled(value)
+        missing = evidence_gaps(EvidenceRow(tuple(cells), value, head_sha))
         first = cells[0] if cells else ""
         for verify_id in issue_ids:
-            if contract._cell_names(first, verify_id):
-                found[verify_id] = found.get(verify_id, False) or evidenced
+            if not contract._cell_names(first, verify_id):
+                continue
+            current = found.get(verify_id)
+            if current is None or len(missing) < len(current):
+                found[verify_id] = missing
     gaps: list[str] = []
     for verify_id in issue_ids:
         if verify_id not in found:
             gaps.append(f"a Definition-of-done row for `{verify_id}`")
-        elif not found[verify_id]:
-            gaps.append(f"evidence in the Definition-of-done row for `{verify_id}`")
+        elif found[verify_id]:
+            gaps.append(
+                f"{_join_gaps(found[verify_id])} in the "
+                f"Definition-of-done row for `{verify_id}`"
+            )
     return gaps
 
 
-def contract_gaps(pr_body: str, issue_body: str) -> list[str]:
+def contract_gaps(
+    pr_body: str,
+    issue_body: str,
+    tree: Path | None = None,
+    head_sha: str | None = None,
+    repo: str = "nonagenticai/conveyor",
+    runs: Path | None = None,
+) -> list[str]:
     """Every artefact or key the PR body owes the linked issue and does not carry."""
     issue_ids = contract.scenario_verify_ids(issue_body)
     gaps: list[str] = []
@@ -256,7 +511,8 @@ def contract_gaps(pr_body: str, issue_body: str) -> list[str]:
     gaps.extend(story_gaps(pr_body, issue_body))
     gaps.extend(scenario_gaps(pr_body, issue_ids))
     gaps.extend(invest_gaps(pr_body))
-    gaps.extend(dod_gaps(pr_body, issue_ids))
+    gaps.extend(dod_gaps(pr_body, issue_ids, head_sha))
+    gaps.extend(verify_resolution_gaps(issue_ids, tree or Path("."), pr_body, repo, runs))
     return gaps
 
 
@@ -279,6 +535,28 @@ def main(argv: list[str] | None = None) -> int:
         default=CONTRACT_SINCE.isoformat(),
         metavar="YYYY-MM-DD",
         help="the date the PR contract starts (default 2026-12-02; tests may pin it)",
+    )
+    parser.add_argument(
+        "--tree",
+        default=".",
+        metavar="PATH",
+        help="the checked-out PR tree every `@verify` id must bind a test in",
+    )
+    parser.add_argument(
+        "--head-sha",
+        metavar="SHA",
+        help="the PR head SHA the Definition-of-done evidence must name",
+    )
+    parser.add_argument(
+        "--repo",
+        default="nonagenticai/conveyor",
+        metavar="OWNER/NAME",
+        help="the repository a cited recorded run resolves in",
+    )
+    parser.add_argument(
+        "--runs",
+        metavar="PATH",
+        help="offline recorded-run fixture: {run_id: conclusion} or [{id, conclusion}]",
     )
     args = parser.parse_args(argv)
 
@@ -317,7 +595,14 @@ def main(argv: list[str] | None = None) -> int:
             f"({since.isoformat()}); skipped"
         )
         return 0
-    gaps = contract_gaps(pr_body, issue_body)
+    gaps = contract_gaps(
+        pr_body,
+        issue_body,
+        tree=Path(args.tree),
+        head_sha=args.head_sha,
+        repo=args.repo,
+        runs=Path(args.runs) if args.runs else None,
+    )
     if gaps:
         print(f"not carried — missing: {'; '.join(gaps)}")
         return 1

@@ -1,6 +1,6 @@
 //! `seed_programme_definition`: the buildout's own MSP definition seeds as rows.
 //!
-//! A fresh tenant gets the seven benefit profiles and their map, the fourteen tranches, and each
+//! A fresh tenant gets the seven benefit profiles and their map, the seventeen tranches, and each
 //! project's ADM phase/plateau in `meta`. A second run inserts nothing and never overwrites a
 //! published row.
 //!
@@ -22,7 +22,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     let counts = first[0].1;
     assert_eq!(counts.benefits, 7, "the seven benefit profiles");
     assert_eq!(counts.links, 9, "the benefits map");
-    assert_eq!(counts.tranches, 14, "fourteen tranches");
+    assert_eq!(counts.tranches, 17, "seventeen tranches");
 
     let benefits: Vec<(String, String)> = sqlx::query_as(
         "SELECT reference, status FROM benefit_profile
@@ -66,7 +66,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_all(&db.super_pool)
     .await
     .expect("tranches");
-    assert_eq!(tranches.len(), 14);
+    assert_eq!(tranches.len(), 17);
     // The seed never authorises a tranche on its own: every row starts `planned`, and a
     // continue review is what closes a tranche and authorises its successor (see
     // `a_seeded_tranche_one_project_starts_after_the_continue_review`).
@@ -78,7 +78,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     );
     assert!(
         tranches[2..].iter().all(|(_, state)| state == "planned"),
-        "tranches 2–13 are planned: {tranches:?}"
+        "tranches 2–16 are planned: {tranches:?}"
     );
     let reviewed: Option<String> = sqlx::query_scalar(
         "SELECT review_at::text FROM programme_tranche
@@ -90,13 +90,13 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .expect("review date");
     assert!(reviewed.is_some(), "tranche 0 carries its review date");
 
-    for (key, phase, plateau) in [
+    for (key, phase, programme_stage) in [
         ("T11", "G", "capability"),
         ("T19F", "G", "capability"),
         ("P0", "Preliminary", "definition"),
     ] {
         let row: (Option<String>, Option<String>) = sqlx::query_as(
-            "SELECT meta ->> 'adm_phase', meta ->> 'plateau'
+            "SELECT meta ->> 'adm_phase', programme_stage
                FROM project WHERE tenant_id = $1 AND key = $2",
         )
         .bind(seeded.tenant)
@@ -105,7 +105,11 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .await
         .expect("project meta");
         assert_eq!(row.0.as_deref(), Some(phase), "{key} phase");
-        assert_eq!(row.1.as_deref(), Some(plateau), "{key} plateau");
+        assert_eq!(
+            row.1.as_deref(),
+            Some(programme_stage),
+            "{key} programme stage"
+        );
     }
 }
 
@@ -157,7 +161,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
             .fetch_one(&db.super_pool)
             .await
             .expect("tranche count");
-    assert_eq!(tranches, 14);
+    assert_eq!(tranches, 17);
 }
 
 /// P1.2 — the seed's authorised tranche 1 is what the start gate reads: a seeded tranche-1

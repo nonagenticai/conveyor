@@ -55,6 +55,9 @@ pub struct NewProject {
     /// The portfolio to place the project in. A project under a programme always takes that
     /// programme's portfolio; a solo project takes this value or the tenant's default.
     pub portfolio_id: Option<Uuid>,
+    /// The programme tranche (the ART) the project belongs to. A tranche always belongs to a
+    /// programme, so naming one without a programme is refused.
+    pub tranche_id: Option<Uuid>,
     /// The project-type code (`catalogue_entry(kind='project_type').code`).
     pub project_type_code: Option<String>,
     /// The current delivery phase.
@@ -77,6 +80,7 @@ impl NewProject {
             status: None,
             programme_id: None,
             portfolio_id: None,
+            tranche_id: None,
             project_type_code: None,
             phase_code: None,
             owner_user_id: None,
@@ -99,6 +103,8 @@ pub struct ProjectPatch {
     pub project_type_code: Option<String>,
     /// The source repository.
     pub repo_url: Option<String>,
+    /// The programme stage (`definition` / `capability` / `delivery`), when supplied.
+    pub programme_stage: Option<String>,
     /// Metadata merged into the row; keys absent from the patch are preserved.
     pub meta: Option<Value>,
 }
@@ -134,6 +140,15 @@ pub enum ProjectStoreError {
         explicit: Uuid,
         /// The programme's portfolio, which wins.
         programme: Uuid,
+    },
+    /// A project named a tranche without naming the programme that owns it.
+    #[error("a tranche belongs to a programme; the project names none")]
+    TrancheWithoutProgramme,
+    /// The named tranche is not a tranche of the project's programme.
+    #[error("tranche {tranche} is not a tranche of the project's programme")]
+    TrancheNotInProgramme {
+        /// The tranche the caller named.
+        tranche: Uuid,
     },
     /// The portfolio family refused the placement.
     #[error(transparent)]
@@ -272,6 +287,32 @@ pub async fn resolve_project_portfolio_tx(
     Ok(crate::portfolio::ensure_default_portfolio_tx(conn, tenant).await?)
 }
 
+/// Refuse a tranche that is not one of the project's programme's tranches.
+async fn ensure_project_tranche_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    programme_id: Option<Uuid>,
+    tranche_id: Uuid,
+) -> Result<(), ProjectStoreError> {
+    let programme_id = programme_id.ok_or(ProjectStoreError::TrancheWithoutProgramme)?;
+    let present: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM programme_tranche
+                         WHERE tenant_id = $1 AND programme_id = $2 AND id = $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(programme_id)
+    .bind(tranche_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if present {
+        Ok(())
+    } else {
+        Err(ProjectStoreError::TrancheNotInProgramme {
+            tranche: tranche_id,
+        })
+    }
+}
+
 /// Insert a project inside the caller's scoped transaction.
 pub async fn insert_project_tx(
     conn: &mut PgConnection,
@@ -280,13 +321,16 @@ pub async fn insert_project_tx(
 ) -> Result<Project, ProjectStoreError> {
     ensure_optional_parent_tx(conn, tenant, Parent::Programme, input.programme_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    if let Some(tranche_id) = input.tranche_id {
+        ensure_project_tranche_tx(conn, tenant, input.programme_id, tranche_id).await?;
+    }
     let portfolio_id =
         resolve_project_portfolio_tx(conn, tenant, input.programme_id, input.portfolio_id).await?;
     let row: ProjectRow = sqlx::query_as(
         "INSERT INTO project (tenant_id, key, name, description, status, programme_id,
-                              portfolio_id, project_type_code, phase_code, owner_user_id,
-                              repo_url, meta)
-         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11, $12)
+                              portfolio_id, tranche_id, project_type_code, phase_code,
+                              owner_user_id, repo_url, meta)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING id, key, name, description, status, programme_id, portfolio_id,
                    project_type_code, phase_code, owner_user_id, repo_url, meta, version",
     )
@@ -297,6 +341,7 @@ pub async fn insert_project_tx(
     .bind(&input.status)
     .bind(input.programme_id)
     .bind(portfolio_id)
+    .bind(input.tranche_id)
     .bind(&input.project_type_code)
     .bind(&input.phase_code)
     .bind(input.owner_user_id)
@@ -320,13 +365,16 @@ pub async fn ensure_project_tx(
 ) -> Result<Project, ProjectStoreError> {
     ensure_optional_parent_tx(conn, tenant, Parent::Programme, input.programme_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.owner_user_id).await?;
+    if let Some(tranche_id) = input.tranche_id {
+        ensure_project_tranche_tx(conn, tenant, input.programme_id, tranche_id).await?;
+    }
     let portfolio_id =
         resolve_project_portfolio_tx(conn, tenant, input.programme_id, input.portfolio_id).await?;
     sqlx::query(
         "INSERT INTO project (tenant_id, key, name, description, status, programme_id,
-                              portfolio_id, project_type_code, phase_code, owner_user_id,
-                              repo_url, meta)
-         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11, $12)
+                              portfolio_id, tranche_id, project_type_code, phase_code,
+                              owner_user_id, repo_url, meta)
+         VALUES ($1, $2, $3, $4, coalesce($5, 'active'), $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT (tenant_id, key) DO NOTHING",
     )
     .bind(tenant.as_uuid())
@@ -336,6 +384,7 @@ pub async fn ensure_project_tx(
     .bind(&input.status)
     .bind(input.programme_id)
     .bind(portfolio_id)
+    .bind(input.tranche_id)
     .bind(&input.project_type_code)
     .bind(&input.phase_code)
     .bind(input.owner_user_id)
@@ -422,7 +471,8 @@ pub async fn update_project_tx(
     let row: Option<ProjectRow> = sqlx::query_as(
         "UPDATE project
             SET name = $3, description = $4, status = $5, project_type_code = $9,
-                repo_url = $6, meta = $7, version = version + 1, updated_at = now()
+                repo_url = $6, meta = $7, programme_stage = COALESCE($10, programme_stage),
+                version = version + 1, updated_at = now()
           WHERE tenant_id = $1 AND id = $2 AND version = $8
           RETURNING id, key, name, description, status, programme_id, portfolio_id,
                     project_type_code, phase_code, owner_user_id, repo_url, meta, version",
@@ -436,6 +486,7 @@ pub async fn update_project_tx(
     .bind(meta)
     .bind(expected_raw)
     .bind(project_type_code)
+    .bind(patch.programme_stage.clone())
     .fetch_optional(&mut *conn)
     .await?;
     match row {

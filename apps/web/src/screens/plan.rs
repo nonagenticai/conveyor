@@ -307,7 +307,9 @@ fn PlanDetailBody(
     };
 
     view! {
-        {if wbs.is_empty() {
+        {if !ctx.has_action("wbs.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"wbs.list is not in this role's manifest, so the WBS is unavailable to your role."</p> }.into_any()
+        } else if wbs.is_empty() {
             view! { <Empty message="This project has no WBS yet.".to_owned()/> }.into_any()
         } else {
             view! {
@@ -370,7 +372,9 @@ fn PlanDetailBody(
 
         <h2 id="baselines">"Baselines"</h2>
         <button class="btn small" on:click=take_baseline>"Take baseline"</button>
-        {if baselines.is_empty() {
+        {if !ctx.has_action("baselines.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"baselines.list is not in this role's manifest, so the baselines are unavailable to your role."</p> }.into_any()
+        } else if baselines.is_empty() {
             view! { <Empty message="This project has no baseline yet.".to_owned()/> }.into_any()
         } else {
             view! {
@@ -392,7 +396,9 @@ fn PlanDetailBody(
         }}
 
         <h2 id="registers">"Registers"</h2>
-        {if registers.is_empty() {
+        {if !ctx.has_action("registers.list") {
+            view! { <p class="muted" role="note" data-testid="permission-absent">"registers.list is not in this role's manifest, so the registers are unavailable to your role."</p> }.into_any()
+        } else if registers.is_empty() {
             view! { <Empty message="This project has no register item yet.".to_owned()/> }.into_any()
         } else {
             view! {

@@ -155,9 +155,18 @@ use serde_json::{Value, json};
 /// seat through the RACI `A` or the change chain's `approve` class. 678 → 679.
 /// **#1317 (U5) adds 1 internal**: `workers.leases` — the live lease, the runner attempt and
 /// the answering build; **#1308 adds 3 internal** (`coach.list`, `lessons.get`, `lessons.list`);
-/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`). Measured at the merged head:
-/// 683 actions, 658 internal + 25 external.
-const EXPECTED: [&str; 683] = [
+/// and **#1259 adds 2 internal** (`presence.list`, `runs.nudge`).
+/// **#1388 (U9) adds 3 internal**: `incidents.list`, `runbooks.mark` and `runbooks.list`.
+/// **#1420 adds 6 internal**: the `dev.*` composition actions.
+/// **T13 (#1452) adds 1 internal**: `actions.available` — the actions a caller may invoke on a
+/// record. **#1606 adds 1 internal**: `capability_agents.usage`, the agent layer's operator
+/// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
+/// programme-stream actions and five architecture iteration actions). Measured at the merged
+/// head: 709 actions, 684 internal + 25 external.
+/// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
+/// session's tools, dispatched through the detached handler with no invocation transaction held.
+const EXPECTED: [&str; 766] = [
+    "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
@@ -198,6 +207,11 @@ const EXPECTED: [&str; 683] = [
     "architecture.contracts_list",
     "architecture.contracts_request",
     "architecture.contracts_supersede",
+    "architecture.iterations_create",
+    "architecture.iterations_focus_clear",
+    "architecture.iterations_focus_set",
+    "architecture.iterations_get",
+    "architecture.iterations_list",
     "architecture.maturity_assess",
     "architecture.maturity_list",
     "architecture.maturity_plan",
@@ -235,10 +249,15 @@ const EXPECTED: [&str; 683] = [
     "benchmark_runs.promote",
     "benchmark_runs.start",
     "benchmark_runs.trend",
+    "benchmark_sandbox.edit_file",
+    "benchmark_sandbox.read_file",
+    "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
     "benefits.create",
     "benefits.delete",
+    "benefits.dependency_add",
+    "benefits.dependency_list",
     "benefits.get",
     "benefits.link",
     "benefits.link_list",
@@ -254,6 +273,10 @@ const EXPECTED: [&str; 683] = [
     "billing.summary",
     "boards.get",
     "boards.set_member",
+    "business_capabilities.create",
+    "business_capabilities.get",
+    "business_capabilities.list",
+    "business_capabilities.update",
     "cadences.approve_plan",
     "cadences.create",
     "cadences.credit_demo",
@@ -269,6 +292,7 @@ const EXPECTED: [&str; 683] = [
     "capability_agents.get",
     "capability_agents.list",
     "capability_agents.update",
+    "capability_agents.usage",
     "card_types.list",
     "cards.add_label",
     "cards.archive",
@@ -283,6 +307,7 @@ const EXPECTED: [&str; 683] = [
     "cards.list",
     "cards.move",
     "cards.release",
+    "cards.remove_feature",
     "cards.remove_label",
     "cards.renew",
     "cards.spec_get",
@@ -335,6 +360,12 @@ const EXPECTED: [&str; 683] = [
     "decks.render",
     "departments.create",
     "departments.list",
+    "dev.implement",
+    "dev.merge",
+    "dev.open",
+    "dev.release",
+    "dev.rollback",
+    "dev.verify",
     "development_projects.change_judging_surface",
     "development_projects.charter",
     "development_projects.close",
@@ -361,6 +392,11 @@ const EXPECTED: [&str; 683] = [
     "documents.revision_list",
     "documents.revision_restore",
     "documents.update",
+    "epics.create",
+    "epics.get",
+    "epics.list",
+    "epics.transition",
+    "epics.update",
     "eval_audits.get",
     "eval_audits.list",
     "eval_audits.start",
@@ -404,17 +440,25 @@ const EXPECTED: [&str; 683] = [
     "evals.retire",
     "evals.update",
     "events.list",
+    "features.create",
+    "features.get",
+    "features.list",
+    "features.update",
     "feedback.create",
     "feedback.list",
     "fixtures.echo",
     "fixtures.fail",
     "fixtures.slow",
     "fixtures.timeout",
+    "gate_kinds.list",
     "governed_assets.approve",
+    "governed_assets.bind_benefit",
     "governed_assets.compose",
     "governed_assets.get",
     "governed_assets.list",
     "governed_assets.submit",
+    "governed_assets.unbind_benefit",
+    "incidents.list",
     "industries.create",
     "industries.get",
     "industries.list",
@@ -496,6 +540,11 @@ const EXPECTED: [&str; 683] = [
     "media.run_gherkin",
     "media.thumbnail",
     "media.transcribe",
+    "media_discovery.collection_create",
+    "media_discovery.collections",
+    "media_discovery.score",
+    "media_discovery.search",
+    "media_discovery.sources",
     "meetings.agenda_add",
     "meetings.close",
     "meetings.close_item",
@@ -523,6 +572,7 @@ const EXPECTED: [&str; 683] = [
     "metrics.flow",
     "metrics.job",
     "metrics.maturity",
+    "metrics.predictability",
     "metrics.programme",
     "metrics.reconcile",
     "metrics.reconciliation",
@@ -558,6 +608,10 @@ const EXPECTED: [&str; 683] = [
     "models.traceability",
     "models.update",
     "models.validate",
+    "nonfunctional_requirements.create",
+    "nonfunctional_requirements.get",
+    "nonfunctional_requirements.list",
+    "nonfunctional_requirements.update",
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
@@ -580,6 +634,16 @@ const EXPECTED: [&str; 683] = [
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
+    "pi_confidence_votes.cast",
+    "pi_confidence_votes.list",
+    "pi_objectives.create",
+    "pi_objectives.get",
+    "pi_objectives.list",
+    "pi_objectives.update",
+    "pi_risks.create",
+    "pi_risks.get",
+    "pi_risks.list",
+    "pi_risks.update",
     "pm.charter",
     "pm.close",
     "pm.get",
@@ -645,7 +709,13 @@ const EXPECTED: [&str; 683] = [
     "programmes.create",
     "programmes.get",
     "programmes.list",
+    "programmes.project_assign",
+    "programmes.project_unassign",
     "programmes.refresh",
+    "programmes.stream_create",
+    "programmes.stream_list",
+    "programmes.stream_matrix",
+    "programmes.stream_retire",
     "programmes.update",
     "project_dependencies.create",
     "project_dependencies.delete",
@@ -724,6 +794,8 @@ const EXPECTED: [&str; 683] = [
     "roles.policy_get",
     "roles.policy_reset",
     "roles.policy_set",
+    "runbooks.list",
+    "runbooks.mark",
     "runs.cancel",
     "runs.create",
     "runs.finish",
@@ -757,6 +829,10 @@ const EXPECTED: [&str; 683] = [
     "stakeholders.update",
     "storage.get",
     "storage.put",
+    "strategic_themes.create",
+    "strategic_themes.get",
+    "strategic_themes.list",
+    "strategic_themes.update",
     "task_lists.create",
     "task_lists.delete",
     "task_lists.update",
@@ -764,6 +840,10 @@ const EXPECTED: [&str; 683] = [
     "tasks.delete",
     "tasks.move",
     "tasks.update",
+    "teams.create",
+    "teams.get",
+    "teams.list",
+    "teams.update",
     "tenants.get",
     "tenants.update_settings",
     "tool_authoring.draft",
@@ -795,6 +875,9 @@ const EXPECTED: [&str; 683] = [
     "trace_links.delete",
     "trace_links.list",
     "trace_links.view",
+    "tranche_teams.add",
+    "tranche_teams.list",
+    "tranche_teams.remove",
     "tranches.authorise",
     "tranches.create",
     "tranches.delete",
@@ -804,6 +887,14 @@ const EXPECTED: [&str; 683] = [
     "tranches.review",
     "tranches.review_list",
     "tranches.update",
+    "value_stream_budgets.create",
+    "value_stream_budgets.get",
+    "value_stream_budgets.list",
+    "value_stream_budgets.update",
+    "value_streams.create",
+    "value_streams.get",
+    "value_streams.list",
+    "value_streams.update",
     "view_connections.create",
     "view_connections.delete",
     "view_connections.update",
@@ -843,6 +934,7 @@ const EXPECTED: [&str; 683] = [
     "youtube.upload",
 ];
 
+// @verify=endpoint-registry-mirror
 #[test]
 fn the_registry_is_exactly_the_declared_set() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
@@ -963,8 +1055,23 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1258 adds two internal actions (`andon.state|andon.history`, the scoped cord's reads):
     // #1259 (U2) adds `presence.list` and `runs.nudge` (internal), on top of main's
     // workers.leases and #1308's coach.list/lessons.get/lessons.list: 658 internal + 25
-    // external = 683. The action dump was regenerated from this same registry.
-    assert_eq!((internal, external), (658, 25));
+    // external = 683. #1388 (U9) adds three internal actions — `incidents.list`,
+    // `runbooks.mark` and `runbooks.list` — #1420 adds six internal `dev.*` composition
+    // actions, and T13 (#1452) adds the internal `actions.available` read: 668 internal +
+    // 25 external = 693. The action dump was regenerated from this same registry.
+    // #1591 (T10, MSP U2) adds four internal actions — `governed_assets.bind_benefit`,
+    // `governed_assets.unbind_benefit`, `benefits.dependency_add` and
+    // `benefits.dependency_list`: 672 internal + 25 external = 697.
+    // #1592 (T10, MSP U3) adds six internal programme-stream actions — `stream_create`,
+    // `stream_list`, `stream_retire`, `project_assign`, `project_unassign`, `stream_matrix`:
+    // 678 internal + 25 external = 703.
+    // #1593 (T9, MSP U4) adds five internal architecture iteration actions — `iterations_create`,
+    // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
+    // 683 internal + 25 external = 708.
+    // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
+    // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
+    // handler: 733 -> 736 internal, 30 external; 766 total.
+    assert_eq!((internal, external), (736, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

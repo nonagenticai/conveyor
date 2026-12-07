@@ -31,6 +31,8 @@ pub mod scientific;
 pub mod lean4;
 // T14 (#561): the webscraper's two read actions (`webscraper.scrape_url|scrape_bulk`).
 pub mod research;
+// T14 (#1673): media-discovery's five static-path actions (`media_discovery.*`).
+pub mod media_discovery;
 // #182 slice A: Google's OAuth token endpoint, behind `crate::youtube::YouTubeProvider`.
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.

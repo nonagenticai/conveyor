@@ -123,12 +123,124 @@ pub(crate) async fn resolve_lean_proof(
             format!("proof {id}: facts_sha256 does not describe the stored facts"),
         ));
     }
+    // A programme bundle is a set statement about its leaves, not a verdict about them
+    // (#1472). Resolve every certificate the bundle names, so a `proven` bundle cannot launder
+    // an `unproven` leaf.
+    if proof.subject_type == "programme" {
+        resolve_programme_leaves(&mut *conn, tenant, &proof).await?;
+    }
     Ok(json!({
         "kind": "lean_proof",
         "id": proof.id,
         "spec_sha256": proof.spec_sha256,
         "certificate_sha256": proof.certificate_sha256,
     }))
+}
+
+/// Resolve every leaf certificate a programme bundle names (#1472).
+///
+/// The Lean bundle proves the leaves are the expected set with distinct digests; it does not prove
+/// that any leaf is `proven`. This gate-side check does: each named certificate must exist in the
+/// tenant, be `proven`, answer the same specification as the bundle, carry an intact digest and
+/// facts, and not itself be a programme bundle (a nested bundle could hide unproven leaves).
+async fn resolve_programme_leaves(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    bundle: &store::proof::Proof,
+) -> Result<(), ActionError> {
+    let facts: Value = serde_json::from_str(&bundle.facts_canonical).map_err(|error| {
+        tracing::error!(%error, "gate evidence: parse programme facts");
+        ActionError::new(
+            422,
+            "gate_evidence_proof_facts",
+            format!("proof {}: facts_canonical is not JSON", bundle.id),
+        )
+    })?;
+    let leaves = crate::proof::programme::leaf_pairs(&facts).map_err(|detail| {
+        ActionError::new(
+            422,
+            "gate_evidence_proof_leaf_shape",
+            format!("proof {}: {detail}", bundle.id),
+        )
+    })?;
+    for leaf in leaves {
+        let row = store::proof::find_by_certificate_tx(
+            &mut *conn,
+            tenant,
+            &leaf.certificate_sha256,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "gate evidence: read programme leaf");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| {
+            ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_missing",
+                format!(
+                    "programme bundle {}: leaf {:?} names certificate {} which is not stored \
+                         in this tenant",
+                    bundle.id, leaf.slice, leaf.certificate_sha256
+                ),
+            )
+        })?;
+        if !row.is_proven() {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_unproven",
+                format!(
+                    "programme bundle {}: leaf {:?} names certificate {} with verdict {}; a \
+                     release bundle needs every leaf proven",
+                    bundle.id, leaf.slice, leaf.certificate_sha256, row.verdict
+                ),
+            ));
+        }
+        if row.subject_type == "programme" {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_nested",
+                format!(
+                    "programme bundle {}: leaf {:?} names another programme bundle; a bundle \
+                     cannot be a leaf",
+                    bundle.id, leaf.slice
+                ),
+            ));
+        }
+        if !row.digest_matches() {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_digest",
+                format!(
+                    "programme bundle {}: leaf {:?} certificate {} no longer describes its \
+                     stored columns",
+                    bundle.id, leaf.slice, leaf.certificate_sha256
+                ),
+            ));
+        }
+        if !row.facts_match() {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_facts",
+                format!(
+                    "programme bundle {}: leaf {:?} certificate {} facts no longer describe the \
+                     stored facts",
+                    bundle.id, leaf.slice, leaf.certificate_sha256
+                ),
+            ));
+        }
+        if row.spec_sha256 != bundle.spec_sha256 {
+            return Err(ActionError::new(
+                422,
+                "gate_evidence_proof_leaf_spec",
+                format!(
+                    "programme bundle {}: leaf {:?} answers specification {}, not the bundle's {}",
+                    bundle.id, leaf.slice, row.spec_sha256, bundle.spec_sha256
+                ),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Resolve every typed reference against its live row, refusing the whole request when one is
@@ -504,6 +616,7 @@ async fn pm_charter(
             status: Some("active".to_owned()),
             programme_id: None,
             portfolio_id: None,
+            tranche_id: None,
             project_type_code: input.project_type_code,
             phase_code: None,
             owner_user_id: Some(ctx.actor_id),
@@ -1504,6 +1617,7 @@ async fn changes_request(
             baseline_ref: Some(baseline_id),
             review_at: None,
             response: None,
+            msp: Default::default(),
             // The store validates the block (at least one of the four impact keys) in
             // `insert_register_tx`; the numeric `impact` column stays empty for a change.
             meta: json!({ "impact": input.impact }),

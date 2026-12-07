@@ -138,6 +138,9 @@ fn status_of_run_event(event_type: &str) -> Option<&'static str> {
     match event_type {
         "run.created" => Some("queued"),
         "run.started" => Some("running"),
+        // conveyor#1453 P1: a gated step parks its run at `waiting_approval`; the gate-open
+        // transition emits this pointer even though the step itself stays queued.
+        "run.waiting_approval" => Some("waiting_approval"),
         "run.succeeded" => Some("succeeded"),
         "run.failed" => Some("failed"),
         "run.cancelled" => Some("cancelled"),
@@ -202,6 +205,7 @@ mod tests {
         for event_type in [
             "run.created",
             "run.started",
+            "run.waiting_approval",
             "run.succeeded",
             "run.failed",
             "run.cancelled",

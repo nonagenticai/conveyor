@@ -1,0 +1,61 @@
+{
+  "main": "0ae1f4a7de0fc8de2580854e9dab44d667807c64",
+  "measured_at": "2026-12-04T19:06:08Z",
+  "population": 5,
+  "repaired": 5,
+  "schema": "conveyor.bdd-parts-repair/1",
+  "two_sections": {
+    "backfilled": 234,
+    "not_backfilled": [
+      111,
+      113,
+      151,
+      356,
+      604,
+      611
+    ],
+    "total": 240
+  },
+  "units": [
+    {
+      "fallback": 0,
+      "matched": 4,
+      "parts": 4,
+      "sections": 2,
+      "status": "repaired",
+      "unit": 2
+    },
+    {
+      "fallback": 0,
+      "matched": 5,
+      "parts": 5,
+      "sections": 2,
+      "status": "repaired",
+      "unit": 3
+    },
+    {
+      "fallback": 0,
+      "matched": 3,
+      "parts": 3,
+      "sections": 2,
+      "status": "repaired",
+      "unit": 4
+    },
+    {
+      "fallback": 0,
+      "matched": 3,
+      "parts": 3,
+      "sections": 2,
+      "status": "repaired",
+      "unit": 5
+    },
+    {
+      "fallback": 2,
+      "matched": 0,
+      "parts": 2,
+      "sections": 1,
+      "status": "repaired",
+      "unit": 6
+    }
+  ]
+}

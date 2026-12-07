@@ -10,6 +10,7 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use chrono::Utc;
+use serde::Deserialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -88,8 +89,38 @@ pub async fn report(
     Tenant(tenant): Tenant,
     Path(session_id): Path<String>,
 ) -> Result<Json<ScoreReport>, ApiError> {
+    report_of(&state, &session_id, tenant).await
+}
+
+/// The body the report twin carries: the id the path would have named.
+///
+/// The conveyor's action engine cannot template a path and a GET carries no body
+/// (`crates/actions/src/integrations/external.rs:17-20`), so the report is reachable from an action
+/// only as a POST with the session id in the document. It is also the read-back a
+/// `media_discovery.score` manifest tool needs before that tool can be bound.
+#[derive(Debug, Deserialize)]
+pub struct ReportLookup {
+    /// The search-session id the GET twin would take from its path.
+    pub session_id: String,
+}
+
+/// `POST /api/score/report` — the twin of `GET /api/score/report/{session_id}`.
+pub async fn report_lookup(
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
+    Json(body): Json<ReportLookup>,
+) -> Result<Json<ScoreReport>, ApiError> {
+    report_of(&state, &body.session_id, tenant).await
+}
+
+/// The report, as both the path route and its body-carrying twin answer it.
+async fn report_of(
+    state: &AppState,
+    session_id: &str,
+    tenant: Uuid,
+) -> Result<Json<ScoreReport>, ApiError> {
     let pool = state.pool()?;
-    let rows = sessions::report_items(pool, &session_id, tenant)
+    let rows = sessions::report_items(pool, session_id, tenant)
         .await?
         .ok_or_else(|| ApiError::not_found("Search session not found"))?;
 
@@ -113,7 +144,7 @@ pub async fn report(
     };
 
     Ok(Json(ScoreReport {
-        session_id,
+        session_id: session_id.to_owned(),
         total_items: scores.len() as i32,
         avg_score: average,
         scores,

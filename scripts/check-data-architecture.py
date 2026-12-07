@@ -80,7 +80,11 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^card|^board|^list$|^label$|^comment$|^custom_field|^run$|^run_step$|^run_nudge$|^process|"
      r"^workflow$|^task|^conversation|^interaction_dispatch$", "work"),
     (r"^portfolio$|^programme|^project$|^project_|^development_|^wbs_node$|^work_package_spec$|"
-     r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_", "delivery"),
+     r"^stakeholder_profile$|^lesson$|^proof$|^proof_policy$|^repository$|^record_|"
+     r"^value_stream$|^team$|^tranche_team$|^business_capability$|^epic$|^feature$|"
+     r"^pi_objective$|^pi_risk$|^pi_confidence_vote$|^strategic_theme$|^value_stream_budget$|"
+     r"^nonfunctional_requirement$",
+     "delivery"),
     (r"^job$|^job_|^department$|^industry$|^organisation_|^position$|^position_|^meeting|"
      r"^raci_|^collaboration_|^message_thread$", "organisation"),
     (r"^andon_|^coach_|^feedback$|^metric_", "operations"),
@@ -88,12 +92,15 @@ CONTEXT_RULES: list[tuple[str, str]] = [
     (r"^tenant$|^tenant_|^app_user$|^platform_admin$|^invite$|^membership$|^secret$|"
      r"^host_registry$|^audit_event$|^event$|^message$|^delivery$|^idempotency_key$|"
      r"^webhook_subscription$|^action_|^async_invocation$|^approval|^decision|^gate_refusal$|"
-     r"^channel_|^catalogue_entry$|^schedule$", "spine"),
+     r"^gate_kind$|^channel_|^catalogue_entry$|^schedule$", "spine"),
 ]
 
 # A name whose owning context the prefix rules cannot see (the rule list stays declarative).
 CONTEXT_OVERRIDES = {
     "interaction_dispatch": "spine",  # the channel send record, not a work item
+    # A plan schedules benefit profiles: the edge belongs to the benefits context, not to the
+    # architecture context its `governed_asset_` prefix would match.
+    "governed_asset_benefit_binding": "benefits",
 }
 
 # A table whose SQL carries no RLS statement at all. The reason is authored, and `--check`
@@ -104,6 +111,7 @@ TENANCY_REASONS = {
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "commercial_price": "global commercial price list; shared by every tenant",
+    "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
 }
 
 

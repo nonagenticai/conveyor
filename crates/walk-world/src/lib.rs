@@ -20,7 +20,7 @@ pub mod wasm;
 
 use std::time::Duration;
 
-use bevy_app::prelude::*;
+use bevy_app::{FixedMain, prelude::*};
 use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_time::{Fixed, Time};
@@ -49,22 +49,25 @@ pub use view::{ActionInfo, FrameView, NodeView, SheetContext, VerticalView, hash
 use projection::LastSeq;
 use resource::{
     CallSeq, CameraRig, FrameViewRes, Intent, LastProblem, Outbox, PromptState, Rand64,
-    RecordIndex, SnapshotGeneration, WorldClock,
+    RecordIndex, SnapshotGeneration, StairTransit, WorldClock,
 };
 
 /// The fixed timestep every replay and test uses.
 pub const TIMESTEP: Duration = Duration::from_nanos(16_666_667);
+const MAX_TICKS_PER_ADVANCE: u32 = 4;
+const MAX_CATCH_UP: Duration = TIMESTEP.saturating_mul(MAX_TICKS_PER_ADVANCE);
 
 /// The portable world handle. Nothing mutates the world outside the schedules.
 pub struct WalkWorld {
     app: App,
+    remainder: Duration,
 }
 
 impl WalkWorld {
     pub fn new(config: WorldConfig) -> Self {
         let mut app = App::new();
         app.add_plugins(bevy_time::TimePlugin);
-        app.insert_resource(Time::<Fixed>::from_hz(60.0));
+        app.insert_resource(Time::<Fixed>::from_duration(TIMESTEP));
         app.add_plugins(WalkWorldPlugin);
         app.insert_resource(config.clone());
         app.insert_resource(RoleCatalog {
@@ -84,27 +87,28 @@ impl WalkWorld {
         });
 
         scene::spawn_scene(app.world_mut(), &config);
-        Self { app }
+        Self {
+            app,
+            remainder: Duration::ZERO,
+        }
     }
 
-    /// Advance the fixed simulation (clamped to four ticks) and then run presentation once.
+    /// Run up to four elapsed fixed ticks, retain the fractional tick, and present once.
     pub fn advance(&mut self, dt: Duration) {
-        self.app.world_mut().run_schedule(First);
-        let timestep = self.app.world().resource::<Time<Fixed>>().timestep();
-        let ticks = if dt > Duration::ZERO {
-            ((dt.as_secs_f64() / timestep.as_secs_f64()).floor() as u32).max(1)
-        } else {
-            0
-        };
-        for _ in 0..ticks.min(4) {
-            self.app.world_mut().resource_mut::<WorldClock>().tick += 1;
-            self.app.world_mut().run_schedule(FixedUpdate);
-            self.app
-                .world_mut()
-                .resource_mut::<Time<Fixed>>()
-                .advance_by(timestep);
+        let step = TIMESTEP.as_nanos();
+        let elapsed = dt.as_nanos() + self.remainder.as_nanos();
+        let ticks = (elapsed / step).min(u128::from(MAX_TICKS_PER_ADVANCE));
+        self.remainder = Duration::from_nanos((elapsed % step) as u64);
+
+        let world = self.app.world_mut();
+        world.run_schedule(First);
+        for _ in 0..ticks {
+            world.resource_mut::<WorldClock>().tick += 1;
+            world.resource_mut::<Time<Fixed>>().advance_by(TIMESTEP);
+            // Bevy's fixed post-update allows message cleanup only after fixed readers ran.
+            world.run_schedule(FixedMain);
         }
-        self.app.world_mut().run_schedule(Update);
+        world.run_schedule(Update);
     }
 
     pub fn push_snapshot(&mut self, snapshot: &Snapshot) {
@@ -323,6 +327,7 @@ impl Plugin for WalkWorldPlugin {
             .insert_resource(PresenceState::default())
             .insert_resource(RoleCatalog::default())
             .insert_resource(LastSeq::default())
+            .insert_resource(StairTransit::default())
             .add_message::<message::InputIn>()
             .add_message::<message::SnapshotIn>()
             .add_message::<message::DeltaIn>()
@@ -344,6 +349,7 @@ impl Plugin for WalkWorldPlugin {
                     system::LocomotionSet,
                     system::CollisionSet,
                     system::VerticalSet,
+                    system::SceneSet,
                     system::InteractionSet,
                     system::CameraSet,
                     system::AnimationSet,
@@ -366,6 +372,7 @@ impl Plugin for WalkWorldPlugin {
                     system::collision::resolve_walls.in_set(system::CollisionSet),
                     system::vertical::integrate_stairs.in_set(system::VerticalSet),
                     system::vertical::lift_transit.in_set(system::VerticalSet),
+                    view::activate_floor.in_set(system::SceneSet),
                     system::interaction::resolve_proximity.in_set(system::InteractionSet),
                     system::interaction::resolve_pick.in_set(system::InteractionSet),
                     system::interaction::resolve_andon.in_set(system::InteractionSet),
@@ -395,9 +402,7 @@ impl Plugin for WalkWorldPlugin {
             )
             .add_systems(
                 Update,
-                (view::activate_floor, view::build_frame_view)
-                    .chain()
-                    .in_set(system::RenderPrepareSet),
+                view::build_frame_view.in_set(system::RenderPrepareSet),
             );
     }
 }

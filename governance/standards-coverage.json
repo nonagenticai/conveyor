@@ -276,6 +276,11 @@
       "spec": "§8.4",
       "standard": "PMP"
     },
+    "project-dossier": {
+      "check": "generate-standards.py --check#project-dossier",
+      "spec": "§8.1",
+      "standard": "Delivery"
+    },
     "projects-dossier": {
       "check": "generate-standards.py --check#projects-dossier",
       "spec": "§8.3",
@@ -360,6 +365,11 @@
       "check": "generate-standards.py --check#tranche-review",
       "spec": "§8.3",
       "standard": "MSP"
+    },
+    "tranche-summary": {
+      "check": "generate-standards.py --check#tranche-summary",
+      "spec": "§8.1",
+      "standard": "Delivery"
     },
     "vision": {
       "check": "generate-standards.py --check#vision",
@@ -986,6 +996,75 @@
       "verifier": {
         "clause": "wsjf",
         "kind": "manifest"
+      }
+    },
+    "msp_assets_typed": {
+      "categories": [
+        "mandate",
+        "programme-brief",
+        "blueprint",
+        "business-case",
+        "refined-vision",
+        "benefits-strategy",
+        "realization-plan",
+        "projects-dossier",
+        "programme-strategies"
+      ],
+      "source": {
+        "file": "artefacts.json",
+        "pointer": "/governed_assets"
+      },
+      "spec": "§8.3",
+      "standard": "MSP",
+      "verifier": {
+        "kind": "registry",
+        "name": "msp_assets_typed"
+      }
+    },
+    "adr_rows_complete": {
+      "categories": [
+        "adr-register"
+      ],
+      "source": {
+        "file": "artefacts.json",
+        "pointer": "/governed_assets"
+      },
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "verifier": {
+        "kind": "registry",
+        "name": "adr_rows_complete"
+      }
+    },
+    "project_class_outputs": {
+      "categories": [
+        "project-brief",
+        "project-wbs"
+      ],
+      "source": {
+        "file": "programme.json",
+        "pointer": "/projects"
+      },
+      "spec": "§8.4",
+      "standard": "PMP",
+      "verifier": {
+        "kind": "registry",
+        "name": "project_class_outputs"
+      }
+    },
+    "project_decision_record": {
+      "categories": [
+        "decision"
+      ],
+      "source": {
+        "file": "artefacts.json",
+        "pointer": "/governed_assets"
+      },
+      "spec": "§8.1",
+      "standard": "TOGAF",
+      "verifier": {
+        "kind": "registry",
+        "name": "project_decision_record"
       }
     }
   },

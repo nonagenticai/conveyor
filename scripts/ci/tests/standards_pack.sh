@@ -107,6 +107,22 @@ for artefact in unresolved:
     assert artefact.get("package_key") in set(keys), (
         f"{artefact['id']}: {artefact.get('package_key')} is not in the register")
 
+# @verify=docs-standards-P1.3: the Documents library indexes this record directly, so every row it
+# renders must carry the three fields it renders — title, category and the published document path.
+# The library's count is therefore the record's own count (summary["artefacts"] == len(artefacts),
+# asserted above), never a second hand-kept number.
+for artefact in artefacts:
+    assert str(artefact.get("title") or "").strip(), f"{artefact.get('id')}: no title"
+    assert str(artefact.get("category") or "").strip(), f"{artefact.get('id')}: no category"
+    path = str((artefact.get("document") or {}).get("path") or "")
+    assert path.startswith("docs/standards/") and path.endswith(".html"), (
+        f"{artefact.get('id')}: no published document path")
+print(
+    "docs library source: "
+    f"{len(artefacts)} artefact rows with title, category and document.path "
+    "— the Documents group indexes every one"
+)
+
 print(
     "standards_pack: "
     f"{summary['artefacts']} artefacts "
@@ -222,6 +238,153 @@ assert all(
     for section in absent["sections"]
 ), absent["sections"]
 print("work_package_spec source: 4/4 parts; non-work-package cards excluded; a spec-less WP is absent with the 422")
+PY
+
+# #1479 ST.1-ST.3: an evidenced section needs its cited page in the pack AND a body under the
+# heading. A document with no page makes the section partial and names the page; a heading with
+# an empty body makes it partial and names the heading; only a page that covers the heading is
+# evidence.
+python3 - <<'PY'
+import importlib.util
+import tempfile
+from pathlib import Path
+
+path = Path("scripts/generate-standards.py")
+spec = importlib.util.spec_from_file_location("generate_standards", path)
+gen = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gen)
+
+with tempfile.TemporaryDirectory() as tmp:
+    outputs = Path(tmp)
+    snapshot = {
+        "programme": {"projects": [{"id": "p1", "programme_id": "pg"}]},
+        "artefacts": {"documents": [{
+            "id": "doc-1", "category": "project-brief", "project_id": "p1",
+            "publishable": True, "created_at": "2026-11-20T00:00:00Z", "title": "Brief",
+        }]},
+    }
+    subject = {
+        "kind": "project", "id": "p1", "key": "P1", "project_id": "p1",
+        "project_key": "P1", "programme_id": "pg", "meta": {},
+    }
+    source = {
+        "kind": "documents", "file": "artefacts.json", "pointer": "/documents",
+        "match": {"category": "project-brief", "scope": "subject"},
+    }
+    template = {"document_category": "project-brief", "sources": {"Outcome": [source]}}
+
+    def resolve():
+        return gen.resolve_section(
+            "Outcome", template, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+        )
+
+    # ST.1: the cited page is absent from the pack: not evidenced, and the page is named.
+    section = resolve()
+    assert section["status"] != "evidenced", section
+    documents = next(item for item in section["sources"] if item["kind"] == "documents")
+    assert documents["absent_pages"] == ["doc-1"], documents
+    assert "doc-1" in " ".join(section["missing"]), section["missing"]
+
+    # ST.2: the cited page ships and covers the heading: evidenced, no absent page.
+    page = outputs / "output-doc-1.html"
+    page.write_text("<main><h2>Outcome</h2><p>The outcome.</p></main>", encoding="utf-8")
+    section = resolve()
+    assert section["status"] == "evidenced", section
+    documents = next(item for item in section["sources"] if item["kind"] == "documents")
+    assert documents["absent_pages"] == [], documents
+
+    # ST.3: the heading is there but its body is empty: partial, and the heading is named.
+    page.write_text("<main><h2>Outcome</h2><p> </p><div></div></main>", encoding="utf-8")
+    section = resolve()
+    assert section["status"] == "partial", section
+    assert "Outcome" in " ".join(section["missing"]), section["missing"]
+
+    # ST.3b (#1479 audit): a nested heading's TEXT is never the parent's body, so a heading
+    # followed only by an empty child heading carries no body and is not evidence. Content under
+    # the child heading is still content under the parent, and the child stays citable alone.
+    page.write_text("<main><h2>Outcome</h2><h3>Details</h3></main>", encoding="utf-8")
+    section = resolve()
+    assert section["status"] == "partial", section
+    assert "Outcome" in " ".join(section["missing"]), section["missing"]
+    assert not gen.body_covers(gen.document_headings(outputs, "doc-1"), "Outcome")
+    page.write_text(
+        "<main><h2>Outcome</h2><h3>Details</h3><p>Detail facts.</p></main>",
+        encoding="utf-8",
+    )
+    section = resolve()
+    assert section["status"] == "evidenced", section
+    assert gen.body_covers(gen.document_headings(outputs, "doc-1"), "Details")
+    page.write_text("<main><h3>Details</h3><p>Detail facts.</p></main>", encoding="utf-8")
+    details_template = {"document_category": "project-brief", "sources": {"Details": [source]}}
+    section = gen.resolve_section(
+        "Details", details_template, "project-brief", subject, snapshot, outputs, {"pg": {"p1"}}
+    )
+    assert section["status"] == "evidenced", section
+print("standards_pack: ST.1-ST.3 a citation needs its page and a body under the heading")
+PY
+
+# #1479 ST.4: the reconciliation names every dead citation it can see and is byte-identical at one
+# pack. The real pack is audited twice; a fixture proves a dead page and an empty heading are each
+# named, so a pack that happens to have no dead citation cannot pass this case vacuously.
+python3 scripts/generate-standards.py --reconcile \
+  --snapshot docs/design/data --outputs-dir docs/design/docs \
+  --out "$tmp/reconcile1.json" >/dev/null
+python3 scripts/generate-standards.py --reconcile \
+  --snapshot docs/design/data --outputs-dir docs/design/docs \
+  --out "$tmp/reconcile2.json" >/dev/null
+cmp "$tmp/reconcile1.json" "$tmp/reconcile2.json"
+python3 - "$tmp/reconcile-fixture" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+data, docs = root / "data", root / "docs"
+data.mkdir(parents=True)
+docs.mkdir()
+record = {
+    "schema": "design-standards/v1",
+    "git_sha": "a" * 40,
+    "generated_at": "2026-12-04T00:00:00Z",
+    "artefacts": [{
+        "id": "std-x", "status": "evidenced",
+        "sections": [
+            {"heading": "Outcome", "status": "evidenced", "sources": [{
+                "kind": "documents", "pointer": "/documents", "count": 1,
+                "items": [{"id": "absent-doc"}],
+            }]},
+            {"heading": "Evidence", "status": "evidenced", "sources": [{
+                "kind": "documents", "pointer": "/documents", "count": 1,
+                "items": [{"id": "live-doc"}],
+            }]},
+        ],
+    }],
+}
+(data / "standards.json").write_text(json.dumps(record), encoding="utf-8")
+(data / "manifest.json").write_text(
+    json.dumps({"git_sha": "a" * 40, "generated_at": "2026-12-04T00:00:00Z"}), encoding="utf-8"
+)
+# The live page ships but carries no body under its heading.
+(docs / "output-live-doc.html").write_text(
+    "<main><h2>Evidence</h2><p> </p></main>", encoding="utf-8"
+)
+outputs = [root / "one.json", root / "two.json"]
+for out in outputs:
+    subprocess.run(
+        [sys.executable, "scripts/generate-standards.py", "--reconcile",
+         "--snapshot", str(data), "--outputs-dir", str(docs), "--out", str(out)],
+        check=True,
+    )
+assert outputs[0].read_bytes() == outputs[1].read_bytes(), "two runs at one pack must agree"
+document = json.loads(outputs[0].read_text(encoding="utf-8"))
+assert document["schema"] == "conveyor-standards-pack/v1", document
+assert [row["document"] for row in document["absent_pages"]] == ["absent-doc"], document
+assert [
+    (row["artefact"], row["section"], row["heading"]) for row in document["missing_headings"]
+] == [("std-x", "Evidence", "Evidence")], document
+assert all(row["disposition"] for row in document["absent_pages"] + document["missing_headings"])
+print("standards_pack: ST.4 the reconciliation names every dead citation and is byte-identical")
 PY
 
 echo "standards_pack: OK — the committed pack is a valid published record and register"

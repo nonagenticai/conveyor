@@ -15,6 +15,7 @@ fn state(enable_docs: bool) -> AppState {
         bind_port: 0,
         enable_docs,
         ssrf_allowed_hosts: Vec::new(),
+        max_response_bytes: router::DEFAULT_MAX_RESPONSE_BYTES,
         service_name: "webscraper-service".to_string(),
         version: "1.0.0".to_string(),
     })

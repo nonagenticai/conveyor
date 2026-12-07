@@ -114,13 +114,18 @@ pub enum PlanError {
         /// The caller's unchecked string.
         output_ref: String,
     },
-    /// A tranche review with no baselines, benefit status or risk evidence is refused.
-    #[error("a tranche review needs baselines, benefit status and the risk register as evidence")]
+    /// A tranche review with no baselines, benefit status, risk or blueprint evidence is
+    /// refused.
+    #[error(
+        "a tranche review needs baselines, benefit status, the risk register and blueprint \
+         alignment as evidence"
+    )]
     TrancheReviewEvidenceMissing,
     /// A review cites an evidence id that names no row of its programme.
     #[error("tranche_review_evidence_unresolved: {class}")]
     TrancheReviewEvidenceUnresolved {
-        /// The evidence class: `baselines`, `benefit_status` or `risk_register`.
+        /// The evidence class: `baselines`, `benefit_status`, `risk_register` or
+        /// `blueprint_alignment`.
         class: &'static str,
     },
     /// A review cites a baseline that is not an approved management/governance/boundary baseline.
@@ -156,6 +161,12 @@ pub enum PlanError {
         "the tranche has a later tranche in the plan; a terminal close is only for the last tranche"
     )]
     TrancheCloseNotTerminal,
+    /// A terminal `close` was recorded without every declared exit criterion assessed met.
+    #[error("the tranche exit set is unmet: {criterion}")]
+    TrancheExitSetUnmet {
+        /// The criterion the review did not assess as met.
+        criterion: String,
+    },
     /// A dependency edge closed a cycle.
     #[error("the dependency {from} -> {to} would close a cycle")]
     DependencyCycle {
@@ -167,6 +178,23 @@ pub enum PlanError {
     /// A project cannot depend on itself.
     #[error("a project cannot depend on itself")]
     SelfDependency,
+    /// A benefit dependency would close a cycle.
+    #[error("the benefit dependency {from} -> {to} would close a cycle")]
+    BenefitDependencyCycle {
+        /// The benefit the edge would add as depending.
+        from: Uuid,
+        /// The benefit it would depend on.
+        to: Uuid,
+    },
+    /// A benefit named in an edge is not in the programme the edge belongs to.
+    #[error("benefit {benefit_id} is not in the programme")]
+    BenefitNotInProgramme {
+        /// The profile that failed the programme check.
+        benefit_id: Uuid,
+    },
+    /// A benefit cannot depend on itself.
+    #[error("a benefit cannot depend on itself")]
+    SelfBenefitDependency,
     /// A benefit has no measured baseline, so it cannot claim a realized improvement.
     #[error("benefit_baseline_missing")]
     BenefitBaselineMissing,
@@ -302,6 +330,21 @@ pub fn wsjf(inputs: WsjfInputs) -> Result<f64, PlanError> {
 
 /// The top-level keys a change's §5.5 impact block may carry.
 const CHANGE_IMPACT_KEYS: [&str; 4] = ["scope", "schedule", "cost", "risk"];
+
+/// The guide's risk response categories (2016 workshop guide, "Risks and issues"; #1590).
+///
+/// The migration's CHECK is the second lock; this is the first.
+pub const RESPONSE_CATEGORIES: [&str; 7] = [
+    "avoid", "reduce", "transfer", "accept", "exploit", "enhance", "share",
+];
+
+/// The guide's issue categories (2016 workshop guide, "Risks and issues"; #1590).
+pub const ISSUE_CATEGORIES: [&str; 3] = ["change_request", "issue", "question"];
+
+/// The guide's issue severity levels (2016 workshop guide, "Risks and issues"; #1590).
+///
+/// Legacy rows keep free text: the action checks a supplied value, the column has no CHECK.
+pub const ISSUE_SEVERITIES: [&str; 4] = ["critical", "major", "significant", "minor"];
 
 /// Refuse a change request that has no impact analysis or no baseline.
 ///
@@ -468,23 +511,31 @@ pub struct BenefitMapFields {
     pub strategic_objective: String,
 }
 
-/// Whether a tranche review carries the three evidence classes §8.3 requires.
+/// Whether a tranche review carries the four evidence classes §8.3 requires.
 ///
-/// Each class is a non-empty array of UUID strings: the review cites rows, never a prose
-/// summary of them. Whether the ids resolve is a store question; this predicate is DB-free.
+/// The classes are `baselines`, `benefit_status`, `risk_register` and `blueprint_alignment` —
+/// the tranche-review BPMN's "assemble baselines, benefit status, risks and blueprint
+/// alignment". Each class is a non-empty array of UUID strings: the review cites rows, never a
+/// prose summary of them. Whether the ids resolve is a store question; this predicate is
+/// DB-free.
 pub fn tranche_review_has_evidence(evidence: &Value) -> bool {
-    ["baselines", "benefit_status", "risk_register"]
-        .iter()
-        .all(|key| {
-            evidence
-                .get(*key)
-                .and_then(Value::as_array)
-                .is_some_and(|ids| {
-                    !ids.is_empty()
-                        && ids.iter().all(|id| {
-                            id.as_str()
-                                .is_some_and(|text| Uuid::parse_str(text).is_ok())
-                        })
-                })
-        })
+    [
+        "baselines",
+        "benefit_status",
+        "risk_register",
+        "blueprint_alignment",
+    ]
+    .iter()
+    .all(|key| {
+        evidence
+            .get(*key)
+            .and_then(Value::as_array)
+            .is_some_and(|ids| {
+                !ids.is_empty()
+                    && ids.iter().all(|id| {
+                        id.as_str()
+                            .is_some_and(|text| Uuid::parse_str(text).is_ok())
+                    })
+            })
+    })
 }

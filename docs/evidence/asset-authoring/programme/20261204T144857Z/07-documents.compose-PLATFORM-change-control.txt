@@ -1,0 +1,56 @@
+# documents.compose — PLATFORM-change-control
+
+at: 2026-12-04T14:49:03.611629+00:00
+
+## input
+
+```json
+{
+ "body": "# Change Control \u2014 PLATFORM\n## Change requests\n\n`01a22cab-e896-7ed1-8801-e5077d59b04f` 'Accept the four delivered PLATFORM work packages' (status approved); `01a227b1-ef30-70a8-b855-8df47c1ba0fc` \"The retrospective rework's record fixes\" (status approved); `U5-ACCEPTANCE-STANDARD` 'Change: the enhanced acceptance standard (gates executed, no deferrals)' (status open); `U5-CHG-PLATFORM` 'Retrospective MSP/TOGAF/SAFe rework of PLATFORM under the #526 scope change' (status accepted)\n\n## Impact\n\nOwner decision 2026-11-30 (asked with options): accept the PLATFORM work packages with the estate evidence. The four nodes are delivered estate work \u2014 CI and ru The retrospective rework completes the project's record: its work packages carry acceptance and evidence, its register rows are owned and dated, and the probe r The programme's acceptance standard changes. A project is done only when (a) every gate clause is discharged by executable checks with an explicit kind (record/\n\n## Decisions\n\n`01a22cab-e896-7ed1-8801-e5077d59b04f` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is approved; `01a227b1-ef30-70a8-b855-8df47c1ba0fc` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is approved; `U5-ACCEPTANCE-STANDARD` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is open; `U5-CHG-PLATFORM` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is accepted\n",
+ "category": "change-control",
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publishable": true,
+ "title": "Change Control \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM"
+}
+```
+
+## result
+
+```json
+{
+ "body": "# Change Control \u2014 PLATFORM\n## Change requests\n\n`01a22cab-e896-7ed1-8801-e5077d59b04f` 'Accept the four delivered PLATFORM work packages' (status approved); `01a227b1-ef30-70a8-b855-8df47c1ba0fc` \"The retrospective rework's record fixes\" (status approved); `U5-ACCEPTANCE-STANDARD` 'Change: the enhanced acceptance standard (gates executed, no deferrals)' (status open); `U5-CHG-PLATFORM` 'Retrospective MSP/TOGAF/SAFe rework of PLATFORM under the #526 scope change' (status accepted)\n\n## Impact\n\nOwner decision 2026-11-30 (asked with options): accept the PLATFORM work packages with the estate evidence. The four nodes are delivered estate work \u2014 CI and ru The retrospective rework completes the project's record: its work packages carry acceptance and evidence, its register rows are owned and dated, and the probe r The programme's acceptance standard changes. A project is done only when (a) every gate clause is discharged by executable checks with an explicit kind (record/\n\n## Decisions\n\n`01a22cab-e896-7ed1-8801-e5077d59b04f` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is approved; `01a227b1-ef30-70a8-b855-8df47c1ba0fc` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is approved; `U5-ACCEPTANCE-STANDARD` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is open; `U5-CHG-PLATFORM` cites baseline `01a1fdd8-cff3-7cd9-9535-26fed3d5836b` and is accepted\n",
+ "card_id": null,
+ "category": "change-control",
+ "content_hash": "e0e1879ab21a2f582d9a9f5b334b98d5d09bc8e32f71f25df2b37a3d8ea72088",
+ "content_type": "text/markdown",
+ "created_at": "2026-12-04T14:49:03.596607Z",
+ "created_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "created_by_name": "FR Test",
+ "external_ref": null,
+ "id": "01a24187-b970-7184-869a-cfec01053bf7",
+ "kind": "document",
+ "meta": {
+  "category": "change-control",
+  "content_type": "text/markdown",
+  "sha256": "e0e1879ab21a2f582d9a9f5b334b98d5d09bc8e32f71f25df2b37a3d8ea72088",
+  "size_bytes": 1399,
+  "unit": "PLATFORM"
+ },
+ "parent_document_id": null,
+ "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+ "publish_requested_at": null,
+ "publishable": true,
+ "published_at": "2026-12-04T14:49:03.596607Z",
+ "published_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "published_by_name": "FR Test",
+ "size_bytes": 1399,
+ "status": "active",
+ "title": "Change Control \u2014 PLATFORM (CI, runners and platform) (retrospective, issue #1468)",
+ "unit": "PLATFORM",
+ "updated_at": "2026-12-04T14:49:03.596607Z",
+ "updated_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "updated_by_name": "FR Test",
+ "version": 1
+}
+```

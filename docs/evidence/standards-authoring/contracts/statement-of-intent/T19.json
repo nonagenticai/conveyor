@@ -1,0 +1,14 @@
+{
+  "subject": "T19",
+  "kind": "statement_of_intent",
+  "phase_code": "A",
+  "title": "Statement of Intent — T19",
+  "body": {
+    "Intended use": "T19 makes the meeting the decision forum: `meeting_type` policy, `meeting`, agenda items resolving approvals, attendance and typed positions, quorum and the three decision rules, the closed outcome set, commitments as dependencies or cards, minutes as a governed asset, and human seats with live or asynchronous participation. A meeting is a card over the existing four units, never a fifth record that decides by itself.",
+    "Ownership": "T19 is the owning V2 delivery project; the chair adopts the agenda and publishes the minutes behind the chair's gate, each qualifying seat writes one `approval_decision` row (`via='meeting'`), and the LLM drafts agendas, pre-reads and minutes but never selects, decides, infers a position or marks attendance.",
+    "Measures of effectiveness": "`docs/SPEC_V2.md` §12 T19 gate: a three-department board meeting decides its agenda items by recorded majority with a recorded dissent; an item missing a required department is deferred `inquorate` and cannot be decided; a meeting cannot lower a linked approval's dual control or waive its evidence; the owner decides one item in the web meeting room and another asynchronously from the agent front end over MCP, both recorded `via='meeting'`; minutes publish behind the chair's gate and every action becomes a card; a forum with no decision over a cycle is flagged."
+  },
+  "sources": [
+    "docs/SPEC_V2.md"
+  ]
+}

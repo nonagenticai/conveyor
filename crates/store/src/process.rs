@@ -132,6 +132,9 @@ pub struct ProcessStepRecord {
     pub child_process_key: Option<String>,
     /// The input template.
     pub input_template: Value,
+    /// The gateway outcomes the frozen process declares (#1577): an empty object keeps the
+    /// linear next position; otherwise the executor routes on `approved`/`rejected`.
+    pub routing: Value,
     /// The gate code the step parks on.
     pub gate_kind: Option<String>,
     /// `fail | continue | retry`.
@@ -207,7 +210,7 @@ const PROCESS_COLUMNS: &str = "id, key, title, description, status, version, loc
 const STEP_COLUMNS: &str = "id, process_id, position, action, input_template, gate_kind, on_result, \
                             max_attempts, outputs, kind, actor, capability_id, process_agent_id, \
                             procedure_id, child_process_key, action_text, pddl_preconditions, \
-                            pddl_effects";
+                            pddl_effects, routing";
 const RUN_STEP_COLUMNS: &str = "id, run_id, process_step_id, position, attempt, action, status, \
                                 input, output, error, judge, procedure_version";
 
@@ -271,6 +274,7 @@ struct StepRow {
     position: i32,
     action: Option<String>,
     input_template: Value,
+    routing: Value,
     gate_kind: Option<String>,
     on_result: String,
     max_attempts: i32,
@@ -300,6 +304,7 @@ impl From<StepRow> for ProcessStepRecord {
             procedure_id: row.procedure_id,
             child_process_key: row.child_process_key,
             input_template: row.input_template,
+            routing: row.routing,
             gate_kind: row.gate_kind,
             on_result: row.on_result,
             max_attempts: row.max_attempts,
@@ -454,10 +459,10 @@ pub async fn fork_version_tx(
         "INSERT INTO process_step
              (tenant_id, process_id, position, kind, actor, action, input_template, gate_kind,
               on_result, max_attempts, outputs, capability_id, process_agent_id, procedure_id,
-              child_process_key, action_text, pddl_preconditions, pddl_effects)
+              child_process_key, action_text, pddl_preconditions, pddl_effects, routing)
          SELECT tenant_id, $2, position, kind, actor, action, input_template, gate_kind,
                 on_result, max_attempts, outputs, capability_id, process_agent_id, procedure_id,
-                child_process_key, action_text, pddl_preconditions, pddl_effects
+                child_process_key, action_text, pddl_preconditions, pddl_effects, routing
            FROM process_step
           WHERE tenant_id = $1 AND process_id = $3",
     )
@@ -667,6 +672,8 @@ pub struct DraftPatch<'a> {
     pub card_type_id: Option<Option<Uuid>>,
     /// Replaces the whole step list when supplied.
     pub steps: Option<&'a [StepInput]>,
+    /// The routing map per step, parallel to `steps` (#1577); `None` means no routing.
+    pub routings: Option<&'a [Value]>,
 }
 
 /// Change a draft's title/description and, when supplied, replace its whole step list.
@@ -682,6 +689,7 @@ pub async fn update_draft_tx(
         description,
         card_type_id,
         steps,
+        routings,
     } = *patch;
     let current = lock_process_tx(&mut *conn, tenant, id).await?;
     if expected
@@ -720,7 +728,7 @@ pub async fn update_draft_tx(
         .fetch_one(&mut *conn)
         .await?;
     if let Some(steps) = steps {
-        replace_steps_tx(&mut *conn, tenant, id, steps).await?;
+        replace_steps_tx(&mut *conn, tenant, id, steps, routings).await?;
     }
     Ok(row.into())
 }
@@ -731,14 +739,15 @@ pub async fn insert_steps_tx(
     tenant: TenantId,
     process_id: Uuid,
     steps: &[StepInput],
+    routings: Option<&[Value]>,
 ) -> Result<Vec<ProcessStepRecord>, ProcessStoreError> {
     let mut out = Vec::with_capacity(steps.len());
     let sql = format!(
         "INSERT INTO process_step
              (tenant_id, process_id, position, action, input_template, gate_kind, on_result,
               max_attempts, outputs, kind, actor, capability_id, process_agent_id, procedure_id,
-              child_process_key, action_text, pddl_preconditions, pddl_effects)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+              child_process_key, action_text, pddl_preconditions, pddl_effects, routing)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
          RETURNING {STEP_COLUMNS}"
     );
     for (index, step) in steps.iter().enumerate() {
@@ -799,6 +808,14 @@ pub async fn insert_steps_tx(
             } else {
                 step.pddl_effects.clone()
             })
+            // A routing array shorter than the step list (or absent) means "no routing" for the
+            // remaining steps: the executor keeps the linear next position.
+            .bind(
+                routings
+                    .and_then(|items| items.get(index))
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!({})),
+            )
             .fetch_one(&mut *conn)
             .await?;
         out.push(row.into());
@@ -812,13 +829,14 @@ pub async fn replace_steps_tx(
     tenant: TenantId,
     process_id: Uuid,
     steps: &[StepInput],
+    routings: Option<&[Value]>,
 ) -> Result<(), ProcessStoreError> {
     sqlx::query("DELETE FROM process_step WHERE tenant_id = $1 AND process_id = $2")
         .bind(tenant.as_uuid())
         .bind(process_id)
         .execute(&mut *conn)
         .await?;
-    insert_steps_tx(&mut *conn, tenant, process_id, steps).await?;
+    insert_steps_tx(&mut *conn, tenant, process_id, steps, routings).await?;
     Ok(())
 }
 
@@ -1547,6 +1565,30 @@ pub async fn append_attempt_tx(
         .fetch_optional(&mut *conn)
         .await?;
     row.map(Into::into).ok_or(ProcessStoreError::NotFound)
+}
+
+/// The newest attempt recorded at one position of a run, when any.
+///
+/// The router uses it to decide whether a target position is new (enqueue attempt 1) or a
+/// re-entry of a loop (append the next attempt, keeping the run/position identity).
+pub async fn latest_run_step_at_position_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    position: i32,
+) -> Result<Option<RunStepRecord>, ProcessStoreError> {
+    let sql = format!(
+        "SELECT {RUN_STEP_COLUMNS} FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 AND position = $3
+          ORDER BY attempt DESC LIMIT 1"
+    );
+    let row: Option<RunStepRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(run_id)
+        .bind(position)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
 }
 
 /// A run's steps, in execution order.

@@ -1,0 +1,3 @@
+# Relationship v1 (association)
+
+Action `model_relationships.create` in model 01a24d41-78f2-7170-8419-30acd9bbfa7a. Source docs/architecture/blog-programme/models/c_hld.uml.json.

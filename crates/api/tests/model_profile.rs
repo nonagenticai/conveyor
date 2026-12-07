@@ -762,3 +762,448 @@ async fn a_dangling_relationship_is_a_finding_naming_its_id_after_the_mutation_c
         "the finding must name the dangling relationship"
     );
 }
+
+// ── conveyor#1587: a relationship's endpoints and a connection's ends are editable ──────
+
+// @verify=endpoint-lock-match
+#[test]
+fn the_served_spec_lock_matches_the_document() {
+    let document = conveyor_api::openapi();
+    let lock = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../served-spec.lock.json");
+    conveyor_actions::lock::check(&document, &lock).expect(
+        "served-spec.lock.json must match the served document: run `--print-openapi --write-lock`",
+    );
+}
+
+struct EndpointFixture {
+    running: support::Running,
+    _pg: support::Pg,
+    model_id: String,
+    element_a: String,
+    element_b: String,
+    relationship: Value,
+    view_id: String,
+    object_a: String,
+    object_b: String,
+    connection: Value,
+}
+
+/// A model with A→B (realization), one view holding both objects, and one connection drawing it.
+async fn endpoint_fixture() -> EndpointFixture {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "models.create",
+            "dev:alice",
+            json!({"title": "Endpoints", "language": "archimate", "language_version": "3.2"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create: {body}");
+    let model_id = id_of(output(&body), "id");
+
+    let mut elements = Vec::new();
+    for (kind, name) in [
+        ("application_component", "API"),
+        ("application_service", "Serve"),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "model_elements.create",
+                "dev:alice",
+                json!({"model_id": model_id, "kind": kind, "name": name}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "model_elements.create({kind}): {body}");
+        elements.push(id_of(output(&body), "id"));
+    }
+    let (element_a, element_b) = (elements[0].clone(), elements[1].clone());
+
+    let (status, body) = running
+        .invoke(
+            "model_relationships.create",
+            "dev:alice",
+            json!({
+                "model_id": model_id,
+                "kind": "realization",
+                "source_id": element_a,
+                "target_id": element_b,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_relationships.create: {body}");
+    let relationship = output(&body).clone();
+
+    let (status, body) = running
+        .invoke(
+            "model_views.create",
+            "dev:alice",
+            json!({"model_id": model_id, "kind": "archimate_view", "name": "Overview"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_views.create: {body}");
+    let view_id = id_of(output(&body), "id");
+
+    let mut objects = Vec::new();
+    for (position, element) in elements.iter().enumerate() {
+        let (status, body) = running
+            .invoke(
+                "view_objects.create",
+                "dev:alice",
+                json!({
+                    "view_id": view_id,
+                    "element_id": element,
+                    "bounds": {"x": 40 + 260 * position, "y": 40, "w": 220, "h": 80},
+                    "position": position,
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "view_objects.create: {body}");
+        objects.push(id_of(output(&body), "id"));
+    }
+    let (object_a, object_b) = (objects[0].clone(), objects[1].clone());
+
+    let (status, body) = running
+        .invoke(
+            "view_connections.create",
+            "dev:alice",
+            json!({
+                "view_id": view_id,
+                "relationship_id": id_of(&relationship, "id"),
+                "source_object_id": object_a,
+                "target_object_id": object_b,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "view_connections.create: {body}");
+    let connection = output(&body).clone();
+
+    EndpointFixture {
+        running,
+        _pg: pg,
+        model_id,
+        element_a,
+        element_b,
+        relationship,
+        view_id,
+        object_a,
+        object_b,
+        connection,
+    }
+}
+
+// @verify=endpoint-rel-success
+#[tokio::test]
+async fn relationship_endpoints() {
+    let f = endpoint_fixture().await;
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_relationships.update",
+            "dev:alice",
+            json!({
+                "id": id_of(&f.relationship, "id"),
+                "source_id": f.element_b,
+                "target_id": f.element_a,
+            }),
+            Some(&if_match(&f.relationship)),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "model_relationships.update: {body}");
+    let updated = output(&body);
+    assert_eq!(updated["source_id"], f.element_b.as_str());
+    assert_eq!(updated["target_id"], f.element_a.as_str());
+    assert!(
+        updated["version"].as_i64() > f.relationship["version"].as_i64(),
+        "the version must advance: {updated}"
+    );
+
+    // The new graph is validated by the model, not just written.
+    let (status, body) = f
+        .running
+        .invoke(
+            "models.validate",
+            "dev:alice",
+            json!({"id": f.model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.validate: {body}");
+    assert_eq!(
+        output(&body)["content_hash"].as_str().map(str::len),
+        Some(64),
+        "the validation's dedupe key is the new graph hash: {body}"
+    );
+}
+
+// @verify=endpoint-rel-foreign
+#[tokio::test]
+async fn relationship_endpoints_foreign() {
+    let f = endpoint_fixture().await;
+    let (status, body) = f
+        .running
+        .invoke(
+            "models.create",
+            "dev:alice",
+            json!({"title": "Elsewhere", "language": "archimate", "language_version": "3.2"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "models.create(other): {body}");
+    let other_model = id_of(output(&body), "id");
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_elements.create",
+            "dev:alice",
+            json!({"model_id": other_model, "kind": "application_component", "name": "Elsewhere"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_elements.create(other): {body}");
+    let foreign = id_of(output(&body), "id");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_relationships.update",
+            "dev:alice",
+            json!({"id": id_of(&f.relationship, "id"), "source_id": foreign}),
+            Some(&if_match(&f.relationship)),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "a foreign element must be refused: {body}");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_relationships.list",
+            "dev:alice",
+            json!({"model_id": f.model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let row = output(&body)["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .find(|row| row["id"] == json!(id_of(&f.relationship, "id")))
+        .expect("the relationship still exists");
+    assert_eq!(row["source_id"], f.element_a.as_str());
+    assert_eq!(row["target_id"], f.element_b.as_str());
+    assert_eq!(row["version"], f.relationship["version"]);
+}
+
+// @verify=endpoint-rel-stale
+#[tokio::test]
+async fn relationship_endpoints_stale() {
+    let f = endpoint_fixture().await;
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_relationships.update",
+            "dev:alice",
+            json!({
+                "id": id_of(&f.relationship, "id"),
+                "source_id": f.element_b,
+                "target_id": f.element_a,
+            }),
+            Some("\"999\""),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 412, "a stale If-Match must refuse: {body}");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_relationships.list",
+            "dev:alice",
+            json!({"model_id": f.model_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let row = output(&body)["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .find(|row| row["id"] == json!(id_of(&f.relationship, "id")))
+        .expect("the relationship still exists");
+    assert_eq!(row["source_id"], f.element_a.as_str());
+    assert_eq!(row["target_id"], f.element_b.as_str());
+    assert_eq!(row["version"], f.relationship["version"]);
+}
+
+// @verify=endpoint-conn-success
+#[tokio::test]
+async fn connection_endpoints() {
+    let f = endpoint_fixture().await;
+    let (status, before) = f
+        .running
+        .invoke(
+            "models.render",
+            "dev:alice",
+            json!({"model_id": f.model_id, "view_id": f.view_id, "format": "svg"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.render(before): {before}");
+    let before_sha = output(&before)["content_sha256"]
+        .as_str()
+        .map(str::to_owned);
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "view_connections.update",
+            "dev:alice",
+            json!({
+                "id": id_of(&f.connection, "id"),
+                "source_object_id": f.object_b,
+                "target_object_id": f.object_a,
+            }),
+            Some(&if_match(&f.connection)),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "view_connections.update: {body}");
+    let updated = output(&body);
+    assert_eq!(updated["source_object_id"], f.object_b.as_str());
+    assert_eq!(updated["target_object_id"], f.object_a.as_str());
+    assert!(
+        updated["version"].as_i64() > f.connection["version"].as_i64(),
+        "the version must advance: {updated}"
+    );
+
+    // The render reads the connection row, so the bytes must change with the direction.
+    let (status, after) = f
+        .running
+        .invoke(
+            "models.render",
+            "dev:alice",
+            json!({"model_id": f.model_id, "view_id": f.view_id, "format": "svg"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "models.render(after): {after}");
+    let after_sha = output(&after)["content_sha256"].as_str().map(str::to_owned);
+    assert_ne!(
+        before_sha, after_sha,
+        "a render of the view must draw the re-pointed connection"
+    );
+}
+
+// @verify=endpoint-conn-foreign
+#[tokio::test]
+async fn connection_endpoints_foreign() {
+    let f = endpoint_fixture().await;
+    let (status, body) = f
+        .running
+        .invoke(
+            "model_views.create",
+            "dev:alice",
+            json!({"model_id": f.model_id, "kind": "archimate_view", "name": "Other"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "model_views.create(other): {body}");
+    let other_view = id_of(output(&body), "id");
+    let (status, body) = f
+        .running
+        .invoke(
+            "view_objects.create",
+            "dev:alice",
+            json!({
+                "view_id": other_view,
+                "element_id": f.element_a,
+                "bounds": {"x": 0, "y": 0, "w": 10, "h": 10},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "view_objects.create(other): {body}");
+    let foreign_object = id_of(output(&body), "id");
+
+    let (status, body) = f
+        .running
+        .invoke(
+            "view_connections.update",
+            "dev:alice",
+            json!({"id": id_of(&f.connection, "id"), "source_object_id": foreign_object}),
+            Some(&if_match(&f.connection)),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 422,
+        "an object from another view must be refused: {body}"
+    );
+
+    // A refused update wrote nothing, so the original version is still current.
+    let (status, body) = f
+        .running
+        .invoke(
+            "view_connections.update",
+            "dev:alice",
+            json!({
+                "id": id_of(&f.connection, "id"),
+                "source_object_id": f.object_b,
+                "target_object_id": f.object_a,
+            }),
+            Some(&if_match(&f.connection)),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(
+        status, 200,
+        "the refused update must not have advanced the version: {body}"
+    );
+}

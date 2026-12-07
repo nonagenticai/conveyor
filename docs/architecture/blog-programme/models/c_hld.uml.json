@@ -1,0 +1,209 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-uml-c-hld-v1",
+  "title": "BLOG-PROGRAMME — Application use case (C / HLD)",
+  "description": "The system-level goals the article workflow serves: start a run, slice evidence, judge candidates, open the PR and probe retrieval.",
+  "elements": [
+    {
+      "key": "actor-run",
+      "kind": "actor",
+      "name": "Article run",
+      "documentation": "The workflow run is the actor for system use cases."
+    },
+    {
+      "key": "actor-journalist",
+      "kind": "actor",
+      "name": "Writer agent",
+      "documentation": "A bounded agent with a server-side tool allowlist."
+    },
+    {
+      "key": "actor-editor",
+      "kind": "actor",
+      "name": "Editor agent",
+      "documentation": "A fresh agent, never the writer's run."
+    },
+    {
+      "key": "uc-start",
+      "kind": "use_case",
+      "name": "Start the article run",
+      "documentation": ""
+    },
+    {
+      "key": "uc-slice",
+      "kind": "use_case",
+      "name": "Slice the dossier",
+      "documentation": ""
+    },
+    {
+      "key": "uc-judge",
+      "kind": "use_case",
+      "name": "Judge the candidates",
+      "documentation": ""
+    },
+    {
+      "key": "uc-open-pr",
+      "kind": "use_case",
+      "name": "Open the publish PR",
+      "documentation": ""
+    },
+    {
+      "key": "uc-probe",
+      "kind": "use_case",
+      "name": "Probe retrieval",
+      "documentation": ""
+    }
+  ],
+  "relationships": [
+    {
+      "key": "v1",
+      "kind": "association",
+      "source": "actor-run",
+      "target": "uc-start"
+    },
+    {
+      "key": "v2",
+      "kind": "association",
+      "source": "actor-journalist",
+      "target": "uc-slice"
+    },
+    {
+      "key": "v3",
+      "kind": "association",
+      "source": "actor-editor",
+      "target": "uc-judge"
+    },
+    {
+      "key": "v4",
+      "kind": "association",
+      "source": "actor-run",
+      "target": "uc-open-pr"
+    },
+    {
+      "key": "v5",
+      "kind": "association",
+      "source": "actor-run",
+      "target": "uc-probe"
+    },
+    {
+      "key": "v6",
+      "kind": "include",
+      "source": "uc-start",
+      "target": "uc-slice"
+    },
+    {
+      "key": "v7",
+      "kind": "include",
+      "source": "uc-open-pr",
+      "target": "uc-judge"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-app-use-case",
+      "artifact_type_key": "application_use_case",
+      "kind": "uml_diagram",
+      "name": "BLOG-PROGRAMME — Application use case",
+      "meta": {
+        "viewpoint": "Use Case",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "use_case"
+      },
+      "objects": [
+        {
+          "element": "actor-run",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "actor-journalist",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "actor-editor",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "uc-start",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "uc-slice",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "uc-judge",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "uc-open-pr",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "uc-probe",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        }
+      ],
+      "connections": [
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "v6",
+        "v7"
+      ]
+    }
+  ]
+}

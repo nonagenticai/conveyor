@@ -81,6 +81,29 @@ pub struct DodRow {
     pub evidence: Vec<Value>,
 }
 
+/// The selected scenario as a one-scenario Gherkin document the browser executor can run.
+///
+/// Card mode resolves the scenario after [`validate`] has expanded outlines, so the steps here
+/// are concrete: an example row's placeholders are already substituted. The `@verify` tag is
+/// kept for a reader; the executor skips `@` lines. This is the one projection the action and
+/// the executor's own browser test share (conveyor#1589 P2).
+pub fn selected_scenario_feature(scenario: &Scenario) -> String {
+    let mut document = format!(
+        "Feature: the card's selected scenario\n\n  @verify={}\n  Scenario: {}\n",
+        scenario.verify, scenario.name
+    );
+    for step in &scenario.given {
+        document.push_str(&format!("    Given {step}\n"));
+    }
+    for step in &scenario.when {
+        document.push_str(&format!("    When {step}\n"));
+    }
+    for step in &scenario.then {
+        document.push_str(&format!("    Then {step}\n"));
+    }
+    document
+}
+
 /// Why a work-package spec is refused.
 ///
 /// The actions map these to the typed 422 codes §5.8 names:
@@ -151,10 +174,40 @@ pub fn validate(input: &WorkPackageSpecIn) -> Result<Vec<Scenario>, SpecError> {
             "the document carries more than one Feature".to_owned(),
         ));
     }
+    // A Background cannot be represented in the one-scenario document card mode sends to the
+    // browser executor, and dropping it would run the scenario without the preconditions its
+    // author declared — the executor refuses `Background` by name for a raw feature. Refuse it
+    // where a spec becomes valid, so card mode can never report `executed` for steps that never
+    // ran. gherkin keeps a `Rule`-scoped background on the rule, not the feature, so both
+    // levels are judged: a rule's scenarios are flattened into the spec, and its background
+    // would be dropped with them. Stored specs from before this check fail card mode the same
+    // way, typed.
+    if feature.background.is_some() || feature.rules.iter().any(|rule| rule.background.is_some()) {
+        return Err(SpecError::ScenarioInvalid(
+            "a Background is not supported: the executor runs one scenario per job and would \
+             drop its steps"
+                .to_owned(),
+        ));
+    }
 
     let mut raw: Vec<&gherkin::Scenario> = feature.scenarios.iter().collect();
     for rule in &feature.rules {
         raw.extend(rule.scenarios.iter());
+    }
+
+    // The `@verify` id is a citation the DoD gate accepts (SPEC_V2 §5.8), so two authored
+    // scenarios carrying one id make the citation ambiguous and are refused. Judge this before
+    // expansion: a `Scenario Outline`'s expanded rows share the outline's tag by design and are
+    // one authored scenario.
+    let mut authored_verify_ids = HashSet::with_capacity(raw.len());
+    for scenario in &raw {
+        if let Some(id) = verify_id(&scenario.tags)
+            && !authored_verify_ids.insert(id.clone())
+        {
+            return Err(SpecError::ScenarioInvalid(format!(
+                "duplicate @verify id '{id}'"
+            )));
+        }
     }
 
     let mut scenarios = Vec::new();
@@ -217,17 +270,22 @@ pub fn readiness(dor: &Value) -> Result<bool, SpecError> {
 
 /// Derive one Definition-of-Done row per scenario from the `card_done` gate's evidence.
 ///
-/// A row is verified when at least one evidence object names its key — in `scenario` or
-/// `scenario_id` — and carries a `run_id` or `step_id`. Only those objects are included: an
-/// object that names the key without a run or step verifies nothing ("a step that verifies
-/// nothing is not evidence"), and evidence for any other key is never attached to this row.
+/// A row is verified when at least one evidence object names it — by its key in `scenario` or
+/// `scenario_id`, or by the `@verify` id the scenario is tagged with — and carries a `run_id`
+/// or `step_id`. Both are authored identities: the key is the name slug (SPEC_V2:673) and the
+/// `@verify` id is the author's citation. Only those objects are included: an object that names
+/// the scenario without a run or step verifies nothing ("a step that verifies nothing is not
+/// evidence"), and evidence for any other scenario is never attached to this row.
 pub fn dod(scenarios: &[Scenario], evidence: &[Value]) -> Vec<DodRow> {
     scenarios
         .iter()
         .map(|scenario| {
             let matched: Vec<Value> = evidence
                 .iter()
-                .filter(|item| names_scenario(item, &scenario.key) && carries_verification(item))
+                .filter(|item| {
+                    names_scenario(item, &scenario.key, &scenario.verify)
+                        && carries_verification(item)
+                })
                 .cloned()
                 .collect();
             DodRow {
@@ -412,8 +470,9 @@ fn is_single_feature(feature: &Feature, document: &str) -> bool {
         == 1
 }
 
-/// Whether an evidence object names `key` in `scenario` or `scenario_id`.
-fn names_scenario(item: &Value, key: &str) -> bool {
+/// Whether an evidence object names the scenario, by its key or by its `@verify` id, in
+/// `scenario` or `scenario_id`.
+fn names_scenario(item: &Value, key: &str, verify: &str) -> bool {
     let Some(object) = item.as_object() else {
         return false;
     };
@@ -421,7 +480,7 @@ fn names_scenario(item: &Value, key: &str) -> bool {
         object
             .get(*field)
             .and_then(Value::as_str)
-            .is_some_and(|name| name == key)
+            .is_some_and(|name| name == key || name == verify)
     })
 }
 

@@ -1,0 +1,12 @@
+{
+  "interruption_id": "01a249bd-77db-7451-843d-f45cc92a63ca",
+  "coach_card_id": "01a249bd-76d7-7a51-a4a7-3ab16d720ebb",
+  "coach_run_id": "01a249d6-877a-722c-8cf9-3130a9d53698",
+  "interrupted_card_id": "01a24255-5f16-77b0-babe-502652edd438",
+  "interrupted_card_name": "Incident: the conveyor serve rollout failed to pull its revision",
+  "failed_run_id": "01a249bd-3a08-7079-a092-6fa6197b15c8",
+  "trigger_kind": "failed_run",
+  "created": true,
+  "created_at": "2026-12-06T06:04:42+01",
+  "started_by": "process_runs.start on the admitted interruption's coach card (the pull path admitted the interruption; its first coach run failed on the pre-#1613 step input)"
+}

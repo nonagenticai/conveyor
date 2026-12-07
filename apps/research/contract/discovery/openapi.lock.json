@@ -1,0 +1,713 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "conveyor research discovery",
+    "version": "0.1.0",
+    "description": "Federated scholarly search across nine open sources, with normalised identifiers and per-source failure containment. No database: every answer is live."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Service health, with the adapter set",
+        "responses": {
+          "200": {
+            "description": "healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "health_live",
+        "summary": "Liveness",
+        "responses": {
+          "200": {
+            "description": "alive"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "health_ready",
+        "summary": "Readiness",
+        "responses": {
+          "200": {
+            "description": "ready"
+          }
+        }
+      }
+    },
+    "/api/discovery/sources": {
+      "get": {
+        "operationId": "sources",
+        "summary": "One row per adapter, with the capabilities it implements",
+        "responses": {
+          "200": {
+            "description": "the adapter set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sources"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discovery/search": {
+      "post": {
+        "operationId": "search",
+        "summary": "Federated search, deduplicated across the named or all enabled adapters",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the merged results and the per-source outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid request, or an unknown source named",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discovery/papers/{id}": {
+      "get": {
+        "operationId": "paper",
+        "summary": "One work by any identifier: doi:, arxiv:, pmid:, s2:, openalex:, a bare DOI or arXiv id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the merged work",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paper"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "no source knows the identifier"
+          },
+          "422": {
+            "description": "the identifier is not recognised"
+          }
+        }
+      }
+    },
+    "/api/discovery/papers/{id}/references": {
+      "get": {
+        "operationId": "references",
+        "summary": "The works this work cites, from every adapter that implements references",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sources",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "comma-separated adapter names; default every capable adapter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the cited works",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a named source lacks references: code source_lacks_graph"
+          }
+        }
+      }
+    },
+    "/api/discovery/papers/{id}/citations": {
+      "get": {
+        "operationId": "citations",
+        "summary": "The works citing this work, from every adapter that implements citations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sources",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "comma-separated adapter names; default every capable adapter"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the citing works",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a named source lacks citations: code source_lacks_graph"
+          }
+        }
+      }
+    },
+    "/api/discovery/snowball": {
+      "post": {
+        "operationId": "snowball",
+        "summary": "Breadth-first traversal over the stored citation graph; only the frontier's unknown pairs reach an upstream source",
+        "parameters": [
+          {
+            "name": "x-tenant-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnowballRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the reached works with their depth and the run's outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnowballResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid seed, direction, depth above 3, limit above 500, or an unknown/incapable source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "the graph store is not configured: code store_unconfigured"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "adapters"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "adapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "capabilities": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Capabilities": {
+        "type": "object",
+        "required": [
+          "search",
+          "references",
+          "citations"
+        ],
+        "properties": {
+          "search": {
+            "type": "boolean"
+          },
+          "references": {
+            "type": "boolean"
+          },
+          "citations": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Sources": {
+        "type": "object",
+        "required": [
+          "sources"
+        ],
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "enabled",
+                "capabilities"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "capabilities": {
+                  "$ref": "#/components/schemas/Capabilities"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "ExternalIds": {
+        "type": "object",
+        "properties": {
+          "doi": {
+            "type": "string"
+          },
+          "arxiv": {
+            "type": "string"
+          },
+          "pmid": {
+            "type": "string"
+          },
+          "s2": {
+            "type": "string"
+          },
+          "openalex": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Work": {
+        "type": "object",
+        "required": [
+          "id",
+          "external_ids",
+          "title",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "the canonical normalised identifier"
+          },
+          "external_ids": {
+            "$ref": "#/components/schemas/ExternalIds"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "orcid": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "year": {
+            "type": "integer"
+          },
+          "abstract": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "citation_count": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchRequest": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "default": 20,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "integer",
+            "default": 0
+          },
+          "year_min": {
+            "type": "integer"
+          },
+          "year_max": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": [
+          "results",
+          "total",
+          "sources_queried",
+          "sources_failed"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Work"
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "sources_queried": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GraphResponse": {
+        "type": "object",
+        "required": [
+          "results",
+          "sources_queried",
+          "sources_failed"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Work"
+            }
+          },
+          "sources_queried": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Paper": {
+        "type": "object",
+        "required": [
+          "work",
+          "sources_failed"
+        ],
+        "properties": {
+          "work": {
+            "$ref": "#/components/schemas/Work"
+          },
+          "sources_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message",
+              "status"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "status": {
+                "type": "integer"
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "details": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "SnowballRequest": {
+        "type": "object",
+        "required": [
+          "seed"
+        ],
+        "properties": {
+          "seed": {
+            "type": "string",
+            "description": "any identifier the papers routes accept"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "backward",
+              "forward",
+              "both"
+            ],
+            "default": "both"
+          },
+          "max_depth": {
+            "type": "integer",
+            "default": 1,
+            "maximum": 3
+          },
+          "limit": {
+            "type": "integer",
+            "default": 100,
+            "maximum": 500
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SnowballResponse": {
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "results",
+          "sources_queried",
+          "sources_failed",
+          "edges_written"
+        ],
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "partial_failure"
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "depth"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "depth": {
+                  "type": "integer"
+                },
+                "work": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "sources_queried": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources_failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "edges_written": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

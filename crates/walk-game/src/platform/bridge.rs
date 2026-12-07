@@ -46,6 +46,16 @@ struct Tenant {
     slug: String,
 }
 
+/// One row of the caller's memberships (`/api/me`): what the tenant chooser draws.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MembershipRow {
+    id: String,
+    slug: String,
+    name: String,
+    role: String,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DecisionRow {
@@ -89,6 +99,7 @@ struct Snapshot {
     token_in_memory: bool,
     principal: Option<Principal>,
     tenant: Option<Tenant>,
+    memberships: Vec<MembershipRow>,
     manifest_count: usize,
     listed: usize,
     decisions: Vec<DecisionRow>,
@@ -115,6 +126,16 @@ fn snapshot() -> String {
                 id: id.clone(),
                 slug: rt.tenant_slug.clone(),
             }),
+            memberships: rt
+                .memberships
+                .iter()
+                .map(|row| MembershipRow {
+                    id: row.id.clone(),
+                    slug: row.slug.clone(),
+                    name: row.name.clone(),
+                    role: row.role.clone(),
+                })
+                .collect(),
             manifest_count: rt.manifest.len(),
             listed: rt.listed,
             decisions: rt
@@ -161,7 +182,8 @@ pub fn publish() {
     PLATFORM_STATE.with(|state| *state.borrow_mut() = json);
 }
 
-/// The status the panel and the spec read (`booting`, `signed-out`, `signed-in`, `error`).
+/// The status the panel and the spec read
+/// (`booting`, `signed-out`, `tenant-required`, `signed-in`, `error`).
 pub fn status() -> &'static str {
     runtime::with(|rt| rt.status.as_str())
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { t } from "./timeouts";
 import { readFileSync } from "node:fs";
 
 // P7 (issue #1283, plan §7.1 `bevy/verify`, F-UI7–F-UI9): the verification battery.
@@ -81,7 +82,7 @@ async function waitForBridge(page: Page): Promise<void> {
       return status === "signed-out" || status === "signed-in" || status === "error";
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -93,23 +94,49 @@ async function signedIn(page: Page): Promise<void> {
   await page.waitForFunction(
     () => window.__walkGame.ui().nodes["platform.signin"] !== undefined,
     undefined,
-    { timeout: 10_000 },
+    { timeout: t(10_000) },
   );
-  const rect = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+  // Hold until two consecutive reads agree (the P4/P5 lesson, tenant.spec.ts): a rect read
+  // mid-relayout is a silent miss.
+  let rect = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    await page.waitForTimeout(80);
+    const next = await page.evaluate(() => window.__walkGame.ui().nodes["platform.signin"]);
+    if (next.every((value, index) => value === rect[index])) break;
+    rect = next;
+  }
   const canvas = await page.locator("#walk-game-canvas").boundingBox();
   expect(canvas).not.toBeNull();
-  await page.mouse.move(canvas!.x + rect[0] + rect[2] / 2, canvas!.y + rect[1] + rect[3] / 2);
+  const pointX = canvas!.x + rect[0] + rect[2] / 2;
+  const pointY = canvas!.y + rect[1] + rect[3] / 2;
+  // A rect that does not fit the viewport is a coordinate-space defect, never a click to send
+  // (run 47428364105: rectangles at the canvas's right edge, clicks lost, 240 s timeouts).
+  if (pointX < canvas!.x || pointX >= canvas!.x + canvas!.width || pointY < canvas!.y || pointY >= canvas!.y + canvas!.height) {
+    const facts = await page.evaluate(() => ({
+      dpr: window.devicePixelRatio,
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }));
+    throw new Error(
+      `refusing a click outside the canvas: rect=${JSON.stringify(rect)} point=(${pointX},${pointY}) ` +
+        `canvas=(${canvas!.x},${canvas!.y},${canvas!.width},${canvas!.height}) ` +
+        `dpr=${facts.dpr} inner=(${facts.innerWidth},${facts.innerHeight})`,
+    );
+  }
+  await page.mouse.move(pointX, pointY);
   await page.waitForTimeout(120);
   await page.mouse.down();
   await page.waitForTimeout(120);
   await page.mouse.up();
   await page.waitForFunction(
     () => {
-      const bridge = window.__walkGame.platform();
-      return bridge.status === "signed-in" && bridge.manifestCount > 0;
+      // Signing in navigates: the predicate can run against the outgoing document, where
+      // `__walkGame` does not exist yet. Returning false polls; throwing aborts the wait.
+      const bridge = window.__walkGame?.platform();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
     },
     undefined,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
 }
 
@@ -120,7 +147,7 @@ async function openScreen(page: Page, screen: Screen): Promise<Destinations> {
   await page.waitForFunction(
     (want) => window.__walkGame.destinations().open === want,
     screen.path,
-    { timeout: 20_000 },
+    { timeout: t(20_000) },
   );
   return page.evaluate(() => window.__walkGame.destinations());
 }
@@ -135,7 +162,7 @@ async function settle(page: Page, expectedReads: number): Promise<Destinations> 
       );
     },
     expectedReads,
-    { timeout: 90_000 },
+    { timeout: t(90_000) },
   );
   return page.evaluate(() => window.__walkGame.destinations());
 }
@@ -175,7 +202,7 @@ const PROBLEM = JSON.stringify({
 });
 
 test("P7.1 empty: every literal destination renders its reads as empty", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(t(300_000));
   await stubReads(page, (route) => route.fulfill({ status: 200, contentType: "application/json", body: EMPTY }));
   await page.goto("/");
   await signedIn(page);
@@ -200,7 +227,7 @@ test("P7.1 empty: every literal destination renders its reads as empty", async (
 test("P7.1 error: every literal destination shows the server's problem verbatim", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(t(300_000));
   await stubReads(page, (route) =>
     route.fulfill({ status: 503, contentType: "application/problem+json", body: PROBLEM }),
   );
@@ -228,7 +255,7 @@ test("P7.1 error: every literal destination shows the server's problem verbatim"
 test("P7.1 happy: every literal destination renders live and its write surface is present", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(t(300_000));
   await page.goto("/");
   await signedIn(page);
   for (const screen of LITERAL) {
@@ -247,7 +274,7 @@ test("P7.1 happy: every literal destination renders live and its write surface i
       await page.waitForFunction(
         () => window.__walkGame.destinations().write?.state !== "loading",
         undefined,
-        { timeout: 20_000 },
+        { timeout: t(20_000) },
       );
       const after = await page.evaluate(() => window.__walkGame.destinations());
       expect(after.write!.state, `${screen.path} write`).toBe("ready");

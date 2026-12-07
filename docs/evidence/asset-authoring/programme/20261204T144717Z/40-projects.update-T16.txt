@@ -1,0 +1,200 @@
+# projects.update — T16
+
+at: 2026-12-04T14:47:49.916792+00:00
+if-match: 13
+
+## input
+
+```json
+{
+ "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+ "meta": {
+  "decision_record": {
+   "alternatives": [
+    "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "viability verdict \u2014 rework"
+   ],
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "evidence": [
+    {
+     "approved_at": "2026-12-03T07:20:14.87337+00:00",
+     "contract_kind": "statement_of_architecture_work",
+     "id": "01a23ac6-5199-70ed-9a53-7dcf261165aa",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)"
+    },
+    {
+     "approved_at": "2026-12-04T05:45:20.39157+00:00",
+     "contract_kind": "statement_of_intent",
+     "id": "01a23f95-df94-7641-941a-aa778a552fe8",
+     "kind": "contract",
+     "status": "live",
+     "title": "Statement of Intent \u2014 T16"
+    },
+    {
+     "approved_at": "2026-12-03T07:20:32.739374+00:00",
+     "contract_kind": "delivery_contract",
+     "id": "01a23ac6-8abf-7f32-a30c-f43bbeed3f99",
+     "kind": "contract",
+     "status": "live",
+     "title": "Delivery contract \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)"
+    },
+    {
+     "id": "01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-12-03T07:20:24.519979+00:00"
+    },
+    {
+     "id": "01a22401-6891-79b9-bfaf-5e5baec03774",
+     "kind": "compliance_review",
+     "level": "consistent",
+     "outcome": null,
+     "reviewed_at": "2026-11-28T21:13:21.803502+00:00"
+    },
+    {
+     "category": "evidence",
+     "id": "01a21a17-3b84-74d9-a644-195ebdf00a64",
+     "kind": "document",
+     "title": "T16 \u2014 Acceptance evidence"
+    }
+   ],
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "schema": "project-decision-record/1",
+   "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+   "summary": "T16 (SOP, RDF/OWL and process-document ingestion) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23ac6-5199-70ed-9a53-7dcf261165aa`, `01a23f95-df94-7641-941a-aa778a552fe8`, `01a23ac6-8abf-7f32-a30c-f43bbeed3f99`; Phase-G review(s): `01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3` (consistent), `01a22401-6891-79b9-bfaf-5e5baec03774` (consistent).",
+   "viability": "rework"
+  }
+ }
+}
+```
+
+## result
+
+```json
+{
+ "boards": [
+  {
+   "id": "01a1d3e7-b3e5-7989-9b2e-62898666a207",
+   "name": "Board",
+   "project_id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+   "version": 1
+  }
+ ],
+ "project": {
+  "description": "SPEC_V2 slice T16 (docs/SPEC_V2.md \u00a712)",
+  "id": "01a1d039-0d38-76fb-9394-b75934d16fcd",
+  "key": "T16",
+  "meta": {
+   "adm_phase": "G",
+   "close_reason": "the retrospective rework of tranche 4 (#526)",
+   "closure_outputs": [
+    "closure-review"
+   ],
+   "decision_record": {
+    "alternatives": [
+     "reopen \u2014 the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+     "viability verdict \u2014 rework"
+    ],
+    "close_reason": "the retrospective rework of tranche 4 (#526)",
+    "evidence": [
+     {
+      "approved_at": "2026-12-03T07:20:14.87337+00:00",
+      "contract_kind": "statement_of_architecture_work",
+      "id": "01a23ac6-5199-70ed-9a53-7dcf261165aa",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Architecture Work \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)"
+     },
+     {
+      "approved_at": "2026-12-04T05:45:20.39157+00:00",
+      "contract_kind": "statement_of_intent",
+      "id": "01a23f95-df94-7641-941a-aa778a552fe8",
+      "kind": "contract",
+      "status": "live",
+      "title": "Statement of Intent \u2014 T16"
+     },
+     {
+      "approved_at": "2026-12-03T07:20:32.739374+00:00",
+      "contract_kind": "delivery_contract",
+      "id": "01a23ac6-8abf-7f32-a30c-f43bbeed3f99",
+      "kind": "contract",
+      "status": "live",
+      "title": "Delivery contract \u2014 T16 SOP, RDF/OWL and process-document ingestion (retrospective, 2026-11-24)"
+     },
+     {
+      "id": "01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-12-03T07:20:24.519979+00:00"
+     },
+     {
+      "id": "01a22401-6891-79b9-bfaf-5e5baec03774",
+      "kind": "compliance_review",
+      "level": "consistent",
+      "outcome": null,
+      "reviewed_at": "2026-11-28T21:13:21.803502+00:00"
+     },
+     {
+      "category": "evidence",
+      "id": "01a21a17-3b84-74d9-a644-195ebdf00a64",
+      "kind": "document",
+      "title": "T16 \u2014 Acceptance evidence"
+     }
+    ],
+    "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+    "schema": "project-decision-record/1",
+    "source": "composed from the live record by scripts/seed-project-decisions.py (issue #1468): the project row, its architecture contracts, its Phase-G compliance reviews and its published closure output",
+    "summary": "T16 (SOP, RDF/OWL and process-document ingestion) is closed. The recorded close reason: the retrospective rework of tranche 4 (#526) The delivery was contracted in `01a23ac6-5199-70ed-9a53-7dcf261165aa`, `01a23f95-df94-7641-941a-aa778a552fe8`, `01a23ac6-8abf-7f32-a30c-f43bbeed3f99`; Phase-G review(s): `01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3` (consistent), `01a22401-6891-79b9-bfaf-5e5baec03774` (consistent).",
+    "viability": "rework"
+   },
+   "depends_on": [
+    {
+     "kind": "needs",
+     "to": "T2"
+    },
+    {
+     "kind": "needs",
+     "to": "T13"
+    },
+    {
+     "kind": "needs",
+     "to": "P0"
+    }
+   ],
+   "expected_outputs": [
+    "project-brief",
+    "evidence"
+   ],
+   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
+   "issues": [
+    85,
+    448
+   ],
+   "measured_status": "built",
+   "plan": "docs/SPEC_V2.md#12",
+   "plan_status": "draft",
+   "plateau": "capability",
+   "reopen_decision_ref": "01a1ff1f-e4ba-72dc-9c1a-13049933cf14",
+   "reopen_reason": "the retrospective MSP/TOGAF/SAFe rework of tranche 4 (#526)",
+   "reopened_at": "2026-11-28T21:10:34.662059+00:00",
+   "status_source": "github issue state > measured coverage > plan frontmatter",
+   "track": "v2",
+   "tranche": 4,
+   "viability": "rework"
+  },
+  "name": "SOP, RDF/OWL and process-document ingestion",
+  "owner_user_id": null,
+  "phase_code": null,
+  "portfolio_id": "01a2377d-6a8b-7035-a6e1-2ffd1524c337",
+  "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
+  "project_type_code": "it",
+  "repo_url": "https://github.com/nonagenticai/conveyor",
+  "status": "closed",
+  "version": 14
+ }
+}
+```

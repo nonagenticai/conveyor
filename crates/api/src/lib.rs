@@ -451,10 +451,17 @@ mod tests {
         // #1257 (U8) adds the four `portfolios.*` actions: 670 -> 674.
         // #1259 (U2) adds `presence.list` and `runs.nudge` on top of main's registry
         // (#1317 workers.leases, #1308 coach.list/lessons.get/lessons.list).
-        // The merged registry: 658 internal + 25 external.
+        // #1388 (U9) adds `incidents.list`, `runbooks.mark` and `runbooks.list`; #1420 adds
+        // the six `dev.*` composition actions; T13 (#1452) adds the internal
+        // `actions.available` read; #1591 adds four internal plan/binding/dependency
+        // actions, #1592 six programme-stream actions, #1593 five architecture
+        // iteration actions, and #1606 the internal `capability_agents.usage` report.
+        // #1735 (S18 executor tools) adds the three internal `benchmark_sandbox.*` actions
+        // (`read_file`, `edit_file`, `run_tests`): 763 -> 766.
+        // The merged registry: 687 internal + 25 external.
         assert_eq!(
             registry.len(),
-            683,
+            766,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \
