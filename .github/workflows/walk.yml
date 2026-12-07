@@ -260,8 +260,8 @@ jobs:
           done
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
           # The game host's own client id, through the same host the walk dev server forces.
-          grep -q '"client_id":"conveyor-game"' \
-            < <(curl -sf -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/config.json)
+          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
+            http://127.0.0.1:8930/config.json)
           # The boundary: /mcp is a real route and must be refused by the outer gate.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
             -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)

@@ -65,7 +65,8 @@ AGREEMENT_SCRIPT = Path(__file__).resolve().parent / "check-record-agreement.sh"
 AGREEMENT_SCHEMA = "record-agreement/v1"
 LIVE_RECORD_URL = "https://conveyor.nonagentic.ai/design/data/standards.json"
 FALLBACK_RECORD_FILE = "docs/design/data/standards.json"
-AGREEMENT_TIMEOUT_SECONDS = 45
+# Must exceed the agreement script's 180 s canonical fetch budget (--max-time 180).
+AGREEMENT_TIMEOUT_SECONDS = 240
 
 
 class ControlError(RuntimeError):
