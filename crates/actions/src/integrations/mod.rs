@@ -33,6 +33,9 @@ pub mod lean4;
 pub mod research;
 // T14 (#1673): media-discovery's five static-path actions (`media_discovery.*`).
 pub mod media_discovery;
+// #1715 (B03): the research family — eight read-only evidence acquisitions (`research.*`), each a
+// transport that returns typed evidence or a typed absence, never a fabricated substitute.
+pub mod research_evidence;
 // #182 slice A: Google's OAuth token endpoint, behind `crate::youtube::YouTubeProvider`.
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.

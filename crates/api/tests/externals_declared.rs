@@ -85,8 +85,13 @@ fn no_handler_calls_a_service_directly() {
     //     reachable only from the broker (`Authority::Internal`), re-checks the source's egress
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
+    //   * `research_evidence.rs` — #1715's research family. The book query must set `X-Tenant-Id`
+    //     from the caller's tenancy (an external handler would let a caller forge it), and the other
+    //     reads must return a typed `unavailable`/`not_found` rather than the engine's failed call;
+    //     the composite web capture also stores a document. Same shape as `ingest.rs`/`produce.rs`;
+    //     every read has a bounded deadline and returns a typed absence. Added 2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 12] = [
+    const ALLOWED: [&str; 13] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -99,6 +104,7 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        "research_evidence.rs",
     ];
 
     let mut offenders = Vec::new();
