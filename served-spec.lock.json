@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "6b78ed84550d6cfb4d78c0af680b6cb877f2c52ca8bb522a74b7e3a8e2a47359",
+    "GET /api/actions": "f4ff19c0b3369481210823d97c4ccb000996419c7c457a50146c7a68808a7ea9",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -234,6 +234,11 @@
     "POST /api/actions/development_projects.record_step/invocations": "55a6197cbc0fbe3bc56630c313bed0acd8b9df8e6c1e335071a1abe3344a7e43",
     "POST /api/actions/development_projects.review_gate/invocations": "6304907e856a0b1341d4662e911a54163c2e03b96e85153c03e6754cf2d7915f",
     "POST /api/actions/development_projects.rollback/invocations": "0e68c1f61b4ff08e2889bcff1cfde78f9e0fd371651b28fbaaebb2ade843db2b",
+    "POST /api/actions/discovery.citations/invocations": "736c108ce908a5d397199f66b2ad02c25b3c1c08ec3f4585c63261eca7817af8",
+    "POST /api/actions/discovery.paper/invocations": "04c5e9823e2d47011eb39ec189c2e10f33be18a2967e7621b39eaa8eb38ba2d6",
+    "POST /api/actions/discovery.references/invocations": "a3d652e31c4d3a6a7fa736e8fc65ff3d47f99854a2ae5c342917bf75253ffb77",
+    "POST /api/actions/discovery.search/invocations": "a50c1088aa82c1b1a4f63876c206676fb78bd59c13524600edc4facaf4c2fdc0",
+    "POST /api/actions/discovery.sources/invocations": "68ce82bd6f3016ee950d6e36ce2fc11ff081ef3baadda171de3c085193932379",
     "POST /api/actions/documents.compose/invocations": "9850e3ed5987418b906b3499c531eb8d41dacf84d80498b2838f49145763cc56",
     "POST /api/actions/documents.create/invocations": "3156478239b063e77dedc9a742c9094166f02f52b41bab597e3711018b27b9a6",
     "POST /api/actions/documents.delete/invocations": "9da414d5fdb5700c2106e9a20417e61a6ee2510c2d36f535551ea307907df1b6",
