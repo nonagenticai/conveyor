@@ -25,7 +25,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::routing::{any, get, post};
 use conveyor_api::{AppState, Config};
 use conveyor_domain::TenantId;
@@ -904,6 +904,46 @@ pub fn config(pg: &Pg) -> Config {
     .expect("test config")
 }
 
+/// [`config`] with the GitHub sources pointed at a stub (#1480). The close path refuses without a
+/// token, so the stub config supplies a fake one; the base is the stub's URL.
+pub fn config_with_github(pg: &Pg, github_base: &str) -> Config {
+    let runtime_url = pg.runtime_url.clone();
+    let owner_url = pg.owner_url.clone();
+    let base = github_base.to_owned();
+    Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" => Some("1".into()),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        "GITHUB_READ_TOKEN" => Some("test-github-read-token".into()),
+        "CONVEYOR_GITHUB_API_BASE" => Some(base.clone()),
+        _ => None,
+    })
+    .expect("test config")
+}
+
+/// The project's recorded CI step: `Some((run_id, sha))`. A `GitHubStub` registers the run with
+/// the same sha the evidence names, so the receipt resolution and the evidence cannot disagree
+/// (#1480). `None` when the step is not recorded — the close refuses `steps_missing` before it
+/// ever reaches the resolution, and registering nothing is then exactly right.
+pub async fn ci_evidence(
+    pg: &Pg,
+    tenant: TenantId,
+    development_project_id: &str,
+) -> Option<(String, String)> {
+    sqlx::query_as(
+        "SELECT evidence->>'run_id', evidence->>'sha'
+           FROM development_step
+          WHERE tenant_id = $1 AND development_project_id = $2 AND step = 'ci'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(Uuid::parse_str(development_project_id).expect("a development project uuid"))
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("the project's CI step")
+}
+
 /// [`config`] with an image build stamp (#1317): the HTTP door hands `workers.leases` the
 /// build `Config` carries, so a test pins the sha/time here rather than in the shared process
 /// environment (which every test in the binary shares and `set_var` would race).
@@ -1269,6 +1309,92 @@ impl Stub {
             base: format!("http://{addr}"),
             hits,
             task,
+        }
+    }
+}
+
+// ── the GitHub stub (#1480) ───────────────────────────────────────────────────────────────
+
+/// A GitHub API stub for the closure receipt (#1480).
+///
+/// A registered run id answers its conclusion and head; an unregistered one answers `404`, as
+/// GitHub answers a fabricated run. Every compare range answers one fixed status, so a test
+/// chooses `ahead` (an ancestor) or `diverged` (not one) per stub.
+pub struct GitHubStub {
+    /// The API base to put in `CONVEYOR_GITHUB_API_BASE`.
+    pub base: String,
+    runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl GitHubStub {
+    /// Start a stub whose every compare answers `compare_status`
+    /// (`ahead | behind | diverged | identical`).
+    pub async fn start(compare_status: &str) -> GitHubStub {
+        let runs: Arc<std::sync::Mutex<std::collections::BTreeMap<String, (String, String)>>> =
+            Arc::default();
+        let compare = compare_status.to_owned();
+        let app = Router::new()
+            .route(
+                "/repos/{owner}/{repo}/actions/runs/{run_id}",
+                get({
+                    let runs = runs.clone();
+                    move |Path((_owner, _repo, run_id)): Path<(String, String, String)>| {
+                        let runs = runs.clone();
+                        async move {
+                            let answer = runs.lock().expect("github runs").get(&run_id).cloned();
+                            match answer {
+                                Some((conclusion, head_sha)) => Ok(axum::Json(json!({
+                                    "status": "completed",
+                                    "conclusion": conclusion,
+                                    "head_sha": head_sha,
+                                }))),
+                                None => Err((
+                                    axum::http::StatusCode::NOT_FOUND,
+                                    axum::Json(json!({"message": "Not Found"})),
+                                )),
+                            }
+                        }
+                    }
+                }),
+            )
+            .route(
+                "/repos/{owner}/{repo}/compare/{range}",
+                get({
+                    let compare = compare.clone();
+                    move |Path((_owner, _repo, _range)): Path<(String, String, String)>| {
+                        let compare = compare.clone();
+                        async move { axum::Json(json!({"status": compare})) }
+                    }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("github stub addr");
+        let task = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GitHubStub {
+            base: format!("http://{addr}"),
+            runs,
+            task,
+        }
+    }
+
+    /// Register a run id with its conclusion (`success | failure | …`) and head sha.
+    pub fn add_run(&self, run_id: &str, conclusion: &str, head_sha: &str) {
+        self.runs.lock().expect("github runs").insert(
+            run_id.to_owned(),
+            (conclusion.to_owned(), head_sha.to_owned()),
+        );
+    }
+
+    /// The sources a direct `invoke_with_build` caller hands the action.
+    pub fn sources(&self) -> conveyor_actions::sources::IntegrationSources {
+        conveyor_actions::sources::IntegrationSources {
+            github_read_token: Some("test-github-read-token".to_owned()),
+            github_api_base: self.base.clone(),
         }
     }
 }

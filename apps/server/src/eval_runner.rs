@@ -1231,6 +1231,7 @@ fn service_ctx(tenant: TenantId, app_key: &str, action: &'static str) -> Handler
         approval_id: None,
         usage: None,
         build: conveyor_actions::build::BuildIdentity::from_env(),
+        sources: conveyor_actions::sources::IntegrationSources::from_env(),
     }
 }
 
