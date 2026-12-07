@@ -223,10 +223,10 @@ async fn generate_video(
         .await?;
     }
 
-    if let Some(declared) = non_empty(job.content_type.as_deref()) {
-        if !declared_is_mp4(declared) {
-            return Err(content_type_refused());
-        }
+    if let Some(declared) = non_empty(job.content_type.as_deref())
+        && !declared_is_mp4(declared)
+    {
+        return Err(content_type_refused());
     }
 
     let bytes = result_bytes(&client, &base, &job, deadline).await?;
@@ -374,10 +374,9 @@ async fn result_bytes(
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned)
+        && !declared_is_mp4(&declared)
     {
-        if !declared_is_mp4(&declared) {
-            return Err(content_type_refused());
-        }
+        return Err(content_type_refused());
     }
     response
         .bytes()
