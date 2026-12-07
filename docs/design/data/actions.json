@@ -369,6 +369,7 @@
     "media.analyze_audio",
     "media.analyze_video",
     "media.capabilities",
+    "media.captions",
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
