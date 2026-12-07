@@ -51,11 +51,21 @@ standard = json.loads(Path("seed/output-standard.json").read_text())
 pack = json.loads(Path("docs/design/data/msp.json").read_text())
 sources = standard["templates"]["safe-portfolio"]["sources"]
 
+
+def resolve(document, pointer):
+    value = document
+    for part in pointer.strip("/").split("/"):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
 for output in ("Value streams", "Strategic themes"):
     for entry in sources.get(output, []):
         pointer = entry.get("pointer")
-        assert pointer in pack, f"{output}: {pointer} is absent from the pack"
-        value = pack[pointer]
+        value = resolve(pack, pointer)
+        assert value is not None, f"{output}: {pointer} is absent from the pack"
         if not entry.get("optional"):
             assert isinstance(value, list) and value, f"{output}: {pointer} is empty"
 print("safe-portfolio sources: every pointer resolves in the pack (SPF.2)")
