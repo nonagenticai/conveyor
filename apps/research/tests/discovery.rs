@@ -34,6 +34,12 @@ async fn stub_server() -> String {
         // Semantic Scholar: one work under a lowercase DOI.
         .route("/graph/v1/paper/search", get(semantic_scholar_search))
         .route("/graph/v1/paper/{id}", get(semantic_scholar_paper))
+        // Semantic Scholar's citation graph: one citing work, so the citations
+        // POST is asserted against a real answer instead of an empty array.
+        .route(
+            "/graph/v1/paper/{id}/citations",
+            get(semantic_scholar_citations),
+        )
         // OpenAlex: the same work under an uppercase DOI URL.
         .route("/openalex/works", get(openalex_search))
         .route("/openalex/works/{id}", get(missing))
@@ -79,6 +85,23 @@ async fn semantic_scholar_paper(AxumPath(_id): AxumPath<String>) -> Response {
         "venue": "North River Press",
         "citationCount": 42,
         "externalIds": {"DOI": "10.1000/ABC"}
+    }))
+    .into_response()
+}
+
+async fn semantic_scholar_citations(AxumPath(_id): AxumPath<String>) -> Response {
+    axum::Json(json!({
+        "data": [{
+            "citingPaper": {
+                "paperId": "def456",
+                "title": "The Goal: a process of ongoing improvement",
+                "abstract": "A novel about constraints.",
+                "authors": [{"name": "Eliyahu Goldratt"}],
+                "year": 1984,
+                "venue": "North River Press",
+                "externalIds": {"DOI": "10.1000/CITING"}
+            }
+        }]
     }))
     .into_response()
 }
@@ -320,6 +343,9 @@ async fn a_source_without_graph_support_says_so() {
 
 /// The body-carrying forms the conveyor action surface dispatches are the
 /// path forms with the id moved into the body.
+///
+/// @verify=discovery-post-refuses-unknown-fields
+/// @verify=discovery-citations-return-works
 #[tokio::test]
 async fn the_body_carrying_reads_match_the_path_form() {
     let base = stub_server().await;
@@ -350,10 +376,38 @@ async fn the_body_carrying_reads_match_the_path_form() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(body["results"].is_array(), "{body}");
+    let results = body["results"].as_array().expect("results");
+    assert!(
+        results
+            .iter()
+            .any(|work| work["id"] == "doi:10.1000/citing"),
+        "the citing work the stub provides is returned: {body}"
+    );
+    let failed = body["sources_failed"].as_array().expect("sources_failed");
+    assert!(
+        failed.iter().any(|name| name == "europe_pmc"),
+        "the source the stub does not serve (europe_pmc) is named, not silently empty: {body}"
+    );
 
     // A body without the id is the service's own typed refusal, not a 500.
     let (status, body) = post(&app, "/api/discovery/papers/read", &json!({})).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(body["error"]["code"], "invalid_request", "{body}");
+
+    // The published document says additionalProperties: false; an unknown member
+    // must be refused by the same typed error the body's own parse errors produce.
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/read",
+        &json!({"id": "doi:10.1000/abc", "extra": 1}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "invalid_request", "{body}");
+    assert!(
+        body["error"]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("extra")),
+        "the refusal names the unknown member: {body}"
+    );
 }
