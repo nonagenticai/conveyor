@@ -37,3 +37,5 @@ pub mod media_discovery;
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.
 pub mod audio;
+// #1746: `media.generate_svg` over the estate's unlimited-svg host.
+pub mod svggen;
