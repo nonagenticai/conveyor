@@ -1574,6 +1574,31 @@ mod tests {
         );
     }
 
+    /// A captioned shot that is itself retimed (clip_out) is refused: its declared-time cues
+    /// cannot be placed on a shorter film span without rearranging them. The file is a
+    /// placeholder; the refusal happens at parse, before any media is read.
+    #[tokio::test]
+    async fn a_retimed_captioned_shot_is_refused() {
+        let config = scratch("captions-retimed");
+        std::fs::write(config.work_dir.join("red.mp4"), b"").expect("a placeholder input");
+        let params = json!({
+            "shots": [
+                {"id": "s1", "seconds": 1.0, "video_url": "red.mp4",
+                 "clip_lead_seconds": 0.25, "clip_out_seconds": 1.0}
+            ],
+            "captions": [
+                {"shot_index": 0, "cues": [{"start": 0.1, "end": 0.5, "text": "x"}]}
+            ]
+        });
+        let error = compile(&params, &config)
+            .await
+            .expect_err("a retimed captioned shot must be refused");
+        assert!(
+            error.to_string().contains(code::CAPTIONS),
+            "the refusal names captions: {error}"
+        );
+    }
+
     // @verify=captions-5
     #[tokio::test]
     async fn overlay_muxes_a_subtitle_track() {

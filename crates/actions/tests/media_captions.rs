@@ -251,10 +251,12 @@ async fn segments_become_shot_local_cues() {
     assert_eq!(captions[1]["cues"][0]["start"].as_f64(), Some(0.5));
     assert_eq!(captions[1]["cues"][0]["end"].as_f64(), Some(2.0));
     assert_eq!(captions[1]["cues"][0]["text"], json!("second"));
+    // The whole serialised output, not just a top-level member: a nested segment leak would
+    // otherwise pass.
+    let serialised = serde_json::to_string(&outcome.body["output"]).expect("the output serialises");
     assert!(
-        outcome.body["output"].get("words").is_none(),
-        "the host's word timings never leak into the output: {}",
-        outcome.body["output"]
+        !serialised.contains("\"words\""),
+        "the host's word timings never leak anywhere in the output: {serialised}"
     );
 }
 
@@ -465,6 +467,33 @@ async fn a_gate_refusal_is_a_typed_licence_refusal() {
         1,
         "the call reached the gate once"
     );
+}
+
+/// No configured ASR endpoint is a typed 503 before any call. The licence is sealed, so the
+/// refusal is the missing service, not the credential.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unconfigured_asr_endpoint_refuses_before_the_call() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", "");
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("no endpoint must refuse");
+
+    assert_eq!(error.status, 503, "{}", error.detail);
 }
 
 /// Read one stored document's bytes from the test object backend.
