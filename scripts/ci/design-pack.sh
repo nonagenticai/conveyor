@@ -5,6 +5,7 @@
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
 #
 # ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
@@ -44,6 +45,9 @@ DATA=(
   # their committed evidence (the operator path cannot run in CI).
   "bash scripts/ci/tests/check-p0-notation.sh"
   "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
+  # operator path cannot run in CI, so the committed read-backs are asserted.
+  "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
@@ -55,6 +59,8 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -118,7 +124,11 @@ DATA=(
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
+  # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
+  "bash scripts/ci/tests/gate_affected_scope.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -131,6 +141,9 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
+  # walk/publish scope and the sanctioned publisher dispatch.
+  "bash scripts/ci/tests/pre_merge_validation.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
@@ -155,6 +168,11 @@ DATA=(
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
+  # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
+  "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"
@@ -234,13 +252,29 @@ timed() {
 
 run_list() {
   local label="$1"; shift
-  local cmd start=$SECONDS
+  local cmd start=$SECONDS failures=() failed
   for cmd in "$@"; do
     if ! timed "$cmd"; then
       echo "design-pack: FAILED ($label) — $cmd" >&2
+      # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
+      # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
+      if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+        failures+=("$cmd")
+        continue
+      fi
       exit 1
     fi
   done
+  if [ "${#failures[@]}" -ne 0 ]; then
+    # Recycle the format per failure: passing the whole array to one printf consumes two
+    # arguments per cycle, so with two failures the second line lost its label and the third
+    # its command (audit finding 5, #1675).
+    for failed in "${failures[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "$failed" >&2
+    done
+    echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    exit 1
+  fi
   # The list's own elapsed time, so a job killed between checks still names the phase (#1415).
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }

@@ -1,0 +1,3 @@
+# act-reader on BLOG-PROGRAMME — Solution concept
+
+Action `view_objects.create`.

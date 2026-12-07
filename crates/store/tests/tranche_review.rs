@@ -967,6 +967,7 @@ async fn a_tranche_baseline_must_be_approved_and_in_its_programme() {
         .expect("read the tranche")
         .expect("tranche exists");
     let patch = |baseline: Uuid| TranchePatch {
+        name: None,
         entry_criteria: None,
         exit_criteria: None,
         baseline_ref: Some(baseline),

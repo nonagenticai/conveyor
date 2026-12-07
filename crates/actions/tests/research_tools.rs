@@ -118,6 +118,7 @@ impl Fixture {
 
 /// P4.1: the scraper's two operations are the ones the app declares, and the answer is the
 /// upstream document passed through unchanged.
+/// @verify=t14-webscraper-config-present
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scrape_reaches_the_declared_path() {
     let _serial = SERIAL.lock().await;
@@ -211,4 +212,29 @@ async fn a_lean_call_without_the_sealed_token_is_refused_before_the_backend() {
         0,
         "a missing credential must not reach the prover"
     );
+}
+
+/// An unset destination is the typed `503 action-service-unconfigured`, never a call to a guessed
+/// host.
+///
+/// @verify=t14-webscraper-unconfigured-is-typed
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unset_scraper_destination_is_a_typed_refusal() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    support::set_env(WEBSCRAPER_URL, "");
+
+    let (status, body) = fixture
+        .invoke(
+            "webscraper.scrape_url",
+            json!({"url": "https://example.test/page"}),
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(
+        body["type"], "action-service-unconfigured",
+        "the refusal is typed: {body}"
+    );
+    assert_eq!(fixture.stub.hits(), 0, "no HTTP call leaves the process");
+    support::set_env(WEBSCRAPER_URL, &fixture.stub.base);
 }

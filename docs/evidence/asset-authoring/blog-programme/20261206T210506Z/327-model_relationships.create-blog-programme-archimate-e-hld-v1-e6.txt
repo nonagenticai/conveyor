@@ -1,0 +1,3 @@
+# Relationship e6 (composition)
+
+Action `model_relationships.create` in model 01a24d44-955c-73c5-b3e4-83d90917a867. Source docs/architecture/blog-programme/models/e_hld.archimate.json.

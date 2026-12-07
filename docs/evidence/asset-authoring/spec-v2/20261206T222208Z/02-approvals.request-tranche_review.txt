@@ -1,0 +1,3 @@
+# tranche_review — publication gate request
+
+Action `approvals.request` for gate `procedures.publish`, target the converted SOP procedure. The approver decides through the human path (`conveyor-gate-approval`).

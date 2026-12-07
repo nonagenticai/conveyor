@@ -13,6 +13,9 @@ test("the decisions destination renders the ladder and policy reads", async ({ p
   const ladderEmpty = page.getByText("No ladder decision in this tenant yet.");
   const policyEmpty = page.getByText("No decision policy in this tenant yet.");
   await expect(rows.first().or(ladderEmpty)).toBeVisible();
-  await expect(rows.first().or(policyEmpty)).toBeVisible();
+  // The policy panel is its own table (or its own Empty); the ladder's rows are not it.
+  await expect(
+    page.getByTestId("decisions-policies").or(policyEmpty),
+  ).toBeVisible();
   await expect(page.locator(".problem")).toHaveCount(0);
 });

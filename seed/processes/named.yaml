@@ -45,76 +45,76 @@ capability: analysis
 
 agents:
   # ── analysis ────────────────────────────────────────────────────────────────────────
-  - {key: cap.analysis.consult, capability: analysis, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.analysis.create, capability: analysis, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.analysis.inspect, capability: analysis, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.analysis.plan, capability: analysis, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.analysis.unblock, capability: analysis, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.analysis.consult, capability: analysis, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.analysis.create, capability: analysis, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.analysis.inspect, capability: analysis, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.analysis.plan, capability: analysis, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.analysis.unblock, capability: analysis, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── architecture ────────────────────────────────────────────────────────────────────
-  - {key: cap.architecture.consult, capability: architecture, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.architecture.create, capability: architecture, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.architecture.inspect, capability: architecture, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.architecture.plan, capability: architecture, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.architecture.unblock, capability: architecture, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.architecture.consult, capability: architecture, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.architecture.create, capability: architecture, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.architecture.inspect, capability: architecture, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.architecture.plan, capability: architecture, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.architecture.unblock, capability: architecture, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── bddtdd ──────────────────────────────────────────────────────────────────────────
-  - {key: cap.bddtdd.consult, capability: bdd_tdd, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.bddtdd.create, capability: bdd_tdd, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.bddtdd.inspect, capability: bdd_tdd, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.bddtdd.plan, capability: bdd_tdd, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.bddtdd.unblock, capability: bdd_tdd, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.bddtdd.consult, capability: bdd_tdd, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.bddtdd.create, capability: bdd_tdd, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.bddtdd.inspect, capability: bdd_tdd, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.bddtdd.plan, capability: bdd_tdd, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.bddtdd.unblock, capability: bdd_tdd, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── change_management ───────────────────────────────────────────────────────────────
-  - {key: cap.change_management.consult, capability: change_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.change_management.create, capability: change_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.change_management.inspect, capability: change_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.change_management.plan, capability: change_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.change_management.unblock, capability: change_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.change_management.consult, capability: change_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.change_management.create, capability: change_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.change_management.inspect, capability: change_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.change_management.plan, capability: change_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.change_management.unblock, capability: change_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── design ──────────────────────────────────────────────────────────────────────────
-  - {key: cap.design.consult, capability: design, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.design.create, capability: design, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.design.inspect, capability: design, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.design.plan, capability: design, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.design.unblock, capability: design, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.design.consult, capability: design, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.design.create, capability: design, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.design.inspect, capability: design, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.design.plan, capability: design, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.design.unblock, capability: design, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── development ─────────────────────────────────────────────────────────────────────
-  - {key: cap.development.consult, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.development.create, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.development.inspect, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.development.plan, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.development.unblock, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.development.consult, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.development.create, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.development.inspect, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.development.plan, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.development.unblock, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # S18 P3: the benchmark process arm's one agent. Its answer IS the patch (or NONE), so the
   # process declares `patch` as its output; the driver collects it, never a private path.
-  - {key: swebench-fix, capability: development, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: swebench-fix, capability: development, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── refactoring ─────────────────────────────────────────────────────────────────────
-  - {key: cap.refactoring.consult, capability: refactoring, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.refactoring.create, capability: refactoring, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.refactoring.inspect, capability: refactoring, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.refactoring.plan, capability: refactoring, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.refactoring.unblock, capability: refactoring, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.refactoring.consult, capability: refactoring, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.refactoring.create, capability: refactoring, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.refactoring.inspect, capability: refactoring, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.refactoring.plan, capability: refactoring, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.refactoring.unblock, capability: refactoring, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── research ────────────────────────────────────────────────────────────────────────
-  - {key: cap.research.consult, capability: research, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.research.create, capability: research, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.research.inspect, capability: research, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.research.plan, capability: research, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.research.unblock, capability: research, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.research.consult, capability: research, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.research.create, capability: research, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.research.inspect, capability: research, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.research.plan, capability: research, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.research.unblock, capability: research, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── testing ─────────────────────────────────────────────────────────────────────────
-  - {key: cap.testing.consult, capability: testing, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.testing.create, capability: testing, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.testing.inspect, capability: testing, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.testing.plan, capability: testing, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.testing.unblock, capability: testing, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.testing.consult, capability: testing, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.testing.create, capability: testing, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.testing.inspect, capability: testing, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.testing.plan, capability: testing, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.testing.unblock, capability: testing, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── project_management ──────────────────────────────────────────────────────────────
-  - {key: cap.project_management.create_type, capability: project_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.project_management.select_type, capability: project_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.project_management.unblock, capability: project_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.project_management.update_type_card_types, capability: project_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
-  - {key: cap.project_management.update_type_phases, capability: project_management, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.project_management.create_type, capability: project_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.project_management.select_type, capability: project_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.project_management.unblock, capability: project_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.project_management.update_type_card_types, capability: project_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.project_management.update_type_phases, capability: project_management, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── kanban_coach ────────────────────────────────────────────────────────────────────
-  - {key: cap.kanban_coach.handle_error, capability: kanban_coach, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.kanban_coach.handle_error, capability: kanban_coach, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # T4: the triage run reads the interruption and records ONE closed-set triage. It never gets
   # `coach.remedy`: the remedy is computed from the class, so the model writes the narrative only.
-  - {key: cap.kanban_coach.handle_error.v2, capability: kanban_coach, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment, coach.triage]}
-  - {key: ask_fr, capability: kanban_coach, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: cap.kanban_coach.handle_error.v2, capability: kanban_coach, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment, coach.triage]}
+  - {key: ask_fr, capability: kanban_coach, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
   # ── kata ────────────────────────────────────────────────────────────────────────────
-  - {key: kata.open, capability: kata, role: process_agent, prompt: agent, model: claude-sonnet-5-5, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
+  - {key: kata.open, capability: kata, role: process_agent, prompt: agent, model: local-llm, max_iterations: 12, timeout_secs: 300, allowed_actions: [documents.compose, documents.get, documents.list, cards.get, cards.comment]}
 
 sops:
   # ── analysis ────────────────────────────────────────────────────────────────────────
@@ -1448,6 +1448,12 @@ sops:
   # for them. They are bound to `crates/actions/tests/coach.rs`:
   # `an_interruption_yields_one_coach_card_one_triage_and_one_remedy` and
   # `a_systemic_class_opens_one_measured_kata`, with their companion tests named in their docs.
+  # #1609: `coach.triage` itself refuses a class outside the closed set, a confidence outside
+  # [0,1] and an empty narrative, and the row is one-shot — so the criterion's facts are
+  # enforced deterministically by the action. A laya verdict on this one-shot step only added
+  # noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its reject cannot
+  # be rerun (the rerun's `coach.triage` refuses `coach.already_triaged`; #1642). The checker
+  # keeps the contract without a model verdict.
   - key: cap.kanban_coach.handle_error.v2.triage.sop
     title: Kanban coach — triage the interruption
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
@@ -1458,8 +1464,14 @@ sops:
           The triage names one of the closed set — transient, conveyor_defect, job_defect,
           project_decision or external — carrying the confidence that earned it and a diagnosis
           narrative that explains the class (SPEC_V2 §6.2).
-    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+    inspection: {kind: checker, rule: non_empty}
     outputs: []
+  # #1609: the remedy is computed by `coach.remedy` from the triage class
+  # (transient→retry, conveyor_defect→block, job_defect→repull, project_decision→ask,
+  # external→note; below the floor → ask), one-shot and guarded. The criterion states the map
+  # the judge must check; putting the map in the criterion AND judging the step with laya
+  # measured 0.6079 reject on a correct outcome, and the reject could not be rerun
+  # (`coach.not_open`; #1642). The checker keeps the contract deterministically.
   - key: cap.kanban_coach.handle_error.v2.remedy.sop
     title: Kanban coach — the one remedy the class earns
     definition_of_ready: {checks: [failure_and_caller_chain_present]}
@@ -1467,10 +1479,12 @@ sops:
     acceptance_criteria:
       - name: the_remedy_comes_from_the_class
         text: >-
-          The remedy is one of retry, move, repull, block, ask or note, computed from the error
-          class and the board state; the model writes the narrative and never chooses the remedy,
-          and a triage below the confidence floor records ask at the human gate, never a retry.
-    inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
+          The remedy is the one the triage class implies, computed by the engine and never
+          chosen by the model: transient→retry, conveyor_defect→block, job_defect→repull,
+          project_decision→ask, external→note; a triage below the confidence floor records ask,
+          never an action. The remedy row's remedy_class must equal the class implied by the
+          interruption's triage_class (and be ask when the confidence is below the floor).
+    inspection: {kind: checker, rule: non_empty}
     outputs: []
   # ── kata ────────────────────────────────────────────────────────────────────────────
   - key: kata.open.sop

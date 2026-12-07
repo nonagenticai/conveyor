@@ -633,6 +633,7 @@ async fn call_model(
             prompt_version: Some(compiled.version.clone()),
             prompt_sha256: Some(compiled.sha256.clone()),
             correlation_id: Some(format!("turn:{turn_id}")),
+            benchmark_case_id: None,
         }),
     };
     // A router that answered a transient failure (a shed slot, an upstream 5xx) is a 502 here;
@@ -790,6 +791,7 @@ async fn invoke_action(
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: Some(format!("turn:{turn_id}")),
+                benchmark_case_id: None,
             }),
         },
     )

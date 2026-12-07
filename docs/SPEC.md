@@ -323,7 +323,10 @@ RLS reason). A suite is an **immutable instrument**: its `dataset_revision`, `se
 `swebench_version` (the semantics the grader reproduces) and `parser_version` are its identity, and re-seeding a
 slug with different hashes is refused. An instance carries the problem statement and the oracle files the
 producer may see **separately** from the answers (`gold_patch`, `test_patch`, `FAIL_TO_PASS`, `PASS_TO_PASS`,
-`eval_script`), which only the grader reads; no action returns them and no benchmark action is grantable to a machine channel.
+`eval_script`), which only the grader reads; no action returns them and no benchmark action is grantable to a
+machine channel — except the owner's recorded exception of 2026-12-06 (`files+test`): the measured agent in a
+per-case session may receive the case's `test_patch`, `FAIL_TO_PASS` and the test command extracted from
+`eval_script`, while `gold_patch`, `PASS_TO_PASS` and the `eval_script` document remain grader-only.
 A run is `arm × subject`: `gold`/`empty` are the controls, `baseline` is the one-shot model, and `conveyor`
 measures a pinned capability-agent or process version (S18). The grader is the only authority on `resolved` —
 the harness's verdict ladder, ported and proved against the banked logs — and comparison is the exact two-sided
