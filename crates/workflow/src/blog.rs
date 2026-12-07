@@ -15,6 +15,7 @@
 //!   else [`check_merge_plan`] disqualifies it `boundary_missing`;
 //! * a selected core's `frontier` beat must state a falsifier for the claim, else it is
 //!   disqualified `falsifier_missing`.
+//!
 //! If no selected core qualifies, the verdict is `no_qualifying_core` and no draft is produced.
 
 use std::collections::BTreeMap;
