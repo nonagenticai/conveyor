@@ -90,6 +90,15 @@ pub trait Adapter: Send + Sync {
     fn health(&self) -> BoxFuture<'_, bool>;
 }
 
+/// One federated search's outcome, before the caller persists the items.
+#[derive(Debug, Default)]
+pub struct Federated {
+    pub items: Vec<SearchItem>,
+    pub queried: Vec<String>,
+    pub failed: Vec<String>,
+    pub unknown: Vec<String>,
+}
+
 /// The enabled adapter set, built once from configuration at boot.
 pub struct Registry {
     adapters: Vec<Box<dyn Adapter>>,
@@ -106,20 +115,10 @@ impl Registry {
         Self { adapters }
     }
 
-    /// The registered adapters, in registration order.
-    pub fn iter(&self) -> impl Iterator<Item = &dyn Adapter> + '_ {
-        self.adapters.iter().map(|adapter| &**adapter)
-    }
-
-    /// The adapter with this wire name, if it is registered.
-    pub fn find(&self, name: &str) -> Option<&dyn Adapter> {
-        self.iter().find(|adapter| adapter.name() == name)
-    }
-
     /// One status per registered adapter, probed now.
     pub async fn statuses(&self) -> Vec<SourceStatus> {
         let mut statuses = Vec::with_capacity(self.adapters.len());
-        for adapter in self.iter() {
+        for adapter in &self.adapters {
             statuses.push(SourceStatus {
                 name: adapter.name().to_string(),
                 enabled: true,
@@ -127,5 +126,45 @@ impl Registry {
             });
         }
         statuses
+    }
+
+    /// Query every enabled adapter, or only the `requested` names. A requested name that no
+    /// registered adapter carries is `unknown`; an adapter that runs and errors is `failed`.
+    pub async fn search(
+        &self,
+        query: &str,
+        media_types: &[String],
+        limit: i32,
+        requested: &[String],
+    ) -> Federated {
+        let mut federated = Federated::default();
+        if !requested.is_empty() {
+            for name in requested {
+                if !self.adapters.iter().any(|adapter| adapter.name() == name) {
+                    federated.unknown.push(name.clone());
+                }
+            }
+        }
+
+        for adapter in &self.adapters {
+            if !requested.is_empty() && !requested.iter().any(|name| name == adapter.name()) {
+                continue;
+            }
+            federated.queried.push(adapter.name().to_string());
+            match adapter.search(query, media_types, limit).await {
+                Ok(items) => federated.items.extend(items),
+                Err(error) => {
+                    // The reference names a source that ran and errored; it never turns an upstream
+                    // outage into a quiet empty result.
+                    tracing::warn!(
+                        source = adapter.name(),
+                        error = %error,
+                        "media: adapter search failed"
+                    );
+                    federated.failed.push(adapter.name().to_string());
+                }
+            }
+        }
+        federated
     }
 }

@@ -21,7 +21,6 @@ use axum::extract::State;
 use serde_json::Value;
 
 use crate::media::AppState;
-use crate::media::adapters::Adapter;
 use crate::media::db::items as store;
 use crate::media::error::ApiError;
 use crate::media::models::{SearchRequest, SearchResponse};
@@ -60,57 +59,30 @@ pub async fn search(
     let media_types = request.media_types.clone().unwrap_or_default();
 
     // A named source this deployment does not have lands in `sources_unknown`; no named source
-    // (or an empty list, the reference's falsy value) means every enabled adapter.
+    // (or an empty list, the reference's falsy value) means every enabled adapter. The registry
+    // owns that fan-out and the failure accounting.
     let requested = request.sources.clone().unwrap_or_default();
-    let mut sources_unknown = Vec::new();
-    let mut targets: Vec<&dyn Adapter> = Vec::new();
-    if requested.is_empty() {
-        targets.extend(state.adapters.iter());
-    } else {
-        for name in &requested {
-            match state.adapters.find(name) {
-                Some(adapter) => targets.push(adapter),
-                None => sources_unknown.push(name.clone()),
-            }
-        }
-    }
+    let federated = state
+        .adapters
+        .search(query, &media_types, request.limit, &requested)
+        .await;
 
     let pool = state.pool()?;
     let mut results = Vec::new();
-    let mut sources_queried = Vec::new();
-    let mut sources_failed = Vec::new();
-
-    for adapter in targets {
-        sources_queried.push(adapter.name().to_string());
-        match adapter.search(query, &media_types, request.limit).await {
-            Ok(items) => {
-                for item in items {
-                    let row = store::upsert(pool, tenant, &item)
-                        .await
-                        .map_err(ApiError::from)?;
-                    results.push(row.into_response());
-                }
-            }
-            Err(error) => {
-                // The reference answers the search with the reached sources and names the failures;
-                // it never turns an upstream outage into a quiet empty result.
-                tracing::warn!(
-                    source = adapter.name(),
-                    error = %error,
-                    "media: adapter search failed"
-                );
-                sources_failed.push(adapter.name().to_string());
-            }
-        }
+    for item in federated.items {
+        let row = store::upsert(pool, tenant, &item)
+            .await
+            .map_err(ApiError::from)?;
+        results.push(row.into_response());
     }
 
     let total = results.len() as i32;
     Ok(Json(SearchResponse {
         results,
         total,
-        sources_queried,
-        sources_failed,
-        sources_unknown,
+        sources_queried: federated.queried,
+        sources_failed: federated.failed,
+        sources_unknown: federated.unknown,
         sources_skipped: Vec::new(),
         search_time_ms: started.elapsed().as_secs_f64() * 1000.0,
     }))
