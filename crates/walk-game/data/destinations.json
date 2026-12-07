@@ -3,6 +3,12 @@
   "source": "docs/evidence/walk-census.json (frozen routes); one row per census route",
   "routes": [
     {
+      "path": "/documents",
+      "view": "DocumentsScreen",
+      "room": "governance",
+      "owner": "S2"
+    },
+    {
       "path": "/architecture",
       "view": "SystemArchitectureScreen",
       "room": "governance",
