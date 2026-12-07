@@ -49,6 +49,8 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::integrations::github::{GitHub, GitHubError, RepoRef};
+
 use crate::control::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
@@ -1828,6 +1830,139 @@ async fn development_projects_close(
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned();
+    // #1480 P1: the receipt's run and merge resolve against GitHub, not the evidence strings.
+    // The transport supplies the read token (the HTTP door takes it from its `Config`); an
+    // unconfigured token is refused, never an anonymous call.
+    let ci_sha = ci
+        .evidence
+        .get("sha")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    let token = ctx
+        .sources
+        .github_read_token
+        .as_deref()
+        .filter(|token| !token.trim().is_empty())
+        .ok_or_else(|| {
+            ActionError::new(
+                503,
+                "receipt_sources_unconfigured",
+                "the closure receipt cannot be resolved: GITHUB_READ_TOKEN is not configured \
+                 for this deployment",
+            )
+        })?;
+    let repo = RepoRef::parse(&project.repo)
+        .or_else(|| RepoRef::parse_slug(&project.repo))
+        .ok_or_else(|| {
+            ActionError::new(
+                409,
+                "receipt_repo_invalid",
+                format!(
+                    "the closure receipt is refused: repo {:?} is not owner/name",
+                    project.repo
+                ),
+            )
+        })?;
+    let github = GitHub::with_api(token, &ctx.sources.github_api_base).map_err(|error| {
+        tracing::error!(%error, "build the GitHub client for the closure receipt");
+        ActionError::new(
+            503,
+            "receipt_sources_unconfigured",
+            "the closure receipt cannot be resolved: the GitHub API base is not an http(s) URL",
+        )
+    })?;
+    if ci_run_id.is_empty() || ci_run_id.contains('/') {
+        return Err(ActionError::new(
+            409,
+            "ci_run_unresolved",
+            format!(
+                "the closure receipt is refused: ci_run_id {ci_run_id:?} is not a GitHub run id"
+            ),
+        ));
+    }
+    let run = github
+        .run(&repo, &ci_run_id)
+        .await
+        .map_err(|error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "ci_run_unresolved",
+                format!(
+                    "the closure receipt is refused: ci_run_id {ci_run_id:?} names no GitHub run"
+                ),
+            ),
+            other => {
+                tracing::error!(%other, run_id = %ci_run_id, "resolve the closure's GitHub run");
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for run \
+                     {ci_run_id}"
+                    ),
+                )
+            }
+        })?;
+    if run.conclusion.as_deref() != Some("success") {
+        return Err(ActionError::new(
+            409,
+            "ci_run_not_success",
+            format!(
+                "the closure receipt is refused: GitHub run {ci_run_id:?} concluded {:?}, not \
+                 success",
+                run.conclusion
+            ),
+        ));
+    }
+    if run.head_sha != ci_sha {
+        return Err(ActionError::new(
+            409,
+            "ci_run_head_mismatch",
+            format!(
+                "the closure receipt is refused: GitHub run {ci_run_id:?} ran at head {:?}, not \
+                 the recorded CI sha {ci_sha:?}",
+                run.head_sha
+            ),
+        ));
+    }
+    let ancestry = github.compare(&repo, &merge_sha, "main").await.map_err(
+        |error| match error {
+            GitHubError::NotFound { .. } => ActionError::new(
+                409,
+                "merge_sha_not_in_main",
+                format!(
+                    "the closure receipt is refused: merge_sha {merge_sha:?} is not a commit \
+                     `main` can compare against"
+                ),
+            ),
+            other => {
+                tracing::error!(
+                    %other,
+                    merge_sha = %merge_sha,
+                    "resolve the closure's merge ancestry"
+                );
+                ActionError::new(
+                    503,
+                    "receipt_resolution_unavailable",
+                    format!(
+                        "the closure receipt cannot be resolved: GitHub is unavailable for merge \
+                         sha {merge_sha}"
+                    ),
+                )
+            }
+        },
+    )?;
+    if !matches!(ancestry.as_str(), "ahead" | "identical") {
+        return Err(ActionError::new(
+            409,
+            "merge_sha_not_in_main",
+            format!(
+                "the closure receipt is refused: merge_sha {merge_sha:?} is not an ancestor of \
+                 main (compare status {ancestry:?})"
+            ),
+        ));
+    }
     // The schema generation the deploy applied (P3.2: the closure is schema-aware). Older
     // records, written before #669, carry no generation and render `null` honestly.
     let migration_generation = deployed
@@ -1851,6 +1986,16 @@ async fn development_projects_close(
             "decided_at": decision.decided_at,
         },
         "merge": {"approval_id": merge.approval.id, "merge_sha": merge_sha},
+        // #1480 P1: the observed resolution, not the evidence strings it was read from.
+        "receipt_resolution": {
+            "run": {
+                "id": ci_run_id,
+                "head_sha": run.head_sha,
+                "conclusion": run.conclusion,
+                "status": run.status,
+            },
+            "ancestry": {"main": ancestry},
+        },
         "rollback_plan": plan.evidence,
         "deploy": {
             "approval_id": deploy.approval.id,

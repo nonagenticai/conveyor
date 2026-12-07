@@ -131,6 +131,8 @@ DATA=(
   "bash scripts/ci/tests/gate_affected_scope.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
+  "bash scripts/ci/tests/serde_json_audit.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -152,6 +154,10 @@ DATA=(
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1763: the two public design pages carry canonical, OG/Twitter cards and JSON-LD, and the
+  # mutation test proves each check fails by naming its page.
+  "node docs/design/scripts/check-seo.cjs"
+  "bash scripts/ci/tests/design_page_seo.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
@@ -159,6 +165,9 @@ DATA=(
   # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
   # or unreadable one yields no number, and the step runs the same helper the fixture does.
   "bash scripts/ci/tests/ci_timing.sh"
+  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
+  # items — a closure whose review loses them is not terminal.
+  "bash scripts/ci/tests/closure_reviews.sh"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

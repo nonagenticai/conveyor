@@ -866,6 +866,8 @@ fn the_default_schedule_set_is_the_maintenance_kinds() {
             "validation.prune",
             "idempotency.sweep",
             "licence.sync",
+            // #1768: re-mint the sealed upstream tokens before their 60-minute cap.
+            "upstream_token.refresh",
             // S06's 60 s sweepers, each a schedule row rather than a timer (CONTRACT §7).
             "card.lease_sweep",
             "run.reap",

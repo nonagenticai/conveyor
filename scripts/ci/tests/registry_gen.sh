@@ -96,7 +96,7 @@ PY
   chk "EXPECTED names the missing action" \
     "$(grep -c 'EXPECTED is missing action "me.get"' "$tmp/check.out")" "1"
   chk "the API count names its stale literal" \
-    "$(grep -c 'registry.len() literal is 768' "$tmp/check.out")" "1"
+    "$(grep -c 'registry.len() literal is 766' "$tmp/check.out")" "1"
   chk "the parity check names the missing sample" \
     "$(grep -c 'missing sample for action "tenants.get"' "$tmp/check.out")" "1"
   chk "the dump check names the missing action" \
@@ -145,17 +145,17 @@ RS
 
   chk "the attribute write exits 0" "$(write_rc "$tree")" "0"
   chk "EXPECTED carries the new length" \
-    "$(grep -c 'const EXPECTED: \[&str; 770\]' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the kind count moves to 740 internal" \
-    "$(grep -c 'assert_eq!((internal, external), (740, 30))' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the API count moves to 770" \
+    "$(grep -c 'const EXPECTED: \[&str; 768\]' "$tree/crates/actions/tests/registry.rs")" "1"
+  chk "the kind count moves to 737 internal" \
+    "$(grep -c 'assert_eq!((internal, external), (737, 31))' "$tree/crates/actions/tests/registry.rs")" "1"
+  chk "the API count moves to 768" \
     "$(python3 -I -c 'import re,sys; print(re.findall(r"assert_eq!\(\s*registry\.len\(\),\s*(\d+)", open(sys.argv[1]).read()))' "$tree/crates/api/src/lib.rs")" \
-    "['770']"
+    "['768']"
   chk "the parity file carries the generated sample" \
     "$(grep -c 'plain("fixtures.generated_probe"' "$tree/crates/actions/tests/parity_http_mcp.rs")" "1"
-  chk "the dump carries 770 actions" \
+  chk "the dump carries 768 actions" \
     "$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["actions"]), "fixtures.generated_probe" in d["actions"])' "$tree/docs/design/data/actions.json")" \
-    "770 True"
+    "768 True"
   chk "the attribute-written tree checks clean" "$(check_rc "$tree")" "0"
 
   cat >> "$tree/crates/actions/src/generated_probe.rs" <<'RS'
@@ -175,11 +175,11 @@ RS
   chk "the manual write exits 0" "$(write_rc "$tree")" "0"
   chk "the manual action reaches EXPECTED" \
     "$(grep -c '"fixtures.generated_external"' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the external count moves to 31" \
-    "$(grep -c 'assert_eq!((internal, external), (740, 31))' "$tree/crates/actions/tests/registry.rs")" "1"
+  chk "the external count moves to 32" \
+    "$(grep -c 'assert_eq!((internal, external), (737, 32))' "$tree/crates/actions/tests/registry.rs")" "1"
   chk "the manual action reaches the dump" \
     "$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["actions"]), "fixtures.generated_external" in d["actions"])' "$tree/docs/design/data/actions.json")" \
-    "771 True"
+    "769 True"
   chk "the manual-written tree checks clean" "$(check_rc "$tree")" "0"
 }
 
