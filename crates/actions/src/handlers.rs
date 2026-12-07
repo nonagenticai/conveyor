@@ -118,6 +118,7 @@ fn job_view(row: &store::actions::JobRow) -> JobView {
         last_error: row.last_error.clone(),
         created_at: row.created_at,
         updated_at: row.updated_at,
+        outputs: None,
     }
 }
 
@@ -736,7 +737,7 @@ async fn jobs_list(
 )]
 async fn jobs_get(
     tx: &mut PgConnection,
-    _ctx: HandlerCtx,
+    ctx: HandlerCtx,
     input: JobIdIn,
 ) -> Result<JobView, ActionError> {
     // `job` carries FORCE ROW LEVEL SECURITY under `app_current_tenant()`, so an id belonging
@@ -747,7 +748,20 @@ async fn jobs_get(
     else {
         return Err(ActionError::resource_not_found("such job"));
     };
-    Ok(job_view(&row))
+    let mut view = job_view(&row);
+    // A media/render job's outputs live on its latest `runner_run` attempt, not in the job
+    // payload: that result document is what a workflow polls for (`media.render_html`). A job
+    // whose handler recorded its result on the payload (`record_result`) falls back to that.
+    if let Some(run) = store::runner::latest_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?
+    {
+        view.outputs = run.result;
+    }
+    if view.outputs.is_none() {
+        view.outputs = row.payload.get("result").cloned();
+    }
+    Ok(view)
 }
 
 /// Re-queue a failed or dead job.
