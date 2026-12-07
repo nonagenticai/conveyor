@@ -509,3 +509,54 @@ async fn exec_times_out_with_the_partial_output() {
         "the partial output must survive the timeout: {out:?}"
     );
 }
+
+/// @verify=SANDBOXNS.1
+/// The live defect (#1748): the session inherited the runner's `conveyor-jobs` namespace, where
+/// the worker has no `pods/exec` grant, so every sandbox tool call was a 403.
+#[test]
+fn the_session_binds_to_the_sandbox_namespace_not_the_runner_namespace() {
+    let session = Session::from_lookup(
+        |key| match key {
+            "RUNNER_NAMESPACE" => Some("conveyor-jobs".to_owned()),
+            "SANDBOX_NAMESPACE" => Some("swe-bench".to_owned()),
+            "RUNNER_API_URL" => Some("https://10.43.0.1:443".to_owned()),
+            _ => None,
+        },
+        |path| {
+            if path.ends_with("/token") {
+                Some(b"token-1".to_vec())
+            } else {
+                None
+            }
+        },
+    )
+    .expect("a sandbox-bound session");
+    let manifests = session
+        .manifests(run_id(), "django__django-11099", 1, &image(), "patch")
+        .expect("manifests");
+    assert_eq!(manifests.job["metadata"]["namespace"], json!("swe-bench"));
+    assert_eq!(
+        manifests.config_map["metadata"]["namespace"],
+        json!("swe-bench")
+    );
+}
+
+#[test]
+fn a_missing_sandbox_namespace_is_a_typed_refusal() {
+    let error = Session::from_lookup(
+        |key| match key {
+            "RUNNER_NAMESPACE" => Some("conveyor-jobs".to_owned()),
+            "RUNNER_API_URL" => Some("https://10.43.0.1:443".to_owned()),
+            _ => None,
+        },
+        |path| {
+            if path.ends_with("/token") {
+                Some(b"token-1".to_vec())
+            } else {
+                None
+            }
+        },
+    )
+    .expect_err("no sandbox namespace");
+    assert!(matches!(error, SessionError::SandboxNamespace), "{error}");
+}
