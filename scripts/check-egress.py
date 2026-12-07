@@ -93,6 +93,8 @@ ALLOW: dict[str, str] = {
     "apps/research/src/discovery/adapters/pubmed.rs": "service client: research discovery",
     "apps/research/src/discovery/adapters/semantic_scholar.rs": "service client: research discovery",
     "apps/research/src/discovery/router.rs": "service client: research discovery",
+    "apps/research/src/media/adapters/mod.rs": "service client: research media",
+    "apps/research/src/media/adapters/youtube.rs": "service client: research media",
     "apps/research/src/media/mod.rs": "service client: research",
     "apps/scientific/src/clients/embeddings.rs": "service client: scientific",
     "apps/scientific/src/clients/inference.rs": "service client: scientific",
