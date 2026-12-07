@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 //! A local GitHub stub for B02's claim reads (issue #1714).
 //!
 //! The four signals and the register are faked here, never by mutating the process environment:
