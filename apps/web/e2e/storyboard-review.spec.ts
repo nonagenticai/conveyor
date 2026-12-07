@@ -51,7 +51,7 @@ async function setControl(page: Page, testId: string, value: string): Promise<vo
 // #1804 P4.1 — the board is reviewed through the panel artefact. A direct update makes the
 // UI's cached lock stale; the server's 409 is shown verbatim and the screen re-reads. The
 // version is then finalised and its author is visible after the reload.
-// @verify=P4.1
+// @verify=t15-review-panel-board
 test("panel_board_edit_reorder_approve", async ({ page, request }) => {
   test.setTimeout(120_000);
   const stamp = Date.now();
@@ -218,7 +218,7 @@ test("panel_board_edit_reorder_approve", async ({ page, request }) => {
 // #1804 P4.2 — the per-line voice-over editor. Exact text inside the 0.5–2.0 window, a
 // missing verbatim item refused verbatim, an ephemeral audition that persists nothing, and
 // reviewer feedback that lands as a production-source eval case for that step.
-// @verify=P4.2
+// @verify=t15-review-vo-feedback-case
 test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request }) => {
   test.setTimeout(120_000);
   const stamp = Date.now();

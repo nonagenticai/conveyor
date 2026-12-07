@@ -110,6 +110,7 @@ async fn get_board(running: &support::Running, id: &str) -> Value {
 /// Every w2v field round-trips; asset names resolve; two reads agree on order; an unknown field
 /// and an out-of-vocabulary value are `422`; a panel approve stamps; a finalize approves; an edit
 /// of the approved version is `409` and changes nothing; a restore lands version `n + 1`.
+// @verify=t15-storyboard-panel-schema
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn panel_board_round_trip() {
     let pg = support::Pg::fresh().await;
@@ -276,6 +277,7 @@ async fn panel_board_round_trip() {
 
 /// A stale per-panel lock refuses the whole reorder and moves nothing; the current locks land; a
 /// reorder of an approved version is `409` and leaves the order alone.
+// @verify=t15-storyboard-version-immutable
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stale_reorder_refused_and_version_is_immutable() {
     let pg = support::Pg::fresh().await;

@@ -131,6 +131,7 @@ fn assert_no_expected_key(value: &Value, where_: &str) {
     }
 }
 
+// @verify=t15-content-case-per-step
 #[tokio::test]
 async fn one_content_instrument_per_production_step() {
     let pg = support::Pg::fresh().await;
@@ -545,6 +546,7 @@ async fn fill_run(pg: &support::Pg, tenant: TenantId, version_id: &str, run_id: 
     tx.commit().await.expect("commit the fill");
 }
 
+// @verify=t15-climb-prediction-flat
 #[tokio::test]
 async fn per_step_climb_requires_prediction_and_refuses_flat_streak() {
     let pg = support::Pg::fresh().await;

@@ -87,6 +87,7 @@ async fn stored_lines(pg: &support::Pg, panel_id: &str) -> Vec<(String, f64, Str
 
 /// The reviewer's text survives byte-for-byte; `0.5` and `2.0` are accepted, `0.49` and `2.01`
 /// are refused; the lines may not overrun the panel; and a configured verbatim item must appear.
+// @verify=t15-vo-text-verbatim-bounds
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn line_text_is_verbatim_and_speed_is_bounded() {
     let pg = support::Pg::fresh().await;
@@ -256,6 +257,7 @@ async fn seal_licence_token(pg: &support::Pg, seeded: &support::Seeded) {
 
 /// An audition reuses `produce.speech` on the saved line: the call carries the saved text, voice
 /// and speed, and no `storyboard_vo_line` row changes. An unconfigured host is a typed `503`.
+// @verify=t15-vo-audition-ephemeral
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn audition_is_ephemeral_and_unconfigured_is_typed() {
     let pg = support::Pg::fresh().await;
