@@ -93,8 +93,8 @@ impl<'de> Deserialize<'de> for Code {
     }
 }
 
-/// The eleven catalogue namespaces S03 fixes (S03 §5). The 280 generated flows are rows in
-/// these namespaces, not 280 tables.
+/// The eleven catalogue namespaces S03 fixes (S03 §5). The 284 generated flows are rows in
+/// these namespaces, not 284 tables.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CatalogueKind {

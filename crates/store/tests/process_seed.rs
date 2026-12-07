@@ -899,7 +899,7 @@ fn a_step_whose_kind_and_fields_disagree_is_refused_at_parse_time() {
     }
 }
 
-/// The generated `manifest.yaml` is the reviewed index of the 280 — and nothing else asserts it.
+/// The generated `manifest.yaml` is the reviewed index of the 284 — and nothing else asserts it.
 /// A hand-added or hand-deleted entry, or a file renamed without regenerating, would leave the
 /// index lying about what the loader will apply.
 #[test]
@@ -936,8 +936,8 @@ fn the_manifest_matches_the_type_files_exactly() {
 
     assert_eq!(
         expected.len(),
-        280,
-        "four processes for each of the 70 types"
+        284,
+        "four processes for each of the 71 types"
     );
     assert_eq!(manifest.processes, expected, "the manifest is stale");
 }
