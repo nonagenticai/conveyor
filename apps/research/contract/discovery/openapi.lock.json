@@ -181,7 +181,7 @@
             }
           },
           "422": {
-            "description": "a named source lacks references: code source_lacks_graph"
+            "description": "a named source lacks references (source_lacks_graph), or the body is malformed or carries an unknown member (invalid_request)"
           }
         }
       }
@@ -231,7 +231,7 @@
             }
           },
           "422": {
-            "description": "a named source lacks citations: code source_lacks_graph"
+            "description": "a named source lacks citations (source_lacks_graph), or the body is malformed or carries an unknown member (invalid_request)"
           }
         }
       }
