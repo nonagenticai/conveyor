@@ -1599,7 +1599,6 @@ mod tests {
         );
     }
 
-    // @verify=captions-5
     #[tokio::test]
     async fn overlay_muxes_a_subtitle_track() {
         let config = scratch("captions-overlay");
@@ -1742,7 +1741,6 @@ mod tests {
         );
     }
 
-    // @verify=captions-6
     #[tokio::test]
     async fn absent_captions_and_unimplemented_variants_refused() {
         let config = scratch("captions-absent");
