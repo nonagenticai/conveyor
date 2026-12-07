@@ -154,6 +154,10 @@ DATA=(
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1763: the two public design pages carry canonical, OG/Twitter cards and JSON-LD, and the
+  # mutation test proves each check fails by naming its page.
+  "node docs/design/scripts/check-seo.cjs"
+  "bash scripts/ci/tests/design_page_seo.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
