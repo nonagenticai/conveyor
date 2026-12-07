@@ -720,6 +720,11 @@ pub struct RecordedStep {
     pub duration_ms: i32,
     /// The failure message when the attempt failed; ignored by replay.
     pub error: Option<String>,
+    /// The compiled prompt's SHA-256 when the node ran as an agent; ignored by replay, as it
+    /// describes how the output was produced, never what the run plans (§B08.7).
+    pub prompt_sha256: Option<String>,
+    /// The model ref the agent step ran against; ignored by replay, as above.
+    pub model_ref: Option<String>,
 }
 
 /// The `run_step.status` values a replay understands.

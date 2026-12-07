@@ -290,6 +290,11 @@ pub enum JudgeKind {
         /// The rule.
         rule: CheckerRule,
     },
+    /// A registered conveyor action decides (§B08.8).
+    Action {
+        /// The registry action name, validated at publish.
+        action: String,
+    },
 }
 
 /// Read the typed judge out of an SOP's `inspection`.
@@ -309,6 +314,9 @@ pub fn judge_of(inspection: &Inspection) -> JudgeKind {
             threshold: *threshold,
         },
         Inspection::Checker { rule, .. } => JudgeKind::Checker { rule: *rule },
+        Inspection::Action { action, .. } => JudgeKind::Action {
+            action: action.clone(),
+        },
     }
 }
 

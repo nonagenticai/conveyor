@@ -722,6 +722,34 @@ async fn jobs_list(
     })
 }
 
+/// One job of the tenant, with its recorded status.
+#[crate::action(
+    name = "jobs.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["jobs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_get(
+    tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: JobIdIn,
+) -> Result<JobView, ActionError> {
+    // `job` carries FORCE ROW LEVEL SECURITY under `app_current_tenant()`, so an id belonging
+    // to another tenant is absent here rather than forbidden: it must not confirm it exists.
+    let Some(row) = store::actions::job_get(&mut *tx, input.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?
+    else {
+        return Err(ActionError::resource_not_found("such job"));
+    };
+    Ok(job_view(&row))
+}
+
 /// Re-queue a failed or dead job.
 #[crate::action(
     name = "jobs.retry",

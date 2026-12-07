@@ -458,5 +458,8 @@ fn row(
         output,
         duration_ms,
         error: None,
+        // A scheduler-built row is the shape the run plans, not an executed agent step.
+        prompt_sha256: None,
+        model_ref: None,
     }
 }

@@ -30,6 +30,7 @@ fn ctx() -> TemplateCtx {
         // A workflow has no board (CONTRACT §21); the call step is the only board-aware seam.
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
+        loops: json!({}),
         position: 1,
     }
 }
@@ -240,6 +241,7 @@ fn the_closed_predicate_set_evaluates() {
         // A workflow has no board (CONTRACT §21); the call step is the only board-aware seam.
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
+        loops: json!({}),
         position: 1,
     };
     // Only `eq` reads the context here; `in`'s operands are literals and stay true by construction.
