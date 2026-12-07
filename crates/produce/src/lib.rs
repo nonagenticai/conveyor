@@ -19,3 +19,8 @@
 pub mod capture;
 pub mod manifest;
 pub mod script;
+// #1725 P7 (S8): the production core — the brief, the storyboard and the composed still. Pure
+// modules: the actions in `conveyor-actions` own the model and the render queue.
+pub mod brief;
+pub mod still;
+pub mod storyboard;

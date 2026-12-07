@@ -310,7 +310,7 @@
       "consumer": "crates/actions/src/deck.rs", "sample": "crates/deck/tests",
       "disposition": "ALREADY-PRESENT", "target": "action:decks.render" },
     { "source": "legacy-media-fleet", "operation": "content-service", "method": "HTTP", "path": "storyline/shot-list/script",
-      "consumer": "crates/actions/src/produce.rs", "sample": "crates/actions/tests/registry.rs",
+      "consumer": "crates/actions/src/produce/script.rs", "sample": "crates/actions/tests/registry.rs",
       "disposition": "ALREADY-PRESENT", "target": "action:produce.script" },
     { "source": "legacy-media-fleet", "operation": "course-assembler", "method": "STAGE", "path": "blueprint over produce.*",
       "consumer": "none", "sample": "docs/plans/04-TOOL-ESTATE-INVENTORY.md §2 (a blueprint, not a service)",

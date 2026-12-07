@@ -8,5 +8,5 @@
     { "id": "narration", "action": "produce.speech", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["brief", "narration"]
+  "unresolved": ["narration"]
 }

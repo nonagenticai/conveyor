@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "a773a4855b932e297cba0ec36cf39761b939584d21a13caf7cbe169bd26d0ecc",
+    "GET /api/actions": "5ec012c37a5b65e99ef460d895ea8ea6aff240f4636250201e9e366cc3d999b1",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -552,8 +552,11 @@
     "POST /api/actions/processes.publish/invocations": "e2d76cdcddc4c434ad8d108ae8e37d8c5c4ca5e6e54cfd48c4783faf050bedf7",
     "POST /api/actions/processes.retire/invocations": "aa84601dd5e036a7565b7079e6a7f8fecb78a5d08252123d191cfc239da9cf64",
     "POST /api/actions/processes.update/invocations": "7e52192f5a7634e0406166239e3ed271dffcd00ee3b45d1faada36c145bb85e9",
+    "POST /api/actions/produce.brief/invocations": "d7bac37a5099d9b180a34ae0d4bfeb176555b88a0e1b3d99ef3b736b677572be",
     "POST /api/actions/produce.script/invocations": "1021a03886b1cb1352bd2319782a4ab6c0080f974df4e7958f11ebe598d93b71",
     "POST /api/actions/produce.speech/invocations": "a28d787a883bd2f448e590673c2d21d436d8f689c871aa230bdc7d3653887333",
+    "POST /api/actions/produce.still/invocations": "03aa4b83f397d87de15b049b4d13ec4350d7198ebe17c7a6cca98858fd2bc33f",
+    "POST /api/actions/produce.storyboard/invocations": "c309c160bec66dea4c181b46de4f626c4bda470dc3f5632b7c7599df81820cac",
     "POST /api/actions/programme_lessons.list/invocations": "bd0854b05744b1ce5ed158083ef35c970d463c1bf69c95163953f5981341546f",
     "POST /api/actions/programme_lessons.propose/invocations": "8173e04a2a2201afab53e6e644e6f2c973e6fa40c49ba939460777ae83cdbfe7",
     "POST /api/actions/programmes.baseline/invocations": "cc46958e5de602ccbccdd61070b7746b3797e18919f6d21aeea8a2e95d41cfe1",

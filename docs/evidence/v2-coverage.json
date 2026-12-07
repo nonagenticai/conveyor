@@ -704,8 +704,8 @@
       "concept": "production",
       "verdict": "extend",
       "evidence": [
-        "actions: produce.* found (produce.script)",
-        "actions: produce.* missing (produce.asset, produce.brief, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech, produce.still)"
+        "actions: produce.* found (produce.brief, produce.script, produce.still)",
+        "actions: produce.* missing (produce.asset, produce.deck, produce.publish_youtube, produce.qc, produce.render, produce.speech)"
       ]
     },
     {

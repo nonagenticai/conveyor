@@ -1337,40 +1337,81 @@ impl LayaStub {
 /// A JSON object naming the path: an external action passes a service's document through unchanged, so the stub
 /// answers the shape the conveyor expects (an object) and lets a test assert which route was called.
 ///
-/// `produce.script` (#163) is the one caller that is not a passthrough: it reads `choices[0].message.content`,
-/// parses it as its own document and binds it to shot ids it derived. A catch-all answer would send it down its
-/// 502 path, which proves nothing, so the stub recognises the ask in the request and answers a valid — empty —
-/// shot list. Empty on purpose: the ids belong to the caller, and a stub that invented them would be testing
-/// the stub.
+/// The compose actions are the callers that are not passthroughs: they read
+/// `choices[0].message.content`, parse it as their own document and bind it to structure they derived. A
+/// catch-all answer would send them down their 502 path, which proves nothing, so the stub recognises each ask
+/// in the request:
+///
+/// * `produce.script` sends a prose user turn containing "shot list" — the stub answers a valid, empty
+///   shot list. Empty on purpose: the ids belong to the caller, and a stub that invented them would be
+///   testing the stub.
+/// * `produce.brief` sends a JSON user turn with a `topic` — the stub answers a complete brief.
+/// * `produce.storyboard` sends a JSON user turn with `shots` — the stub answers one frame per id it was
+///   given, so the caller's binding and completeness check run over a real answer.
 async fn external_answer(
     uri: axum::http::Uri,
     body: Option<axum::Json<Value>>,
 ) -> axum::Json<serde_json::Value> {
-    let asks_for_a_shot_list = body
+    let user_turn = body
         .as_ref()
         .and_then(|axum::Json(body)| body.get("messages"))
         .and_then(Value::as_array)
-        .is_some_and(|messages| {
-            messages.iter().any(|message| {
-                message
-                    .get("content")
-                    .and_then(Value::as_str)
-                    .is_some_and(|content| content.contains("shot list"))
-            })
-        });
+        .and_then(|messages| {
+            messages
+                .iter()
+                .rev()
+                .find(|message| message.get("role").and_then(Value::as_str) == Some("user"))
+        })
+        .and_then(|message| message.get("content"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+
+    let asks_for_a_shot_list = user_turn.contains("shot list");
     if asks_for_a_shot_list {
-        return axum::Json(serde_json::json!({
-            "choices": [{
-                "message": {
-                    "role": "assistant",
-                    "content": "{\"storyline\":\"the stub's through-line\",\"shots\":[]}"
-                }
-            }]
-        }));
+        return openai_answer("{\"storyline\":\"the stub's through-line\",\"shots\":[]}");
     }
+
+    // The compose actions send their user turn as JSON, so the stub reads the topic or the shot
+    // ids out of it and answers only structure the caller already decided.
+    if let Ok(request) = serde_json::from_str::<Value>(user_turn) {
+        if request.get("topic").is_some() {
+            return openai_answer(
+                "{\"title\":\"the stub's title\",\"objective\":\"the stub's objective\",\
+                 \"audience\":\"the stub's audience\",\"key_messages\":[\"the stub's first point\",\
+                 \"the stub's second point\"],\"tone\":\"plain\",\
+                 \"success_criteria\":[\"the stub's check\"]}",
+            );
+        }
+        if let Some(shots) = request.get("shots").and_then(Value::as_array) {
+            let frames: Vec<Value> = shots
+                .iter()
+                .filter_map(|shot| shot.get("id").and_then(Value::as_str))
+                .map(|id| {
+                    serde_json::json!({
+                        "id": id,
+                        "visual": format!("the stub's visual for {id}"),
+                        "on_screen_text": "",
+                    })
+                })
+                .collect();
+            let content = serde_json::json!({"frames": frames}).to_string();
+            return openai_answer(&content);
+        }
+    }
+
     axum::Json(serde_json::json!({
         "stub": true,
         "path": uri.path(),
+    }))
+}
+
+/// The router's OpenAI-shaped envelope around one content document.
+fn openai_answer(content: &str) -> axum::Json<serde_json::Value> {
+    axum::Json(serde_json::json!({
+        "choices": [{
+            "finish_reason": "stop",
+            "message": {"role": "assistant", "content": content}
+        }]
     }))
 }
 

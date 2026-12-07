@@ -1296,8 +1296,22 @@ async fn media_render_html(
     ctx: HandlerCtx,
     input: RenderHtmlIn,
 ) -> Result<MediaJobOut, ActionError> {
+    enqueue_render_html(tx, &ctx, input).await
+}
+
+/// Enqueue a `media.render_html` job from outside this action family — the `produce.still` seam
+/// (#1725 P7).
+///
+/// `produce.still` composes its own HTML and rides this executor; sharing this function keeps the
+/// job's declared inputs, outputs and dedupe key identical to the `media.render_html` action's, so
+/// one executor has one enqueue path.
+pub(crate) async fn enqueue_render_html(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: RenderHtmlIn,
+) -> Result<MediaJobOut, ActionError> {
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RENDER_HTML, input.params()?, documents).await
+    enqueue_job(tx, ctx, RENDER_HTML, input.params()?, documents).await
 }
 
 /// Compile shots into one encoded video.

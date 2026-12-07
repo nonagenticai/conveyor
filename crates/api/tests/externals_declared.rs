@@ -65,10 +65,12 @@ fn no_handler_calls_a_service_directly() {
     //   * `youtube.rs`  — #182's Google OAuth token exchange behind `youtube.connect`. The actions
     //     depend on the `YouTubeProvider` trait; this file is the one transport, it owns its own
     //     timeout and it never reads an error body. Added 2026-11-16.
-    //   * `produce.rs`  — #163's `produce.script`: the model call is one leg of a composition whose
-    //     other legs (shot identity, the duration budget) are local and cannot be expressed as a
-    //     passthrough. Same shape as `ingest.rs`; the transport owns its timeout and error mapping.
-    //     Added 2026-11-16.
+    //   * `compose.rs` — the production family's one model transport behind `produce.script`,
+    //     `produce.brief` and `produce.storyboard` (#163, #1725 P7): each action's model call is one
+    //     leg of a composition whose other legs (shot identity, the brief's floor, the storyboard's
+    //     binding) are local, which no `HandlerRef::External` passthrough can express. Same shape as
+    //     `ingest.rs`; the transport owns its timeout and error mapping. Renamed from `produce.rs`
+    //     when the family became a module directory, 2026-12-07.
     //   * `convert.rs` — T16's prose-SOP converter behind `procedures.ingest_sop`: the model call
     //     is one leg of a composition whose other legs (the source asset, the draft SOP, the
     //     derived process and its PDDL validation) are local and transactional, which no
@@ -95,7 +97,7 @@ fn no_handler_calls_a_service_directly() {
         "webhook.rs",
         "github.rs",
         "youtube.rs",
-        "produce.rs",
+        "compose.rs",
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",

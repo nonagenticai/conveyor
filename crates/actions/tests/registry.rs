@@ -164,9 +164,10 @@ use serde_json::{Value, json};
 /// programme-stream actions and five architecture iteration actions). Measured at the merged
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
-/// `inference_endpoint.get|set` (net +2 internal). Measured at the merged head: 765 actions,
-/// 735 internal + 30 external.
-const EXPECTED: [&str; 765] = [
+/// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
+/// `produce.brief`, `produce.storyboard` and `produce.still`. Measured at the merged head:
+/// 768 actions, 738 internal + 30 external.
+const EXPECTED: [&str; 768] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -695,8 +696,11 @@ const EXPECTED: [&str; 765] = [
     "processes.publish",
     "processes.retire",
     "processes.update",
+    "produce.brief",
     "produce.script",
     "produce.speech",
+    "produce.still",
+    "produce.storyboard",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -1071,7 +1075,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
     // actions (all internal): 733 → 735 internal; 30 external = 765.
-    assert_eq!((internal, external), (735, 30));
+    // #1725 P7 (S8) adds `produce.brief`, `produce.storyboard` and `produce.still` (all
+    // internal): 735 → 738 internal; 30 external = 768.
+    assert_eq!((internal, external), (738, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

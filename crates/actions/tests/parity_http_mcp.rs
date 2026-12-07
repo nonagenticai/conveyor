@@ -4615,6 +4615,44 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
+        // complete brief / one frame per shot id, so both transports exercise the local floor
+        // (the brief's required fields, the storyboard's binding) rather than the 502 path.
+        expecting(
+            plain(
+                "produce.brief",
+                json!({
+                    "topic": "a twelve-second teaser for a talk about stable shot ids",
+                    "audience": "first-time editors"
+                }),
+                None,
+            ),
+            200,
+        ),
+        // Idempotent: the render job is enqueued once and the second transport joins it, so both
+        // bodies carry the same job id.
+        expecting(
+            plain(
+                "produce.still",
+                json!({"title": "Episode one: stable ids", "name": "episode-one"}),
+                None,
+            ),
+            200,
+        ),
+        expecting(
+            plain(
+                "produce.storyboard",
+                json!({
+                    "brief": "a ten-second explainer about stable shot ids",
+                    "shots": [
+                        {"id": "0a1b2c3d4e5f", "description": "the empty grid", "duration_ms": 4000},
+                        {"id": "1a2b3c4d5e6f", "description": "the camera pushes in", "duration_ms": 6000}
+                    ]
+                }),
+                None,
+            ),
+            200,
+        ),
         plain("strategic_themes.create", json!({}), None),
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),

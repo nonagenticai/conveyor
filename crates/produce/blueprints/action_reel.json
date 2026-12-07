@@ -7,5 +7,5 @@
     { "id": "assets", "action": "produce.asset", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["brief", "assets"]
+  "unresolved": ["assets"]
 }
