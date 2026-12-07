@@ -229,6 +229,7 @@ async fn closure_count(p: &Prepared) -> i64 {
     .expect("count the closure rows")
 }
 
+/// @verify=CR.1 — a fabricated run id is refused, and no closure is written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_fabricated_run_id_is_refused() {
     let p = prepared("ahead").await;
@@ -249,6 +250,7 @@ async fn a_fabricated_run_id_is_refused() {
     assert_eq!(closure_count(&p).await, 0, "no closure is written");
 }
 
+/// @verify=CR.2 — a merge sha outside main is refused, and no closure is written.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_merge_sha_outside_main_is_refused() {
     let p = prepared("diverged").await;
