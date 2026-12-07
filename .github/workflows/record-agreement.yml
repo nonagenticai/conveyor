@@ -7,10 +7,9 @@ name: record-agreement
 on:
   schedule:
     - cron: '17 * * * *'
-  # Both publishers move a carrier; check as soon as either completes.
-  workflow_run:
-    workflows: [publish-record, design-pack-publish]
-    types: [completed]
+  # A publish is event-driven; the next hourly run measures it. `workflow_run` would fire sooner
+  # but zizmor refuses it as a dangerous trigger, and the check is read-only: one hour of lag is
+  # the correct trade for not adding a security exception to the lint gate.
   workflow_dispatch:
 
 permissions:
