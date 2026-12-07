@@ -571,7 +571,8 @@ async fn b03_7_web_capture_document() {
     assert_eq!(capture.word_count, 3);
     assert_eq!(capture.links.len(), 2);
 
-    let document = document_from_capture(&capture, Uuid::now_v7());
+    let tenant = tenant();
+    let document = document_from_capture(&capture, tenant, Uuid::now_v7());
     assert_eq!(document.kind, "document");
     assert_eq!(
         document.body.as_deref(),
@@ -580,9 +581,13 @@ async fn b03_7_web_capture_document() {
     );
     assert_eq!(document.content_hash.as_deref().map(str::len), Some(64));
     // Content-addressed: a repeat capture of unchanged evidence is the same row.
-    let again = document_from_capture(&capture, Uuid::now_v7());
+    let again = document_from_capture(&capture, tenant, Uuid::now_v7());
     assert_eq!(document.id, again.id);
-    assert_eq!(document.id, capture_document_id(&capture));
+    assert_eq!(document.id, capture_document_id(&capture, tenant));
+    // Tenant-scoped: another tenant capturing the same page gets a distinct id, so the two
+    // inserts cannot collide on the global document primary key (no 500).
+    let other = TenantId::from_uuid(Uuid::from_u128(43)).expect("a second tenant");
+    assert_ne!(document.id, capture_document_id(&capture, other));
 
     let js_only = capture_static(&http, &base, "https://example.test/js-only").await;
     match js_only {

@@ -871,12 +871,15 @@ pub async fn capture_static(
     })
 }
 
-/// The content-addressed id a capture is stored under: UUIDv5 over the URL and the Markdown's
-/// sha256. A repeat capture of unchanged evidence maps to the same row, so the write is idempotent.
-pub fn capture_document_id(capture: &Capture) -> Uuid {
+/// The content-addressed id a capture is stored under: UUIDv5 over the **tenant**, the URL and the
+/// Markdown's sha256. The tenant is part of the name because `document.id` is a global primary key:
+/// without it, two tenants capturing the same page would produce the same id and the second insert
+/// would collide. A repeat capture of unchanged evidence by the same tenant maps to the same row,
+/// so the write is idempotent.
+pub fn capture_document_id(capture: &Capture, tenant: TenantId) -> Uuid {
     let content_hash = sha256_hex(capture.markdown.as_bytes());
     let name = format!(
-        "conveyor:research.web_capture:{}\n{}",
+        "conveyor:research.web_capture:{tenant}:{}\n{}",
         capture.url, content_hash
     );
     Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes())
@@ -884,10 +887,14 @@ pub fn capture_document_id(capture: &Capture) -> Uuid {
 
 /// The body-only evidence row a capture is stored as. Pure, so a test can assert the row the
 /// handler would write without a database.
-pub fn document_from_capture(capture: &Capture, actor_id: Uuid) -> store::document::NewDocument {
+pub fn document_from_capture(
+    capture: &Capture,
+    tenant: TenantId,
+    actor_id: Uuid,
+) -> store::document::NewDocument {
     let content_hash = sha256_hex(capture.markdown.as_bytes());
     store::document::NewDocument {
-        id: capture_document_id(capture),
+        id: capture_document_id(capture, tenant),
         project_id: None,
         card_id: None,
         parent_document_id: None,
@@ -1318,9 +1325,9 @@ async fn research_web_capture(
         CaptureResult::Captured(capture) => capture,
         CaptureResult::Unavailable { reason } => return Ok(WebCaptureOut::Unavailable { reason }),
     };
-    let document = document_from_capture(&capture, ctx.actor_id);
-    // The document id is content-addressed (URL + Markdown hash), so a repeat capture of unchanged
-    // evidence resolves to the same row instead of duplicating it.
+    let document = document_from_capture(&capture, ctx.tenant, ctx.actor_id);
+    // The document id is content-addressed (tenant + URL + Markdown hash), so a repeat capture of
+    // unchanged evidence resolves to the same row instead of duplicating it.
     if let Some(existing) = store::document::get_document_tx(&mut *tx, ctx.tenant, document.id)
         .await
         .map_err(|error| {
@@ -1335,18 +1342,79 @@ async fn research_web_capture(
             word_count: capture.word_count,
         });
     }
-    let stored = store::document::create_document_tx(&mut *tx, ctx.tenant, &document)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "research.web_capture: store the captured document");
-            ActionError::internal()
-        })?;
+    let stored = store_capture(&mut *tx, ctx.tenant, &document).await?;
     Ok(WebCaptureOut::Found {
         document_id: stored.id.to_string(),
         title: capture.title,
         links: capture.links,
         word_count: capture.word_count,
     })
+}
+
+/// Insert the captured document, tolerating the same-tenant get→insert race: the INSERT runs in a
+/// savepoint, so a unique violation is rolled back to it and the winner's row is read instead.
+///
+/// PostgreSQL aborts a transaction on any statement error, so a bare retry without a savepoint
+/// would fail with "current transaction is aborted" rather than return a typed result.
+async fn store_capture(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    document: &store::document::NewDocument,
+) -> Result<store::document::DocumentRecord, ActionError> {
+    sqlx::query("SAVEPOINT research_web_capture")
+        .execute(&mut *conn)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "research.web_capture: open the insert savepoint");
+            ActionError::internal()
+        })?;
+    match store::document::create_document_tx(&mut *conn, tenant, document).await {
+        Ok(created) => {
+            sqlx::query("RELEASE SAVEPOINT research_web_capture")
+                .execute(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "research.web_capture: release the insert savepoint");
+                    ActionError::internal()
+                })?;
+            Ok(created)
+        }
+        Err(store::document::DocumentStoreError::Database(error))
+            if is_unique_violation(&error) =>
+        {
+            // The INSERT aborted; undo it and read the row a concurrent identical capture wrote.
+            sqlx::query("ROLLBACK TO SAVEPOINT research_web_capture")
+                .execute(&mut *conn)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "research.web_capture: roll back the raced insert");
+                    ActionError::internal()
+                })?;
+            match store::document::get_document_tx(&mut *conn, tenant, document.id).await {
+                Ok(Some(existing)) => Ok(existing),
+                Ok(None) => {
+                    tracing::error!("research.web_capture: the raced insert left no row");
+                    Err(ActionError::internal())
+                }
+                Err(error) => {
+                    tracing::error!(%error, "research.web_capture: re-read the raced row");
+                    Err(ActionError::internal())
+                }
+            }
+        }
+        Err(error) => {
+            tracing::error!(%error, "research.web_capture: store the captured document");
+            Err(ActionError::internal())
+        }
+    }
+}
+
+/// Whether a database error is a unique-key violation (SQLSTATE 23505).
+fn is_unique_violation(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|database| database.code())
+        .is_some_and(|code| code.as_ref() == "23505")
 }
 
 #[crate::action(
@@ -1497,6 +1565,10 @@ mod tests {
         serde_json::from_value(value).ok()
     }
 
+    fn tenant(seed: u128) -> TenantId {
+        TenantId::from_uuid(Uuid::from_u128(seed)).expect("a non-nil tenant")
+    }
+
     #[test]
     fn every_input_refuses_an_unknown_field() {
         // A closed schema is the contract: an unmodelled field is refused, never silently dropped.
@@ -1588,7 +1660,7 @@ mod tests {
             links: vec!["https://example.test/a".to_owned()],
             word_count: 3,
         };
-        let document = document_from_capture(&capture, Uuid::now_v7());
+        let document = document_from_capture(&capture, tenant(42), Uuid::now_v7());
         assert_eq!(document.kind, "document");
         assert_eq!(document.status, "active");
         assert_eq!(document.body.as_deref(), Some("# Hello\n\nworld"));
@@ -1602,13 +1674,39 @@ mod tests {
         );
         assert_eq!(document.meta["word_count"], 3);
         // The id is content-addressed: a repeat capture maps to the same row.
-        let again = document_from_capture(&capture, Uuid::now_v7());
+        let again = document_from_capture(&capture, tenant(42), Uuid::now_v7());
         assert_eq!(document.id, again.id);
-        assert_eq!(document.id, capture_document_id(&capture));
+        assert_eq!(document.id, capture_document_id(&capture, tenant(42)));
         // A changed body changes the id, so new evidence is a new row.
         let mut changed = capture.clone();
         changed.markdown.push_str("\nmore");
-        assert_ne!(capture_document_id(&capture), capture_document_id(&changed));
+        assert_ne!(
+            capture_document_id(&capture, tenant(42)),
+            capture_document_id(&changed, tenant(42))
+        );
+    }
+
+    #[test]
+    fn a_capture_id_is_tenant_scoped() {
+        let capture = Capture {
+            url: "https://example.test/page".to_owned(),
+            title: "Page".to_owned(),
+            markdown: "# Hello\n\nworld".to_owned(),
+            links: Vec::new(),
+            word_count: 3,
+        };
+        let first = capture_document_id(&capture, tenant(42));
+        let second = capture_document_id(&capture, tenant(43));
+        assert_ne!(
+            first, second,
+            "two tenants capturing the same page must not share a document id"
+        );
+        assert_eq!(
+            first,
+            capture_document_id(&capture, tenant(42)),
+            "a same-tenant repeat stays idempotent"
+        );
+        // Distinct ids are distinct primary keys, so neither tenant's insert can collide.
     }
 
     #[test]
