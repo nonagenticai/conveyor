@@ -1,4 +1,4 @@
--- 0151_dependency_registry.sql — the estate dependencies the operations reads probe (#1444 P2).
+-- 0152_dependency_registry.sql — the estate dependencies the operations reads probe (#1444 P2).
 --
 -- SPEC_V2 §10 (the operations destination) and D78 (the two-tier operations-monitoring
 -- decision). One row is one deployed dependency — Postgres, MinIO, Keycloak, the registry,
