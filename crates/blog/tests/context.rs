@@ -31,6 +31,7 @@ chapters = "ch. 14"
 pages = "pp. 140-142"
 "#;
 
+/// @verify=B04.6 — the step returns ids and verdicts; an over-budget prompt is refused.
 #[test]
 fn verify_step_returns_ids_and_prompt_refuses_over_budget() {
     let merged = merge(&[Dossier::parse_toml(DOSSIER).expect("fixture parses")]);

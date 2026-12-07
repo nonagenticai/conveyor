@@ -37,6 +37,7 @@ fn verdict(name: &str) -> bool {
     .ok
 }
 
+/// @verify=B04.7 — export round-trips and the verdict agrees with the site checker.
 #[test]
 fn differential() {
     let expected = expected();

@@ -39,6 +39,7 @@ kind = "migration"
 ref = "crates/store/migrations/0001.sql"
 "#;
 
+/// @verify=B04.3 — an unresolvable claim, an over-long quote and an undated artefact are named.
 #[test]
 fn verify_refuses_unresolvable_citation() {
     let dossier = Dossier::parse_toml(BAD).expect("fixture parses");
@@ -69,6 +70,7 @@ fn verify_refuses_unresolvable_citation() {
     );
 }
 
+/// @verify=B04.4 — citation coverage: declared-not-cited and citation-not-in-claims.
 #[test]
 fn verify_citation_coverage() {
     let dossier = Dossier::parse_toml(GOOD).expect("fixture parses");

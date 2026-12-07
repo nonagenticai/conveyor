@@ -28,6 +28,7 @@ id = "goldratt-goal"
     Dossier::parse_toml(&text).expect("fixture parses")
 }
 
+/// @verify=B04.5 — a slice is minimal and the whole dossier is refused.
 #[test]
 fn verify_slice_is_minimal_and_refuses_whole_dossier() {
     let merged = merge(&[dossier()]);

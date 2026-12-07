@@ -35,6 +35,7 @@ quote = "an hour lost at the bottleneck is an hour lost for the entire system"
 page = 130
 "#;
 
+/// @verify=B04.1 — merge dedupes evidence and assigns deterministic stable ids.
 #[test]
 fn verify_merge_dedupes_and_is_idempotent() {
     let a = Dossier::parse_toml(DOC).expect("fixture parses");
@@ -69,6 +70,7 @@ fn verify_merge_dedupes_and_is_idempotent() {
     );
 }
 
+/// @verify=B04.2 — merge surfaces a conflict instead of silently choosing.
 #[test]
 fn verify_conflict_is_surfaced() {
     let a = Dossier::parse_toml(DOC).expect("fixture parses");
