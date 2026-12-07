@@ -659,7 +659,7 @@ pub fn check(input: &CheckInput, vocabulary: &Vocabulary) -> CheckReport {
             "og.slug_mismatch",
             format!("og-slug is '{og}'; it must be '{expected_og}'"),
         );
-    } else if !input.og_cards.iter().any(|card| card == &og)
+    } else if !input.og_cards.iter().any(|card| card == og)
         && !input
             .og_cards
             .iter()
@@ -779,7 +779,7 @@ fn push(
     });
 }
 
-/// The dossier ledger (row 15) runs in `check` through B04's [`crate::validate::validate`].
+// The dossier ledger (row 15) runs in `check` through B04's [`crate::validate::validate`].
 
 // ── helpers (the pinned checker's) ──────────────────────────────────────────────────────────
 
