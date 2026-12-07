@@ -51,7 +51,14 @@ impl RepoRef {
             .or_else(|| trimmed.strip_prefix("http://github.com/"))
             .or_else(|| trimmed.strip_prefix("git@github.com:"))?;
         let path = path.strip_suffix(".git").unwrap_or(path);
-        let mut parts = path.split('/');
+        Self::parse_slug(path)
+    }
+
+    /// Parse `owner/name` — the development project's `repo` field (#1480). The segments are the
+    /// same ones [`Self::parse`] extracts from a URL, so both entries share one validator.
+    pub fn parse_slug(slug: &str) -> Option<Self> {
+        let trimmed = slug.trim().trim_end_matches('/');
+        let mut parts = trimmed.split('/');
         let owner = parts.next()?;
         let name = parts.next()?;
         if !valid_segment(owner) || !valid_segment(name) || parts.next().is_some() {
@@ -79,6 +86,17 @@ fn valid_segment(segment: &str) -> bool {
         && segment
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+}
+
+/// One Actions run, as the closure receipt reads it (#1480).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunInfo {
+    /// `queued | in_progress | completed | …`.
+    pub status: String,
+    /// `success | failure | cancelled | skipped | …`; `None` until the run completes.
+    pub conclusion: Option<String>,
+    /// The commit the run executed.
+    pub head_sha: String,
 }
 
 /// One blob in the base tree.
@@ -614,6 +632,80 @@ impl GitHub {
         })?;
         Ok(page.check_runs)
     }
+
+    /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].
+    pub async fn run(&self, repo: &RepoRef, run_id: &str) -> Result<RunInfo, GitHubError> {
+        if run_id.is_empty() || run_id.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a run id is a non-empty path segment".to_owned(),
+            ));
+        }
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/actions/runs/{}",
+                        repo.owner, repo.name, run_id
+                    ),
+                ),
+                "run",
+            )
+            .await?;
+        let status = value
+            .get("status")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GitHubError::Protocol("the run has no status".to_owned()))?;
+        let head_sha = value
+            .get("head_sha")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GitHubError::Protocol("the run has no head_sha".to_owned()))?;
+        Ok(RunInfo {
+            status: status.to_owned(),
+            conclusion: value
+                .get("conclusion")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            head_sha: head_sha.to_owned(),
+        })
+    }
+
+    /// The compare status of `base...head` (#1480): `ahead`, `behind`, `diverged` or
+    /// `identical`. An unknown base or head is [`GitHubError::NotFound`].
+    ///
+    /// `compare(merge_sha, "main")` answering `ahead` or `identical` proves `merge_sha` is an
+    /// ancestor of `main`; `behind` and `diverged` do not.
+    pub async fn compare(
+        &self,
+        repo: &RepoRef,
+        base: &str,
+        head: &str,
+    ) -> Result<String, GitHubError> {
+        for value in [base, head] {
+            if value.is_empty() || value.contains('/') {
+                return Err(GitHubError::Protocol(
+                    "a compare ref is a non-empty path segment".to_owned(),
+                ));
+            }
+        }
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/compare/{}...{}",
+                        repo.owner, repo.name, base, head
+                    ),
+                ),
+                "compare",
+            )
+            .await?;
+        value
+            .get("status")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| GitHubError::Protocol("the compare answer has no status".to_owned()))
+    }
 }
 
 /// The git blob SHA-1 of a file: `sha1("blob <len>\0" + bytes)`, lowercase hex.
@@ -645,6 +737,16 @@ mod tests {
         assert!(RepoRef::parse("https://gitlab.com/a/b").is_none());
         assert!(RepoRef::parse("https://github.com/a").is_none());
         assert!(RepoRef::parse("https://github.com/../evil").is_none());
+    }
+
+    #[test]
+    fn repository_slugs_parse() {
+        let repo = RepoRef::parse_slug("nonagenticai/conveyor").expect("slug");
+        assert_eq!(repo.slug(), "nonagenticai/conveyor");
+        assert!(RepoRef::parse_slug("nonagenticai").is_none());
+        assert!(RepoRef::parse_slug("a/b/c").is_none());
+        assert!(RepoRef::parse_slug("../evil").is_none());
+        assert!(RepoRef::parse_slug("https://github.com/a/b").is_none());
     }
 
     #[test]

@@ -845,6 +845,7 @@ async fn decide(
         },
         laya_timeout_ms,
         crate::build::BuildIdentity::from_env(),
+        crate::sources::IntegrationSources::from_env(),
     )
     .await;
     let latency_ms = i32::try_from(started.elapsed().as_millis()).ok();
