@@ -77,6 +77,11 @@ const RAW: &[(&str, &str)] = &[
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
+    // #1746: the SVG host's one action, published beside the image host's.
+    (
+        "unlimited_svg",
+        include_str!("../../../../seed/toolkits/unlimited_svg.json"),
+    ),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
     // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the

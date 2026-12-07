@@ -32,7 +32,7 @@ use crate::tenants;
 /// `licence.sync` every 5 minutes keeps `app_licence.checked_at` inside the one-hour
 /// staleness window (`crates/auth`'s `LICENCE_MAX_AGE_SECS`) with twelve missed runs to
 /// spare — the licence extractor refuses a row older than that.
-pub const DEFAULT_SCHEDULES: [(&str, &str); 25] = [
+pub const DEFAULT_SCHEDULES: [(&str, &str); 26] = [
     ("event.prune", "15 3 * * *"),
     ("job.prune", "45 3 * * *"),
     // The three rules §6 stated and nothing produced until 0012: the invocation trace (30 d), terminal
@@ -48,6 +48,11 @@ pub const DEFAULT_SCHEDULES: [(&str, &str); 25] = [
     ("validation.prune", "35 3 * * *"),
     ("idempotency.sweep", "10 * * * *"),
     ("licence.sync", "*/5 * * * *"),
+    // #1768: the licences mint caps a token at 60 minutes, so every 15 minutes the worker
+    // re-mints the minted upstream credentials it already holds. Four attempts inside one
+    // token's life; a BYO/raw row is never touched. The handler is the upstream_token.refresh
+    // arm in apps/server/src/worker.rs.
+    ("upstream_token.refresh", "*/15 * * * *"),
     // S06's 60 s sweepers. A crashed worker leaves a run whose `run.execute` job went dead;
     // an expired lease must be swept before the card can be claimed again; a gate past its
     // deadline must close. Each is a schedule row, never a timer (CONTRACT §7).
