@@ -175,10 +175,13 @@ test("a voice submit is a real document or the unconfigured notice, never a sile
 }) => {
   await page.goto("/studio/voice");
   const pane = page.getByTestId("studio-voice");
-  const planned = page.getByText("Voice is not in this role's manifest");
-  await expect(pane.or(planned).first()).toBeVisible();
-
-  if (await pane.isVisible()) {
+  // dev:alice holds `produce.speech`; a planned pane here is a missing grant, not a pass.
+  await expect(
+    pane,
+    "produce.speech is not granted to dev:alice; the voice form never rendered",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Voice is not in this role's manifest")).toBeHidden();
+  {
     await page
       .getByTestId("studio-voice-text")
       .fill("Studio spec: the unconfigured path is named, never simulated.");
@@ -198,8 +201,6 @@ test("a voice submit is a real document or the unconfigured notice, never a sile
       await expect(notice).toContainText(/no base URL is configured|unconfigured/i);
       await expect(document).toBeHidden();
     }
-  } else {
-    await expect(planned).toBeVisible();
   }
 });
 
@@ -301,6 +302,11 @@ test("the video pane shows the kind select and rejects malformed JSON", async ({
   await expect(notice).toContainText("JSON");
   // Parsed before the action: nothing was launched, so no job panel stands in for one.
   await expect(page.getByTestId("studio-video-job")).toBeHidden();
+  // No editing surface is offered: the multi-track timeline is #1749's.
+  await expect(
+    page.locator('[data-testid*="trim"], [data-testid*="split"], [data-testid*="ripple"]'),
+    "the video pane must offer no trim, split or ripple control",
+  ).toHaveCount(0);
 });
 
 test("an unknown studio pane is a named planned state", async ({ page }) => {
