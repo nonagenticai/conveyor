@@ -61,6 +61,8 @@ DATA=(
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
   # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
   "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
+  # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
+  "bash scripts/ci/tests/prepush_actionlint.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
