@@ -213,7 +213,7 @@ fn fourth_framing_returns_needs_split() {
 /// @verify=B05.3
 #[test]
 fn fresh_judge_ranks_cores() {
-    let cores = vec![
+    let cores = [
         core(
             "A",
             Some("write-once storage"),
@@ -312,7 +312,7 @@ fn synthesiser_writes_fixed_section_order() {
 /// @verify=B05.5
 #[test]
 fn transfer_boundary_missing_rejected() {
-    let cores = vec![core(
+    let cores = [core(
         "A",
         None,
         Some("a faster non-bottleneck raises throughput"),
@@ -335,7 +335,7 @@ fn transfer_boundary_missing_rejected() {
 /// @verify=B05.6
 #[test]
 fn claim_falsifier_missing_rejected() {
-    let cores = vec![core("A", Some("write-once storage"), None)];
+    let cores = [core("A", Some("write-once storage"), None)];
     let result = check_merge_plan(&judgement("A"), &cores);
     assert!(!result.ok, "a claim with no falsifier is not publishable");
     assert_eq!(result.reasons, vec!["falsifier_missing".to_owned()]);
