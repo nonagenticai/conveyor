@@ -1,0 +1,32 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "application_use_case",
+  "authoring_key": "blog-programme-application_use_case-v1",
+  "model": "models/c_hld.uml.json",
+  "view": "view-app-use-case",
+  "title": "BLOG-PROGRAMME \u2014 Application use case",
+  "purpose": "Start a run, slice the dossier, judge the candidates, open the PR and probe retrieval.",
+  "scope": "BLOG-PROGRAMME \u2014 the system-level goals the workflow serves.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "UML 2.5.1",
+  "viewpoint": "Use Case",
+  "metamodel": "UML 2.5.1",
+  "notation": "UML 2.5.1",
+  "ruleset": "conveyor-uml-2.5.1-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_use_case",
+      "kind": "dependency"
+    },
+    {
+      "to": "business_use_case",
+      "kind": "realization"
+    }
+  ]
+}

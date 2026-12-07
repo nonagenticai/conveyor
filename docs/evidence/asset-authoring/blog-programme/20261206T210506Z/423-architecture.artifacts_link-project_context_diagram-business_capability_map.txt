@@ -1,0 +1,3 @@
+# project_context_diagram -derivation-> business_capability_map
+
+Action `architecture.artifacts_link`.

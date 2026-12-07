@@ -1,0 +1,3 @@
+# Publish BLOG-PROGRAMME — Project context and benefits (E / HLD)
+
+Action `models.publish` for model 01a24d44-955c-73c5-b3e4-83d90917a867 at If-Match 1 after validation f7295527fb47.

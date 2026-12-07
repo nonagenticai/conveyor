@@ -1,0 +1,3 @@
+# Supersede BLOG-PROGRAMME — Article production
+
+Action `architecture.artifacts_supersede` at If-Match 2.
