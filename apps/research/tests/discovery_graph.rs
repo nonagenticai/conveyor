@@ -87,8 +87,10 @@ async fn citations(State(stub): State<Stub>) -> Response {
 /// must connect as the role a deployment would use. The owner runs the migrations first; the app
 /// role then gets the four table privileges and connects through the same URL shape.
 async fn app_database_url(db: &common::TestDb) -> String {
-    let _owner = Store::connect(&db.url, 1).await.expect("owner migrates");
-    let role = format!("app_{}", &Uuid::now_v7().simple().to_string()[..16]);
+    let _owner = Store::connect_and_migrate(&db.url, 1)
+        .await
+        .expect("owner migrates");
+    let role = format!("app_{}", Uuid::now_v7().simple());
     let password = "discovery_test_password";
     for statement in [
         format!("CREATE ROLE {role} LOGIN PASSWORD '{password}'"),

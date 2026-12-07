@@ -195,7 +195,7 @@ impl AppState {
         let sources = build_sources(&config, client);
         let store = match &config.database_url {
             Some(url) => Some(
-                crate::discovery::store::Store::connect(url, config.db_max_connections)
+                crate::discovery::store::Store::connect_and_migrate(url, config.db_max_connections)
                     .await
                     .map_err(|error| format!("the graph database is unavailable: {error}"))?,
             ),

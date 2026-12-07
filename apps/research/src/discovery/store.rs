@@ -81,14 +81,25 @@ pub struct Store {
 }
 
 impl Store {
-    /// Connect and apply the embedded migrations. Idempotent on an already-migrated database.
+    /// A pool over an already-migrated database. The service role in a deployment has no CREATE
+    /// on `public`; only the owner migrates. Idempotent, so callers that do own the schema may
+    /// simply use [`Store::connect_and_migrate`].
     pub async fn connect(database_url: &str, max_connections: u32) -> Result<Self, StoreError> {
         let pool = PgPoolOptions::new()
             .max_connections(max_connections.max(1))
             .connect(database_url)
             .await?;
-        MIGRATOR.run(&pool).await?;
         Ok(Self { pool })
+    }
+
+    /// Connect and apply the embedded migrations. Idempotent on an already-migrated database.
+    pub async fn connect_and_migrate(
+        database_url: &str,
+        max_connections: u32,
+    ) -> Result<Self, StoreError> {
+        let store = Self::connect(database_url, max_connections).await?;
+        MIGRATOR.run(&store.pool).await?;
+        Ok(store)
     }
 
     /// A transaction with the tenant set for this transaction only.
