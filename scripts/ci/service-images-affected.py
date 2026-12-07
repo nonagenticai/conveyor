@@ -98,6 +98,14 @@ ROWS = (
         "bin": "conveyor-research-media",
         "image": "conveyor-research-media",
     },
+    # #1743: the third binary of the research package. Smoked on `--check-lock`, which runs
+    # before the environment is read, so the image is proved to start and serve its contract.
+    {
+        "package": "conveyor-research",
+        "bin": "conveyor-research-discovery",
+        "image": "conveyor-research-discovery",
+        "smoke": "--check-lock",
+    },
     SCIENTIFIC_ROW,
 ) + MEDIA_ROWS
 
@@ -115,7 +123,11 @@ SHARED_PREFIXES = ("crates/", "docker/")
 APP_ROWS = {
     "apps/inference-router/": ("conveyor-inference-router",),
     "apps/licenses/": ("conveyor-licenses",),
-    "apps/research/": ("conveyor-research", "conveyor-research-media"),
+    "apps/research/": (
+        "conveyor-research",
+        "conveyor-research-media",
+        "conveyor-research-discovery",
+    ),
     "apps/scientific/": ("conveyor-scientific",),
     # Derived from MEDIA_ROWS: the declaration above is the only copy.
     "apps/media/": tuple(row["bin"] for row in MEDIA_ROWS),
@@ -162,7 +174,11 @@ SELF_TESTS = {
     },
     "svc-per-app-research": {
         "paths": ["apps/research/src/media/routes/search.rs"],
-        "want": ["conveyor-research", "conveyor-research-media"],
+        "want": [
+            "conveyor-research",
+            "conveyor-research-media",
+            "conveyor-research-discovery",
+        ],
     },
     "svc-per-app-scientific": {
         "paths": ["apps/scientific/src/router/stats.rs"],

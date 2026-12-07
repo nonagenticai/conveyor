@@ -1571,6 +1571,10 @@ async fn complete_development(h: &Harness, d: &Development) -> Value {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     created(
         h,
         ALICE,
@@ -1677,6 +1681,10 @@ async fn development_project_deploy_and_live_verify() {
     {
         h.github.add_run(&run_id, "success", &head_sha);
     }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt =
+        support::seed_receipt_sources(&h.pg, h.anchor.seeded.tenant, &id.to_string()).await;
     let closure = created(
         &h,
         ALICE,

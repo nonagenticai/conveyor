@@ -14,8 +14,12 @@
 //! whose effect cannot be named is returned in [`Projected::unmapped`] rather than guessed: a diff
 //! over an incomplete old side would be a number with no meaning.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Map, Value, json};
 
+use crate::definition::Definition;
+use crate::engine::{Engine, EngineError, RecordedStep};
 use crate::trace::{
     TraceDiffError, TraceKind, TraceOutcome, TraceRecord, hash_value, project_effect,
 };
@@ -146,6 +150,25 @@ fn walk(
         }
         other => Ok(other.clone()),
     }
+}
+
+/// Project each loop's collected outputs (`loops.<id>.outputs`) out of a recorded run.
+///
+/// The values are derived by replaying the run's rows through [`Engine::resume`]; nothing is
+/// stored on the loop row, so this is the trace-only view a reader (or a replay) sees. A row set
+/// that does not replay is an error, never a guessed array.
+pub fn loop_outputs(
+    definition: &Definition,
+    rows: &[RecordedStep],
+) -> Result<BTreeMap<String, Vec<Value>>, EngineError> {
+    let engine = Engine::resume(definition, rows)?;
+    let mut outputs = BTreeMap::new();
+    for node in &definition.nodes {
+        if let Some(collected) = engine.loop_outputs(&node.id) {
+            outputs.insert(node.id.clone(), collected.to_vec());
+        }
+    }
+    Ok(outputs)
 }
 
 /// Read a workflow snapshot (`workflow_entity`'s `id`/`name`/`versionId`/`nodes`).

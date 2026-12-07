@@ -2,7 +2,7 @@
 //!
 //! The migration ledger is proved by `scripts/check-migration-ledger.py`: it checks the
 //! embedded ledger in `crates/store/src/migrate.rs` and
-//! `migrations/0151_bpmn_model_language.sql` name the same version and description.
+//! `migrations/0152_bpmn_model_language.sql` name the same version and description.
 
 use conveyor_domain::profile::{Language, ProfileError, bpmn, for_language};
 

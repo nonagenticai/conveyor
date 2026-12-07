@@ -458,12 +458,10 @@ mod tests {
         // iteration actions, and #1606 the internal `capability_agents.usage` report.
         // #1735 (S18 executor tools) adds the three internal `benchmark_sandbox.*` actions
         // (`read_file`, `edit_file`, `run_tests`): 763 -> 766.
-        // conveyor#1692 adds the internal `models.export_bpmn`; conveyor#1746 adds the external
-        // `media.generate_svg`: 766 -> 768.
-        // The merged registry: 737 internal + 31 external.
+        // The merged registry: 687 internal + 25 external.
         assert_eq!(
             registry.len(),
-            768,
+            773,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

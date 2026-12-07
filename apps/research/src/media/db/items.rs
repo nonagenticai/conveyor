@@ -7,6 +7,7 @@ use sqlx::types::Json;
 use uuid::Uuid;
 
 use super::timestamp;
+use crate::media::adapters::SearchItem;
 use crate::media::models::{Components, MediaItem};
 
 /// The columns `MediaItemResponse` carries. `metadata` and `embedding` are deliberately absent:
@@ -101,6 +102,63 @@ pub async fn find(
     .bind(item_id)
     .bind(tenant_id)
     .fetch_optional(pool)
+    .await
+}
+
+/// Persist one adapter's normalised item and return the stored row.
+///
+/// `ix_media_items_url` is UNIQUE on `(tenant_id, url)`, so a repeated search updates the row
+/// instead of minting a duplicate: the id stays stable, which is what `/api/items/{id}` reads.
+/// `metadata` has no database default (`jsonb NOT NULL`), so it is written explicitly.
+pub async fn upsert(pool: &PgPool, tenant_id: Uuid, item: &SearchItem) -> Result<Row, sqlx::Error> {
+    let id = Uuid::now_v7().to_string();
+    sqlx::query_as::<_, Row>(concat!(
+        "INSERT INTO media_items (
+           id, tenant_id, title, description, url, media_type, source, external_ids,
+           duration_seconds, thumbnail_url, author_name, author_channel_url, published_at,
+           language, tags, view_count, like_count, metadata, created_at, updated_at
+         ) VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
+           now(), now()
+         )
+         ON CONFLICT (tenant_id, url) DO UPDATE SET
+           title = EXCLUDED.title,
+           description = EXCLUDED.description,
+           media_type = EXCLUDED.media_type,
+           source = EXCLUDED.source,
+           external_ids = EXCLUDED.external_ids,
+           duration_seconds = EXCLUDED.duration_seconds,
+           thumbnail_url = EXCLUDED.thumbnail_url,
+           author_name = EXCLUDED.author_name,
+           author_channel_url = EXCLUDED.author_channel_url,
+           published_at = EXCLUDED.published_at,
+           language = EXCLUDED.language,
+           tags = EXCLUDED.tags,
+           view_count = EXCLUDED.view_count,
+           like_count = EXCLUDED.like_count,
+           updated_at = now()
+         RETURNING ",
+        columns!()
+    ))
+    .bind(&id)
+    .bind(tenant_id)
+    .bind(&item.title)
+    .bind(item.description.as_deref())
+    .bind(&item.url)
+    .bind(&item.media_type)
+    .bind(&item.source)
+    .bind(Json(item.external_ids.clone()))
+    .bind(item.duration_seconds)
+    .bind(item.thumbnail_url.as_deref())
+    .bind(item.author_name.as_deref())
+    .bind(item.author_channel_url.as_deref())
+    .bind(item.published_at)
+    .bind(item.language.as_deref())
+    .bind(Json(item.tags.clone()))
+    .bind(item.view_count)
+    .bind(item.like_count)
+    .bind(Json(Value::Object(Default::default())))
+    .fetch_one(pool)
     .await
 }
 

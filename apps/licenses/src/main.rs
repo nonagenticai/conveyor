@@ -11,7 +11,7 @@ use clap::{Parser, Subcommand};
 use conveyor_licenses::SERVICE_NAME;
 use conveyor_licenses::auth::JwtVerifier;
 use conveyor_licenses::commands::{
-    expire_stale, reap_expired, reconcile_metering, revoke_expired_tokens,
+    expire_stale, reap_expired, reconcile_metering, revoke_expired_tokens, seed_apps,
 };
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -57,6 +57,10 @@ enum Command {
     /// Measure each live licence's metering coverage against billing and repair it: env-configured,
     /// one JSON line on stdout, exit 0 converged / 1 not converged / 2 config-or-transport failure.
     ReconcileMetering,
+    /// Declare the app rows a rebuilt database needs (the Rust replacement for
+    /// `scripts/seed_apps.py`): env-configured, one JSON line on stdout, exit 0 converged /
+    /// 2 config-or-DB failure. Idempotent — a re-run writes nothing.
+    SeedApps,
 }
 
 /// The four CronJob commands and the argv contract of the reference scripts.
@@ -203,6 +207,7 @@ fn main() -> ExitCode {
         Command::ExpireStale => expire_stale_cli(),
         Command::ReapExpired => reap_expired_cli(),
         Command::ReconcileMetering => reconcile_metering_cli(),
+        Command::SeedApps => seed_apps_cli(),
     }
 }
 
@@ -421,6 +426,31 @@ fn reap_expired_cli() -> ExitCode {
     let outcome = runtime.block_on(reap_expired::run(std::env::var("DATABASE_URL").ok()));
     // serde_json's object map is a BTreeMap here (no `preserve_order`), so keys come out sorted,
     // exactly like the script's `json.dumps(..., sort_keys=True)`.
+    match serde_json::to_string(&outcome.payload) {
+        Ok(json) => println!("{json}"),
+        Err(error) => {
+            eprintln!("error: cannot serialise the outcome: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
+    ExitCode::from(u8::try_from(outcome.code).unwrap_or(1))
+}
+
+/// `seed-apps`: the same one-JSON-line contract as the CronJob commands. It is not a sweep, but
+/// it is an operator command a rebuild/DR run invokes, so it reports the same way: exit 0 when
+/// every declared app exists, 2 on a config or database failure.
+fn seed_apps_cli() -> ExitCode {
+    let runtime = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            eprintln!("error: cannot start the async runtime: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let outcome = runtime.block_on(seed_apps::run(std::env::var("DATABASE_URL").ok()));
     match serde_json::to_string(&outcome.payload) {
         Ok(json) => println!("{json}"),
         Err(error) => {

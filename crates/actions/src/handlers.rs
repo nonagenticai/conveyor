@@ -118,6 +118,7 @@ fn job_view(row: &store::actions::JobRow) -> JobView {
         last_error: row.last_error.clone(),
         created_at: row.created_at,
         updated_at: row.updated_at,
+        outputs: None,
     }
 }
 
@@ -720,6 +721,47 @@ async fn jobs_list(
         items: rows.iter().map(job_view).collect(),
         next_cursor,
     })
+}
+
+/// One job of the tenant, with its recorded status.
+#[crate::action(
+    name = "jobs.get",
+    version = 1,
+    kind = "internal",
+    scopes = ["jobs:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn jobs_get(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: JobIdIn,
+) -> Result<JobView, ActionError> {
+    // `job` carries FORCE ROW LEVEL SECURITY under `app_current_tenant()`, so an id belonging
+    // to another tenant is absent here rather than forbidden: it must not confirm it exists.
+    let Some(row) = store::actions::job_get(&mut *tx, input.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?
+    else {
+        return Err(ActionError::resource_not_found("such job"));
+    };
+    let mut view = job_view(&row);
+    // A media/render job's outputs live on its latest `runner_run` attempt, not in the job
+    // payload: that result document is what a workflow polls for (`media.render_html`). A job
+    // whose handler recorded its result on the payload (`record_result`) falls back to that.
+    if let Some(run) = store::runner::latest_tx(&mut *tx, ctx.tenant, row.id)
+        .await
+        .map_err(|error| store_error(error, "jobs.get"))?
+    {
+        view.outputs = run.result;
+    }
+    if view.outputs.is_none() {
+        view.outputs = row.payload.get("result").cloned();
+    }
+    Ok(view)
 }
 
 /// Re-queue a failed or dead job.

@@ -8,7 +8,7 @@
 //! document re-parses to the same flow nodes and flows the model holds.
 //!
 //! `@verify=bpmn-migration-ledger` is held by `scripts/check-migration-ledger.py`, which checks
-//! the embedded ledger against `migrations/0151_bpmn_model_language.sql`.
+//! the embedded ledger against `migrations/0152_bpmn_model_language.sql`.
 //!
 //! The XMI refusal is proved here rather than in the domain test: `conveyor-actions` already
 //! depends on `conveyor-render` for the exchange actions, so a minimal BPMN snapshot can be
