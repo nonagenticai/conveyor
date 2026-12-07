@@ -268,7 +268,7 @@ async fn ready_content_instrument(
                 "key": "verdict_accuracy",
                 "role": "quality",
                 "kind": "binary",
-                "label": "verdict accuracy",
+                "label": "verdict acc",
                 "grader_kind": "programmatic",
                 "grader": { "kind": "exact", "field": "verdict" },
             }),

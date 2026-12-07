@@ -15,7 +15,9 @@ async function attempt<T>(run: () => Promise<T>): Promise<Attempt<T>> {
   try {
     return { ok: true, value: await run() };
   } catch (error) {
-    const text = String(error);
+    // `invoke` throws an `Error`; `String(error)` would prefix the server's sentence with
+    // "Error: " and the anchored match below would never see `<action>: <status> <body>`.
+    const text = error instanceof Error ? error.message : String(error);
     const match = text.match(/^[\w.]+: (\d{3}) ([\s\S]*)$/);
     if (!match) throw error;
     const body = match[2];
