@@ -326,7 +326,7 @@
     "POST /api/actions/industries.get/invocations": "8430e7b16441316a08e98c089dca0de846352b0e0b0f2ab84e33a7e7d07582c2",
     "POST /api/actions/industries.list/invocations": "4f8de95e21e837d0deddd6110da5923df6b52e1c417c7b4521e4363ac4604824",
     "POST /api/actions/inference.chat/invocations": "43bb2875254059611f7dbbbf2694d031b11808255cab9ba487c4e399dc492043",
-    "POST /api/actions/inference_calls.list/invocations": "66b41669ce346d2e2753005b8bb49aa4d7f1379f4081bfae8d902324d343c387",
+    "POST /api/actions/inference_calls.list/invocations": "5d5e28d3c7d40b1da2584e409b3d3ccc1d981388530aed3f5c098e25972cf21f",
     "POST /api/actions/inference_endpoint.get/invocations": "cc77b3117763c2a4cc3f1b3bff2ca02fa4a12ff115f9daf54bd959a4de03e925",
     "POST /api/actions/inference_endpoint.set/invocations": "33ef7f2012dc6ad95c0885b7d8466de3bb11414748de12d1b2c6359620a418c4",
     "POST /api/actions/inference_usage.report/invocations": "66655d950c47e4a5949a5ccd0dbe3c182257244536ef71f067bfa7e128bd3f54",
