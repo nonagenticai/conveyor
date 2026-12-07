@@ -2147,6 +2147,130 @@ const controlStaleFixture = {
       "a newer live record replaces the static global and re-renders",
     );
 
+    // 11. #1778: the portfolio page groups its programmes and solo projects by the membership the
+    // snapshot carries — a row that names no portfolio stays unassigned rather than being invented
+    // into one. Ids are UUIDs because the page validates route ids before lookup.
+    const PF_PORTFOLIO = "12121212-1212-4212-8212-121212121212";
+    const PF_PROGRAMME = "14141414-1414-4414-8414-141414141414";
+    const PF_SOLO = "15151515-1515-4515-8515-151515151515";
+    const PF_UNASSIGNED = "16161616-1616-4616-8616-161616161616";
+    const portfolioFixture = (withMembership) => ({
+      schema: "design-snapshot/v1",
+      tenant: "nonagentic",
+      generated_at: "2026-12-07T12:00:00Z",
+      git_sha: "a".repeat(40),
+      payload_sha256: "b".repeat(64),
+      programme: {
+        programme: [
+          {
+            id: PF_PROGRAMME,
+            name: "Membership programme",
+            status: "active",
+            ...(withMembership ? { portfolio_id: PF_PORTFOLIO } : {}),
+          },
+        ],
+        projects: [
+          {
+            id: PF_SOLO,
+            key: "SOLO",
+            name: "Membership solo project",
+            programme_id: null,
+            status: "active",
+            meta: {},
+            ...(withMembership ? { portfolio_id: PF_PORTFOLIO } : {}),
+          },
+          {
+            id: PF_UNASSIGNED,
+            key: "LOOSE",
+            name: "Unassigned project",
+            programme_id: null,
+            status: "active",
+            meta: {},
+          },
+        ],
+      },
+      work: {
+        boards: [
+          { id: "board-solo", project_id: PF_SOLO },
+          { id: "board-loose", project_id: PF_UNASSIGNED },
+        ],
+        lists: [],
+        cards: [],
+        project_activity: [
+          {
+            project_id: PF_SOLO,
+            started_at: "2026-11-01T00:00:00Z",
+            last_activity_at: "2026-12-01T00:00:00Z",
+          },
+          {
+            project_id: PF_UNASSIGNED,
+            started_at: "2026-11-10T00:00:00Z",
+            last_activity_at: "2026-12-02T00:00:00Z",
+          },
+        ],
+      },
+      organisation: {},
+      measure: {},
+    });
+    const installSnapshot = async (fixture) => {
+      await page.addInitScript((value) => {
+        window.CONVEYOR_QA_NO_SNAPSHOT = false;
+        Object.defineProperty(window, "CONVEYOR_SNAPSHOT", {
+          configurable: true,
+          set() {},
+          get() {
+            return value;
+          },
+        });
+      }, fixture);
+    };
+    await installSnapshot(portfolioFixture(true));
+    await nav("portfolio");
+    await waitForText("Membership solo project");
+    const membershipShape = await page.evaluate(() =>
+      [...(document.querySelector("#main .gantt-body")?.children || [])].map((node) =>
+        node.classList.contains("gantt-group")
+          ? { group: node.querySelector("span")?.innerText || "" }
+          : { row: node.querySelector(".gantt-name")?.innerText || "" },
+      ),
+    );
+    // The group labels are uppercased by the stylesheet; compare them case-insensitively and keep
+    // the row names exact.
+    const groupNamed = (entry, label) =>
+      Boolean(entry && entry.group && entry.group.toLowerCase() === label.toLowerCase());
+    check(
+      membershipShape.length === 5 &&
+        groupNamed(membershipShape[0], `Portfolio ${PF_PORTFOLIO.slice(0, 8)}`) &&
+        membershipShape[1].row === "Membership programme" &&
+        membershipShape[2].row === "Membership solo project" &&
+        groupNamed(membershipShape[3], "Unassigned") &&
+        membershipShape[4].row === "Unassigned project",
+      "the portfolio groups its programme and solo project and leaves the unassigned row unassigned: " +
+        JSON.stringify(membershipShape),
+    );
+    check(
+      (await page.locator(`#main .gantt-body a[href="#projects/${PF_SOLO}"]`).count()) === 1 &&
+        (await page.locator(`#main .gantt-body a[href="#portfolio/${PF_PROGRAMME}"]`).count()) === 1,
+      "the grouped rows keep their drill links",
+    );
+
+    // 11b. A snapshot published before the projection names no portfolio: the page keeps the flat
+    // list instead of inventing a group for every row.
+    await installSnapshot(portfolioFixture(false));
+    await nav("portfolio");
+    await waitForText("Membership solo project");
+    const legacyShape = await page.evaluate(() => ({
+      groups: document.querySelectorAll("#main .gantt-group").length,
+      text: document.querySelector("#main")?.innerText || "",
+    }));
+    check(
+      legacyShape.groups === 0 &&
+        legacyShape.text.includes("Membership programme") &&
+        legacyShape.text.includes("Membership solo project"),
+      "a snapshot without membership keeps the flat portfolio list: " +
+        JSON.stringify(legacyShape.groups),
+    );
+
     check(errors.length === 0, "no browser runtime errors: " + errors.join(" | "));
     check(failed.length === 0, "no failed assets: " + failed.join(" | "));
     check(external.length === 0, "no external network dependencies: " + external.join(" | "));

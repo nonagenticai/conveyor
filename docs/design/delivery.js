@@ -940,6 +940,8 @@ window.CONVEYOR_DELIVERY = (function () {
         sub: project.key,
         status: project.status || "draft",
         programmeId: project.programme_id || null,
+        // #1778: the membership the snapshot carries; a row that names none stays unassigned.
+        portfolioId: project.portfolio_id || null,
         tranche:
           project.meta && project.meta.tranche != null ? Number(project.meta.tranche) : null,
         type: project.project_type_code || (project.meta || {}).track || null,
@@ -993,6 +995,8 @@ window.CONVEYOR_DELIVERY = (function () {
       sub: `${members.length} project${members.length === 1 ? "" : "s"}`,
       status: programme.status || "active",
       kind: "programme",
+      // #1778: the programme row's portfolio, projected since the snapshot carries it.
+      portfolioId: programme.portfolio_id || null,
       state: completed ? "completed" : "in_progress",
       start,
       end,
@@ -1062,15 +1066,61 @@ window.CONVEYOR_DELIVERY = (function () {
         .sort((a, b) => (b.end ?? b.start) - (a.end ?? a.start)),
     ];
     const portfolio = (progress || {}).portfolio || null;
-    if (!completed.length) return { programmes, standalone, portfolio };
-    const marker = {
-      group: true,
-      section: "history",
-      id: "history-completed",
-      label: "Completed · history",
-      sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+    const history = completed.length
+      ? [
+          {
+            group: true,
+            section: "history",
+            id: "history-completed",
+            label: "Completed · history",
+            sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+          },
+          ...completed,
+        ]
+      : [];
+    // #1778: group the in-flight rows under the portfolio the snapshot names them in. A row that
+    // carries no portfolio stays unassigned rather than being invented into one; a snapshot
+    // published before the projection (no row names a portfolio at all) keeps the flat shape, so
+    // an older pack renders exactly as it did until the next publish carries the field.
+    const grouped = portfolioGroups([...programmes, ...standalone]);
+    return {
+      programmes,
+      standalone: [...standalone, ...history],
+      portfolio,
+      grouped: grouped ? [...grouped, ...history] : null,
     };
-    return { programmes, standalone: [...standalone, marker, ...completed], portfolio };
+  }
+
+  // #1778: the L1 rows grouped by the membership the snapshot carries — programme roll-ups
+  // (`kind: "programme"`) and standalone project rows side by side, an explicit unassigned group
+  // last for rows that name no portfolio.
+  function portfolioGroups(rows) {
+    if (!list(rows).some((row) => row.portfolioId)) return null;
+    const groups = new Map();
+    list(rows).forEach((row) => {
+      const key = row.portfolioId || "";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    const keys = [...groups.keys()].sort((a, b) =>
+      a === "" ? 1 : b === "" ? -1 : String(a).localeCompare(String(b)),
+    );
+    const out = [];
+    keys.forEach((key) => {
+      const members = groups.get(key);
+      const programmes = members.filter((row) => row.kind === "programme").length;
+      const solo = members.length - programmes;
+      out.push({
+        group: true,
+        id: key ? `portfolio-${key}` : "portfolio-unassigned",
+        label: key ? `Portfolio ${String(key).slice(0, 8)}` : "Unassigned",
+        sub: `${members.length} row${members.length === 1 ? "" : "s"} · ${programmes} programme${
+          programmes === 1 ? "" : "s"
+        } · ${solo} solo project${solo === 1 ? "" : "s"}`,
+      });
+      out.push(...members);
+    });
+    return out;
   }
 
   // L2: one programme's projects (completed included — a programme's history is its own)
