@@ -156,7 +156,7 @@ pub fn page_span(text: &str) -> Option<(i64, i64)> {
 pub fn chapter_of(text: &str) -> Option<String> {
     let captures = chapter_re().captures(text)?;
     let value = captures.get(1)?.as_str().trim();
-    Some(value.trim_end_matches(|c| c == ',' || c == ';').to_owned())
+    Some(value.trim_end_matches([',', ';']).to_owned())
 }
 
 /// The article's citations, as the pinned checker reads them: only inside
@@ -205,11 +205,9 @@ pub fn pinned_citations(article: &str, registry: &SourceRegistry) -> BTreeSet<St
     for captures in cite_span_re().captures_iter(article) {
         let wrapped = format!("({})", &captures[1]);
         if let Some(m) = cite_re.captures_at(&wrapped, 0) {
-            let anchored = m.get(0).map_or(false, |whole| whole.start() == 0);
-            if anchored {
-                if let Some(id) = m.get(1) {
-                    cited.insert(id.as_str().to_owned());
-                }
+            let anchored = m.get(0).is_some_and(|whole| whole.start() == 0);
+            if anchored && let Some(id) = m.get(1) {
+                cited.insert(id.as_str().to_owned());
             }
         }
     }
@@ -260,14 +258,14 @@ pub fn validate(
     }
     for (source_index, source) in dossier.source.iter().enumerate() {
         let field = format!("source[{source_index}]");
-        if let Some(registry) = registry {
-            if !registry.ids.contains(&source.id) {
-                errors.push(issue(
-                    "source.unregistered",
-                    field.clone(),
-                    format!("source '{}' is not in docs/blog/sources.toml", source.id),
-                ));
-            }
+        if let Some(registry) = registry
+            && !registry.ids.contains(&source.id)
+        {
+            errors.push(issue(
+                "source.unregistered",
+                field.clone(),
+                format!("source '{}' is not in docs/blog/sources.toml", source.id),
+            ));
         }
         if source.claim.is_empty() {
             errors.push(issue(
@@ -419,14 +417,14 @@ pub fn validate(
                 .map(|citation| citation.source_id.clone())
                 .collect(),
         };
-        if let (Some(source), Some(registry)) = (&article.source, registry) {
-            if let Some(loose) = loose_citation(source, registry) {
-                errors.push(issue(
-                    "citation.loose",
-                    format!("citation[{loose}]"),
-                    format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
-                ));
-            }
+        if let (Some(source), Some(registry)) = (&article.source, registry)
+            && let Some(loose) = loose_citation(source, registry)
+        {
+            errors.push(issue(
+                "citation.loose",
+                format!("citation[{loose}]"),
+                format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
+            ));
         }
 
         // -- research.py:check_dossier coverage half --------------------------
@@ -445,7 +443,7 @@ pub fn validate(
                 }
             };
             let candidates = claims_by_source.get(&citation.source_id);
-            if candidates.map_or(true, |candidates| candidates.is_empty()) {
+            if candidates.is_none_or(|candidates| candidates.is_empty()) {
                 citation_not_in_claims.insert(citation.source_id.clone());
                 errors.push(issue(
                     "citation.not_in_claims",
@@ -459,10 +457,11 @@ pub fn validate(
             }
             let covered = candidates.expect("checked above").iter().any(|claim| {
                 let have = page_span(&claim.pages);
-                let chapter_matches = citation.chapter.as_ref().map_or(true, |chapter| {
-                    Some(chapter) == chapter_of(&claim.chapters).as_ref()
-                });
-                have.map_or(false, |(low, high)| low <= span.0 && span.1 <= high) && chapter_matches
+                let chapter_matches = citation
+                    .chapter
+                    .as_ref()
+                    .is_none_or(|chapter| Some(chapter) == chapter_of(&claim.chapters).as_ref());
+                have.is_some_and(|(low, high)| low <= span.0 && span.1 <= high) && chapter_matches
             });
             if covered {
                 cited_then_claimed.insert(citation.source_id.clone());
