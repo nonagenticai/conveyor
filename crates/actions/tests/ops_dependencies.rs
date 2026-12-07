@@ -117,7 +117,7 @@ fn clear_ops_env() {
 /// P2.1 — every registered dependency is a row naming its status, its checked_at and, when it is
 /// down, the reason.
 ///
-/// @verify=P2.1
+/// @verify=OPSM.P2.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn each_dependency_is_a_row_with_its_status_and_reason() {
     let pg = support::Pg::fresh().await;
@@ -174,7 +174,7 @@ async fn each_dependency_is_a_row_with_its_status_and_reason() {
 /// P2.2 — a down dependency never fails the whole-stack read; the pods section is withheld when
 /// the process holds no cluster credential and is read when it does, never inferred.
 ///
-/// @verify=P2.2
+/// @verify=OPSM.P2.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_down_dependency_never_fails_the_stack_read() {
     clear_ops_env();
@@ -247,7 +247,7 @@ async fn a_down_dependency_never_fails_the_stack_read() {
 /// P2.3 — the platform caller sees the full estate; a tenant operations seat sees its own app
 /// and a redacted health summary; a caller without the read scope is refused before the handler.
 ///
-/// @verify=P2.3
+/// @verify=OPSM.P2.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_two_tiers_read_the_same_stack_differently() {
     let pg = support::Pg::fresh().await;

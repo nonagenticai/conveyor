@@ -98,7 +98,7 @@ const METRICS: &str = r#"{"verb":"metrics","mechanism":"launchctl","cpu":{"load_
 
 /// P1.1 — a registered host's CPU, memory and disk come back typed, with the sample's timestamp.
 ///
-/// @verify=P1.1
+/// @verify=OPSM.P1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_metric_read_returns_the_hosts_sample() {
     let pg = support::Pg::fresh().await;
@@ -133,7 +133,7 @@ async fn the_metric_read_returns_the_hosts_sample() {
 
 /// P1.2 — a registered host whose agent fails surfaces the refusal; no metric value is invented.
 ///
-/// @verify=P1.2
+/// @verify=OPSM.P1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_failure_is_a_problem_not_a_value() {
     let pg = support::Pg::fresh().await;
@@ -187,7 +187,7 @@ async fn an_unregistered_host_refuses() {
 /// Every built-in role holds the read scope (#1388), so the tenant's override is the way the
 /// refusal is expressed; a 403 (not the handler's 404) proves the gate ran first.
 ///
-/// @verify=P1.3
+/// @verify=OPSM.P1.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_withheld_scope_is_refused_before_the_handler() {
     let pg = support::Pg::fresh().await;

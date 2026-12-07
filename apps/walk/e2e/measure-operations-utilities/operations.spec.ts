@@ -172,6 +172,7 @@ test("without the incident reads the desk names the missing actions", async ({ p
   await expect(page.getByText(/runbooks\.list is not in this role's manifest/)).toBeVisible();
 });
 
+// @verify=OPSM.P3.2
 // #1444 (P3.2) — the host, dependency and stack reads: the host named in the field above the
 // sections reaches ops.host_metrics, and each new section renders what its read answered.
 test("the host metrics, dependency health and stack sections render", async ({ page }) => {

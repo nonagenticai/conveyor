@@ -280,7 +280,7 @@ test("without ops:read the queue and the runbooks name the missing read", async 
 // #1444 P3.1 — the three engine reads beside the cluster panel: the host's metrics (load,
 // memory, disk), the dependency tier's health and the whole stack. Every value on screen is the
 // action's own output, so each panel is asserted against the stubbed action result.
-// @verify=P3.1
+// @verify=OPSM.P3.1
 test("the host metrics, the dependency health and the stack render", async ({ page }) => {
   await page.route("**/api/actions/ops.host_metrics/invocations", (route) =>
     route.fulfill({
@@ -386,7 +386,7 @@ test("the host metrics, the dependency health and the stack render", async ({ pa
 
 // #1444 P3.3 — a role whose manifest omits the three ops reads must be told which action is
 // missing, from the manifest itself, instead of an empty panel or a client-side guess.
-// @verify=P3.3
+// @verify=OPSM.P3.3
 test("without the three ops reads the sections name the missing action", async ({ page }) => {
   await page.route(/\/api\/actions$/, async (route) => {
     const response = await route.fetch();
