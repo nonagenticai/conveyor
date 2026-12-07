@@ -126,3 +126,28 @@ works, so its `citations` is `false` rather than a lie.
 
 Deployment configuration is `DISCOVERY_<SOURCE>_URL` (per adapter, defaulting to the public base
 URL) plus the keys above; `PORT` defaults to 8810.
+
+## The graph store (`discovery-migrations/`)
+
+The discovery service owns a second database, for the citation graph only. Its migrations live in
+`apps/research/discovery-migrations/` — not `apps/research/migrations/`, which is the media
+service's schema: one service = one database = one role.
+
+| table | purpose |
+|---|---|
+| `discovery_work` | one work per tenant and normalised id; the payload is the serialised `Work` |
+| `discovery_edge` | `citing → cited`, per source, with `observed_at` refreshed on re-observation |
+| `discovery_snowball_job` | one traversal run; `expires_at` is 30 days from start |
+
+All three carry `tenant_id` with `ENABLE` + `FORCE` row-level security, and the policy reads
+`app.tenant_id` through `discovery_current_tenant()`. Every store query opens a transaction and
+sets the tenant with `set_config('app.tenant_id', $1, true)` — the transaction-local form, which is
+what survives PgBouncer's transaction pooling. A connection with no tenant set reads nothing.
+
+`POST /api/discovery/snowball` walks the stored edges breadth-first (depth ≤ 3, ≤ 500 works) and
+asks upstream only for a frontier node whose edges are not stored; the answer is the recursive-CTE
+traversal over the graph, so a partially failed run still returns what it learned. Edges and works
+are kept forever; job rows expire. The service never scores anything — conveyor owns the rubric.
+
+Configuration: `DATABASE_URL` (absent is supported: the live routes answer and the snowball refuses
+`503 store_unconfigured`), `DB_MAX_CONNECTIONS` (default 5).
