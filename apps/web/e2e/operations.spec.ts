@@ -400,12 +400,10 @@ test("without the three ops reads the sections name the missing action", async (
   await page.goto("/operations");
   await page.getByRole("tab", { name: "Cluster & host" }).click();
   await expect(
-    page.getByTestId("operations-host-metrics").locator("p.field-hint"),
-  ).toContainText("ops.host_metrics");
+    page.getByText(/ops\.host_metrics is not in this role's manifest/),
+  ).toBeVisible();
   await expect(
-    page.getByTestId("operations-dependencies").locator("p.field-hint"),
-  ).toContainText("ops.dependency_health");
-  await expect(
-    page.getByTestId("operations-stack").locator("p.field-hint"),
-  ).toContainText("ops.stack");
+    page.getByText(/ops\.dependency_health is not in this role's manifest/),
+  ).toBeVisible();
+  await expect(page.getByText(/ops\.stack is not in this role's manifest/)).toBeVisible();
 });
