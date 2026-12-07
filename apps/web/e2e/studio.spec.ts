@@ -68,7 +68,8 @@ test("the overview lists all six panes, their grant state and the tab bar", asyn
     await expect(row, `the overview has one row for ${label}`).toHaveCount(1);
     const cell = row.locator("td").nth(2);
     await expect(cell, `${label}'s state cell carries a known state`).toHaveText(STATE);
-    states.push((await cell.innerText()).trim());
+    // `innerText` carries the pill's CSS uppercase; the state token is the lowercase word.
+    states.push((await cell.innerText()).trim().toLowerCase());
   }
   // dev:alice holds the admin scopes: at least one pane must open. None means the dev manifest
   // (or the PANES -> action mapping) is wrong; it is a failure, never a reason to skip.
@@ -252,6 +253,12 @@ test("every pane deep link is either its form or a planned state naming the acti
   for (const { slug, root, planned } of PANES) {
     await page.goto(`/studio/${slug}`);
     const plannedPanel = page.getByText(planned, { exact: true });
+    // The wasm bundles hydrate after `goto` resolves; wait for whichever branch renders
+    // before reading a one-shot visibility flag, or a granted pane is read as neither.
+    await expect(
+      page.getByTestId(root).or(plannedPanel).first(),
+      `the ${slug} deep link rendered neither its form (${root}) nor the planned action "${planned}"`,
+    ).toBeVisible();
     const rootVisible = await page.getByTestId(root).isVisible();
     const plannedVisible = await plannedPanel.isVisible();
     // Transcribe keeps its panel frame around the planned note, so its form is the frame without
@@ -276,7 +283,8 @@ test("the overview grant state matches the deep link", async ({ page }) => {
       .locator("tbody tr")
       .filter({ has: page.getByRole("link", { name: label, exact: true }) });
     await expect(row, `the overview has one row for ${label}`).toHaveCount(1);
-    const state = (await row.locator("td").nth(2).innerText()).trim();
+    // The pill uppercases its label in CSS; compare the lowercase state token.
+    const state = (await row.locator("td").nth(2).innerText()).trim().toLowerCase();
 
     await page.goto(`/studio/${slug}`);
     if (state === "granted") {
