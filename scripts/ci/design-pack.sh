@@ -192,6 +192,9 @@ DATA=(
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"
+  # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
+  # and every declared pointer resolves in the materialised pack.
+  "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"

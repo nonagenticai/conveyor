@@ -7,6 +7,8 @@
 #                 decision record is named as such rather than omitted (the seeder's fixture)
 #   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
+#   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
+#                 counts; the pin moves only with the pack that carries them (#1781)
 #   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
 #                 every code-owned finding names an executable test (the committed register)
 #   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
@@ -31,7 +33,7 @@ command -v python3.14 >/dev/null 2>&1 && py=python3.14
 
 # CHA.1 + CHA.2 — the plan builds from the record the pack carries: 55 dossiers and 17 summaries.
 # The 2026-12-06 refresh added M0/T20 and tranches 14–16; the 2026-12-07 publish added
-# DESIGN-PUBLISH. The pins follow the record.
+# DESIGN-PUBLISH and the 2026-12-07 snapshot adds BLOG-PROGRAMME; the pins follow the record.
 plan="$("$py" -I scripts/publish-choice-documents.py --check --snapshot docs/design/data)"
 echo "$plan" | head -1 | grep -q "dossiers: 55 · tranche summaries: 17"
 echo "$plan" | grep -c "^  project-dossier" | grep -q "^55$"
