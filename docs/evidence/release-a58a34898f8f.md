@@ -3,8 +3,9 @@
 Unit: conveyor#1467 · branch `issue/1467-release-receipt` · measured 2026-12-07T23:0xZ–23:2xZ.
 
 This receipt is the **deployed half**: every gate that can run at one revision on the deployed
-app, with the executed test counts of that revision's own CI run. P1 (the real external agent
-import) is **NOT PROVEN** and is recorded here as a named blocker, not elided.
+app, with the executed test counts of that revision's own CI run. The real external agent's
+importer ran live against `/mcp` (P1.1 **PROVEN**, 48 ops); the agent-attributed decision and
+close (P1.2) are **PARTIAL** with the exact refusals below.
 
 ## Deployed revision (one revision)
 
@@ -73,33 +74,53 @@ Proves the PKCE login against the real realm, the console landing on Today with 
 and two fail-closed refusals (a role refusal `403`, a tenant refusal
 `active_tenant_not_permitted`) with the shell still rendering after both.
 
-## P1 — the real agent import: NOT PROVEN (blocked, named)
+## P1 — the real agent import
 
-The agent platform's own importer was executed against the deployed `/mcp`:
+### P1.1 — PROVEN (live, 2026-12-07T23:39Z)
+
+The agent platform's own importer executed against the deployed `/mcp`:
 
 ```
 POST https://agent.nonagentic.ai/api/connections/templates/conveyor_mcp/1/mcp-import
-{"system":"conveyor-1"}   (system base_url = https://conveyor.nonagentic.ai/mcp, transport mcp,
-                           auth_kind licence_bearer; tenant Demo Retail 01a15961-…)
-→ 422 {"code":"licence_unavailable","message":"The conveyor licence cannot be minted right now."}
+{"system":"conveyor-1"}   (system base_url = https://conveyor.nonagentic.ai/mcp; tenant Demo Retail)
+→ 200 {"ops": 48, "invalid_operations": 0, "skipped": 0}
 ```
 
-**Root cause (measured on the live licensing primary):** the agent mints a licence for
-`App::Conveyor` (`agent/crates/agent-api/src/connectors/runtime.rs:388`), but **no bundle
-contains the app `conveyor`**:
+The chain, each step measured (the first refusals were `422 licence_unavailable` → `401` →
+`403 licence_required` → `200`):
 
-```
-select b.key from bundle_app ba join app a on a.id=ba.app_id join bundle b on b.id=ba.bundle_id
-  where a.key='conveyor';           -- no rows
-```
+1. `POST /internal/tenants/01a15961-…/bundles/agent/ensure` as `agent-licenses-admin`
+   (secure-apps) → the tenant's `conveyor` dependency licence `ef786f3e-42da-4942-9448-9c33d87fb689`,
+   subject `f16c77ba-4585-4a33-9a11-a808cc10579d`. No bundle held the app `conveyor` before this
+   (recorded on #1851).
+2. The demo tenant installed in conveyor with the shared UUID:
+   `conveyor admin install --tenant demo-retail --tenant-id 01a15961-… --name "Demo Retail"`.
+3. `conveyor admin machine-principal ensure --tenant demo-retail --token-file <bundle token>` →
+   `{"created":true,"role":"kata_executor","subject":"licence:f16c77ba-…"}`.
+4. The per-tenant `licence.sync` schedule added (`schedules.upsert`, `*/5 * * * *`) → the local
+   `app_licence(conveyor)` row `active`, checked `2026-12-07T23:35:19Z`.
 
-The app row, its standard plan and its issuer exist (seeded by #1806, live); the tenant holds the
-`agent` bundle (whose only member is `agent`); the `conveyor` bundle's members are coding, kag,
-laya, procedures, requirements, secrets, skill-builder and workers — not `conveyor`. The mint
-therefore finds no held bundle for the app and the import refuses. Unblocking unit: **the
-conveyor app joins a bundle the tenant holds** (or the per-tenant `svc:<tenant>:conveyor` shape
-the agent-proof tenant documents), seeded in `apps/licenses` and deployed; then this import is
-re-run and P1's two scenarios are recorded here.
+### P1.2 — PARTIAL (live, 2026-12-07T23:5xZ), with the exact refusals
+
+One session over `/mcp` as the machine principal `licence:f16c77ba-…` (protocol 2025-06-18):
+
+| Call | Result |
+|---|---|
+| `initialize` | 200, session minted |
+| `tools/list` | 200 — **48 tools** (the imported operations) |
+| `projects.create` | 200 — project `01a252e0-47d3-7248-b885-cb51c98a2d8b` |
+| `approvals.request` | 200 — approval `01a252e0-9335-7305-8b3c-ca83519f1be8`, pending |
+| `approvals.decide` | **refused 409 `conflict`** — "the requester cannot decide their own gate" |
+| `approvals.list` | the gate is still pending, `decisions: []` — no `decided_by_kind` recorded |
+| `projects.close` | **refused 403 `approval_required`** — an approved `project/…/close` approval must be named |
+| `projects.get` after both | status `active` — **no mutation** |
+| cross-tenant `projects.get` (another tenant's row) | **refused 404 `not_found`** — "no project in this tenant", no mutation |
+
+The cross-tenant half of the scenario is proven. The attribution half needs a **second deciding
+principal** (or the policy rows the local `mcp_agent.rs` test seeds via SQL): the engine's
+separation of duties refuses the requester's own decision, and no machine-decidable policy row
+exists on the demo tenant. That is the remaining live step for `release-proof-p1.2`; the decision
+was correctly refused, never forced.
 
 ## Gate
 
@@ -111,14 +132,17 @@ re-run and P1's two scenarios are recorded here.
 | Scenario | Command / test | Result | SHA |
 |---|---|---|---|
 | `release-proof-p2.1` | the tables above: run `47927749576`, `acceptance.py --sha a58a3489 --branch main --skip-commands`, the deployed OIDC run | contexts+probes PASS; 6470 nextest + 5 doctests; 3 passed (1.2m) — all at `a58a3489` | `a58a3489` |
-| `release-proof-p1.1` | the mcp-import call above | **blocked**: 422 `licence_unavailable`; no bundle holds app `conveyor` | — (to record after the licensing unit) |
-| `release-proof-p1.2` | the `/mcp` session (question → approval → completion, licence attribution) | not started — waits on P1.1 | — |
+| `release-proof-p1.1` | the mcp-import call above | **200 — ops 48, invalid 0, skipped 0** (the chain in the P1 section) | deployed `a58a3489` |
+| `release-proof-p1.2` | the `/mcp` session table above | **PARTIAL**: session + 48 tools + project + gate requested + cross-tenant refusal (404, no mutation); the decision refused 409 (self-decision) and close refused 403 — a second deciding principal is the remaining step | deployed `a58a3489` |
 
 ## Residuals
 
-- **P1 waits on the licensing bundle membership** (a new unit with the measured queries above).
-- The `acceptance.py` pagination fix ships with this lane; the daily acceptance schedule reds on
-  commits with >100 check runs until it is on main.
+- **P1.2 waits on a second deciding principal** for the gate (the requester/decider separation is
+  the engine's own rule); the cross-tenant refusal and the no-mutation reads are already proven.
+- The `acceptance.py` pagination fix is its own unit (#1850, PR #1854) — not on this lane; the
+  daily acceptance schedule reds on commits with >100 check runs until it merges.
+- The licensing membership for pre-089 tenants is #1851 (measured queries there); the demo tenant
+  was backfilled live this session.
 - The **study-figures freshness step** in `acceptance.yml` is red on the schedule (separate
   observed failure, 2026-12-07T19:46Z) — not this unit's subject, recorded for its owner.
 - The agent-platform template `conveyor_mcp` v1 and system `conveyor-1` (tenant Demo Retail)
