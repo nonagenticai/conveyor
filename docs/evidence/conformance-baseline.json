@@ -3,31 +3,13 @@
   "standard": "governance/conformance.json",
   "entries": [
     {
-      "rule": "contract_missing",
-      "subject": "T20",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "the 2026-12-06 refresh registered T20; its architecture contract is the first T20 delivery artefact. Accepted 2026-12-06 by the #1608 owner-proxy acceptance; prunes when the contract is approved."
-    },
-    {
-      "rule": "mandatory_artefacts",
-      "subject": "T20",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "T20's seven mandatory artefacts are its delivery set. Accepted time-boxed to 2027-02-18 by the #1608 owner-proxy acceptance; prunes as each is approved."
-    },
-    {
       "rule": "project_in_unauthorised_tranche",
       "subject": "M0",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
       "expires": "2027-02-18",
-      "reason": "M0 is active in tranche 14 (state planned); the tranche-13 review recorded close, so tranches.authorise cannot authorise 14 from it. Accepted to 2027-02-18 pending the merqi increment's tranche-14 authorisation (#1513)."
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
     },
     {
       "rule": "unpublished_declared_output",
@@ -36,7 +18,7 @@
       "disposition": "rework",
       "owner": "programme owner",
       "expires": "2027-02-18",
-      "reason": "M0's 15 declared outputs are the merqi definition set (#1513). Accepted to 2027-02-18 by the #1608 owner-proxy acceptance; prunes as each is published."
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
     },
     {
       "rule": "unpublished_declared_output",
@@ -45,18 +27,18 @@
       "disposition": "rework",
       "owner": "programme owner",
       "expires": "2027-02-18",
-      "reason": "T20's 17 declared outputs are its delivery set. Accepted to 2027-02-18 by the #1608 owner-proxy acceptance; prunes as each is published."
+      "reason": "proposed at the U1 baseline; accepted or amended in the authority-repair unit"
     }
   ],
-  "accepted_at": "2026-12-06T05:47:16.514271+00:00",
-  "accepted_by": "the owner's proxy session (Claude Code, conveyor#1608)",
+  "accepted_at": "2026-12-07T13:44:11.252110+00:00",
+  "accepted_by": "the owner's proxy session (Claude Code, conveyor#1725)",
   "approver": "the programme owner",
-  "acceptance_ref": "https://github.com/nonagenticai/conveyor/issues/1608#issuecomment-7452527668",
-  "delegation_ref": "https://github.com/nonagenticai/conveyor/issues/1608#issuecomment-7437962211",
+  "acceptance_ref": "#1725 (M5T S14; a shrink-only ratchet: the two T20 entries resolved at the main merge)",
+  "delegation_ref": "01a2021d-cca2-757c-bfc2-21bd4e4b6d85",
   "snapshot": {
-    "git_sha": "fd52619e1",
-    "generated_at": "2026-12-06T05:46:30Z",
-    "manifest_sha256": "fb3f92262a7eaf4fdd26ce32ea4e41d9d0acb2a1a6779d121460f6017f3fa9e5",
-    "outputs": 1746
+    "git_sha": "af1468728b65b4f2cb915b8b1ef349dc0d6e1db9",
+    "generated_at": "2026-12-07T12:37:46Z",
+    "manifest_sha256": "22a8c716075031153bed461d996ca087f463ed89d94ed64dd9141b3ace824895",
+    "outputs": 1782
   }
 }
