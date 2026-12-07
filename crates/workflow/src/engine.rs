@@ -711,7 +711,7 @@ impl Engine {
                     })
             })
             .map(|node| node.id.clone())
-            .last()
+            .next_back()
     }
 
     /// The `loops` template root for the current attempt.
