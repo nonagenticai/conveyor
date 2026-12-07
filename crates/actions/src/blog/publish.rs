@@ -25,7 +25,7 @@ use uuid::Uuid;
 
 use crate::documents::actions::fetch_bytes;
 use crate::integrations::github::{
-    GitHub, GitHubError, PullSummary, RepoRef, TreeChange, TreeEntry, git_blob_sha,
+    GitHub, GitHubError, RepoRef, TreeChange, TreeEntry, git_blob_sha,
 };
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{FieldError, HandlerOutput};
@@ -194,7 +194,7 @@ fn check_plan(input: &BlogPublishIn) -> Result<(), ActionError> {
         .files
         .iter()
         .any(|f| f.repo_path == BACKLOG_PATH && f.backlog_edit.is_some());
-    if !(has_article && has_research && has_og && has_backlog) {
+    if !has_article || !has_research || !has_og || !has_backlog {
         return Err(invalid(
             "files",
             "plan_incomplete",

@@ -290,10 +290,10 @@ fn wrap(text: &str, width: usize, max_lines: usize) -> Option<Vec<String>> {
         .iter()
         .map(|line| line.split_whitespace().count())
         .sum();
-    if consumed < text.split_whitespace().count() {
-        if let Some(last) = lines.last_mut() {
-            last.push('…');
-        }
+    if consumed < text.split_whitespace().count()
+        && let Some(last) = lines.last_mut()
+    {
+        last.push('…');
     }
     Some(lines)
 }

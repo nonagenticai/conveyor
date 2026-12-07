@@ -516,29 +516,11 @@ async fn blog_verify_retrieval(
     let status = site.run(run_id).await?;
     let terminal = run_terminal(&status);
     let mut out = if !terminal {
-        unverified(
-            merge_sha.clone(),
-            files.clone(),
-            missing.clone(),
-            sitemap,
-            "run_pending",
-        )
+        unverified(merge_sha, files, missing, sitemap, "run_pending")
     } else if !run_succeeded(&status) {
-        unverified(
-            merge_sha.clone(),
-            files.clone(),
-            missing.clone(),
-            sitemap,
-            "run_failed",
-        )
+        unverified(merge_sha, files, missing, sitemap, "run_failed")
     } else {
-        unverified(
-            merge_sha.clone(),
-            files.clone(),
-            missing.clone(),
-            sitemap,
-            "run_succeeded",
-        )
+        unverified(merge_sha, files, missing, sitemap, "run_succeeded")
     };
     out.run = Some(RunCheckOut {
         id: run_id.to_owned(),

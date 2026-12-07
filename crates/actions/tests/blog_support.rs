@@ -271,7 +271,7 @@ fn route(
         return None;
     }
     // Conveyor never merges: record and refuse any merge-shaped call so a test can see it.
-    if method == "POST" && segments.last() == Some(&"merge") {
+    if method == "POST" && segments.last().copied() == Some("merge") {
         return Some((422, json!({"message": "conveyor never merges"})));
     }
     // repos/o/r/git/…
@@ -279,12 +279,10 @@ fn route(
         match (method, segments[4]) {
             ("GET", "ref") if segments.len() >= 7 && segments[5] == "heads" => {
                 let branch = segments[6..].join("/");
-                let sha = if let Some(sha) = state.refs.get(&branch) {
-                    Some(sha.clone())
-                } else if branch == state.base_branch {
+                let sha = if branch == state.base_branch {
                     Some(state.base_commit.clone())
                 } else {
-                    None
+                    state.refs.get(&branch).cloned()
                 };
                 return sha.map(|sha| (200, json!({"object": {"sha": sha, "type": "commit"}})));
             }
@@ -571,17 +569,18 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
         path: path.clone(),
         body: parsed,
     });
-    let status = if method == "POST" && path.ends_with("/resync") {
+    if method == "POST" && path.ends_with("/resync") {
         let status = state.resync_status;
         return (
             axum::http::StatusCode::from_u16(status).expect("status"),
             axum::Json(state.resync_body.clone()),
         )
             .into_response();
-    } else if method == "GET" && path.contains("/resync/runs/") {
-        (200, json!({"status": state.run_status}))
+    }
+    let (status, value) = if method == "GET" && path.contains("/resync/runs/") {
+        (200u16, json!({"status": state.run_status}))
     } else if method == "POST" && path.ends_with("/chat") {
-        (200, state.answer.clone())
+        (200u16, state.answer.clone())
     } else {
         return (
             axum::http::StatusCode::NOT_FOUND,
@@ -590,8 +589,8 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
             .into_response();
     };
     (
-        axum::http::StatusCode::from_u16(status.0).expect("status"),
-        axum::Json(status.1),
+        axum::http::StatusCode::from_u16(status).expect("status"),
+        axum::Json(value),
     )
         .into_response()
 }
