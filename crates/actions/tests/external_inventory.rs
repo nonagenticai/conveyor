@@ -104,6 +104,13 @@ const DESTINATIONS: &[Destination] = &[
         runtime: "Rust",
         evidence: "apps/research/src/media (Rust, `conveyor-research-media`); licence-gated /api/* — 2026-12-06",
     },
+    // #1743: the third binary of the same workspace — `conveyor-research-discovery`, in-cluster
+    // and unauthenticated, dispatched by the `discovery.*` read actions.
+    Destination {
+        service: "discovery",
+        runtime: "Rust",
+        evidence: "apps/research/src/discovery (Rust, `conveyor-research-discovery`); unauthenticated /api/discovery/* — 2026-12-07",
+    },
 ];
 
 fn external_services(registry: &Registry) -> BTreeSet<&str> {

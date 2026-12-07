@@ -122,6 +122,8 @@ fn view_of(row: InferenceCallRow) -> InferenceCallView {
         cache_status: row.cache_status,
         latency_ms: row.latency_ms,
         outcome: row.outcome,
+        status_code: row.status_code,
+        cause: row.cause,
         created_at: row.created_at,
     }
 }

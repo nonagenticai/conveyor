@@ -236,6 +236,138 @@
         }
       }
     },
+    "/api/discovery/papers/read": {
+      "post": {
+        "operationId": "read_paper",
+        "summary": "One work by identifier, with the id in the body: the form the conveyor engine dispatches",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the work and the sources that failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paper"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "the identifier is not recognised: code invalid_identifier"
+          }
+        }
+      }
+    },
+    "/api/discovery/papers/references": {
+      "post": {
+        "operationId": "read_references",
+        "summary": "The works this work references, with the id in the body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "type": "string",
+                    "description": "comma-separated adapter names; default every capable adapter"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "default": 100,
+                    "maximum": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the referenced works",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a named source lacks references: code source_lacks_graph"
+          }
+        }
+      }
+    },
+    "/api/discovery/papers/citations": {
+      "post": {
+        "operationId": "read_citations",
+        "summary": "The works citing this work, with the id in the body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "type": "string",
+                    "description": "comma-separated adapter names; default every capable adapter"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "default": 100,
+                    "maximum": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "the citing works",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "a named source lacks citations: code source_lacks_graph"
+          }
+        }
+      }
+    },
     "/api/discovery/snowball": {
       "post": {
         "operationId": "snowball",
