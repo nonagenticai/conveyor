@@ -1,0 +1,321 @@
+import { expect, test, type Page } from "./fixture";
+
+import { invoke } from "./helpers";
+
+// #1804 P4 — one review screen over the panel artefact and the per-line voice-over. Every
+// write is the P1/P2 action the screen itself calls; the fixtures and the reads that prove a
+// write landed go through `invoke`, so a green assertion is the server's row, never the DOM.
+
+/** A refusal is the server's sentence; `invoke` throws `<action>: <status> <body>`. */
+type Attempt<T> =
+  | { ok: true; value: T }
+  | { ok: false; status: number; detail: string };
+
+async function attempt<T>(run: () => Promise<T>): Promise<Attempt<T>> {
+  try {
+    return { ok: true, value: await run() };
+  } catch (error) {
+    const text = String(error);
+    const match = text.match(/^[\w.]+: (\d{3}) ([\s\S]*)$/);
+    if (!match) throw error;
+    const body = match[2];
+    let detail = body;
+    try {
+      const problem = JSON.parse(body) as { detail?: string; title?: string };
+      detail = problem.detail ?? problem.title ?? body;
+    } catch {
+      // a non-JSON refusal body is its own text
+    }
+    return { ok: false, status: Number(match[1]), detail };
+  }
+}
+
+/**
+ * Set a control whose element the screen decides: a `<select>` is chosen by value, an
+ * `<input>` is filled. The feedback form's version control is one or the other across the
+ * screen's revisions; the action it must carry is the same either way.
+ */
+async function setControl(page: Page, testId: string, value: string): Promise<void> {
+  const control = page.getByTestId(testId);
+  const tag = await control.evaluate((element) => element.tagName);
+  if (tag === "SELECT") {
+    await expect
+      .poll(async () => control.locator(`option[value="${value}"]`).count())
+      .toBeGreaterThan(0);
+    await control.selectOption(value);
+    return;
+  }
+  await control.fill(value);
+}
+
+// #1804 P4.1 — the board is reviewed through the panel artefact. A direct update makes the
+// UI's cached lock stale; the server's 409 is shown verbatim and the screen re-reads. The
+// version is then finalised and its author is visible after the reload.
+// @verify=P4.1
+test("panel_board_edit_reorder_approve", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+
+  type Panel = {
+    id: string;
+    action_description: string;
+    lock_version: number;
+    approved_by?: string | null;
+  };
+  type Board = {
+    id: string;
+    key: string;
+    title: string;
+    status: string;
+    lock_version: number;
+    approved_by?: string | null;
+    scenes: { title: string; panels: Panel[] }[];
+    versions?: { version: number; status: string; approved_by?: string | null }[];
+  };
+
+  const created = await invoke<Board>(request, "storyboards.create", {
+    key: `e2e-board-${stamp}`,
+    title: `e2e board ${stamp}`,
+    scenes: [
+      {
+        title: "Scene 1",
+        synopsis: "e2e",
+        panels: [
+          { action_description: `first ${stamp}` },
+          { action_description: `second ${stamp}` },
+          { action_description: `third ${stamp}` },
+        ],
+      },
+    ],
+  });
+  const ids = created.scenes[0].panels.map((panel) => panel.id);
+  expect(ids, "the fixture creates three ordered panels").toHaveLength(3);
+
+  // The list is the screen's own destination; then the review route.
+  await page.goto("/storyboards");
+  await expect(page.getByTestId("storyboard-list")).toContainText(created.key);
+  await page.goto(`/storyboards/${created.id}`);
+  await expect(page.getByRole("heading", { name: "Storyboard review" })).toBeVisible();
+
+  const order = () =>
+    page
+      .getByTestId("board-panels")
+      .getByTestId("panel-row")
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-panel-id")));
+  const row = (panelId: string) =>
+    page.locator(`[data-testid="panel-row"][data-panel-id="${panelId}"]`);
+  const board = () => invoke<Board>(request, "storyboards.get", { id: created.id });
+
+  await expect(page.getByTestId("panel-row")).toHaveCount(3);
+  expect(await order()).toEqual(ids);
+
+  // Edit one panel. The screen's own write must land on the server.
+  const first = row(ids[0]);
+  const edited = `edited ${stamp}`;
+  // The edit form is an explicit open/close control on the row.
+  await first.getByTestId("panel-edit-toggle").click();
+  await first.getByTestId("panel-edit-action_description").fill(edited);
+  await first.getByTestId("panel-edit-save").click();
+  await expect
+    .poll(async () => (await board()).scenes[0].panels.find((panel) => panel.id === ids[0])?.action_description)
+    .toBe(edited);
+
+  // Reorder: move panel 1 down one, so the order is 2,1,3.
+  await first.getByTestId("panel-down").click();
+  const reordered = [ids[1], ids[0], ids[2]];
+  await expect.poll(async () => (await board()).scenes[0].panels.map((panel) => panel.id)).toEqual(reordered);
+  await expect.poll(order).toEqual(reordered);
+
+  // Approve one panel: the approved writer is recorded and the row shows it.
+  const third = row(ids[2]);
+  await third.getByTestId("panel-approve").click();
+  await expect
+    .poll(async () => (await board()).scenes[0].panels.find((panel) => panel.id === ids[2])?.approved_by ?? "")
+    .not.toBe("");
+  await expect(third).toContainText("approved");
+
+  // Make the UI's cached lock stale: a direct update at the version it holds bumps the server.
+  const before = await board();
+  const bumped = `server refresh ${stamp}`;
+  const scenes = before.scenes.map((scene) => ({
+    title: scene.title,
+    synopsis: "e2e",
+    panels: scene.panels.map((panel) => ({
+      action_description: panel.id === ids[2] ? bumped : panel.action_description,
+    })),
+  }));
+  await invoke(request, "storyboards.update", { id: created.id, scenes }, before.lock_version);
+
+  // The exact 409 for that now-stale lock, fetched independently of the screen.
+  const conflict = await attempt(() =>
+    invoke(request, "storyboards.update", { id: created.id, scenes }, before.lock_version),
+  );
+  expect(conflict.ok, "the stale re-send is refused").toBe(false);
+  if (conflict.ok) throw new Error("unreachable");
+  expect(conflict.status).toBe(409);
+  expect(conflict.detail.length, "the 409 carries the server's sentence").toBeGreaterThan(0);
+
+  // The UI's next write carries its stale lock: the refusal is verbatim, then the screen
+  // re-reads the board and shows what the server actually holds.
+  const stale = row(ids[1]);
+  await stale.getByTestId("panel-edit-toggle").click();
+  await stale.getByTestId("panel-edit-action_description").fill(`stale ${stamp}`);
+  await stale.getByTestId("panel-edit-save").click();
+  await expect(page.getByTestId("storyboard-refusal")).toContainText(conflict.detail);
+  await expect(row(ids[2])).toContainText(bumped);
+
+  // Finalise: the version is approved and its author is visible after the reload.
+  await page.getByTestId("board-finalize").click();
+  await expect
+    .poll(async () => {
+      const current = await board();
+      return Boolean(
+        current.approved_by ||
+          current.status === "approved" ||
+          current.versions?.some((version) => version.status === "approved"),
+      );
+    })
+    .toBe(true);
+  const finalized = await board();
+  const author =
+    finalized.approved_by ??
+    finalized.versions?.find((version) => version.status === "approved")?.approved_by ??
+    null;
+  expect(author, "finalising records approved_by").toBeTruthy();
+
+  await page.reload();
+  await expect(page.getByTestId("board-versions")).toContainText("approved");
+  await expect(page.getByText(author!, { exact: false }).first()).toBeVisible();
+  await expect(page.locator(".problem")).toHaveCount(0);
+});
+
+// #1804 P4.2 — the per-line voice-over editor. Exact text inside the 0.5–2.0 window, a
+// missing verbatim item refused verbatim, an ephemeral audition that persists nothing, and
+// reviewer feedback that lands as a production-source eval case for that step.
+// @verify=P4.2
+test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const stamp = Date.now();
+  const phrase = `Verbatim Phrase ${stamp}`;
+  const feedback = `The cut clipped the payoff ${stamp}`;
+
+  type VoLine = {
+    id: string;
+    text: string;
+    seconds: number;
+    voice_pack?: string | null;
+    speed?: number | null;
+  };
+  type Board = {
+    id: string;
+    scenes: { panels: { id: string; vo_lines?: VoLine[] }[] }[];
+  };
+
+  const created = await invoke<Board>(request, "storyboards.create", {
+    key: `e2e-vo-${stamp}`,
+    title: `e2e vo ${stamp}`,
+    verbatim_items: [phrase],
+    scenes: [{ title: "Scene 1", panels: [{ action_description: `vo panel ${stamp}` }] }],
+  });
+  const panelId = created.scenes[0].panels[0].id;
+
+  // The eval and its version are the feedback's destination; create them before the screen
+  // reads its version control.
+  const evalCreated = await invoke<{ id: string }>(request, "evals.create", {
+    name: `e2e storyboard feedback ${stamp}`,
+    subject_kind: "completions",
+    entry_action: "inference.chat",
+  });
+  const version = await invoke<{ id: string }>(request, "eval_versions.create", {
+    eval_id: evalCreated.id,
+  });
+
+  const board = () => invoke<Board>(request, "storyboards.get", { id: created.id });
+  const lines = async () =>
+    (await board()).scenes[0].panels.find((panel) => panel.id === panelId)?.vo_lines ?? [];
+  const lineCount = async () => (await lines()).length;
+
+  await page.goto(`/storyboards/${created.id}`);
+  await expect(page.getByRole("heading", { name: "Storyboard review" })).toBeVisible();
+  const editor = page.getByTestId("vo-editor").first();
+
+  // Deterministic refusal: a line that drops the configured verbatim item is refused 422.
+  const missing = await attempt(() =>
+    invoke(request, "vo_lines.set", {
+      panel_id: panelId,
+      lines: [{ text: `no verbatim ${stamp}`, seconds: 2 }],
+    }),
+  );
+  expect(missing.ok, "the missing verbatim item is refused").toBe(false);
+  if (missing.ok) throw new Error("unreachable");
+  expect(missing.status).toBe(422);
+  expect(missing.detail.length).toBeGreaterThan(0);
+  expect(await lineCount()).toBe(0);
+
+  await editor.getByTestId("vo-line-text").fill(`no verbatim ${stamp}`);
+  await editor.getByTestId("vo-line-seconds").fill("2");
+  await editor.getByTestId("vo-save").click();
+  await expect(page.getByTestId("storyboard-refusal")).toContainText(missing.detail);
+  await expect.poll(lineCount).toBe(0);
+
+  // The exact line at the floor of the window is stored byte-for-byte and shown as saved.
+  await editor.getByTestId("vo-line-text").fill(phrase);
+  await editor.getByTestId("vo-line-seconds").fill("1.5");
+  await editor.getByTestId("vo-line-voice").fill("e2e-voice");
+  await editor.getByTestId("vo-line-speed").fill("0.5");
+  await editor.getByTestId("vo-save").click();
+  await expect.poll(lineCount).toBe(1);
+  const [saved] = await lines();
+  expect(saved.text).toBe(phrase);
+  expect(saved.speed).toBe(0.5);
+  await expect(editor).toContainText(phrase);
+
+  // Audition: the engine's own answer is surfaced verbatim, and the audition writes no row.
+  const beforeAudition = await lineCount();
+  const probe = await attempt(() =>
+    invoke(request, "produce.speech", { text: phrase, speed: 0.5 }),
+  );
+  await editor.getByTestId("vo-audition").first().click();
+  if (probe.ok) {
+    await expect
+      .poll(async () => (await page.locator("body").innerText()).toLowerCase())
+      .toMatch(/unconfigured|audio|\.wav|\.mp3|base64/);
+  } else {
+    await expect(page.locator("body")).toContainText(probe.detail);
+  }
+  await expect.poll(lineCount).toBe(beforeAudition);
+
+  // An out-of-range speed cannot be submitted: the control bounds it, and no stored line ever
+  // carries a speed above the ceiling.
+  const speed = editor.getByTestId("vo-line-speed");
+  await expect(speed).toHaveAttribute("max", /^2(\.0)?$/);
+  await editor.getByTestId("vo-line-text").fill(phrase);
+  await editor.getByTestId("vo-line-seconds").fill("1.5");
+  await speed.fill("2.5");
+  await editor.getByTestId("vo-save").click();
+
+  // Feedback: a production case tagged with the step, for the version the form names.
+  await page.getByTestId("feedback-step").selectOption("storyboard");
+  // The version control lists the selected eval's versions, so the eval is chosen first.
+  await setControl(page, "feedback-eval", evalCreated.id);
+  await setControl(page, "feedback-version", version.id);
+  await page.getByTestId("feedback-text").fill(feedback);
+  await page.getByTestId("feedback-submit").click();
+  await expect
+    .poll(async () => {
+      const listed = await invoke<{
+        items: { input: string; tags: string[]; source?: string }[];
+      }>(request, "eval_cases.list", { version_id: version.id });
+      return listed.items.some(
+        (row) =>
+          row.source === "production" &&
+          row.tags[0] === "storyboard" &&
+          row.input === feedback,
+      );
+    })
+    .toBe(true);
+
+  // The 2.5 attempt is behind us: whatever the save did, it never stored an out-of-range rate.
+  expect((await lines()).every((line) => (line.speed ?? 0) <= 2)).toBe(true);
+  await expect(page.locator(".problem")).toHaveCount(0);
+});

@@ -57,6 +57,7 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
+use crate::screens::storyboard_review::{StoryboardReview, Storyboards};
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
@@ -243,6 +244,8 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/validation") view=ValidationScreen/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
+                            <Route path=path!("/storyboards") view=Storyboards/>
+                            <Route path=path!("/storyboards/:id") view=StoryboardReview/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
                             <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
@@ -544,6 +547,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/improve", "Improve"),
         ("/metering", "Metering"),
         ("/tools", "Tools"),
+        ("/storyboards", "Storyboards"),
         ("/search", "Search"),
         ("/jobs", "Jobs"),
         ("/agents", "Agents"),
