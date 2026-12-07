@@ -35,7 +35,14 @@ async fn pending_check_not_success() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let repository_id = repository(&pg, &seeded).await;
     let github = blog_support::GitHubStub::start().await;
-    github.add_open_pull(7, "blog/lineage-article", "head-sha-7");
+    // GitHub fills `merge_commit_sha` with a test-merge SHA on an open mergeable PR; that is
+    // not a merged SHA and must not be reported as one.
+    github.add_open_pull_with_test_merge_sha(
+        7,
+        "blog/lineage-article",
+        "head-sha-7",
+        "test-merge-7",
+    );
     github.set_check_runs(
         "head-sha-7",
         vec![
@@ -66,7 +73,7 @@ async fn pending_check_not_success() {
     assert_eq!(
         output["merged_sha"],
         json!(null),
-        "an open PR has no merge SHA"
+        "an open PR's test-merge SHA is never reported as the merged SHA"
     );
     assert_eq!(output["head_sha"], json!("head-sha-7"));
     let checks = output["checks"].as_array().expect("checks");
@@ -83,46 +90,9 @@ async fn pending_check_not_success() {
     assert_eq!(output["pending"], json!(true));
     // The check read was made against the head SHA, not the PR number.
     assert_eq!(github.count("GET", "/commits/head-sha-7/check-runs"), 1);
-}
 
-/// A companion to B07.4 (untagged): GitHub fills `merge_commit_sha` with a test-merge SHA on an
-/// open mergeable PR. That value is not a merged SHA and must only appear when `merged=true`.
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn open_pr_test_merge_sha_is_not_a_merged_sha() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let repository_id = repository(&pg, &seeded).await;
-    let github = blog_support::GitHubStub::start().await;
-    github.add_open_pull_with_test_merge_sha(
-        7,
-        "blog/lineage-article",
-        "head-sha-7",
-        "test-merge-7",
-    );
+    // A merged PR *does* report its merge SHA.
     github.add_merged_pull(9, "merge-sha-9", "head-sha-9", "blog/landed");
-
-    let open = conveyor_actions::invoke_with_build(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        blog_support::request(
-            "blog.pr_status",
-            seeded.user_id,
-            json!({"repository_id": repository_id, "pr_number": 7}),
-        ),
-        Default::default(),
-        github.sources(),
-    )
-    .await
-    .expect("the open PR status");
-    let open = &open.body["output"];
-    assert_eq!(open["merged"], json!(false));
-    assert_eq!(
-        open["merged_sha"],
-        json!(null),
-        "an open PR's test-merge SHA is never reported as the merged SHA"
-    );
-
     let merged = conveyor_actions::invoke_with_build(
         &pg.runtime,
         registry(),
