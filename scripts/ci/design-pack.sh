@@ -131,6 +131,8 @@ DATA=(
   "bash scripts/ci/tests/gate_affected_scope.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
+  "bash scripts/ci/tests/serde_json_audit.sh"
   # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
   "bash scripts/ci/tests/t20_delivery.sh"
   "bash scripts/ci/tests/design_pack.sh"
@@ -158,6 +160,9 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
+  # or unreadable one yields no number, and the step runs the same helper the fixture does.
+  "bash scripts/ci/tests/ci_timing.sh"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4

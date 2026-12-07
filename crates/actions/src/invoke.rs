@@ -2128,12 +2128,20 @@ async fn invoke_internal(
     }
 }
 
-/// The three non-token surfaces, keyed by the handler's service. Any other external (the router)
+/// The four non-token surfaces, keyed by the handler's service. Any other external (the router)
 /// returns `None` and keeps the token identity.
 fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
     match service {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
+        }
+        // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
+        // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
+        // what separates this surface in the ledger — and it is UNPRICED until a
+        // `commercial_price` row exists for it, which the report counts as unpriced, never as $0.
+        // Adding that row is a commercial decision (a rate), not this unit's.
+        crate::integrations::svggen::SERVICE => {
+            Some((crate::integrations::svggen::SERVICE, "image"))
         }
         crate::integrations::audio::SPEECH_SERVICE => {
             Some((crate::integrations::audio::SPEECH_SERVICE, "character"))
@@ -2163,6 +2171,9 @@ fn media_units(
             .and_then(Value::as_str)
             .map(|text| Decimal::from(text.chars().count() as u64)),
         crate::integrations::audio::TRANSCRIBE_SERVICE => upload_seconds,
+        // One render is one unit: the host spends the same work whatever the image's size, and
+        // the SVG's byte count is an output property, not a commercial quantity.
+        crate::integrations::svggen::SERVICE => output.get("svg").map(|_| Decimal::ONE),
         _ => None,
     }
 }
