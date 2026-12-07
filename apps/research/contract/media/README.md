@@ -71,6 +71,18 @@ pass by answering a sentinel of its own.
   degraded shapes — `sources_skipped` / `sources_unknown` / `sources_failed` — are what the goldens
   pin; each adapter's happy path is proven against a stub upstream, never against the vendor.
 
+## Registered adapter — an extension, not part of the capture
+
+2026-12-07 (conveyor#1760): the port registers one adapter, **YouTube Data API v3**
+(`apps/research/src/media/adapters/youtube.rs`), because the captured deployment's empty corpus
+was the one behaviour the blog's `found` citation card could not use —
+`nonagentic_homepage/scripts/research.py media` writes the index the kind reads. The adapter adds
+no route and no schema: `GET /api/search/sources` names it, `POST /api/search` returns its items in
+the captured `MediaItemResponse` shape and persists them to `media_items`. An adapter with no
+configured credential is not registered, so `sources` stays `[]` and a search stays the captured
+empty envelope. Its tests replay recordings made from the live API under
+`apps/research/tests/fixtures/youtube/`; no test reaches the network.
+
 ## Measured behaviour that a schema-only reading would get wrong
 
 | Case | Reference answers |

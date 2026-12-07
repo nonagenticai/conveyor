@@ -5,12 +5,13 @@
 //! * a body without `query` answers the reference's **pydantic** 422 — `VALIDATION_ERROR`, plus a
 //!   `details` string that is pydantic's own `repr` of the error list, not prose of ours;
 //! * an unknown `media_type` is **not** a validation error. It matches nothing and the answer is
-//!   the same empty envelope as a real search that found nothing.
+//!   the same envelope as a search that found nothing.
 //!
-//! No adapter is registered in this deployment, so the federated result is the captured empty
-//! envelope with all four `sources_*` arrays empty. A request that names sources therefore names
-//! sources this deployment does not have, and they land in `sources_unknown` — which is exactly
-//! what the schema's own description says that array means.
+//! The deployed adapter set comes from configuration (`adapters::Registry`). A search queries
+//! every enabled adapter, or only the sources the request names; a name this deployment does not
+//! have is `sources_unknown`. An adapter that runs and errors is `sources_failed`, never an empty
+//! success. A successful item is persisted to `media_items` under the caller's tenant and returned
+//! in the captured `MediaItemResponse` shape, so `/api/items/{id}` reads it afterwards.
 
 use std::time::Instant;
 
@@ -20,14 +21,16 @@ use axum::extract::State;
 use serde_json::Value;
 
 use crate::media::AppState;
+use crate::media::adapters::Adapter;
+use crate::media::db::items as store;
 use crate::media::error::ApiError;
 use crate::media::models::{SearchRequest, SearchResponse};
 use crate::media::tenant::Tenant;
 
 /// `POST /api/search`
 pub async fn search(
-    State(_state): State<AppState>,
-    Tenant(_tenant): Tenant,
+    State(state): State<AppState>,
+    Tenant(tenant): Tenant,
     body: Bytes,
 ) -> Result<Json<SearchResponse>, ApiError> {
     let started = Instant::now();
@@ -51,19 +54,62 @@ pub async fn search(
         )));
     }
 
-    // An unknown media type is a filter that matches nothing, never a 400: the capture pins a 200
-    // for `"media_types": ["hologram"]`.
-    let _ = (&query, &request.media_types, &request.language);
+    // An unknown media type is a filter that matches nothing, never a 400. The adapter decides
+    // whether the filter names its own media type; a source that does not is still "queried" and
+    // found nothing.
+    let media_types = request.media_types.clone().unwrap_or_default();
 
-    // Every adapter this deployment has is registered-and-usable or absent; none is registered, so
-    // nothing was skipped and nothing failed.
-    let sources_unknown = request.sources.clone().unwrap_or_default();
+    // A named source this deployment does not have lands in `sources_unknown`; no named source
+    // (or an empty list, the reference's falsy value) means every enabled adapter.
+    let requested = request.sources.clone().unwrap_or_default();
+    let mut sources_unknown = Vec::new();
+    let mut targets: Vec<&dyn Adapter> = Vec::new();
+    if requested.is_empty() {
+        targets.extend(state.adapters.iter());
+    } else {
+        for name in &requested {
+            match state.adapters.find(name) {
+                Some(adapter) => targets.push(adapter),
+                None => sources_unknown.push(name.clone()),
+            }
+        }
+    }
 
+    let pool = state.pool()?;
+    let mut results = Vec::new();
+    let mut sources_queried = Vec::new();
+    let mut sources_failed = Vec::new();
+
+    for adapter in targets {
+        sources_queried.push(adapter.name().to_string());
+        match adapter.search(query, &media_types, request.limit).await {
+            Ok(items) => {
+                for item in items {
+                    let row = store::upsert(pool, tenant, &item)
+                        .await
+                        .map_err(ApiError::from)?;
+                    results.push(row.into_response());
+                }
+            }
+            Err(error) => {
+                // The reference answers the search with the reached sources and names the failures;
+                // it never turns an upstream outage into a quiet empty result.
+                tracing::warn!(
+                    source = adapter.name(),
+                    error = %error,
+                    "media: adapter search failed"
+                );
+                sources_failed.push(adapter.name().to_string());
+            }
+        }
+    }
+
+    let total = results.len() as i32;
     Ok(Json(SearchResponse {
-        results: Vec::new(),
-        total: 0,
-        sources_queried: Vec::new(),
-        sources_failed: Vec::new(),
+        results,
+        total,
+        sources_queried,
+        sources_failed,
         sources_unknown,
         sources_skipped: Vec::new(),
         search_time_ms: started.elapsed().as_secs_f64() * 1000.0,
