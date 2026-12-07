@@ -19,6 +19,10 @@ import {
 //   route yet: its closure is read back through `development_projects.get`, and the app screens
 //   that hold the surrounding records (the board, the plan, the lesson) are asserted below.
 
+// #1805: the registry stub and the live check share the GitHub stub's process. CI runs it on its
+// default 8932; a local run picks a free port and exports this so the spec and the stub agree.
+const REGISTRY_BASE = process.env.E2E_REGISTRY_BASE ?? "http://127.0.0.1:8932";
+
 let sequence = 0;
 function unique(prefix: string): string {
   sequence += 1;
@@ -37,22 +41,51 @@ type Closure = {
   };
 };
 
-test("the delivery-unit loop closes with both digests and the live check", async ({
+test("@verify=CLOSESPEC.1 the delivery-unit loop closes with both digests and the live check", async ({
   page,
   request,
 }) => {
   test.skip(!isDevAuth(), "the gates need a second principal; the dev seed carries dev:reviewer");
   const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
   const title = unique("e2e acceptance unit");
-  const created = await invoke<{ id: string }>(request, "development_projects.charter", {
-    title,
-    repo: "nonagenticai/conveyor",
-    lane: `lane/e2e-acceptance-${Date.now()}`,
-    issue_ref: "nonagenticai/conveyor#566",
-    implementer_id: me.principal.id,
-    acceptance_command: "true",
-  });
+  const created = await invoke<{ id: string; project_id: string }>(
+    request,
+    "development_projects.charter",
+    {
+      title,
+      repo: "nonagenticai/conveyor",
+      lane: `lane/e2e-acceptance-${Date.now()}`,
+      issue_ref: "nonagenticai/conveyor#566",
+      implementer_id: me.principal.id,
+      acceptance_command: "true",
+    },
+  );
   const id = created.id;
+
+  // #1805: #1764's close resolves the deployed digest against the registry manifest and
+  // re-observes the live check, against sources named on the project row. The charter input has
+  // no `meta` field, so the sources are written through the version-guarded `projects.update`.
+  const secretName = `e2e-registry-credential-${Date.now()}`;
+  await invoke(request, "secrets.create", { name: secretName, value: "e2e-registry-token" });
+  const project = await invoke<{ project: { version: number } }>(request, "projects.get", {
+    id: created.project_id,
+  });
+  await invoke(
+    request,
+    "projects.update",
+    {
+      id: created.project_id,
+      meta: {
+        receipt_sources: {
+          secret: secretName,
+          registry: REGISTRY_BASE,
+          repository: "nonagenticai/conveyor",
+          reference: "latest",
+        },
+      },
+    },
+    project.project.version,
+  );
 
   await invoke(request, "development_projects.record_step", {
     development_project_id: id,
@@ -124,6 +157,8 @@ test("the delivery-unit loop closes with both digests and the live check", async
       serving_digest: "sha256:serving",
       acceptance_command: "true",
       acceptance_exit: 0,
+      // #1805: the close re-observes this URL and requires a 200 carrying the deployed digest.
+      check_url: `${REGISTRY_BASE}/live`,
     },
   });
 

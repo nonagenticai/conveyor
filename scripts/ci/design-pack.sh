@@ -64,6 +64,8 @@ DATA=(
   # #1828: the T20 local pack validates and the coverage matrix binds its two approved
   # artefacts; the live apply stays the operator path and is not attempted in CI.
   "bash scripts/ci/tests/t20_artefact_pack.sh"
+  # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
+  "bash scripts/ci/tests/model_artefacts_stale_process.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
