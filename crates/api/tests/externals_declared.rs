@@ -86,7 +86,12 @@ fn no_handler_calls_a_service_directly() {
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 12] = [
+    //   * `stack.rs` — #1444's `ops.dependency_health`: the destination is DATA on the
+    //     `dependency_registry` row (kind `http|tcp`, endpoint, health_path), so no
+    //     `HandlerRef::External` (a compiled `&'static str` route) can carry it. Same shape as
+    //     `toolkits/probe.rs`: the transport owns its own 2 s timeout, reads no body and sends no
+    //     credential; the row is deployment data, never caller-supplied. Added 2026-12-07.
+    const ALLOWED: [&str; 13] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -99,6 +104,7 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        "stack.rs",
     ];
 
     let mut offenders = Vec::new();
