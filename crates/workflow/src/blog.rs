@@ -23,7 +23,9 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::definition::{AGENT_ACTION, Definition, Edge, Node, NodeKindTag, SCHEMA_VERSION};
+use crate::definition::{
+    AGENT_ACTION, Definition, Edge, EdgeWhen, Node, NodeKindTag, Predicate, SCHEMA_VERSION,
+};
 
 /// The published workflow key.
 pub const WORKFLOW_KEY: &str = "blog.divergent_authoring";
@@ -144,6 +146,7 @@ pub fn agents() -> [AgentDefinition; 3] {
 
 /// The commission B05 authors from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Commission {
     /// `origins`, `progress`, `research` or `development`.
     pub series: String,
@@ -162,6 +165,7 @@ fn default_framings() -> u32 {
 
 /// The framings tool input.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct FramingsPlanIn {
     /// The commission (series, audience, word target, requested count).
     pub commission: Commission,
@@ -671,8 +675,21 @@ pub fn render_judge_prompt(cores: &[ArgumentCore], rubric: &str) -> String {
 
 // ── the workflow document ──────────────────────────────────────────────────────────────────
 
-/// The `blog.divergent_authoring` workflow: framings → core.a → core.b → core.c → judge →
-/// merge.guard → synthesise → shape.guard, one deterministic tool or one `agent.run` per node.
+/// The core writers' user prompts. Each carries its slot's own guidance, so the three prompts
+/// differ in substance, not just in the slot label.
+pub const WRITER_USER_A: &str = "Framing A (constraint-first). Argue from the governing constraint: the process holds the controls, the resource bound, the licence boundary. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
+/// See [`WRITER_USER_A`]; slot B argues from a dated defect.
+pub const WRITER_USER_B: &str = "Framing B (practitioner-lesson). Argue from a dated defect or measurement, generalised to a class of error and the rule that prevents the class. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
+/// See [`WRITER_USER_A`]; slot C argues from a measured mechanism.
+pub const WRITER_USER_C: &str = "Framing C (measured-mechanism). Argue from a mechanism in code plus the measurement that shows it working. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.";
+
+/// The `blog.divergent_authoring` workflow.
+///
+/// The guards are real engine `condition` nodes, not unconditional edges: `framings.ok` continues
+/// only when the plan's `kind` is `plan`, and `merge.ok` continues only when the merge guard
+/// returned `ok: true`. Each false branch routes to the `shape.guard` join, which also waits on
+/// `synthesise`; a false guard leaves the synthesiser Pending, so the join is never ready and the
+/// run ends with no writer/judge/synthesiser child and no draft.
 pub fn divergent_authoring_definition() -> Definition {
     let node_timeout =
         |profile: AgentProfile| profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS);
@@ -699,31 +716,20 @@ pub fn divergent_authoring_definition() -> Definition {
                 "beat_slices": "{{run.inputs.beat_slices}}"
             }),
         ),
+        condition_node("framings.ok", "{{steps.1.output.kind}}", json!("plan")),
         agent_node(
             "core.a",
-            agent_input(
-                NARROW,
-                WRITER_SYSTEM,
-                "Framing A. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.",
-            ),
+            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_A),
             node_timeout(NARROW),
         ),
         agent_node(
             "core.b",
-            agent_input(
-                NARROW,
-                WRITER_SYSTEM,
-                "Framing B. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.",
-            ),
+            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_B),
             node_timeout(NARROW),
         ),
         agent_node(
             "core.c",
-            agent_input(
-                NARROW,
-                WRITER_SYSTEM,
-                "Framing C. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core.",
-            ),
+            agent_input(NARROW, WRITER_SYSTEM, WRITER_USER_C),
             node_timeout(NARROW),
         ),
         agent_node(
@@ -731,7 +737,7 @@ pub fn divergent_authoring_definition() -> Definition {
             agent_input(
                 WIDE,
                 JUDGE_SYSTEM,
-                "Cores A/B/C: {{steps.2.output.output}} | {{steps.3.output.output}} | {{steps.4.output.output}}. Rank them, score the five axes, and assign every beat one to seven.",
+                "Cores A/B/C: {{steps.3.output.output}} | {{steps.4.output.output}} | {{steps.5.output.output}}. Rank them, score the five axes, and assign every beat one to seven.",
             ),
             node_timeout(WIDE),
         ),
@@ -739,16 +745,17 @@ pub fn divergent_authoring_definition() -> Definition {
             "merge.guard",
             "blog.check_merge_plan",
             json!({
-                "judgement": "{{steps.5.output.output}}",
-                "cores": ["{{steps.2.output.output}}", "{{steps.3.output.output}}", "{{steps.4.output.output}}"]
+                "judgement": "{{steps.6.output.output}}",
+                "cores": ["{{steps.3.output.output}}", "{{steps.4.output.output}}", "{{steps.5.output.output}}"]
             }),
         ),
+        condition_node("merge.ok", "{{steps.7.output.ok}}", json!(true)),
         agent_node(
             "synthesise",
             agent_input(
                 WIDE,
                 SYNTHESISER_SYSTEM,
-                "Merge plan: {{steps.5.output.output}}. Selected cores: {{steps.2.output.output}} | {{steps.3.output.output}} | {{steps.4.output.output}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article.",
+                "Merge plan: {{steps.6.output.output}}. Selected cores: {{steps.3.output.output}} | {{steps.4.output.output}} | {{steps.5.output.output}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article.",
             ),
             node_timeout(WIDE),
         ),
@@ -756,19 +763,23 @@ pub fn divergent_authoring_definition() -> Definition {
             "shape.guard",
             "blog.check_shape",
             json!({
-                "draft": "{{steps.7.output.output}}",
+                "draft": "{{steps.9.output.output}}",
                 "manifest_claim": "{{run.inputs.claim}}"
             }),
         ),
     ];
 
     let edges = vec![
-        edge("framings", "core.a"),
+        edge("framings", "framings.ok"),
+        branch("framings.ok", "core.a", EdgeWhen::True),
+        branch("framings.ok", "shape.guard", EdgeWhen::False),
         edge("core.a", "core.b"),
         edge("core.b", "core.c"),
         edge("core.c", "judge"),
         edge("judge", "merge.guard"),
-        edge("merge.guard", "synthesise"),
+        edge("merge.guard", "merge.ok"),
+        branch("merge.ok", "synthesise", EdgeWhen::True),
+        branch("merge.ok", "shape.guard", EdgeWhen::False),
         edge("synthesise", "shape.guard"),
     ];
 
@@ -814,10 +825,41 @@ fn agent_node(id: &str, input: serde_json::Value, timeout_ms: i64) -> Node {
     node
 }
 
+/// A real engine guard: a `condition` node whose predicate gates the next node.
+fn condition_node(id: &str, left: &str, right: serde_json::Value) -> Node {
+    Node {
+        id: id.to_owned(),
+        kind: NodeKindTag::Condition,
+        action: None,
+        input_template: None,
+        on_error: None,
+        max_attempts: None,
+        timeout_ms: None,
+        procedure_key: None,
+        inputs: None,
+        predicate: Some(Predicate::Eq {
+            left: json!(left),
+            right,
+        }),
+        items: None,
+        max_iterations: None,
+        gate_kind: None,
+        scenario_keys: Vec::new(),
+    }
+}
+
 fn edge(from: &str, to: &str) -> Edge {
     Edge {
         from: from.to_owned(),
         to: to.to_owned(),
         when: None,
+    }
+}
+
+fn branch(from: &str, to: &str, when: EdgeWhen) -> Edge {
+    Edge {
+        from: from.to_owned(),
+        to: to.to_owned(),
+        when: Some(when),
     }
 }

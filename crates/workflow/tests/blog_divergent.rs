@@ -8,14 +8,96 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use conveyor_domain::template::{StepOutcome, TemplateCtx};
 use conveyor_workflow::blog::{
     ArgumentCore, ArticleDraft, AxisScores, BeatAssignment, BeatSource, CORE_BEATS, CoreSection,
-    DRAFT_BEATS, DraftSection, FRAMING_CAP, FramingsPlanIn, FramingsPlanResult, Judgement,
-    MAX_ANSWER_WORDS, MergeVerdict, PROMPT_OVER_BUDGET, QaPair, RUBRIC_AXES, WORKFLOW_KEY,
-    WriterSlice, check_merge_plan, check_shape, core_node_ids, divergent_authoring_definition,
-    framings_plan, render_judge_prompt, render_writer_prompt,
+    DRAFT_BEATS, DraftSection, FRAMING_CAP, FRAMINGS, FramingsPlanIn, FramingsPlanResult,
+    Judgement, MAX_ANSWER_WORDS, MergeVerdict, PROMPT_OVER_BUDGET, QaPair, RUBRIC_AXES,
+    WORKFLOW_KEY, WriterSlice, check_merge_plan, check_shape, core_node_ids,
+    divergent_authoring_definition, framings_plan, render_judge_prompt, render_writer_prompt,
 };
-use conveyor_workflow::{AGENT_ACTION, Definition, NodeKindTag};
+use conveyor_workflow::engine::{RecordedStatus, RecordedStep};
+use conveyor_workflow::scheduler::{Plan, Positions};
+use conveyor_workflow::{AGENT_ACTION, Definition, Engine, NodeKindTag, RunStatus};
+use uuid::Uuid;
+
+/// One successful recorded step, for the scheduler replays below.
+fn recorded(position: u32, node: &str, output: serde_json::Value) -> RecordedStep {
+    RecordedStep {
+        position,
+        node_id: node.to_owned(),
+        attempt: 1,
+        status: RecordedStatus::Succeeded,
+        input: serde_json::json!({}),
+        output,
+        duration_ms: 0,
+        error: None,
+    }
+}
+
+/// Plan one scheduler tick from a recorded trace (the actions layer's pure half).
+fn plan_once(definition: &Definition, rows: &[RecordedStep]) -> Plan {
+    let mut engine = Engine::resume(definition, rows).expect("resumes the trace");
+    let positions = Positions::new(rows);
+    let ctx = TemplateCtx {
+        run: serde_json::json!({"id": "run-1", "inputs": {}}),
+        steps: rows
+            .iter()
+            .map(|row| StepOutcome {
+                output: row.output.clone(),
+            })
+            .collect(),
+        card: serde_json::json!({}),
+        board: serde_json::json!({}),
+        process: serde_json::json!({"key": WORKFLOW_KEY, "version": 1}),
+        position: rows.len() + 1,
+    };
+    conveyor_workflow::scheduler::plan(definition, &mut engine, Uuid::nil(), &ctx, &positions)
+        .expect("plans")
+}
+
+/// Prove a guard condition takes its false branch and the graph then stops: the condition is
+/// recorded `false`, and the next plan is Finished with no child node executed.
+fn assert_guard_stops(definition: &Definition, rows: &[RecordedStep], condition: &str) {
+    match plan_once(definition, rows) {
+        Plan::Recorded(row) => {
+            assert_eq!(row.node_id, condition);
+            assert_eq!(
+                row.output,
+                serde_json::json!(false),
+                "the guard took its false branch"
+            );
+        }
+        _ => panic!("expected the guard {condition} to be recorded"),
+    }
+    let mut stopped = rows.to_vec();
+    stopped.push(recorded(
+        rows.len() as u32 + 1,
+        condition,
+        serde_json::json!(false),
+    ));
+    match plan_once(definition, &stopped) {
+        Plan::Finished(status) => assert_eq!(status, RunStatus::Succeeded),
+        Plan::Execute(request) => {
+            panic!("the graph ran {} on a stopped branch", request.node_id)
+        }
+        _ => panic!("unexpected plan after a false guard"),
+    }
+}
+
+/// The recorded trace up to a failing `merge.guard`: framings plan, the true guard, the three
+/// cores, the judge, and the merge guard's `ok:false` verdict.
+fn merge_guard_rows(output: serde_json::Value) -> Vec<RecordedStep> {
+    vec![
+        recorded(1, "framings", serde_json::json!({"kind": "plan"})),
+        recorded(2, "framings.ok", serde_json::json!(true)),
+        recorded(3, "core.a", serde_json::json!({"output": "core A"})),
+        recorded(4, "core.b", serde_json::json!({"output": "core B"})),
+        recorded(5, "core.c", serde_json::json!({"output": "core C"})),
+        recorded(6, "judge", serde_json::json!({"output": "judgement"})),
+        recorded(7, "merge.guard", output),
+    ]
+}
 
 /// A commission requesting `framings` framings and a seven-beat slice map.
 fn input(framings: u32) -> FramingsPlanIn {
@@ -162,6 +244,34 @@ fn three_framings_core_only() {
             .any(|node| node.kind == NodeKindTag::Loop),
         "the v1 shape is three fixed nodes, not a loop"
     );
+
+    // The three writer prompts differ in substance (not just the A/B/C label), and each carries
+    // its own slot guidance: the divergence is real, not cosmetic.
+    let user_prompt = |node_id: &str| {
+        definition
+            .node(node_id)
+            .and_then(|node| node.input_template.as_ref())
+            .and_then(|input| input.get("messages"))
+            .and_then(|messages| messages.get(1))
+            .and_then(|message| message.get("content"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_else(|| panic!("{node_id} has a writer user prompt"))
+            .to_owned()
+    };
+    let prompts: Vec<String> = ["core.a", "core.b", "core.c"]
+        .iter()
+        .map(|id| user_prompt(id))
+        .collect();
+    assert_ne!(prompts[0], prompts[1], "A and B differ in substance");
+    assert_ne!(prompts[0], prompts[2], "A and C differ in substance");
+    assert_ne!(prompts[1], prompts[2], "B and C differ in substance");
+    for (index, prompt) in prompts.iter().enumerate() {
+        let (slot, framing, guidance) = FRAMINGS[index];
+        assert!(
+            prompt.contains(guidance),
+            "the {slot} ({framing}) prompt carries its slot guidance"
+        );
+    }
     // No draft producer precedes the synthesiser node.
     let synthesis = definition
         .nodes
@@ -208,6 +318,15 @@ fn fourth_framing_returns_needs_split() {
             .iter()
             .any(|node| node.kind == NodeKindTag::Loop)
     );
+
+    // Genuine graph stop: with a needs_split framings output the guard condition is false and
+    // the next plan is Finished — no core.a/b/c, judge or synthesiser step executes.
+    let rows = [recorded(
+        1,
+        "framings",
+        serde_json::to_value(&result).expect("serialises"),
+    )];
+    assert_guard_stops(&definition, &rows, "framings.ok");
 }
 
 /// @verify=B05.3
@@ -328,8 +447,11 @@ fn transfer_boundary_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "boundary_missing")
     );
-    // No qualifying core means no draft is produced; the guard is the stop.
-    assert!(!result.ok);
+    // Genuine graph stop: the guard's ok:false takes the false branch, and the next plan is
+    // Finished — no synthesiser step runs and no draft exists.
+    let definition = divergent_authoring_definition();
+    let rows = merge_guard_rows(serde_json::to_value(&result).expect("serialises"));
+    assert_guard_stops(&definition, &rows, "merge.ok");
 }
 
 /// @verify=B05.6
@@ -347,8 +469,11 @@ fn claim_falsifier_missing_rejected() {
             .iter()
             .any(|entry| entry.slot == "A" && entry.reason == "falsifier_missing")
     );
-    // The review handoff is empty because no draft exists.
-    assert!(!result.ok);
+    // No falsifier is not publishable; the guard takes the false branch and the graph stops
+    // before the synthesiser, so no draft reaches the review handoff.
+    let definition = divergent_authoring_definition();
+    let rows = merge_guard_rows(serde_json::to_value(&result).expect("serialises"));
+    assert_guard_stops(&definition, &rows, "merge.ok");
 }
 
 /// @verify=B05.7
@@ -430,6 +555,8 @@ fn definition_in_seed_matches_the_rust_builder() {
                     node.kind,
                     node.action.clone(),
                     node.timeout_ms,
+                    node.input_template.clone(),
+                    node.predicate.clone(),
                 )
             })
             .collect::<Vec<_>>()
@@ -437,7 +564,7 @@ fn definition_in_seed_matches_the_rust_builder() {
     assert_eq!(
         shape(&seeded),
         shape(&rust),
-        "node ids/kinds/actions/timeouts drift"
+        "node ids/kinds/actions/timeouts/input_templates/predicates drift"
     );
     assert_eq!(seeded.edges, rust.edges, "edges drift");
 }
