@@ -303,235 +303,274 @@
       "key": "md1",
       "kind": "message",
       "source": "ll-operator",
-      "target": "ll-decks-pane"
+      "target": "ll-decks-pane",
+      "name": "Enter or load the deck JSON, choose pptx/pdf/png and submit"
     },
     {
       "key": "md2",
       "kind": "message",
       "source": "ll-decks-pane",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "Reject malformed JSON locally; invoke decks.render {deck, format}"
     },
     {
       "key": "md3",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "POST /api/actions/decks.render/invocations"
     },
     {
       "key": "md4",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-decks-handler"
+      "target": "ll-decks-handler",
+      "name": "decks.render DeckRenderIn {deck, format, base: \".\"}"
     },
     {
       "key": "md5",
       "kind": "message",
       "source": "ll-decks-handler",
-      "target": "ll-renderer"
+      "target": "ll-renderer",
+      "name": "Render the deck to pptx, pdf or a PNG-per-slide ZIP"
     },
     {
       "key": "md6",
       "kind": "message",
       "source": "ll-renderer",
-      "target": "ll-decks-handler"
+      "target": "ll-decks-handler",
+      "name": "The rendered bytes, or a typed DeckError"
     },
     {
       "key": "md7",
       "kind": "message",
       "source": "ll-decks-handler",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "DeckRenderOut (format, media_type, bytes, sha256, pages, base64)"
     },
     {
       "key": "md8",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "200 output"
     },
     {
       "key": "md9",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-decks-pane"
+      "target": "ll-decks-pane",
+      "name": "DeckRenderOut; empty base64 or a parse failure is a notice"
     },
     {
       "key": "md10",
       "kind": "message",
       "source": "ll-decks-pane",
-      "target": "ll-operator"
+      "target": "ll-operator",
+      "name": "PDF preview and download, or the 422 refusal with its field errors"
     },
     {
       "key": "mm1",
       "kind": "message",
       "source": "ll-operator",
-      "target": "ll-video-pane"
+      "target": "ll-video-pane",
+      "name": "Choose a media kind and submit its JSON inputs"
     },
     {
       "key": "mm2",
       "kind": "message",
       "source": "ll-video-pane",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "Reject non-object JSON locally; invoke the chosen media action"
     },
     {
       "key": "mm3",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "POST /api/actions/{action}/invocations"
     },
     {
       "key": "mm4",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-media-handler"
+      "target": "ll-media-handler",
+      "name": "{action} inputs (compile_video, produce_video, thumbnail or probe_video)"
     },
     {
       "key": "mm5",
       "kind": "message",
       "source": "ll-media-handler",
-      "target": "ll-queue"
+      "target": "ll-queue",
+      "name": "Enqueue one job of the action's kind"
     },
     {
       "key": "mm6",
       "kind": "message",
       "source": "ll-media-handler",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "output {job_id}"
     },
     {
       "key": "mm7",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "200 output"
     },
     {
       "key": "mm8",
       "kind": "message",
       "source": "ll-queue",
-      "target": "ll-worker"
+      "target": "ll-worker",
+      "name": "Claim the job"
     },
     {
       "key": "mm9",
       "kind": "message",
       "source": "ll-worker",
-      "target": "ll-objects"
+      "target": "ll-objects",
+      "name": "Write the produced bytes to object storage"
     },
     {
       "key": "mm10",
       "kind": "message",
       "source": "ll-worker",
-      "target": "ll-store"
+      "target": "ll-store",
+      "name": "Record runner_run and one runner_artefact per output"
     },
     {
       "key": "mm11",
       "kind": "message",
       "source": "ll-video-pane",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "jobs.list {page:{limit:50}} (at most 30 reads, 2 s apart)"
     },
     {
       "key": "mm12",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "POST /api/actions/jobs.list/invocations"
     },
     {
       "key": "mm13",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-store"
+      "target": "ll-store",
+      "name": "Read the job projection"
     },
     {
       "key": "mm14",
       "kind": "message",
       "source": "ll-store",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "status, last_error and payload.result"
     },
     {
       "key": "mm15",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "200 output"
     },
     {
       "key": "mm16",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-video-pane"
+      "target": "ll-video-pane",
+      "name": "The job status; succeeded, failed or dead"
     },
     {
       "key": "mm17",
       "kind": "message",
       "source": "ll-video-pane",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "GET /api/jobs/{job_id}/artefacts when succeeded"
     },
     {
       "key": "mm18",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "GET /api/jobs/{job_id}/artefacts"
     },
     {
       "key": "mm19",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-store"
+      "target": "ll-store",
+      "name": "artefacts_for_job over the latest attempt"
     },
     {
       "key": "mm20",
       "kind": "message",
       "source": "ll-store",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "[{name,content_type,bytes,sha256}] or []"
     },
     {
       "key": "mm21",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "JSON list"
     },
     {
       "key": "mm22",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-video-pane"
+      "target": "ll-video-pane",
+      "name": "Artefacts or an empty list"
     },
     {
       "key": "mm23",
       "kind": "message",
       "source": "ll-video-pane",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name} through the same-origin player"
     },
     {
       "key": "mm24",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "GET /api/jobs/{job_id}/artefacts/{name}"
     },
     {
       "key": "mm25",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-objects"
+      "target": "ll-objects",
+      "name": "Read the object_key bytes"
     },
     {
       "key": "mm26",
       "kind": "message",
       "source": "ll-objects",
-      "target": "ll-api"
+      "target": "ll-api",
+      "name": "Bytes"
     },
     {
       "key": "mm27",
       "kind": "message",
       "source": "ll-api",
-      "target": "ll-client"
+      "target": "ll-client",
+      "name": "Bytes, Content-Type, ETag sha256"
     },
     {
       "key": "mm28",
       "kind": "message",
       "source": "ll-client",
-      "target": "ll-video-pane"
+      "target": "ll-video-pane",
+      "name": "The same-origin artefact URL"
     },
     {
       "key": "mm29",
       "kind": "message",
       "source": "ll-video-pane",
-      "target": "ll-operator"
+      "target": "ll-operator",
+      "name": "Play or link each artefact; probe_video shows its JSON result; failed or dead shows last_error; an empty list is stated"
     },
     {
       "key": "cr15",
