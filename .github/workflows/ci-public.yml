@@ -968,6 +968,18 @@ jobs:
       # `queue_wait_s=` log line. The step runs even when the shard failed (`always()`), so
       # every completed run carries the measurement; an unreadable API answer is written as
       # such, never as a number.
+      #
+      # #1754: the parse is `scripts/ci/ci_timing.py`, the same code the fixture
+      # `scripts/ci/tests/ci_timing.sh` executes. The old inline `jq -s` (no `-r`) kept the
+      # timestamp's JSON quotes, `date -d` then failed on them, and every run recorded
+      # "unreadable" — the metric was never a number. This job runs no other repo file, so a
+      # checkout is added for the helper alone.
+      - name: check out the timing helper (#1754)
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
       - name: record the run's time and queue wait
         if: ${{ always() }}
         env:
@@ -981,32 +993,16 @@ jobs:
           # The real wait is run creation → the FIRST JOB START. `run_started_at` is stamped
           # when the run is created, so it reports 0 s on a run whose jobs are waiting for
           # hosted slots (measured on run 46732834106: 0 s reported, 19m23s actually waited).
-          first_started="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate 2>/dev/null | jq -s '[.[].jobs[].started_at] | map(select(. != null)) | min // empty' || true)"
-          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          wait_s=""
-          if [ -n "${created}" ] && [ -n "${first_started}" ] && [ "${first_started}" != "null" ]; then
-            wait_s=$(( $(date -d "${first_started}" +%s) - $(date -d "${created}" +%s) ))
-            # A plain log line, greppable from `gh run view --log`, alongside the summary row.
-            echo "queue_wait_s=${wait_s}"
-          fi
-          {
-            echo "### CI timing"
-            echo ""
-            echo "| field | value |"
-            echo "|---|---|"
-            echo "| event | ${EVENT_NAME} |"
-            echo "| run | https://github.com/${REPO}/actions/runs/${RUN_ID} |"
-            if [ -n "${wait_s}" ]; then
-              echo "| queue wait (run created → first job start) | ${wait_s} s |"
-            else
-              echo "| queue wait (run created → first job start) | unreadable (created_at=${created:-empty} first_started=${first_started:-empty}) |"
-            fi
-            if [ -n "${created}" ]; then
-              echo "| wall time so far | $(( $(date -u +%s) - $(date -d "${created}" +%s) )) s (at ${now}) |"
-            else
-              echo "| wall time so far | unreadable (created_at empty) |"
-            fi
-          } >> "${GITHUB_STEP_SUMMARY}"
+          jobs_json="$(mktemp)"
+          trap 'rm -f "${jobs_json}"' EXIT
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate \
+            >"${jobs_json}" 2>/dev/null || true
+          python3 -I scripts/ci/ci_timing.py \
+            --created-at "${created}" \
+            --event "${EVENT_NAME}" \
+            --run-url "https://github.com/${REPO}/actions/runs/${RUN_ID}" \
+            --jobs-json "${jobs_json}" \
+            --summary "${GITHUB_STEP_SUMMARY}" || echo "queue_wait_s=unmeasured"
 
   # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
   # Even with the stricter aggregate (#1489), the verdict is read from the shard jobs themselves:
