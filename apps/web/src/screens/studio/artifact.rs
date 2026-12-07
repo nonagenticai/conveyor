@@ -1,9 +1,9 @@
 //! The shared artefact reader for the Studio panes.
 //!
 //! A media action returns only `{ job_id }`; the produced bytes are run artefacts behind the
-//! job's executed attempt. The list is a JSON read ([`run_artifacts`]); the bytes are served by
-//! the same-origin route the shell already authenticates with its credential cookie, so a
-//! `<video src>` needs no second fetch path. A document action (`produce.speech`,
+//! job's executed attempt. The list is a JSON read ([`run_artifacts`]); the bytes are fetched
+//! through the action client — which carries the bearer in memory (ADR 0001), unlike a bare
+//! `<video src>` — and rendered from an object URL. A document action (`produce.speech`,
 //! `media.transcribe`) stores its bytes as a document instead, and [`download_document`] reads it
 //! through `documents.download`.
 
@@ -93,8 +93,8 @@ pub struct RunArtifact {
 }
 
 impl RunArtifact {
-    /// The same-origin bytes URL; the credential cookie is the shell's own. The artefact name is
-    /// a path segment, so it is percent-encoded rather than trusted as URL text.
+    /// The bytes path, fetched through the action client (the bearer is not in a cookie). The
+    /// artefact name is a path segment, so it is percent-encoded rather than trusted as URL text.
     pub fn url(&self, job_id: &str) -> String {
         let name = js_sys::encode_uri_component(&self.name).to_string();
         format!("/api/jobs/{job_id}/artefacts/{name}")
@@ -189,43 +189,101 @@ pub async fn sleep_ms(milliseconds: i32) {
     let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
 }
 
-/// One artefact rendered at its own URL: audio, video and images play in place; anything else is
-/// a download link, because a data channel for arbitrary bytes is not a viewer.
+/// A browser object URL for one artefact's bytes. The bytes are fetched through the action client
+/// (which carries the bearer); a bare element `src` would carry only a cookie and 401 in the
+/// deployed app, whose credential lives in memory (ADR 0001).
+fn blob_url(content_type: &str, bytes: &[u8]) -> Result<String, String> {
+    let array = js_sys::Uint8Array::from(bytes);
+    let parts = js_sys::Array::new();
+    parts.push(&array);
+    let options = web_sys::BlobPropertyBag::new();
+    options.set_type(content_type);
+    let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &options)
+        .map_err(|_| "the browser refused the artefact blob".to_owned())?;
+    web_sys::Url::create_object_url_with_blob(&blob)
+        .map_err(|_| "the browser refused an object URL".to_owned())
+}
+
+/// One artefact rendered from its fetched bytes: audio, video and images play in place; anything
+/// else is a download link. The fetch is explicit and the refusal is shown, never a blank player.
 #[component]
 pub fn Artifact(job_id: String, artifact: RunArtifact) -> impl IntoView {
-    let url = artifact.url(&job_id);
+    let ctx = expect_context::<AppCtx>();
+    let path = artifact.url(&job_id);
     let label = format!("{} ({})", artifact.name, artifact.content_type);
-    if artifact.is_video() {
-        view! {
-            <figure class="artifact" data-testid="artifact-video">
-                <video controls preload="metadata" src=url.clone() style="max-width:100%"></video>
-                <figcaption class="muted">{label}</figcaption>
-            </figure>
+    let file_name = artifact.name.clone();
+    let is_video = artifact.is_video();
+    let is_audio = artifact.is_audio();
+    let is_image = artifact.is_image();
+
+    let src = RwSignal::new(Option::<String>::None);
+    let notice = RwSignal::new(Option::<String>::None);
+    let object_url = StoredValue::new(Option::<String>::None);
+
+    Effect::new(move |_| {
+        let ctx = ctx;
+        let path = path.clone();
+        leptos::task::spawn_local(async move {
+            match ctx.client().get_bytes(&path).await {
+                Ok(bytes) => match blob_url(&bytes.content_type, &bytes.bytes) {
+                    Ok(url) => {
+                        object_url.set_value(Some(url.clone()));
+                        src.set(Some(url));
+                    }
+                    Err(message) => notice.set(Some(message)),
+                },
+                Err(error) => {
+                    notice.set(Some(format!("Reading the artefact was refused: {error}")))
+                }
+            }
+        });
+    });
+    on_cleanup(move || {
+        if let Some(url) = object_url.get_value() {
+            let _ = web_sys::Url::revoke_object_url(&url);
         }
-        .into_any()
-    } else if artifact.is_audio() {
-        view! {
-            <figure class="artifact" data-testid="artifact-audio">
-                <audio controls preload="metadata" src=url.clone()></audio>
-                <figcaption class="muted">{label}</figcaption>
-            </figure>
+    });
+
+    let render = move |url: String| {
+        if is_video {
+            view! {
+                <figure class="artifact" data-testid="artifact-video">
+                    <video controls preload="metadata" src=url style="max-width:100%"></video>
+                    <figcaption class="muted">{label.clone()}</figcaption>
+                </figure>
+            }
+            .into_any()
+        } else if is_audio {
+            view! {
+                <figure class="artifact" data-testid="artifact-audio">
+                    <audio controls preload="metadata" src=url></audio>
+                    <figcaption class="muted">{label.clone()}</figcaption>
+                </figure>
+            }
+            .into_any()
+        } else if is_image {
+            view! {
+                <figure class="artifact" data-testid="artifact-image">
+                    <img src=url alt=file_name.clone() style="max-width:100%"/>
+                    <figcaption class="muted">{label.clone()}</figcaption>
+                </figure>
+            }
+            .into_any()
+        } else {
+            view! {
+                <p class="artifact" data-testid="artifact-link">
+                    <a class="link" href=url download=file_name.clone()>{label.clone()}</a>
+                </p>
+            }
+            .into_any()
         }
-        .into_any()
-    } else if artifact.is_image() {
-        view! {
-            <figure class="artifact" data-testid="artifact-image">
-                <img src=url.clone() alt=artifact.name.clone() style="max-width:100%"/>
-                <figcaption class="muted">{label}</figcaption>
-            </figure>
-        }
-        .into_any()
-    } else {
-        view! {
-            <p class="artifact" data-testid="artifact-link">
-                <a class="link" href=url download=artifact.name.clone()>{label}</a>
-            </p>
-        }
-        .into_any()
+    };
+
+    view! {
+        {move || notice.get().map(|message| view! {
+            <p class="notice" role="alert" data-testid="artifact-notice">{message}</p>
+        })}
+        {move || src.get().map(|url| render(url))}
     }
 }
 

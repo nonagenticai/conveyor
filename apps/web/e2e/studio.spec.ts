@@ -129,6 +129,25 @@ test("the decks pane renders the prefilled example to a PDF and offers the downl
   await expect(page.getByTestId("studio-decks-no-bytes")).toBeHidden();
 });
 
+test("a refused deck is the server's own field error, verbatim", async ({ page }) => {
+  await page.goto("/studio/decks");
+  const json = page.getByTestId("studio-decks-json");
+  await expect(
+    json,
+    "decks.render must be granted to dev:alice; the pane shows only 'Decks is planned'",
+  ).toBeVisible();
+
+  // An empty deck is refused by `conveyor_deck::DeckError::EmptyDeck`; the server's field error
+  // is rendered unchanged, and no result panel stands in for it.
+  await json.fill('{"title":"A refused deck","slides":[]}');
+  await page.getByTestId("studio-decks-submit").click();
+
+  const notice = page.getByTestId("studio-decks-notice");
+  await expect(notice).toBeVisible({ timeout: 15_000 });
+  await expect(notice).toContainText(/the deck is empty/i);
+  await expect(page.getByTestId("studio-decks-result")).toBeHidden();
+});
+
 test("a voice submit is a real document or the unconfigured notice, never a silent success", async ({
   page,
 }) => {
@@ -202,6 +221,25 @@ test("the record pane rejects a non-URL client-side", async ({ page }) => {
   await page.getByTestId("studio-record-submit").click();
   await expect(page.getByTestId("studio-record-notice")).toContainText(
     "A public URL starts with http:// or https://",
+  );
+});
+
+test("the gherkin form refuses an empty feature without queueing a job", async ({ page }) => {
+  await page.goto("/studio/record");
+  const feature = page.getByTestId("studio-gherkin-text");
+  const planned = page.getByText("Recording is planned");
+  await expect(feature.or(planned).first()).toBeVisible({ timeout: 15_000 });
+  if (await planned.isVisible()) {
+    // The role holds neither recording action; there is no gherkin form to prove.
+    await expect(feature).toBeHidden();
+    return;
+  }
+  await feature.fill("   ");
+  await page.getByTestId("studio-gherkin-submit").click();
+  const notice = page.getByTestId("studio-record-notice");
+  await expect(notice).toContainText("Paste the Gherkin feature first");
+  await expect(page.getByTestId("studio-record-job")).toContainText(
+    "No job has been launched in this pane.",
   );
 });
 

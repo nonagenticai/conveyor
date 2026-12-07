@@ -647,10 +647,127 @@ async fn an_unknown_job_is_a_404_on_both_human_routes() {
     assert_eq!(status, 404, "an unknown job's artefact is not readable");
 }
 
+/// The typed 503: with object storage unconfigured the row is still listed, but its bytes cannot
+/// be served, and the answer names the missing configuration rather than a 500.
+///
+/// The env mutation is process-wide by design: the gate runs this binary with `--test-threads=1`
+/// and CI's nextest gives each test its own process.
+#[tokio::test(flavor = "multi_thread")]
+async fn unconfigured_object_storage_is_a_typed_503() {
+    let harness = harness().await;
+    upload_report(&harness, b"the report").await;
+    support::unset_env("CONVEYOR_S3_BACKEND");
+    let (status, _, _, bytes) = human_get(
+        &harness,
+        &format!("/api/jobs/{}/artefacts/report.txt", harness.job_id),
+        None,
+    )
+    .await;
+    support::set_env("CONVEYOR_S3_BACKEND", "memory");
+    assert_eq!(
+        status,
+        503,
+        "unconfigured object storage is a typed 503: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+    let problem: Value = serde_json::from_slice(&bytes).expect("a problem document");
+    assert!(
+        problem
+            .get("detail")
+            .and_then(Value::as_str)
+            .is_some_and(|detail| detail.contains("object storage is not configured")),
+        "the 503 names the missing configuration: {problem}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_job_owned_by_another_tenant_is_unreadable() {
     let harness = harness().await;
     upload_report(&harness, b"the report").await;
+
+    // A REAL second tenant holding its own job, run and artefact: the tenant predicate, not a
+    // missing row, is what makes the read empty. A tenant that holds nothing would pass even if
+    // the predicate were dropped from `runner::latest`/`artefacts_for_job`.
+    let foreign = support::seed(&harness._pg, "dev-b", "bob", "Foreign").await;
+    let foreign_job = store::jobs::enqueue(
+        &harness._pg.runtime,
+        foreign.tenant,
+        "media.compile",
+        "foreign-job",
+        json!({}),
+        None,
+        3,
+    )
+    .await
+    .expect("enqueue the foreign job")
+    .expect("a fresh dedupe key");
+    let claimed = store::jobs::claim(&harness._pg.runtime, foreign.tenant, 60)
+        .await
+        .expect("claim")
+        .expect("the foreign job is due");
+    store::runner::begin(
+        &harness._pg.runtime,
+        foreign.tenant,
+        &NewRun {
+            job_id: foreign_job,
+            attempt: claimed.attempts,
+            image: "registry.invalid/conveyor-media-ffmpeg:test",
+            namespace: "conveyor-runners",
+            job_name: "foreign-run",
+            instruction: json!({}),
+        },
+    )
+    .await
+    .expect("begin the foreign run");
+    let foreign_run = store::runner::latest(&harness._pg.runtime, foreign.tenant, foreign_job)
+        .await
+        .expect("latest")
+        .expect("the foreign run exists");
+    store::runner::insert_artefact(
+        &harness._pg.runtime,
+        foreign.tenant,
+        foreign_run.id,
+        &conveyor_store::runner::ArtefactRow {
+            name: "secret.txt".into(),
+            sha256: hex(b"the foreign bytes"),
+            bytes: 17,
+            content_type: "text/plain".into(),
+            object_key: format!("{}/foreign/secret.txt", foreign.tenant.as_uuid()),
+        },
+    )
+    .await
+    .expect("insert the foreign artefact");
+
+    // The row is real and unpublished to tenant A: the store predicate refuses both reads.
+    assert!(
+        store::jobs::get(&harness._pg.runtime, harness.tenant, foreign_job)
+            .await
+            .expect("job lookup")
+            .is_none(),
+        "tenant A must not resolve tenant B's job id"
+    );
+    assert!(
+        store::runner::artefacts_for_job(&harness._pg.runtime, harness.tenant, foreign_job)
+            .await
+            .expect("artefact lookup")
+            .is_empty(),
+        "tenant A must not list tenant B's artefacts"
+    );
+
+    // Through the HTTP route, as tenant A: the same 404 the store answers.
+    let (status, _, _, bytes) = human_get(
+        &harness,
+        &format!("/api/jobs/{foreign_job}/artefacts"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        404,
+        "tenant A cannot list a tenant-B job's artefacts: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+
     // A tenant the caller does not belong to: the active-tenant switch must not widen the read.
     let alien = Uuid::now_v7().to_string();
 
