@@ -125,6 +125,7 @@
     "blog.review_fix",
     "blog.review_recheck",
     "blog.rq",
+    "blog.spec_bundle",
     "blog.verify_retrieval",
     "blog.vocabulary_load",
     "boards.get",

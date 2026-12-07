@@ -11,7 +11,10 @@ mod support;
 
 use chrono::{Duration, Utc};
 use conveyor_domain::TenantId;
-use conveyor_domain::blog::{RqChange, RqEntry, RqError, check_rq_change, is_checklist_row};
+use conveyor_domain::blog::{
+    ArticleTerms, BundleItem, RqChange, RqEntry, RqError, SpecBundle, SpecBundleChange,
+    SpecBundleError, check_rq_change, check_spec_bundle, is_checklist_row,
+};
 use conveyor_domain::inference::{CacheStatus, Usage};
 use conveyor_store::begin_scoped;
 use conveyor_store::inference::NewInferenceCall;
@@ -727,4 +730,112 @@ async fn no_cadence_before_trust() {
     // The read is available at every scope the pilot names; only scheduled/automatic roll-up is
     // refused. `cadence_allowed = false` is that refusal until the trust threshold is set.
     let _ = MeteringLevel::Project;
+}
+
+/// @verify=B10.6 — the bundle is one version, every item carries a definition, and the corpus is
+/// migrated with a rename. Hermetic: the fixture bundle is data in this test, not a Python call.
+#[test]
+fn spec_bundle_is_versioned_and_defined() {
+    fn item(id: &str, definition: &str) -> BundleItem {
+        BundleItem {
+            id: id.to_owned(),
+            definition: definition.to_owned(),
+            renamed_from: None,
+        }
+    }
+    let base = SpecBundle {
+        version: "1".to_owned(),
+        series: vec![item(
+            "constraint-first",
+            "argues from the governing constraint",
+        )],
+        audiences: vec![item("practitioners", "people who run the system")],
+        topics: vec![item("leases", "how a lease fences a worker")],
+        roles: vec![item("author", "writes the article")],
+    };
+    let article = |series: &str| ArticleTerms {
+        slug: "the-article".to_owned(),
+        series: Some(series.to_owned()),
+        audience: Some("practitioners".to_owned()),
+        topics: vec!["leases".to_owned()],
+        roles: vec!["author".to_owned()],
+    };
+    let change = |head: SpecBundle, articles: Vec<ArticleTerms>| SpecBundleChange {
+        content_ref: "d8bb574".to_owned(),
+        base: Some(base.clone()),
+        head,
+        articles,
+    };
+
+    // The accepted path: a new series with a definition, the one version advances with it, and
+    // the corpus cites only terms the head bundle defines.
+    let mut head = base.clone();
+    head.version = "2".to_owned();
+    head.series.push(item(
+        "measured-mechanism",
+        "argues from a measured mechanism",
+    ));
+    check_spec_bundle(&change(head.clone(), vec![article("measured-mechanism")]))
+        .expect("the migrated corpus is accepted");
+
+    // (a) the bundle must carry a version, and the version must move with the vocabulary.
+    let mut unversioned = base.clone();
+    unversioned.version = String::new();
+    assert_eq!(
+        check_spec_bundle(&change(unversioned, vec![])),
+        Err(SpecBundleError::MissingVersion)
+    );
+    let mut same_version = base.clone();
+    same_version
+        .series
+        .push(item("measured-mechanism", "a definition"));
+    assert_eq!(
+        check_spec_bundle(&change(same_version, vec![])),
+        Err(SpecBundleError::VersionNotAdvanced {
+            base: "1".to_owned(),
+            head: "1".to_owned(),
+        })
+    );
+
+    // (b) a new value with no definition is refused.
+    let mut undefined = head.clone();
+    undefined.topics.push(BundleItem {
+        id: "unthreaded".to_owned(),
+        definition: "  ".to_owned(),
+        renamed_from: None,
+    });
+    assert_eq!(
+        check_spec_bundle(&change(undefined, vec![])),
+        Err(SpecBundleError::UndefinedTerm {
+            kind: "topic",
+            term: "unthreaded".to_owned(),
+        })
+    );
+
+    // (c) a rename refuses every article still citing the old label; migrating the corpus clears
+    // it, so no article relies on a rule absent from the pinned bundle.
+    let mut renamed = base.clone();
+    renamed.version = "2".to_owned();
+    renamed.series = vec![BundleItem {
+        id: "constraint-first-v2".to_owned(),
+        definition: "argues from the governing constraint".to_owned(),
+        renamed_from: Some("constraint-first".to_owned()),
+    }];
+    assert_eq!(
+        check_spec_bundle(&change(renamed.clone(), vec![article("constraint-first")])),
+        Err(SpecBundleError::ArticleCitesUndefinedTerm {
+            slug: "the-article".to_owned(),
+            kind: "series",
+            term: "constraint-first".to_owned(),
+        })
+    );
+    check_spec_bundle(&change(renamed, vec![article("constraint-first-v2")]))
+        .expect("the migrated corpus is accepted");
+    assert_eq!(
+        check_spec_bundle(&SpecBundleChange {
+            content_ref: String::new(),
+            ..change(base.clone(), vec![])
+        }),
+        Err(SpecBundleError::MissingContentRef)
+    );
 }

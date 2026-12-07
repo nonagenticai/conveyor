@@ -9,6 +9,12 @@
 //! The review checklist has nineteen rows (BLOG-SPEC §13). A rejection names one row, and the
 //! per-class rework rate is a read-time join over that name — the class is recorded, never
 //! inferred from prose (B10 § Target design).
+//!
+//! The spec, taxonomy, source registry and role map are one versioned bundle in the homepage
+//! repo. `blog.spec_bundle` reads that bundle at a pinned `content_ref` (the caller supplies the
+//! parsed bundle, exactly as `blog.vocabulary_load` takes B09's pinned files) and applies
+//! [`check_spec_bundle`]: one version, every vocabulary item defined, and no article citing a
+//! term the bundle does not define.
 
 use std::collections::BTreeMap;
 
@@ -137,4 +143,175 @@ pub fn is_checklist_row(value: &str) -> bool {
     };
     number == number.trim_start_matches('0')
         && number.parse::<u8>().is_ok_and(|n| (1..=19).contains(&n))
+}
+
+// ── B10.6: the versioned spec bundle ──────────────────────────────────────────────────────
+
+/// One vocabulary item: a series, audience, topic or role with its definition.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct BundleItem {
+    /// The stable id (the label an article cites).
+    pub id: String,
+    /// What the value means. An item without one is an undefined label, not a vocabulary.
+    #[serde(default)]
+    pub definition: String,
+    /// The id this item replaced in the previous version, when the label was renamed.
+    #[serde(default)]
+    pub renamed_from: Option<String>,
+}
+
+/// The spec, taxonomy, source registry and role map as one bundle at one version.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SpecBundle {
+    /// The bundle's one version. Empty is no version at all.
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub series: Vec<BundleItem>,
+    #[serde(default)]
+    pub audiences: Vec<BundleItem>,
+    #[serde(default)]
+    pub topics: Vec<BundleItem>,
+    #[serde(default)]
+    pub roles: Vec<BundleItem>,
+}
+
+/// The terms one article relies on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ArticleTerms {
+    /// The article slug the refusal names.
+    pub slug: String,
+    #[serde(default)]
+    pub series: Option<String>,
+    #[serde(default)]
+    pub audience: Option<String>,
+    #[serde(default)]
+    pub topics: Vec<String>,
+    #[serde(default)]
+    pub roles: Vec<String>,
+}
+
+/// One bundle change at a pinned homepage ref, with the corpus that must migrate with it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SpecBundleChange {
+    /// The pinned homepage ref the bundle was read at.
+    pub content_ref: String,
+    /// The bundle before the change; `None` on a first load.
+    #[serde(default)]
+    pub base: Option<SpecBundle>,
+    /// The bundle after the change.
+    pub head: SpecBundle,
+    /// Every article whose terms must resolve against `head`.
+    #[serde(default)]
+    pub articles: Vec<ArticleTerms>,
+}
+
+/// Why the bundle or its corpus is refused.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum SpecBundleError {
+    /// The bundle was not read at a pinned ref.
+    #[error("the spec bundle must be read at a pinned content_ref")]
+    MissingContentRef,
+    /// The bundle carries no version.
+    #[error("the spec bundle must carry one version; an unversioned vocabulary is an opinion")]
+    MissingVersion,
+    /// The vocabulary moved without the one version moving with it.
+    #[error(
+        "the spec bundle changed but its version did not advance (base {base:?}, head {head:?}): \
+         the spec, taxonomy, sources and role map move as one version"
+    )]
+    VersionNotAdvanced { base: String, head: String },
+    /// A taxonomy/vocabulary item has no definition.
+    #[error("the {kind} {term:?} has no definition")]
+    UndefinedTerm { kind: &'static str, term: String },
+    /// An article cites a term the head bundle does not define.
+    #[error("article {slug:?} cites the {kind} {term:?}, which the pinned bundle does not define")]
+    ArticleCitesUndefinedTerm {
+        slug: String,
+        kind: &'static str,
+        term: String,
+    },
+}
+
+/// The four vocabulary families and their names, in a fixed order.
+fn bundle_families(bundle: &SpecBundle) -> [(&'static str, &[BundleItem]); 4] {
+    [
+        ("series", bundle.series.as_slice()),
+        ("audience", bundle.audiences.as_slice()),
+        ("topic", bundle.topics.as_slice()),
+        ("role", bundle.roles.as_slice()),
+    ]
+}
+
+fn defined(items: &[BundleItem]) -> std::collections::BTreeSet<&str> {
+    items.iter().map(|item| item.id.as_str()).collect()
+}
+
+fn cites(
+    slug: &str,
+    kind: &'static str,
+    term: &str,
+    defined: &std::collections::BTreeSet<&str>,
+) -> Result<(), SpecBundleError> {
+    if term.trim().is_empty() || defined.contains(term) {
+        return Ok(());
+    }
+    Err(SpecBundleError::ArticleCitesUndefinedTerm {
+        slug: slug.to_owned(),
+        kind,
+        term: term.to_owned(),
+    })
+}
+
+/// Apply the spec-bundle rule to one change.
+///
+/// (a) the read is pinned and the bundle carries one non-empty version; (b) every vocabulary
+/// item carries a definition; (c) every article term resolves against the head bundle, so a
+/// renamed label leaves an article citing it refused until the corpus is migrated. When the
+/// bundle changed from `base`, the one version must move with the vocabulary.
+pub fn check_spec_bundle(change: &SpecBundleChange) -> Result<(), SpecBundleError> {
+    if change.content_ref.trim().is_empty() {
+        return Err(SpecBundleError::MissingContentRef);
+    }
+    if change.head.version.trim().is_empty() {
+        return Err(SpecBundleError::MissingVersion);
+    }
+    for (kind, items) in bundle_families(&change.head) {
+        for item in items {
+            if item.definition.trim().is_empty() {
+                return Err(SpecBundleError::UndefinedTerm {
+                    kind,
+                    term: item.id.clone(),
+                });
+            }
+        }
+    }
+    if let Some(base) = &change.base
+        && base != &change.head
+        && base.version == change.head.version
+    {
+        return Err(SpecBundleError::VersionNotAdvanced {
+            base: base.version.clone(),
+            head: change.head.version.clone(),
+        });
+    }
+    let series = defined(&change.head.series);
+    let audiences = defined(&change.head.audiences);
+    let topics = defined(&change.head.topics);
+    let roles = defined(&change.head.roles);
+    for article in &change.articles {
+        if let Some(term) = article.series.as_deref() {
+            cites(&article.slug, "series", term, &series)?;
+        }
+        if let Some(term) = article.audience.as_deref() {
+            cites(&article.slug, "audience", term, &audiences)?;
+        }
+        for term in &article.topics {
+            cites(&article.slug, "topic", term, &topics)?;
+        }
+        for term in &article.roles {
+            cites(&article.slug, "role", term, &roles)?;
+        }
+    }
+    Ok(())
 }

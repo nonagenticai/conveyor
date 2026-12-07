@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 805,
-    "attrs": 763,
+    "actions": 806,
+    "attrs": 764,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "5db9923072eba64ec38c7b5d943610b9a702e4c464be3b4316bb064ebb224760",
-    "actions_json_sha256": "5010c1caf44dabb9cc768bcdf885859831b99ebc9bafee31eac92f4342b4814a",
+    "actions_sha256": "ef3dc114c4b17d8d4cbea38d87316cbbfe09cc7c9167f848a3c606e9dadb9c01",
+    "actions_json_sha256": "98e85958f3232cea80ff2d9d9a0e15870652584070cf34fb25f8ecfdbf6a851f",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2429,6 +2429,21 @@
     },
     {
       "name": "blog.rq",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.spec_bundle",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

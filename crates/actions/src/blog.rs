@@ -1204,3 +1204,41 @@ async fn review_waive(
         kind: "waiver".to_owned(),
     })
 }
+
+/// `blog.spec_bundle` — the pinned spec bundle: one version, every item defined, corpus migrated.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogSpecBundleOut {
+    pub accepted: bool,
+    pub content_ref: String,
+    pub version: String,
+    pub articles_checked: usize,
+    pub refusal: Option<String>,
+}
+
+/// Check one bundle change at its pinned `content_ref`: the vocabulary moves as one version,
+/// every item carries a definition, and no article cites a term the bundle does not define.
+#[crate::action(
+    name = "blog.spec_bundle",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_spec_bundle(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_domain::blog::SpecBundleChange,
+) -> Result<BlogSpecBundleOut, ActionError> {
+    let refusal = conveyor_domain::blog::check_spec_bundle(&input).err();
+    Ok(BlogSpecBundleOut {
+        accepted: refusal.is_none(),
+        content_ref: input.content_ref,
+        version: input.head.version,
+        articles_checked: input.articles.len(),
+        refusal: refusal.map(|error| error.to_string()),
+    })
+}
