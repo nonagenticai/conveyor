@@ -154,6 +154,9 @@ DATA=(
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
+  # or unreadable one yields no number, and the step runs the same helper the fixture does.
+  "bash scripts/ci/tests/ci_timing.sh"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
