@@ -100,6 +100,40 @@ fn probe_spec() -> ActionSpec {
 }
 inventory::submit! { conveyor_actions::registry::ActionRegistration::new(probe_spec) }
 
+/// A detached handler that refuses: the engine must still ledger the failed invocation.
+fn fail_handler(_pool: &PgPool, _ctx: HandlerCtx, _input: Value) -> DetachedFuture<'_> {
+    Box::pin(async move {
+        Err(ActionError::new(
+            422,
+            "probe_refused",
+            "the probe refused this call",
+        ))
+    })
+}
+
+fn fail_spec() -> ActionSpec {
+    ActionSpec {
+        name: Cow::Borrowed("test.detached_fail"),
+        version: 1,
+        kind: ActionKind::Internal,
+        input: SchemaRef::Compiled(probe_input),
+        output: SchemaRef::Compiled(probe_output),
+        scopes: Cow::Borrowed(&[]),
+        idempotent: true,
+        timeout_ms: 30_000,
+        effect: Effect::Read,
+        confirm: Confirm::None,
+        tenancy: Tenancy::Tenant,
+        agent: AgentHints::default(),
+        task_capable: false,
+        captures_usage: false,
+        artefact: None,
+        approval_target: None,
+        handler: HandlerRef::Detached(fail_handler),
+    }
+}
+inventory::submit! { conveyor_actions::registry::ActionRegistration::new(fail_spec) }
+
 fn request(seeded: &support::Seeded, key: &str) -> InvokeRequest {
     InvokeRequest {
         action: "test.detached_probe".to_owned(),
@@ -220,5 +254,42 @@ async fn a_detached_handler_runs_without_an_open_transaction() {
         CALLS.load(Ordering::SeqCst),
         1,
         "the refusal reached no handler"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_detached_call_is_ledgered() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(Duration::from_secs(10))
+        .connect(&pg.runtime_url)
+        .await
+        .expect("a single-connection runtime pool");
+
+    let mut req = request(&seeded, "fail-key");
+    req.action = "test.detached_fail".to_owned();
+    let error = conveyor_actions::invoke(&pool, conveyor_actions::registry(), seeded.tenant, req)
+        .await
+        .expect_err("the probe refuses");
+    assert_eq!(error.status, 422, "{error}");
+    assert_eq!(error.code, "probe_refused");
+
+    let (invocations, audits): (i64, i64) = sqlx::query_as(
+        "SELECT
+             (SELECT count(*) FROM action_invocation
+               WHERE tenant_id = $1 AND action = 'test.detached_fail'),
+             (SELECT count(*) FROM audit_event
+               WHERE tenant_id = $1 AND action = 'test.detached_fail')",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the failed call's bookkeeping");
+    assert_eq!(
+        (invocations, audits),
+        (1, 1),
+        "a refused call is ledgered exactly once"
     );
 }

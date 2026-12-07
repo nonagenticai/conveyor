@@ -1813,12 +1813,45 @@ async fn invoke_detached(
 
     let started = Instant::now();
     let work = handler(pool, ctx.clone(), input);
-    let output =
-        match tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), work).await {
-            Ok(result) => result?,
-            Err(_) => return Err(ActionError::timeout(name, timeout_ms)),
-        };
+    let outcome = tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), work).await;
     let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
+    let output = match outcome {
+        Ok(Ok(output)) => output,
+        Ok(Err(error)) => {
+            // A refusal is evidence like any other: the caller gets the typed error and the
+            // ledger sees the failed invocation (the internal path's rule).
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                error.outcome(),
+                error.audit_status(),
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(error);
+        }
+        Err(_) => {
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                "timeout",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(ActionError::timeout(name, timeout_ms));
+        }
+    };
     let response = InvocationResponse::new(
         output.value.clone(),
         request.request_id.clone(),

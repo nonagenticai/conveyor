@@ -602,11 +602,23 @@ async fn produce_in_session(
             .await;
         }
     };
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
-    let attached = store::benchmark::attach_session_tx(&mut tx, tenant, case_id, &job, attempt)
-        .await
-        .map_err(db)?;
-    tx.commit().await.map_err(db)?;
+    let attached = async {
+        let mut tx = store::begin_scoped(pool, tenant).await.map_err(db)?;
+        let attached = store::benchmark::attach_session_tx(&mut tx, tenant, case_id, &job, attempt)
+            .await
+            .map_err(db)?;
+        tx.commit().await.map_err(db)?;
+        Ok::<bool, JobFailure>(attached)
+    }
+    .await;
+    let attached = match attached {
+        Ok(attached) => attached,
+        Err(error) => {
+            // The session exists but nothing points at it: remove it rather than wait for the TTL.
+            ops.delete(&job).await;
+            return Err(error);
+        }
+    };
     if !attached {
         // A newer attempt owns the case now: this delivery abandons its session, never steals.
         ops.delete(&job).await;

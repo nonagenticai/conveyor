@@ -1019,7 +1019,7 @@ async fn a_redelivered_job_replays_and_buys_no_second_call() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_redelivery_with_a_new_attempt_gets_a_new_session() {
     let _serial = SERIAL.lock().await;
-    let _stub = stub();
+    let stub = stub();
     let db = common::TestDb::fresh().await;
     let fixture = fixture(&db, "A re-opened case is produced again.").await;
     let ops = FakeSession::new(WORKSPACE_DIFF);
@@ -1033,6 +1033,7 @@ async fn a_redelivery_with_a_new_attempt_gets_a_new_session() {
     )
     .await
     .expect("attempt one");
+    let after_first = stub.calls.lock().expect("calls").len();
     // A dead producer leaves its case pending with the attempt spent (the measured 2026-11-28
     // shape); the next delivery is a new attempt and must not reuse the dead session.
     sqlx::query(
@@ -1054,6 +1055,12 @@ async fn a_redelivery_with_a_new_attempt_gets_a_new_session() {
     )
     .await
     .expect("attempt two");
+    let after_second = stub.calls.lock().expect("calls").len();
+    assert!(
+        after_second > after_first,
+        "a new attempt buys its own model calls, never an earlier attempt's replay: \
+         {after_first} -> {after_second}"
+    );
 
     let names = ops.ensure_names();
     assert_eq!(names.len(), 2, "a second attempt ensures its own session");

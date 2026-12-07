@@ -816,7 +816,11 @@ where
             Some(Err(err)) => {
                 return Err(SessionError::Transport(format!("websocket read: {err}")));
             }
-            None => return Ok(()),
+            None => {
+                return Err(SessionError::Transport(
+                    "the exec stream ended without a close frame or a status".into(),
+                ));
+            }
         }
     }
 }
