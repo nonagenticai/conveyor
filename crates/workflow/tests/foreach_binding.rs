@@ -87,28 +87,24 @@ fn the_scheduler_resolves_the_second_item_into_every_body_template() {
     let mut engine = Engine::new(&definition).expect("starts");
     let mut rows: Vec<RecordedStep> = Vec::new();
 
-    // Drive one iteration at a time; the second iteration's input is the assertion.
-    for expected_iteration in 1..=2 {
-        let positions = Positions::new(&rows);
-        let plan = conveyor_workflow::scheduler::plan(
-            &definition,
-            &mut engine,
-            Uuid::nil(),
-            &ctx,
-            &positions,
-        )
-        .expect("plans");
-        match plan {
-            // The loop node itself records its resolved array.
-            Plan::Recorded(row) => {
-                assert_eq!(row.node_id, "L");
-                assert_eq!(row.status, RecordedStatus::Succeeded);
-                assert_eq!(row.output, json!({"items": 3, "foreach": [10, 20, 30]}));
-                rows.push(row);
-            }
-            plan => panic!("expected the loop row, got {plan:?}"),
+    // The loop node itself records its resolved array exactly once, before the first body node.
+    let positions = Positions::new(&rows);
+    let plan =
+        conveyor_workflow::scheduler::plan(&definition, &mut engine, Uuid::nil(), &ctx, &positions)
+            .expect("plans");
+    match plan {
+        Plan::Recorded(row) => {
+            assert_eq!(row.node_id, "L");
+            assert_eq!(row.status, RecordedStatus::Succeeded);
+            assert_eq!(row.output, json!({"items": 3, "foreach": [10, 20, 30]}));
+            rows.push(row);
         }
+        plan => panic!("expected the loop row, got {plan:?}"),
+    }
 
+    // Drive iterations 1 and 2, each body node in turn. The second iteration's input is the
+    // assertion: every body node's template reads `loops.L.item`, the current iteration's value.
+    for expected_iteration in 1..=2 {
         for node in ["B1", "B2"] {
             let positions = Positions::new(&rows);
             let plan = conveyor_workflow::scheduler::plan(
