@@ -86,10 +86,9 @@ async fn a_builder_published_document_does_not_close() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rule_only_approved_closure_gate_is_superseded() {
     let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     make_closure_decision_a_rule(&pg, &seeded, &project).await;
 
-    let delegation = support::delegation_ref(&running, TOKEN).await;
     let superseding = close_request(&running, &project, &delegation).await;
 
     let project_id: Uuid = project.parse().expect("the project uuid");
@@ -115,7 +114,7 @@ async fn a_rule_only_approved_closure_gate_is_superseded() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pending_closure_gate_refuses_a_second_request() {
     let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     let project_id: Uuid = project.parse().expect("the project uuid");
     sqlx::query(
         "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
@@ -128,7 +127,6 @@ async fn a_pending_closure_gate_refuses_a_second_request() {
     .await
     .expect("insert a pending closure gate");
 
-    let delegation = support::delegation_ref(&running, TOKEN).await;
     let (status, body) = running
         .invoke(
             "projects.close_request",
@@ -155,9 +153,8 @@ async fn a_pending_closure_gate_refuses_a_second_request() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_human_approved_closure_gate_refuses_a_second_request() {
     let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
 
-    let delegation = support::delegation_ref(&running, TOKEN).await;
     let (status, body) = running
         .invoke(
             "projects.close_request",
@@ -184,10 +181,9 @@ async fn a_human_approved_closure_gate_refuses_a_second_request() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_human_decision_on_the_superseding_gate_closes() {
     let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     make_closure_decision_a_rule(&pg, &seeded, &project).await;
 
-    let delegation = support::delegation_ref(&running, TOKEN).await;
     let superseding = close_request(&running, &project, &delegation).await;
     approve(&running, &superseding).await;
 
