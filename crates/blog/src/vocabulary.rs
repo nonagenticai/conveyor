@@ -315,8 +315,8 @@ fn parse_i18n_basenames(text: &str) -> BTreeSet<String> {
     }
 }
 
-/// sha256, lowercase hex.
-fn sha256_hex(bytes: &[u8]) -> String {
+/// sha256, lowercase hex. Public so the tests can assert the pinned fixtures' digests.
+pub fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(64);
     for byte in digest {

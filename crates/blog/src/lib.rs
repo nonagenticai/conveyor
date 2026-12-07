@@ -31,10 +31,12 @@ pub mod vocabulary;
 
 pub use contract::{
     ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, SlugVerdict,
-    check_article, check_corpus,
+    check_article, check_corpus, contrast_ratio,
 };
 pub use finding::{Finding, Severity};
 pub use manifest::{
     BLOG_KEYS, ManifestParseReport, ParsedManifest, SITE_KEYS, manifest_parse, parse_manifest,
 };
-pub use vocabulary::{LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary};
+pub use vocabulary::{
+    LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary, sha256_hex,
+};

@@ -53,7 +53,7 @@ fn build_vocabulary(taxonomy: &Path) -> Vocabulary {
 
 /// The pinned vocabulary (taxonomy at the B01 pin).
 pub fn vocabulary() -> Vocabulary {
-    build_vocabulary(&fixtures().join("homepage/taxonomy.v1.json"))
+    build_vocabulary(&fixtures().join("homepage/taxonomy-pinned.json"))
 }
 
 /// The renamed-taxonomy snapshot for the B09.7 migration report.

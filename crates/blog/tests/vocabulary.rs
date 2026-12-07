@@ -92,4 +92,57 @@ fn a_vocabulary_change_is_a_corpus_migration() {
     // The evidence names the ref the snapshot was read at.
     assert_eq!(report.content_ref, renamed.content_ref);
     assert!(report.digests.contains_key("taxonomy.json"));
+
+    // B09.7: conveyor still holds no taxonomy copy on the production path.
+    assert!(!common::repo_root().join("docs/blog/taxonomy.json").exists());
+}
+
+#[test]
+fn pinned_homepage_fixtures_match_the_content_ref() {
+    // The fixtures ARE verbatim copies of the homepage files at the B01 pin, so their sha256 must
+    // equal the digests recorded for commit e181075b3bc3. Any drift or edit fails here.
+    let home = common::fixtures().join("homepage");
+    let manifest = std::fs::read_to_string(home.join("PINNED.sha256")).expect("PINNED.sha256");
+    assert!(
+        manifest.contains("e181075b3bc3b1cce6c9fdb9193610d8a51f4afd"),
+        "the manifest must name the pinned commit"
+    );
+    let mut checked = 0;
+    for line in manifest.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (digest, name) = line.split_once("  ").expect("`<sha256>  <file>`");
+        let bytes = std::fs::read(home.join(name)).expect("a pinned fixture");
+        assert_eq!(
+            conveyor_blog::sha256_hex(&bytes),
+            digest,
+            "{name} drifted from the pinned ref"
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 5, "five verbatim pinned files");
+}
+
+#[test]
+fn production_holds_no_vocabulary_copy() {
+    // The pinned files live under fixtures/ and are digest-checked there; the production path
+    // (`docs/blog/<file>`) the loader would read must hold none of them.
+    let blog = common::repo_root().join("docs/blog");
+    for canonical in [
+        "taxonomy.json",
+        "role-map.md",
+        "research-questions.md",
+        "sources.toml",
+    ] {
+        assert!(
+            !blog.join(canonical).exists(),
+            "docs/blog/{canonical} must not exist"
+        );
+    }
+    assert!(
+        blog.join("fixtures/homepage/PINNED.sha256").is_file(),
+        "the pinned fixtures carry their recorded digests"
+    );
 }

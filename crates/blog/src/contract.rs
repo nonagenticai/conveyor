@@ -734,6 +734,59 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     verdicts.insert("furniture".to_string(), verdict(furniture_absent));
 
+    // -- styling and accessibility (BLOG-SPEC §11) -------------------------
+    // The article reuses the site's declared classes and shell, and carries no skipped heading
+    // level, no unlabelled image, no captionless table or figure, and no declared text/background
+    // pair below WCAG AA. (The site-wide text/background pair lives in `/site.css`, which the
+    // article bundle does not carry; that pair is B07's `make verify` gate — see #1721.)
+    let mut a11y_ok = true;
+    let missing_classes = missing_article_classes(body, !declared.is_empty() || !cited.is_empty());
+    if !missing_classes.is_empty() {
+        collector.push(
+            "a11y.classes",
+            Severity::Error,
+            format!(
+                "required article classes/shell missing: {}",
+                missing_classes.join(", ")
+            ),
+        );
+        a11y_ok = false;
+    }
+    if let Some((from, to)) = skipped_heading(body) {
+        collector.push(
+            "a11y.heading_order",
+            Severity::Error,
+            format!("heading level skips from h{from} to h{to}"),
+        );
+        a11y_ok = false;
+    }
+    let unlabelled = images_without_alt(body);
+    if unlabelled > 0 {
+        collector.push(
+            "a11y.img_alt",
+            Severity::Error,
+            format!("{unlabelled} image(s) have no alt text"),
+        );
+        a11y_ok = false;
+    }
+    if let Some(reason) = table_accessibility_gap(body) {
+        collector.push("a11y.table_header", Severity::Error, reason);
+        a11y_ok = false;
+    }
+    if let Some(reason) = figure_caption_gap(body) {
+        collector.push("a11y.figure_caption", Severity::Error, reason);
+        a11y_ok = false;
+    }
+    if let Some((foreground, background, ratio)) = low_contrast_pair(body) {
+        collector.push(
+            "a11y.contrast",
+            Severity::Error,
+            format!("declared text/background {foreground} on {background} is {ratio:.2}:1; WCAG AA needs 4.5:1"),
+        );
+        a11y_ok = false;
+    }
+    verdicts.insert("a11y".to_string(), verdict(a11y_ok));
+
     // -- length -------------------------------------------------------------
     let (lo, hi) = band;
     if !(lo..=hi).contains(&words) {
@@ -1014,6 +1067,156 @@ fn cite_regex(sources: &BTreeSet<String>) -> Regex {
     Regex::new(&pattern).expect("cite regex")
 }
 
+// ── §11 styling and accessibility ────────────────────────────────────────────────────────
+
+/// Every class token declared in a `class="…"` attribute anywhere in the body.
+fn class_names(body: &str) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    for caps in class_attr_regex().captures_iter(body) {
+        if let Some(value) = caps.get(1) {
+            for token in value.as_str().split_whitespace() {
+                names.insert(token.to_string());
+            }
+        }
+    }
+    names
+}
+
+fn has_class(body: &str, class: &str) -> bool {
+    class_names(body).contains(class)
+}
+
+/// The shell and classes the article must reuse; a per-article layout is not allowed.
+fn missing_article_classes(body: &str, cites: bool) -> Vec<&'static str> {
+    let names = class_names(body);
+    let mut missing = Vec::new();
+    if !main_shell_regex().is_match(body) {
+        missing.push("main#main");
+    }
+    for class in ["hero", "wrap", "hero-inner", "measure", "lede"] {
+        if !names.contains(class) {
+            missing.push(class);
+        }
+    }
+    if cites && !names.contains("cite") {
+        missing.push("cite");
+    }
+    missing
+}
+
+/// The first heading-level jump that skips a level (e.g. h1 straight to h3).
+fn skipped_heading(body: &str) -> Option<(u32, u32)> {
+    let levels: Vec<u32> = heading_regex()
+        .captures_iter(body)
+        .filter_map(|caps| caps.get(1).and_then(|m| m.as_str().parse().ok()))
+        .collect();
+    let mut previous: Option<u32> = None;
+    for level in levels {
+        if let Some(prior) = previous {
+            if level > prior + 1 {
+                return Some((prior, level));
+            }
+        }
+        previous = Some(level);
+    }
+    None
+}
+
+fn images_without_alt(body: &str) -> usize {
+    img_tag_regex()
+        .find_iter(body)
+        .filter(|image| !img_alt_regex().is_match(image.as_str()))
+        .count()
+}
+
+fn table_accessibility_gap(body: &str) -> Option<String> {
+    if !has_class(body, "kn-table") {
+        return None;
+    }
+    if !caption_regex().is_match(body) {
+        return Some("a .kn-table has no <caption>".to_string());
+    }
+    if body.to_ascii_lowercase().contains("<th") && !th_scope_regex().is_match(body) {
+        return Some("a .kn-table header cell lacks th scope".to_string());
+    }
+    None
+}
+
+fn figure_caption_gap(body: &str) -> Option<String> {
+    if has_class(body, "fig") && !figcaption_regex().is_match(body) {
+        return Some("a .fig figure has no <figcaption>".to_string());
+    }
+    None
+}
+
+/// A declared inline text/background pair below WCAG AA. Only pairs the article bundle itself
+/// declares are computable here; the site-wide pair lives in `/site.css` (B07's gate).
+fn low_contrast_pair(body: &str) -> Option<(String, String, f64)> {
+    let color = Regex::new(r"(?i)(?:^|;)\s*color\s*:\s*(#[0-9a-fA-F]{3,6})").ok()?;
+    let background =
+        Regex::new(r"(?i)(?:^|;)\s*background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,6})").ok()?;
+    for caps in style_attr_regex().captures_iter(body) {
+        let declarations = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+        let (foreground, backdrop) = match (
+            color.captures(declarations),
+            background.captures(declarations),
+        ) {
+            (Some(foreground), Some(backdrop)) => (foreground, backdrop),
+            _ => continue,
+        };
+        let foreground = foreground.get(1)?.as_str().to_string();
+        let backdrop = backdrop.get(1)?.as_str().to_string();
+        if let Some(ratio) = contrast_ratio(&foreground, &backdrop) {
+            if ratio < 4.5 {
+                return Some((foreground, backdrop, ratio));
+            }
+        }
+    }
+    None
+}
+
+/// The WCAG 2.x contrast ratio between two `#rgb`/`#rrggbb` colours, or `None` if either is not
+/// a hex colour. AA for normal text is at least 4.5:1.
+pub fn contrast_ratio(foreground: &str, background: &str) -> Option<f64> {
+    let foreground = relative_luminance(foreground)?;
+    let background = relative_luminance(background)?;
+    let (high, low) = if foreground > background {
+        (foreground, background)
+    } else {
+        (background, foreground)
+    };
+    Some((high + 0.05) / (low + 0.05))
+}
+
+fn relative_luminance(hex: &str) -> Option<f64> {
+    let (red, green, blue) = hex_rgb(hex)?;
+    Some(0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue))
+}
+
+fn hex_rgb(hex: &str) -> Option<(f64, f64, f64)> {
+    let digits = hex.strip_prefix('#')?;
+    let expanded = match digits.len() {
+        3 => digits
+            .chars()
+            .flat_map(|character| std::iter::repeat(character).take(2))
+            .collect::<String>(),
+        6 => digits.to_string(),
+        _ => return None,
+    };
+    let red = u8::from_str_radix(&expanded[0..2], 16).ok()? as f64 / 255.0;
+    let green = u8::from_str_radix(&expanded[2..4], 16).ok()? as f64 / 255.0;
+    let blue = u8::from_str_radix(&expanded[4..6], 16).ok()? as f64 / 255.0;
+    Some((red, green, blue))
+}
+
+fn channel(linear: f64) -> f64 {
+    if linear <= 0.03928 {
+        linear / 12.92
+    } else {
+        ((linear + 0.055) / 1.055).powf(2.4)
+    }
+}
+
 macro_rules! regex {
     ($fn_name:ident, $pattern:literal, $label:literal) => {
         fn $fn_name() -> &'static Regex {
@@ -1062,4 +1265,29 @@ regex!(
     related_regex,
     r#"(?i)(class\s*=\s*"[^"]*\brelated\b[^"]*"|id\s*=\s*"related")"#,
     "related regex"
+);
+regex!(
+    class_attr_regex,
+    r#"class\s*=\s*"([^"]*)""#,
+    "class attribute regex"
+);
+regex!(
+    main_shell_regex,
+    r#"<main[^>]*\bid="main""#,
+    "main shell regex"
+);
+regex!(heading_regex, r"<h([1-6])\b", "heading regex");
+regex!(img_tag_regex, r"<img\b[^>]*>", "img tag regex");
+regex!(img_alt_regex, r#"\balt\s*="#, "img alt regex");
+regex!(caption_regex, r"(?i)<caption\b", "caption regex");
+regex!(
+    th_scope_regex,
+    r#"(?i)<th\b[^>]*\bscope\s*="#,
+    "th scope regex"
+);
+regex!(figcaption_regex, r"(?i)<figcaption\b", "figcaption regex");
+regex!(
+    style_attr_regex,
+    r#"style\s*=\s*"([^"]*)""#,
+    "style attribute regex"
 );
