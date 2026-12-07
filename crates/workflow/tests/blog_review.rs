@@ -88,7 +88,7 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                 };
                 let next = apply_fixer(&sections, &request).expect("a known beat");
                 fix_scope_ok &= changed_beats(&sections, &next) == vec!["transfer".to_string()];
-                engine.succeeded(&definition, &id, None).expect("advance")
+                engine.succeeded(&definition, id, None).expect("advance")
             }
             id if id.starts_with("recheck.") => {
                 loop_state
@@ -98,7 +98,7 @@ fn drive(writer_run: &str, verifier_run: &str) -> Driven {
                     })
                     .expect("within the three-attempt bound");
                 last_decision = Some(loop_state.decision());
-                engine.succeeded(&definition, &id, None).expect("advance")
+                engine.succeeded(&definition, id, None).expect("advance")
             }
             _ => engine.succeeded(&definition, &id, None).expect("advance"),
         }
