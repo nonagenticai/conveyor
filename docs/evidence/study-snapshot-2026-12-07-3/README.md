@@ -3,7 +3,8 @@
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
 It carries the measured values, the exact command, the deployed image and binary digests, the
-snapshot manifest's git sha and migration, and the sha256 of the four source projections
+snapshot's git sha and the live primary's migration at the read instant, and the sha256 of the
+four source projections
 (`programme.json`, `msp.json`, `architecture.json`, `artefacts.json`), each serialized as canonical
 JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.
 

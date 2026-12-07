@@ -50,6 +50,11 @@
       "live_without_compliance_review": 99,
       "projects_with_live_contract": 52,
       "projects_without_live_contract": 3,
+      "projects_without_live_contract_keys": [
+        "BLOG-PROGRAMME",
+        "M0",
+        "S06a"
+      ],
       "superseded": 118,
       "total": 268
     },

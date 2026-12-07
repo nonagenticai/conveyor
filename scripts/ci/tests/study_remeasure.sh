@@ -57,15 +57,24 @@ fi
 PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 if [ -n "$LATEST" ] && [ -f "$PAGE" ]; then
   documents="$(jq -r '.figures.artefacts.documents' "$figures")"
+  published="$(jq -r '.figures.artefacts.documents_published' "$figures")"
   total="$(jq -r '.figures.contracts.total' "$figures")"
   live="$(jq -r '.figures.contracts.live' "$figures")"
   superseded="$(jq -r '.figures.contracts.superseded' "$figures")"
   documents_fmt="$(python3 -c 'import sys; print(f"{int(sys.argv[1]):,}")' "$documents")"
-  if grep -qF "$documents_fmt of $documents_fmt documents" "$PAGE" \
-      && grep -qF "$total architecture contracts: $live live and $superseded superseded" "$PAGE"; then
-    ok "the design page states the newest evidence's documents ($documents_fmt) and contracts ($total/$live/$superseded)"
+  published_fmt="$(python3 -c 'import sys; print(f"{int(sys.argv[1]):,}")' "$published")"
+  contracts_block="$(grep -A2 -F "architecture contracts:" "$PAGE")"
+  missing_keys=""
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    printf '%s' "$contracts_block" | grep -qF "$key" || missing_keys="$missing_keys $key"
+  done < <(jq -r '.figures.contracts.projects_without_live_contract_keys[]?' "$figures")
+  if grep -qF "$published_fmt of $documents_fmt documents" "$PAGE" \
+      && grep -qF "$total architecture contracts: $live live and $superseded superseded" "$PAGE" \
+      && [ -z "$missing_keys" ]; then
+    ok "the design page states the newest evidence's documents ($published_fmt of $documents_fmt) and contracts ($total/$live/$superseded), naming every project without a live contract"
   else
-    bad "the design page must state $documents_fmt documents and $total architecture contracts ($live live, $superseded superseded)"
+    bad "the design page must state $published_fmt of $documents_fmt documents, $total architecture contracts ($live live, $superseded superseded) and name the projects without a live contract:$missing_keys"
   fi
 else
   bad "the newest evidence or the design page is missing for the page-figure check"
