@@ -85,9 +85,11 @@ fn no_handler_calls_a_service_directly() {
     //     reachable only from the broker (`Authority::Internal`), re-checks the source's egress
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
-    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
-    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
-    //     failure; the credential is a caller-named tenant secret held only in the client. Added
+    //   * `research_evidence.rs` — #1715's research family. The book query must set `X-Tenant-Id`
+    //     from the caller's tenancy (an external handler would let a caller forge it), and the other
+    //     reads must return a typed `unavailable`/`not_found` rather than the engine's failed call;
+    //     the composite web capture also stores a content-addressed document. Same shape as
+    //     `ingest.rs`/`produce.rs`; every call has a bounded deadline and a typed absence. Added
     //     2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
     const ALLOWED: [&str; 13] = [
@@ -103,7 +105,7 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
-        "registry.rs",
+        "research_evidence.rs",
     ];
 
     let mut offenders = Vec::new();
@@ -223,11 +225,9 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 15] = [
+    const PREFIXES: [(&str, &str); 13] = [
         ("fixtures", ""),
         ("image_gen", ""),
-        // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
-        ("unlimited_svg", ""),
         ("coding", "/api"),
         ("strata_rag", "/api"),
         ("inference", "/api"),
@@ -245,9 +245,6 @@ fn every_external_action_declares_its_services_path_prefix() {
         // #1673: the media binary mounts /api/search, /api/collections, /api/score and
         // /api/search/sources (apps/research/src/media/mod.rs).
         ("media_discovery", "/api"),
-        // #1743: the discovery binary mounts /api/discovery/sources, /search, /papers/* and
-        // /snowball (apps/research/src/discovery/router.rs).
-        ("discovery", "/api"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();
