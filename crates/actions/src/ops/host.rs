@@ -378,7 +378,7 @@ async fn ops_host_logs(
     name = "ops.host_metrics",
     version = 1,
     kind = "internal",
-    scopes = ["integrations:read"],
+    scopes = ["ops:read"],
     idempotent = true,
     timeout_ms = 30000,
     effect = "read",

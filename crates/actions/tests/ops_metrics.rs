@@ -97,6 +97,8 @@ fn configure(directory: &std::path::Path, body: &str, code: i32) {
 const METRICS: &str = r#"{"verb":"metrics","mechanism":"launchctl","cpu":{"load_1":0.75,"load_5":0.5,"load_15":0.25,"cores":8},"memory":{"total_bytes":16000000000,"used_bytes":6000000000},"disk":{"mount":"/","total_bytes":1000000000,"used_bytes":400000000,"available_bytes":600000000},"captured_at_unix_ms":1700000000000}"#;
 
 /// P1.1 — a registered host's CPU, memory and disk come back typed, with the sample's timestamp.
+///
+/// @verify=P1.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_metric_read_returns_the_hosts_sample() {
     let pg = support::Pg::fresh().await;
@@ -130,6 +132,8 @@ async fn the_metric_read_returns_the_hosts_sample() {
 }
 
 /// P1.2 — a registered host whose agent fails surfaces the refusal; no metric value is invented.
+///
+/// @verify=P1.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_agent_failure_is_a_problem_not_a_value() {
     let pg = support::Pg::fresh().await;
@@ -179,16 +183,18 @@ async fn an_unregistered_host_refuses() {
     assert_eq!(error.code, "host_not_registered");
 }
 
-/// P1.3 — a caller whose stored policy withdraws `integrations:read` is refused before the
-/// handler. Every built-in role holds the read scope, so the tenant's override is the way the
+/// P1.3 — a caller whose stored policy withdraws `ops:read` is refused before the handler.
+/// Every built-in role holds the read scope (#1388), so the tenant's override is the way the
 /// refusal is expressed; a 403 (not the handler's 404) proves the gate ran first.
+///
+/// @verify=P1.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_withheld_scope_is_refused_before_the_handler() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
     let mut overrides = BTreeMap::new();
-    overrides.insert("integrations:read".to_owned(), false);
+    overrides.insert("ops:read".to_owned(), false);
 
     let error = invoke(
         &pg.runtime,
