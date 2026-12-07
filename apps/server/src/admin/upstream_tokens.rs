@@ -19,9 +19,9 @@
 //! a mint) its expiry.
 
 use conveyor_auth::LicenceSyncClient;
-use conveyor_domain::Version;
+use conveyor_domain::{TenantId, Version};
 use conveyor_store as store;
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -50,6 +50,16 @@ pub enum UpstreamService {
 }
 
 impl UpstreamService {
+    /// Every upstream the refresh walks. One list, so a new service cannot be forgotten by the
+    /// scheduled refresh (#1768).
+    pub const ALL: [UpstreamService; 5] = [
+        UpstreamService::Laya,
+        UpstreamService::Inference,
+        UpstreamService::Speech,
+        UpstreamService::Strata,
+        UpstreamService::Lean4,
+    ];
+
     /// The sealed secret's name — the key the engine's `auth` (or a binding alias) names.
     pub fn secret(self) -> &'static str {
         match self {
@@ -181,6 +191,103 @@ pub async fn fill(
         source: source_name,
         expires_at,
     })
+}
+
+/// What one refresh pass did — never the tokens.
+#[derive(Debug, Default)]
+pub struct RefreshReport {
+    /// The secrets rotated, with their new expiry.
+    pub refreshed: Vec<Filled>,
+    /// The existing rows left alone because they are BYO/raw, not a licences envelope.
+    pub skipped: Vec<&'static str>,
+    /// The rows that could not be refreshed, with the reason (never the token).
+    pub failed: Vec<(&'static str, String)>,
+}
+
+/// Refresh every minted upstream secret the tenant already has (#1768).
+///
+/// A row is refreshed only when it exists **and** its value is a `source: "licences"` envelope;
+/// a BYO/raw row is never rewritten and an absent row is never created. The mint goes through
+/// the service's own licences app, so rotating lean4 cannot touch inference.
+///
+/// The mint has a hard 60-minute cap (`apps/licenses`' route accepts `ttl_minutes` 1..=60), so
+/// the worker runs this every 15 minutes. A refusal or transport failure is reported, not
+/// swallowed and not retried here: the next schedule tick is the retry.
+pub async fn refresh_minted_tokens(
+    pool: &PgPool,
+    minter: &LicenceSyncClient,
+    tenant: TenantId,
+) -> RefreshReport {
+    let mut report = RefreshReport::default();
+    let slug = match store::tenants::slug_by_id(pool, tenant.as_uuid()).await {
+        Ok(Some(slug)) => slug,
+        Ok(None) => {
+            report
+                .failed
+                .push(("tenant", "the tenant has no slug".to_owned()));
+            return report;
+        }
+        Err(error) => {
+            report
+                .failed
+                .push(("tenant", format!("read the tenant slug: {error}")));
+            return report;
+        }
+    };
+    for service in UpstreamService::ALL {
+        let name = service.secret();
+        let value = match read_secret(pool, tenant, name).await {
+            Ok(Some(value)) => value,
+            // Absent is the tenant never using the service: never create a row for it.
+            Ok(None) => continue,
+            Err(error) => {
+                report.failed.push((name, error));
+                continue;
+            }
+        };
+        if !is_minted_envelope(&value) {
+            report.skipped.push(name);
+            continue;
+        }
+        match fill(pool, Some(minter), &slug, service, TokenSource::Mint).await {
+            Ok(filled) => report.refreshed.push(filled),
+            Err(error) => report.failed.push((name, error)),
+        }
+    }
+    report
+}
+
+/// Read one sealed secret, distinguishing absent from unreadable. The read is tenant-scoped and
+/// rolled back; the value is dropped here and never logged.
+async fn read_secret(
+    pool: &PgPool,
+    tenant: TenantId,
+    name: &str,
+) -> Result<Option<Vec<u8>>, String> {
+    let mut tx = store::begin_scoped(pool, tenant)
+        .await
+        .map_err(|error| format!("begin the {name} read: {error}"))?;
+    let opened = store::secret::open_named_tx(&mut tx, tenant, name).await;
+    let _ = tx.rollback().await;
+    match opened {
+        Ok(value) => Ok(Some(value)),
+        Err(store::secret::SecretError::NotFound) => Ok(None),
+        Err(error) => Err(format!("open {name}: {error}")),
+    }
+}
+
+/// A minted row is the JSON envelope `fill` writes; a BYO row is the raw token. Anything that is
+/// not that envelope is left alone.
+fn is_minted_envelope(value: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(value)
+        .ok()
+        .and_then(|document| {
+            document
+                .get("source")
+                .and_then(Value::as_str)
+                .map(|source| source == "licences")
+        })
+        .unwrap_or(false)
 }
 
 #[cfg(test)]

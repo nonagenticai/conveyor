@@ -133,3 +133,77 @@ async fn entries_read_back_after_write() {
     assert_eq!(rows[1]["axis_a"], "PR-2", "{read}");
     assert_eq!(rows[1]["value"], "second", "{read}");
 }
+
+/// `@verify=ARTREPL.1` — an update can replace its entry set: with `replace_entries` the stored
+/// entries are exactly the payload's, and without it an omitted entry is left untouched (#1736).
+///
+/// Measured on T10's live head: a superseded predecessor's `axis_b` key survived every upsert, so
+/// the head carried 18 entries for a 15-step SOP. The replace deletes the rows the payload does
+/// not name in the same transaction as the insert.
+#[tokio::test]
+async fn an_update_can_replace_the_entry_set() {
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let created = create_two_entries(&f).await;
+    let id = arch::id_of(&created);
+    let version = created["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("the created version: {created}"));
+
+    // Without the flag the documented upsert contract holds: PR-2 is omitted and survives.
+    let etag = format!("\"{version}\"");
+    let updated = arch::ok(
+        &f.running,
+        "architecture.artifacts_update",
+        json!({
+            "id": id,
+            "entries": [{ "axis_a": "PR-1", "value": "solo", "position": 0 }],
+        }),
+        Some(&etag),
+    )
+    .await;
+    let kept = updated["entries"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the update response carries its stored entries: {updated}"));
+    assert_eq!(
+        kept.len(),
+        2,
+        "an omitted entry is left untouched: {updated}"
+    );
+    let version = updated["version"]
+        .as_i64()
+        .unwrap_or_else(|| panic!("the updated version: {updated}"));
+
+    // With replace_entries the payload is the full set: PR-2 is removed.
+    let etag = format!("\"{version}\"");
+    let replaced = arch::ok(
+        &f.running,
+        "architecture.artifacts_update",
+        json!({
+            "id": id,
+            "replace_entries": true,
+            "entries": [{ "axis_a": "PR-1", "value": "solo", "position": 0 }],
+        }),
+        Some(&etag),
+    )
+    .await;
+    let rows = replaced["entries"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the replace response carries its stored entries: {replaced}"));
+    assert_eq!(rows.len(), 1, "the payload is the full set: {replaced}");
+    assert_eq!(rows[0]["axis_a"], "PR-1", "{replaced}");
+
+    // The child read proves the stored set, not just the response echo.
+    let read = arch::ok(
+        &f.running,
+        "architecture.artifacts_entries",
+        json!({ "id": id }),
+        None,
+    )
+    .await;
+    let stored = read["items"]
+        .as_array()
+        .unwrap_or_else(|| panic!("the entries read: {read}"));
+    assert_eq!(stored.len(), 1, "{read}");
+    assert_eq!(stored[0]["axis_a"], "PR-1", "{read}");
+}
