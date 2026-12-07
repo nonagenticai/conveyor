@@ -45,6 +45,9 @@ DATA=(
   # their committed evidence (the operator path cannot run in CI).
   "bash scripts/ci/tests/check-p0-notation.sh"
   "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
+  # operator path cannot run in CI, so the committed read-backs are asserted.
+  "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
@@ -56,6 +59,8 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -119,6 +124,8 @@ DATA=(
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
@@ -163,6 +170,9 @@ DATA=(
   "bash scripts/ci/tests/role_bindings.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

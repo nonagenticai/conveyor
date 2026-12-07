@@ -1,0 +1,3 @@
+# out-rework on BLOG-PROGRAMME — Benefits
+
+Action `view_objects.create`.

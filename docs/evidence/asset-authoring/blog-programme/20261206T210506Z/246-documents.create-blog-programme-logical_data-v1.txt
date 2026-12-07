@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Logical data — the render
+
+Action `documents.create` (image/svg+xml, 4827 bytes) of the published graph 145cb1197032.

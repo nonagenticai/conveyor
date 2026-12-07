@@ -1,6 +1,6 @@
 import { expect, test } from "./fixture";
 
-import { invoke } from "./helpers";
+import { createBoardCard, getJson, invoke } from "./helpers";
 
 // T20 U5 (#1182) — `/organisation/positions/:id`: one seat's chain, its delegations with their
 // expiry, and the escalation each decision class resolves to; a vacant seat and an unknown id
@@ -89,4 +89,32 @@ test("a vacant seat says vacant", async ({ page, request }) => {
 test("an unknown seat id is a not-found state", async ({ page }) => {
   await page.goto("/organisation/positions/00000000-0000-4000-8000-000000000000");
   await expect(page.getByText("No such seat.")).toBeVisible();
+});
+
+// conveyor#1702 D4 — the seat's computed queues render the card that belongs to it.
+test("@verify=D4.3 a seat's queue and working set render its live card", async ({
+  page,
+  request,
+}) => {
+  const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
+  const programmeId = await programme(request, `Queue programme ${Date.now()}`);
+  const seatId = await seat(request, {
+    chain: "change",
+    scope_kind: "programme",
+    scope_id: programmeId,
+    holder_user_id: me.principal.id,
+    title: `Queue seat ${Date.now()}`,
+  });
+  const fixture = await createBoardCard(request, `Queue card ${Date.now()}`);
+  await invoke(
+    request,
+    "cards.claim",
+    { card_id: fixture.card.id, ttl_s: 900 },
+    fixture.card.version,
+  );
+
+  await page.goto(`/organisation/positions/${seatId}`);
+  await expect(page.getByTestId("seat-queue")).toContainText(fixture.card.name);
+  await expect(page.getByTestId("seat-working-set")).toContainText(fixture.card.name);
+  await expect(page.getByTestId("seat-team-queue")).toBeVisible();
 });

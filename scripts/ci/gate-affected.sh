@@ -13,6 +13,8 @@
 #   2. the tests that name a changed constant AND still carry its old value (#1079);
 #   2b. the affected packages' own tests (#1678): the closure `affected.sh` returns is the diff's
 #      real test surface, so a stale expectation in one of its tests reds here, not in CI's shard;
+#   2/2b each pass `--test-threads=1`: the affected tests run serially, so this shard does not
+#      diverge from CI's per-test-process isolation (nextest) (#1744; test-side #1706);
 #   3. a migration version added on BOTH this branch and origin/main (a collision);
 #   4. a stale or missing artifact behind a compile error (a phantom symbol OR a missing rlib)
 #      → clean -p, retry once;
@@ -350,8 +352,8 @@ $files"
         failed=1
       else
         args=(); for p in $PKGS; do args+=(-p "$p"); done
-        echo "check 2: cargo test -p $PKGS --lib --tests"
-        run_guarded test "${args[@]}" --lib --tests || failed=1
+        echo "check 2: cargo test -p $PKGS --lib --tests -- --test-threads=1"
+        run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
       fi
     fi
   else
@@ -367,7 +369,9 @@ fi
 # test, so check 2 printed "no changed numeric constant" and the stale expectation reded first in
 # CI's shard. `affected.sh`'s closure is the diff's real test surface — check 1 already
 # clippy-scopes the same set — so its test targets run here, under check 2's TEST_DATABASE_URL
-# bound. A diff with no Rust package (docs-only) runs no test target.
+# bound. A diff with no Rust package (docs-only) runs no test target. Both 2 and 2b pass
+# `--test-threads=1`, so the affected tests run serially instead of sharing one harness process:
+# the local shard matches CI's per-test-process isolation (nextest) (#1744; test-side #1706).
 if [ -n "$CHANGED" ]; then
   TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
   if [ -n "$TEST_PKGS" ]; then
@@ -376,8 +380,8 @@ if [ -n "$CHANGED" ]; then
       failed=1
     else
       args=(); for p in $TEST_PKGS; do args+=(-p "$p"); done
-      echo "check 2b: cargo test -p $TEST_PKGS --lib --tests"
-      run_guarded test "${args[@]}" --lib --tests || failed=1
+      echo "check 2b: cargo test -p $TEST_PKGS --lib --tests -- --test-threads=1"
+      run_guarded test "${args[@]}" --lib --tests -- --test-threads=1 || failed=1
     fi
   else
     echo "check 2b: no Rust package is affected"

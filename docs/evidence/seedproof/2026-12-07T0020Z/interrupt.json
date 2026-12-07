@@ -1,0 +1,11 @@
+{
+ "id": "01a24da1-a20b-70b6-b6c6-b0c1e1498390",
+ "interrupted_card_id": "01a24da0-d6b4-7b62-bea9-4b491607ef05",
+ "failed_run_id": "01a24da1-4381-7278-b10c-267d50a1f511",
+ "signature": "process_step_failed|seedproof2.failing|1",
+ "state": "remedied",
+ "triage_class": "conveyor_defect",
+ "confidence": 0.85,
+ "narrative": "The card \"Seed proof 2 interrupted card\" was created as part of a fresh-tenant seed proof re-run but immediately failed with a [BLOCKED/flow_error] on run 01a24da1-4381-7278-b10c-267d50a1f511. The card has no job binding, no description, no assignee, and no custom fields \u2014 it was never properly configured for execution. The flow_error indicates the conveyor's flow engine could not process the card, which points to a defect in the conveyor pipeline (e.g., the seed script or flow configuration failed to set up the card correctly before triggering the run). This is not a transient issue (the card was never runnable), not a job defect (no job was bound), and not a project decision (the seed proof is an automated test). The most likely root cause is a conveyor defect in the seed proof setup or flow configuration.",
+ "created_at": "2026-12-07T00:12:46.884487+01:00"
+}

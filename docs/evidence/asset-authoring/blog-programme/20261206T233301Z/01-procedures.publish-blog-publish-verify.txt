@@ -1,0 +1,3 @@
+# Publish the blog-publish-verify procedure
+
+Action `procedures.publish` with approval 01a24db1-db70-77f4-a30b-1906d54f1822.

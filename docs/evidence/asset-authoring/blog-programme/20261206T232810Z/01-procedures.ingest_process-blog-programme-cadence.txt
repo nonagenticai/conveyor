@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Programme cadence
+
+Action `procedures.ingest_process` from processes/blog-programme-cadence.bpmn (7610799836bf). The source lands as a governed sop_source asset.

@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::api::{ApiError, Client, InvokeOptions, Page};
 use crate::components::{Empty, ErrorPanel, StatusPill};
-use crate::sheet::{RecordBinding, RecordSheet, manifest_actions};
+use crate::sheet::{ActionSheet, RecordBinding, RecordSheet, manifest_actions};
 use crate::state::AppCtx;
 
 fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, ApiError> {
@@ -31,6 +31,9 @@ struct MeetingRow {
     meeting_type_name: String,
     #[serde(default)]
     meeting_type_version: i64,
+    /// The card the meeting is convened on — the subject a discussion thread anchors to.
+    #[serde(default)]
+    card_id: String,
     #[serde(default)]
     decision_rule: String,
     #[serde(default)]
@@ -262,6 +265,7 @@ pub fn MeetingsScreen() -> impl IntoView {
                     }.into_any(),
                 })}
             </Suspense>
+            <ThreadsPanel title="Threads"/>
         </section>
     }
 }
@@ -431,6 +435,11 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                                     </ul>
                                 }.into_any()
                             }}
+                            <ThreadsPanel
+                                title="Discussion"
+                                subject_kind="card"
+                                subject_id=meeting.card_id.clone()
+                            />
                             <h2>"Positions"</h2>
                             {if positions.is_empty() {
                                 view! { <p class="muted">"No position recorded yet."</p> }.into_any()
@@ -482,6 +491,294 @@ pub fn MeetingRoomScreen() -> impl IntoView {
                     }
                 })}
             </Suspense>
+        </section>
+    }
+}
+
+// ── collaboration threads (conveyor#1702 D4) ─────────────────────────────────────────────
+
+/// One thread as `messages.list` returns it.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ThreadRow {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    subject_kind: String,
+    #[serde(default)]
+    subject_id: String,
+    #[serde(default)]
+    position_id: String,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    version: i64,
+}
+
+/// One note in a thread log.
+#[derive(Clone, Debug, Default, Deserialize)]
+struct NoteRow {
+    #[serde(default)]
+    from_position_id: Option<String>,
+    #[serde(default)]
+    to_position_id: Option<String>,
+    #[serde(default)]
+    intent: Option<String>,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    created_at: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+struct ThreadsPayload {
+    #[serde(default)]
+    threads: Vec<ThreadRow>,
+    #[serde(default)]
+    messages: Vec<NoteRow>,
+}
+
+/// A sheet opened from this panel: the action plus the values the row pre-binds.
+#[derive(Clone, Debug)]
+struct SheetOpen {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// Threads anchored to a card or an approval. With no subject it lists the tenant's open
+/// threads; on a meeting room it narrows to the meeting's own card, which is the only
+/// collaboration the messaging model anchors to (a thread never attaches to a meeting).
+#[component]
+fn ThreadsPanel(
+    #[prop(into)] title: String,
+    #[prop(into, default = String::new())] subject_kind: String,
+    #[prop(into, default = String::new())] subject_id: String,
+) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let filter_kind = subject_kind.clone();
+    let filter_id = subject_id.clone();
+    let threads = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        let subject_kind = filter_kind.clone();
+        let subject_id = filter_id.clone();
+        async move {
+            if !ctx.has_action("messages.list") {
+                return Ok(ThreadsPayload::default());
+            }
+            let mut input = json!({ "status": "open" });
+            if !subject_kind.is_empty() && !subject_id.is_empty() {
+                input["subject_kind"] = json!(subject_kind);
+                input["subject_id"] = json!(subject_id);
+            }
+            let invocation = client
+                .invoke("messages.list", input, InvokeOptions::default())
+                .await?;
+            serde_json::from_value::<ThreadsPayload>(invocation.output)
+                .map_err(|error| ApiError::Network(format!("threads: {error}")))
+        }
+    });
+    let retry = Callback::new(move |_| threads.refetch());
+    let selected = RwSignal::new(String::new());
+    let notes = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let thread = selected.get();
+        let client = ctx.client();
+        async move {
+            if thread.is_empty() || !ctx.has_action("messages.list") {
+                return Ok(Vec::<NoteRow>::new());
+            }
+            let invocation = client
+                .invoke(
+                    "messages.list",
+                    json!({ "thread_id": thread }),
+                    InvokeOptions::default(),
+                )
+                .await?;
+            let payload: ThreadsPayload = serde_json::from_value(invocation.output)
+                .map_err(|error| ApiError::Network(format!("notes: {error}")))?;
+            Ok(payload.messages)
+        }
+    });
+    let retry_notes = Callback::new(move |_| notes.refetch());
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let refresh_all = Callback::new(move |_| {
+        threads.refetch();
+        notes.refetch();
+    });
+    let open_kind = subject_kind;
+    let open_id = subject_id;
+
+    view! {
+        <section>
+            <div class="panel-head">
+                <h2>{title}</h2>
+                {move || ctx.has_action("messages.open_thread").then(|| {
+                    let kind = open_kind.clone();
+                    let id = open_id.clone();
+                    view! {
+                        <button
+                            class="btn"
+                            data-testid="open-thread"
+                            on:click=move |_| {
+                                let mut fields = Vec::new();
+                                if !kind.is_empty() && !id.is_empty() {
+                                    fields.push(("subject_kind".to_owned(), kind.clone()));
+                                    fields.push(("subject_id".to_owned(), id.clone()));
+                                }
+                                sheet.set(Some(SheetOpen {
+                                    action: "messages.open_thread".to_owned(),
+                                    binding: (!fields.is_empty()).then(|| RecordBinding {
+                                        fields,
+                                        version: Signal::stored(None),
+                                    }),
+                                }));
+                            }
+                        >"Open thread"</button>
+                    }
+                })}
+            </div>
+            {move || if !ctx.has_action("messages.list") {
+                view! {
+                    <p class="muted" role="note">
+                        "messages.list is not in this role's manifest, so the threads are unavailable to your role."
+                    </p>
+                }.into_any()
+            } else {
+                match threads.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(payload)) if payload.threads.is_empty() => view! {
+                        <Empty message="No open thread here yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(payload)) => view! {
+                        <table class="table" data-testid="collaboration-threads">
+                            <thead>
+                                <tr>
+                                    <th>"Subject"</th><th>"Seat"</th><th>"Status"</th>
+                                    <th>"Version"</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {payload.threads.into_iter().map(|thread| {
+                                    let notes_id = thread.id.clone();
+                                    let post_id = thread.id.clone();
+                                    let post_seat = thread.position_id.clone();
+                                    let resolve_id = thread.id.clone();
+                                    let show_post = ctx.has_action("messages.post");
+                                    let show_resolve = ctx.has_action("messages.resolve");
+                                    view! {
+                                        <tr>
+                                            <td class="mono">
+                                                {format!("{} {}", thread.subject_kind, thread.subject_id)}
+                                            </td>
+                                            <td class="mono">{thread.position_id.clone()}</td>
+                                            <td><StatusPill status=thread.status.clone()/></td>
+                                            <td class="num">{thread.version.to_string()}</td>
+                                            <td>
+                                                <button
+                                                    class="btn small"
+                                                    data-testid="thread-notes-open"
+                                                    on:click=move |_| selected.set(notes_id.clone())
+                                                >"Notes"</button>
+                                                {show_post.then(|| view! {
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="thread-post"
+                                                        on:click=move |_| sheet.set(Some(SheetOpen {
+                                                            action: "messages.post".to_owned(),
+                                                            binding: Some(RecordBinding {
+                                                                fields: vec![
+                                                                    ("thread_id".to_owned(), post_id.clone()),
+                                                                    ("to_position_id".to_owned(), post_seat.clone()),
+                                                                ],
+                                                                version: Signal::stored(None),
+                                                            }),
+                                                        }))
+                                                    >"Post"</button>
+                                                })}
+                                                {show_resolve.then(|| view! {
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="thread-resolve"
+                                                        on:click=move |_| sheet.set(Some(SheetOpen {
+                                                            action: "messages.resolve".to_owned(),
+                                                            binding: Some(RecordBinding {
+                                                                fields: vec![("id".to_owned(), resolve_id.clone())],
+                                                                version: Signal::stored(None),
+                                                            }),
+                                                        }))
+                                                    >"Resolve"</button>
+                                                })}
+                                            </td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }
+            }}
+            {move || (!selected.get().is_empty()).then(|| view! {
+                <section>
+                    <div class="panel-head">
+                        <h4>"Notes"</h4>
+                        <button class="btn small" on:click=move |_| selected.set(String::new())>
+                            "Close"
+                        </button>
+                    </div>
+                    {move || match notes.get() {
+                        None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                        Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry_notes/> }.into_any(),
+                        Some(Ok(rows)) if rows.is_empty() => view! {
+                            <Empty message="No note in this thread yet.".to_owned()/>
+                        }.into_any(),
+                        Some(Ok(rows)) => view! {
+                            <table class="table" data-testid="thread-notes">
+                                <thead>
+                                    <tr>
+                                        <th>"From"</th><th>"To"</th><th>"Intent"</th>
+                                        <th>"Body"</th><th>"At"</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.into_iter().map(|note| view! {
+                                        <tr>
+                                            <td class="mono">
+                                                {note.from_position_id.clone().unwrap_or_else(|| "—".to_owned())}
+                                            </td>
+                                            <td class="mono">
+                                                {note.to_position_id.clone().unwrap_or_else(|| "—".to_owned())}
+                                            </td>
+                                            <td>{note.intent.clone().unwrap_or_else(|| "—".to_owned())}</td>
+                                            <td>{note.body.clone()}</td>
+                                            <td>{note.created_at.clone()}</td>
+                                        </tr>
+                                    }).collect_view()}
+                                </tbody>
+                            </table>
+                        }.into_any(),
+                    }}
+                </section>
+            })}
+            {move || sheet.get().map(|open| {
+                let action = open.action.clone();
+                let binding = open.binding.clone();
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                            <ActionSheet
+                                action=action
+                                binding=binding
+                                on_refresh=Some(refresh_all)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
         </section>
     }
 }

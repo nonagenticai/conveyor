@@ -1399,6 +1399,16 @@ fn test_row_reason(row: &Value) -> Option<&'static str> {
     if LEGACY_TEST_PROJECT_KEYS.contains(&key) {
         return Some("a known pre-marker e2e project key");
     }
+    // The benchmark producer's host project is plumbing for one run's cards, keyed
+    // `benchmark-{run.id}`. The marker above is the contract; this key rule is the bridge for
+    // the hosts created before the producer marked them (#1705) and for any run that started
+    // before the deploy.
+    if key
+        .strip_prefix("benchmark-")
+        .is_some_and(|id| uuid::Uuid::parse_str(id).is_ok())
+    {
+        return Some("the benchmark producer's pre-marker host project key");
+    }
     None
 }
 

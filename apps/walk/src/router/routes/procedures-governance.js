@@ -53,6 +53,13 @@ export default [
     load: () => import("../../destinations/adm.js"),
   },
   {
+    walk: "/documents",
+    app: "/documents",
+    room: "governance",
+    spec: "e2e/procedures-governance/documents.spec.ts",
+    load: () => import("../../destinations/documents.js"),
+  },
+  {
     walk: "/architecture",
     app: "/architecture",
     room: "governance",

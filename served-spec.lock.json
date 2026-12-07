@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "270b2dd6003643f0a1b872c475de73f69bc7ba7000010c163a83d0381ff79172",
+    "GET /api/actions": "8c42f637f6474cd912929d9641681d99b75798f5fa3b064824c610bada9d8034",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -27,7 +27,7 @@
     "POST /api/actions/actions.available/invocations": "d0733983820aa896cc3091b0f01d1aa6582ae20076ce6aefa10bc413dbb4407b",
     "POST /api/actions/actions.describe/invocations": "72374ae29bff572b287ecd09905c5e5024abd61978c5f69aa2e47d971815cd53",
     "POST /api/actions/actions.list/invocations": "a33bd00906f5f50099e3cf8e1f2f5ea1856cc8f88332cac187919863f4ab4a0f",
-    "POST /api/actions/agent.run/invocations": "6cced65ad5be350a3028e6bad85f6b07b33362667752b6a1e14e3a96e90be932",
+    "POST /api/actions/agent.run/invocations": "22437d8f6208b8191abaef102c0788a7ba427dd2a0594530b395938f3d758e69",
     "POST /api/actions/analyse.app/invocations": "3992ddd0300ac47d3defb5664a71e9d046ad9d2dc8624dc1e7b599f276c95168",
     "POST /api/actions/analyse.brand/invocations": "ecc7e7ae2e50cb8ae7628b3b834d1691019aca15615cd68a694a8630a3376e63",
     "POST /api/actions/analyse.content/invocations": "5d3831a311c3b19374681bdf17ee0b776dcdcbb6dbf84e6fb1cd3176ce291313",
@@ -107,6 +107,9 @@
     "POST /api/actions/benchmark_runs.promote/invocations": "a0593a92cc1bd8ccf4d90959b7425cbcbc6ab469a6598652513d4db17669c665",
     "POST /api/actions/benchmark_runs.start/invocations": "7782e5d2d7839a5726df4ed0ee8782f578c551bcddaf7e458e5dffbda9ccfd67",
     "POST /api/actions/benchmark_runs.trend/invocations": "fe0322b1bbe344d656123091f03d369d4f4b7985cb5609ea467fd22ddb93f935",
+    "POST /api/actions/benchmark_sandbox.edit_file/invocations": "9e2ef092b84b83ef1ba95e9551b031cf58226b9d3162b5665dbdb83b70037229",
+    "POST /api/actions/benchmark_sandbox.read_file/invocations": "86e1d3da3e56c0cee48d1f720196cf0858763ae31c37978e9ba09df06babaf83",
+    "POST /api/actions/benchmark_sandbox.run_tests/invocations": "d6cfdbf65ffd71f51f512b1799ba9e2467694ab9db1a440ab311ece6a563f293",
     "POST /api/actions/benchmark_suites.list/invocations": "cada56ef78c6cecc2c88433f7c8b27d63e79c11f73afbc34f3f0bf166bbb8e3f",
     "POST /api/actions/benefits.accountable_seat/invocations": "30078d9919286869569ddf5450a27ca5a29927749a1a0a20508d8d7d46ea9815",
     "POST /api/actions/benefits.create/invocations": "d43da75d549f43dbb9161e48260c597abe23ea207df19b4b1aafee04a0f4d6da",

@@ -523,6 +523,7 @@ async fn invoke_call(
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: None,
+            benchmark_case_id: None,
         });
         usage.run_id = Some(run.run_id);
         usage.run_step_id = run.run_step_id;
@@ -557,6 +558,7 @@ async fn invoke_call(
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: None,
+            benchmark_case_id: None,
         });
         usage.run_id = Some(run.run_id);
         usage.run_step_id = run.run_step_id;

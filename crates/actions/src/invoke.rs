@@ -219,6 +219,10 @@ pub struct UsageContext {
     pub prompt_sha256: Option<String>,
     /// The value sent as `X-Correlation-Id`.
     pub correlation_id: Option<String>,
+    /// The trusted benchmark case this invocation works inside (#1735 P3), when the caller is the
+    /// benchmark pipeline's agent loop. Set server-side by the executor from the producer's
+    /// request field; **never** read from a model-supplied tool input, whose schema is closed.
+    pub benchmark_case_id: Option<Uuid>,
 }
 
 /// The owned capture data one successful external call hands to `record_bookkeeping`.
@@ -1642,6 +1646,28 @@ pub async fn invoke_with_timeout(
             .await;
     }
 
+    // #1735 P3: a detached handler is the third engine-dispatched arm. It runs on the pool with
+    // no invocation transaction held — the sandbox exec can outlive a statement timeout — and
+    // only the engine (the agent loop, which passes `Authority::Internal`) may reach it.
+    if let crate::resolve::ResolvedHandler::Compiled(HandlerRef::Detached(handler)) = &spec.handler
+    {
+        if !matches!(request.authority, Authority::Internal) {
+            return Err(ActionError::new(
+                403,
+                "internal_action",
+                format!(
+                    "{} runs inside an agent loop and is not directly callable",
+                    spec.name
+                ),
+            ));
+        }
+        let compiled = registry.get(&spec.name).ok_or_else(ActionError::internal)?;
+        return invoke_detached(
+            pool, compiled, *handler, ctx, input, input_hash, &request, timeout_ms,
+        )
+        .await;
+    }
+
     match spec.kind {
         ActionKind::Internal => {
             let compiled = registry.get(&spec.name).ok_or_else(ActionError::internal)?;
@@ -1710,6 +1736,171 @@ async fn invoke_imported(
         call.timeout_ms,
     )
     .await
+}
+
+/// Dispatch a detached handler: claim, commit, run on the pool, then record in a second short
+/// transaction (#1735 P3).
+///
+/// The shape mirrors [`invoke_external`]'s claim: the idempotency key is claimed and **committed
+/// before** the handler runs, so neither the handler's exec nor its own queries can see or hold
+/// the claim's transaction. The bookkeeping ([`record_bookkeeping`]) writes `action_invocation`,
+/// `audit_event` and the replay response in a short transaction of its own.
+#[allow(clippy::too_many_arguments)] // the engine's dispatch inputs, as `run_step` has
+async fn invoke_detached(
+    pool: &PgPool,
+    spec: &crate::spec::ActionSpec,
+    handler: crate::spec::DetachedFn,
+    ctx: HandlerCtx,
+    input: Value,
+    input_hash: String,
+    request: &InvokeRequest,
+    timeout_ms: u32,
+) -> Result<InvokeOutcome, ActionError> {
+    let name = spec.static_name();
+    if let Some(key) = request.idempotency_key.as_deref() {
+        let mut tx = store::begin_scoped(pool, ctx.tenant)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
+            .await
+            .map_err(|_| ActionError::internal())?;
+        // The handler's own deadline bounds the claim: a worker killed mid-exec must not block a
+        // retry for a day (the external path's #900 lesson).
+        let claimed = idempotency::begin(
+            &mut tx,
+            ctx.tenant,
+            name,
+            key,
+            &input_hash,
+            idempotency::in_flight_ttl(spec.timeout_ms),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = name, "claim detached idempotency key");
+            ActionError::internal()
+        })?;
+        if !claimed {
+            let found = idempotency::lookup(&mut tx, ctx.tenant, name, key, &input_hash)
+                .await
+                .map_err(|_| ActionError::internal())?;
+            let _ = tx.rollback().await;
+            return match found {
+                Lookup::Replay {
+                    status_code,
+                    response,
+                } => Ok(InvokeOutcome {
+                    status: u16::try_from(status_code).unwrap_or(200),
+                    body: response,
+                    etag: None,
+                    replayed: true,
+                    invocation_id: None,
+                }),
+                Lookup::ConflictHash => Err(ActionError::idempotency(
+                    "the same Idempotency-Key names a different input",
+                )),
+                Lookup::InFlight { expires_at } => Err(ActionError::idempotency_in_flight(
+                    claim_wait(Some(expires_at)),
+                )),
+                Lookup::Miss => Err(ActionError::idempotency_in_flight(claim_wait(None))),
+            };
+        }
+        tx.commit().await.map_err(|_| ActionError::internal())?;
+    }
+    // A dropped future (caller gone, deploy) must release the committed claim, exactly as the
+    // external path does (#577).
+    let claim = ClaimRelease::arm(pool, ctx.tenant, name, request.idempotency_key.as_deref());
+    let claim_settled = claim.as_ref().map(ClaimRelease::settled_flag);
+
+    let started = Instant::now();
+    let work = handler(pool, ctx.clone(), input);
+    let outcome = tokio::time::timeout(Duration::from_millis(u64::from(timeout_ms)), work).await;
+    let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
+    let output = match outcome {
+        Ok(Ok(output)) => output,
+        Ok(Err(error)) => {
+            // A refusal is evidence like any other: the caller gets the typed error and the
+            // ledger sees the failed invocation (the internal path's rule).
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                error.outcome(),
+                error.audit_status(),
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(error);
+        }
+        Err(_) => {
+            record_failure(
+                pool,
+                name,
+                spec.version,
+                &ctx.call(),
+                &input_hash,
+                request,
+                "timeout",
+                "error",
+                elapsed,
+                None,
+            )
+            .await;
+            return Err(ActionError::timeout(name, timeout_ms));
+        }
+    };
+    let response = InvocationResponse::new(
+        output.value.clone(),
+        request.request_id.clone(),
+        elapsed as u64,
+    );
+    let body = if output.status == 204 {
+        Value::Null
+    } else {
+        serde_json::to_value(&response).map_err(ActionError::serialize)?
+    };
+
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = name, "begin detached bookkeeping");
+            ActionError::internal()
+        })?;
+    store::actions::set_statement_timeout(&mut tx, BOOKKEEPING_TIMEOUT_MS)
+        .await
+        .map_err(|_| ActionError::internal())?;
+    let invocation_id = record_bookkeeping(
+        &mut tx,
+        ctx.tenant,
+        name,
+        spec.version,
+        &spec.spec_hash(),
+        &ctx.call(),
+        &input_hash,
+        request,
+        "ok",
+        elapsed,
+        "ok",
+        i32::from(output.status),
+        &body,
+        None,
+    )
+    .await?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, action = name, "commit detached bookkeeping");
+        ActionError::internal()
+    })?;
+    settle_claim(&claim_settled);
+    Ok(InvokeOutcome {
+        status: output.status,
+        body,
+        etag: output.etag,
+        replayed: false,
+        invocation_id: Some(invocation_id),
+    })
 }
 
 async fn invoke_internal(

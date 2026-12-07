@@ -4,6 +4,10 @@
 //! match, each field selected relative to its record, with `text`, `attribute`,
 //! `html`, `nested`, `list` and `nested_list` semantics and the reference's
 //! bounded fan-out.
+//!
+//! A schema that cannot be honoured — an invalid selector, or one that yields no
+//! records — is a typed [`SchemaError`], never an empty array. The caller asked
+//! for records, and silence is not an answer it can act on.
 
 use std::collections::BTreeMap;
 
@@ -17,23 +21,83 @@ const MAX_EXTRACTED_ITEMS: usize = 1_000;
 const MAX_EXTRACTED_VALUE_LENGTH: usize = 50_000;
 const MAX_EXTRACTED_LIST_ITEMS: usize = 500;
 
-/// Apply a schema to page HTML. An empty input or an unmatched base selector
-/// yields an empty vector, which the response keeps distinct from `null`.
-pub fn extract(html: &str, schema: &ExtractionSchema) -> Vec<BTreeMap<String, Value>> {
-    if html.is_empty() {
-        return Vec::new();
-    }
-    let document = Html::parse_document(html);
-    let Ok(base_selector) = Selector::parse(&schema.base_selector) else {
-        return Vec::new();
-    };
+/// A schema the service cannot honour, named so the caller can fix it.
+///
+/// The contract used to answer `[]` for both of these, which is indistinguishable
+/// from a page that genuinely had no matches. Every one of them is now a typed
+/// answer (`422 schema_error`), never an empty array.
+#[derive(Debug, thiserror::Error)]
+pub enum SchemaError {
+    #[error("base selector '{0}' is not valid CSS")]
+    InvalidBaseSelector(String),
+    #[error("field '{field}': selector '{selector}' is not valid CSS")]
+    InvalidFieldSelector { field: String, selector: String },
+    #[error("base selector '{0}' matched no elements")]
+    NoMatches(String),
+    #[error(
+        "base selector '{selector}' matched {matched} element(s) but no configured field produced a value"
+    )]
+    EmptyExtraction { selector: String, matched: usize },
+}
 
-    document
+/// Check every selector in the schema before a page is fetched: an invalid
+/// selector is the caller's error, not something a page can fix.
+pub fn validate(schema: &ExtractionSchema) -> Result<(), SchemaError> {
+    if Selector::parse(&schema.base_selector).is_err() {
+        return Err(SchemaError::InvalidBaseSelector(
+            schema.base_selector.clone(),
+        ));
+    }
+    validate_fields(&schema.fields)
+}
+
+fn validate_fields(fields: &[ExtractionField]) -> Result<(), SchemaError> {
+    for field in fields {
+        if let Some(selector) = field.selector.as_deref().filter(|s| !s.is_empty())
+            && Selector::parse(selector).is_err()
+        {
+            return Err(SchemaError::InvalidFieldSelector {
+                field: field.name.clone(),
+                selector: selector.to_string(),
+            });
+        }
+        validate_fields(&field.fields)?;
+    }
+    Ok(())
+}
+
+/// Apply a schema to page HTML. A schema that yields nothing is an error, not an
+/// empty vector: the caller asked for records and got none.
+pub fn extract(
+    html: &str,
+    schema: &ExtractionSchema,
+) -> Result<Vec<BTreeMap<String, Value>>, SchemaError> {
+    validate(schema)?;
+    let document = Html::parse_document(html);
+    let base_selector = Selector::parse(&schema.base_selector)
+        .map_err(|_| SchemaError::InvalidBaseSelector(schema.base_selector.clone()))?;
+
+    let matched: Vec<ElementRef<'_>> = document
         .select(&base_selector)
         .take(MAX_EXTRACTED_ITEMS)
+        .collect();
+    if matched.is_empty() {
+        return Err(SchemaError::NoMatches(schema.base_selector.clone()));
+    }
+    let matched_count = matched.len();
+    let records: Vec<BTreeMap<String, Value>> = matched
+        .into_iter()
         .map(|element| extract_item(element, &schema.fields))
         .filter(|record| !record.is_empty())
-        .collect()
+        .collect();
+
+    if records.is_empty() {
+        return Err(SchemaError::EmptyExtraction {
+            selector: schema.base_selector.clone(),
+            matched: matched_count,
+        });
+    }
+    Ok(records)
 }
 
 fn extract_item(element: ElementRef<'_>, fields: &[ExtractionField]) -> BTreeMap<String, Value> {

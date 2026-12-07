@@ -1,0 +1,3 @@
+# u6 on BLOG-PROGRAMME — Business use case
+
+Action `view_connections.create`.
