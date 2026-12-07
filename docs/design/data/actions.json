@@ -318,6 +318,7 @@
     "job_releases.list",
     "job_releases.publish",
     "job_releases.retire",
+    "jobs.get",
     "jobs.list",
     "jobs.retry",
     "kata.adopt",
