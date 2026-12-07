@@ -93,6 +93,7 @@ cat > "$EVIDENCE/figures.json" <<'EOF'
 EOF
 
 # 1. parity: the raw snapshot equals its evidence.
+# @verify=study-freshness-parity
 if python3 "$CHECKER" --snapshot "$TMP/snapshot.json" --evidence "$EVIDENCE" > "$TMP/parity.log" 2>&1; then
   ok "a matching record passes"
 else
@@ -109,6 +110,7 @@ else
 fi
 
 # 3. drift: one more project moves projects.total and projects.status.active.
+# @verify=study-freshness-drift
 python3 - "$TMP/snapshot.json" "$TMP/snapshot-drift.json" <<'PY'
 import json, sys
 snapshot = json.load(open(sys.argv[1]))
@@ -132,7 +134,15 @@ fi
 grep -q 're-measure' "$TMP/drift.log" \
   && ok "the drift names the re-measure procedure" || bad "the drift must name the re-measure procedure"
 
-# 4. an absent evidence set refuses.
+# 4. the scheduled acceptance run invokes the checker.
+# @verify=study-freshness-scheduled
+if grep -q 'check-study-freshness.py --live' "$(git rev-parse --show-toplevel)/.github/workflows/acceptance.yml"; then
+  ok "the scheduled acceptance run invokes the checker"
+else
+  bad "the acceptance workflow must invoke the checker"
+fi
+
+# 5. an absent evidence set refuses.
 mkdir -p "$TMP/empty"
 status=0
 python3 "$CHECKER" --snapshot "$TMP/snapshot.json" --evidence "$TMP/empty" > "$TMP/absent.log" 2>&1 || status=$?
