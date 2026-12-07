@@ -41,7 +41,7 @@ type Closure = {
   };
 };
 
-test("the delivery-unit loop closes with both digests and the live check", async ({
+test("@verify=CLOSESPEC.1 the delivery-unit loop closes with both digests and the live check", async ({
   page,
   request,
 }) => {
