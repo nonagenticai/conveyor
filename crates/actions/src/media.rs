@@ -104,8 +104,15 @@ pub const GENERATE_SVG: &str = "media.generate_svg";
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
-/// store alone (#173). `media.generate_svg` is the third (#1746).
-pub const DIRECT_KINDS: [&str; 3] = [GENERATE_IMAGE, "media.transcribe", GENERATE_SVG];
+/// store alone (#173). `media.generate_svg` is the third (#1746). `media.captions` is the fourth
+/// (#1819): the engine calls the ASR host, maps its segments onto the shot windows and stores the
+/// export — again no executor envelope and no job row.
+pub const DIRECT_KINDS: [&str; 4] = [
+    GENERATE_IMAGE,
+    "media.transcribe",
+    GENERATE_SVG,
+    crate::captions::ACTION,
+];
 
 /// The kinds that produce an artefact. The other four only measure.
 pub const WRITE_KINDS: [&str; 7] = [

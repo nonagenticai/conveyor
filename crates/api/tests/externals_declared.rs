@@ -89,8 +89,14 @@ fn no_handler_calls_a_service_directly() {
     //     digest and the live-check `GET`. The close handler owns the timeout and maps every
     //     failure; the credential is a caller-named tenant secret held only in the client. Added
     //     2026-12-07.
+    //   * `captions.rs` — #1819 U1's `media.captions`: the transcription call is one leg of a
+    //     composition whose other legs (the shot-window mapping, the blank-text refusal, the
+    //     SRT/VTT serialisation and the stored export) are local and transactional, which no
+    //     `HandlerRef::External` passthrough can express. Same shape as `produce.rs`; the
+    //     transport opens the tenant's sealed `licence.token`, owns its own 600 s timeout and maps
+    //     the host's licence refusal itself. Added 2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 13] = [
+    const ALLOWED: [&str; 14] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -104,6 +110,7 @@ fn no_handler_calls_a_service_directly() {
         "convert.rs",
         "tool_authoring.rs",
         "registry.rs",
+        "captions.rs",
     ];
 
     let mut offenders = Vec::new();
