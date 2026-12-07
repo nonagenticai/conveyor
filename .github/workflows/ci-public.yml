@@ -423,7 +423,7 @@ jobs:
               continue
             fi
             count=$((count + 1))
-            if ! git log -1 --format=%B "$commit" | grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$'; then
+            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$(git log -1 --format=%B "$commit")"; then
               missing="$missing $commit"
             fi
           done < <(git rev-list --no-merges "$range")
