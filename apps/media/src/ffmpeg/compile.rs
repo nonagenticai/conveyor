@@ -761,7 +761,13 @@ impl ShotCaptions {
                     "{field}.start: must be a non-negative number"
                 )));
             }
-            if !(cue.end > cue.start) {
+            // `!(end > start)` is the NaN-safe form (a NaN cue is refused, not ordered); the
+            // `matches!` spelling keeps clippy's `neg_cmp_op_on_partial_ord` quiet without
+            // admitting the NaN case that `end <= start` would let through.
+            if !matches!(
+                cue.end.partial_cmp(&cue.start),
+                Some(std::cmp::Ordering::Greater)
+            ) {
                 return Err(CapabilityError::Invalid(format!(
                     "{field}.end: must be greater than start"
                 )));
