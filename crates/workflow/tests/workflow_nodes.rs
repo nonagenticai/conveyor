@@ -263,7 +263,9 @@ fn loop_items_must_resolve_to_an_array_and_its_length_is_the_count() {
     }));
     let ctx = ctx();
     assert_eq!(
-        nodes::loop_items(node(&definition, "ok"), &ctx).expect("counts"),
+        nodes::loop_items(node(&definition, "ok"), &ctx)
+            .expect("the items array")
+            .len(),
         3
     );
     let error = nodes::loop_items(node(&definition, "bad"), &ctx).expect_err("not an array");
@@ -317,7 +319,7 @@ fn a_condition_node_records_its_verdict_and_a_loop_records_its_count() {
         other => panic!("expected the loop, got {other:?}"),
     };
     assert_eq!(count.node_id, "l");
-    assert_eq!(count.output, json!({"items": 3}));
+    assert_eq!(count.output, json!({"items": 3, "foreach": [1, 2, 3]}));
     assert_eq!(count.status, RecordedStatus::Succeeded);
     rows.push(count);
     // Both rows replay: the condition's verdict and the loop's count are all the state there is.

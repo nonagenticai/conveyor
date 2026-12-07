@@ -63,12 +63,13 @@ impl NodeStatus {
 }
 
 /// What a successful node reports beyond "done". Most nodes report nothing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum NodeOutcome {
     /// A condition's verdict.
     Condition(bool),
-    /// A loop's resolved item count (the caller resolved `items`).
-    LoopItems(u32),
+    /// A loop's resolved items array (the caller resolved `items`). Its length is the iteration
+    /// count; the values themselves are what `loops.<id>.item` binds into each iteration.
+    LoopItems(Vec<Value>),
 }
 
 /// One node to execute.
@@ -78,6 +79,8 @@ pub struct Step {
     pub node_id: String,
     /// `1` for the first attempt; a retry appends `attempt + 1`.
     pub attempt: u32,
+    /// For a node inside a loop body, the 1-based iteration being executed; `None` otherwise.
+    pub iteration: Option<u32>,
 }
 
 /// What the caller should do next.
@@ -157,9 +160,13 @@ pub enum EngineError {
 
 struct LoopState {
     /// Resolved when the loop node itself succeeds; `None` until then.
-    items: Option<u32>,
+    items: Option<Vec<Value>>,
     /// How many body iterations have been started.
     started: u32,
+    /// How many iterations' terminal outputs have been collected into `outputs`.
+    collected: u32,
+    /// The body's terminal output per completed iteration, in iteration order.
+    outputs: Vec<Value>,
 }
 
 /// The run's whole in-memory state. The caller persists what it needs (`run`, `run_step`); the engine
@@ -172,6 +179,9 @@ pub struct Engine {
     loops: BTreeMap<String, LoopState>,
     /// loop id -> the ids in its cycle (the body), excluding the loop node itself.
     bodies: BTreeMap<String, Vec<String>>,
+    /// The output each successful node produced, by node id. The engine holds the values a loop
+    /// collects; a resumed run rebuilds this map from the `run_step` rows it replays.
+    outputs: BTreeMap<String, Value>,
 }
 
 impl Engine {
@@ -212,6 +222,7 @@ impl Engine {
             outcomes: BTreeMap::new(),
             loops: BTreeMap::new(),
             bodies,
+            outputs: BTreeMap::new(),
         })
     }
 
@@ -288,10 +299,43 @@ impl Engine {
             state.attempts += 1;
             state.attempts
         };
+        let iteration = self.iteration_of(&node_id);
         Advance {
-            steps: vec![Step { node_id, attempt }],
+            steps: vec![Step {
+                node_id,
+                attempt,
+                iteration,
+            }],
             status: self.status,
         }
+    }
+
+    /// The 1-based iteration a body node is executing, from the innermost active loop.
+    ///
+    /// A body node belongs to exactly one loop "branch"; nested loops mean both an outer and an
+    /// inner loop are active, and the inner one is the binding a nested template names.
+    fn iteration_of(&self, node_id: &str) -> Option<u32> {
+        self.loop_context(node_id)
+            .map(|(_, iteration, _)| iteration)
+    }
+
+    /// The innermost active loop a node is inside: its id, the iteration and the bound item.
+    ///
+    /// The scheduler uses this to bind `loops.<id>.item`, and the item it records on the body's
+    /// `run_step.input` for audit.
+    pub fn loop_context(&self, node_id: &str) -> Option<(&str, u32, &Value)> {
+        let (loop_id, _) = self
+            .bodies
+            .iter()
+            .filter(|(loop_id, body)| {
+                body.iter().any(|id| id == node_id) && self.iteration_active(loop_id)
+            })
+            .min_by_key(|(_, body)| body.len())?;
+        let state = self.loops.get(loop_id)?;
+        let items = state.items.as_ref()?;
+        let index = (state.started as usize).checked_sub(1)?;
+        let item = items.get(index)?;
+        Some((loop_id.as_str(), state.started, item))
     }
 
     /// Report that the in-flight node succeeded.
@@ -317,25 +361,28 @@ impl Engine {
                 }
             }
             NodeKindTag::Loop => {
-                let Some(NodeOutcome::LoopItems(items)) = outcome else {
+                let Some(NodeOutcome::LoopItems(items)) = &outcome else {
                     return Err(EngineError::MissingOutcome {
                         node: node_id.to_owned(),
-                        expected: "LoopItems(count)",
+                        expected: "LoopItems(array)",
                     });
                 };
+                let count = u32::try_from(items.len()).unwrap_or(u32::MAX);
                 let max = node.max_iterations.unwrap_or(0);
-                if items > max {
+                if count > max {
                     return Err(EngineError::LoopOverIteration {
                         node: node_id.to_owned(),
-                        items,
+                        items: count,
                         max,
                     });
                 }
                 self.loops.insert(
                     node_id.to_owned(),
                     LoopState {
-                        items: Some(items),
+                        items: Some(items.clone()),
                         started: 0,
+                        collected: 0,
+                        outputs: Vec::new(),
                     },
                 );
             }
@@ -503,26 +550,37 @@ impl Engine {
             if state.status != NodeStatus::Succeeded {
                 continue;
             }
-            let Some(loop_state) = self.loops.get(&loop_id) else {
-                continue;
+            let (count, started) = match self.loops.get(&loop_id) {
+                Some(loop_state) => match loop_state.items.as_ref() {
+                    Some(items) => (
+                        u32::try_from(items.len()).unwrap_or(u32::MAX),
+                        loop_state.started,
+                    ),
+                    None => continue,
+                },
+                None => continue,
             };
-            let Some(items) = loop_state.items else {
-                continue;
-            };
-            if items == 0 {
+            if count == 0 {
                 continue;
             }
-            if loop_state.started == 0 {
+            if started == 0 {
                 self.reset_body(&loop_id);
                 if let Some(loop_state) = self.loops.get_mut(&loop_id) {
                     loop_state.started = 1;
                 }
                 continue;
             }
-            if loop_state.started < items && self.body_settled(definition, &loop_id) {
-                self.reset_body(&loop_id);
-                if let Some(loop_state) = self.loops.get_mut(&loop_id) {
-                    loop_state.started += 1;
+            if self.body_settled(definition, &loop_id) {
+                // The settled iteration's terminal output becomes one entry of `loops.<id>.outputs`
+                // before the body is reset. A resumed run reaches this same boundary while it
+                // replays the body's rows, so the map rebuilds from the trace rather than a second
+                // source of truth.
+                self.collect_iteration(&loop_id, definition);
+                if started < count {
+                    self.reset_body(&loop_id);
+                    if let Some(loop_state) = self.loops.get_mut(&loop_id) {
+                        loop_state.started += 1;
+                    }
                 }
             }
         }
@@ -538,6 +596,9 @@ impl Engine {
                 state.attempts = 0;
             }
             self.outcomes.remove(&id);
+            // The iteration's output has been collected; a stale value must not be read by the
+            // next iteration's terminal lookup.
+            self.outputs.remove(&id);
         }
     }
 
@@ -585,9 +646,101 @@ impl Engine {
     }
 
     fn iteration_active(&self, loop_id: &str) -> bool {
+        self.loops.get(loop_id).is_some_and(|state| {
+            let count = state
+                .items
+                .as_ref()
+                .map_or(0, |items| u32::try_from(items.len()).unwrap_or(u32::MAX));
+            state.started >= 1 && count >= state.started
+        })
+    }
+
+    /// Record the output a successful node produced. The scheduler calls this beside
+    /// [`Engine::succeeded`] for an executed node; [`Engine::resume`] calls it with each replayed
+    /// row's output, which is what rebuilds a loop's collected outputs from the trace alone.
+    pub fn recorded_output(&mut self, node_id: &str, output: Value) {
+        self.outputs.insert(node_id.to_owned(), output);
+    }
+
+    /// Append the settled iteration's terminal output to the loop's collected outputs.
+    ///
+    /// The "terminal" body node is the last body node in document order that no edge in the body
+    /// leads away from (in a chain that is the node feeding the loop back). A body with no output
+    /// (a condition-only iteration) appends `null`; the entry is still one per iteration so the
+    /// array's length is the completed-iteration count.
+    fn collect_iteration(&mut self, loop_id: &str, definition: &Definition) {
+        let started = match self.loops.get(loop_id) {
+            Some(state) => state.started,
+            None => return,
+        };
+        let terminal = self.terminal_body_node(loop_id, definition);
+        let output = terminal
+            .as_deref()
+            .and_then(|id| self.outputs.get(id))
+            .cloned()
+            .unwrap_or(Value::Null);
+        if let Some(state) = self.loops.get_mut(loop_id)
+            && state.collected < started
+        {
+            state.outputs.push(output);
+            state.collected = started;
+        }
+    }
+
+    fn terminal_body_node(&self, loop_id: &str, definition: &Definition) -> Option<String> {
+        let body = self.bodies.get(loop_id)?;
+        let last = definition
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(_, node)| {
+                body.contains(&node.id)
+                    && !definition
+                        .edges
+                        .iter()
+                        .any(|edge| edge.from == node.id && body.contains(&edge.to))
+            })
+            .map(|(_, node)| node.id.clone())
+            .next_back()?;
+        Some(last)
+    }
+
+    /// The `loops` template root for the current attempt.
+    ///
+    /// One entry per loop that is mid-iteration: the bound `item` and the outputs collected from
+    /// the completed iterations. A body node's template names its loop by id, so the scheduler
+    /// resolves `loops.<id>.item` and `loops.<id>.outputs` without guessing which loop it is in.
+    pub fn loop_bindings(&self) -> Value {
+        let mut loops = serde_json::Map::new();
+        for (id, state) in &self.loops {
+            let Some(items) = state.items.as_ref() else {
+                continue;
+            };
+            if state.started == 0 {
+                continue;
+            }
+            let Some(index) = (state.started as usize).checked_sub(1) else {
+                continue;
+            };
+            let Some(item) = items.get(index) else {
+                continue;
+            };
+            loops.insert(
+                id.clone(),
+                serde_json::json!({
+                    "item": item,
+                    "outputs": state.outputs,
+                }),
+            );
+        }
+        Value::Object(loops)
+    }
+
+    /// The collected outputs of one loop, in iteration order.
+    pub fn loop_outputs(&self, loop_id: &str) -> Option<&[Value]> {
         self.loops
             .get(loop_id)
-            .is_some_and(|state| state.started >= 1 && state.items.unwrap_or(0) >= state.started)
+            .map(|state| state.outputs.as_slice())
     }
 
     /// The ready nodes in deterministic document order.
@@ -667,29 +820,29 @@ impl Engine {
             }
             (NodeKindTag::Condition, None) => false,
             (NodeKindTag::Loop, Some(EdgeWhen::Each)) => {
-                let Some(items) = self.loops.get(&edge.from).and_then(|state| state.items) else {
+                let Some(state) = self.loops.get(&edge.from) else {
                     return false;
                 };
-                let started = self
-                    .loops
-                    .get(&edge.from)
-                    .map(|state| state.started)
-                    .unwrap_or(0);
-                started >= 1 && started <= items && !self.body_settled(definition, &edge.from)
+                let Some(items) = state.items.as_ref() else {
+                    return false;
+                };
+                let count = u32::try_from(items.len()).unwrap_or(u32::MAX);
+                state.started >= 1
+                    && state.started <= count
+                    && !self.body_settled(definition, &edge.from)
             }
             (NodeKindTag::Loop, Some(EdgeWhen::Done)) => {
-                let Some(items) = self.loops.get(&edge.from).and_then(|state| state.items) else {
+                let Some(state) = self.loops.get(&edge.from) else {
                     return false;
                 };
-                if items == 0 {
+                let Some(items) = state.items.as_ref() else {
+                    return false;
+                };
+                let count = u32::try_from(items.len()).unwrap_or(u32::MAX);
+                if count == 0 {
                     return true;
                 }
-                let started = self
-                    .loops
-                    .get(&edge.from)
-                    .map(|state| state.started)
-                    .unwrap_or(0);
-                started == items && self.body_settled(definition, &edge.from)
+                state.started == count && self.body_settled(definition, &edge.from)
             }
             (NodeKindTag::Loop, None) => false,
             _ => edge.when.is_none(),
@@ -701,7 +854,11 @@ impl Engine {
 ///
 /// The row is the run's state: the engine holds nothing the trace does not carry (S13 §5.3, "each
 /// executed node appends `run_step`"). `output` is the row's `output` column — a condition records
-/// its verdict as a boolean, a loop its count as `{"items": n}`.
+/// its verdict as a boolean, a loop its items as `{"items": n, "foreach": [...]}`.
+///
+/// `prompt_sha256`/`model_ref` are the provenance an `agent.run` step records (B08.7): the model
+/// and compiled-prompt hash that produced the output, matching the inference ledger. A non-agent
+/// step leaves both `None`; replay ignores them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RecordedStep {
     /// Execution order within the run (1-based), not graph position.
@@ -720,10 +877,9 @@ pub struct RecordedStep {
     pub duration_ms: i32,
     /// The failure message when the attempt failed; ignored by replay.
     pub error: Option<String>,
-    /// The compiled prompt's SHA-256 when the node ran as an agent; ignored by replay, as it
-    /// describes how the output was produced, never what the run plans (§B08.7).
+    /// SHA-256 of the compiled prompt an agent step ran at; `None` for a non-agent step.
     pub prompt_sha256: Option<String>,
-    /// The model ref the agent step ran against; ignored by replay, as above.
+    /// The model ref an agent step ran; `None` for a non-agent step.
     pub model_ref: Option<String>,
 }
 
@@ -799,11 +955,26 @@ impl Engine {
                     ),
                 });
             }
+            // A body row records its iteration in `input` (`{iteration, item, input}`); the row's
+            // plan must name the same iteration, or the trace is from another loop shape.
+            if let Some(iteration) = step.iteration
+                && let Some(recorded) = row.input.get("iteration").and_then(Value::as_u64)
+                && recorded != u64::from(iteration)
+            {
+                return Err(EngineError::TraceDiverged {
+                    position: row.position,
+                    detail: format!(
+                        "planned iteration {iteration} of node {:?}, the row records iteration {recorded}",
+                        row.node_id
+                    ),
+                });
+            }
             match row.status {
                 RecordedStatus::Running => break,
                 RecordedStatus::Succeeded => {
                     let outcome = outcome_for(node, &row.output);
                     engine.succeeded(definition, &row.node_id, outcome)?;
+                    engine.recorded_output(&row.node_id, row.output.clone());
                 }
                 RecordedStatus::Failed | RecordedStatus::Skipped => {
                     // A refusal is replayed as one: `failed` would consult `on_error` and, for a
@@ -829,13 +1000,23 @@ impl Engine {
 fn outcome_for(node: &Node, output: &Value) -> Option<NodeOutcome> {
     match node.kind {
         NodeKindTag::Condition => Some(NodeOutcome::Condition(output.as_bool().unwrap_or(false))),
-        NodeKindTag::Loop => Some(NodeOutcome::LoopItems(
-            output
-                .get("items")
-                .and_then(Value::as_u64)
-                .unwrap_or(0)
-                .min(u64::from(u32::MAX)) as u32,
-        )),
+        NodeKindTag::Loop => {
+            let items = match output.get("foreach").and_then(Value::as_array) {
+                Some(items) => items.clone(),
+                // A row recorded before `foreach` existed carries only the count. Replaying it
+                // must still reproduce the iteration sequence, so bind `n` null items: the count
+                // and the serial order survive, and no old trace is refused for lacking values.
+                None => {
+                    let count = output
+                        .get("items")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0)
+                        .min(u64::from(u32::MAX));
+                    vec![Value::Null; count as usize]
+                }
+            };
+            Some(NodeOutcome::LoopItems(items))
+        }
         _ => None,
     }
 }
