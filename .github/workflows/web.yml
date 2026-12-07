@@ -102,6 +102,10 @@ jobs:
       # loopback host unless this is set. The stub is on 127.0.0.1, so the harness lifts the
       # loopback branch for this suite only — link-local and multicast stay refused.
       CONVEYOR_PROBE_ALLOW_LOOPBACK: "1"
+      # #1805: the acceptance spec creates the tenant secret the closure receipt opens. The KEK
+      # is a fixed test double, exactly like GITHUB_READ_TOKEN above — never a deployment secret.
+      # base64("0123456789abcdef0123456789abcdef") — 32 bytes, the length the store requires.
+      CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       # The designed test double for the object store (#370): eval-interop needs it and no
       # bucket is provisioned on a GitHub runner.
       CONVEYOR_S3_BACKEND: memory
