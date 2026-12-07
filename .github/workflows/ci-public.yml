@@ -673,7 +673,13 @@ jobs:
   # context that can never report. The aggregator below carries the required name and is
   # deliberately independent of the shard count: add or drop a shard and `checks` never changes.
   checks-shard:
-    needs: classify
+    # The cheap gates run first (#B3): a broken PR body, a lint error or a private ref stops the
+    # 10-120 minute shard before it is paid for. The cost is the ~30 s the fast gates take; the
+    # saving is the whole shard on a body-only defect, which was the largest single class of red
+    # (measured 2026-12-07: 3 of 10 open PRs red on a body rule alone). `skipped` is allowed for a
+    # gate that does not run on this event (pr-contract is pull_request-only; lint and
+    # no-private-refs skip on a private repo, where this job is skipped too).
+    needs: [classify, pr-contract, lint, no-private-refs]
     # THE AUTHORITATIVE SUITE (#1152, extended to the PR by #1489). It runs when a change is
     # about to land or has landed: `pull_request` (the PR's required verdict), `merge_group`
     # (the queue's pre-merge verdict), `push` to main (the deploy gate) and a manual dispatch.
@@ -681,7 +687,7 @@ jobs:
     # queue. The suite is skipped on a docs-only or generated-only pull request and on a
     # generated-only queue entry; it still runs on a push to main, because the Dockerfile bakes
     # the design data and the seed into the image that is built there.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' && (needs.pr-contract.result == 'success' || needs.pr-contract.result == 'skipped') && (needs.lint.result == 'success' || needs.lint.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -936,15 +942,21 @@ jobs:
           fi
           gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
           created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
+          # Every commit the PR carries, so a DoD row that recorded its evidence at an earlier
+          # commit stays valid after a later push that did not change the tested code. The old
+          # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
+            > "$work/commits.txt"
           # The tree is the PR's checked-out code: every @verify id must bind a test in it, and
-          # every DoD row must name the command, a passing result and this head SHA (#1475).
+          # every DoD row must name the command, a passing result and a SHA this PR carries.
           python3 scripts/ci/pr_contract.py \
             --pr-body "$work/pr.md" \
             --issue-body "$work/issue.md" \
             --issue-number "$issue" \
             --issue-created "$created" \
             --tree "$GITHUB_WORKSPACE" \
-            --head-sha "${{ github.event.pull_request.head.sha }}"
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --commit-shas "$work/commits.txt"
 
   # The REQUIRED context (ruleset 27178695). It runs no tests of its own: its job is to name the
   # verdict for the fast gate, every shard, the evidence ratchet and the PR contract, so the
@@ -954,7 +966,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model, lint, no-private-refs]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -971,6 +983,9 @@ jobs:
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
           LEAN_RESULT: ${{ needs.lean-model.result }}
+          # Only to name the upstream cause when a shard was skipped because a fast gate failed.
+          LINT_RESULT: ${{ needs.lint.result }}
+          NO_PRIVATE_REFS_RESULT: ${{ needs.no-private-refs.result }}
           EDITED_ONLY: ${{ needs.classify.outputs.edited_only }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
@@ -1036,6 +1051,12 @@ jobs:
           fi
           if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
+            exit 1
+          fi
+          if [ "${SHARD_RESULT}" = "skipped" ] && [ "${EVENT_NAME}" = "pull_request" ]; then
+            # The shard now waits on the fast gates (#B3), so a skip means one of them failed or
+            # was superseded. Name it rather than reporting a bare skip.
+            echo "::error::checks-shard did not run: an upstream gate finished (pr-contract=${PR_CONTRACT_RESULT}, lint=${LINT_RESULT}, no-private-refs=${NO_PRIVATE_REFS_RESULT})"
             exit 1
           fi
           if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
