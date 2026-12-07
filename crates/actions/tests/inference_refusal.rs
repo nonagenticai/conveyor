@@ -652,6 +652,7 @@ async fn a_client_side_timeout_records_a_timeout_outage_row() {
         request,
         Some(800),
         conveyor_actions::build::BuildIdentity::from_lookup(|_| None),
+        conveyor_actions::sources::IntegrationSources::from_lookup(|_| None),
     )
     .await
     .expect_err("the deadline expires");
