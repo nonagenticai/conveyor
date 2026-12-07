@@ -152,6 +152,12 @@ async fn search_reaches_the_declared_path_with_its_body() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["output"]["path"], "/api/discovery/search", "{body}");
+    // The scenario's second Then: the engine's envelope carries the request id
+    // that names this invocation, not only the service's document.
+    assert!(
+        body["request_id"].is_string(),
+        "the invocation carries a request id: {body}"
+    );
 
     let (method, path, sent) = fixture.stub.captured.last().await;
     assert_eq!(method, "POST");
