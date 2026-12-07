@@ -345,7 +345,7 @@ pub enum ProcessSeedError {
         file: String,
         /// The YAML error.
         #[source]
-        source: serde_yaml::Error,
+        source: serde_saphyr::Error,
     },
 
     /// An embedded file is not UTF-8 (a build-time constant, so this is a packaging error).
@@ -994,7 +994,7 @@ fn step_shape_detail(step: &StepSpec) -> Option<String> {
 /// proves the refusal with a document it supplies rather than by writing into `seed/`.
 pub fn parse_type_file(file: &str, yaml: &str) -> Result<TypeFile, ProcessSeedError> {
     let document: Document =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
             source,
         })?;
@@ -1034,7 +1034,7 @@ pub fn parse_type_file(file: &str, yaml: &str) -> Result<TypeFile, ProcessSeedEr
 /// and a process may name its own `capability`.
 pub fn parse_named_file(file: &str, yaml: &str) -> Result<NamedFile, ProcessSeedError> {
     let document: Document =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
             source,
         })?;
@@ -1066,7 +1066,7 @@ pub fn parse_named_file(file: &str, yaml: &str) -> Result<NamedFile, ProcessSeed
 /// facts to resolve against.
 pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSeedError> {
     let document: MapsDocument =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
             source,
         })?;
@@ -1097,7 +1097,7 @@ pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSe
 /// layer runs with the registry facts; the store never loosens them, it simply cannot see them.
 pub fn parse_workflows_file(file: &str, yaml: &str) -> Result<Vec<WorkflowSpec>, ProcessSeedError> {
     let document: WorkflowsDocument =
-        serde_yaml::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
+        serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
             source,
         })?;

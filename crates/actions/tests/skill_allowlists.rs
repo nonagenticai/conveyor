@@ -61,17 +61,20 @@ fn allowed_actions(text: &str) -> Result<Vec<String>, String> {
     let (yaml, _) = rest
         .split_once("\n---")
         .ok_or("the frontmatter block is not closed")?;
-    let value: serde_yaml::Value = serde_yaml::from_str(yaml)
+    // #1769: parsed as a dynamic value. `serde_saphyr` has no `Value` of its own, so the
+    // self-describing YAML is read into `serde_json::Value`; the frontmatter keys are strings,
+    // which is exactly the shape JSON represents, and the assertions below are unchanged in
+    // meaning (key `allowed-actions`, its entries as strings).
+    let value: serde_json::Value = serde_saphyr::from_str(yaml)
         .map_err(|error| format!("the frontmatter is not YAML: {error}"))?;
     let mapping = value
-        .as_mapping()
+        .as_object()
         .ok_or("the frontmatter is not a mapping")?;
-    let key = serde_yaml::Value::String("allowed-actions".to_owned());
-    let Some(entries) = mapping.get(&key) else {
+    let Some(entries) = mapping.get("allowed-actions") else {
         return Ok(Vec::new());
     };
     let sequence = entries
-        .as_sequence()
+        .as_array()
         .ok_or("`allowed-actions` is not a list")?;
     sequence
         .iter()

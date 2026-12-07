@@ -134,7 +134,7 @@ pub enum CatalogError {
     #[error("cannot parse {path}: {source}")]
     Parse {
         path: String,
-        source: Box<serde_yaml::Error>,
+        source: Box<serde_saphyr::Error>,
     },
     #[error(
         "alias '{alias}' is declared by more than one enabled provider ({owners}) and is not in shared_aliases"
@@ -173,7 +173,7 @@ impl Catalog {
 
     pub fn from_yaml(yaml: &str) -> Result<Self, CatalogError> {
         let catalog: Catalog =
-            serde_yaml::from_str(yaml).map_err(|source| CatalogError::Parse {
+            serde_saphyr::from_str(yaml).map_err(|source| CatalogError::Parse {
                 path: "providers.yaml".to_owned(),
                 source: Box::new(source),
             })?;
@@ -363,6 +363,51 @@ default_chain: [pgx-local, deepseek]
         assert_eq!(catalog.alias_owner("nope"), None);
         // The disabled provider still declares local-llm, so the name is a catalog alias.
         assert!(catalog.any_provider_declares("local-llm"));
+    }
+
+    /// @verify=YAMLFIX.3 — the router's catalogue fixture parses through the public seam
+    /// (`Catalog::from_yaml`) into its typed value: names, protocol, aliases and the chain.
+    #[test]
+    fn the_router_catalogue_fixture_parses_to_its_typed_shape() {
+        let catalog = Catalog::from_yaml(BASE).expect("the fixture parses");
+        assert_eq!(catalog.providers.len(), 2);
+        assert_eq!(catalog.providers[0].name, "pgx-local");
+        assert!(catalog.providers[0].enabled);
+        assert!(catalog.providers[0].customer_eligible);
+        assert_eq!(catalog.providers[0].model, "local-llm");
+        assert_eq!(
+            catalog.providers[0]
+                .model_aliases
+                .get("tier-high")
+                .map(String::as_str),
+            Some("local-llm")
+        );
+        assert!(!catalog.providers[1].enabled);
+        assert_eq!(catalog.providers[1].model, "deepseek-v4-flash");
+        assert_eq!(
+            catalog.providers[1].api_key_env.as_deref(),
+            Some("DEEPSEEK_KEY")
+        );
+        assert_eq!(catalog.default_chain, ["pgx-local", "deepseek"]);
+        assert!(catalog.shared_aliases.is_empty());
+        assert!(catalog.no_failover_aliases.is_empty());
+    }
+
+    /// @verify=YAMLFIX.3 — a malformed catalogue fails as `CatalogError::Parse`, which names the
+    /// path and carries the parser's source error.
+    #[test]
+    fn a_malformed_catalogue_names_the_path_and_the_parse_source() {
+        let error = Catalog::from_yaml("providers: [unterminated\n").expect_err("invalid YAML");
+        let CatalogError::Parse { path, source } = &error else {
+            panic!("expected Parse, got {error:?}");
+        };
+        assert_eq!(path, "providers.yaml");
+        assert!(
+            !source.to_string().is_empty(),
+            "the parser names the problem"
+        );
+        let rendered = error.to_string();
+        assert!(rendered.contains("providers.yaml"), "{rendered}");
     }
 
     #[test]
