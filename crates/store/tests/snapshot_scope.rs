@@ -89,6 +89,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({}),
         },
     )
@@ -162,6 +163,7 @@ async fn project_tree(
             assignee_id: None,
             created_by: None,
             job_binding_id: None,
+            feature_id: None,
             meta: serde_json::json!({
                 "service": "conveyor",
                 "severity": "sev2",
@@ -552,6 +554,45 @@ async fn test_rows_are_excluded_and_listed() {
         assert!(
             !has(section, id),
             "the test row's {name} is not public: {section}"
+        );
+    }
+}
+
+/// @verify=benchmark-host-excluded @verify=benchmark-host-listed — The benchmark producer's
+/// host project is test residue (#1705). Its key is the pre-marker form `benchmark-<uuid>`;
+/// the row and its board/card stay out of the public pack, and the exclusion is visible under
+/// `programme.test_projects`.
+#[tokio::test]
+async fn benchmark_host_is_excluded_and_listed() {
+    let (db, f) = fixture().await;
+    let key = "benchmark-01a24c7d-3f5a-791f-85f5-f3bf78dc3c43";
+    let (project, board, card, ..) = project_tree(&db, f.tenant, None, Some("active"), key).await;
+
+    let data = snapshot(&db, f.tenant).await;
+    assert!(
+        !has(&data.programme["projects"], project),
+        "a benchmark host is not a programme project"
+    );
+    let excluded = data.programme["test_projects"]
+        .as_array()
+        .expect("test_projects is an array");
+    assert!(
+        excluded.iter().any(|row| {
+            row.get("key") == Some(&serde_json::json!(key))
+                && row.get("reason")
+                    == Some(&serde_json::json!(
+                        "the benchmark producer's pre-marker host project key"
+                    ))
+        }),
+        "the benchmark host is listed with its reason: {excluded:?}"
+    );
+    for (name, section, id) in [
+        ("board", &data.work["boards"], board),
+        ("card", &data.work["cards"], card),
+    ] {
+        assert!(
+            !has(section, id),
+            "the benchmark host's {name} is not public: {section}"
         );
     }
 }

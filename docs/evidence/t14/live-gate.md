@@ -84,10 +84,48 @@ Those classes were real; the estate was not down. The 2026-11-26 execution above
    declare the `sealed-profile` adapter and their bindings carry the tenant secret, so the
    dispatcher sends `Authorization: Bearer <secret>` with the bare `X-Tenant-Id`.
 
+## 2026-12-06 execution — the webscraper toolkit (#1672)
+
+`webscraper` is published by this run. Its destination was set on both deployed containers by
+gitops#5580 (PR #5582, Flux-applied); what was missing was the gate's two receipts, and the gate
+itself could not accept them because `t14_live_receipts.rs` fixed its day to `2026-11-26`. A later
+run is now filed under its own date and the per-toolkit clause is satisfied by the run that
+measured that toolkit — the six 2026-11-26 toolkits keep their rows there.
+
+Both calls went through the deployed API (`https://conveyor.nonagentic.ai`) with the real tenant
+bearer of `conveyor-e2e` (auth-code + PKCE, `/api/me` → role `admin`, tenant `nonagentic`):
+
+| Clause | Result | Receipt |
+|---|---|---|
+| a live probe for `webscraper` | **PASS** — `tools.probe {"toolkit":"webscraper","dry_run":true}` → `probe: live`, HTTP 200, 129 ms, toolkit v1 | `2026-12-06/01-probe.json` |
+| one live call for `webscraper` | **PASS** — `webscraper.scrape_url {"url":"https://example.com"}` → `Example Domain`, `final_url` https://example.com/, 1 492-byte answer, 192 ms, request `9ff5133f-…` | `2026-12-06/14-call-webscraper.json` (input and envelope beside it) |
+
+The live `toolkits.publish` runs **after** this merge deploys: `publish.rs:59` reads the embedded
+manifests, so the deployed binary cannot write a `published` row before it carries them. These two
+receipts prove the engine path, not the DB row; the post-merge probe in #1672 is the row's proof.
+
+### Measured while taking the receipts — two published toolkits are dark in production
+
+A catalogue-wide `tools.probe {"dry_run":true}` through the deployed engine returns
+`retrieval: unconfigured` (`CONVEYOR_EXTERNAL_STRATA_RAG_URL is not set`) and
+`scientific: unconfigured` (`CONVEYOR_EXTERNAL_SCIENTIFIC_URL is not set`). Neither variable is
+present on either conveyor container (`deployment.yaml` external-url blocks at ~:297 and ~:666);
+their 2026-11-26 "live" rows came from the local branch binary, which carried them in its own env.
+So the 2026-11-26 receipts prove the actions, not the deployment. This is outside #1672's clause
+(recorded here as measured, filable as its own unit).
+
+**Resolved the same day — conveyor#1699.** Both rows were configuration, not a service fault.
+gitops-production#5594 set `CONVEYOR_EXTERNAL_STRATA_RAG_URL` and `CONVEYOR_EXTERNAL_SCIENTIFIC_URL`
+on both containers, and added the `conveyor` namespace to strata-rag's NetworkPolicy **and** to its
+`strata-rag-callers-l4` mesh ALLOW — the Service is ambient, so the NetworkPolicy half alone admits
+nothing that carries identity. Flux applied `main@sha1:d44b7ce9…`; a catalogue-wide probe
+(request `3fc81fcc-bb36-4f72-ac2b-fb7c8f093b76`) returns twelve rows, **all live**, `retrieval v2`
+and `scientific v1` included. The measurement above stays as the record that found it.
+
 ## Open, not gate-blocking
 
 - Retrieval returns zero hits for this tenant: it has no indexed leaves. The call reached the
   service and was ledgered; an empty corpus is not a failed call.
-- Issue 561 (research and Lean toolkits, first wave) remains open; `webscraper` and `lean4` are
-  draft and outside the published-toolkit clause.
+- Issue 561 (research and Lean toolkits, first wave) remains open; `lean4` is a draft and outside
+  the published-toolkit clause. `webscraper` is published by #1672.
 - T14 stays `active` by its acceptance manifest; closure is not part of this gate.

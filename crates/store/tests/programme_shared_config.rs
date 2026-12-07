@@ -77,6 +77,7 @@ async fn shared_config_round_trips_through_the_programme_row() {
                 status: None,
                 owner_user_id: None,
                 portfolio_id: None,
+                value_stream_id: None,
                 shared_config: initial.clone(),
             },
         )

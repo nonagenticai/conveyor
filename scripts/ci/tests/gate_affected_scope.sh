@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# End-to-end fixture for gate-affected.sh check 2b (#1678): the changed packages' own tests are
+# selected, the measured #1596 shape reds the gate locally, and a docs-only diff runs no test
+# target.
+#
+# The real gate script runs end-to-end in a throwaway git repository with the environment it
+# cannot have here (a cargo workspace, a Postgres, a full repo) replaced by stubs. The stub
+# cargo-guard models the demo package's test as the one assertion the fixture writes — source
+# value vs expected value — so a deliberately stale expectation genuinely fails the run. No
+# network, no compilation, no container.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# --docs-only runs the bounded case alone (P1.2's Verify line); the default runs all three.
+MODE=all
+for arg in "$@"; do
+  case "$arg" in
+    --docs-only) MODE=docs-only ;;
+    *) echo "gate_affected_scope: unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+fail=0
+ok() { echo "ok: $1"; }
+bad() { echo "FAIL: $1"; fail=1; }
+
+SB="$(mktemp -d "${TMPDIR:-/tmp}/gate-affected-scope.XXXXXX")"
+trap 'rm -rf "$SB"' EXIT
+REPO="$SB/repo"
+BIN="$SB/bin"
+mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
+  "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
+cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
+
+# ── stubs: everything the gate calls outside the selection ──────────────────────────────────
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/design-pack.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
+printf 'process.exit(0);\n' > "$REPO/docs/design/scripts/check-docs.cjs"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/proof/collect_units.py"
+printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/check-release-fetch.py"
+chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
+
+# The fixture decides the closure the gate sees.
+cat > "$REPO/scripts/ci/affected.sh" <<EOF
+#!/usr/bin/env bash
+cat "$SB/affected.txt" 2>/dev/null || true
+EOF
+chmod +x "$REPO/scripts/ci/affected.sh"
+
+# cargo (fmt/metadata) never compiles. The metadata answer names two packages: `demo-pkg` for the
+# gate runs, and `conveyor-actions`, which the script's own --self-test resolves (#1744).
+cat > "$BIN/cargo" <<EOF
+#!/usr/bin/env bash
+case "\${1:-}" in
+  metadata) echo '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml"},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}' ;;
+esac
+exit 0
+EOF
+printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\n' > "$REPO/crates/conveyor-actions/Cargo.toml"
+
+# cargo-guard: clippy passes; `test -p ...` models the demo package's one assertion.
+cat > "$BIN/cargo-guard" <<EOF
+#!/usr/bin/env bash
+if [ "\${1:-}" = "--print-target" ]; then echo "$SB/target"; exit 0; fi
+if [ "\${1:-}" = "test" ]; then
+  shift
+  printf '%s\n' "\$*" >> "$SB/test-invocations"
+  python3 - "$REPO/crates/demo" <<'PY'
+import pathlib, re, sys
+demo = pathlib.Path(sys.argv[1])
+print("ran test file crates/demo/tests/value.rs")
+src = re.search(r"fn count\\(\\) -> usize \\{ (\\d+) \\}", (demo / "src/lib.rs").read_text())
+exp = re.search(r"assert_eq!\\(count\\(\\), (\\d+)\\);", (demo / "tests/value.rs").read_text())
+if not src or not exp or src.group(1) != exp.group(1):
+    print("test result: FAILED. 1 failed; 0 passed")
+    sys.exit(1)
+sys.exit(0)
+PY
+  exit \$?
+fi
+exit 0
+EOF
+chmod +x "$BIN/cargo" "$BIN/cargo-guard"
+
+# ── the sandbox repository: the #1596 shape, no removed const ───────────────────────────────
+git -C "$REPO" init -q -b main
+git -C "$REPO" config user.email fixture@example.invalid
+git -C "$REPO" config user.name fixture
+printf 'pub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m base
+git -C "$REPO" update-ref refs/remotes/origin/main "$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b issue
+# The measured shape: a bare source literal and a bare expected literal move together; neither
+# removed line is a `const`, so check 2 selects nothing and only the package run can see it.
+printf 'pub fn count() -> usize { 14 }\n' > "$REPO/crates/demo/src/lib.rs"
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m head
+
+run_gate() { # $1 = the affected closure the stub returns
+  printf '%s\n' "$1" > "$SB/affected.txt"
+  rm -f "$SB/test-invocations"
+  ( cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+      TEST_DATABASE_URL="postgres://fixture/db" \
+      bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+}
+
+if [ "$MODE" = all ]; then
+# 1. the measured shape is selected through its package, and the test file runs.
+# @verify=affected-package-tests
+if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; else
+  bad "the consistent #1596 shape must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
+  && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
+  || bad "the shape must not trip check 2's constant selection"
+# @verify=GATEAFFECTED.2
+grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
+  && ok "check 2b runs the affected package's tests" \
+  || bad "check 2b must run the affected package's tests"
+# @verify=GATEAFFECTED.1
+grep -qx -e '-p demo-pkg --lib --tests -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
+  && ok "the changed package's test target is among the selected tests" \
+  || bad "the changed package's test target was not selected"
+grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
+  && ok "the changed test file runs" || bad "the changed test file did not run"
+
+# 2. a deliberately stale expectation reds the gate before the PR.
+# @verify=affected-regression-1596
+printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"   # stale vs the source
+if run_gate "demo-pkg"; then bad "a stale expectation must red the gate"; else
+  ok "a stale expectation reds the gate"; fi
+grep -q 'test result: FAILED' "$SB/out.log" \
+  && ok "the failure surfaces from the package test run" \
+  || bad "the stale expectation must fail inside check 2b"
+grep -q 'gate-affected: REFUSED' "$SB/out.log" \
+  && ok "the gate refuses on the package test failure" \
+  || bad "the gate must refuse after a failed package test"
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" checkout -q -- . 2>/dev/null || true
+fi
+
+# 3. a docs-only diff runs no test target.
+# @verify=affected-tests-bounded
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b docs-only
+printf '# note\n' > "$REPO/README.md"
+git -C "$REPO" add README.md
+git -C "$REPO" commit -q -m docs
+if run_gate ""; then ok "a docs-only diff passes the gate"; else
+  bad "a docs-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
+  && ok "the gate reports no affected Rust package" \
+  || bad "the gate must report no affected Rust package"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "no package test target runs on a docs-only diff" \
+  || bad "a docs-only diff must run no package test target"
+
+# 4. the edited script's own self-test stays green (#1744).
+# @verify=GATEAFFECTED.3
+rm -f "$SB/affected.txt"
+if ( cd "$REPO" && PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --self-test ) \
+    > "$SB/selftest.log" 2>&1; then
+  ok "the gate script's self-test passes"
+  grep -q 'gate-affected self-test: passed=[0-9][0-9]* failed=0' "$SB/selftest.log" \
+    && ok "the self-test reports zero failures" \
+    || bad "the self-test must report zero failures"
+else
+  bad "the gate script's self-test must pass (see $SB/selftest.log)"
+  cat "$SB/selftest.log"
+fi
+
+exit "$fail"

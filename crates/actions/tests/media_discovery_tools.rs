@@ -122,6 +122,7 @@ impl Fixture {
 ///
 /// @verify=t14-media-sources-readable
 /// @verify=t14-media-search-live
+/// @verify=t14-media-discovery-live-call
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_three_reads_reach_their_declared_paths() {
     let _serial = SERIAL.lock().await;
@@ -314,6 +315,7 @@ fn the_superseded_header_claim_is_gone() {
 ///
 /// @verify=t14-media-toolkit-bound
 /// @verify=t14-media-toolkit-publishable
+/// @verify=t14-media-discovery-published
 #[test]
 fn the_media_toolkit_seed_binds_the_four_provable_tools() {
     use conveyor_actions::toolkits::manifest;
@@ -325,8 +327,9 @@ fn the_media_toolkit_seed_binds_the_four_provable_tools() {
         .expect("the media toolkit is embedded");
     assert_eq!(toolkit.service, "media_discovery");
     assert_eq!(
-        toolkit.status, "draft",
-        "draft until the destination probe is green"
+        toolkit.status, "published",
+        "published by #1726: the destination probe is live and one call is recorded under \
+         docs/evidence/t14/live/2026-12-06/"
     );
     let keys: Vec<&str> = toolkit.tools.iter().map(|tool| tool.key.as_str()).collect();
     assert_eq!(

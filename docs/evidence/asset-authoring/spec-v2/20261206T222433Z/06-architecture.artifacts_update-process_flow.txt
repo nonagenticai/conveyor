@@ -1,0 +1,3 @@
+# SPEC-V2 — Tranche review — the procedure-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1.

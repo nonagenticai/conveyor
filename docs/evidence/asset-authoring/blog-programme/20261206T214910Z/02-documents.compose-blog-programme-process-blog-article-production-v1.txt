@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Article production — the step table
+
+Action `documents.compose` from the published procedure 01a24d51-293c-706e-b450-645250bde5cb.

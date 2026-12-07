@@ -2,6 +2,7 @@
 //! static-page scraper. Browser-only capabilities are refused by name.
 
 pub mod contract;
+pub mod discovery;
 pub mod extract;
 pub mod fetch;
 pub mod links;

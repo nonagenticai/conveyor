@@ -1,0 +1,13 @@
+{
+ "scenario": "SEEDPROOF.1",
+ "result": "PASS",
+ "checked": [
+  "the coach v2 process is published from the seed with two steps",
+  "step 1 names the triage SOP; step 2 names the remedy SOP; both published v1",
+  "the failing run ended failed",
+  "the err.card trigger started the seeded coach run",
+  "the coach run succeeded with 4 ok inference calls on local-llm",
+  "the interruption was triaged conveyor_defect at 0.85 and remedied",
+  "the licence was revoked and the tenant archived"
+ ]
+}

@@ -83,6 +83,16 @@ fn project_error(error: store::project::ProjectStoreError, action: &str) -> Acti
         store::project::ProjectStoreError::Portfolio(error) => {
             crate::portfolio::portfolio_error(error, action)
         }
+        store::project::ProjectStoreError::TrancheWithoutProgramme => invalid(
+            "tranche_id",
+            "invalid_value",
+            "a tranche belongs to a programme; name the programme too",
+        ),
+        store::project::ProjectStoreError::TrancheNotInProgramme { .. } => invalid(
+            "tranche_id",
+            "invalid_value",
+            "the tranche is not a tranche of the named programme",
+        ),
         store::project::ProjectStoreError::Database(error) => store_error(error, action),
     }
 }
@@ -663,6 +673,7 @@ async fn project_requests_promote(
             status: None,
             programme_id: None,
             portfolio_id: None,
+            tranche_id: None,
             project_type_code,
             phase_code: None,
             owner_user_id: None,

@@ -1,0 +1,3 @@
+# actor-researcher on BLOG-PROGRAMME — Business use case
+
+Action `view_objects.create`.

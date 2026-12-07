@@ -618,6 +618,38 @@ mod tests {
                 // GUC, because its UPDATE ran without one and FORCE RLS matched zero rows
                 // (0142_project_stage_backfill_rls.sql).
                 (142, "project stage backfill rls".to_owned()),
+                // conveyor#1660: the inference refusal ledger — the upstream `status_code` and
+                // its four-class `cause` on the existing `inference_call` row
+                // (0143_inference_refusal_ledger.sql).
+                (143, "inference refusal ledger".to_owned()),
+                // #1595 P2 (SAFe 6.0, SPEC_V2 §8.2 D79): the value stream, persistent team,
+                // tranche↔team membership, the tranche's name and a project's tranche, plus the
+                // value_stream/tranche/team position scopes (0144_safe_levels.sql, renumbered at
+                // S13 above main's 0143).
+                (144, "safe levels".to_owned()),
+                // #1595 P3 (SAFe 6.0, SPEC_V2 §8.2 D79): business capabilities, epics, features,
+                // the story→feature link and the capability disambiguation
+                // (0145_safe_work_items.sql).
+                (145, "safe work items".to_owned()),
+                // #1595 P4 (SAFe 6.0, SPEC_V2 §8.2 D79): the cadence's ART, timebox and
+                // release kind; PI objectives, ROAM risks and confidence votes
+                // (0146_safe_cadence.sql).
+                (146, "safe cadence".to_owned()),
+                // #1595 P5 (SAFe 6.0, SPEC_V2 §8.2 D79): strategic themes, value-stream
+                // budgets and the epic's horizon, business case and funding guardrail rows
+                // (0147_safe_portfolio_governance.sql).
+                (147, "safe portfolio governance".to_owned()),
+                // #1595 P9 (SAFe 6.0, SPEC_V2 §8.2 D79): the architectural runway —
+                // non-functional requirements scoped to exactly one programme, project or
+                // enabler feature (0148_safe_runway.sql).
+                (148, "safe runway".to_owned()),
+                // #1595 P8 (SAFe 6.0, SPEC_V2 §8.2 D79): the global approval-gate vocabulary,
+                // its auto-register trigger and the approval.gate foreign key
+                // (0149_gate_kind.sql).
+                (149, "gate kind".to_owned()),
+                // #1735 P1: the benchmark case session's ref on the measured case; the comment
+                // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
+                (150, "benchmark case session".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

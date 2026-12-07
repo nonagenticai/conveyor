@@ -563,6 +563,174 @@ async fn create_mints_a_tenant_with_the_platform_grant_and_is_idempotent_by_exte
     }
 }
 
+/// @verify=CC1 — an unlisted `cost_centre` is a 422 naming the allowed values, never a 500,
+/// and no row is written.
+#[tokio::test]
+async fn create_refuses_an_unlisted_cost_centre_before_the_insert() {
+    let db = seeded().await;
+    let fr = user(&["license-admin"], None, Some("fr"));
+    let before = count(&db.pool, "SELECT count(*) FROM tenants").await;
+
+    let (status, body) = send(
+        route(&db, fr.clone()),
+        Method::POST,
+        "/tenants",
+        Some(json!({"name": "cc-proof", "cost_centre": "proof"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    let detail = body["detail"].as_str().expect("a string detail");
+    assert!(detail.contains("invalid cost_centre"), "{detail}");
+    for centre in [
+        "service",
+        "tests",
+        "customers",
+        "ci",
+        "improvement",
+        "merqi",
+    ] {
+        assert!(detail.contains(centre), "{detail} must name {centre}");
+    }
+
+    // The DAL refuses BEFORE the transaction, so the constraint never sees the value.
+    let error = db::tenants_crud::create_tenant(
+        &db.pool,
+        &db::tenants_crud::NewTenant {
+            name: "cc-proof-dal",
+            keycloak_realm: None,
+            cost_centre: Some("proof"),
+            budget_currency: None,
+            owner_key: "fr",
+            external_ref: None,
+        },
+    )
+    .await
+    .expect_err("the DAL refuses an unlisted cost centre");
+    assert!(
+        matches!(
+            error,
+            db::tenants_crud::TenantWriteError::InvalidCostCentre(_)
+        ),
+        "{error:?}"
+    );
+    assert_eq!(
+        count(&db.pool, "SELECT count(*) FROM tenants").await,
+        before
+    );
+}
+
+/// @verify=CC2 — every value of the closed vocabulary is accepted on create.
+#[tokio::test]
+async fn create_accepts_every_cost_centre_in_the_vocabulary() {
+    let db = seeded().await;
+    let fr = user(&["license-admin"], None, Some("fr"));
+
+    for centre in [
+        "service",
+        "tests",
+        "customers",
+        "ci",
+        "improvement",
+        "merqi",
+    ] {
+        let (status, body) = send(
+            route(&db, fr.clone()),
+            Method::POST,
+            "/tenants",
+            Some(json!({"name": format!("cc-{centre}"), "cost_centre": centre})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{centre}: {body}");
+        assert_eq!(body["cost_centre"], centre);
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT cost_centre FROM tenants WHERE name = $1 AND owner_key = 'fr'",
+        )
+        .bind(format!("cc-{centre}"))
+        .fetch_one(&db.pool)
+        .await
+        .expect("row");
+        assert_eq!(stored.as_deref(), Some(centre));
+    }
+}
+
+/// @verify=CC3 — an invalid `budget_currency` is a 422 on create (parse and DAL agree).
+/// @verify=CC4 — an absent or explicit-null `cost_centre` creates a tenant with a NULL column.
+#[tokio::test]
+async fn create_refuses_an_invalid_currency_and_accepts_absent_or_null_cost_centre() {
+    let db = seeded().await;
+    let fr = user(&["license-manager"], None, Some("fr"));
+    let before = count(&db.pool, "SELECT count(*) FROM tenants").await;
+
+    // CC3: the body's currency literal is FastAPI's 422, never a 500.
+    let (status, body) = send(
+        route(&db, fr.clone()),
+        Method::POST,
+        "/tenants",
+        Some(json!({"name": "cc-gbp", "budget_currency": "GBP"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["detail"][0]["type"], "literal_error");
+    assert_eq!(body["detail"][0]["loc"], json!(["body", "budget_currency"]));
+
+    // The DAL's own guard is the one the route maps when a body slips past the parser.
+    let error = db::tenants_crud::create_tenant(
+        &db.pool,
+        &db::tenants_crud::NewTenant {
+            name: "cc-gbp-dal",
+            keycloak_realm: None,
+            cost_centre: None,
+            budget_currency: Some("GBP"),
+            owner_key: "fr",
+            external_ref: None,
+        },
+    )
+    .await
+    .expect_err("the DAL refuses an unlisted currency");
+    assert!(
+        matches!(error, db::tenants_crud::TenantWriteError::InvalidValue(_)),
+        "{error:?}"
+    );
+
+    // CC4: absent and explicit null both create with the column NULL.
+    for (name, payload) in [
+        ("cc-absent", json!({"name": "cc-absent"})),
+        ("cc-null", json!({"name": "cc-null", "cost_centre": null})),
+    ] {
+        let (status, body) = send(
+            route(&db, fr.clone()),
+            Method::POST,
+            "/tenants",
+            Some(payload.clone()),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{payload}: {body}");
+        assert!(body["cost_centre"].is_null(), "{payload}: {body}");
+        let stored: Option<String> = sqlx::query_scalar(
+            "SELECT cost_centre FROM tenants WHERE name = $1 AND owner_key = 'fr'",
+        )
+        .bind(name)
+        .fetch_one(&db.pool)
+        .await
+        .expect("row");
+        assert_eq!(stored, None, "{payload}");
+    }
+
+    // CC3 wrote nothing, and CC4 added exactly the two rows it created.
+    assert_eq!(
+        count(
+            &db.pool,
+            "SELECT count(*) FROM tenants WHERE name IN ('cc-gbp', 'cc-gbp-dal')"
+        )
+        .await,
+        0
+    );
+    assert_eq!(
+        count(&db.pool, "SELECT count(*) FROM tenants").await,
+        before + 2
+    );
+}
+
 #[tokio::test]
 async fn register_is_an_idempotent_upsert_scoped_to_the_owner() {
     let db = seeded().await;

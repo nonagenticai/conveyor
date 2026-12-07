@@ -1,0 +1,17 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "process_key": "blog-publish-verify",
+  "source_key": "blog-programme-blog-publish-verify-v2",
+  "title": "BLOG-PROGRAMME \u2014 Publish and verify",
+  "xml": "processes/blog-publish-verify.bpmn",
+  "artifact_type_key": "process_flow",
+  "authoring_key": "blog-programme-process-blog-publish-verify-v1",
+  "purpose": "Publishing stops at the PR; verification is a second run pinned to the merge SHA.",
+  "links": [
+    {
+      "to": "process_application_realization",
+      "kind": "derivation"
+    }
+  ]
+}

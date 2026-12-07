@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "blog-programme-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "BLOG-PROGRAMME — Benefits",
+  "purpose": "The bet as a driver and a goal, four outcomes with the assessment that every measure is derived from the ledger.",
+  "scope": "BLOG-PROGRAMME — the measures the programme claims.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "project_context_diagram",
+      "kind": "derivation"
+    }
+  ]
+}
