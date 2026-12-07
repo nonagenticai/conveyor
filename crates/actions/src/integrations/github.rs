@@ -489,46 +489,6 @@ impl GitHub {
             .collect())
     }
 
-    /// The bytes of one blob, by its git SHA.
-    ///
-    /// B07's `blog.publish` reads the base `docs/blog/BACKLOG.md` through it to apply a row edit
-    /// without re-uploading the whole file from a caller that never saw it.
-    pub async fn blob(&self, repo: &RepoRef, sha: &str) -> Result<Vec<u8>, GitHubError> {
-        if sha.is_empty() || sha.contains('/') {
-            return Err(GitHubError::Protocol(
-                "a blob sha is a non-empty path segment".to_owned(),
-            ));
-        }
-        let value = self
-            .send(
-                self.request(
-                    Method::GET,
-                    &format!("/repos/{}/{}/git/blobs/{}", repo.owner, repo.name, sha),
-                ),
-                "blob",
-            )
-            .await?;
-        let content = value
-            .get("content")
-            .and_then(Value::as_str)
-            .ok_or_else(|| GitHubError::Protocol("the blob has no content".to_owned()))?;
-        // GitHub answers base64 for both `base64` and (by default) unspecified encodings.
-        let encoding = value
-            .get("encoding")
-            .and_then(Value::as_str)
-            .unwrap_or("base64");
-        if encoding != "base64" {
-            return Err(GitHubError::Protocol(format!(
-                "the blob encoding {encoding:?} is not base64"
-            )));
-        }
-        base64::engine::general_purpose::STANDARD
-            .decode(content.as_bytes())
-            .map_err(|error| {
-                GitHubError::Protocol(format!("the blob content is not base64: {error}"))
-            })
-    }
-
     /// Upload one blob and return its SHA.
     pub async fn create_blob(&self, repo: &RepoRef, bytes: &[u8]) -> Result<String, GitHubError> {
         let body = json!({
@@ -1001,7 +961,21 @@ impl GitHub {
     }
 
     /// One git blob by SHA: `GET /repos/{o}/{r}/git/blobs/{sha}`.
+    ///
+    /// Serves both read callers. B03's [`GitHub::file_at`] reaches it when a Contents-API file is
+    /// over its 1 MB inline cap (`encoding: "none"`): the caller then reads the blob by the SHA
+    /// the entry carries, still pinned to the ref it asked for. B07's `blog.publish` reads the
+    /// base `docs/blog/BACKLOG.md` through it to apply a row edit, and `blog.verify_retrieval`
+    /// reads the merged `dist/sitemap.xml`. GitHub line-wraps the base64, so every whitespace
+    /// character is stripped before decode; a non-base64 encoding is refused rather than decoded
+    /// as empty bytes. The caller derives the digest it needs from the returned bytes (the git
+    /// blob SHA-1 is in `FileAt.sha`; B03's evidence hashes the content with sha256).
     pub async fn blob(&self, repo: &RepoRef, sha: &str) -> Result<Vec<u8>, GitHubError> {
+        if sha.is_empty() || sha.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a blob sha is a non-empty path segment".to_owned(),
+            ));
+        }
         let value = self
             .send(
                 self.request(
@@ -1016,6 +990,15 @@ impl GitHub {
                 "blob",
             )
             .await?;
+        let encoding = value
+            .get("encoding")
+            .and_then(Value::as_str)
+            .unwrap_or("base64");
+        if encoding != "base64" {
+            return Err(GitHubError::Protocol(format!(
+                "the blob encoding {encoding:?} is not base64"
+            )));
+        }
         let raw: String = value
             .get("content")
             .and_then(Value::as_str)
