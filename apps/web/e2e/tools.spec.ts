@@ -129,11 +129,12 @@ test("a failed probe unbinds new runs", async ({ page, request }) => {
   await page.getByRole("tab", { name: "Toolkits & probe" }).click();
 
   // No CONVEYOR_EXTERNAL_<SERVICE>_URL is configured in dev: the probe is `unconfigured`,
-  // which disables the bindings that would serve new runs.
-  await page.getByLabel("Probe toolkit").fill(published.key);
-  await page.getByRole("button", { name: "Probe", exact: true }).click();
+  // which disables the bindings that would serve new runs. The per-row control probes that
+  // toolkit's own key — the same `tools.probe` the typed field sends, no web-side tool list.
+  await page.locator(`[data-probe="${published.key}"]`).click();
   const probeTable = page.getByTestId("tools-probe");
   await expect(probeTable).toContainText("unconfigured");
+  await expect(probeTable.locator("tbody tr").first()).toContainText(published.key);
   await expect(probeTable.locator("tbody tr").first()).toContainText("1");
 
   // The grant is now disabled in the ledger of grants; in-flight runs are untouched by the
@@ -183,4 +184,192 @@ test("a failed tools read is the error panel, with a retry", async ({ page }) =>
   await expect(panel.getByRole("heading", { name: "That did not load" })).toBeVisible();
   await expect(panel).toContainText("forced by the spec");
   await expect(panel.getByRole("button", { name: "Try again" })).toBeVisible();
+});
+
+// #1730 — the catalogue from the live publish.
+test("the catalogue renders a live published tool", async ({ page, request }) => {
+  const published = await toolkit(request);
+  const cataloguePage = await invoke<{ items: { toolkit: string; tool: string }[] }>(
+    request,
+    "tools.list",
+    { page: { limit: 200 } },
+  );
+  const row = cataloguePage.items.find((item) => item.toolkit === published.key);
+  expect(row, "the published coding toolkit has at least one tool").toBeTruthy();
+
+  await page.goto("/tools");
+  await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
+  const catalogue = page.getByTestId("tools-catalogue");
+  await expect(catalogue).toContainText(published.key);
+  await expect(catalogue).toContainText(row!.tool);
+});
+
+// #1730 — the call form. The success and refusal halves are route-stubbed so the spec reads the
+// rendering contract, not a service's state: no external destination is configured in dev.
+test("a call dispatches tools.call and renders the answer and refusals verbatim", async ({
+  page,
+}) => {
+  const sent: { path: string; tool: string }[] = [];
+  await page.route("**/api/actions/tools.call/invocations", (route) => {
+    const body = route.request().postDataJSON() as { input: { tool: string } };
+    sent.push({ path: new URL(route.request().url()).pathname, tool: body.input.tool });
+    if (body.input.tool.endsWith(".answer")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          output: { status: "ok", data: { stub: true } },
+          request_id: "req-answer",
+          duration_ms: 1,
+        }),
+      });
+    }
+    if (body.input.tool.endsWith(".error")) {
+      return route.fulfill({
+        status: 500,
+        contentType: "application/problem+json",
+        body: JSON.stringify({ detail: "the broker failed", request_id: "req-500" }),
+      });
+    }
+    return route.fulfill({
+      status: 422,
+      contentType: "application/problem+json",
+      body: JSON.stringify({
+        type: "action-invalid-input",
+        status: 422,
+        detail: "the input does not match the action schema",
+        request_id: "req-refused",
+        errors: [{ field: "run_id", code: "invalid_value", detail: "must be a uuid" }],
+      }),
+    });
+  });
+
+  await page.goto("/tools");
+  await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
+  const callTool = page.getByLabel("Call tool");
+  const callRun = page.getByLabel("Call run");
+  const callInput = page.getByLabel("Call input");
+  const callButton = page.getByRole("button", { name: "Call", exact: true });
+
+  await callTool.fill("stubs.answer");
+  await callRun.fill("0190a4c2-0000-7000-8000-000000000000");
+  await callInput.fill('{"question":"answer"}');
+  await callButton.click();
+  await expect(page.getByTestId("tools-call-output")).toContainText('"stub": true');
+
+  await callTool.fill("stubs.refuse");
+  await callButton.click();
+  const refusal = page.getByTestId("tools-call-refusal");
+  await expect(refusal).toContainText("422");
+  await expect(refusal).toContainText("the input does not match the action schema");
+  await expect(refusal).toContainText("run_id");
+  await expect(refusal).toContainText("invalid_value");
+  // The engine's own problem document, not the client's paraphrase: the machine code and the
+  // request id survive a 4xx (the shared classifier drops both, `invoke_refusal` keeps them).
+  await expect(refusal).toContainText("[action-invalid-input]");
+  await expect(refusal).toContainText("request req-refused");
+
+  await callTool.fill("stubs.error");
+  await callButton.click();
+  await expect(refusal).toContainText("500: the broker failed · request req-500");
+
+  expect(sent[0].path).toBe("/api/actions/tools.call/invocations");
+  expect(sent[0].tool).toBe("stubs.answer");
+});
+
+test("a live probe row renders its probe state, HTTP status and latency", async ({ page }) => {
+  await page.route("**/api/actions/tools.probe/invocations", async (route) => {
+    const body = route.request().postDataJSON() as { input?: { toolkit?: string } };
+    const key = body.input?.toolkit ?? "stubs";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          toolkits: [
+            {
+              key,
+              toolkit_version: 1,
+              service: "tts",
+              probe: "live",
+              http_status: 200,
+              latency_ms: 42,
+              bindings_disabled: 0,
+              bindings_restored: 0,
+              detail: "healthy",
+            },
+          ],
+        },
+        request_id: "req-probe",
+        duration_ms: 1,
+      }),
+    });
+  });
+
+  await page.goto("/tools");
+  await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
+  await page.getByRole("tab", { name: "Toolkits & probe" }).click();
+  await page.getByLabel("Probe toolkit").fill("stubs");
+  await page.getByRole("button", { name: "Probe", exact: true }).click();
+
+  const table = page.getByTestId("tools-probe");
+  await expect(table).toContainText("live");
+  await expect(table).toContainText("200");
+  await expect(table).toContainText("42 ms");
+});
+
+// #1730 — extensibility: a tool the client has never seen is rendered from the row and its
+// canonical name is what the call dispatches. No tool name is hardcoded in the screen.
+test("an unseen catalogue row renders and its call dispatches that name", async ({ page }) => {
+  const dispatched: { path: string; tool: string }[] = [];
+  await page.route("**/api/actions/tools.list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: [
+            {
+              toolkit: "unseen_toolkit",
+              toolkit_version: 1,
+              tool: "unseen_op",
+              effect: "read",
+              idempotency: "required",
+              status: "published",
+              summary: "a toolkit the client never hardcoded",
+            },
+          ],
+        },
+        request_id: "req-list",
+      }),
+    }),
+  );
+  await page.route("**/api/actions/tools.call/invocations", (route) => {
+    const body = route.request().postDataJSON() as { input: { tool: string } };
+    dispatched.push({
+      path: new URL(route.request().url()).pathname,
+      tool: body.input.tool,
+    });
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { status: "ok" }, request_id: "req-call" }),
+    });
+  });
+
+  await page.goto("/tools");
+  const catalogue = page.getByTestId("tools-catalogue");
+  await expect(catalogue).toContainText("unseen_toolkit");
+  await expect(catalogue).toContainText("unseen_op");
+
+  await page.locator('[data-tool="unseen_toolkit.unseen_op"]').click();
+  await expect(page.getByLabel("Call tool")).toHaveValue("unseen_toolkit.unseen_op");
+
+  await page.getByLabel("Call run").fill("0190a4c2-0000-7000-8000-000000000000");
+  await page.getByLabel("Call input").fill("{}");
+  await page.getByRole("button", { name: "Call", exact: true }).click();
+
+  await expect.poll(() => dispatched.length).toBeGreaterThan(0);
+  expect(dispatched[0].path).toBe("/api/actions/tools.call/invocations");
+  expect(dispatched[0].tool).toBe("unseen_toolkit.unseen_op");
 });
