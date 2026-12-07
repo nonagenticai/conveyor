@@ -41,6 +41,11 @@ const controlFixture = (() => {
       open_units: 3,
       claim_branches: 2,
       queue_entries: 2,
+      // #1776 P3: the owner's 2026-12-07 direction. Six lanes is the fixture's own evidence:
+      // two claim branches plus five open PR heads, with #900 on both counted once.
+      cap: 4,
+      active_lanes: 6,
+      over_cap: true,
       failing_pull_requests: 1,
       cancelled_only_pull_requests: 1,
     },
@@ -98,6 +103,31 @@ const controlFixture = (() => {
       ],
     },
     merge_latency: { sample_size: 30, median_open_to_merge_seconds: 7200, source: "stub" },
+    // #1776 P1/P4: the seed's categories against the record. Covered, with the three
+    // hierarchy categories named as exempt zeros and owned by #1777.
+    coverage: {
+      schema: "standards-coverage/v1",
+      ok: true,
+      categories_total: 82,
+      in_scope: 77,
+      zero: [],
+      exemptions: {
+        decision: { reason: "the multi-level hierarchy is not instanced yet", owner: "#1777" },
+        evidence: { reason: "the multi-level hierarchy is not instanced yet", owner: "#1777" },
+        epic: { reason: "the multi-level hierarchy is not instanced yet", owner: "#1777" },
+      },
+    },
+    // #1776 P2/P4: the canonical route leads its static export; the lag is the version gap.
+    agreement: {
+      schema: "record-agreement/v1",
+      ok: true,
+      live_count: 1814,
+      fallback_count: 1801,
+      lag: 1852,
+      fallback_only: [],
+      canonical_only: ["fixture-canonical-only"],
+      reason: "ok: the canonical record leads the export by 13 artefacts",
+    },
     errors: [],
   };
 })();
@@ -113,6 +143,10 @@ const controlStaleFixture = {
     open_units: null,
     claim_branches: null,
     queue_entries: null,
+    // One readable source remains: the single PR head names one lane. Never a fabricated zero.
+    cap: 4,
+    active_lanes: 1,
+    over_cap: false,
     failing_pull_requests: 0,
     cancelled_only_pull_requests: 0,
   },
@@ -123,6 +157,10 @@ const controlStaleFixture = {
   claims: null,
   merge_queue: null,
   merge_latency: null,
+  // #1776 P4: unread coverage and agreement arrive as null / ok:null; the page must say
+  // unknown with the reason named, never green and never a fabricated count.
+  coverage: null,
+  agreement: { ok: null, reason: "the live record route did not answer" },
   errors: ["merge queue: the queue could not be read", "units: the unit list could not be read"],
 };
 
@@ -983,6 +1021,31 @@ const controlStaleFixture = {
       "the snapshot age is explicit",
     );
 
+    // 7b-0. #1776 P4: the page carries the capped WIP, the category coverage and the record
+    // agreement readings beside the queue.
+    const wipPanelText = await page.locator("#control-wip").innerText();
+    check(wipPanelText.includes("cap 4"), "the WIP panel names the 4-lane cap");
+    check(
+      wipPanelText.includes("6 active lanes") && wipPanelText.includes("over by 2"),
+      "the WIP panel names the over-cap state",
+    );
+    const coveragePanelText = await page.locator("#control-coverage").innerText();
+    check(
+      coveragePanelText.includes("covered"),
+      "the coverage panel says the categories are covered",
+    );
+    check(
+      coveragePanelText.includes("#1777"),
+      "the exempt zero categories name their owner",
+    );
+    const agreementPanelText = await page.locator("#control-agreement").innerText();
+    check(
+      agreementPanelText.includes("1814") &&
+        agreementPanelText.includes("1801") &&
+        agreementPanelText.includes("1852"),
+      "the agreement panel names both record counts and the lag",
+    );
+
     // 7b-1. Phone width: the control page must not scroll horizontally at 390 px.
     await page.setViewportSize({ width: 390, height: 1060 });
     await nav("control");
@@ -1016,6 +1079,24 @@ const controlStaleFixture = {
       "an unread section is unknown, never zero",
     );
     check(staleText.includes("KNOWN UNKNOWN"), "the unread fields are listed");
+
+    // #1776 P4: an absent coverage or agreement reading is unknown with its reason named,
+    // never green and never a fabricated zero.
+    const staleCoverage = await page.locator("#control-coverage").innerText();
+    check(
+      staleCoverage.includes("unknown") &&
+        !staleCoverage.includes("covered") &&
+        !/\b0\b/.test(staleCoverage),
+      "an absent coverage reading is unknown, never covered and never a fabricated zero",
+    );
+    const staleAgreement = await page.locator("#control-agreement").innerText();
+    check(
+      staleAgreement.includes("unknown") &&
+        staleAgreement.includes("did not answer") &&
+        !staleAgreement.includes("1814") &&
+        !/\b0\b/.test(staleAgreement),
+      "an absent agreement reading names its reason and fabricates no count",
+    );
 
     // 8. Responsive: every public destination at 1440, 1024 and 390.
     const destinations = [
