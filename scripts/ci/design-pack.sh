@@ -101,6 +101,13 @@ DATA=(
   "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1776 P1: a declared category that loses its population fails the gate. The job materialises
+  # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
+  "bash scripts/ci/tests/standards_coverage.sh --self-test"
+  "bash scripts/ci/tests/standards_coverage.sh"
+  # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
+  # hourly record-agreement workflow, never this gate — no network here.
+  "bash scripts/ci/check-record-agreement.sh --self-test"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
