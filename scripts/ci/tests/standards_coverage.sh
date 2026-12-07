@@ -5,6 +5,10 @@
 #   bash scripts/ci/tests/standards_coverage.sh             # the committed record; exits its status
 #   bash scripts/ci/tests/standards_coverage.sh --self-test # the four verdicts on temp fixtures
 #
+# The #1776 P1 ids bind here:
+#   @verify=coverage-zero-category  an in-scope zero with no exemption exits 1 naming it
+#   @verify=coverage-exempt         an exempt zero exits 0 printing its reason and owner
+#
 # The coverage check's exit codes are the contract: 0 covered (exempt zeros printed), 1 an
 # in-scope zero with no exemption, 2 unreadable/malformed input. An absent record is exit 2 with
 # a named remedy — the pack is a build output, and a fresh checkout legitimately has none, so it
