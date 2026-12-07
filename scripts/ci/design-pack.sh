@@ -65,6 +65,8 @@ DATA=(
   "bash scripts/ci/tests/model_artefacts_stale_process.sh"
   # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
   "bash scripts/ci/tests/prepush_actionlint.sh"
+  # #1850: the acceptance harness reads every check-run page; a short page ends the read.
+  "bash scripts/ci/tests/acceptance_pages.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
