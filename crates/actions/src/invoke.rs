@@ -2136,8 +2136,10 @@ fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
             Some((crate::integrations::imagegen::SERVICE, "image"))
         }
         // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
-        // constraint admits `image`, `character` and `second`, and the price row keyed on the
-        // `unlimited_svg` model is what separates this surface commercially.
+        // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
+        // what separates this surface in the ledger — and it is UNPRICED until a
+        // `commercial_price` row exists for it, which the report counts as unpriced, never as $0.
+        // Adding that row is a commercial decision (a rate), not this unit's.
         crate::integrations::svggen::SERVICE => {
             Some((crate::integrations::svggen::SERVICE, "image"))
         }

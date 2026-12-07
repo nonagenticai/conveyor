@@ -17,6 +17,11 @@
 //! **One render at a time.** The engine holds the whole quantised weight set under one lock, so a
 //! second render queues behind the first. The budget below sits above a full 30k-token render
 //! (~85 s measured) plus the queue, and matches the host's own ceiling.
+//!
+//! **The image arrives as a tenant document, and `documents.create` caps at 10 MiB** — below the
+//! host's own 32 MiB intake. That 10 MiB is therefore this action's effective ceiling: a larger
+//! image is refused at `documents.create` and never reaches a render, so a caller downscales first
+//! rather than discovering it through a 413.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -142,6 +147,21 @@ inventory::submit! { ActionRegistration::new(generate_svg) }
 mod tests {
     use super::*;
     use crate::registry::registry;
+
+    #[test]
+    fn the_input_is_one_document_id() {
+        let parsed: GenerateSvgIn =
+            serde_json::from_str(r#"{"document":"0192f5b0-0000-7000-8000-000000000000"}"#)
+                .expect("the declared input parses");
+        assert_eq!(
+            parsed.document.to_string(),
+            "0192f5b0-0000-7000-8000-000000000000"
+        );
+        assert!(
+            serde_json::from_str::<GenerateSvgIn>(r#"{"document":"not-a-uuid"}"#).is_err(),
+            "a non-uuid document is refused"
+        );
+    }
 
     #[test]
     fn the_action_is_registered_with_its_upload_handler() {
