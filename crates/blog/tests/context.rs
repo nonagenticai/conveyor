@@ -35,7 +35,9 @@ pages = "pp. 140-142"
 fn verify_step_returns_ids_and_prompt_refuses_over_budget() {
     let merged = merge(&[Dossier::parse_toml(DOSSIER).expect("fixture parses")]);
     let whole = merged.dossier.to_toml().expect("renders");
-    let budget = whole.len() / 2;
+    // One byte under the whole: the whole is refused, and any real slice (one claim fewer)
+    // fits. A half-size budget is wrong here because the shared `[meta]` dominates.
+    let budget = whole.len() - 1;
 
     // The whole dossier is over budget: refused by name, never truncated.
     let refused = prepare_step_input(
