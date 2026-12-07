@@ -341,20 +341,16 @@ async fn reply_server(
         .expect("handshake");
 
         let mut observed = recorded.lock().expect("recorder").clone();
-        // The client sends stdin (when it has any) and then waits for the reply; it never sends
-        // an end-of-stdin marker (the v4 `255` marker aborts the real v5 server — #1803). So the
-        // fake waits for the stdin frame before replying only when the test feeds stdin, and
-        // replies at once otherwise.
+        // The client sends its stdin frame (when it has any) and then waits for the reply; it
+        // must never follow it with the v4 binary `255` marker, which aborts the real v5 server
+        // (#1803). So when the test feeds stdin the fake takes the first channel-0 frame, then
+        // drains for a brief, bounded idle window in which a re-added marker would arrive and
+        // fail the test; with no stdin it drains the same window before replying.
         if stdin_expected {
             loop {
                 match socket.next().await {
                     Some(Ok(WsMessage::Binary(bytes))) => {
                         let bytes: &[u8] = &bytes;
-                        assert_ne!(
-                            bytes.first(),
-                            Some(&255u8),
-                            "the client must not send the v4 end-of-stdin marker (#1803)"
-                        );
                         if bytes.first() == Some(&0) {
                             observed.stdin.extend_from_slice(&bytes[1..]);
                             break;
@@ -364,6 +360,20 @@ async fn reply_server(
                     Some(Err(err)) => panic!("the fake server's read failed: {err}"),
                     None => break,
                 }
+            }
+        }
+        // Any frame in this window is unexpected; the only frame the client ever sends after its
+        // stdin data is the forbidden marker, so seeing one here fails the test.
+        while let Ok(Some(Ok(message))) =
+            tokio::time::timeout(Duration::from_millis(250), socket.next()).await
+        {
+            if let WsMessage::Binary(bytes) = message {
+                let bytes: &[u8] = &bytes;
+                assert_ne!(
+                    bytes.first(),
+                    Some(&255u8),
+                    "the client must not send the v4 end-of-stdin marker (#1803)"
+                );
             }
         }
         socket
