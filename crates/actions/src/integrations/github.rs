@@ -805,7 +805,7 @@ impl GitHub {
                 "pull requests",
             )
             .await?;
-        #[derive(serde::Deserialize)]
+        #[derive(Default, serde::Deserialize)]
         struct Head {
             #[serde(rename = "ref", default)]
             ref_name: String,

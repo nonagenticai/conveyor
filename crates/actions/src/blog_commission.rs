@@ -90,12 +90,12 @@ impl Signal {
     }
 
     /// Whether this signal matched an existing artefact.
-    pub fn matched(&self) -> bool {
+    pub fn is_matched(&self) -> bool {
         self.state == "matched"
     }
 
     /// Whether this signal could not be read.
-    pub fn unreadable(&self) -> bool {
+    pub fn is_unreadable(&self) -> bool {
         self.state == "unreadable"
     }
 }
@@ -133,7 +133,7 @@ impl ClaimSignals {
             ("paths", &self.paths),
         ]
         .into_iter()
-        .filter(|(_, signal)| signal.matched())
+        .filter(|(_, signal)| signal.is_matched())
         .map(|(name, _)| name)
         .collect()
     }
@@ -147,7 +147,7 @@ impl ClaimSignals {
             ("paths", &self.paths),
         ]
         .into_iter()
-        .filter(|(_, signal)| signal.unreadable())
+        .filter(|(_, signal)| signal.is_unreadable())
         .map(|(name, _)| name)
         .collect()
     }
@@ -162,7 +162,7 @@ impl ClaimSignals {
         ]
         .into_iter()
         .find_map(|(name, signal)| {
-            signal.matched().then(|| {
+            signal.is_matched().then(|| {
                 (
                     name,
                     signal.matches.first().map(String::as_str).unwrap_or(""),

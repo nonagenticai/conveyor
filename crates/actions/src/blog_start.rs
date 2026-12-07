@@ -27,9 +27,9 @@
 
 use std::collections::BTreeMap;
 
-use conveyor_domain::ListKind;
+use conveyor_domain::{ListKind, Project};
 use conveyor_store as store;
-use conveyor_store::project::{NewProject, Project, ProjectPatch};
+use conveyor_store::project::{NewProject, ProjectPatch};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -612,7 +612,7 @@ async fn blog_start(
         let mut meta = moved.meta.clone();
         meta["blog_lane"] = json!("NEEDS-SPLIT");
         meta["needs_split_reason"] = json!(reason);
-        store::card::set_card_meta_tx(&mut *tx, tenant, moved.id, &meta, moved.version)
+        store::card::set_card_meta_tx(&mut *tx, tenant, moved.card.id, &meta, moved.card.version)
             .await
             .map_err(|error| store_error(error, "record the split on the card"))?
             .ok_or_else(|| ActionError::new(409, "conflict", "the card moved while splitting"))?;
@@ -733,16 +733,21 @@ async fn move_card(
     let position = store::position::next_card_position_tx(&mut *tx, tenant, board_id, to_list)
         .await
         .map_err(|error| store_error(error, "lane position"))?;
-    store::card::move_card_tx(&mut *tx, tenant, card.id, to_list, position, card.version)
+    let moved =
+        store::card::move_card_tx(&mut *tx, tenant, card.id, to_list, position, card.version)
+            .await
+            .map_err(|error| store_error(error, "move the article card"))?
+            .ok_or_else(|| {
+                ActionError::new(
+                    409,
+                    "conflict",
+                    "the card moved between the read and the lane change",
+                )
+            })?;
+    store::card::get_card_record_tx(&mut *tx, tenant, moved.id)
         .await
-        .map_err(|error| store_error(error, "move the article card"))?
-        .ok_or_else(|| {
-            ActionError::new(
-                409,
-                "conflict",
-                "the card moved between the read and the lane change",
-            )
-        })
+        .map_err(|error| store_error(error, "re-read the moved card"))?
+        .ok_or_else(|| ActionError::resource_not_found("the moved article card"))
 }
 
 /// Serve the existing binding: the same ids, or the same committed `needs_split` refusal.
