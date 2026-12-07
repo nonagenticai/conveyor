@@ -535,3 +535,159 @@ async fn blog_index_check(
 ) -> Result<conveyor_blog::IndexCheckReport, ActionError> {
     Ok(conveyor_blog::index_check(&input))
 }
+
+/// `blog.review_certify`: enforce independence (writer ≠ verifier) and the quoted verdict.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewCertifyIn {
+    /// The authoring run that produced the draft.
+    pub writer_run: String,
+    /// The fresh run that produced the verdict (the review run's identity).
+    pub verifier_run: String,
+    /// The editor's verdict with its quoted evidence.
+    pub verdict: conveyor_blog::EditorVerdict,
+}
+
+/// The certified verdict.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewCertifyOut {
+    /// The verdict's recorded publication state (`pass`/`fail`/`unverifiable`).
+    pub publication_state: String,
+    /// `true` iff the verdict is `pass`.
+    pub accepted: bool,
+}
+
+/// Refuse a self-certifying run or a verdict without a quote; otherwise record the verdict.
+#[crate::action(
+    name = "blog.review_certify",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_certify(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ReviewCertifyIn,
+) -> Result<ReviewCertifyOut, ActionError> {
+    conveyor_blog::request_verdict(&input.writer_run, &input.verifier_run).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "verifier_run".to_owned(),
+            code: "self_certification_refused".to_owned(),
+            detail: error.to_string(),
+        }])
+    })?;
+    conveyor_blog::validate_verdict(&input.verdict).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "verdict".to_owned(),
+            code: "verdict_requires_quote".to_owned(),
+            detail: error.to_string(),
+        }])
+    })?;
+    Ok(ReviewCertifyOut {
+        publication_state: input.verdict.verdict.publication_state().to_string(),
+        accepted: input.verdict.verdict.clears(),
+    })
+}
+
+/// `blog.review_fix`: apply a fixer patch that changes only the failing beat.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewFixIn {
+    /// The article beats.
+    pub sections: conveyor_blog::ArticleSections,
+    /// The fixer's patch: the failing beat, its replacement, and the sliced claims it saw.
+    pub request: conveyor_blog::FixerRequest,
+}
+
+/// The fixed article and the beats that changed.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewFixOut {
+    /// The article after the fix.
+    pub sections: conveyor_blog::ArticleSections,
+    /// The beats whose text changed (exactly the failing beat on success).
+    pub changed_beats: Vec<String>,
+}
+
+/// Apply the fixer's patch and report the beats that changed.
+#[crate::action(
+    name = "blog.review_fix",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_fix(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ReviewFixIn,
+) -> Result<ReviewFixOut, ActionError> {
+    let next = conveyor_blog::apply_fixer(&input.sections, &input.request).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "request.failing_beat".to_owned(),
+            code: "unknown_beat".to_owned(),
+            detail: error.to_string(),
+        }])
+    })?;
+    let changed_beats = conveyor_blog::changed_beats(&input.sections, &next);
+    Ok(ReviewFixOut {
+        sections: next,
+        changed_beats,
+    })
+}
+
+/// `blog.review_recheck`: record one re-check attempt and return the bounded decision.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewRecheckIn {
+    /// The bounded loop state carried forward from the previous attempt.
+    pub state: conveyor_blog::RecheckLoop,
+    /// This attempt's outcome.
+    pub attempt: conveyor_blog::Attempt,
+}
+
+/// The loop state after the attempt and the next decision.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewRecheckOut {
+    /// The loop state to carry to the next attempt.
+    pub state: conveyor_blog::RecheckLoop,
+    /// The next decision (`recheck`, `passed` or `terminal`).
+    pub decision: conveyor_blog::Decision,
+}
+
+/// Record one re-check attempt; refuse a fourth (the bound is three).
+#[crate::action(
+    name = "blog.review_recheck",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_review_recheck(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: ReviewRecheckIn,
+) -> Result<ReviewRecheckOut, ActionError> {
+    let mut state = input.state;
+    state.record(input.attempt).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "state".to_owned(),
+            code: "recheck_exhausted".to_owned(),
+            detail: error.to_string(),
+        }])
+    })?;
+    let decision = state.decision();
+    Ok(ReviewRecheckOut { state, decision })
+}

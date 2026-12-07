@@ -323,3 +323,71 @@ fn verdict_expected(verdict: Verdict) -> &'static str {
         Verdict::Unverifiable => "unverifiable",
     }
 }
+
+/// Row 5's join is correct **end-to-end**: only real claim ids (`c…`) enter `slice_claim_ids`, an
+/// open-question answer stays a `failed` verdict, and driving `blog.dossier_slice` over the join
+/// never returns `UnknownClaimId`.
+#[test]
+fn claim_map_to_dossier_slice_never_yields_unknown_claim_id() {
+    let dossier = r#"
+[meta]
+slug = "b06-join"
+
+[[artefact]]
+claim = "Every conveyor metric figure is a read-time aggregate."
+kind = "metric"
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs@a1b2c3"
+date = "2026-12-06"
+
+[[artefact]]
+claim = "The scheduler drains the queue in document order."
+kind = "repo_path"
+ref = "nonagenticai/conveyor crates/workflow/src/scheduler.rs@d4e5f6"
+date = "2026-12-05"
+
+[[open_question]]
+text = "The edition of the thirtieth-anniversary printing is not yet confirmed."
+"#;
+    let body = "Every conveyor metric figure is a read-time aggregate. The edition of the thirtieth-anniversary printing is not yet confirmed.";
+    let map = claim_map(&conveyor_blog::ClaimMapInput {
+        slug: "b06-join".to_string(),
+        body: body.to_string(),
+        dossier_toml: dossier.to_string(),
+    })
+    .expect("the dossier parses");
+
+    // The open-question answer stays a failed verdict and contributes no slice id.
+    let failed = map
+        .sentences
+        .iter()
+        .find(|sentence| sentence.state == ClaimState::Failed)
+        .expect("the open-question sentence is a failed assertion");
+    assert_eq!(
+        failed.reason.as_deref(),
+        Some("answered_from_open_question")
+    );
+    assert!(
+        map.slice_claim_ids.iter().all(|id| !id.starts_with('q')),
+        "no open-question id enters the slice: {:?}",
+        map.slice_claim_ids
+    );
+    assert!(
+        map.slice_claim_ids.iter().all(|id| id.starts_with('c')),
+        "only real claim ids enter the slice: {:?}",
+        map.slice_claim_ids
+    );
+
+    // Driving blog.dossier_slice over the join never returns UnknownClaimId.
+    let parsed = conveyor_blog::parse_dossier(dossier).expect("the dossier parses");
+    let sliced = conveyor_blog::slice(&parsed, &map.slice_claim_ids, None);
+    assert!(
+        !matches!(sliced, Err(conveyor_blog::SliceError::UnknownClaimId(_))),
+        "claim_map→dossier_slice returned UnknownClaimId: {:?}",
+        sliced
+    );
+    assert!(
+        sliced.is_ok(),
+        "the join must slice cleanly: {:?}",
+        sliced.err()
+    );
+}

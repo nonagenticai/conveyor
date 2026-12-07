@@ -1,24 +1,31 @@
 //! B06 (#1718) — the review stage: the three L2 agents and the workflow that hosts them.
 //!
 //! This is the **workflow half** of B06. The deterministic actions (`blog.check`,
-//! `blog.claim_map`, `blog.index_check`) and the L2 decision contract live in `conveyor-blog`;
+//! `blog.claim_map`, `blog.index_check`, and the review-gate actions `blog.review_certify`,
+//! `blog.review_fix`, `blog.review_recheck`) and the L2 decision contract live in `conveyor-blog`;
 //! this module declares the three agent nodes the plan names and the one workflow that runs the
 //! review rung after B05's drafting stage:
 //!
 //! * `blog-editor` — L2 rows 3, 6 and 12, in a **fresh** run; a verdict with no quotation is
-//!   refused by the action contract (`conveyor-blog::review`).
-//! * `blog-fact-verifier` — the row-5 unresolved sentences, each with its exact span and its
-//!   candidate dossier rows.
-//! * `blog-fixer` — the failing beat only, from `blog.dossier_slice`; every other beat stays
-//!   byte-identical.
+//!   refused by `blog.review_certify`.
+//! * `blog-fact-verifier` — the row-5 unresolved sentences, each with its exact span and candidate
+//!   dossier rows.
+//! * `blog-fixer` — the failing beat only, from `blog.dossier_slice`; `blog.review_fix` returns the
+//!   changed beats so the scope is enforced, not merely described.
 //!
-//! The writer cannot certify its own draft: the editor and verifier are separate `agent.run`
-//! nodes, and the workflow never routes the authoring run's identity into them. The re-check is
-//! bounded at [`MAX_ATTEMPTS`] attempts (the fixer node also carries `max_attempts = 3`); the
-//! engine, not the editor, transitions the run.
+//! The review is wired as an **explicit bounded chain**, not an unbounded loop:
 //!
-//! B05 owns `crate::blog` (the divergent-authoring stage); this module is disjoint from it and the
-//! seeded catalogue. B01 publishes the workflow; the definition here is the document it seeds.
+//! ```text
+//! check → claim_map → editor → certify → fix.1 → recheck.1 → fix.2 → recheck.2 → fix.3 → recheck.3
+//! ```
+//!
+//! * `certify` (`blog.review_certify`) refuses the authoring run certifying its own draft
+//!   (`request_verdict` → `SameRun`) and refuses a verdict without a quote (`validate_verdict`).
+//! * exactly three `fix`/`recheck` pairs exist; there is no fourth attempt node, and
+//!   `blog.review_recheck` (`RecheckLoop`) returns `Terminal` after the third failing attempt.
+//!
+//! The engine, not the editor, transitions the run. B01 publishes this document; it is disjoint
+//! from B05's `crate::blog` and the seeded catalogue.
 
 use serde_json::json;
 
@@ -58,7 +65,7 @@ pub fn agents() -> [AgentDefinition; 3] {
     ]
 }
 
-/// The `blog.review` workflow: check → claim_map → editor → verifier → fixer → recheck.
+/// The `blog.review` workflow: an explicit bounded chain (no unbounded loop).
 pub fn review_definition() -> Definition {
     let agent_input = |profile: AgentProfile, system: &str, user: &str| {
         json!({
@@ -72,18 +79,19 @@ pub fn review_definition() -> Definition {
             ]
         })
     };
-
-    let mut fixer = agent_node(
-        "fixer",
-        agent_input(
+    let fixer_node = |id: &str, attempt: usize, verdict: &str| {
+        agent_node(
+            id,
+            agent_input(
+                NARROW,
+                FIXER_SYSTEM,
+                &format!(
+                    "Attempt {attempt}/3. Failing beat: {{{{run.inputs.failing_beat}}}}. Verdict: {verdict}. Dossier slice: {{{{run.inputs.dossier_slice}}}}. Change only the failing beat."
+                ),
+            ),
             NARROW,
-            FIXER_SYSTEM,
-            "Failing beat: {{run.inputs.failing_beat}}. Verdict: {{steps.3.output.output}}. Dossier slice: {{run.inputs.dossier_slice}}. Change only the failing beat.",
-        ),
-        NARROW,
-    );
-    // The correction loop is bounded at three attempts (the engine retries the fixer, not the run).
-    fixer.max_attempts = Some(MAX_ATTEMPTS);
+        )
+    };
 
     let nodes = vec![
         action_node(
@@ -112,32 +120,53 @@ pub fn review_definition() -> Definition {
             ),
             WIDE,
         ),
-        agent_node(
-            "verifier",
-            agent_input(
-                WIDE,
-                VERIFIER_SYSTEM,
-                "Unresolved sentences and candidates: {{steps.2.output.sentences}}. Decide each and quote it.",
-            ),
-            WIDE,
-        ),
-        fixer,
+        // B06.8: the authoring run cannot certify its own draft; a verdict needs its quote.
         action_node(
-            "recheck",
-            "blog.check",
+            "certify",
+            "blog.review_certify",
             json!({
-                "vocabulary": "{{run.inputs.vocabulary}}",
-                "article": "{{run.inputs.recheck_article}}"
+                "writer_run": "{{run.inputs.writer_run}}",
+                "verifier_run": "{{run.id}}",
+                "verdict": "{{steps.3.output.output}}"
             }),
+        ),
+        // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.
+        fixer_node("fix.1", 1, "{{steps.3.output.output}}"),
+        apply_node("apply.1", "{{steps.5.output.output}}"),
+        action_node(
+            "recheck.1",
+            "blog.review_recheck",
+            json!({"state": {}, "attempt": "{{steps.5.output.output}}"}),
+        ),
+        fixer_node("fix.2", 2, "{{steps.3.output.output}}"),
+        apply_node("apply.2", "{{steps.8.output.output}}"),
+        action_node(
+            "recheck.2",
+            "blog.review_recheck",
+            json!({"state": "{{steps.7.output.state}}", "attempt": "{{steps.8.output.output}}"}),
+        ),
+        fixer_node("fix.3", 3, "{{steps.3.output.output}}"),
+        apply_node("apply.3", "{{steps.11.output.output}}"),
+        action_node(
+            "recheck.3",
+            "blog.review_recheck",
+            json!({"state": "{{steps.10.output.state}}", "attempt": "{{steps.11.output.output}}"}),
         ),
     ];
 
     let edges = vec![
         edge("check", "claim_map"),
         edge("claim_map", "editor"),
-        edge("editor", "verifier"),
-        edge("verifier", "fixer"),
-        edge("fixer", "recheck"),
+        edge("editor", "certify"),
+        edge("certify", "fix.1"),
+        edge("fix.1", "apply.1"),
+        edge("apply.1", "recheck.1"),
+        edge("recheck.1", "fix.2"),
+        edge("fix.2", "apply.2"),
+        edge("apply.2", "recheck.2"),
+        edge("recheck.2", "fix.3"),
+        edge("fix.3", "apply.3"),
+        edge("apply.3", "recheck.3"),
     ];
 
     Definition {
@@ -180,6 +209,15 @@ fn agent_node(id: &str, input: serde_json::Value, profile: AgentProfile) -> Node
     let mut node = action_node(id, AGENT_ACTION, input);
     node.timeout_ms = Some(profile.timeout_ms.min(crate::definition::MAX_TIMEOUT_MS));
     node
+}
+
+/// The `blog.review_fix` node: apply the fixer's patch with its scope enforced.
+fn apply_node(id: &str, request: &str) -> Node {
+    action_node(
+        id,
+        "blog.review_fix",
+        json!({"sections": "{{run.inputs.sections}}", "request": request}),
+    )
 }
 
 fn edge(from: &str, to: &str) -> Edge {

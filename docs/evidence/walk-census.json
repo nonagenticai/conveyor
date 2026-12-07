@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 779,
-    "attrs": 743,
+    "actions": 782,
+    "attrs": 746,
     "manual": 36
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "908aac840932b01cf248e9a2e2408caff2e22114c3e3b65dba9a980c8647153e",
-    "actions_json_sha256": "c4d3cabe10d83fbfde2800a62195ea0029ff020f2ad97da5b024ccdd603a281a",
+    "actions_sha256": "b2a8552fdd0f2e18cd7c0199bf90f522f27dd956ba4b0bcebff0135d6f75dec9",
+    "actions_json_sha256": "295524835ad033d99dc389066c203942fa6d709d9693cec84be99211273ac6b6",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2309,6 +2309,51 @@
     },
     {
       "name": "blog.manifest_parse",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_certify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_fix",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_recheck",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

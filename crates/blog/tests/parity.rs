@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Command;
 
-use conveyor_blog::{CheckInput, Severity, check};
+use conveyor_blog::{CheckInput, Severity, check, parse_manifest};
 
 fn level_str(level: Severity) -> &'static str {
     match level {
@@ -108,6 +108,18 @@ fn differential_blog_check_py() {
             .expect("a fixture stem")
             .to_string();
         let source = std::fs::read_to_string(path).expect("read a fixture");
+
+        // The oracle's dossier-validation half is unavailable (it does not vendor the pinned
+        // `research.check_dossier`). Assert the parity corpus carries no `research:` fixture, so
+        // that unavailable branch is never exercised and never silently answered.
+        if let Some(parsed) = parse_manifest(&source) {
+            assert!(
+                !parsed.fields.contains_key("research"),
+                "{}: the oracle's dossier branch is unavailable; the parity corpus must not carry \
+                 research: fixtures",
+                path.display()
+            );
+        }
 
         // The review gate's own finding set, with its rule ids.
         let og_cards = if slug == "og-missing" {

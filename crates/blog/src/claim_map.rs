@@ -98,7 +98,9 @@ pub struct ClaimMapResult {
     pub slug: String,
     /// One mapping per body sentence, in document order.
     pub sentences: Vec<SentenceMapping>,
-    /// The claim ids to pass to `blog.dossier_slice` for a verifier's minimal evidence.
+    /// The claim ids to pass to `blog.dossier_slice` for a verifier's minimal evidence. Only real
+    /// claim ids (`c…`) enter here; an open-question id is never included (it is a `failed`
+    /// verdict, not evidence).
     pub slice_claim_ids: Vec<String>,
 }
 
@@ -176,12 +178,13 @@ pub fn claim_map_dossier(slug: &str, body: &str, dossier: &Dossier) -> ClaimMapR
             });
             continue;
         }
-        // 2. The sentence is answered only by an open question — a failed assertion.
+        // 2. The sentence is answered only by an open question — a failed assertion. An open
+        // question is not evidence, so its `q…` id never enters `slice_claim_ids`: the slice is a
+        // slice of the dossier's *claims* (`c…`), and an open question stays a `failed` verdict.
         if let Some(question) = questions
             .iter()
             .find(|row| claim_supports(&norm, &row.text_norm))
         {
-            slice_ids.insert(question.id.clone());
             sentences.push(SentenceMapping {
                 text: sentence,
                 state: ClaimState::Failed,

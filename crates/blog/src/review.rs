@@ -254,7 +254,8 @@ impl std::fmt::Display for LoopError {
 impl std::error::Error for LoopError {}
 
 /// A bounded re-check: at most [`MAX_ATTEMPTS`] attempts.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
 pub struct RecheckLoop {
     attempts: u8,
     last: Option<Verdict>,

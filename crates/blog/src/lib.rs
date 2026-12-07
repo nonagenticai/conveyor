@@ -64,8 +64,8 @@ pub use review::{
 
 pub use context::{PROMPT_OVER_BUDGET, PromptRefusal, StepOutput, fit_prompt};
 pub use contract::{
-    ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, SlugVerdict,
-    check_article, check_corpus, contrast_ratio,
+    ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
+    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio,
 };
 pub use export::{ExportRows, ExportedDossier, SourceClaimRow, export};
 pub use finding::{Finding, Severity};

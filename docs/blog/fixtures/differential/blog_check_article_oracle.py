@@ -135,7 +135,7 @@ def load_i18n_basenames(home):
     return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
 
 
-def check_article(path, ctx, findings, og_dir):
+def check_article(path, ctx, findings, og_dir, research_root):
     slug = path.stem
     text = path.read_text(encoding="utf-8")
 
@@ -279,7 +279,18 @@ def check_article(path, ctx, findings, og_dir):
                 or rel.parts[0] != "research":
             bad(f"research: '{dossier_rel}' must be a relative path under docs/blog/research/*.toml")
         else:
-            bad(f"research: '{dossier_rel}' does not exist")
+            # A real filesystem existence answer, never a hardcoded one. If a fixture actually
+            # carried a resolvable dossier, the oracle's validation half would need the pinned
+            # `research.check_dossier`, which this oracle does not vendor; refuse loudly instead
+            # of lying, and the parity test asserts the corpus carries no `research:` fixture.
+            candidate = research_root / dossier_rel
+            if not candidate.exists():
+                bad(f"research: '{dossier_rel}' does not exist")
+            else:
+                raise SystemExit(
+                    "blog_check_article_oracle: the dossier-validation branch is unavailable; "
+                    "the parity corpus must not carry a resolvable research: fixture"
+                )
     elif "published" in fields:
         try:
             if date.fromisoformat(fields.get("published", "")) >= RESEARCH_SINCE:
@@ -331,6 +342,11 @@ def main(argv=None):
     parser.add_argument("article")
     parser.add_argument("--home", required=True)
     parser.add_argument("--og-dir", required=True)
+    parser.add_argument(
+        "--research-root",
+        default="/nonexistent-b06-research",
+        help="where the pinned checker's docs/blog/ root would be (dossier existence only)",
+    )
     args = parser.parse_args(argv)
 
     home = Path(args.home)
@@ -342,7 +358,9 @@ def main(argv=None):
         "i18n": load_i18n_basenames(home),
     }
     findings: list[Finding] = []
-    slug = check_article(Path(args.article), ctx, findings, Path(args.og_dir))
+    slug = check_article(
+        Path(args.article), ctx, findings, Path(args.og_dir), Path(args.research_root)
+    )
     print(json.dumps({
         "slug": slug if slug is not None else Path(args.article).stem,
         "findings": [[f.level, f.slug, f.msg] for f in findings],
