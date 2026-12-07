@@ -10,6 +10,7 @@ use conveyor_blog::{
     slice,
 };
 
+/// @verify=B04.5
 #[test]
 fn verify_slice_is_minimal_and_refuses_whole_dossier() {
     let claims: Vec<SourceClaim> = (1..=12)

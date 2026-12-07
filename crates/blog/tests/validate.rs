@@ -21,6 +21,7 @@ fn header(slug: &str) -> Option<Meta> {
     })
 }
 
+/// @verify=B04.3
 #[test]
 fn verify_refuses_unresolvable_citation() {
     let sixteen_words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen";
@@ -82,6 +83,7 @@ fn verify_refuses_unresolvable_citation() {
     );
 }
 
+/// @verify=B04.4
 #[test]
 fn verify_citation_coverage() {
     let dossier = Dossier {

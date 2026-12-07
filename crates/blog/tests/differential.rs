@@ -214,6 +214,7 @@ fn dossier_validation_matches_pinned_python() {
     }
 }
 
+/// @verify=B04.7
 #[test]
 fn export_round_trips_through_merge() {
     let rows = ExportRows {

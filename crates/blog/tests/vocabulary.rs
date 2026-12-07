@@ -55,6 +55,7 @@ fn unknown_label_refused_and_digests_recorded() {
     assert!(!root.join("docs/blog/role-map.md").exists());
 }
 
+/// @verify=B09.7
 #[test]
 fn a_vocabulary_change_is_a_corpus_migration() {
     let renamed = common::renamed_vocabulary();

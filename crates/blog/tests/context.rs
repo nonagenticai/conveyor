@@ -16,6 +16,7 @@ use conveyor_blog::{
     merge_one, slice,
 };
 
+/// @verify=B04.6
 #[test]
 fn verify_step_returns_ids_and_prompt_refuses_over_budget() {
     let claims: Vec<SourceClaim> = (1..=20)

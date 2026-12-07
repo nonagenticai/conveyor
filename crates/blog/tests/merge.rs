@@ -35,6 +35,7 @@ fn document(slug: &str, claim: SourceClaim) -> Dossier {
     }
 }
 
+/// @verify=B04.1
 #[test]
 fn verify_merge_dedupes_and_is_idempotent() {
     let quote = "Through sales—not production";
@@ -79,6 +80,7 @@ fn verify_merge_dedupes_and_is_idempotent() {
     );
 }
 
+/// @verify=B04.2
 #[test]
 fn verify_conflict_is_surfaced() {
     let quote = "Through sales—not production";
