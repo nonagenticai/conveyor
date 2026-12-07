@@ -40,7 +40,7 @@ if unbound:
 # The authored entries are the drawn objects of each bound view (ensure_artefact); a view with
 # no objects would author an empty entries list, so assert the objects exist.
 from pathlib import Path
-pack = Path("docs/architecture/T20")
+pack = Path("docs/architecture/t20")
 manifest = json.loads((pack / "manifest.json").read_text(encoding="utf-8"))
 models = {m["path"]: json.loads((pack / m["path"]).read_text(encoding="utf-8"))
           for m in manifest["models"]}
