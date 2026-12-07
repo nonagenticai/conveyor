@@ -134,8 +134,8 @@ ROUTES: dict[str, tuple[str, str, str]] = {
     # T15/#1804 — the storyboard panel board and per-line voice-over review. The walk claims
     # no path for either route yet, so the census records them ABSENT, never a silent default;
     # the console e2e (apps/web/e2e/storyboard-review.spec.ts) is the assertion today.
-    "/storyboards": ("knowledge", "T15", "e2e/measure-operations-utilities/knowledge.spec.ts"),
-    "/storyboards/:id": ("knowledge", "T15", "e2e/measure-operations-utilities/knowledge.spec.ts"),
+    "/storyboards": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
+    "/storyboards/:id": ("knowledge", "T15", "e2e/measure-operations-utilities/storyboards.spec.ts"),
     "/improve": ("measure", "S3", "e2e/measure-operations-utilities/improve.spec.ts"),
     "/evals": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),
     "/evals/:eval_id": ("measure", "S3", "e2e/measure-operations-utilities/evals.spec.ts"),

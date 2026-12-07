@@ -559,7 +559,7 @@
       "view": "Storyboards",
       "room": "knowledge",
       "owner": "T15",
-      "spec": "e2e/measure-operations-utilities/knowledge.spec.ts",
+      "spec": "e2e/measure-operations-utilities/storyboards.spec.ts",
       "status": "absent"
     },
     {
@@ -568,7 +568,7 @@
       "view": "StoryboardReview",
       "room": "knowledge",
       "owner": "T15",
-      "spec": "e2e/measure-operations-utilities/knowledge.spec.ts",
+      "spec": "e2e/measure-operations-utilities/storyboards.spec.ts",
       "status": "absent"
     },
     {
