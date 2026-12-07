@@ -32,6 +32,14 @@ use conveyor_domain::ListKind;
 const TOKEN: &str = "dev:alice";
 const APP_KEY: &str = "conveyor";
 
+/// Serialises the three tests that bind the process-global external URLs.
+///
+/// Under the libtest harness one binary's tests share a process: two of these setting the same
+/// `CONVEYOR_EXTERNAL_*` keys can point one test's executor at another test's stub. Measured:
+/// the judge-recorder test saw no request when the whole binary ran, while it passed alone and
+/// under nextest (one process per test). This is the coach suite's `STUBS` guard.
+static URL_STUBS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// The coach process `err.card` starts (`COACH_ERROR_PROCESS`).
 const COACH_KEY: &str = "cap.kanban_coach.handle_error.v2";
 
@@ -1650,6 +1658,7 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -1732,6 +1741,7 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
 /// the shipped template carries all three keys plus a message telling the agent to read that card.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_interrupt_carries_the_interrupted_card() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
@@ -1838,6 +1848,7 @@ async fn the_interrupt_carries_the_interrupted_card() {
 /// from `laya_verdict` reds this test.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_judge_request_carries_the_triage_the_agent_step_committed() {
+    let _guard = URL_STUBS.lock().await;
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     conveyor_store::seed::catalogue(&pg.owner)
