@@ -7,6 +7,11 @@
 //!
 //! The KEK is the harness's test key; the stub licences service is a literal-loopback HTTP
 //! server, which `is_secure_service_url` accepts for the OAuth token URL.
+//!
+//! The live scenario (`@verify=token-refresh-live`) is the deployment-gated drill recorded on
+//! the issue: the deployed worker's `upstream_token.refresh` tick re-mints the already-expired
+//! lean4 token and the live call then answers 200. The dispatch test below runs the same arm
+//! the tick reaches, so the tag binds to the file that proves the mechanism.
 
 mod common;
 
