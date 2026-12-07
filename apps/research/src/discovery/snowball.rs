@@ -107,7 +107,7 @@ pub async fn run(
 
     let mut failed: Vec<String> = Vec::new();
     let mut edges_written = 0usize;
-    let mut frontier = vec![seed_id];
+    let mut frontier = vec![seed_id.clone()];
     let mut seen: std::collections::BTreeSet<String> = frontier.iter().cloned().collect();
 
     for _depth in 0..request.max_depth {
