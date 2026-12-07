@@ -46,6 +46,13 @@ const DESTINATIONS: &[Destination] = &[
         evidence: "mac-mini mlx-inference-server on :9204 — 2026-11-19",
     },
     Destination {
+        service: "unlimited_svg",
+        runtime: "Rust",
+        // The public socket is the Rust front; the MLX engine it supervises over loopback is
+        // Python, by upstream — the front owns every byte a caller sees.
+        evidence: "nonagenticai/unlimited-svg — axum front + MLX engine sidecar — 2026-12-07",
+    },
+    Destination {
         service: "inference",
         runtime: "Rust",
         evidence: "mac-mini mlx-inference-server / vLLM behind the router — 2026-11-19",
