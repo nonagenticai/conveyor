@@ -87,8 +87,12 @@ fn no_handler_calls_a_service_directly() {
     //     reachable only from the broker (`Authority::Internal`), re-checks the source's egress
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
+    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
+    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
+    //     failure; the credential is a caller-named tenant secret held only in the client. Added
+    //     2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 13] = [
+    const ALLOWED: [&str; 14] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -101,6 +105,8 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        // #1764's closure-receipt transport: a registry v2 HEAD for the manifest digest.
+        "registry.rs",
         // M5T S10: the video submit → poll → result transport.
         "video.rs",
     ];
