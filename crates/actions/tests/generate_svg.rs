@@ -89,6 +89,7 @@ fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
     }
 }
 
+/// @verify=svg-action-registered
 /// P1.1 — the action is in the registry with the handler the host serves.
 #[test]
 fn the_action_is_declared() {
@@ -100,6 +101,7 @@ fn the_action_is_declared() {
     assert!(spec.captures_usage);
 }
 
+/// @verify=svg-action-renders
 /// P1.2 — a render stores the SVG as a tenant document and one ledger row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_svg_render_stores_a_document() {
@@ -179,6 +181,7 @@ async fn an_svg_render_stores_a_document() {
     assert_eq!(call.2, Some(1.0), "one render is one unit");
 }
 
+/// @verify=svg-action-unconfigured
 /// P1.3 — no configured endpoint is a visible refusal, before any call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_render_without_an_endpoint_refuses() {
@@ -226,4 +229,22 @@ async fn a_render_without_an_endpoint_refuses() {
         format!("{error}").contains("unconfigured"),
         "the refusal is typed: {error}"
     );
+}
+
+/// @verify=svg-toolkit-declared
+/// P2 — the toolkit is embedded and ships as a draft, so T14's live-receipt gate does not judge
+/// an action that is not deployed yet.
+#[test]
+fn the_toolkit_ships_as_a_draft() {
+    let manifests =
+        conveyor_actions::toolkits::manifests().expect("the embedded toolkit manifests parse");
+    let manifest = manifests
+        .iter()
+        .find(|manifest| manifest.key == "unlimited_svg")
+        .expect("the unlimited_svg toolkit is embedded");
+    assert_eq!(
+        manifest.status, "draft",
+        "published only with its live receipt"
+    );
+    assert_eq!(manifest.service, "unlimited_svg");
 }
