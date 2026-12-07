@@ -781,7 +781,7 @@ async fn dispatch(
             };
             let creds = config
                 .bundle_minter_credentials()
-                .map_err(|error| JobFailure::permanent(error))?;
+                .map_err(JobFailure::permanent)?;
             let minter = LicenceSyncClient::with_credentials(base, creds)
                 .map_err(|error| JobFailure::permanent(format!("bundle minter client: {error}")))?;
             let report =
