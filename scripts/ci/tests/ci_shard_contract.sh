@@ -271,6 +271,7 @@ BASE=(
   RATCHET_RESULT=success
   GOVERNANCE_RESULT=success
   PR_CONTRACT_RESULT=success
+  LEAN_RESULT=success
   DOCS_ONLY=false
   GENERATED_ONLY=false
   EVENT_NAME=pull_request
@@ -294,6 +295,8 @@ run_case 1 "a generated-only push whose shards were skipped is red" "checks-shar
   "${BASE[@]}" EVENT_NAME=push GENERATED_ONLY=true PR_CONTRACT_RESULT=skipped
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
+run_case 1 "a failed lean-model aggregate is red" "lean-model" \
+  "${BASE[@]}" LEAN_RESULT=failure
 
 if [ "$fail" -ne 0 ]; then
   echo "ci_shard_contract: FAILED"
