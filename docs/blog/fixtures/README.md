@@ -1,4 +1,4 @@
-# B09 blog content-contract fixtures
+# B09 / B04 blog fixtures
 
 The differential corpus for `crates/blog` (issue #1721). It is **test data only**: no runtime
 code reads these files. The pipeline reads the homepage vocabulary at the pinned `content_ref`
@@ -10,6 +10,10 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
   fixture is a full, otherwise-clean article so the check yields exactly the rule under test.
   The `og-*.png` files are real IHDR-only PNGs used by the `og.dimensions` and clean-card cases.
 - `corpus/` — the two articles the migration test runs against `taxonomy-renamed.json`.
+- `dossier/` — B04's typed-dossier corpus: `*.toml` dossiers, one violation each, plus the clean
+  dossier and the artefacts-only case. `cite-*.toml` pairs with a `.html` article (a
+  `<span class="cite">(source, ch. N, pp. X–Y)</span>` citation) and a `.declared` sidecar (the
+  manifest `sources:` ids) for the coverage verdict.
 - `homepage/` — **verbatim** copies of the homepage contract files at the pin:
   `taxonomy-pinned.json` (from `docs/blog/taxonomy.json`), `role-map.md`,
   `research-questions.md`, `sources.toml`, and the full `build.py`. They are not a conveyor
@@ -24,6 +28,10 @@ code reads these files. The pipeline reads the homepage vocabulary at the pinned
 - `differential/blog_check_oracle.py` — `scripts/blog_check.py:parse_manifest`, copied verbatim
   from the pin. It is the differential oracle, not a second checker; B06 deletes it with the
   Python parser it witnesses.
+- `differential/dossier_oracle.py` — `scripts/research.py:check_dossier` plus the
+  `blog_check.py` declared==cited rule, copied from the same pin with the registry parameterised.
+  The B04.7 test compares its `ok` to `conveyor_blog::validate`'s on every `dossier/` fixture;
+  a divergent rule is a Rust defect.
 
 ## Rule ids exercised
 

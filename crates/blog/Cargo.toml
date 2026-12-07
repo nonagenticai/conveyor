@@ -1,6 +1,6 @@
 [package]
 name = "conveyor-blog"
-description = "B09 (#1721): the one blog content contract — manifest parser, pinned vocabulary and contract check."
+description = "Blog contract (B09): manifest parser, pinned vocabulary, contract check; and the typed dossier (B04): merge, validate, slice, export."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,8 @@ sha2 = { workspace = true }
 thiserror = { workspace = true }
 # `sources.toml` is read exactly as Python's `tomllib` reads it: top-level table ids.
 toml = { workspace = true }
+# The dossier document id is content-addressed (UUIDv5 over the canonical TOML's sha256).
+uuid = { workspace = true }
 
 [dev-dependencies]
 # The differential oracle emits JSON; the tests compare its fields and body to the Rust parse.

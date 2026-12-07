@@ -1,4 +1,12 @@
 #![forbid(unsafe_code)]
+//! The blog content contract (B09) and the dossier evidence model (B04), both under #1721.
+//!
+//! B04 adds the typed dossier — [`model::Dossier`] — and its four pure operations:
+//! [`merge::merge`] (dedupe, stable ids, surfaced conflicts), [`validate::validate`] (the
+//! citation contract ported from the pinned `scripts/blog_check.py`/`research.py`), [`slice::slice`]
+//! (minimal evidence, never the whole dossier) and [`export::export`] (the site's TOML, round-trip
+//! stable). [`context`] carries the step-result and prompt-budget rules the producing steps obey.
+//!
 //! B09 (#1721) — the blog content contract: **one** manifest parser, **one** pinned vocabulary
 //! and **one** contract check.
 //!
@@ -24,18 +32,39 @@
 //! Rule ids are per-rule: a single violated rule yields exactly one finding whose message may
 //! name several offending values.
 
+pub mod context;
 pub mod contract;
+pub mod export;
 pub mod finding;
 pub mod manifest;
+pub mod merge;
+pub mod model;
+pub mod slice;
+pub mod validate;
 pub mod vocabulary;
 
+pub use context::{PROMPT_OVER_BUDGET, PromptRefusal, StepOutput, fit_prompt};
 pub use contract::{
     ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, SlugVerdict,
     check_article, check_corpus, contrast_ratio,
 };
+pub use export::{ExportRows, ExportedDossier, SourceClaimRow, export};
 pub use finding::{Finding, Severity};
 pub use manifest::{
     BLOG_KEYS, ManifestParseReport, ParsedManifest, SITE_KEYS, manifest_parse, parse_manifest,
+};
+pub use merge::{
+    Conflict, MergeStats, MergedDossier, artefact_claim_id, merge, merge_one, merge_toml,
+    open_question_id, source_claim_id,
+};
+pub use model::{
+    Artefact, CLAIM_KINDS, ClaimId, Dossier, MAX_QUOTE_WORDS, Meta, OpenQuestion, Source,
+    SourceClaim, canonical_toml, claim_ids, content_document_id, parse_dossier,
+};
+pub use slice::{FRONTIER_BEAT, Slice, SliceError, slice, slice_toml};
+pub use validate::{
+    ArticleInput as DossierArticleInput, Citation, Coverage, DossierIssue, SourceRegistry,
+    ValidationReport, chapter_of, extract_citations, page_span, validate,
 };
 pub use vocabulary::{
     LoadError, Taxonomy, Vocabulary, VocabularyInput, load_vocabulary, sha256_hex,

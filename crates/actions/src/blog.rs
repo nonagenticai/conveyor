@@ -1,14 +1,22 @@
-//! B09 (#1721) — the blog content contract's three pure builtins.
+//! The blog content contract and dossier builtins.
 //!
-//! `blog.manifest_parse`, `blog.vocabulary_load` and `blog.contract_check` are read-only: they
-//! touch no row, no file and no clock. The article bytes and the pinned vocabulary (read at
-//! B01's `content_ref` by the caller, never vendored here) arrive in the input; the pure engine
-//! in `conveyor-blog` returns the findings and the `contract-evidence.json` document. The
-//! `blog-contract` gate and procedure call `blog.contract_check`; they are wired where the
-//! programme needs them, not here.
+//! B09 (#1721): `blog.manifest_parse`, `blog.vocabulary_load` and `blog.contract_check` are
+//! read-only: they touch no row, no file and no clock. The article bytes and the pinned
+//! vocabulary (read at B01's `content_ref` by the caller, never vendored here) arrive in the
+//! input; the pure engine in `conveyor-blog` returns the findings and the `contract-evidence.json`
+//! document. The `blog-contract` gate and procedure call `blog.contract_check`; they are wired
+//! where the programme needs them, not here.
+//!
+//! B04 (#1716): `blog.dossier_merge`, `blog.dossier_validate`, `blog.dossier_slice` and
+//! `blog.dossier_export` are the four read-only dossier builtins (`effect = "read"`). Their
+//! evidence documents are **documents** — the pilot has no `blog_*` tables. A reference is either
+//! an `inline_toml` body or a `document_id` read through the documents store. The pure
+//! `conveyor-blog` engine does the work; B01 persists the returned TOML as a document and
+//! replaces the content-addressed `document_id` with the store-assigned one.
 
 use base64::Engine as _;
 use sqlx::PgConnection;
+use uuid::Uuid;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::FieldError;
@@ -145,4 +153,221 @@ fn vocabulary_error(error: conveyor_blog::LoadError) -> ActionError {
         code: "invalid_vocabulary".to_string(),
         detail: error.to_string(),
     }])
+}
+
+// ── B04 (#1716): the dossier surface ───────────────────────────────────────────────────────
+
+/// A reference to one evidence document: an inline TOML body or a stored document id.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DossierDocumentIn {
+    /// The stored document id (read through the documents store).
+    #[serde(default)]
+    pub document_id: Option<Uuid>,
+    /// The TOML body, inline.
+    #[serde(default)]
+    pub inline_toml: Option<String>,
+}
+
+/// `blog.dossier_merge`: evidence documents in, one merged dossier out.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DossierMergeIn {
+    /// The evidence documents, in order; the first occurrence of a key wins.
+    pub documents: Vec<DossierDocumentIn>,
+    /// Reserved: the dedupe key is fixed by B04 (source, chapters, pages, quote). Accepted so a
+    /// caller written against the plan's shape compiles; a value does not change the key.
+    #[serde(default)]
+    pub dedupe_key: Option<String>,
+}
+
+/// `blog.dossier_validate`: the dossier, an optional registry and an optional article.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DossierValidateIn {
+    /// The dossier to validate.
+    pub dossier: DossierDocumentIn,
+    /// The article half (citations + declared sources), when checking coverage.
+    #[serde(default)]
+    pub article: Option<conveyor_blog::DossierArticleInput>,
+    /// The `docs/blog/sources.toml` registry; without it source ids are not resolved (a warning).
+    #[serde(default)]
+    pub sources_registry: Option<DossierDocumentIn>,
+}
+
+/// `blog.dossier_slice`: the named claims and their artefacts, never the whole dossier.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DossierSliceIn {
+    /// The dossier to slice.
+    pub dossier: DossierDocumentIn,
+    /// The claim stable ids the consuming beat needs.
+    pub claim_ids: Vec<String>,
+    /// The consuming beat; `frontier` also receives the open questions.
+    #[serde(default)]
+    pub beat: Option<String>,
+}
+
+/// `blog.dossier_export`: the typed rows to render as the site's TOML.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DossierExportIn {
+    /// The typed claim/artefact/open-question rows.
+    pub rows: conveyor_blog::ExportRows,
+}
+
+/// Read one evidence document's TOML: inline, or the bytes of a stored document.
+async fn load_dossier_toml(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    reference: &DossierDocumentIn,
+    field: &str,
+) -> Result<String, ActionError> {
+    if let Some(text) = &reference.inline_toml {
+        return Ok(text.clone());
+    }
+    let id = reference.document_id.ok_or_else(|| {
+        ActionError::invalid_input(vec![FieldError {
+            field: field.to_owned(),
+            code: "required".to_owned(),
+            detail: "one of inline_toml or document_id is required".to_owned(),
+        }])
+    })?;
+    let loaded =
+        crate::documents::actions::fetch_bytes(&mut *tx, ctx.tenant, id, ctx.action).await?;
+    String::from_utf8(loaded.bytes).map_err(|_| {
+        ActionError::invalid_input(vec![FieldError {
+            field: field.to_owned(),
+            code: "invalid_utf8".to_owned(),
+            detail: "the document bytes are not UTF-8 TOML".to_owned(),
+        }])
+    })
+}
+
+fn invalid_toml(field: &str, error: impl std::fmt::Display) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: "invalid_toml".to_owned(),
+        detail: error.to_string(),
+    }])
+}
+
+/// Merge evidence documents into one dossier and return its canonical TOML, SHA-256 and conflicts.
+#[crate::action(
+    name = "blog.dossier_merge",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_dossier_merge(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DossierMergeIn,
+) -> Result<conveyor_blog::MergedDossier, ActionError> {
+    let mut dossiers = Vec::with_capacity(input.documents.len());
+    for (index, reference) in input.documents.iter().enumerate() {
+        let field = format!("documents[{index}]");
+        let text = load_dossier_toml(tx, &ctx, reference, &field).await?;
+        dossiers.push(
+            conveyor_blog::parse_dossier(&text).map_err(|error| invalid_toml(&field, error))?,
+        );
+    }
+    Ok(conveyor_blog::merge(&dossiers))
+}
+
+/// Validate a dossier against the citation contract and return its verdict and coverage.
+#[crate::action(
+    name = "blog.dossier_validate",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_dossier_validate(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DossierValidateIn,
+) -> Result<conveyor_blog::ValidationReport, ActionError> {
+    let text = load_dossier_toml(tx, &ctx, &input.dossier, "dossier").await?;
+    let dossier =
+        conveyor_blog::parse_dossier(&text).map_err(|error| invalid_toml("dossier", error))?;
+    let registry = match &input.sources_registry {
+        None => None,
+        Some(reference) => {
+            let text = load_dossier_toml(tx, &ctx, reference, "sources_registry").await?;
+            Some(
+                conveyor_blog::SourceRegistry::from_toml(&text)
+                    .map_err(|error| invalid_toml("sources_registry", error))?,
+            )
+        }
+    };
+    Ok(conveyor_blog::validate(
+        &dossier,
+        registry.as_ref(),
+        input.article.as_ref(),
+    ))
+}
+
+/// Return the minimal evidence for the named claims; refuse a slice covering the whole dossier.
+#[crate::action(
+    name = "blog.dossier_slice",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_dossier_slice(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: DossierSliceIn,
+) -> Result<conveyor_blog::Slice, ActionError> {
+    let text = load_dossier_toml(tx, &ctx, &input.dossier, "dossier").await?;
+    let dossier =
+        conveyor_blog::parse_dossier(&text).map_err(|error| invalid_toml("dossier", error))?;
+    conveyor_blog::slice(&dossier, &input.claim_ids, input.beat.as_deref()).map_err(|error| {
+        let code = match error {
+            conveyor_blog::SliceError::CoversWholeDossier => "slice_covers_whole_dossier",
+            conveyor_blog::SliceError::NoClaimIds => "slice_requires_claim_ids",
+            conveyor_blog::SliceError::UnknownClaimId(_) => "unknown_claim_id",
+            conveyor_blog::SliceError::InvalidDossier(_) => "invalid_dossier",
+        };
+        ActionError::invalid_input(vec![FieldError {
+            field: "claim_ids".to_owned(),
+            code: code.to_owned(),
+            detail: error.to_string(),
+        }])
+    })
+}
+
+/// Render the typed rows as the site repository's canonical dossier TOML.
+#[crate::action(
+    name = "blog.dossier_export",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_dossier_export(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: DossierExportIn,
+) -> Result<conveyor_blog::ExportedDossier, ActionError> {
+    Ok(conveyor_blog::export(&input.rows))
 }

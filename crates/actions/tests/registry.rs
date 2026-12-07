@@ -165,7 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 769] = [
+const EXPECTED: [&str; 773] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -272,6 +272,10 @@ const EXPECTED: [&str; 769] = [
     "billing.rollup",
     "billing.summary",
     "blog.contract_check",
+    "blog.dossier_export",
+    "blog.dossier_merge",
+    "blog.dossier_slice",
+    "blog.dossier_validate",
     "blog.manifest_parse",
     "blog.vocabulary_load",
     "boards.get",
@@ -1074,7 +1078,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    assert_eq!((internal, external), (739, 30));
+    assert_eq!((internal, external), (743, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
