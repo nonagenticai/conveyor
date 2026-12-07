@@ -91,15 +91,19 @@ M5A–M5C, not M5T.
 
 ## Approval
 
-**`pending` — the Board or the owner approves; no session signature exists in this document.**
+**Approved 2026-12-07.** The owner authorised this approval and the four related governance
+decisions in this session's AskUserQuestion; the decision is recorded by the designated
+`conveyor-approver` seat under the standing delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85`,
+never as an invented human signature.
 
-- This baseline v1 is approved with the inception set, against the live delivery contract.
+- This baseline v1 is approved with the inception set, against the live delivery contract
+  `01a25038-232f-7a77-8011-d7aef90d4267` (live 2026-12-07).
 - The approver is a distinct seat: the programme-manager prepares, the Board/owner decides, and
   the decision records the decider and the date.
 - A change to scope, schedule or cost goes through `changes.request` (`change-control.md`) and,
   once approved, a re-baselined version of this document; the approved version is immutable.
-- Until the approval is recorded, the baseline is a proposal: the design gate and the Phase-G
-  review stay closed.
+- The approval is recorded 2026-12-07; the Phase-G review is recorded against the live delivery
+  contract in this session.
 
 ## Links
 

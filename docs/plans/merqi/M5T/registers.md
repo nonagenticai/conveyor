@@ -49,10 +49,10 @@ and the plan's risk list.
 | ID | Issue | Raised | Owner | Status |
 |---|---|---|---|---|
 | I-M5T-01 | #1725 must carry the unit contract and pass `board.py --contract` and `--dor`; not re-run in this session | 2026-12-06 | programme-manager | open — the acceptance is the two board commands at exit 0 |
-| I-M5T-02 | the M5T delivery contract is not live | 2026-12-06 | programme-architect | pending — the Board/owner signature; the design gate and the Phase-G review are closed until then |
-| I-M5T-03 | the platform prerequisite (licence tuples, ingress forward rules, route registry) is not applied | 2026-12-06 | platform owner | open — two estate-repository change sets or an owner apply; the live proof cannot pass without it |
+| I-M5T-02 | the M5T delivery contract is not live | 2026-12-06 | programme-architect | closed — delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` under the standing delegation |
+| I-M5T-03 | the platform prerequisite (licence tuples, ingress forward rules, route registry) is not applied | 2026-12-06 | platform owner | closed — the change sets merged (gitops #5600/#5601, license-authz #20) and the live proof passes at 2026-12-07: health 200, TTS POST 200, ASR POST 200 after asr_backend#9 |
 | I-M5T-04 | no external video provider is designated for a live leg | 2026-12-06 | owner | blocked — the owner decision; the stub contract test proceeds independently |
-| I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | pending — P4 |
+| I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | closed — seed 55 projects / 56 created / 54 boards; live `development_project` `01a24d64-a627-7d4b-a092-2e45aa35fc85` (P4) |
 | I-M5T-06 | no pull request exists for the unit | 2026-12-06 | programme-manager | expected — one PR at P9, `Closes #1725` |
 
 ## Assumptions

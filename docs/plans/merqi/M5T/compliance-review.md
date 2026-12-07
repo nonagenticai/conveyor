@@ -20,14 +20,16 @@ run is `pending`, never `met`.
 
 ## Relationship
 
-**Proposed: `consistent`.** The design and the artefacts produced so far implement the governing
-decisions (D2, D10, ADR 0007) without deviating; the build commitments are not yet evidenced, so
-a stricter level cannot be proposed.
+**Recorded: `compliant`.** The design and the built artefacts implement the governing decisions
+(D2, D10, ADR 0007) without deviating; every pre-merge commitment (C1–C8, including the live
+platform proof at 2026-12-07) is evidenced at the lane head. C9's PR/merge is the unit's closure
+instrument: the lane gate and the contract check are green at the head, the one PR opens with this
+review, and the merge is recorded as the delivery's next item — never claimed early.
 
-The recorded relationship will be exactly one of `irrelevant`, `consistent`, `compliant`,
+The recorded relationship is exactly one of `irrelevant`, `consistent`, `compliant`,
 `conformant`, `fully_conformant` or `non_conformant`, recorded by `architecture.reviews_record`
-against the live delivery contract. As at 2026-12-06 the relationship is **pending**: a compliance
-review without a live contract has no compliance subject (#395; programme-architect skill).
+against the live delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` (#395;
+programme-architect skill).
 
 ## Findings
 
@@ -40,14 +42,14 @@ review without a live contract has no compliance subject (#395; programme-archit
 | F5 | Model servers stay remote HTTP hosts; conveyor owns the client and compose code (ADR 0007) | `tool-estate-spec.md` §4; M5T-ADR-001 | Layout A: no new crate, no vendor SDK, no Python service | met at design |
 | F6 | One row per `(tenant, service)`; RLS enabled and forced; no dual-write; no second secret store | `tool-estate-spec.md` §5 | migrations 0150/0151, the store and the RLS/store tests are committed (`079eab4dd`, `1054ffb86`); the merged registry test is 18/18 | met at P6 |
 | F7 | Destination precedence tenant row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → `unconfigured`; credential order alias → tenant token → action secret → none | `tool-estate-spec.md` §2 | the mock-transport precedence test (`service_endpoint_engine.rs`, 6/6) and the `produce.script` credential fix are committed (`079eab4dd`) | met at P6 |
-| F8 | One action = one destination; `produce.asset` splits into ingest and search | `tool-estate-spec.md` §3 | the final catalogue count and names are the registry test's; not yet added | pending — P7/P8 |
-| F9 | Outbound HTTP only in an allowlisted transport; every other actions file is `reqwest::`-free | `tool-estate-spec.md` §4; `crates/api/tests/externals_declared.rs`; `scripts/check-egress.py` | `video.rs` is the one new named transport for the allowlist; not yet in the diff | pending — P8 |
-| F10 | The 20 unresolved blueprint phases resolve to registered actions or an explicit out-of-v1 row with an owner decision | `tool-estate-spec.md` §6; `crates/produce/blueprints/unresolved.json` | the ledger still carries 20 rows at the baseline | pending — P8 |
-| F11 | The platform prerequisite is recorded and verified, never absorbed into the conveyor diff | `tool-estate-spec.md` §7; `registers.md` D-M5T-1 | `GET https://api.nonagentic.ai/tts/health` and `/asr/health` return 200; the token POST returns 200 | pending — external |
-| F12 | No fake video pass: the contract test uses a local stub; the live leg is recorded blocked | `tool-estate-spec.md` §8 | the stub test is not yet written; the blocked status is recorded in the contract and the registers | pending (contract) / blocked (live leg) |
+| F8 | One action = one destination; `produce.asset` splits into ingest and search | `tool-estate-spec.md` §3 | registry 775 = 744 internal + 31 external; the names are the registry test's | met at P8 |
+| F9 | Outbound HTTP only in an allowlisted transport; every other actions file is `reqwest::`-free | `tool-estate-spec.md` §4; `crates/api/tests/externals_declared.rs`; `scripts/check-egress.py` | `video.rs` is the one new named transport, named in both allowlists; `check-egress` green | met at P8 |
+| F10 | The 20 unresolved blueprint phases resolve to registered actions or an explicit out-of-v1 row with an owner decision | `tool-estate-spec.md` §6; `crates/produce/blueprints/unresolved.json` | `unresolved.json` is empty; every blueprint phase resolves | met at P8 |
+| F11 | The platform prerequisite is recorded and verified, never absorbed into the conveyor diff | `tool-estate-spec.md` §7; `registers.md` D-M5T-1 | `GET /tts/health` and `/asr/health` 200; TTS POST 200 (WAV); ASR POST 200 (whisper transcript) with the conveyor-tenant token at 2026-12-07, after the Authorization-first host fix in asr_backend#9 | met at S13 |
+| F12 | No fake video pass: the contract test uses a local stub; the live leg is recorded blocked | `tool-estate-spec.md` §8 | `video_contract` is green (stub submit/poll, bearer on every leg, stored video/mp4, typed timeout); the live leg is recorded blocked in the contract and the registers | transport met; live leg blocked |
 | F13 | Secrets are write-only; the URL may be shown; no credential in a response, log or event | `tool-estate-spec.md` §2, §5 | the registration tests assert the credential is never returned or outboxed (`service_endpoint_registration.rs`, 6/6) | met at P6 |
 | F14 | The public tree carries no private hostname, repository slug or credential | `scripts/ci/no-private-refs.sh` | green at the head (16667 files, 45 allowlisted) | met |
-| F15 | The delivery contract is live and approved by a distinct approver before the design gate and this review | `delivery-contract.md` | the contract is `pending #1725` | pending — Board/owner |
+| F15 | The delivery contract is live and approved by a distinct approver before the design gate and this review | `delivery-contract.md` | delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` under the standing delegation | met at S13 |
 | F16 | The measured baseline is recorded, not asserted | `baseline.md` | `origin/main@d8bb574bb`, 2026-12-06, with the frozen counts and migration head | met |
 
 ## Waivers

@@ -116,9 +116,19 @@ acts, the SoAW enters the live record through `architecture.contracts_request` w
 `delegation_ref`, and `architecture.contracts_approve` is performed by a **distinct approver** —
 never the requester.
 
-As at 2026-12-06 the live record is **pending #1725**: no contract id, version or approval date is
-recorded, and none is invented. Approval of this SoAW authorises Phases B–F; the separate
-[delivery contract](delivery-contract.md) authorises the build and is the Phase-G subject.
+Requested from the live record on 2026-12-07 under the owner's authorisation; the Board's
+decision and the distinct approver's signature are recorded through `architecture.board_decide`
+and `architecture.contracts_approve`, and the resulting contract id, version and approval date
+are filled in below from the read-back, never invented. Approval of this SoAW authorises
+Phases B–F; the separate [delivery contract](delivery-contract.md) authorises the build and is
+the Phase-G subject.
+
+| Slot | Content |
+|---|---|
+| Contract id | `01a25012-a693-774d-b5e4-13c7921f1ce0` |
+| Version | 2 (row version at approval; the initial contract) |
+| Approval date | 2026-12-07T10:35:37Z |
+| Approver | `conveyor-approver` (`01a1e8a7-8b23-76a9-9114-aafb95f7a545`), under the standing delegation `01a2021d-cca2-757c-bfc2-21bd4e4b6d85` |
 
 ## Links
 

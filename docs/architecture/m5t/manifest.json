@@ -1,6 +1,7 @@
 {
   "schema": "model-artefacts/v1",
   "project_key": "M5T",
+  "project_id": "01a24d64-a5bf-7786-abc7-438220d129ff",
   "order": 16,
   "sources": [
     "The approved M5T execution plan, 2026-12-06: “The spec's design content” §2–§5 and §7–§8",
