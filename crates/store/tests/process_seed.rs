@@ -979,8 +979,8 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
                 assert_eq!(manifest.version, 1);
                 assert_eq!(
                     manifest.processes.len(),
-                    280,
-                    "the reviewed index of the 280"
+                    284,
+                    "the reviewed index of the 284"
                 );
                 for process in &manifest.processes {
                     assert!(!process.key.is_empty(), "a manifest entry has no key");
@@ -1011,21 +1011,21 @@ fn every_seed_yaml_parses_and_the_catalogue_builds() {
     }
     assert_eq!(
         files.len(),
-        74,
-        "three top-level, 70 type and one workflow file"
+        75,
+        "three top-level, 71 type and one workflow file"
     );
-    assert_eq!(manifests, 280, "the manifest indexes the 280");
+    assert_eq!(manifests, 284, "the manifest indexes the 284");
 
     let catalogue = process_seed::catalogue().expect("the embedded catalogue builds");
-    assert_eq!(catalogue.types.len(), 70, "one file per card type");
+    assert_eq!(catalogue.types.len(), 71, "one file per card type");
     assert_eq!(
         catalogue
             .types
             .iter()
             .map(|file| file.processes.len())
             .sum::<usize>(),
-        280,
-        "four processes for each of the 70 types"
+        284,
+        "four processes for each of the 71 types"
     );
 }
 
