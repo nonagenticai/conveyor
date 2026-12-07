@@ -1,14 +1,16 @@
 //! B06 (issue #1718) — acceptance: the review rung refuses unsupported prose.
 //!
-//! Every scenario `@verify=B06.N` is tagged exactly once, on the test that asserts its Then:
+//! Each scenario is tagged exactly once, on the file that is its binding proof:
 //!
-//! * `@verify=B06.1` — [b06_1] the deterministic checker enforces the mechanical rows.
-//! * `@verify=B06.2` — [b06_2] the boundary row fails on a quoted transfer sentence.
-//! * `@verify=B06.3` — [b06_3] the fixer touches only the failing section.
-//! * `@verify=B06.4` — [b06_4] the re-check loop is bounded at three attempts.
-//! * `@verify=B06.5` — [b06_5] the deterministic checker never judges tone.
-//! * `@verify=B06.6` — [b06_6] row 5 joins claims to artefacts and escalates the unresolved.
-//! * `@verify=B06.8` — [b06_8] the writer's run cannot certify its own article.
+//! * Scenario B06.1 — [b06_1] the deterministic checker enforces the mechanical rows.
+//! * Scenario B06.2 — [b06_2] the boundary row fails on a quoted transfer sentence.
+//! * Scenario B06.3 — [b06_3] the fixer touches only the failing section.
+//! * Scenario B06.5 — [b06_5] the deterministic checker never judges tone.
+//! * Scenario B06.6 — [b06_6] row 5 joins claims to artefacts and escalates the unresolved.
+//!
+//! Scenario B06.4 (bounded re-check) and B06.8 (no self-certification) are bound by
+//! `crates/workflow/tests/blog_review.rs`, which drives them through the engine (the stronger,
+//! runtime proof); their unit-level checks live here without the tag.
 //!
 //! B06.7 (the differential) lives in `tests/parity.rs`.
 
@@ -158,7 +160,8 @@ fn b06_3() {
     assert_eq!(before.order, after.order);
 }
 
-/// `@verify=B06.4`
+/// Unit-level check of the bounded loop. The scenario-4 binding is
+/// `crates/workflow/tests/blog_review.rs`, which drives it through the engine.
 #[test]
 fn b06_4() {
     let mut loop_ = RecheckLoop::new();
@@ -287,7 +290,8 @@ text = "The edition of the thirtieth-anniversary printing is not yet confirmed."
     assert!(!map.slice_claim_ids.is_empty());
 }
 
-/// `@verify=B06.8`
+/// Unit-level check of self-certification refusal. The scenario-8 binding is
+/// `crates/workflow/tests/blog_review.rs`, which drives it through the engine.
 #[test]
 fn b06_8() {
     // The L2 judgement is refused within the authoring run that produced the draft.

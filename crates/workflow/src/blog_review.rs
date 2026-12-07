@@ -111,6 +111,17 @@ pub fn review_definition() -> Definition {
                 "dossier_toml": "{{run.inputs.dossier_toml}}"
             }),
         ),
+        // Row 5's escalation: a fresh verifier decides each unresolved conveyor sentence from the
+        // claim map, with its exact span and the candidate dossier rows, before the editor judges.
+        agent_node(
+            "verifier",
+            agent_input(
+                WIDE,
+                VERIFIER_SYSTEM,
+                "Unresolved sentences and candidate rows: {{steps.2.output.sentences}}. Decide each and quote the sentence and the artefact you relied on.",
+            ),
+            WIDE,
+        ),
         agent_node(
             "editor",
             agent_input(
@@ -127,36 +138,37 @@ pub fn review_definition() -> Definition {
             json!({
                 "writer_run": "{{run.inputs.writer_run}}",
                 "verifier_run": "{{run.id}}",
-                "verdict": "{{steps.3.output.output}}"
+                "verdict": "{{steps.4.output.output}}"
             }),
         ),
         // B06.4: exactly three bounded fix → apply → recheck triples — no loop, no fourth attempt.
-        fixer_node("fix.1", 1, "{{steps.3.output.output}}"),
-        apply_node("apply.1", "{{steps.5.output.output}}"),
+        fixer_node("fix.1", 1, "{{steps.4.output.output}}"),
+        apply_node("apply.1", "{{steps.6.output.output}}"),
         action_node(
             "recheck.1",
             "blog.review_recheck",
-            json!({"state": {}, "attempt": "{{steps.5.output.output}}"}),
+            json!({"state": {}, "attempt": "{{steps.6.output.output}}"}),
         ),
-        fixer_node("fix.2", 2, "{{steps.3.output.output}}"),
-        apply_node("apply.2", "{{steps.8.output.output}}"),
+        fixer_node("fix.2", 2, "{{steps.4.output.output}}"),
+        apply_node("apply.2", "{{steps.9.output.output}}"),
         action_node(
             "recheck.2",
             "blog.review_recheck",
-            json!({"state": "{{steps.7.output.state}}", "attempt": "{{steps.8.output.output}}"}),
+            json!({"state": "{{steps.8.output.state}}", "attempt": "{{steps.9.output.output}}"}),
         ),
-        fixer_node("fix.3", 3, "{{steps.3.output.output}}"),
-        apply_node("apply.3", "{{steps.11.output.output}}"),
+        fixer_node("fix.3", 3, "{{steps.4.output.output}}"),
+        apply_node("apply.3", "{{steps.12.output.output}}"),
         action_node(
             "recheck.3",
             "blog.review_recheck",
-            json!({"state": "{{steps.10.output.state}}", "attempt": "{{steps.11.output.output}}"}),
+            json!({"state": "{{steps.11.output.state}}", "attempt": "{{steps.12.output.output}}"}),
         ),
     ];
 
     let edges = vec![
         edge("check", "claim_map"),
-        edge("claim_map", "editor"),
+        edge("claim_map", "verifier"),
+        edge("verifier", "editor"),
         edge("editor", "certify"),
         edge("certify", "fix.1"),
         edge("fix.1", "apply.1"),

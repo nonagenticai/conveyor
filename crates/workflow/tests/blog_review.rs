@@ -1,14 +1,15 @@
 //! B06 (#1718) — drive the review rung **through the workflow**, not just the unit contract.
 //!
-//! `@verify=B06.4` (the re-check is bounded at three attempts) and `@verify=B06.8` (the authoring
-//! run cannot certify its own draft) are enforced by the graph in `blog_review::review_definition`
-//! and by the review-gate actions its nodes name. This test runs the graph through the engine,
-//! invoking the **real** `conveyor-blog` primitives (`request_verdict`, `apply_fixer`,
-//! `RecheckLoop`) at each gate node, so the refusal and the bound fire at runtime.
+//! This file is the single binding for scenarios B06.4 (the re-check is bounded at three attempts)
+//! and B06.8 (the authoring run cannot certify its own draft): both are enforced by the graph in
+//! `blog_review::review_definition` and by the review-gate actions its nodes name. The tests run
+//! the graph through the engine, invoking the **real** `conveyor-blog` primitives
+//! (`request_verdict`, `apply_fixer`, `RecheckLoop`) at each gate node, so the refusal and the
+//! bound fire at runtime.
 
 use conveyor_blog::{
-    ArticleSections, Attempt, Decision, EditorVerdict, FixerRequest, RecheckLoop, Row, Verdict,
-    apply_fixer, changed_beats, request_verdict,
+    ArticleSections, Attempt, ClaimMapInput, ClaimState, Decision, EditorVerdict, FixerRequest,
+    RecheckLoop, Row, Verdict, apply_fixer, changed_beats, claim_map, request_verdict,
 };
 use conveyor_workflow::blog_review::{agent_node_ids, review_definition};
 use conveyor_workflow::definition::{Definition, NodeKindTag};
@@ -200,12 +201,60 @@ fn the_review_graph_wires_the_gate_actions() {
     assert_eq!(
         agent_node_ids(&definition),
         vec![
+            "verifier".to_string(),
             "editor".to_string(),
             "fix.1".to_string(),
             "fix.2".to_string(),
             "fix.3".to_string()
         ]
     );
+
+    // The row-5 escalation has a real home: a `blog-fact-verifier` node sits after `claim_map` and
+    // is fed by its `sentences` output, and the claim map really produces an unresolved sentence
+    // with candidate rows for it to decide.
+    let verifier = definition
+        .node("verifier")
+        .expect("the fact-verifier node is in the graph");
+    assert_eq!(
+        verifier.action.as_deref(),
+        Some(conveyor_workflow::AGENT_ACTION)
+    );
+    let verifier_input = serde_json::to_string(&verifier.input_template).expect("input json");
+    assert!(
+        verifier_input.contains("steps.2.output.sentences"),
+        "the verifier consumes the claim map's sentences: {verifier_input}"
+    );
+    assert!(
+        definition
+            .edges
+            .iter()
+            .any(|edge| edge.from == "claim_map" && edge.to == "verifier"),
+        "claim_map feeds the verifier"
+    );
+    let dossier = r#"
+[meta]
+slug = "b06-graph"
+
+[[artefact]]
+claim = "Every conveyor metric figure is a read-time aggregate."
+kind = "metric"
+ref = "nonagenticai/conveyor crates/store/src/metrics.rs@a1b2c3"
+date = "2026-12-06"
+"#;
+    let body = "Every conveyor metric figure is a read-time aggregate. The river runs past the old mill every spring.";
+    let map = claim_map(&ClaimMapInput {
+        slug: "b06-graph".to_string(),
+        body: body.to_string(),
+        dossier_toml: dossier.to_string(),
+    })
+    .expect("the dossier parses");
+    assert!(
+        map.sentences
+            .iter()
+            .any(|sentence| sentence.state == ClaimState::Unresolved),
+        "the claim map produces an unresolved sentence for the verifier"
+    );
+
     // The editor and fixer are distinct agent nodes; the writer never runs the editor.
     let editor = EditorVerdict {
         row: Row::Transfer,
