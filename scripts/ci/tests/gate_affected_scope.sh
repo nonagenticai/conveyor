@@ -108,6 +108,13 @@ run_gate() { # $1 = the affected closure the stub returns
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
+run_gate_no_db() { # as run_gate, with no test Postgres in the environment
+  printf '%s\n' "$1" > "$SB/affected.txt"
+  rm -f "$SB/test-invocations"
+  ( cd "$REPO" && PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
+      env -u TEST_DATABASE_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
+}
+
 if [ "$MODE" = all ]; then
 # 1. the measured shape is selected through its package, and the test file runs.
 # @verify=affected-package-tests
@@ -140,6 +147,32 @@ grep -q 'gate-affected: REFUSED' "$SB/out.log" \
   || bad "the gate must refuse after a failed package test"
 printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
 git -C "$REPO" checkout -q -- . 2>/dev/null || true
+
+# 2b-converse. A diff with a Rust surface and no test Postgres still refuses (#1762).
+# @verify=GATE2B-REFUSE
+if run_gate_no_db "demo-pkg"; then bad "a Rust-surface diff without the test Postgres must refuse"; else
+  ok "a Rust-surface diff without the test Postgres refuses"; fi
+grep -q 'REFUSED check 2b' "$SB/out.log" \
+  && ok "check 2b names its refusal when the Rust surface needs the test Postgres" \
+  || bad "check 2b must refuse a Rust-surface diff without the test Postgres"
+
+# 2b-skip. A CI-only diff has no Rust surface, so 2b skips with a named line and runs no test (#1762).
+# @verify=GATE2B-SKIP
+git -C "$REPO" checkout -q main
+git -C "$REPO" checkout -q -b ci-only
+mkdir -p "$REPO/.github/workflows"
+printf 'name: ci\n' > "$REPO/.github/workflows/ci.yml"
+printf '# example\n' > "$REPO/scripts/ci/example.sh"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m ci-only
+if run_gate_no_db "demo-pkg"; then ok "a CI-only diff passes the gate without the test Postgres"; else
+  bad "a CI-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI'"'"'s checks-shard runs the full suite' "$SB/out.log" \
+  && ok "check 2b names the skip and the shard that still covers it" \
+  || bad "check 2b must print the exact skip line on a CI-only diff"
+[ ! -s "$SB/test-invocations" ] \
+  && ok "a CI-only diff runs no package test target" \
+  || bad "a CI-only diff must run no package test target"
 fi
 
 # 3. a docs-only diff runs no test target.
