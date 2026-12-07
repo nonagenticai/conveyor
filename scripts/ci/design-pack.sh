@@ -135,6 +135,8 @@ DATA=(
   "bash scripts/ci/tests/serde_json_audit.sh"
   # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
   "bash scripts/ci/tests/t20_delivery.sh"
+  # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
+  "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
