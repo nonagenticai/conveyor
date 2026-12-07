@@ -1050,6 +1050,167 @@ pub fn PositionSeatScreen() -> impl IntoView {
                     }
                 }
             }}
+            <SeatQueues position_id=seat_id()/>
+        </section>
+    }
+}
+
+// ── seat queues (conveyor#1702 D4) ──────────────────────────────────────────────────────
+
+/// One computed queue table: the card, its project, lane and holder the server returned.
+fn queue_table(rows: Vec<Value>, testid: &'static str) -> impl IntoView {
+    view! {
+        <table class="table" data-testid=testid>
+            <thead>
+                <tr>
+                    <th>"Card"</th><th>"Project"</th><th>"Lane"</th>
+                    <th>"Kind"</th><th>"Due"</th><th>"Assignee"</th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.into_iter().map(|row| view! {
+                    <tr>
+                        <td>{text(&row, "card_name")}</td>
+                        <td class="mono">{text(&row, "project_id")}</td>
+                        <td class="mono">{text(&row, "list_id")}</td>
+                        <td>{text(&row, "list_kind")}</td>
+                        <td>{row.get("due_at").and_then(Value::as_str).unwrap_or("—").to_owned()}</td>
+                        <td class="mono">
+                            {row.get("assignee_id").and_then(Value::as_str).unwrap_or("—").to_owned()}
+                        </td>
+                    </tr>
+                }).collect_view()}
+            </tbody>
+        </table>
+    }
+}
+
+/// The three computed queues of one seat: the position queue, the leased-or-live working set,
+/// and the team queue over the command chain with an explicit vacant toggle.
+#[component]
+fn SeatQueues(#[prop(into)] position_id: String) -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let include_vacant = RwSignal::new(false);
+    let queue_id = position_id.clone();
+    let queue = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let id = queue_id.clone();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("queues.position") {
+                return Ok(Vec::new());
+            }
+            read_rows(&client, "queues.position", json!({ "position_id": id })).await
+        }
+    });
+    let working_id = position_id.clone();
+    let working = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let id = working_id.clone();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("queues.working_set") {
+                return Ok(Vec::new());
+            }
+            read_rows(&client, "queues.working_set", json!({ "position_id": id })).await
+        }
+    });
+    let team = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let id = position_id.clone();
+        let vacant = include_vacant.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("queues.team") {
+                return Ok(Vec::new());
+            }
+            read_rows(
+                &client,
+                "queues.team",
+                json!({ "team_root_id": id, "include_vacant": vacant }),
+            )
+            .await
+        }
+    });
+    let retry = Callback::new(move |_| {
+        queue.refetch();
+        working.refetch();
+        team.refetch();
+    });
+
+    view! {
+        <section>
+            <h2>"Queue"</h2>
+            {move || if !ctx.has_action("queues.position") {
+                view! {
+                    <p class="muted" role="note">
+                        "queues.position is not in this role's manifest, so the seat queue is unavailable to your role."
+                    </p>
+                }.into_any()
+            } else {
+                match queue.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No live card on this seat yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => queue_table(rows, "seat-queue").into_any(),
+                }
+            }}
+            <h2>"Working set"</h2>
+            {move || if !ctx.has_action("queues.working_set") {
+                view! {
+                    <p class="muted" role="note">
+                        "queues.working_set is not in this role's manifest."
+                    </p>
+                }.into_any()
+            } else {
+                match working.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No leased or live-run card on this seat.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => queue_table(rows, "seat-working-set").into_any(),
+                }
+            }}
+            <h2>"Team queue"</h2>
+            <label class="field">
+                <span>"Include vacant seats"</span>
+                <input
+                    type="checkbox"
+                    prop:checked=move || include_vacant.get()
+                    on:change=move |event| {
+                        include_vacant.set(
+                            event
+                                .target()
+                                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                                .map(|input| input.checked())
+                                .unwrap_or(false),
+                        );
+                    }
+                />
+            </label>
+            {move || if !ctx.has_action("queues.team") {
+                view! {
+                    <p class="muted" role="note">
+                        "queues.team is not in this role's manifest."
+                    </p>
+                }.into_any()
+            } else {
+                match team.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No card over this team's chain yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => queue_table(rows, "seat-team-queue").into_any(),
+                }
+            }}
         </section>
     }
 }
