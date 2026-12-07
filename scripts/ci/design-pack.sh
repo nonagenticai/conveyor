@@ -131,6 +131,8 @@ DATA=(
   "bash scripts/ci/tests/gate_affected_scope.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
+  "bash scripts/ci/tests/study_remeasure.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
