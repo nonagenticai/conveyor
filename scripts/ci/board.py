@@ -44,11 +44,13 @@ C (reports) `status:claimed` with no branch, no PR, and no update in 48 h — th
             two tests applied to the label. Reporting only: releasing a human's claim
             stays a human decision, which is also why the reaper defaults to report mode.
 D (reports) the queue: an issue with a live `issue/<n>-*` branch or an open PR whose head is
-            one, counted once per issue, with every lane named and its idle-ladder state. Two
-            or more live branches naming one issue are reported as a duplicate lane. There
-            is no cap — the owner withdrew the four-lane limit on 2026-11-29. A
-            `status:claimed` issue with neither is a reservation, not a lane. Reporting only:
-            draining a lane is its owning session's decision.
+            one, counted once per issue, with every lane named, its idle-ladder state, and the
+            WIP cap's cap/count/over state. The owner withdrew the four-lane limit on
+            2026-11-29 and asked for a WIP cap again on 2026-12-07: at four active lanes a new
+            claim is refused by `--claim-check` and admitted only by an audited
+            `--override-reason`. A `status:claimed` issue with neither is a reservation, not a
+            lane. Reporting only for the queue itself: draining a lane is its owning session's
+            decision, and the cap never closes an existing claim.
 P (reports) a `unit` issue created on or after PROGRAMME_SINCE with no `## Programme` section,
             or with a field row empty. The delivery contract makes the four programme fields
             (tranche, brief, ADM phase/plateau, benefits) part of the Definition of ready for
@@ -75,11 +77,18 @@ USAGE
                                                      # the full issue content contract; --apply
                                                      # writes status:not-ready and one comment
     board.py --contract-body PATH                    # the same check over a body file (offline)
+    board.py --repo nonagenticai/conveyor --claim-check N
+                                                     # refuse claiming N while the active-lane
+                                                     # count is at or above the WIP cap
+    board.py --repo nonagenticai/conveyor --claim-check N --override-reason "..."
+                                                     # admit the claim; `override: <reason>` is
+                                                     # printed and the claim comment records it
     board.py --self-test                             # fixtures only, no network, no git
 
 EXIT CODES
-    0  clean, or every fix applied; `--dor`/`--contract` found no gap
-    1  --dry-run found a fix pending, a fix failed, or `--dor`/`--contract` found a gap
+    0  clean, or every fix applied; `--dor`/`--contract` found no gap; `--claim-check` admitted
+    1  --dry-run found a fix pending, a fix failed, `--dor`/`--contract` found a gap, or
+       `--claim-check` refused at the cap
     2  the instrument is broken (gh failed, git failed, malformed input)
 
 The fallbacks are deliberately unlike the reaper's. This script fails OPEN on a lookup it
@@ -103,6 +112,7 @@ from pathlib import Path
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_contract as contract  # noqa: E402 — after the path insert
+import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
 
 READY = "status:ready"
 CLAIMED = "status:claimed"
@@ -376,30 +386,82 @@ def lane_idles(numbers, issues, prs, now) -> list[dict]:
 
 
 def lane_report(numbers) -> dict:
-    """The queue report: the active-lane count and the lane issue numbers.
+    """The queue report: the active lanes and the WIP cap's cap/count/over state.
 
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
-    is deterministic whatever order the evidence arrived in. There is no cap: the owner
-    withdrew the four-lane limit on 2026-11-29, and the board shows the queue instead.
+    is deterministic whatever order the evidence arrived in. The cap is the owner's 2026-12-07
+    direction, re-introducing the four-lane limit withdrawn on 2026-11-29; `wip.cap_state` is
+    the single source the report and the claim gate both read.
     """
     lanes = sorted(set(numbers))
-    return {"numbers": lanes, "count": len(lanes)}
+    return {"numbers": lanes, **wip.cap_state(len(lanes))}
 
 
 def lane_lines(lanes: dict, idles=()) -> list[str]:
-    """The queue report: the count, every lane, and each lane's idle-ladder state.
+    """The queue report: the count, the cap, every lane, and each lane's idle-ladder state.
 
     `idles` is `lane_idles`' output: each lane at or past 12 h is named with its ladder state
     so the board says what the lane owes (a block + handoff, reap, or adopt), not just a number.
+    At or above the cap the report also names the claim gate and its audited override, so the
+    queue shows why the next claim waits instead of refusing silently.
     """
-    lines = [f"## Queue — {lanes['count']} active lane(s)"]
+    cap = f"cap {lanes['cap']}"
+    if lanes["over"]:
+        cap += f", over by {lanes['count'] - lanes['cap']}"
+    elif lanes["at_cap"]:
+        cap += ", at the cap — a new claim waits"
+    lines = [f"## Queue — {lanes['count']} active lane(s) ({cap})"]
     for number in lanes["numbers"]:
         lines.append(f"- lane #{number}")
+    if lanes["at_cap"]:
+        lines.append(
+            "- claim gate: `board.py --claim-check <n>` refuses; an audited "
+            "`--override-reason \"<reason>\"` admits and is recorded in the claim comment"
+        )
     for idle in idles:
         lines.append(
             f"- idle #{idle['number']} — {idle['hours']} h idle ({idle['state']})"
         )
     return lines
+
+
+def claim_verdict(number: int, lanes, override: str | None = None) -> tuple[int, str]:
+    """The WIP gate's verdict for issue `number`, pure over the active lane numbers.
+
+    At or above `wip.LANE_CAP` a new claim is refused (exit 1) with the cap, the count, the
+    lane numbers and the exact override flag named. An audited override admits it (exit 0) and
+    the printed `override: <reason>` is what the claim comment records. Existing claims are
+    honoured: this gates a claim, it never closes or releases a lane. A blank reason is
+    malformed input (exit 2), not an override.
+    """
+    numbers = sorted(set(lanes))
+    state = wip.cap_state(len(numbers))
+    named = ", ".join(f"#{lane}" for lane in numbers) or "none"
+    if override is not None:
+        reason = override.strip()
+        if not reason:
+            return 2, (
+                f"claim #{number}: --override-reason carries an empty reason; "
+                "an override must be audited"
+            )
+        return 0, (
+            f"override: {reason}\n"
+            f"claim #{number} allowed: {state['count']} active lane(s) against a cap of "
+            f"{state['cap']} ({named}); the override is recorded in the claim comment."
+        )
+    if state["at_cap"]:
+        return 1, (
+            f"claim #{number} refused: {state['count']} active lane(s) at the cap of "
+            f"{state['cap']} ({named}).\n"
+            f"Existing claims are honoured; a new claim waits until the count is below "
+            f"{state['cap']}.\n"
+            "To admit this lane deliberately, re-run with "
+            '--override-reason "<why this lane is admitted>".'
+        )
+    return 0, (
+        f"claim #{number} allowed: {state['count']} active lane(s), below the cap of "
+        f"{state['cap']} ({named})."
+    )
 
 
 def plan(issues, prs, branches, blocker_state, now):
@@ -710,6 +772,26 @@ def blocker_states(repo: str):
         return cache[number]
 
     return state
+
+
+def claim_check(repo: str, number: int, override: str | None) -> int:
+    """`--claim-check N`: the WIP gate at claim time, over the same evidence as rule D.
+
+    Loads the board exactly as the report does -- `load_issues`, `load_prs`, `load_branches`
+    and `active_lanes` -- so the gate and the queue cannot disagree about what a lane is. A
+    board that cannot be read is exit 2, never an assumed pass. The verdict and its message are
+    `claim_verdict`'s; an admitted override prints its reason for the claim comment.
+    """
+    try:
+        load_issues(repo)
+        prs = load_prs(repo)
+        branches = load_branches()
+    except (RuntimeError, json.JSONDecodeError) as error:
+        print(f"board: {error}", file=sys.stderr)
+        return 2
+    code, message = claim_verdict(number, active_lanes(branches, prs), override)
+    print(message, file=sys.stderr if code == 2 else sys.stdout)
+    return code
 
 
 def check_dor(repo: str, number: int) -> int:
@@ -1290,15 +1372,19 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
 
-    # The queue report: the count and every active lane, with no cap. A lane is a live
-    # `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label alone.
+    # The queue report: the count, every active lane, and the WIP cap's cap/count/over state
+    # (owner direction 2026-12-07, re-introducing the limit withdrawn on 2026-11-29). A lane is
+    # a live `issue/<n>-*` branch or an open PR on one, counted once per issue -- never a label.
     lane_cases = [
-        ("five lanes -> count 5", [950, 951, 952, 953, 954],
-         {"numbers": [950, 951, 952, 953, 954], "count": 5}),
-        ("four lanes -> count 4", [950, 951, 952, 953],
-         {"numbers": [950, 951, 952, 953], "count": 4}),
-        ("two lanes -> count 2", [950, 951],
-         {"numbers": [950, 951], "count": 2}),
+        ("five lanes -> count 5, over the cap", [950, 951, 952, 953, 954],
+         {"numbers": [950, 951, 952, 953, 954], "cap": 4, "count": 5,
+          "over": True, "at_cap": True}),
+        ("four lanes -> count 4, at the cap", [950, 951, 952, 953],
+         {"numbers": [950, 951, 952, 953], "cap": 4, "count": 4,
+          "over": False, "at_cap": True}),
+        ("two lanes -> count 2, below the cap", [950, 951],
+         {"numbers": [950, 951], "cap": 4, "count": 2,
+          "over": False, "at_cap": False}),
     ]
     for name, numbers, want in lane_cases:
         total += 1
@@ -1326,14 +1412,65 @@ def self_test() -> int:
         failures += 1
         print(f"FAIL: rule D — lanes {lanes!r} != [950, 951]")
 
-    # The printed report is the acceptance: the count and every lane are named, with no cap.
+    # The printed report is the acceptance: the count, every lane, and the over-cap state are
+    # named, so the queue shows the breach instead of hiding it.
     lane_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953, 954])))
     total += 1
-    if "5 active lane(s)" in lane_text and all(f"lane #{n}" in lane_text for n in range(950, 955)):
-        print("ok: rule D — the queue output names the count and every lane")
+    if (
+        "5 active lane(s)" in lane_text
+        and "cap 4, over by 1" in lane_text
+        and all(f"lane #{n}" in lane_text for n in range(950, 955))
+    ):
+        print("ok: rule D — the queue output names the count, every lane and the over-cap state")
     else:
         failures += 1
         print(f"FAIL: rule D — queue output {lane_text!r}")
+
+    # At exactly the cap the report says a new claim waits and names the gate and its audited
+    # override; it must not claim an excess it does not have.
+    at_text = "\n".join(lane_lines(lane_report([950, 951, 952, 953])))
+    total += 1
+    if (
+        "4 active lane(s)" in at_text
+        and "at the cap — a new claim waits" in at_text
+        and "--claim-check" in at_text
+        and "--override-reason" in at_text
+        and "over by" not in at_text
+    ):
+        print("ok: wip — the at-cap report names the claim gate and its audited override")
+    else:
+        failures += 1
+        print(f"FAIL: wip — at-cap report {at_text!r}")
+
+    # P3 (#1776): the WIP gate. Three active lanes admit a fourth claim; four refuse it and
+    # name the cap, the count, the lanes and the exact override flag; an audited override
+    # admits it and prints the reason the claim comment records. A blank reason is malformed
+    # input (exit 2), never a silent override.
+    wip_cases = [
+        ("three lanes -> claim allowed", [950, 951, 952], None, 0,
+         ("claim #1777 allowed", "3 active lane(s)", "cap of 4", "#950")),
+        ("four lanes -> refused, the cap named", [950, 951, 952, 953], None, 1,
+         ("claim #1777 refused", "4 active lane(s)", "cap of 4", "#950", "#953",
+          "--override-reason")),
+        ("four lanes + override -> allowed, the reason printed",
+         [950, 951, 952, 953],
+         "drain to 4 by 2026-12-10: this lane unblocks #1214", 0,
+         ("override: drain to 4 by 2026-12-10: this lane unblocks #1214",
+          "claim #1777 allowed", "recorded in the claim comment")),
+        ("four lanes + empty override -> malformed, exit 2",
+         [950, 951, 952, 953], "", 2, ("empty reason",)),
+    ]
+    for name, lane_set, override, want_code, needles in wip_cases:
+        total += 1
+        code, message = claim_verdict(1777, lane_set, override)
+        if code == want_code and all(needle in message for needle in needles):
+            print(f"ok: wip — {name}")
+        else:
+            failures += 1
+            print(
+                f"FAIL: wip — {name}: exit {code} != {want_code} or a needle is missing: "
+                f"{message!r}"
+            )
 
     # Rule D's idle ladder. 12 h names the lane for `status:blocked` + a handoff, 24 h is a
     # reaper candidate, 48 h is adoptable; under 12 h is a working lane and is not listed. The
@@ -1756,6 +1893,19 @@ def main() -> int:
         action="store_true",
         help="with --contract: set status:not-ready and one marked comment, or clear them",
     )
+    parser.add_argument(
+        "--claim-check",
+        type=int,
+        metavar="N",
+        help=(
+            "refuse a claim for issue N while the active-lane count is at or above the WIP cap"
+        ),
+    )
+    parser.add_argument(
+        "--override-reason",
+        metavar="TEXT",
+        help="with --claim-check: the audited reason that admits an over-cap claim",
+    )
     args = parser.parse_args()
 
     if args.self_test:
@@ -1778,6 +1928,10 @@ def main() -> int:
         return 0
     if not args.repo:
         parser.error("--repo is required unless --self-test or --contract-body")
+    if args.override_reason is not None and args.claim_check is None:
+        parser.error("--override-reason requires --claim-check")
+    if args.claim_check is not None:
+        return claim_check(args.repo, args.claim_check, args.override_reason)
     if args.contract is not None:
         return check_contract(args.repo, args.contract, args.apply)
     if args.dor is not None:

@@ -165,6 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
+/// **#1743 adds 5 external**: the scholarly discovery service's `discovery.*` read actions.
 /// **#1746 adds 1 external**: `media.generate_svg` over the estate's unlimited-svg host.
 /// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
 /// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
@@ -172,8 +173,8 @@ use serde_json::{Value, json};
 /// `produce.qc` and `produce.deliver`. **#1725 P8 (S10) adds 1 internal**:
 /// `media.generate_video`. **#1725 P8 (S11) adds 3 internal and 1 external**: `analyse.assess`,
 /// `analyse.extract_frames` and `produce.redesign` internal, `analyse.inspect` external.
-/// Measured at the merged head: 779 actions, 747 internal + 32 external.
-const EXPECTED: [&str; 779] = [
+/// Measured at the merged head: 784 actions, 747 internal + 37 external.
+const EXPECTED: [&str; 784] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -387,6 +388,11 @@ const EXPECTED: [&str; 779] = [
     "development_projects.record_step",
     "development_projects.review_gate",
     "development_projects.rollback",
+    "discovery.citations",
+    "discovery.paper",
+    "discovery.references",
+    "discovery.search",
+    "discovery.sources",
     "documents.compose",
     "documents.create",
     "documents.delete",
@@ -1092,14 +1098,15 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    // #1746 adds the external `media.generate_svg`: 736 internal, 30 -> 31 external = 767.
+    // #1743 adds five external `discovery.*` actions; #1746 adds the external
+    // `media.generate_svg`: 736 internal, 30 -> 36 external = 772.
     // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
     // actions (all internal): 736 → 738 internal. S8 adds `produce.brief`, `produce.storyboard`
     // and `produce.still` (internal): 738 → 741. S9 adds `produce.qc` and `produce.deliver`
     // (internal): 741 → 743. S10 adds `media.generate_video` (internal): 743 → 744. S11 adds
     // `analyse.assess`, `analyse.extract_frames` and `produce.redesign` (internal) and
-    // `analyse.inspect` (external): 744 → 747 internal, 31 → 32 external = 779.
-    assert_eq!((internal, external), (747, 32));
+    // `analyse.inspect` (external): 744 → 747 internal, 36 → 37 external = 784.
+    assert_eq!((internal, external), (747, 37));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

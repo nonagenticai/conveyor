@@ -618,6 +618,20 @@ impl ActionError {
         )
     }
 
+    /// `503` for an external service that answered with a WAIT, not a refusal: 408 (request
+    /// timeout), 425 (too early) and 429 (too many requests).
+    ///
+    /// The ledger classifies these as an `outage`; the run executor retries an error whose status
+    /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
+    /// caller sees a 503 — try again later — which is the truth.
+    pub fn upstream_throttled(service: &str, status: u16) -> Self {
+        Self::new(
+            503,
+            "action-upstream-throttled",
+            format!("{service} is throttled with {status}"),
+        )
+    }
+
     /// `502` for a 5xx from an external service.
     pub fn upstream_failed(service: &str, status: u16) -> Self {
         Self::new(
@@ -2989,6 +3003,17 @@ async fn invoke_external(
             "external service refused the call"
         );
         let cause = conveyor_domain::inference::classify_upstream_status(Some(status.as_u16()));
+        // 408/425/429 ask the caller to WAIT; every other 4xx is a refusal. The ledger classes
+        // them all as an outage, and the run executor retries `>= 500`, so a transient status
+        // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
+        if matches!(status.as_u16(), 408 | 425 | 429) {
+            return failure(
+                ActionError::upstream_throttled(service, status.as_u16()),
+                false,
+                Some((Some(status.as_u16()), cause.as_str())),
+            )
+            .await;
+        }
         return failure(
             ActionError::external_refused(service, status.as_u16(), cause.as_str()),
             false,
