@@ -14,12 +14,64 @@
 //! `conveyor-blog` engine does the work; B01 persists the returned TOML as a document and
 //! replaces the content-addressed `document_id` with the store-assigned one.
 
+//! B07 (#1719): `blog.og_render`, `blog.publish`, `blog.pr_status` and `blog.verify_retrieval`
+//! turn a reviewed article into exactly one adoptable pull request (which conveyor never merges)
+//! and prove the merged page retrievable by a second run pinned to the merge SHA. The publish run
+//! ends at the PR; verification is a separate run.
+
 use base64::Engine as _;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::FieldError;
+
+// B07 (#1719): publish and retrieval verification. Each submodule is one action; the pure card
+// composition and the Git Data plan live beside the handler that runs them.
+pub mod og;
+pub mod pr_status;
+pub mod publish;
+pub mod verify;
+
+/// Map a GitHub transport failure onto the action's status surface.
+///
+/// A missing token is the deployment's `503`; a rejected token, a refusal or a malformed answer is
+/// a `502` — the upstream is at fault, not the caller; only `NotFound` is a `404` the caller can
+/// act on. The token never appears in the detail.
+pub(crate) fn github_failure(
+    action: &'static str,
+    error: crate::integrations::github::GitHubError,
+) -> ActionError {
+    use crate::integrations::github::GitHubError;
+    match error {
+        GitHubError::Unavailable => ActionError::new(
+            503,
+            "github_unconfigured",
+            format!("{action}: the GitHub transport is not configured"),
+        ),
+        GitHubError::Unauthorized => ActionError::new(
+            502,
+            "github_unauthorized",
+            format!("{action}: GitHub rejected the deployment's token"),
+        ),
+        GitHubError::NotFound { what } => ActionError::new(
+            404,
+            "github_not_found",
+            format!("{action}: GitHub has no such {what}"),
+        ),
+        error @ GitHubError::Forbidden { .. }
+        | error @ GitHubError::Validation { .. }
+        | error @ GitHubError::Transport(_)
+        | error @ GitHubError::Protocol(_) => {
+            tracing::error!(%error, action, "GitHub call failed");
+            ActionError::new(
+                502,
+                "github_failed",
+                format!("{action}: the GitHub call failed: {error}"),
+            )
+        }
+    }
+}
 
 /// `blog.manifest_parse`: one article's `<!--build … -->` manifest.
 #[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]

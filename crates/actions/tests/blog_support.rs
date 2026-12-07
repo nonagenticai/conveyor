@@ -1,0 +1,632 @@
+#![allow(dead_code)]
+//! A stateful GitHub / site fake for B07's publish and retrieval tests.
+//!
+//! The GitHub stub answers the Git Data API and the pull/check reads the transport makes, keeping
+//! enough state that a second publish can adopt the PR the first opened. It records every call,
+//! so a test asserts "one branch, one commit, one PR, no merge" from the record rather than from
+//! a mock's return value. The site stub answers the knowledge resync fire, the resync run read
+//! and the site chat.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::body::to_bytes;
+use axum::extract::{Request, State};
+use axum::response::{IntoResponse, Response};
+use base64::Engine as _;
+use conveyor_actions::sources::IntegrationSources;
+use conveyor_actions::{InvokeRequest, UsageContext};
+use conveyor_auth::Role;
+use conveyor_domain::inference::CallerKind;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// One recorded call: `method`, `path`, parsed `body`.
+#[derive(Clone, Debug)]
+pub struct Call {
+    pub method: String,
+    pub path: String,
+    pub body: Value,
+}
+
+#[derive(Clone, Debug)]
+pub struct Entry {
+    pub path: String,
+    pub sha: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Pull {
+    pub number: u64,
+    pub html_url: String,
+    pub body: String,
+    pub branch: String,
+    pub sha: String,
+}
+
+#[derive(Default)]
+pub struct GhState {
+    pub base_branch: String,
+    pub base_commit: String,
+    pub base_tree: String,
+    pub base_entries: Vec<Entry>,
+    pub blobs: BTreeMap<String, Vec<u8>>,
+    pub trees: BTreeMap<String, Vec<Entry>>,
+    pub commits: BTreeMap<String, String>,
+    pub refs: BTreeMap<String, String>,
+    pub pulls: Vec<Pull>,
+    pub merged: BTreeMap<u64, Value>,
+    pub check_runs: BTreeMap<String, Vec<Value>>,
+    pub calls: Vec<Call>,
+    pub next: u64,
+    pub login: String,
+    pub user_id: u64,
+}
+
+/// The GitHub fake.
+#[derive(Clone)]
+pub struct GitHubStub {
+    pub base: String,
+    pub state: Arc<Mutex<GhState>>,
+}
+
+impl GitHubStub {
+    /// A repository whose base branch carries one BACKLOG row and one existing article.
+    pub async fn start() -> GitHubStub {
+        let mut state = GhState {
+            base_branch: "main".to_owned(),
+            base_commit: "base-commit".to_owned(),
+            base_tree: "base-tree".to_owned(),
+            login: "conveyor-publisher".to_owned(),
+            user_id: 42,
+            next: 1,
+            ..GhState::default()
+        };
+        let backlog = b"# Backlog\n\n## Published\n| a |\n\n## Draft\n| b |\n".to_vec();
+        state.blobs.insert("blob-backlog".to_owned(), backlog);
+        state.base_entries.push(Entry {
+            path: "docs/blog/BACKLOG.md".to_owned(),
+            sha: "blob-backlog".to_owned(),
+        });
+        let stub = GitHubStub {
+            base: String::new(),
+            state: Arc::new(Mutex::new(state)),
+        };
+        let app = Router::new().fallback(handler).with_state(stub.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind github stub");
+        let addr = listener.local_addr().expect("github stub addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GitHubStub {
+            base: format!("http://{addr}"),
+            ..stub
+        }
+    }
+
+    /// The sources a direct `invoke_with_build` caller hands the action.
+    pub fn sources(&self) -> IntegrationSources {
+        IntegrationSources {
+            github_read_token: Some("test-github-token".to_owned()),
+            github_api_base: self.base.clone(),
+        }
+    }
+
+    /// Register a merged PR with its merge commit and head SHA.
+    pub fn add_merged_pull(&self, number: u64, merge_sha: &str, head_sha: &str, head_ref: &str) {
+        let mut state = self.state.lock().expect("gh");
+        state.merged.insert(
+            number,
+            json!({
+                "number": number,
+                "state": "closed",
+                "merged": true,
+                "merge_commit_sha": merge_sha,
+                "mergeable": false,
+                "html_url": format!("https://github.example/o/r/pull/{number}"),
+                "head": {"sha": head_sha, "ref": head_ref},
+            }),
+        );
+    }
+
+    /// Register an open PR without a merge (the refusal path).
+    pub fn add_open_pull(&self, number: u64, head_ref: &str, head_sha: &str) {
+        let mut state = self.state.lock().expect("gh");
+        state.merged.insert(
+            number,
+            json!({
+                "number": number,
+                "state": "open",
+                "merged": false,
+                "merge_commit_sha": null,
+                "mergeable": true,
+                "html_url": format!("https://github.example/o/r/pull/{number}"),
+                "head": {"sha": head_sha, "ref": head_ref},
+            }),
+        );
+    }
+
+    /// Register check runs for a commit.
+    pub fn set_check_runs(&self, sha: &str, runs: Vec<Value>) {
+        self.state
+            .lock()
+            .expect("gh")
+            .check_runs
+            .insert(sha.to_owned(), runs);
+    }
+
+    /// Register a tree (path → blob sha) and its blob bytes, for the merged-tree reads.
+    pub fn add_tree(&self, tree_sha: &str, entries: &[(&str, &[u8])]) {
+        let mut state = self.state.lock().expect("gh");
+        let mut stored = Vec::new();
+        for (path, bytes) in entries {
+            let blob = format!("blob-{}", path.replace('/', "-"));
+            state.blobs.insert(blob.clone(), bytes.to_vec());
+            stored.push(Entry {
+                path: (*path).to_owned(),
+                sha: blob,
+            });
+        }
+        state.trees.insert(tree_sha.to_owned(), stored);
+    }
+
+    /// Register a commit pointing at a tree.
+    pub fn add_commit(&self, commit: &str, tree: &str) {
+        self.state
+            .lock()
+            .expect("gh")
+            .commits
+            .insert(commit.to_owned(), tree.to_owned());
+    }
+
+    pub fn calls(&self) -> Vec<Call> {
+        self.state.lock().expect("gh").calls.clone()
+    }
+
+    /// How many calls of `method` hit a path ending with `suffix`.
+    pub fn count(&self, method: &str, suffix: &str) -> usize {
+        self.calls()
+            .iter()
+            .filter(|call| call.method == method && call.path.ends_with(suffix))
+            .count()
+    }
+
+    /// Any call that looks like a merge.
+    pub fn merge_calls(&self) -> Vec<Call> {
+        self.calls()
+            .into_iter()
+            .filter(|call| call.path.contains("merge"))
+            .collect()
+    }
+
+    pub fn open_pull_count(&self) -> usize {
+        self.state.lock().expect("gh").pulls.len()
+    }
+
+    /// The union of paths across every tree the stub created (not the base tree).
+    pub fn created_tree_paths(&self) -> Vec<String> {
+        let state = self.state.lock().expect("gh");
+        let mut paths: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        for entries in state.trees.values() {
+            for entry in entries {
+                paths.insert(entry.path.clone());
+            }
+        }
+        paths.into_iter().collect()
+    }
+}
+
+fn parse_body(bytes: &[u8]) -> Value {
+    if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(bytes).unwrap_or(Value::Null)
+    }
+}
+
+async fn handler(State(stub): State<GitHubStub>, request: Request) -> Response {
+    let method = request.method().as_str().to_owned();
+    let path = request.uri().path().to_owned();
+    let body = to_bytes(request.into_body(), usize::MAX)
+        .await
+        .unwrap_or_default();
+    let parsed = parse_body(&body);
+    let mut state = stub.state.lock().expect("gh");
+    state.calls.push(Call {
+        method: method.clone(),
+        path: path.clone(),
+        body: parsed.clone(),
+    });
+
+    let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
+    let answer: Option<(u16, Value)> = route(&mut state, &method, &segments, &parsed);
+    match answer {
+        Some((status, value)) => (
+            axum::http::StatusCode::from_u16(status).expect("status"),
+            axum::Json(value),
+        )
+            .into_response(),
+        None => (
+            axum::http::StatusCode::NOT_FOUND,
+            axum::Json(json!({"message": "no stub"})),
+        )
+            .into_response(),
+    }
+}
+
+fn route(
+    state: &mut GhState,
+    method: &str,
+    segments: &[&str],
+    body: &Value,
+) -> Option<(u16, Value)> {
+    // GET /user
+    if method == "GET" && segments.len() == 1 && segments[0] == "user" {
+        return Some((200, json!({"login": state.login, "id": state.user_id})));
+    }
+    if segments.len() < 4 || segments[0] != "repos" {
+        return None;
+    }
+    // Conveyor never merges: record and refuse any merge-shaped call so a test can see it.
+    if method == "POST" && segments.last() == Some(&"merge") {
+        return Some((422, json!({"message": "conveyor never merges"})));
+    }
+    // repos/o/r/git/…
+    if segments.len() >= 5 && segments[3] == "git" {
+        match (method, segments[4]) {
+            ("GET", "ref") if segments.len() >= 7 && segments[5] == "heads" => {
+                let branch = segments[6..].join("/");
+                let sha = if let Some(sha) = state.refs.get(&branch) {
+                    Some(sha.clone())
+                } else if branch == state.base_branch {
+                    Some(state.base_commit.clone())
+                } else {
+                    None
+                };
+                return sha.map(|sha| (200, json!({"object": {"sha": sha, "type": "commit"}})));
+            }
+            ("GET", "commits") if segments.len() == 6 => {
+                let sha = segments[5];
+                if sha == state.base_commit {
+                    return Some((200, json!({"tree": {"sha": state.base_tree}})));
+                }
+                return state
+                    .commits
+                    .get(sha)
+                    .map(|tree| (200, json!({"tree": {"sha": tree}})));
+            }
+            ("GET", "trees") if segments.len() == 6 => {
+                let tree = segments[5];
+                let entries = if tree == state.base_tree {
+                    Some(state.base_entries.clone())
+                } else {
+                    state.trees.get(tree).cloned()
+                };
+                return entries.map(|entries| {
+                    (
+                        200,
+                        json!({
+                            "truncated": false,
+                            "tree": entries
+                                .iter()
+                                .map(|entry| json!({"path": entry.path, "type": "blob", "sha": entry.sha}))
+                                .collect::<Vec<_>>(),
+                        }),
+                    )
+                });
+            }
+            ("GET", "blobs") if segments.len() == 6 => {
+                return state.blobs.get(segments[5]).map(|bytes| {
+                    (
+                        200,
+                        json!({
+                            "content": base64::engine::general_purpose::STANDARD.encode(bytes),
+                            "encoding": "base64",
+                        }),
+                    )
+                });
+            }
+            ("POST", "blobs") if segments.len() == 5 => {
+                let content = body.get("content").and_then(Value::as_str)?;
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(content.as_bytes())
+                    .ok()?;
+                state.next += 1;
+                let sha = format!("blob-new-{}", state.next);
+                state.blobs.insert(sha.clone(), bytes);
+                return Some((201, json!({"sha": sha})));
+            }
+            ("POST", "trees") if segments.len() == 5 => {
+                let base = body
+                    .get("base_tree")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let mut entries = if base == state.base_tree {
+                    state.base_entries.clone()
+                } else {
+                    state.trees.get(base).cloned().unwrap_or_default()
+                };
+                for change in body
+                    .get("tree")
+                    .and_then(Value::as_array)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default()
+                {
+                    let Some(path) = change.get("path").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let sha = change.get("sha").and_then(Value::as_str);
+                    match sha {
+                        Some(sha) => {
+                            if let Some(entry) = entries.iter_mut().find(|entry| entry.path == path)
+                            {
+                                entry.sha = sha.to_owned();
+                            } else {
+                                entries.push(Entry {
+                                    path: path.to_owned(),
+                                    sha: sha.to_owned(),
+                                });
+                            }
+                        }
+                        None => entries.retain(|entry| entry.path != path),
+                    }
+                }
+                state.next += 1;
+                let sha = format!("tree-new-{}", state.next);
+                state.trees.insert(sha.clone(), entries);
+                return Some((201, json!({"sha": sha})));
+            }
+            ("POST", "commits") if segments.len() == 5 => {
+                let tree = body.get("tree").and_then(Value::as_str)?.to_owned();
+                state.next += 1;
+                let sha = format!("commit-new-{}", state.next);
+                state.commits.insert(sha.clone(), tree);
+                return Some((201, json!({"sha": sha})));
+            }
+            ("POST", "refs") if segments.len() == 5 => {
+                let reference = body.get("ref").and_then(Value::as_str)?;
+                let sha = body.get("sha").and_then(Value::as_str)?.to_owned();
+                let branch = reference.trim_start_matches("refs/heads/").to_owned();
+                if state.refs.contains_key(&branch) || branch == state.base_branch {
+                    return Some((422, json!({"message": "Reference already exists"})));
+                }
+                state.refs.insert(branch, sha);
+                return Some((201, json!({"ref": reference})));
+            }
+            _ => return None,
+        }
+    }
+    // repos/o/r/pulls
+    if segments.len() == 4 && segments[3] == "pulls" {
+        match method {
+            "GET" => {
+                let value: Vec<Value> = state
+                    .pulls
+                    .iter()
+                    .map(|pull| {
+                        json!({
+                            "number": pull.number,
+                            "html_url": pull.html_url,
+                            "body": pull.body,
+                            "head": {"ref": pull.branch, "sha": pull.sha},
+                        })
+                    })
+                    .collect();
+                return Some((200, Value::Array(value)));
+            }
+            "POST" => {
+                let head = body.get("head").and_then(Value::as_str)?.to_owned();
+                let body_text = body
+                    .get("body")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned();
+                state.next += 1;
+                let number = state.next;
+                let sha = state.refs.get(&head).cloned().unwrap_or_default();
+                state.pulls.push(Pull {
+                    number,
+                    html_url: format!("https://github.example/o/r/pull/{number}"),
+                    body: body_text,
+                    branch: head,
+                    sha,
+                });
+                return Some((
+                    201,
+                    json!({
+                        "number": number,
+                        "html_url": format!("https://github.example/o/r/pull/{number}"),
+                    }),
+                ));
+            }
+            _ => return None,
+        }
+    }
+    // repos/o/r/pulls/{n}
+    if segments.len() == 5 && segments[3] == "pulls" {
+        let number: u64 = segments[4].parse().ok()?;
+        if method != "GET" {
+            return None;
+        }
+        if let Some(merged) = state.merged.get(&number) {
+            return Some((200, merged.clone()));
+        }
+        if let Some(pull) = state.pulls.iter().find(|pull| pull.number == number) {
+            return Some((
+                200,
+                json!({
+                    "number": number,
+                    "state": "open",
+                    "merged": false,
+                    "merge_commit_sha": null,
+                    "mergeable": true,
+                    "html_url": pull.html_url,
+                    "head": {"sha": pull.sha, "ref": pull.branch},
+                }),
+            ));
+        }
+        return None;
+    }
+    // repos/o/r/commits/{sha}/check-runs
+    if segments.len() == 6 && segments[3] == "commits" && segments[5] == "check-runs" {
+        if method != "GET" {
+            return None;
+        }
+        let runs = state
+            .check_runs
+            .get(segments[4])
+            .cloned()
+            .unwrap_or_default();
+        let total = runs.len();
+        return Some((200, json!({"total_count": total, "check_runs": runs})));
+    }
+    None
+}
+
+// ── the site fake ───────────────────────────────────────────────────────────────────────────
+
+#[derive(Clone)]
+pub struct SiteStub {
+    pub base: String,
+    pub state: Arc<Mutex<SiteState>>,
+}
+
+#[derive(Default)]
+pub struct SiteState {
+    pub resync_status: u16,
+    pub resync_body: Value,
+    pub run_status: String,
+    pub answer: Value,
+    pub calls: Vec<Call>,
+}
+
+impl SiteStub {
+    /// A site whose resync is `202`, whose run is `succeeded`, and whose answer cites the page.
+    pub async fn start() -> SiteStub {
+        let stub = SiteStub {
+            base: String::new(),
+            state: Arc::new(Mutex::new(SiteState {
+                resync_status: 202,
+                resync_body: json!({"run_id": "run-1"}),
+                run_status: "succeeded".to_owned(),
+                answer: json!({"answer": "", "sources": []}),
+                calls: Vec::new(),
+            })),
+        };
+        let app = Router::new()
+            .fallback(site_handler)
+            .with_state(stub.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind site stub");
+        let addr = listener.local_addr().expect("site stub addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        SiteStub {
+            base: format!("http://{addr}"),
+            ..stub
+        }
+    }
+
+    pub fn set_resync(&self, status: u16, body: Value) {
+        let mut state = self.state.lock().expect("site");
+        state.resync_status = status;
+        state.resync_body = body;
+    }
+
+    pub fn set_run_status(&self, status: &str) {
+        self.state.lock().expect("site").run_status = status.to_owned();
+    }
+
+    pub fn set_answer(&self, answer: Value) {
+        self.state.lock().expect("site").answer = answer;
+    }
+
+    pub fn calls(&self) -> Vec<Call> {
+        self.state.lock().expect("site").calls.clone()
+    }
+
+    pub fn count(&self, method: &str, suffix: &str) -> usize {
+        self.calls()
+            .iter()
+            .filter(|call| call.method == method && call.path.ends_with(suffix))
+            .count()
+    }
+}
+
+async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Response {
+    let method = request.method().as_str().to_owned();
+    let path = request.uri().path().to_owned();
+    let body = to_bytes(request.into_body(), usize::MAX)
+        .await
+        .unwrap_or_default();
+    let parsed = parse_body(&body);
+    let mut state = stub.state.lock().expect("site");
+    state.calls.push(Call {
+        method: method.clone(),
+        path: path.clone(),
+        body: parsed,
+    });
+    let status = if method == "POST" && path.ends_with("/resync") {
+        let status = state.resync_status;
+        return (
+            axum::http::StatusCode::from_u16(status).expect("status"),
+            axum::Json(state.resync_body.clone()),
+        )
+            .into_response();
+    } else if method == "GET" && path.contains("/resync/runs/") {
+        (200, json!({"status": state.run_status}))
+    } else if method == "POST" && path.ends_with("/chat") {
+        (200, state.answer.clone())
+    } else {
+        return (
+            axum::http::StatusCode::NOT_FOUND,
+            axum::Json(json!({"message": "no site stub"})),
+        )
+            .into_response();
+    };
+    (
+        axum::http::StatusCode::from_u16(status.0).expect("status"),
+        axum::Json(status.1),
+    )
+        .into_response()
+}
+
+// ── the action request ──────────────────────────────────────────────────────────────────────
+
+/// The `InvokeRequest` a direct `invoke_with_build` caller builds.
+pub fn request(action: &str, user_id: Uuid, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some(format!("rid-{}", action.replace('.', "-"))),
+        trace_id: Some("trace-b07".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: Some(UsageContext {
+            caller_kind: CallerKind::AgentRun,
+            run_id: Some(Uuid::now_v7()),
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: Some(format!("agent:{action}")),
+            prompt_version: None,
+            prompt_sha256: None,
+            correlation_id: Some("corr-b07".to_owned()),
+            benchmark_case_id: None,
+        }),
+    }
+}
