@@ -165,14 +165,15 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
+/// **#1746 adds 1 external**: `media.generate_svg` over the estate's unlimited-svg host.
 /// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
 /// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
 /// `produce.brief`, `produce.storyboard` and `produce.still`. **#1725 P7 (S9) adds 2 internal**:
 /// `produce.qc` and `produce.deliver`. **#1725 P8 (S10) adds 1 internal**:
 /// `media.generate_video`. **#1725 P8 (S11) adds 3 internal and 1 external**: `analyse.assess`,
 /// `analyse.extract_frames` and `produce.redesign` internal, `analyse.inspect` external.
-/// Measured at the merged head: 778 actions, 747 internal + 31 external.
-const EXPECTED: [&str; 778] = [
+/// Measured at the merged head: 779 actions, 747 internal + 32 external.
+const EXPECTED: [&str; 779] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -540,6 +541,7 @@ const EXPECTED: [&str; 778] = [
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
+    "media.generate_svg",
     "media.generate_video",
     "media.ocr",
     "media.probe_video",
@@ -1090,13 +1092,14 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
+    // #1746 adds the external `media.generate_svg`: 736 internal, 30 -> 31 external = 767.
     // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
-    // actions (all internal): 736 → 738 internal; 30 external. S8 adds `produce.brief`,
-    // `produce.storyboard` and `produce.still` (internal): 738 → 741. S9 adds `produce.qc` and
-    // `produce.deliver` (internal): 741 → 743. S10 adds `media.generate_video` (internal):
-    // 743 → 744. S11 adds `analyse.assess`, `analyse.extract_frames` and `produce.redesign`
-    // (internal) and `analyse.inspect` (external): 744 → 747 internal, 30 → 31 external = 778.
-    assert_eq!((internal, external), (747, 31));
+    // actions (all internal): 736 → 738 internal. S8 adds `produce.brief`, `produce.storyboard`
+    // and `produce.still` (internal): 738 → 741. S9 adds `produce.qc` and `produce.deliver`
+    // (internal): 741 → 743. S10 adds `media.generate_video` (internal): 743 → 744. S11 adds
+    // `analyse.assess`, `analyse.extract_frames` and `produce.redesign` (internal) and
+    // `analyse.inspect` (external): 744 → 747 internal, 31 → 32 external = 779.
+    assert_eq!((internal, external), (747, 32));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

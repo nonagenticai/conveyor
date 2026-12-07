@@ -11,7 +11,7 @@
     {
       "label": "model-hosts",
       "status": "live",
-      "services": ["tts", "asr", "image_gen"],
+      "services": ["tts", "asr", "image_gen", "unlimited_svg"],
       "evidence": "docs/plans/05-W2V-ABSORPTION.md §5"
     },
     {
@@ -75,6 +75,9 @@
     { "source": "model-hosts", "operation": "image.generate", "method": "POST", "path": "/v1/images/generations",
       "consumer": "crates/actions/src/integrations/imagegen.rs", "sample": "scripts/prove-estate.sh call-all",
       "disposition": "ALREADY-PRESENT", "target": "tool:image_gen.generate" },
+    { "source": "model-hosts", "operation": "svg.generate", "method": "POST", "path": "/api/svg",
+      "consumer": "crates/actions/src/integrations/svggen.rs", "sample": "crates/actions/tests/generate_svg.rs",
+      "disposition": "ALREADY-PRESENT", "target": "tool:unlimited_svg.generate" },
 
     { "source": "strata-retrieval", "operation": "query", "method": "POST", "path": "/api/query",
       "consumer": "crates/actions/src/integrations/external.rs", "sample": "scripts/prove-estate.sh call-all",

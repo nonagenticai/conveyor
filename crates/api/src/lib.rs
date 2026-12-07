@@ -462,10 +462,11 @@ mod tests {
         // actions (net +2 internal). #1725 P7 adds `produce.brief|storyboard|still|qc|deliver`
         // (internal), P8 adds `media.generate_video` (internal) and
         // `analyse.assess|extract_frames`, `produce.redesign` (internal) plus
-        // `analyse.inspect` (external): 747 internal + 31 external = 778.
+        // `analyse.inspect` (external): 747 internal + 31 external. #1746 adds the external
+        // `media.generate_svg`: 747 internal + 32 external = 779.
         assert_eq!(
             registry.len(),
-            778,
+            779,
             "the live registry: S04–S11 + S16 (216) + S17's 8 benchmark actions (224) + S13's 6 \
              workflows actions (230) + S19 Part B's 7 eval actions (237) + S13's 3 workflow_runs \
              (240) + S15's 3 knowledge/memory actions (243) + S15 step 5's 7 capability actions \

@@ -41,3 +41,5 @@ pub mod audio;
 // bounded poll, then the stored clip. A transport (like `compose.rs`), because the poll loop is
 // a composition no `HandlerRef::External` passthrough can express.
 pub mod video;
+// #1746: `media.generate_svg` over the estate's unlimited-svg host.
+pub mod svggen;

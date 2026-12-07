@@ -222,9 +222,11 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 13] = [
+    const PREFIXES: [(&str, &str); 14] = [
         ("fixtures", ""),
         ("image_gen", ""),
+        // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
+        ("unlimited_svg", ""),
         ("coding", "/api"),
         ("strata_rag", "/api"),
         ("inference", "/api"),
