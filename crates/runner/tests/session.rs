@@ -119,7 +119,7 @@ fn the_configured_placement_pin_lands_on_the_pod() {
     let pinned = session().with_schedule(
         Some(NodeSelector {
             key: "kubernetes.io/hostname".to_owned(),
-            value: "hp1".to_owned(),
+            value: "node-a".to_owned(),
         }),
         Some(Toleration {
             key: "ci-runner".to_owned(),
@@ -133,7 +133,7 @@ fn the_configured_placement_pin_lands_on_the_pod() {
     let pod = pod(&manifests);
     assert_eq!(
         pod["nodeSelector"],
-        json!({ "kubernetes.io/hostname": "hp1" })
+        json!({ "kubernetes.io/hostname": "node-a" })
     );
     assert_eq!(
         pod["tolerations"],
