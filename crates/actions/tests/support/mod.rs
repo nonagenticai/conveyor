@@ -1487,6 +1487,12 @@ impl ProbeStub {
     }
 
     async fn serve(status: u16, body: String, content_type: &'static str) -> ProbeStub {
+        // The live-check guard refuses loopback, and this stub binds `127.0.0.1:0`. Declare this
+        // process a test: `probe_loopback_allowed` in `crates/actions/src/integrations/registry.rs`
+        // reads it, and the refusal itself is proved by that file's `forbidden_hosts_are_refused`,
+        // which runs in the library's own test binary without it. Link-local (metadata), multicast
+        // and unspecified stay refused even here.
+        set_env("CONVEYOR_PROBE_ALLOW_LOOPBACK", "1");
         let hits = StubHits::default();
         let handler_hits = hits.clone();
         let app = Router::new().route(

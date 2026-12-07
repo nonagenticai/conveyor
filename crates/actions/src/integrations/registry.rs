@@ -266,7 +266,9 @@ pub enum ProbeError {
 /// observation so the caller can name what it saw; only a transport failure is an error.
 ///
 /// The URL is refused when its host is `localhost`, a `*.localhost` name, or a literal IP that
-/// is loopback, link-local, unspecified or multicast (IPv4, IPv6 and IPv4-mapped IPv6).
+/// is loopback, link-local, unspecified or multicast (IPv4, IPv6 and IPv4-mapped IPv6). Loopback
+/// is the only branch a test may lift, via `CONVEYOR_PROBE_ALLOW_LOOPBACK=1`; link-local (the
+/// metadata service), unspecified and multicast are refused even then.
 pub async fn probe_live_check(
     url: &str,
     expected_digest: &str,
@@ -331,6 +333,18 @@ fn observed_digest(header: Option<&str>, body: &str, expected: &str) -> Option<S
     (!expected.is_empty() && body.trim() == expected).then(|| expected.to_owned())
 }
 
+/// The one test-only escape hatch: the live-check probe stub a test observes is a loopback server.
+/// A deployed process never sets `CONVEYOR_PROBE_ALLOW_LOOPBACK`; the harness does
+/// (`tests/support::ProbeStub`), and the refusal itself is proved by `forbidden_hosts_are_refused`,
+/// which runs in this library's test binary without it.
+///
+/// Only loopback is opened. Link-local (the cloud metadata service), multicast and unspecified
+/// stay refused unconditionally: an override that also reached `169.254.169.254` would be a real
+/// SSRF hole, not a test affordance.
+fn probe_loopback_allowed() -> bool {
+    std::env::var("CONVEYOR_PROBE_ALLOW_LOOPBACK").is_ok_and(|value| value == "1")
+}
+
 /// Why a literal live-check host is not a routable liveness target, if it is one.
 ///
 /// This reads only the literal host. A DNS name that resolves to a forbidden address is not
@@ -339,7 +353,8 @@ fn observed_digest(header: Option<&str>, body: &str, expected: &str) -> Option<S
 fn forbidden_host(host: &str) -> Option<&'static str> {
     let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
     if host == "localhost" || host.ends_with(".localhost") {
-        return Some("localhost is not a routable liveness target");
+        return (!probe_loopback_allowed())
+            .then_some("localhost is not a routable liveness target");
     }
     let bare = host.trim_start_matches('[').trim_end_matches(']');
     match bare.parse::<IpAddr>() {
@@ -349,7 +364,7 @@ fn forbidden_host(host: &str) -> Option<&'static str> {
                 return forbidden_v4(&mapped);
             }
             if ip.is_loopback() {
-                Some("a loopback address")
+                (!probe_loopback_allowed()).then_some("a loopback address")
             } else if ip.is_unspecified() {
                 Some("an unspecified address")
             } else if ip.is_multicast() {
@@ -368,7 +383,7 @@ fn forbidden_host(host: &str) -> Option<&'static str> {
 /// Why a literal IPv4 address is not a routable liveness target, if it is one.
 fn forbidden_v4(ip: &Ipv4Addr) -> Option<&'static str> {
     if ip.is_loopback() {
-        Some("a loopback address")
+        (!probe_loopback_allowed()).then_some("a loopback address")
     } else if ip.is_link_local() {
         Some("a link-local address")
     } else if ip.is_unspecified() {
