@@ -837,7 +837,12 @@ def resume_ingest(live: Live, binding: dict, payload: dict):
             row = candidate["write"]
     if row is None:
         return None
-    procedure = live.read("procedures.get", {"procedure_id": row["procedure_id"]})
+    try:
+        procedure = live.read("procedures.get", {"procedure_id": row["procedure_id"]})
+    except Refusal:
+        # A journal row whose procedure no longer resolves is no evidence of a live draft:
+        # fall through to ingest rather than abort the apply on a deleted id.
+        return None
     if procedure.get("status") not in ("draft", "published"):
         return None
     return row
@@ -3677,6 +3682,8 @@ def self_test() -> int:
         def read(self, action: str, payload: dict):
             self.reads.append((action, payload))
             if action == "procedures.get":
+                if payload["procedure_id"] not in self.procedures:
+                    raise Refusal(f"no procedure {payload['procedure_id']} in this tenant")
                 return self.procedures[payload["procedure_id"]]
             if action == "processes.get":
                 return self.processes[payload["process_id"]]
@@ -3801,6 +3808,11 @@ def self_test() -> int:
         if draft_resumed.get("procedure_id") != "proc-old":
             print(f"FAIL: STALEPROC.2 a live journal row was not resumed: {draft_resumed}",
                   file=sys.stderr)
+            return 1
+        vanished = StaleProcessLive(
+            procedures={}, processes={}, entries={}, documents={}, journal_path=stale_journal)
+        if resume_ingest(vanished, stale_binding, stale_payload) is not None:
+            print("FAIL: STALEPROC.2 a vanished journal procedure was resumed", file=sys.stderr)
             return 1
         print("  self-test: STALEPROC.2 a retired journal row does not shadow the live published pair")
     print("self-test: ok")
