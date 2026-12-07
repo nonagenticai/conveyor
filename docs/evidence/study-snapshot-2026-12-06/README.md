@@ -39,16 +39,18 @@ Every figure is a count over the snapshot files; no count is typed from memory.
 
 ## Supplementary live reads
 
-The public snapshot has **no projection** for three surfaces, so their counts are read directly
-from the live primary for the same tenant (`nonagentic`) in a read-only query and recorded in
-`figures.json` under `supplementary_live_reads`:
+The 2026-12-06 snapshot had **no projection** for three surfaces, so their counts were read
+directly from the live primary for the same tenant (`nonagentic`) in a read-only query at
+measurement time and recorded in `figures.json` under `supplementary_live_reads`:
 
-| Surface | Table | Count |
+| Surface | Table | Count at measurement |
 |---|---|---|
 | architecture iterations | `architecture_iteration` | 0 |
 | benefit dependency edges | `benefit_dependency` | 0 |
 | plan ↔ profile bindings | `governed_asset_benefit_binding` | 0 |
 
-The read actions are the application surface (`architecture.iterations_get|list`,
-`benefits.dependency_list`); the snapshot omitting them is a recorded follow-up, not a claim that
-the rows are absent.
+#1710 adds the three projections to the public snapshot (`architecture.iterations`,
+`msp.benefit_dependencies` and `msp.plan_bindings`), so the next re-measure reads them from the
+snapshot itself and drops this section; the counts above stay as measured. Until then the read
+actions (`architecture.iterations_get|list`, `benefits.dependency_list`) remain the application
+surface.
