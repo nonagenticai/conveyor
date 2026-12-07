@@ -33,7 +33,7 @@ pub struct DossierRef {
     pub toml: Option<String>,
 }
 
-fn bad(code: &str, message: String) -> ActionError {
+fn bad(code: &'static str, message: String) -> ActionError {
     ActionError::new(422, code, message)
 }
 
