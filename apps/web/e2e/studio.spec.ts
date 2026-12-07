@@ -7,13 +7,47 @@ import { expect, test } from "./fixture";
 // No runtime `test.skip` in this file. A missing precondition fails with a message naming it, so
 // a pane that silently disappears can never turn a case green.
 
+// `root` is a testid that only renders when the pane's action is in the manifest. Only voice,
+// transcribe and design carry a `studio-<slug>` root testid; record, decks and video identify
+// their form by their first control. `planned` is the exact <h2> the Planned component renders
+// when the action is absent.
 const PANES = [
-  { slug: "voice", label: "Voice" },
-  { slug: "transcribe", label: "Transcript" },
-  { slug: "record", label: "Recording" },
-  { slug: "design", label: "Web design" },
-  { slug: "decks", label: "Decks" },
-  { slug: "video", label: "Video" },
+  {
+    slug: "voice",
+    label: "Voice",
+    root: "studio-voice",
+    planned: "Voice is not in this role's manifest",
+  },
+  {
+    slug: "transcribe",
+    label: "Transcript",
+    root: "studio-transcribe",
+    planned: "Transcription is planned",
+  },
+  {
+    slug: "record",
+    label: "Recording",
+    root: "studio-record-url",
+    planned: "Recording is planned",
+  },
+  {
+    slug: "design",
+    label: "Web design",
+    root: "studio-design",
+    planned: "Web design is not in this role's manifest",
+  },
+  {
+    slug: "decks",
+    label: "Decks",
+    root: "studio-decks-json",
+    planned: "Decks is planned",
+  },
+  {
+    slug: "video",
+    label: "Video",
+    root: "studio-video-kind",
+    planned: "Video is planned",
+  },
 ] as const;
 
 const STATE = /^(granted|not in this role's manifest)$/;
@@ -186,4 +220,78 @@ test("the video pane shows the kind select and rejects malformed JSON", async ({
   const notice = page.getByTestId("studio-video-notice");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("JSON");
+});
+
+test("an unknown studio pane is a named planned state", async ({ page }) => {
+  await page.goto("/studio/not-a-tool");
+
+  await expect(
+    page.getByTestId("studio-tabs"),
+    "the tab bar must stay visible even over an unknown slug",
+  ).toBeVisible();
+  await expect(
+    page.getByText(/No pane/),
+    "an unknown slug names the pane it could not find",
+  ).toBeVisible();
+  await expect(
+    page.getByText(/voice, transcribe, record, design, decks and video/),
+    "the planned detail names the six panes that do exist",
+  ).toBeVisible();
+
+  for (const { slug, root } of PANES) {
+    await expect(
+      page.getByTestId(root),
+      `no pane form may render for an unknown slug (${slug} -> ${root})`,
+    ).toBeHidden();
+  }
+});
+
+test("every pane deep link is either its form or a planned state naming the action", async ({
+  page,
+}) => {
+  for (const { slug, root, planned } of PANES) {
+    await page.goto(`/studio/${slug}`);
+    const plannedPanel = page.getByText(planned, { exact: true });
+    const rootVisible = await page.getByTestId(root).isVisible();
+    const plannedVisible = await plannedPanel.isVisible();
+    // Transcribe keeps its panel frame around the planned note, so its form is the frame without
+    // the note; every other pane renders exactly one branch.
+    const formVisible = rootVisible && !plannedVisible;
+    expect(
+      formVisible || plannedVisible,
+      `the ${slug} deep link rendered neither its form (${root}) nor the planned action "${planned}"`,
+    ).toBe(true);
+    expect(
+      formVisible && plannedVisible,
+      `the ${slug} deep link rendered both its form (${root}) and the planned action "${planned}"`,
+    ).toBe(false);
+  }
+});
+
+test("the overview grant state matches the deep link", async ({ page }) => {
+  for (const { slug, label, root, planned } of PANES) {
+    await page.goto("/studio");
+    const row = page
+      .getByTestId("studio-overview")
+      .locator("tbody tr")
+      .filter({ has: page.getByRole("link", { name: label, exact: true }) });
+    await expect(row, `the overview has one row for ${label}`).toHaveCount(1);
+    const state = (await row.locator("td").nth(2).innerText()).trim();
+
+    await page.goto(`/studio/${slug}`);
+    if (state === "granted") {
+      await expect(
+        page.getByTestId(root),
+        `the overview marks ${label} granted but its deep link renders no form (${root})`,
+      ).toBeVisible();
+    } else {
+      expect(state, `${label}'s overview state is neither granted nor a refusal`).toBe(
+        "not in this role's manifest",
+      );
+      await expect(
+        page.getByText(planned, { exact: true }),
+        `the overview marks ${label} unavailable but its deep link shows no planned state "${planned}"`,
+      ).toBeVisible();
+    }
+  }
 });
