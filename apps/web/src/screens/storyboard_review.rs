@@ -1246,14 +1246,24 @@ fn VoEditor(
     let on_save = move |_| {
         // The control is bounded; a typed out-of-range value is clamped here and said out
         // loud, never stored as if the reviewer had asked for it.
-        if let Ok(rate) = speed.get_untracked().trim().parse::<f64>() {
-            if !(0.5..=2.0).contains(&rate) {
-                let bound = if rate < 0.5 { "0.5" } else { "2.0" };
-                notice.set(Some(format!(
-                    "Speed {rate} is outside 0.5–2.0; the line is saved at {bound}."
-                )));
-            }
+        let clamped = speed
+            .get_untracked()
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|rate| !(0.5..=2.0).contains(rate));
+        if let Some(rate) = clamped {
+            let bound = if rate < 0.5 { "0.5" } else { "2.0" };
+            notice.set(Some(format!(
+                "Speed {rate} is outside 0.5–2.0; the line is saved at {bound}."
+            )));
         }
+        // The success notice must not erase the clamp fact.
+        let saved_message = if clamped.is_some() {
+            "Voice-over saved at the 0.5–2.0 bound."
+        } else {
+            "Voice-over saved."
+        };
         let target = editing.get_untracked();
         let mut out: Vec<Value> = Vec::new();
         let mut replaced = false;
@@ -1292,7 +1302,7 @@ fn VoEditor(
                 .await
             {
                 Ok(_) => {
-                    notice2.set(Some("Voice-over saved.".to_owned()));
+                    notice2.set(Some(saved_message.to_owned()));
                     refresh2.run(());
                 }
                 Err(error) => {

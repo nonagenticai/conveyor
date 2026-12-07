@@ -309,11 +309,12 @@ async fn stale_reorder_refused_and_version_is_immutable() {
         .await;
     assert_eq!(status, 409, "{body}");
     assert_eq!(
-        body["code"], "storyboard.version_mismatch",
+        body["type"], "storyboard.version_mismatch",
         "the per-panel lock refusal is a 409 conflict: {body}"
     );
-    assert!(
-        body.get("current").is_some(),
+    assert_eq!(
+        body["current"]["id"],
+        id.as_str(),
         "the 409 carries the board the caller should re-read: {body}"
     );
     let after_stale = get_board(&running, &id).await;
@@ -420,7 +421,16 @@ async fn stale_reorder_refused_and_version_is_immutable() {
         .iter()
         .map(|panel| panel["id"].as_str().expect("panel id").to_owned())
         .collect();
-    // The restored draft's panels start UNapproved: a restore must be approved again.
+    // The restored draft's panels start UNapproved: a restore must be approved again, or the
+    // approve loop below would pass on a copy that silently carried the source's stamps.
+    assert!(
+        v2["scenes"][0]["panels"]
+            .as_array()
+            .expect("v2 panels")
+            .iter()
+            .all(|panel| panel["approved_by"].is_null()),
+        "a restored panel is unapproved: {v2}"
+    );
     for panel in &v2_panels {
         let (status, body) = running
             .invoke(
@@ -447,6 +457,8 @@ async fn stale_reorder_refused_and_version_is_immutable() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["output"]["status"], "approved");
     let v1_after = get_board(&running, &id).await;
+    // The panel rows are unchanged; the header moves only its status (and the bookkeeping
+    // columns a write always touches — lock_version/updated_at).
     assert_eq!(
         v1_after["scenes"], v1_before["scenes"],
         "superseding changes no v1 content row"

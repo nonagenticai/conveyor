@@ -746,7 +746,12 @@ async fn update_replaces_in_place_keeps_lines_and_deletes_absent_rows() {
         "the existing panel is updated in place"
     );
     assert_eq!(existing.dialogue, "new");
-    assert_eq!(existing.lock_version, 2, "an edited panel bumps its lock");
+    // The fixture set the panel's voice-over first, which bumps the lock by design, so the
+    // edit lands on 3: one bump per accepted write to the panel.
+    assert_eq!(
+        existing.lock_version, 3,
+        "the vo_lines.set bump and the edit both bump the lock"
+    );
     assert_eq!(
         after.scenes[0].panels[0].vo_lines.len(),
         1,

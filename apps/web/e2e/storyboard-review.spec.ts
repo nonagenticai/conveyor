@@ -285,27 +285,31 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   await expect.poll(lineCount).toBe(0);
 
   // The exact line at the floor of the window is stored byte-for-byte and shown as saved.
-  await editor.getByTestId("vo-line-text").fill(phrase);
+  // It is deliberately longer than the audition's 240-character preview bound.
+  const longLine = `${phrase} ${"preview filler ".repeat(20)}`;
+  expect(longLine.length).toBeGreaterThan(240);
+  await editor.getByTestId("vo-line-text").fill(longLine);
   await editor.getByTestId("vo-line-seconds").fill("1.5");
   await editor.getByTestId("vo-line-voice").fill("e2e-voice");
   await editor.getByTestId("vo-line-speed").fill("0.5");
   await editor.getByTestId("vo-save").click();
   await expect.poll(lineCount).toBe(1);
   const [saved] = await lines();
-  expect(saved.text).toBe(phrase);
+  expect(saved.text).toBe(longLine);
   expect(saved.speed).toBe(0.5);
   await expect(editor).toContainText(phrase);
 
-  // Audition: the engine's own answer is surfaced verbatim, and the audition writes no row.
+  // Audition: a BOUNDED preview (first 240 characters) of the saved line, and no row written.
   const beforeAudition = await lineCount();
   const probe = await attempt(() =>
-    invoke(request, "produce.speech", { text: phrase, speed: 0.5 }),
+    invoke(request, "produce.speech", { text: longLine.slice(0, 240), speed: 0.5 }),
   );
   await editor.getByTestId("vo-audition").first().click();
   if (probe.ok) {
-    await expect
-      .poll(async () => (await page.locator("body").innerText()).toLowerCase())
-      .toMatch(/unconfigured|audio|\.wav|\.mp3|base64/);
+    // The screen labels the preview, which only a bounded (truncated) line produces.
+    await expect(page.getByTestId("storyboard-audition")).toContainText(
+      "preview: first 240 characters",
+    );
   } else {
     await expect(page.locator("body")).toContainText(probe.detail);
   }
@@ -319,6 +323,9 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   await editor.getByTestId("vo-line-seconds").fill("1.5");
   await speed.fill("2.5");
   await editor.getByTestId("vo-save").click();
+  // The clamp is announced (not silently applied) and the stored line is at the ceiling.
+  await expect(page.getByTestId("storyboard-refusal")).toContainText("0.5–2.0 bound");
+  await expect.poll(async () => (await lines())[0]?.speed).toBe(2);
 
   // Feedback: a production case tagged with the step, for the version the form names.
   await page.getByTestId("feedback-step").selectOption("storyboard");
