@@ -53,7 +53,7 @@
     "POST /api/actions/architecture.artifacts_list/invocations": "058aabf1bd87ef06d8af3d9ce10897a2b599f2a157c44c8a7c71c8347dd2ea24",
     "POST /api/actions/architecture.artifacts_retire/invocations": "2ef2de2f0424e19b95c4565785c7a32024089953c91261bb855b3a063532fcb3",
     "POST /api/actions/architecture.artifacts_supersede/invocations": "1ab1921dc1088992314c5003d472a57646abffacdf7461b5f87098518304a403",
-    "POST /api/actions/architecture.artifacts_update/invocations": "d91c7a49903a86187c07f9cb2f273c5f21ddfc0688ab1a39593e5ded04699d67",
+    "POST /api/actions/architecture.artifacts_update/invocations": "e47c91e66742461513fc3a8ae6c1131d3949ad1646a01e7053cbb35360655abd",
     "POST /api/actions/architecture.board_decide/invocations": "203ba659ec2c0b03a60f2b35db1427a6526f16f1e0c7c5870ff860edc2f51231",
     "POST /api/actions/architecture.board_get/invocations": "baa8ecc9f7df223fb5429e5da8fed88ee3d5a9f77aeedc0d62bbe903cc5952b3",
     "POST /api/actions/architecture.board_list/invocations": "b08611f3b2a6958e4a7f991618a33028519305b83a01a9a1026172ea7660608e",
