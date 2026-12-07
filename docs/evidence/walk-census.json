@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-07",
-    "git_sha": "a58a34898f8f8e12433876ecc55c910aa6847b00",
+    "date": "2026-12-08",
+    "git_sha": "446d5c59dcb82cce8d0ec07ac78b1e08cb7c9945",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 797,
-    "attrs": 755,
+    "actions": 799,
+    "attrs": 757,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "282d7f96e67b82da473253d9bc02b776fda9a194cd42c6dffc36301bd53d9662",
-    "actions_json_sha256": "a965d3a8e60be9dd15a3cee81f85ada8169815b36741eda403893e4781e175b3",
+    "actions_sha256": "1bdf7d786af9ec5c0c888997c6780d8c33b7c0975750bf7be79fd878c4be642f",
+    "actions_json_sha256": "f46ddf5b5e7a64492984070f77f6be46919fec2b1cd89a78aa805aa0e4589485",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2203,6 +2203,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.commission_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.contract_check",
       "source": "attr",
       "kind": "internal",
@@ -2363,6 +2378,23 @@
       "timeout_ms": 30000,
       "scopes": [
         "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.start",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write",
+        "processes:write",
+        "projects:write"
       ],
       "metadata_complete": true,
       "status": "absent"

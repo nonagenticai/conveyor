@@ -1,0 +1,419 @@
+//! B02 (#1714): starting a commissioned row.
+//!
+//! The four scenarios are [`claimed_signal_blocks`], [`replay_returns_same_ids`],
+//! [`brief_document_attached`] and [`needs_split_without_run`]; each carries its own `@verify`
+//! tag on the test function. The GitHub/path reads are faked by a local listener supplied through
+//! `IntegrationSources`; the project, card, brief document and run are real DB rows.
+
+mod support;
+
+use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
+use conveyor_auth::Role;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+const ROW: &str = "B-042";
+const SLUG: &str = "rework-is-the-only-measure-that-matters";
+const OTHER_ROW: &str = "B-043";
+const OTHER_SLUG: &str = "what-we-do-not-know-about-scale";
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    stub: support::blog_claim::BlogStub,
+}
+
+/// A tenant, optionally with the catalogue (card/board vocabulary) and the blog processes.
+async fn fixture(catalogue: bool, processes: bool) -> Fixture {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    if catalogue {
+        store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
+            .await
+            .expect("the catalogue seed");
+    }
+    if processes {
+        store::process_seed::apply_type(&pg.owner, seeded.tenant, "blog_article")
+            .await
+            .expect("the blog_article processes publish");
+    }
+    let stub = support::blog_claim::BlogStub::start().await;
+    Fixture { pg, seeded, stub }
+}
+
+fn request(actor: Uuid, action: &str, input: Value) -> InvokeRequest {
+    InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: actor,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        credential_alias: None,
+        request_id: Some(format!("rid-{action}")),
+        trace_id: Some(format!("trace-{action}")),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None::<conveyor_actions::UsageContext>,
+    }
+}
+
+async fn call(fixture: &Fixture, action: &str, input: Value) -> Result<InvokeOutcome, ActionError> {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        request(fixture.seeded.user_id, action, input),
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+}
+
+fn output(outcome: &InvokeOutcome) -> &Value {
+    &outcome.body["output"]
+}
+
+async fn count(fixture: &Fixture, table: &str) -> i64 {
+    let sql = match table {
+        "project" => "SELECT count(*) FROM project WHERE tenant_id = $1",
+        "card" => "SELECT count(*) FROM card WHERE tenant_id = $1",
+        "run" => "SELECT count(*) FROM run WHERE tenant_id = $1",
+        other => panic!("unknown count table {other}"),
+    };
+    sqlx::query_scalar(sql)
+        .bind(fixture.seeded.tenant_id)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("count")
+}
+
+/// A one-row register (the common case).
+fn register_one_row(stub: &support::blog_claim::BlogStub) {
+    stub.set_backlog(support::blog_claim::backlog(&[
+        support::blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
+    ]));
+}
+
+fn start_input() -> Value {
+    json!({
+        "backlog_row": ROW,
+        "slug": SLUG,
+        "series": "research",
+        "claim_batches": 1
+    })
+}
+
+/// @verify=B02.3 — each signal tested in isolation refuses the check, and the start writes no
+/// card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn claimed_signal_blocks() {
+    let fixture = fixture(false, false).await;
+    register_one_row(&fixture.stub);
+
+    // branches
+    fixture
+        .stub
+        .clear_artefacts()
+        .branch(format!("publish/{SLUG}"));
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        json!({"backlog_row": ROW, "slug": SLUG}),
+    )
+    .await
+    .expect("the check runs");
+    assert_eq!(output(&check)["verdict"], "claimed", "{}", check.body);
+    assert_eq!(
+        output(&check)["signals"]["branches"]["state"],
+        "matched",
+        "{}",
+        check.body
+    );
+
+    // pull requests, in any state
+    fixture
+        .stub
+        .clear_artefacts()
+        .pull(7, format!("Draft: {SLUG}"), "publish/article", None);
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        json!({"backlog_row": ROW, "slug": SLUG}),
+    )
+    .await
+    .expect("the check runs");
+    assert_eq!(output(&check)["verdict"], "claimed", "{}", check.body);
+    assert_eq!(
+        output(&check)["signals"]["prs"]["state"],
+        "matched",
+        "{}",
+        check.body
+    );
+
+    // commits
+    fixture
+        .stub
+        .clear_artefacts()
+        .commit("c0ffee1234567890", format!("draft {SLUG} article"));
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        json!({"backlog_row": ROW, "slug": SLUG}),
+    )
+    .await
+    .expect("the check runs");
+    assert_eq!(output(&check)["verdict"], "claimed", "{}", check.body);
+    assert_eq!(
+        output(&check)["signals"]["commits"]["state"],
+        "matched",
+        "{}",
+        check.body
+    );
+
+    // article/research paths
+    fixture
+        .stub
+        .clear_artefacts()
+        .path(format!("docs/blog/research/{SLUG}.toml"));
+    let check = call(
+        &fixture,
+        "blog.commission_check",
+        json!({"backlog_row": ROW, "slug": SLUG}),
+    )
+    .await
+    .expect("the check runs");
+    assert_eq!(output(&check)["verdict"], "claimed", "{}", check.body);
+    assert_eq!(
+        output(&check)["signals"]["paths"]["state"],
+        "matched",
+        "{}",
+        check.body
+    );
+
+    let refused = call(&fixture, "blog.start", start_input())
+        .await
+        .expect_err("a claimed artefact refuses the start");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert_eq!(refused.code, "blog.claimed", "{refused:?}");
+    assert!(
+        refused.detail.contains("paths"),
+        "the refusal names the signal that matched: {refused:?}"
+    );
+    assert_eq!(count(&fixture, "card").await, 0, "no card is created");
+}
+
+/// @verify=B02.4 — starting twice starts once; the same ids come back and the card stays DOING.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn replay_returns_same_ids() {
+    let fixture = fixture(true, true).await;
+    register_one_row(&fixture.stub);
+
+    let first = call(&fixture, "blog.start", start_input())
+        .await
+        .expect("the first start");
+    assert_eq!(first.status, 201, "{}", first.body);
+    let first = output(&first).clone();
+
+    let second = call(&fixture, "blog.start", start_input())
+        .await
+        .expect("the replay");
+    assert_eq!(second.status, 200, "{}", second.body);
+    let second = output(&second);
+    assert_eq!(second["outcome"], "replayed", "{second}");
+    for field in ["project_id", "card_id", "run_id", "brief_document_id"] {
+        assert_eq!(first[field], second[field], "the same {field} is returned");
+    }
+
+    assert_eq!(count(&fixture, "project").await, 1);
+    assert_eq!(count(&fixture, "card").await, 1);
+    assert_eq!(count(&fixture, "run").await, 1);
+
+    let lane: Uuid =
+        sqlx::query_scalar("SELECT list_id FROM card WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(Uuid::parse_str(first["card_id"].as_str().expect("card id")).expect("uuid"))
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the card's lane");
+    assert_eq!(
+        first["lanes"]["DOING"],
+        lane.to_string(),
+        "the card stays in DOING"
+    );
+}
+
+/// @verify=B02.5 — the brief document carries all nine fields plus `claim_batches`, and the
+/// started run's inputs address its id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn brief_document_attached() {
+    let fixture = fixture(true, true).await;
+    register_one_row(&fixture.stub);
+
+    let started = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 2,
+            "brief": {
+                "claim": "Rework, not utilisation, predicts the week a card takes.",
+                "rqs": ["RQ-1:supports", "RQ-3:context"],
+                "sources": ["goldratt-goal"],
+                "artefacts": ["metric:rework_rate", "conveyor/pull/42"],
+                "dependency": "the first ledger reading",
+                "why_now": "the first reading is now available"
+            }
+        }),
+    )
+    .await
+    .expect("the row starts");
+    assert_eq!(started.status, 201, "{}", started.body);
+    let started = output(&started).clone();
+
+    let (card_id, meta, body): (Uuid, Value, String) = sqlx::query_as(
+        "SELECT card_id, meta, body FROM document
+          WHERE tenant_id = $1 AND meta ->> 'type' = 'blog.brief'",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the brief document");
+    assert_eq!(
+        card_id.to_string(),
+        started["card_id"],
+        "attached to the card"
+    );
+    let brief = &meta["brief"];
+    for field in [
+        "row",
+        "slug",
+        "series",
+        "claim",
+        "rqs",
+        "sources",
+        "artefacts",
+        "dependency",
+        "why_now",
+        "claim_batches",
+    ] {
+        assert!(
+            !brief[field].is_null(),
+            "the brief carries {field}: {brief}"
+        );
+    }
+    assert_eq!(brief["row"], ROW);
+    assert_eq!(brief["slug"], SLUG);
+    assert_eq!(brief["series"], "research");
+    assert_eq!(
+        brief["claim"],
+        "Rework, not utilisation, predicts the week a card takes."
+    );
+    assert_eq!(brief["claim_batches"], 2);
+    let decoded: Value = serde_json::from_str(&body).expect("the body is the brief JSON");
+    assert_eq!(&decoded, brief, "the stored body is the brief");
+
+    let run_id = Uuid::parse_str(started["run_id"].as_str().expect("run id")).expect("uuid");
+    let inputs: Value =
+        sqlx::query_scalar("SELECT inputs FROM run WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(run_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the run's inputs");
+    assert_eq!(
+        inputs["brief_document_id"], started["brief_document_id"],
+        "the workflow's first node addresses the document id: {inputs}"
+    );
+}
+
+/// @verify=B02.6 — a row outside the fixed shape, or with more than three claim batches, moves
+/// to NEEDS-SPLIT and starts no run.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn needs_split_without_run() {
+    let fixture = fixture(true, false).await;
+    fixture.stub.set_backlog(support::blog_claim::backlog(&[
+        support::blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
+        support::blog_claim::backlog_row(OTHER_ROW, OTHER_SLUG, "research", "—", "RQ-6", "open"),
+    ]));
+
+    let too_many_batches = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 4
+        }),
+    )
+    .await
+    .expect("a split is a committed outcome, not a rollback");
+    assert_eq!(too_many_batches.status, 422, "{}", too_many_batches.body);
+    let split = output(&too_many_batches);
+    assert_eq!(split["outcome"], "needs_split", "{split}");
+    assert!(split["run_id"].is_null(), "no run id: {split}");
+    assert!(
+        split["needs_split_reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("claim_batches")),
+        "{split}"
+    );
+
+    let wrong_shape = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": OTHER_ROW,
+            "slug": OTHER_SLUG,
+            "series": "research",
+            "shape": "two_beat",
+            "claim_batches": 1
+        }),
+    )
+    .await
+    .expect("the shape split is a committed outcome");
+    assert_eq!(wrong_shape.status, 422, "{}", wrong_shape.body);
+    assert!(
+        output(&wrong_shape)["needs_split_reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("seven-beat")),
+        "{}",
+        wrong_shape.body
+    );
+
+    assert_eq!(count(&fixture, "run").await, 0, "no run is created");
+    assert_eq!(count(&fixture, "card").await, 2);
+
+    // Each project has its own board, so each card is compared with ITS call's lane id.
+    for (row, outcome) in [(ROW, &too_many_batches), (OTHER_ROW, &wrong_shape)] {
+        let (list_id, meta): (Uuid, Value) = sqlx::query_as(
+            "SELECT list_id, meta FROM card
+              WHERE tenant_id = $1 AND meta ->> 'blog_backlog_row' = $2",
+        )
+        .bind(fixture.seeded.tenant_id)
+        .bind(row)
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("the split card");
+        assert_eq!(
+            list_id.to_string(),
+            output(outcome)["lanes"]["NEEDS-SPLIT"],
+            "the {row} card sits in its board's NEEDS-SPLIT lane"
+        );
+        assert_eq!(meta["blog_lane"], "NEEDS-SPLIT", "{meta}");
+        assert!(
+            meta["needs_split_reason"]
+                .as_str()
+                .is_some_and(|reason| !reason.is_empty()),
+            "the card records the reason: {meta}"
+        );
+    }
+}
