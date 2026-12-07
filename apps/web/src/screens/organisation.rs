@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::{Empty, ErrorPanel, StatusPill, Tile, fmt_int};
 use crate::screens::v2_data::{count, int, read_rows, text};
+use crate::sheet::{ActionSheet, RecordBinding};
 use crate::state::AppCtx;
 
 /// The Organisation read: one section per action family.
@@ -370,6 +371,8 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
             }.into_any()
         }}
 
+        <RequestsPanel/>
+
         <h2 id="create">"Create"</h2>
         <div class="panel">
             <h3>"Department"</h3>
@@ -455,5 +458,128 @@ fn OrganisationBody(data: OrgData, refresh: Callback<()>) -> impl IntoView {
                 <p class="notice" role="alert">{text}</p>
             })}
         </div>
+    }
+}
+
+// ── collaboration requests (conveyor#1702 D4) ────────────────────────────────────────────
+
+/// A sheet opened from this panel: the action plus the values the row pre-binds.
+#[derive(Clone, Debug)]
+struct SheetOpen {
+    action: String,
+    binding: Option<RecordBinding>,
+}
+
+/// The structured request layer: one seat asks another for a review, a consultation, a handoff
+/// or a co-assignment; the addressee's verdict is the only answer. Reads the server's rows.
+#[component]
+fn RequestsPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let requests = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        let client = ctx.client();
+        async move {
+            if !ctx.has_action("collaboration.list") {
+                return Ok(Vec::new());
+            }
+            read_rows(&client, "collaboration.list", json!({})).await
+        }
+    });
+    let retry = Callback::new(move |_| requests.refetch());
+    let sheet = RwSignal::new(None::<SheetOpen>);
+    let refresh_all = Callback::new(move |_| requests.refetch());
+
+    view! {
+        <section>
+            <div class="panel-head">
+                <h2>"Collaboration requests"</h2>
+                {move || ctx.has_action("collaboration.request").then(|| view! {
+                    <button
+                        class="btn"
+                        data-testid="request-collaboration"
+                        on:click=move |_| sheet.set(Some(SheetOpen {
+                            action: "collaboration.request".to_owned(),
+                            binding: None,
+                        }))
+                    >"Request collaboration"</button>
+                })}
+            </div>
+            {move || if !ctx.has_action("collaboration.list") {
+                view! {
+                    <p class="muted" role="note">
+                        "collaboration.list is not in this role's manifest, so the requests are unavailable to your role."
+                    </p>
+                }.into_any()
+            } else {
+                match requests.get() {
+                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
+                    Some(Ok(rows)) if rows.is_empty() => view! {
+                        <Empty message="No collaboration request in this tenant yet.".to_owned()/>
+                    }.into_any(),
+                    Some(Ok(rows)) => view! {
+                        <table class="table" data-testid="organisation-requests">
+                            <thead>
+                                <tr>
+                                    <th>"Kind"</th><th>"From seat"</th><th>"To seat"</th>
+                                    <th>"Subject"</th><th>"Verdict"</th><th>"Version"</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.into_iter().map(|row| {
+                                    let answer = text(&row, "id");
+                                    let show_answer = ctx.has_action("collaboration.answer");
+                                    view! {
+                                        <tr>
+                                            <td>{text(&row, "kind")}</td>
+                                            <td class="mono">{text(&row, "from_position_id")}</td>
+                                            <td class="mono">{text(&row, "to_position_id")}</td>
+                                            <td class="mono">
+                                                {format!("{} {}", text(&row, "subject_kind"), text(&row, "subject_id"))}
+                                            </td>
+                                            <td>{text(&row, "verdict")}</td>
+                                            <td class="num">{int(&row, "version").to_string()}</td>
+                                            <td>
+                                                {show_answer.then(|| view! {
+                                                    <button
+                                                        class="btn small"
+                                                        data-testid="answer-request"
+                                                        on:click=move |_| sheet.set(Some(SheetOpen {
+                                                            action: "collaboration.answer".to_owned(),
+                                                            binding: Some(RecordBinding {
+                                                                fields: vec![("id".to_owned(), answer.clone())],
+                                                                version: Signal::stored(None),
+                                                            }),
+                                                        }))
+                                                    >"Answer"</button>
+                                                })}
+                                            </td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    }.into_any(),
+                }
+            }}
+            {move || sheet.get().map(|open| {
+                let action = open.action.clone();
+                let binding = open.binding.clone();
+                view! {
+                    <div class="palette-backdrop" on:click=move |_| sheet.set(None)>
+                        <div class="palette sheet-modal" on:click=move |event| event.stop_propagation()>
+                            <ActionSheet
+                                action=action
+                                binding=binding
+                                on_refresh=Some(refresh_all)
+                                on_close=Callback::new(move |_| sheet.set(None))
+                            />
+                        </div>
+                    </div>
+                }
+            })}
+        </section>
     }
 }
