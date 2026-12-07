@@ -5,7 +5,7 @@
   "owner": "platform",
   "auth_adapter": "none",
   "licence_app": null,
-  "status": "published",
+  "status": "draft",
   "health_path": "/health",
   "tools": [
     { "key": "generate", "action": "media.generate_svg" }
