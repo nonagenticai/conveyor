@@ -308,7 +308,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-06/` — the measured figures behind §5, the command, the
+- `docs/evidence/study-snapshot-2026-12-07/` — the measured figures behind §5, the command, the
   deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303

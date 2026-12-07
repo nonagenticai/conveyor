@@ -97,8 +97,20 @@ def newest_evidence(root: Path) -> Path | None:
 
 
 def grouped(values: list[Any]) -> dict[str, int]:
-    """Count non-null values, sorted by value — the evidence's `{"value": count}` shape."""
+    """Count non-null values, sorted — the evidence's `{"value": count}` shape."""
     counter = Counter(value for value in values if value is not None)
+    return {str(key): counter[key] for key in sorted(counter)}
+
+
+def grouped_with_unset(values: list[Any]) -> dict[str, int]:
+    """As [`grouped`], but a null is the category `unset`, not a row to drop.
+
+    The draft project has no ADM phase or programme stage yet; a distribution that silently
+    omitted it would undercount the record (the #1750 re-measure's convention, agreed
+    2026-12-07). Only the two real dimensions use this: `legacy_meta_plateau` is a signal that
+    a *legacy value* exists, so its count stays value-only and reads `{}` when clean.
+    """
+    counter = Counter("unset" if value is None else value for value in values)
     return {str(key): counter[key] for key in sorted(counter)}
 
 
@@ -182,8 +194,10 @@ def figures(snapshot: dict[str, Any]) -> dict[str, Any]:
         "projects": {
             "total": len(projects),
             "status": grouped([project.get("status") for project in projects]),
-            "adm_phase": grouped([meta.get("adm_phase") for meta in metas]),
-            "programme_stage": grouped([project.get("programme_stage") for project in projects]),
+            "adm_phase": grouped_with_unset([meta.get("adm_phase") for meta in metas]),
+            "programme_stage": grouped_with_unset(
+                [project.get("programme_stage") for project in projects]
+            ),
             "legacy_meta_plateau": grouped([meta.get("plateau") for meta in metas]),
         },
         "tranches": {
@@ -249,19 +263,26 @@ def leaves(value: Any, prefix: str = "") -> dict[str, Any]:
     return {prefix: value}
 
 
-def compare(evidence: dict[str, Any], live: dict[str, Any]) -> list[str]:
-    """Every difference between the evidence's figures and the live recomputation."""
-    expected = leaves(evidence)
-    actual = leaves(live)
+def compare(evidence: Any, live: Any, prefix: str = "") -> list[str]:
+    """Every difference between the evidence's figures and the live recomputation.
+
+    The walk is structural, not over the evidence's leaves alone: a category that appears on
+    the live record but not in the evidence (a new status bucket, a new register kind) is a
+    difference and must be named — a leaf-only walk would silently pass it.
+    """
     gaps: list[str] = []
-    for path in sorted(expected):
-        want = expected[path]
-        if path not in actual:
-            gaps.append(f"{path}: absent from the live record (evidence {want!r})")
-            continue
-        got = actual[path]
-        if got != want:
-            gaps.append(f"{path}: live {got!r}, evidence {want!r}")
+    if isinstance(evidence, dict) and isinstance(live, dict):
+        for key in sorted(set(evidence) | set(live)):
+            path = f"{prefix}.{key}" if prefix else key
+            if key not in live:
+                gaps.append(f"{path}: absent from the live record (evidence {evidence[key]!r})")
+            elif key not in evidence:
+                gaps.append(f"{path}: live {live[key]!r}, absent from the evidence")
+            else:
+                gaps.extend(compare(evidence[key], live[key], path))
+        return gaps
+    if evidence != live:
+        gaps.append(f"{prefix}: live {live!r}, evidence {evidence!r}")
     return gaps
 
 

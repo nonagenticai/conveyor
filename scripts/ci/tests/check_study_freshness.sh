@@ -29,8 +29,7 @@ cat > "$TMP/snapshot.json" <<'EOF'
     {"id": "p0", "key": "P0", "status": "active", "programme_stage": "definition",
      "meta": {"adm_phase": "Preliminary", "expected_outputs": ["vision", "blueprint"],
               "closure_outputs": ["evidence"]}},
-    {"id": "p1", "key": "S01", "status": "closed", "programme_stage": "delivery",
-     "meta": {"adm_phase": "G"}}
+    {"id": "p1", "key": "S01", "status": "closed", "programme_stage": null, "meta": {}}
   ]},
   "msp": {
     "tranches": [{"number": 0, "state": "closed"}, {"number": 1, "state": "planned"}],
@@ -70,8 +69,8 @@ cat > "$EVIDENCE/figures.json" <<'EOF'
   "measured_at": "2026-12-06T05:00:00Z",
   "figures": {
     "projects": {"total": 2, "status": {"active": 1, "closed": 1},
-                 "adm_phase": {"G": 1, "Preliminary": 1},
-                 "programme_stage": {"definition": 1, "delivery": 1},
+                 "adm_phase": {"Preliminary": 1, "unset": 1},
+                 "programme_stage": {"definition": 1, "unset": 1},
                  "legacy_meta_plateau": {}},
     "tranches": {"total": 2, "numbers": [0, 1], "states": {"closed": 1, "planned": 1},
                  "reviews": {"total": 1, "continue": 1}},
@@ -154,6 +153,9 @@ grep -q 'projects.total: live 3, evidence 2' "$TMP/drift.log" \
   && ok "the drift names the figure and both values" || bad "the drift must name the figure and both values"
 grep -q 'projects.status.active: live 2, evidence 1' "$TMP/drift.log" \
   && ok "the drift names the changed bucket" || bad "the drift must name the changed bucket"
+grep -q 'projects.adm_phase.G: live 1, absent from the evidence' "$TMP/drift.log" \
+  && ok "the drift names a category the evidence does not carry" \
+  || bad "the drift must name a new category, not only changed numbers"
 if grep -qF "$EVIDENCE" "$TMP/drift.log"; then
   ok "the drift names the evidence directory"
 else

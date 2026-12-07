@@ -29,12 +29,14 @@
       },
       "adm_phase": {
         "G": 48,
-        "Preliminary": 6
+        "Preliminary": 6,
+        "unset": 1
       },
       "programme_stage": {
         "capability": 22,
         "definition": 6,
-        "delivery": 26
+        "delivery": 26,
+        "unset": 1
       },
       "legacy_meta_plateau": {}
     },
