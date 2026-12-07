@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use conveyor_actions::{InvokeRequest, invoke, registry};
 use conveyor_auth::{Role, ScopePolicy};
-use serde_json::{Value, json};
+use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use uuid::Uuid;
 
