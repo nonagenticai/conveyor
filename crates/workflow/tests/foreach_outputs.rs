@@ -137,3 +137,100 @@ fn collected_outputs_are_one_entry_per_iteration_in_order() {
         )
     );
 }
+
+/// A branching body: a condition routes each item to arm `A` (true) or arm `B` (false); both arms
+/// feed the loop back. Only one arm runs per iteration.
+fn branching_loop() -> Definition {
+    definition(json!({
+        "schema": 1,
+        "nodes": [
+            {"id": "L", "kind": "loop", "items": "{{run.inputs.items}}", "max_iterations": 5},
+            {"id": "C", "kind": "condition",
+             "predicate": {"op": "eq", "left": "{{loops.L.item}}", "right": "a"}},
+            {"id": "A", "kind": "action", "action": "cards.claim",
+             "input_template": {"arm": "A"}},
+            {"id": "B", "kind": "action", "action": "cards.claim",
+             "input_template": {"arm": "B"}},
+            {"id": "D", "kind": "action", "action": "cards.claim",
+             "input_template": {"collected": "{{loops.L.outputs}}"}}
+        ],
+        "edges": [
+            {"from": "L", "to": "C", "when": "each"},
+            {"from": "C", "to": "A", "when": "true"},
+            {"from": "C", "to": "B", "when": "false"},
+            {"from": "A", "to": "L"},
+            {"from": "B", "to": "L"},
+            {"from": "L", "to": "D", "when": "done"}
+        ]
+    }))
+}
+
+/// The collected entry is the arm the iteration actually took. A body that branches leaves the
+/// other arm `Pending`; selecting the document-last terminal would attribute the output to the
+/// arm this run never reached (`terminal_body_node`).
+#[test]
+fn a_branching_body_collects_the_arm_it_actually_took() {
+    let definition = branching_loop();
+    let mut engine = Engine::new(&definition).expect("starts");
+    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut done_input = Value::Null;
+    let mut guard = 0;
+    loop {
+        guard += 1;
+        assert!(guard < 100, "the branch loop must terminate");
+        let positions = Positions::new(&rows);
+        let plan = conveyor_workflow::scheduler::plan(
+            &definition,
+            &mut engine,
+            Uuid::nil(),
+            &ctx(),
+            &positions,
+        )
+        .expect("plans");
+        match plan {
+            Plan::Recorded(row) => rows.push(row),
+            Plan::Execute(request) => {
+                if request.node_id == "D" {
+                    done_input = request.input.clone();
+                }
+                let output = match request.node_id.as_str() {
+                    "A" => json!({"arm": "A", "item": "a"}),
+                    "B" => json!({"arm": "B", "item": "b"}),
+                    "D" => json!({"done": true}),
+                    other => panic!("unexpected execute for {other}"),
+                };
+                let row = conveyor_workflow::scheduler::apply(
+                    &definition,
+                    &mut engine,
+                    &request,
+                    HostResult::succeeded(output),
+                )
+                .expect("applies");
+                rows.push(row);
+            }
+            Plan::Finished(status) => {
+                assert_eq!(status, RunStatus::Succeeded);
+                break;
+            }
+            plan => panic!("unexpected plan {plan:?}"),
+        }
+    }
+
+    let expected = json!([
+        {"arm": "A", "item": "a"},
+        {"arm": "B", "item": "b"}
+    ]);
+    assert_eq!(
+        done_input,
+        json!({"collected": expected}),
+        "the Done target reads the arm each iteration took"
+    );
+    let arm_a = json!({"arm": "A", "item": "a"});
+    let arm_b = json!({"arm": "B", "item": "b"});
+    assert_eq!(
+        engine.loop_outputs("L"),
+        Some([arm_a.clone(), arm_b.clone()].as_slice())
+    );
+    let replayed = Engine::resume(&definition, &rows).expect("the trace replays");
+    assert_eq!(replayed.loop_outputs("L"), engine.loop_outputs("L"));
+}

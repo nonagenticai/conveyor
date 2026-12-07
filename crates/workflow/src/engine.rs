@@ -687,22 +687,31 @@ impl Engine {
         }
     }
 
+    /// The body node whose output is this iteration's terminal value.
+    ///
+    /// A body may branch: only one arm runs, the other ends `Skipped`. The terminal is therefore
+    /// the last node **actually reached** — a `Succeeded` body node that no followed (`Succeeded`)
+    /// body edge leads away from — not simply the last node in document order, which would
+    /// attribute the iteration's output to an arm this run never took.
     fn terminal_body_node(&self, loop_id: &str, definition: &Definition) -> Option<String> {
         let body = self.bodies.get(loop_id)?;
-        let last = definition
+        let succeeded = |id: &str| {
+            self.nodes
+                .get(id)
+                .is_some_and(|state| state.status == NodeStatus::Succeeded)
+        };
+        definition
             .nodes
             .iter()
-            .enumerate()
-            .filter(|(_, node)| {
+            .filter(|node| {
                 body.contains(&node.id)
-                    && !definition
-                        .edges
-                        .iter()
-                        .any(|edge| edge.from == node.id && body.contains(&edge.to))
+                    && succeeded(&node.id)
+                    && !definition.edges.iter().any(|edge| {
+                        edge.from == node.id && body.contains(&edge.to) && succeeded(&edge.to)
+                    })
             })
-            .map(|(_, node)| node.id.clone())
-            .next_back()?;
-        Some(last)
+            .map(|node| node.id.clone())
+            .last()
     }
 
     /// The `loops` template root for the current attempt.

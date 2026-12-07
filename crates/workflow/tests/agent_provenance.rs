@@ -1,20 +1,17 @@
-//! @verify=B08.7 — an agent step records its model and prompt hash.
+//! @verify=B08.7 — a step records model and prompt-hash provenance only when it is an agent step.
 //!
-//! Then: `prompt_sha256` and `model_ref` are populated on the step and match the values the
-//! attempt sent to the inference ledger; a non-agent step leaves both null. On this branch the
-//! executor puts the pair on the agent node's output document — the same values it passes in
-//! `UsageContext` — and the scheduler lifts them onto the `run_step` row (which the persistence
-//! layer writes to the two nullable columns). Replay ignores them, so the trace never diverges on
-//! provenance.
+//! This target pins the **row-shape** half of the scenario: a node that is not an agent step leaves
+//! both columns null, and replay never diverges on the pair. The affirmative half — that an agent
+//! step's two values equal the inference ledger's — is driven through the real producer in
+//! `crates/actions/tests/agent_run_resolved.rs::the_agent_step_row_records_the_model_and_prompt_hash_the_ledger_saw`,
+//! because provenance is written by the executor (`workflow::node::persist_tick`) from the output
+//! `agent::drive` produces, not by a value the scheduler can fabricate.
 
 use conveyor_domain::template::TemplateCtx;
 use conveyor_workflow::scheduler::{HostResult, Plan, Positions};
-use conveyor_workflow::{Definition, Engine, RecordedStep};
+use conveyor_workflow::{Definition, Engine, RunStatus};
 use serde_json::{Value, json};
 use uuid::Uuid;
-
-const PROMPT_SHA: &str = "89b6c5e3a3d5a1c0f1b2a3d4e5f60718293a4b5c6d7e8f90123456789abcdef0";
-const MODEL_REF: &str = "qwen3-coder@2026-12";
 
 fn definition(raw: Value) -> Definition {
     Definition::decode(&serde_json::to_vec(&raw).expect("serialises")).expect("decodes")
@@ -32,71 +29,55 @@ fn ctx() -> TemplateCtx {
     }
 }
 
-fn two_steps() -> Definition {
+fn two_computed_steps() -> Definition {
     definition(json!({
         "schema": 1,
         "nodes": [
-            {"id": "computed", "kind": "action", "action": "cards.claim"},
-            {"id": "agent", "kind": "action", "action": "agent.run"}
+            {"id": "first", "kind": "action", "action": "cards.claim"},
+            {"id": "second", "kind": "action", "action": "cards.claim"}
         ],
-        "edges": [{"from": "computed", "to": "agent"}]
+        "edges": [{"from": "first", "to": "second"}]
     }))
 }
 
-fn plan_once(
-    definition: &Definition,
-    engine: &mut Engine,
-    rows: &[RecordedStep],
-) -> conveyor_workflow::scheduler::NodeRequest {
-    let positions = Positions::new(rows);
-    match conveyor_workflow::scheduler::plan(definition, engine, Uuid::nil(), &ctx(), &positions)
-        .expect("plans")
-    {
-        Plan::Execute(request) => request,
-        plan => panic!("expected an execute, got {plan:?}"),
-    }
-}
-
 #[test]
-fn an_agent_step_carries_provenance_and_a_non_agent_step_does_not() {
-    let definition = two_steps();
+fn a_non_agent_step_records_no_provenance_and_replay_ignores_it() {
+    let definition = two_computed_steps();
     let mut engine = Engine::new(&definition).expect("starts");
-    let mut rows: Vec<RecordedStep> = Vec::new();
+    let mut rows = Vec::new();
 
-    let computed = plan_once(&definition, &mut engine, &rows);
-    assert_eq!(computed.node_id, "computed");
-    let row = conveyor_workflow::scheduler::apply(
-        &definition,
-        &mut engine,
-        &computed,
-        HostResult::succeeded(json!({"ok": true})),
-    )
-    .expect("applies");
-    assert_eq!(row.prompt_sha256, None, "a computed step records no prompt");
-    assert_eq!(row.model_ref, None, "a computed step records no model");
-    rows.push(row);
+    for node in ["first", "second"] {
+        let positions = Positions::new(&rows);
+        let plan = conveyor_workflow::scheduler::plan(
+            &definition,
+            &mut engine,
+            Uuid::nil(),
+            &ctx(),
+            &positions,
+        )
+        .expect("plans");
+        let request = match plan {
+            Plan::Execute(request) => request,
+            plan => panic!("expected an execute for {node}, got {plan:?}"),
+        };
+        assert_eq!(request.node_id, node);
+        let row = conveyor_workflow::scheduler::apply(
+            &definition,
+            &mut engine,
+            &request,
+            HostResult::succeeded(json!({"ok": true})),
+        )
+        .expect("applies");
+        assert_eq!(
+            row.prompt_sha256, None,
+            "a computed step records no prompt hash"
+        );
+        assert_eq!(row.model_ref, None, "a computed step records no model");
+        rows.push(row);
+    }
 
-    // An `agent.run` node's output is the `AgentRunOut` document: it carries the model ref and
-    // the compiled prompt's hash — the same pair the inference ledger receives.
-    let agent = plan_once(&definition, &mut engine, &rows);
-    assert_eq!(agent.node_id, "agent");
-    let row = conveyor_workflow::scheduler::apply(
-        &definition,
-        &mut engine,
-        &agent,
-        HostResult::succeeded(json!({
-            "output": "draft",
-            "prompt_sha256": PROMPT_SHA,
-            "model_ref": MODEL_REF,
-        })),
-    )
-    .expect("applies");
-    assert_eq!(row.prompt_sha256.as_deref(), Some(PROMPT_SHA));
-    assert_eq!(row.model_ref.as_deref(), Some(MODEL_REF));
-    rows.push(row);
-
-    // Replay ignores provenance for equality (the trace must not diverge on it).
+    // The trace replays: provenance is absent, and its absence never diverges a replay.
     let mut replayed = Engine::resume(&definition, &rows).expect("the trace replays");
     replayed.advance(&definition);
-    assert_eq!(replayed.status(), conveyor_workflow::RunStatus::Succeeded);
+    assert_eq!(replayed.status(), RunStatus::Succeeded);
 }
