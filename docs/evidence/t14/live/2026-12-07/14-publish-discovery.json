@@ -1,28 +1,80 @@
 {
-  "publish_request_id": "523a50d4-2391-403d-a4bd-98e1c81b4722",
-  "row": {
-    "key": "discovery",
-    "outcome": "version_bumped",
-    "status": "published",
-    "toolkit_version": 2
+  "duration_ms": 1197,
+  "output": {
+    "toolkits": [
+      {
+        "key": "coding",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "speech",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "transcription",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "image_gen",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "retrieval",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "scientific",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 1
+      },
+      {
+        "key": "webscraper",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "lean4",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "media_discovery",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "discovery",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 2
+      },
+      {
+        "key": "ops",
+        "outcome": "unchanged",
+        "status": "published",
+        "toolkit_version": 1
+      },
+      {
+        "key": "unlimited_svg",
+        "outcome": "unchanged",
+        "status": "draft",
+        "toolkit_version": 1
+      }
+    ]
   },
-  "probe": {
-    "duration_ms": 439,
-    "output": {
-      "dry_run": false,
-      "toolkits": [
-        {
-          "bindings_disabled": 0,
-          "bindings_restored": 0,
-          "http_status": 200,
-          "key": "discovery",
-          "latency_ms": 2,
-          "probe": "live",
-          "service": "discovery",
-          "toolkit_version": 2
-        }
-      ]
-    },
-    "request_id": "b6f3af3f-39d9-4100-8247-e77c7b104aa3"
-  }
+  "request_id": "cea3fd1f-dbf8-4a4e-b685-b70021dc0206"
 }

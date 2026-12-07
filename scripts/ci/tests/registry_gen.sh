@@ -149,7 +149,7 @@ RS
   # @verify=registry-gen-labels-truthful
   chk "the kind count moves to 738 internal" \
     "$(grep -c 'assert_eq!((internal, external), (738, 36))' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the API count moves to 773" \
+  chk "the API count moves to 774" \
     "$(python3 -I -c 'import re,sys; print(re.findall(r"assert_eq!\(\s*registry\.len\(\),\s*(\d+)", open(sys.argv[1]).read()))' "$tree/crates/api/src/lib.rs")" \
     "['774']"
   chk "the parity file carries the generated sample" \

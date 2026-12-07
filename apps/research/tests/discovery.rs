@@ -410,4 +410,15 @@ async fn the_body_carrying_reads_match_the_path_form() {
             .is_some_and(|message| message.contains("extra")),
         "the refusal names the unknown member: {body}"
     );
+
+    // The graph body struct is strict too: without `deny_unknown_fields` this
+    // request would reach the sources and answer 200.
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/references",
+        &json!({"id": "doi:10.1000/abc", "extra": 1}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "invalid_request", "{body}");
 }
