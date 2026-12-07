@@ -3,24 +3,6 @@
   "standard": "governance/conformance.json",
   "entries": [
     {
-      "rule": "contract_missing",
-      "subject": "T20",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "the 2026-12-06 refresh registered T20; its architecture contract is the first T20 delivery artefact. Accepted 2026-12-06 by the #1608 owner-proxy acceptance; prunes when the contract is approved."
-    },
-    {
-      "rule": "mandatory_artefacts",
-      "subject": "T20",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "T20's seven mandatory artefacts are its delivery set. Accepted time-boxed to 2027-02-18 by the #1608 owner-proxy acceptance; prunes as each is approved."
-    },
-    {
       "rule": "project_in_unauthorised_tranche",
       "subject": "M0",
       "severity": "P1",

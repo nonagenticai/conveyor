@@ -266,6 +266,14 @@ pub fn media_config() -> conveyor_research::media::Config {
         license_introspect_url: Some(introspect_url().to_string()),
         onbehalf_subjects: vec![VOUCH_SUBJECT.to_string()],
         license_introspect_timeout: Duration::from_secs(5),
+        // No YouTube credential: the adapter is not registered, so the captured `search_sources`
+        // and `search_no_sources` goldens still answer their empty shapes.
+        youtube_api_key: None,
+        youtube_oauth_client_id: None,
+        youtube_oauth_client_secret: None,
+        youtube_oauth_refresh_token: None,
+        youtube_api_base: "https://www.googleapis.com".to_string(),
+        youtube_oauth_token_url: "https://oauth2.googleapis.com/token".to_string(),
     }
 }
 
