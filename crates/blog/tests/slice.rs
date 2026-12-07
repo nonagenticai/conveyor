@@ -21,10 +21,10 @@ id = "goldratt-goal"
              pages = \"pp. {index}-{index}\"\n"
         ));
     }
-    text.push_str(&format!(
+    text.push_str(
         "\n[[artefact]]\nclaim = \"claim number 7\"\nkind = \"migration\"\n\
-         ref = \"crates/store/migrations/0007.sql\"\ndate = \"2026-12-07\"\n"
-    ));
+         ref = \"crates/store/migrations/0007.sql\"\ndate = \"2026-12-07\"\n",
+    );
     Dossier::parse_toml(&text).expect("fixture parses")
 }
 
