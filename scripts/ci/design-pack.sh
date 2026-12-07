@@ -236,6 +236,8 @@ DATA=(
   "bash scripts/ci/tests/seed_adr_register.sh"
   # #1778: the L1 rows group by the portfolio membership the snapshot carries.
   "bash scripts/ci/tests/portfolio_membership.sh"
+  # #1848: the programme view rolls its live member projects' cards up from their existing boards.
+  "bash scripts/ci/tests/programme_board.sh"
 )
 
 SURFACES=(
