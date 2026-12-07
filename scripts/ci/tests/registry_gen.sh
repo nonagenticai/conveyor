@@ -146,14 +146,14 @@ RS
   chk "the attribute write exits 0" "$(write_rc "$tree")" "0"
   chk "EXPECTED carries the new length" \
     "$(grep -c 'const EXPECTED: \[&str; 774\]' "$tree/crates/actions/tests/registry.rs")" "1"
-  chk "the kind count moves to 737 internal" \
+  chk "the kind count moves to 738 internal" \
     "$(grep -c 'assert_eq!((internal, external), (738, 36))' "$tree/crates/actions/tests/registry.rs")" "1"
   chk "the API count moves to 773" \
     "$(python3 -I -c 'import re,sys; print(re.findall(r"assert_eq!\(\s*registry\.len\(\),\s*(\d+)", open(sys.argv[1]).read()))' "$tree/crates/api/src/lib.rs")" \
     "['774']"
   chk "the parity file carries the generated sample" \
     "$(grep -c 'plain("fixtures.generated_probe"' "$tree/crates/actions/tests/parity_http_mcp.rs")" "1"
-  chk "the dump carries 773 actions" \
+  chk "the dump carries 774 actions" \
     "$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(len(d["actions"]), "fixtures.generated_probe" in d["actions"])' "$tree/docs/design/data/actions.json")" \
     "774 True"
   chk "the attribute-written tree checks clean" "$(check_rc "$tree")" "0"

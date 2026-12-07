@@ -265,6 +265,31 @@ fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
         "the recorded search returned no works: {call}"
     );
 
+    // The publication is proved by the receipt, not by the seed's own claim: the
+    // pre-merge publish recorded `draft`, and the post-merge one (2026-12-07, the
+    // deployed image carrying the published seed) records the row as published.
+    let publish = read_json(&day.join("14-publish-discovery.json"));
+    assert!(
+        publish
+            .get("publish_request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the publish receipt carries no request id: {publish}"
+    );
+    let row = publish
+        .get("row")
+        .expect("the publish receipt names the toolkit row");
+    assert_eq!(
+        row.get("key").and_then(serde_json::Value::as_str),
+        Some("discovery"),
+        "the publish receipt names another toolkit: {row}"
+    );
+    assert_eq!(
+        row.get("status").and_then(serde_json::Value::as_str),
+        Some("published"),
+        "the publish receipt does not show the toolkit published: {row}"
+    );
+
     let discovery = manifests()
         .expect("the embedded toolkit manifests parse")
         .iter()
