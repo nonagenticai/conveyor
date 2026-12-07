@@ -28,6 +28,7 @@ fn ctx() -> TemplateCtx {
         // A workflow has no board (CONTRACT §21).
         board: json!({}),
         process: json!({"key": "wf", "version": 1}),
+        loops: json!({}),
         position: 1,
     }
 }
@@ -48,6 +49,8 @@ fn row(
         output,
         duration_ms: 0,
         error: None,
+        prompt_sha256: None,
+        model_ref: None,
     }
 }
 

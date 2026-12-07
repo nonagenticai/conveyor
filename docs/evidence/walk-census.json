@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "95f35661bc7f3ea3323b96d2e1f5ce1605157310",
+    "git_sha": "9afaf9f285c16addf7377094aecdf1a4af90802a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 772,
-    "attrs": 730,
+    "actions": 773,
+    "attrs": 731,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "f3d76aa6c58463db51c7c7c36a3e351ff654f3ebecb15ccc5e895d4246665427",
-    "actions_json_sha256": "c2d877e7f50d626b137d5d5ca1cce554e8c5d0c3b759a60d48eecc314bdda480",
+    "actions_sha256": "940499449684a661de481a5129c01bce06527f3e3c481ce5e27cac8a49c366c0",
+    "actions_json_sha256": "c0b3c63140af78108ef8bd3366446c1c423b768b87aa59bf908d6a586b15486e",
     "scope_map_entries": 80
   },
   "routes": [
@@ -5396,6 +5396,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "organisation:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "jobs.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "jobs:read"
       ],
       "metadata_complete": true,
       "status": "absent"
