@@ -1,0 +1,79 @@
+//! `seed-apps` against a real Postgres built by `common`: a fresh database (schema, no rows)
+//! gains the `conveyor` app with its standard plan and issuer, and a re-run writes nothing.
+
+mod common;
+
+use conveyor_licenses::commands::seed_apps;
+use conveyor_licenses::db;
+
+#[tokio::test]
+async fn a_fresh_database_gets_the_conveyor_app() {
+    let database = common::fresh().await;
+    db::migrate(&database.pool)
+        .await
+        .expect("migrate the fresh schema");
+
+    let summary = seed_apps::seed_pool(&database.pool)
+        .await
+        .expect("seed the app rows");
+    assert_eq!(summary.created, 1, "the fresh database has no app rows");
+    assert_eq!(summary.existing, 0);
+    assert_eq!(summary.plans_created, 1);
+    assert_eq!(summary.issuers_created, 1);
+
+    // The acceptance: the app list contains the key a mint names.
+    let apps = db::catalogue_apps::list_apps(&database.pool)
+        .await
+        .expect("read the app list");
+    let conveyor = apps
+        .iter()
+        .find(|app| app.key == "conveyor")
+        .expect("the app list contains `conveyor`");
+    assert_eq!(conveyor.name, "Conveyor");
+    assert_eq!(conveyor.audience, "human");
+    assert!(!conveyor.revoked);
+
+    let issuers: Vec<String> =
+        sqlx::query_scalar("SELECT owner_key FROM app_issuer WHERE app_id = $1 ORDER BY owner_key")
+            .bind(conveyor.id)
+            .fetch_all(&database.pool)
+            .await
+            .expect("read the issuers");
+    assert_eq!(issuers, vec!["fr"], "fr issues the conveyor app's licences");
+
+    let plan: Option<String> =
+        sqlx::query_scalar("SELECT code FROM plan WHERE app_id = $1 AND region_id IS NULL")
+            .bind(conveyor.id)
+            .fetch_optional(&database.pool)
+            .await
+            .expect("read the plan");
+    assert_eq!(
+        plan.as_deref(),
+        Some("standard"),
+        "bundle-ensure needs a plan"
+    );
+}
+
+#[tokio::test]
+async fn a_second_run_writes_nothing_and_keeps_the_same_app() {
+    let database = common::fresh().await;
+    db::migrate(&database.pool).await.expect("migrate");
+    let first = seed_apps::seed_pool(&database.pool)
+        .await
+        .expect("first seed");
+    assert_eq!(first.created, 1);
+
+    let second = seed_apps::seed_pool(&database.pool)
+        .await
+        .expect("second seed");
+    assert_eq!(second.created, 0);
+    assert_eq!(second.existing, 1);
+    assert_eq!(second.plans_created, 0);
+    assert_eq!(second.issuers_created, 0);
+
+    let apps: i64 = sqlx::query_scalar("SELECT count(*) FROM app WHERE key = 'conveyor'")
+        .fetch_one(&database.pool)
+        .await
+        .expect("count the conveyor rows");
+    assert_eq!(apps, 1, "the unique key is not duplicated by a re-run");
+}
