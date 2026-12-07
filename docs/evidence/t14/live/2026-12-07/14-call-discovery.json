@@ -1,0 +1,841 @@
+{
+  "duration_ms": 30012,
+  "output": {
+    "results": [
+      {
+        "abstract": "The functional Schrodinger picture formulation of quantum field theory and the variational Gaussian approximation method based on the formulation are briefly reviewed. After presenting recent attempts to improve the variational approximation, we introduce a new systematic method based on the background field method, which enables one to compute the order-by-order correction terms to the Gaussian approximation of the effective action.",
+        "authors": [
+          {
+            "name": "Jae Hyung Yee"
+          }
+        ],
+        "external_ids": {
+          "arxiv": "9707234"
+        },
+        "id": "arxiv:9707234",
+        "sources": [
+          "arxiv"
+        ],
+        "title": "Variational Approach to Quantum Field Theory: Gaussian Approximation and the Perturbative Expansion around It",
+        "url": "https://arxiv.org/pdf/hep-th/9707234v2",
+        "year": 1997
+      },
+      {
+        "abstract": "The Jupiter-Saturn 2:5 near-commensurability is analyzed in a fully analytic Hamiltonian planetary theory. Computations for the Sun-Jupiter-Saturn system, extending to the third order of the masses and to the 8th degree in the eccentricities and inclinations, reveal an unexpectedly sensitive dependence of the solution on initial data and its likely nonconvergence. The source of the sensitivity and apparent lack of convergence is this near-commensurability, the so-called great inequality. This indicates that simple averaging, still common in current semi-analytic planetary theories, may not be an adequate technique to obtain information on the long-term dynamics of the Solar System. Preliminary results suggest that these difficulties can be overcome by using resonant normal forms.",
+        "authors": [
+          {
+            "name": "F. Varadi"
+          },
+          {
+            "name": "M. Ghil"
+          },
+          {
+            "name": "W. M. Kaula"
+          },
+          {
+            "name": "Keywords"
+          },
+          {
+            "name": ":"
+          },
+          {
+            "name": "Hamiltonian systems"
+          },
+          {
+            "name": "planetary motion"
+          },
+          {
+            "name": "perturbation theory"
+          },
+          {
+            "name": "resonances"
+          }
+        ],
+        "external_ids": {
+          "arxiv": "9311011"
+        },
+        "id": "arxiv:9311011",
+        "sources": [
+          "arxiv"
+        ],
+        "title": "The Great Inequality In A Hamiltonian Planetary Theory",
+        "url": "https://arxiv.org/pdf/chao-dyn/9311011v2",
+        "year": 1993
+      },
+      {
+        "abstract": "We present the results of processing the effects of the powerful Gamma Ray Burst GRB221009A captured by the charged particle detectors (electrostatic analyzers and solid-state detectors) onboard spacecraft at different points in the heliosphere on October 9, 2022. To follow the GRB221009A propagation through the heliosphere we used the electron and proton flux measurements from solar missions Solar Orbiter and STEREO-A; Earth magnetosphere and the solar wind missions THEMIS and Wind; meteorological satellites POES15, POES19, MetOp3; and MAVEN - a NASA mission orbiting Mars. GRB221009A had a structure of four bursts: less intense Pulse 1 - the triggering impulse - was detected by gamma-ray observatories at 131659 UT (near the Earth); the most intense Pulses 2 and 3 were detected on board all the spacecraft from the list, and Pulse 4 detected in more than 500 s after Pulse 1. Due to their different scientific objectives, the spacecraft, which data was used in this study, were separated by more than 1 AU (Solar Orbiter and MAVEN). This enabled tracking GRB221009A as it was propagating across the heliosphere. STEREO-A was the first to register Pulse 2 and 3 of the GRB, almost 100 seconds before their detection by spacecraft in the vicinity of Earth. MAVEN detected GRB221009A Pulses 2, 3, and 4 at the orbit of Mars about 237 seconds after their detection near Earth. By processing the time delays observed we show that the source location of the GRB221009A was at RA 288.5 degrees, Dec 18.5 degrees (J2000) with an error cone of 2 degrees",
+        "authors": [
+          {
+            "name": "Andrii Voshchepynets"
+          },
+          {
+            "name": "Oleksiy Agapitov"
+          },
+          {
+            "name": "Lynn Wilson"
+          },
+          {
+            "name": "Vassilis Angelopoulos"
+          },
+          {
+            "name": "Samer T. Alnussirat"
+          },
+          {
+            "name": "Michael Balikhin"
+          },
+          {
+            "name": "Myroslava Hlebena"
+          },
+          {
+            "name": "Ihor Korol"
+          },
+          {
+            "name": "Davin Larson"
+          },
+          {
+            "name": "David Mitchell"
+          },
+          {
+            "name": "Christopher Owen"
+          },
+          {
+            "name": "Ali Rahmati"
+          },
+          {
+            "name": "Department of System Analysis"
+          },
+          {
+            "name": "Optimization Theory"
+          },
+          {
+            "name": "Uzhhorod National University"
+          },
+          {
+            "name": "Uzhhorod"
+          },
+          {
+            "name": "Ukraine"
+          },
+          {
+            "name": "Space Sciences Laboratory"
+          },
+          {
+            "name": ":"
+          },
+          {
+            "name": "University of California Berkeley Berkeley"
+          },
+          {
+            "name": "CA 94720"
+          },
+          {
+            "name": "Astronomy"
+          },
+          {
+            "name": "Space Physics Department"
+          },
+          {
+            "name": "National Taras Shevchenko University of Kyiv"
+          },
+          {
+            "name": "Kyiv"
+          },
+          {
+            "name": "Ukraine"
+          },
+          {
+            "name": "Goddard Space Flight Center"
+          },
+          {
+            "name": "National Aeronautics"
+          },
+          {
+            "name": "Space Administration"
+          },
+          {
+            "name": "Greenbelt"
+          },
+          {
+            "name": "MD"
+          },
+          {
+            "name": "Department of Earth"
+          },
+          {
+            "name": "Planetary"
+          },
+          {
+            "name": "Space Sciences"
+          },
+          {
+            "name": "University of California Los Angeles"
+          },
+          {
+            "name": "Los Angeles"
+          },
+          {
+            "name": "CA}"
+          },
+          {
+            "name": "University of Sheffield"
+          },
+          {
+            "name": "Sheffield"
+          },
+          {
+            "name": "UK"
+          },
+          {
+            "name": "Department of Algebra"
+          },
+          {
+            "name": "Differential Equation"
+          },
+          {
+            "name": "Uzhhorod National University"
+          },
+          {
+            "name": "Uzhhorod"
+          },
+          {
+            "name": "Ukraine"
+          },
+          {
+            "name": "Department of Mathematical Analysis"
+          },
+          {
+            "name": "The John Paul II Catholic University of Lublin"
+          },
+          {
+            "name": "Lublin"
+          },
+          {
+            "name": "Poland}"
+          }
+        ],
+        "external_ids": {
+          "arxiv": "2309.05856"
+        },
+        "id": "arxiv:2309.05856",
+        "sources": [
+          "arxiv"
+        ],
+        "title": "Multi-Point Detection of the Powerful Gamma Ray Burst GRB221009A Propagation through the Heliosphere on October 9, 2022",
+        "url": "https://arxiv.org/pdf/2309.05856v1",
+        "year": 2023
+      },
+      {
+        "abstract": "The simplest toroidally compactified string theories exhibit a duality between large and small radii: compactification on a circle, for example, is invariant under R goes to 1/R. Compactification on more general Lorentzian lattices (i.e. toroidal compactification in the presence of background metric, antisymmetric tensor, and gauge fields) yields theories for which large-small invariance is not so simple. Here an equivalence is demonstrated between large and small geometries for all toroidal compactifications. By repeatedly transforming the momentum mode corresponding to the smallest winding length to another mode on the lattice, it is possible to increase the volume to exceed a finite lower bound.",
+        "authors": [
+          {
+            "name": "Eva Silverstein"
+          }
+        ],
+        "external_ids": {
+          "arxiv": "9201009",
+          "doi": "10.1016/0370-2693(92)90720-o"
+        },
+        "id": "doi:10.1016/0370-2693(92)90720-o",
+        "sources": [
+          "arxiv"
+        ],
+        "title": "Large-Small Equivalence in String Theory",
+        "url": "https://arxiv.org/pdf/hep-th/9201009v1",
+        "venue": "Phys.Lett.B278:111-118,1992",
+        "year": 1992
+      },
+      {
+        "abstract": "The unitary representation theory of locally compact contraction groups and their semi-direct products with $\\mathbb{Z}$ is studied. We put forward the problem of completely characterising such groups which are type I or CCR and this article provides a stepping stone towards a solution to this problem. In particular, we determine new examples of type I and non-type-I groups in this class, and we completely classify the irreducible unitary representations of the torsion-free groups, which are shown to be type I. When these groups are totally disconnected, they admit a faithful action by automorphisms on an infinite locally-finite regular tree; this work thus provides new examples of automorphism groups of regular trees with interesting representation theory, adding to recent work on this topic.",
+        "authors": [
+          {
+            "name": "Max Carter"
+          }
+        ],
+        "external_ids": {
+          "arxiv": "2311.03041"
+        },
+        "id": "arxiv:2311.03041",
+        "sources": [
+          "arxiv"
+        ],
+        "title": "On the unitary representation theory of locally compact contraction groups",
+        "url": "https://arxiv.org/pdf/2311.03041v2",
+        "venue": "Journal of Lie Theory, 34(4), (2024), 911-956",
+        "year": 2023
+      },
+      {
+        "authors": [
+          {
+            "name": "Bohren MA"
+          },
+          {
+            "name": "Minckas N"
+          },
+          {
+            "name": "Zahroh RI"
+          },
+          {
+            "name": "WHO Antenatal Corticosteroids Implementation Research Collaborators"
+          }
+        ],
+        "external_ids": {
+          "doi": "10.1093/heapol/czag128",
+          "pmid": "43145848"
+        },
+        "id": "doi:10.1093/heapol/czag128",
+        "sources": [
+          "pubmed"
+        ],
+        "title": "Developing strategies to optimise coverage of safe antenatal corticosteroid use to improve preterm newborn survival: mixed-methods formative research in Bangladesh, Ethiopia, Nigeria, and Pakistan.",
+        "venue": "Health policy and planning",
+        "year": 2026
+      },
+      {
+        "authors": [
+          {
+            "name": "Huang Z"
+          },
+          {
+            "name": "Chen W"
+          }
+        ],
+        "external_ids": {
+          "doi": "10.1186/s40359-026-05557-4",
+          "pmid": "43145451"
+        },
+        "id": "doi:10.1186/s40359-026-05557-4",
+        "sources": [
+          "pubmed"
+        ],
+        "title": "PE-class-referenced body surveillance scores and physical activity enjoyment: a four-wave random-intercept cross-lagged panel study of female university students.",
+        "venue": "BMC psychology",
+        "year": 2026
+      },
+      {
+        "authors": [
+          {
+            "name": "Rinaldi C"
+          },
+          {
+            "name": "McGill E"
+          },
+          {
+            "name": "Knai C"
+          },
+          {
+            "name": "Petticrew M"
+          },
+          {
+            "name": "Egan M"
+          }
+        ],
+        "external_ids": {
+          "doi": "10.1016/j.healthplace.2026.103779",
+          "pmid": "43144648"
+        },
+        "id": "doi:10.1016/j.healthplace.2026.103779",
+        "sources": [
+          "pubmed"
+        ],
+        "title": "Creating healthy food environments in English local government: what happens after a 'window of opportunity' opens? A qualitative study.",
+        "venue": "Health & place",
+        "year": 2026
+      },
+      {
+        "authors": [
+          {
+            "name": "Dela Cruz KL"
+          },
+          {
+            "name": "Grossmann T"
+          }
+        ],
+        "external_ids": {
+          "doi": "10.1007/s42761-026-00416-2",
+          "pmid": "43143753"
+        },
+        "id": "doi:10.1007/s42761-026-00416-2",
+        "sources": [
+          "pubmed"
+        ],
+        "title": "Rapid Fear Detection Predicts Prosocial Giving.",
+        "venue": "Affective science",
+        "year": 2026
+      },
+      {
+        "authors": [
+          {
+            "name": "Li J"
+          },
+          {
+            "name": "Zhang Y"
+          },
+          {
+            "name": "Liu X"
+          },
+          {
+            "name": "Yang Y"
+          },
+          {
+            "name": "Pan L"
+          },
+          {
+            "name": "Kang K"
+          }
+        ],
+        "external_ids": {
+          "doi": "10.1002/rcs.70259",
+          "pmid": "43143421"
+        },
+        "id": "doi:10.1002/rcs.70259",
+        "sources": [
+          "pubmed"
+        ],
+        "title": "Estimation and Hysteresis Compensation for Clamping Force in Laparoscopic Surgical Robot.",
+        "venue": "The international journal of medical robotics + computer assisted surgery : MRCAS",
+        "year": 2026
+      },
+      {
+        "authors": [
+          {
+            "name": "William F. West"
+          }
+        ],
+        "citation_count": 3,
+        "external_ids": {
+          "doi": "10.4324/9781315482453"
+        },
+        "id": "doi:10.4324/9781315482453",
+        "sources": [
+          "crossref"
+        ],
+        "title": "Controlling the Bureaucracy: Institutional Constraints in Theory and Practice",
+        "year": 2016
+      },
+      {
+        "authors": [],
+        "citation_count": 0,
+        "external_ids": {
+          "doi": "10.1007/springerreference_6243"
+        },
+        "id": "doi:10.1007/springerreference_6243",
+        "sources": [
+          "crossref"
+        ],
+        "title": "Theory of constraints",
+        "venue": "SpringerReference",
+        "year": 2011
+      },
+      {
+        "authors": [],
+        "citation_count": 0,
+        "external_ids": {
+          "doi": "10.1007/springerreference_7301"
+        },
+        "id": "doi:10.1007/springerreference_7301",
+        "sources": [
+          "crossref"
+        ],
+        "title": "THEORY OF CONSTRAINTS (TOC)",
+        "venue": "SpringerReference",
+        "year": 2011
+      },
+      {
+        "authors": [],
+        "citation_count": 0,
+        "external_ids": {
+          "doi": "10.4135/9781452276090.n288"
+        },
+        "id": "doi:10.4135/9781452276090.n288",
+        "sources": [
+          "crossref"
+        ],
+        "title": "Theory of Constraints",
+        "venue": "Encyclopedia of Management Theory",
+        "year": 2013
+      },
+      {
+        "authors": [],
+        "citation_count": 1,
+        "external_ids": {
+          "doi": "10.4135/9781412959384.n74"
+        },
+        "id": "doi:10.4135/9781412959384.n74",
+        "sources": [
+          "crossref"
+        ],
+        "title": "Conversational Constraints Theory",
+        "venue": "Encyclopedia of Communication Theory",
+        "year": 2009
+      },
+      {
+        "authors": [
+          {
+            "name": "Eliyahu M. Goldratt"
+          }
+        ],
+        "citation_count": 491,
+        "external_ids": {
+          "openalex": "W2745346656"
+        },
+        "id": "openalex:W2745346656",
+        "sources": [
+          "openalex"
+        ],
+        "title": "Theory of Constraints",
+        "year": 1990
+      },
+      {
+        "abstract": "Purpose The purpose of this paper is to suggest that the theory of constraints (TOC) can serve as a general theory in operations management. The paper first investigate linkages between TOC and the core concepts/components of operations management (OM) and show how OM concepts can be integrated with TOC using examples from the published TOC literature. A second important purpose is to show that TOC, as a theory, has properties essential for a good theory. Design/methodology/approach Using a commonly accepted categorization of operations decisions (process, quality, inventory and capacity), traditional views, and approaches to operations decisions to those inherent in the TOC are compared. Findings The paper concludes that the TOC provides approaches to operations decisions that avoid pitfalls of local optimization by reaching across functional boundaries in organizations. In addition, while the TOC appears to meet the criteria of a good theory, it has not been empirically tested for the most part. Originality/value The TOC can serve as a unifying theory or theme for operations management, providing new insights for researchers and an organizing principle for teachers.",
+        "authors": [
+          {
+            "name": "Mahesh Chander Gupta"
+          },
+          {
+            "name": "Lynn H. Boyd"
+          }
+        ],
+        "citation_count": 351,
+        "external_ids": {
+          "doi": "10.1108/01443570810903122",
+          "openalex": "W2021111394"
+        },
+        "id": "doi:10.1108/01443570810903122",
+        "sources": [
+          "openalex"
+        ],
+        "title": "Theory of constraints: a theory for operations management",
+        "venue": "International Journal of Operations & Production Management",
+        "year": 2008
+      },
+      {
+        "abstract": "In 2004, the Theory of Constraints celebrated its Silver Anniversary. In twenty‐five years, what started out as a scheduling software has evolved into a management philosophy with practices and principles spanning a multitude of operations management subdisciplines. As the Theory of Constraints has grown, so has its acceptance by both practitioners and academicians. At this point in its development, as it transitions from niche to mainstream, it is important to review what has been accomplished and what deficiencies remain so that both the promise and problems impeding greater acceptance can be examined. To that end, we review the evolution of principal TOC concepts and practices in an objective fashion.",
+        "authors": [
+          {
+            "name": "Kevin J. Watson"
+          },
+          {
+            "name": "John H. Blackstone"
+          },
+          {
+            "name": "Stanley C. Gardiner"
+          }
+        ],
+        "citation_count": 478,
+        "external_ids": {
+          "doi": "10.1016/j.jom.2006.04.004",
+          "openalex": "W2035236920"
+        },
+        "id": "doi:10.1016/j.jom.2006.04.004",
+        "sources": [
+          "openalex"
+        ],
+        "title": "The evolution of a management philosophy: The theory of constraints",
+        "venue": "Journal of Operations Management",
+        "year": 2006
+      },
+      {
+        "abstract": "Theory of Constraints (TOC) is a management philosophy which is focused on the weakest ring(s) in the chain to improve the performance of systems. Companies, whether they are in the production or service sector should be more focused on understanding their own structure in terms of processes to survive in a global competition. In this situation, TOC becomes an important problem structuring and solving methodology which changes the way of thinking of managers. Since the TOC first put forth by Goldratt (1984) in his novel The Goal, the theory has drawn wide attention from practitioners and academic researchers. This study provides a review of the TOC evolution literature by its five era; the optimized product technology era, the goal era, the haystack syndrome era, the it's not luck era and the critical chain era. Our search at historical background and basic concepts of TOC aims to see how this philosophy evolves through time and how the main point of TOC researches changes.",
+        "authors": [
+          {
+            "name": "Zeynep Tuğçe Şimşit"
+          },
+          {
+            "name": "Noyan Sebla Günay"
+          },
+          {
+            "name": "Özalp Vayvay"
+          }
+        ],
+        "citation_count": 277,
+        "external_ids": {
+          "doi": "10.1016/j.sbspro.2014.09.104",
+          "openalex": "W2064827487"
+        },
+        "id": "doi:10.1016/j.sbspro.2014.09.104",
+        "sources": [
+          "openalex"
+        ],
+        "title": "Theory of Constraints: A Literature Review",
+        "venue": "Procedia - Social and Behavioral Sciences",
+        "year": 2014
+      },
+      {
+        "abstract": "The Theory of Constraints (TOC) was first applied to production scheduling. For many people this application is the only one TOC brings to mind. Over the past several years TOC has been applied to other areas such as performance measures, supply chains, marketing, sales and managing people. In this paper I review how TOC has been applied to these areas.",
+        "authors": [
+          {
+            "name": "John H. Blackstone"
+          }
+        ],
+        "citation_count": 225,
+        "external_ids": {
+          "doi": "10.1080/00207540010028119",
+          "openalex": "W2120617820"
+        },
+        "id": "doi:10.1080/00207540010028119",
+        "sources": [
+          "openalex"
+        ],
+        "title": "Theory of constraints - A status report",
+        "venue": "International Journal of Production Research",
+        "year": 2001
+      },
+      {
+        "abstract": "The measure of ambulance cycle time is of particular interest in the performance of Emergency Medical Systems (EMS). Its value determines the ambulance capacity of the operations system of an EMS institution. For a given number of ambulances in operation, as the value of the average ambulance cycle time increases, total ambulance capacity for the system is reduced. Additional impacts resulting from this situation are; an increase on the average ambulance response time and patient´s health risk due to the unavailability of ambulances; and a greater need of ambulance replacement investment requirements and operating cost. This work suggests an improvement approach based on Theory of Constraints (TOC) and elimination of waste for reducing ambulance cycle time. The approach is applied to a Mexican EMS institution based on metropolitan Monterrey. Results of the application are provided",
+        "authors": [
+          {
+            "name": "Carranza, Aracely"
+          },
+          {
+            "name": "Villarreal, Bernardo"
+          },
+          {
+            "name": "Quezada, Arturo"
+          },
+          {
+            "name": "Morales, Gabriela"
+          },
+          {
+            "name": "Garza-Reyes, Jose Arturo"
+          },
+          {
+            "name": "Diaz Ramirez, Jenny"
+          }
+        ],
+        "citation_count": 0,
+        "external_ids": {
+          "source_ids": {
+            "core": "8957373"
+          }
+        },
+        "id": "core:8957373",
+        "sources": [
+          "core"
+        ],
+        "title": "Improve an emergency medical system capacity with theory of constraints.",
+        "url": "https://core.ac.uk/download/567999435.pdf",
+        "venue": "IEOM Society",
+        "year": 2018
+      },
+      {
+        "abstract": "The paper generalizes and refines the Fundamental Theorem of Asset Pricing of Dalang, Morton and Willinger in the following two respects: (a) the result is extended to a model with portfolio constraints; (b) versions of the no-arbitrage criterion based on the bang-bang principle in control theory are developed.no arbitrage criteria, portfolio constraints, supermartingale measures, bang-bang control",
+        "authors": [
+          {
+            "name": "Klaus Schürger"
+          },
+          {
+            "name": "Igor V. Evstigneev"
+          },
+          {
+            "name": "Michael I. Taksar"
+          }
+        ],
+        "citation_count": 0,
+        "external_ids": {
+          "source_ids": {
+            "core": "2518625"
+          }
+        },
+        "id": "core:2518625",
+        "sources": [
+          "core"
+        ],
+        "title": "On the fundamental theorem of asset pricing: random constraints and bang-bang no-arbitrage criteria",
+        "url": "https://core.ac.uk/download/6334533.pdf"
+      },
+      {
+        "abstract": "In this paper, a systematic and quantitative view is presented for the application of the theory of constraints in manufacturing. This is done employing the operational research technique of mathematical programming. The potential of the theory of constraints in manufacturing is demonstrated. By applying the TOC philosophy based on this information, managers will be able to take the right actions that will improve the profitability of their companies. The model is proposed to be used with the TOC philosophy in order to improve the financial performance of a company. Keywords: Theory of Constraints, bottlenecks, Capacity-constrained resources (CCR), Throughpu",
+        "authors": [
+          {
+            "name": "Jain, C.K."
+          },
+          {
+            "name": "Chede, Aparna"
+          },
+          {
+            "name": "Chede, Bharat"
+          },
+          {
+            "name": "Jain, S.K."
+          }
+        ],
+        "citation_count": 0,
+        "external_ids": {
+          "source_ids": {
+            "core": "70342627"
+          }
+        },
+        "id": "core:70342627",
+        "sources": [
+          "core"
+        ],
+        "title": "Quantitative approach for Theory of Constraints in Manufacturing",
+        "url": "https://core.ac.uk/download/234678938.pdf",
+        "venue": "Mathematical Theory and Modeling",
+        "year": 2012
+      },
+      {
+        "abstract": "In this paper, a systematic and quantitative view is presented for the application of the theory of constraints in manufacturing. This is done employing the operational research technique of mathematical programming. The potential of the theory of constraints in manufacturing is demonstrated. By applying the TOC philosophy based on this information, managers will be able to take the right actions that will improve the profitability of their companies. The model is proposed to be used with the TOC philosophy in order to improve the financial performance of a company. Keywords: Theory of Constraints, bottlenecks, Capacity-constrained resources (CCR), Throughpu",
+        "authors": [
+          {
+            "name": "Jain, C.K."
+          },
+          {
+            "name": "Chede, Aparna"
+          },
+          {
+            "name": "Chede, Bharat"
+          },
+          {
+            "name": "Jain, S.K."
+          }
+        ],
+        "citation_count": 0,
+        "external_ids": {
+          "source_ids": {
+            "core": "409099888"
+          }
+        },
+        "id": "core:409099888",
+        "sources": [
+          "core"
+        ],
+        "title": "Quantitative approach for Theory of Constraints in Manufacturing",
+        "url": "https://core.ac.uk/download/234678938.pdf",
+        "venue": "Mathematical Theory and Modeling",
+        "year": 2012
+      },
+      {
+        "abstract": "We analyze general stochastic optimization financial problems under constraints in a general framework, which includes financial models with some ``imperfection'', such as constrained portfolios, labor income, random endowment and large investor models. By using general optional decomposition under constraints in a multiplicative form, we first develop a dual formulation under minimal assumption modeled as in Pham and Mnif (2002), Long (2002). We then are able to prove an existence and uniqueness of an optimal solution to primal and to the corresponding dual problem. An optimal investment to the original problem then can be found by convex duality, similarly to the case considered by Kramkov and Schachermayer (1999).Stochastic Optimization, Investment Optimization, Duality Theory, Convex and State Constraints, Optional Decomposition",
+        "authors": [
+          {
+            "name": "Long Nguyen-Thanh"
+          }
+        ],
+        "citation_count": 0,
+        "external_ids": {
+          "source_ids": {
+            "core": "4234988"
+          }
+        },
+        "id": "core:4234988",
+        "sources": [
+          "core"
+        ],
+        "title": "Investment Optimization under Constraints",
+        "url": "https://core.ac.uk/download/9315326.pdf"
+      },
+      {
+        "authors": [
+          {
+            "name": "Eliyahu M. Goldratt"
+          }
+        ],
+        "external_ids": {
+          "source_ids": {
+            "openlibrary": "OL8384929W"
+          }
+        },
+        "id": "openlibrary:OL8384929W",
+        "sources": [
+          "openlibrary"
+        ],
+        "title": "Theory of Constraints",
+        "year": 1994
+      },
+      {
+        "authors": [
+          {
+            "name": "H. William Dettmer"
+          }
+        ],
+        "external_ids": {
+          "source_ids": {
+            "openlibrary": "OL1827619W"
+          }
+        },
+        "id": "openlibrary:OL1827619W",
+        "sources": [
+          "openlibrary"
+        ],
+        "title": "Goldratt's theory of constraints",
+        "year": 1997
+      },
+      {
+        "authors": [
+          {
+            "name": "Cox, James F."
+          },
+          {
+            "name": "John G. Schleier"
+          }
+        ],
+        "external_ids": {
+          "source_ids": {
+            "openlibrary": "OL18346923W"
+          }
+        },
+        "id": "openlibrary:OL18346923W",
+        "sources": [
+          "openlibrary"
+        ],
+        "title": "Theory of constraints handbook",
+        "year": 2010
+      },
+      {
+        "authors": [
+          {
+            "name": "Eliyahu M. Goldratt"
+          }
+        ],
+        "external_ids": {
+          "source_ids": {
+            "openlibrary": "OL14987483W"
+          }
+        },
+        "id": "openlibrary:OL14987483W",
+        "sources": [
+          "openlibrary"
+        ],
+        "title": "Necessary but Not Sufficient",
+        "year": 2000
+      },
+      {
+        "authors": [
+          {
+            "name": "David J Anderson"
+          }
+        ],
+        "external_ids": {
+          "source_ids": {
+            "openlibrary": "OL10429145W"
+          }
+        },
+        "id": "openlibrary:OL10429145W",
+        "sources": [
+          "openlibrary"
+        ],
+        "title": "Agile management for software engineering",
+        "year": 2003
+      }
+    ],
+    "sources_failed": [
+      "semantic_scholar",
+      "europe_pmc",
+      "google_books"
+    ],
+    "sources_queried": [
+      "semantic_scholar",
+      "arxiv",
+      "pubmed",
+      "europe_pmc",
+      "crossref",
+      "openalex",
+      "core",
+      "openlibrary",
+      "google_books"
+    ],
+    "total": 30
+  },
+  "request_id": "e897389d-44a2-4706-aae8-152fea9ebf31"
+}

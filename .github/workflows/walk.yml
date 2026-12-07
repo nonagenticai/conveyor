@@ -84,7 +84,7 @@ jobs:
           # #1675 re-audit: proposal D (narrow the walk trigger to dependency-free changes) is
           # reverted. A manifest/lock/Dockerfile change can alter the walk build, so it runs the
           # suite; gate integrity beats the 49-minute cost. Do not re-narrow this line.
-          if printf '%s\n' "$changed" | grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)'; then
+          if grep -qE '^(apps/walk/|crates/walk-world/|apps/web/src/app\.rs$|crates/actions/|scripts/build-v2-coverage\.py$|docs/evidence/walk-|crates/auth/|crates/api/src/web\.rs$|crates/api/src/config\.rs$|crates/api/src/lib\.rs$|crates/api/tests/web_hosts\.rs$|Cargo\.toml$|Cargo\.lock$|Dockerfile$|scripts/build-walk-coverage\.py$|scripts/ci/tests/walk_coverage\.sh$|scripts/walk-local\.sh$|scripts/build-walk-ref\.sh$|\.github/workflows/walk\.yml$)' <<< "$changed"; then
             echo "walk=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -260,8 +260,8 @@ jobs:
           done
           curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready
           # The game host's own client id, through the same host the walk dev server forces.
-          curl -sf -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/config.json \
-            | grep -q '"client_id":"conveyor-game"'
+          grep -q '"client_id":"conveyor-game"' < <(curl -sf -H 'host: game.nonagentic.ai' \
+            http://127.0.0.1:8930/config.json)
           # The boundary: /mcp is a real route and must be refused by the outer gate.
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
             -H 'host: game.nonagentic.ai' http://127.0.0.1:8930/mcp)
