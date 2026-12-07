@@ -173,6 +173,40 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
+  # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
+  # `checks` reads this job's result before its docs-only short-circuit. It installs the prover's
+  # own toolchain (measured 2026-12-07: Lean 4.30.0-rc2, autoImplicit=false) and runs the same
+  # sources the prover elaborates.
+  lean-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.elan
+          key: lean-${{ runner.os }}-4.30.0-rc2
+      - name: install the prover's Lean toolchain
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lean" ]; then
+            curl -sSfL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.30.0-rc2
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: the model, the controls and the mutation
+        run: |
+          set -euo pipefail
+          lean --version
+          sha256sum docs/spec/lean/DeliveryModel.lean
+          bash scripts/lean/check-model.sh local
+      - name: the job is required by checks, not merely present
+        run: bash scripts/ci/tests/lean_model_workflow.sh
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
@@ -898,7 +932,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -914,6 +948,7 @@ jobs:
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          LEAN_RESULT: ${{ needs.lean-model.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
@@ -944,6 +979,12 @@ jobs:
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
           fi
+          # The Lean model lives under docs/, so a docs-only PR can change it; this result is
+          # read before the docs-only short-circuit for the same reason as the ratchet above.
+          if [ "${LEAN_RESULT}" != "success" ]; then
+            echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
+            exit 1
+          fi
           if [ "${DOCS_ONLY}" = "true" ]; then
             echo "docs-only PR: the code gates were skipped by classify"
             exit 0
@@ -968,6 +1009,18 @@ jobs:
       # `queue_wait_s=` log line. The step runs even when the shard failed (`always()`), so
       # every completed run carries the measurement; an unreadable API answer is written as
       # such, never as a number.
+      #
+      # #1754: the parse is `scripts/ci/ci_timing.py`, the same code the fixture
+      # `scripts/ci/tests/ci_timing.sh` executes. The old inline `jq -s` (no `-r`) kept the
+      # timestamp's JSON quotes, `date -d` then failed on them, and every run recorded
+      # "unreadable" — the metric was never a number. This job runs no other repo file, so a
+      # checkout is added for the helper alone.
+      - name: check out the timing helper (#1754)
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
       - name: record the run's time and queue wait
         if: ${{ always() }}
         env:
@@ -981,32 +1034,16 @@ jobs:
           # The real wait is run creation → the FIRST JOB START. `run_started_at` is stamped
           # when the run is created, so it reports 0 s on a run whose jobs are waiting for
           # hosted slots (measured on run 46732834106: 0 s reported, 19m23s actually waited).
-          first_started="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate 2>/dev/null | jq -s '[.[].jobs[].started_at] | map(select(. != null)) | min // empty' || true)"
-          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          wait_s=""
-          if [ -n "${created}" ] && [ -n "${first_started}" ] && [ "${first_started}" != "null" ]; then
-            wait_s=$(( $(date -d "${first_started}" +%s) - $(date -d "${created}" +%s) ))
-            # A plain log line, greppable from `gh run view --log`, alongside the summary row.
-            echo "queue_wait_s=${wait_s}"
-          fi
-          {
-            echo "### CI timing"
-            echo ""
-            echo "| field | value |"
-            echo "|---|---|"
-            echo "| event | ${EVENT_NAME} |"
-            echo "| run | https://github.com/${REPO}/actions/runs/${RUN_ID} |"
-            if [ -n "${wait_s}" ]; then
-              echo "| queue wait (run created → first job start) | ${wait_s} s |"
-            else
-              echo "| queue wait (run created → first job start) | unreadable (created_at=${created:-empty} first_started=${first_started:-empty}) |"
-            fi
-            if [ -n "${created}" ]; then
-              echo "| wall time so far | $(( $(date -u +%s) - $(date -d "${created}" +%s) )) s (at ${now}) |"
-            else
-              echo "| wall time so far | unreadable (created_at empty) |"
-            fi
-          } >> "${GITHUB_STEP_SUMMARY}"
+          jobs_json="$(mktemp)"
+          trap 'rm -f "${jobs_json}"' EXIT
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate \
+            >"${jobs_json}" 2>/dev/null || true
+          python3 -I scripts/ci/ci_timing.py \
+            --created-at "${created}" \
+            --event "${EVENT_NAME}" \
+            --run-url "https://github.com/${REPO}/actions/runs/${RUN_ID}" \
+            --jobs-json "${jobs_json}" \
+            --summary "${GITHUB_STEP_SUMMARY}" || echo "queue_wait_s=unmeasured"
 
   # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
   # Even with the stricter aggregate (#1489), the verdict is read from the shard jobs themselves:

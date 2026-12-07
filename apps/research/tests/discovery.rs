@@ -101,6 +101,8 @@ fn config(base: &str) -> Config {
         bind_host: HOST.to_string(),
         bind_port: 0,
         request_timeout_seconds: 5.0,
+        database_url: None,
+        db_max_connections: 1,
         semantic_scholar: endpoint(format!("{base}/graph/v1")),
         arxiv: endpoint(format!("{base}/arxiv")),
         pubmed: endpoint(format!("{base}/pubmed")),
@@ -176,7 +178,7 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
 async fn every_adapter_declares_what_it_can_do() {
     // @verify=discovery-sources-listed
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = fetch_get(&app, "/api/discovery/sources").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let sources = body["sources"].as_array().expect("sources");
@@ -215,7 +217,7 @@ async fn every_adapter_declares_what_it_can_do() {
 async fn one_query_federates_and_deduplicates() {
     // @verify=discovery-search-deduped
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = post(
         &app,
         "/api/discovery/search",
@@ -242,7 +244,7 @@ async fn one_query_federates_and_deduplicates() {
 async fn one_unhealthy_source_does_not_fail_the_search() {
     // @verify=discovery-source-failure-contained
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = post(
         &app,
         "/api/discovery/search",
@@ -267,7 +269,7 @@ async fn one_unhealthy_source_does_not_fail_the_search() {
 async fn a_source_without_graph_support_says_so() {
     // @verify=discovery-graph-honest
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
 
     // Named explicitly: refused, never an empty list standing in for support.
     let (status, body) = fetch_get(
