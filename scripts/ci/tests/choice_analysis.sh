@@ -7,6 +7,8 @@
 #                 decision record is named as such rather than omitted (the seeder's fixture)
 #   @verify=CHA.2  a summary is authored for every tranche (17 plans), its Metrics naming the
 #                 review rows it counts (the seeder's fixture and the plan built from the pack)
+#   @verify=SPF.3  the choice-analysis pins follow the installed snapshot's dossier and tranche
+#                 counts; the pin moves only with the pack that carries them (#1781)
 #   @verify=CHA.3  the shortcut register gives every measured finding exactly one disposition, and
 #                 every code-owned finding names an executable test (the committed register)
 #   @verify=CHA.4  every anomaly carries a disposition: the three non-conformant reviews are
