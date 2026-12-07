@@ -49,7 +49,7 @@ pub fn slice(
     let unique: Vec<&String> = {
         let mut out: Vec<&String> = Vec::new();
         for id in claim_ids {
-            if !out.iter().any(|seen| *seen == id) {
+            if !out.contains(&id) {
                 out.push(id);
             }
         }

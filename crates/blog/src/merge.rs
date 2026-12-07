@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use crate::model::{Artefact, Dossier, Meta, OpenQuestion, Source, SourceClaim};
+use crate::model::{Artefact, Dossier, Meta, OpenQuestion, Source};
 use crate::normalize;
 
 /// One disagreement between two documents. The claimant is named by its stable id.
