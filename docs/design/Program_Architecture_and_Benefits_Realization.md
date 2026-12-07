@@ -139,22 +139,21 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-07
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from a fresh, read-only snapshot of the live programme at **2026-12-07T09:54Z**, produced by the
-deployed engine (manifest migration 150, git sha `fd9d8b7f`; the record's generated stamp is
-2026-12-06T23:49Z). The command, the image and binary digests and the sha256 of the four source
-projections are committed in `docs/evidence/study-snapshot-2026-12-07-2/figures.json`; no count
-below is typed from memory. This re-measure follows #1710's three snapshot projections and the
-programme data acts: the public snapshot now carries the architecture iterations, the benefit
-dependencies and the plan↔profile bindings, and the daily freshness check (#1708) guards every
-figure below.
+from a fresh, read-only snapshot of the live programme at **2026-12-07T21:22Z**, produced by the
+deployed engine (manifest migration 151, git sha `45278b8ef`; the record's generated stamp is
+2026-12-07T20:09Z). The command, the image and binary digests and the sha256 of the four source
+projections are committed in `docs/evidence/study-snapshot-2026-12-07-3/figures.json`; no count
+below is typed from memory. This re-measure answers the daily freshness check (#1708): the record
+moved after the 09:54Z measure — documents 1,781→1,784, contracts 265→268 (live 148→150), one
+project back to active and two more open issues — and the page now states the measured record.
 
-- **The programme carries 55 projects**: 46 closed, 7 active, 1 archived and 1 draft
+- **The programme carries 55 projects**: 45 closed, 8 active, 1 archived and 1 draft
   (`BLOG-PROGRAMME`, registered 2026-12-06). 48 are declared at ADM phase G and 6 at Preliminary;
   the draft blog-programme project carries neither yet. The programme stage is the CHECK-constrained
   `project.programme_stage` — delivery 26, capability 22, definition 6, and the draft project
   unset; the 0142 repair removed the last legacy `meta.plateau` keys, so no project carries one.
 - **P0's definition set is published** — all **36** declared outputs, plus its `evidence` and
-  `closure-review` closure outputs. 1,781 of 1,781 documents are published.
+  `closure-review` closure outputs. 1,784 of 1,784 documents are published.
 - **The 17 live tranches (numbers 0–16) are 14 closed and 3 planned.** Sixteen tranche reviews
   record 13 `continue`, 1 `pause`, 1 `stop` and the terminal `close`. The committed seed carries
   the same 17 tranches and 54 projects; the record now carries 55 (the seed plus `BLOG-PROGRAMME`,
@@ -164,11 +163,11 @@ figure below.
   `transitioned`, 1 `baselined` and 4 `realised`. The unmeasured-baseline rule still refuses a
   claim without a reading; the record now carries both measured baselines and post-transition
   readings.
-- **265 architecture contracts: 148 live and 117 superseded.** 51 of the 55 projects carry a live
-  contract; M0, S06a, T20 and BLOG-PROGRAMME do not. 124 compliance reviews cover 51 of the 148 live contracts, so
-  **97 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
-- **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 132 issues
-  (94 open, 21 accepted, 16 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
+- **268 architecture contracts: 150 live and 118 superseded.** 52 of the 55 projects carry a live
+  contract; M0, S06a and BLOG-PROGRAMME do not. 124 compliance reviews cover 51 of the 150 live contracts, so
+  **99 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
+- **The six-kind register is live**: 154 risks (141 open, 10 archived, 3 mitigated), 134 issues
+  (96 open, 21 accepted, 16 closed, 1 cancelled), 123 benefits, 118 assumptions, 112 dependencies
   and 69 changes.
 - **One `benefits_realization_plan` is live and approved**
   (`benefits_realization_plan_programme_definition`), alongside the eight approved strategy assets
@@ -190,8 +189,9 @@ its TOGAF chain, and `scripts/t19-governance-chain.py --check` reads all 16 asse
 The units that deepened the model are rows in the same programme: #1590 adds the register's
 assurance fields, #1591 the plan kinds, the plan↔profile binding and the benefit dependencies,
 #1592 the streams and the stream × tranche matrix, and #1593 the programme-stage field and the
-iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure and
-#1755 (this one, after #1710's projections) followed, with the mapping below.
+iteration focus matrix. #1594 was the first re-measure; #1637, the #1708 first-run re-measure,
+#1755 (after #1710's projections) and #1829 (this one, after the 20:09Z record refresh) followed,
+with the mapping below.
 
 ### 5.1 Decision forums — where MSP, TOGAF and SAFe meet
 
@@ -310,7 +310,7 @@ make visible.
   declares (tranche, brief, ADM phase/plateau, benefits).
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
-- `docs/evidence/study-snapshot-2026-12-07-2/` — the measured figures behind §5, the command, the
+- `docs/evidence/study-snapshot-2026-12-07-3/` — the measured figures behind §5, the command, the
   deployed image and binary digests, and the sha256 of the source projections.
 - The units that built the layer: #216 (the rigour layer), #81/T9 (the ADM capability), #82/T10
   (tranches and benefits), #84/T11 (metrics, metering and maturity), #302 (closure gate), #303
