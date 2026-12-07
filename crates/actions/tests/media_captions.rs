@@ -99,10 +99,12 @@ async fn stub_asr_refusing(status: u16, body: Value) -> (String, Arc<AtomicUsize
                     .and_then(|value| value.to_str().ok())
                     .map(str::to_owned)
             };
+            let authorization = presented("authorization");
+            let tenant = presented("x-tenant-id");
             async move {
                 counter.fetch_add(1, Ordering::SeqCst);
                 let bearer = Some("Bearer test-licence-token".to_owned());
-                if presented("authorization") != bearer || presented("x-tenant-id") != bearer {
+                if authorization != bearer || tenant != bearer {
                     return (
                         axum::http::StatusCode::UNAUTHORIZED,
                         axum::Json(json!({"detail": "INVALID_TOKEN missing_credential"})),
@@ -405,7 +407,7 @@ async fn vtt_export_header_and_timestamps() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, _, _) = stub_asr_host(two_segments()).await;
+    let (base, _, _, _) = stub_asr_host(two_segments()).await;
     support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
 
     let outcome = invoke(
