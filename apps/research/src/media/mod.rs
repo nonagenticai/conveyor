@@ -10,6 +10,7 @@
 //!   * an unknown `media_type` is not a validation error — it matches nothing.
 //!   * an empty `name` is a valid collection name.
 
+pub mod adapters;
 pub mod contract;
 pub mod db;
 pub mod error;
@@ -93,6 +94,31 @@ pub struct Config {
     /// Wall-clock budget for one introspection (`LICENSE_INTROSPECT_TIMEOUT`, seconds; the
     /// reference's 10 s default).
     pub license_introspect_timeout: std::time::Duration,
+    /// The YouTube Data API key (`MEDIA_DISCOVERY_YOUTUBE_API_KEY`). Unset — together with the
+    /// OAuth trio below — means the adapter is not registered and not listed.
+    pub youtube_api_key: Option<String>,
+    /// The YouTube OAuth client id (`MEDIA_DISCOVERY_YOUTUBE_OAUTH_CLIENT_ID`). The trio is
+    /// preferred over the bare key when all three are set.
+    pub youtube_oauth_client_id: Option<String>,
+    /// The YouTube OAuth client secret (`MEDIA_DISCOVERY_YOUTUBE_OAUTH_CLIENT_SECRET`).
+    pub youtube_oauth_client_secret: Option<String>,
+    /// The YouTube OAuth refresh token (`MEDIA_DISCOVERY_YOUTUBE_OAUTH_REFRESH_TOKEN`).
+    pub youtube_oauth_refresh_token: Option<String>,
+    /// The YouTube API base (`MEDIA_DISCOVERY_YOUTUBE_API_BASE`; default
+    /// `https://www.googleapis.com`). Tests point it at a local stub so they never reach the
+    /// network.
+    pub youtube_api_base: String,
+    /// The OAuth token endpoint (`MEDIA_DISCOVERY_YOUTUBE_OAUTH_TOKEN_URL`; default
+    /// `https://oauth2.googleapis.com/token`).
+    pub youtube_oauth_token_url: String,
+}
+
+/// A trimmed, non-empty environment value, or `None`.
+fn optional_env(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
 }
 
 impl Default for Config {
@@ -139,6 +165,18 @@ impl Config {
                     .filter(|seconds: &f64| *seconds > 0.0)
                     .unwrap_or(10.0),
             ),
+            youtube_api_key: optional_env("MEDIA_DISCOVERY_YOUTUBE_API_KEY"),
+            youtube_oauth_client_id: optional_env("MEDIA_DISCOVERY_YOUTUBE_OAUTH_CLIENT_ID"),
+            youtube_oauth_client_secret: optional_env(
+                "MEDIA_DISCOVERY_YOUTUBE_OAUTH_CLIENT_SECRET",
+            ),
+            youtube_oauth_refresh_token: optional_env(
+                "MEDIA_DISCOVERY_YOUTUBE_OAUTH_REFRESH_TOKEN",
+            ),
+            youtube_api_base: optional_env("MEDIA_DISCOVERY_YOUTUBE_API_BASE")
+                .unwrap_or_else(|| "https://www.googleapis.com".to_string()),
+            youtube_oauth_token_url: optional_env("MEDIA_DISCOVERY_YOUTUBE_OAUTH_TOKEN_URL")
+                .unwrap_or_else(|| "https://oauth2.googleapis.com/token".to_string()),
         }
     }
 
@@ -154,6 +192,9 @@ pub struct AppState {
     /// The client used for licence introspection. One per process, bounded by the configured
     /// timeout; the reference opened a client per call, which this does not need to reproduce.
     pub http: reqwest::Client,
+    /// The enabled adapters, built once from configuration. A source with no credential is not
+    /// in this set, which is why it is neither listed nor searched.
+    pub adapters: Arc<adapters::Registry>,
 }
 
 impl AppState {
@@ -166,19 +207,23 @@ impl AppState {
 
     pub fn new(config: Config) -> Self {
         let http = Self::http_client(&config);
+        let adapters = Arc::new(adapters::Registry::from_config(&config, http.clone()));
         Self {
             config: Arc::new(config),
             pool: None,
             http,
+            adapters,
         }
     }
 
     pub fn with_pool(config: Config, pool: PgPool) -> Self {
         let http = Self::http_client(&config);
+        let adapters = Arc::new(adapters::Registry::from_config(&config, http.clone()));
         Self {
             config: Arc::new(config),
             pool: Some(pool),
             http,
+            adapters,
         }
     }
 
