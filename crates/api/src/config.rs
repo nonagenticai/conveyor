@@ -164,6 +164,21 @@ impl Config {
         }
     }
 
+    /// The integration credentials the HTTP door hands to an action (#1480).
+    ///
+    /// The same `GITHUB_READ_TOKEN` the issue and record routes read, in the action surface's
+    /// type. The token is exposed here, at the client boundary, and never logged: the action's
+    /// `IntegrationSources` redacts it in `Debug`.
+    pub fn integration_sources(&self) -> conveyor_actions::sources::IntegrationSources {
+        conveyor_actions::sources::IntegrationSources {
+            github_read_token: self
+                .github_read_token
+                .as_ref()
+                .map(|secret| secret.expose().to_owned()),
+            github_api_base: self.github_api_base.clone(),
+        }
+    }
+
     /// Testable core. Empty values count as unset.
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Self, ConfigError> {
         let get = |k: &str| get(k).filter(|v| !v.trim().is_empty());

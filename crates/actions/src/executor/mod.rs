@@ -162,6 +162,7 @@ pub(crate) fn service_ctx(
         approval_id: None,
         usage: None,
         build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 
