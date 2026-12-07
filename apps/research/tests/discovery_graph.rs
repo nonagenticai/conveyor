@@ -173,7 +173,7 @@ async fn one_tenant_never_reads_another_tenants_edges() {
         fail_on: None,
     })
     .await;
-    let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
+    let app = build_app(AppState::new(config(&base, &db.url)).await.expect("state"));
     let tenant_a = Uuid::now_v7();
     let tenant_b = Uuid::now_v7();
 
@@ -213,14 +213,13 @@ async fn one_tenant_never_reads_another_tenants_edges() {
 async fn a_second_snowball_reuses_the_stored_edges() {
     // @verify=graph-reuse
     let db = common::fresh().await;
-    let app_url = app_database_url(&db).await;
     let calls = Arc::new(AtomicUsize::new(0));
     let base = stub_server(Stub {
         calls: calls.clone(),
         fail_on: None,
     })
     .await;
-    let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
+    let app = build_app(AppState::new(config(&base, &db.url)).await.expect("state"));
     let tenant = Uuid::now_v7();
     let request = json!({"seed": "doi:10.1/seed", "direction": "backward", "max_depth": 1,
                          "sources": ["semantic_scholar"]});
@@ -271,14 +270,13 @@ async fn two_spellings_of_one_doi_are_one_work() {
 async fn a_depth_above_the_cap_is_refused_by_name() {
     // @verify=graph-snowball-depth-capped
     let db = common::fresh().await;
-    let app_url = app_database_url(&db).await;
     let calls = Arc::new(AtomicUsize::new(0));
     let base = stub_server(Stub {
         calls,
         fail_on: None,
     })
     .await;
-    let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
+    let app = build_app(AppState::new(config(&base, &db.url)).await.expect("state"));
     let (status, body) = snowball(
         &app,
         Uuid::now_v7(),
@@ -301,7 +299,7 @@ async fn a_failed_run_keeps_what_it_learned_and_a_rerun_continues() {
         fail_on: Some("10.1/ref".to_string()),
     })
     .await;
-    let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
+    let app = build_app(AppState::new(config(&base, &db.url)).await.expect("state"));
     let tenant = Uuid::now_v7();
 
     let (status, body) = snowball(
