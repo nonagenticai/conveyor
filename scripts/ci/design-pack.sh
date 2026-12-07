@@ -124,6 +124,8 @@ DATA=(
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
   # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
   "bash scripts/ci/tests/gate_affected_scope.sh"
