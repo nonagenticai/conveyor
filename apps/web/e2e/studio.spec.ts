@@ -117,7 +117,9 @@ test("a voice submit is a real document or the unconfigured notice, never a sile
       await expect(document.locator("audio, video, a[download]").first()).toBeVisible();
       await expect(notice).toBeHidden();
     } else {
-      await expect(notice).toContainText(/unconfigured/i);
+      // The engine's refusal detail is "no base URL is configured for service …"
+      // (crates/actions/src/invoke.rs:669); a typed unconfigured wording is accepted too.
+      await expect(notice).toContainText(/no base URL is configured|unconfigured/i);
       await expect(document).toBeHidden();
     }
   } else {
