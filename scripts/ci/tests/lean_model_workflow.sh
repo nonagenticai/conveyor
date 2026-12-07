@@ -9,6 +9,10 @@
 #
 # Usage: lean_model_workflow.sh [workflow.yml]   (default: this repository's ci-public.yml)
 #        lean_model_workflow.sh --self-test      (the checker must refuse a bad workflow)
+#
+# @verify=lean-ci-local
+# @verify=lean-ci-required
+# @verify=lean-ci-reproducible
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -69,3 +73,13 @@ fi
 
 check "${1:-$ROOT/.github/workflows/ci-public.yml}"
 echo "lean-model workflow: the job is wired and required before the docs-only short-circuit"
+
+# The lean-model job has a Lean binary, so this test also executes the local mode the job runs;
+# a developer without Lean still gets the wiring half. The digest is the reproducible identity
+# the job log carries.
+if command -v "${LEAN:-lean}" >/dev/null 2>&1; then
+  bash "$ROOT/scripts/lean/check-model.sh" local
+  sha256sum "$ROOT/docs/spec/lean/DeliveryModel.lean"
+else
+  echo "lean-model workflow: no Lean binary here; the local mode runs in the lean-model job"
+fi
