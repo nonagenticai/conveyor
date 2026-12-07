@@ -11,6 +11,8 @@ review_date: 2027-01-15
 
 # D7 — Content creation and analysis: v1 capability scope
 
+> Superseded in part by D10 (the content tool estate) and D11 (the video editing studio).
+
 ## Context
 
 D2 fixed the w2v scope as tools plus database-resident procedures, and treated the production

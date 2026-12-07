@@ -49,6 +49,8 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/decisions/D7-content-capability-scope.md` | decision | V1 creation (text/documents, stills, audio, website) and analysis (QC, performance, research); documents only; no video/render |
 | `M0/decisions/D8-three-content-projects.md` | decision | M5 becomes M5A content creation, M5B content analysis and M5C website review/redesign |
 | `M0/decisions/D9-autonomous-content-and-budget.md` | decision | Autonomous content with audit; per-programme spend budget; crossing it needs a person |
+| `M0/decisions/D11-video-editing-studio.md` | decision | M5V is a delivery project: the multi-track NLE in the conveyor web app on the existing media executor and the M5T service registry |
+| `M5V/video-editor-design.md` | architecture-design | The M5V video-editor design: timeline document, media bin, preview, AI proposals, partial re-render and collaboration |
 | `M0/owner-vision-coverage.md` | gap-analysis | Strategy/marketing/sales/content/growth/CRM mapped to primitives, projects and clients |
 | `M0/autonomy-governance-coverage.md` | gap-analysis | Growth's autonomy surface and RACI per agent/area measured against conveyor's primitives |
 | `M0/reuse-and-dependency-map.md` | reuse-map | Reuse sources and external dependencies, each with its analysis question |
@@ -56,20 +58,22 @@ UML 2.5.1, BPMN 2.0 — before any work package or delivery issue is created.
 | `M0/as-is-evidence-register.md` | architecture-analysis | Measured facts, sources, unverified items, distrust register |
 | `M0/analysis-plan.md` | inception-analysis | The M1 audit method, taxonomy and acceptance |
 | `M0/briefs/M1-as-is-analysis.md` … `M7-cutover-decommission.md` | project-brief | One P0 §4 brief per candidate project |
+| `M0/briefs/M5V-video-editing-studio.md` | project-brief | The M5V video editing studio brief (D11): the multi-track NLE, its boundary and reuse sources |
 
 ## Programme increment
 
 One programme of record remains `conveyor-buildout`. The increment is a new project class with
 track `merqi`:
 
-- **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14.
+- **Registered now:** `M0` — this registration and definition pack, issue #1513, tranche 14; and
+  `M5V` — video editing studio — the multi-track NLE, issue #1749, tranche 15 (D11).
 - **Dossier candidates (not yet seed rows):** `M1`–`M7` — registered individually when their first
   unit is opened. The design-pack gate refuses a non-built project with no open unit
   (`docs/design/scripts/check-coverage.cjs`), so the seed must not carry a project the queue cannot
   yet see. This is the owner's staging: registration and documentation first, then the analysis and
   architecture units, then work packages and delivery issues.
-- **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M6` —
-  deliver), 16 (`M7` — w2v retirement).
+- **Tranches:** 14 (`M0`, `M1`, `M2` — define and design), 15 (`M3`, `M4`, `M5A`–`M5C`, `M5V`,
+  `M6` — deliver), 16 (`M7` — w2v retirement).
 
 ## The standards, in one line each
 
@@ -121,3 +125,7 @@ The register is `M0/decisions/DECISION-REGISTER.md`; the records carry the reaso
   M5B content analysis and M5C website review/redesign; D2's tool/procedure decisions stand.
 - **D9 — Autonomous content and the per-programme budget: decided 2026-12-04.** Content generation
   is autonomous with audit; each programme carries a spend budget; crossing it needs a person.
+- **D11 — M5V video editing studio: decided 2026-12-07.** The multi-track NLE is a delivery project
+  in the conveyor web app; the timeline is a revisioned document, AI proposes and a human accepts,
+  and every render runs on the existing media executor with tenant-resolved services from the M5T
+  registry.

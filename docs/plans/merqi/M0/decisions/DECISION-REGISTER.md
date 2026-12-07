@@ -71,6 +71,13 @@ is autonomous with the action audit trail as the control; no per-asset approval.
 programme carries a spend budget, and crossing it requires a person's approval. External publishing
 is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 
+**D11 — Video-editing studio: decided 2026-12-07.** M5V exists as a content programme project and
+builds a full multi-track video-editing studio in the conveyor web app: the timeline is a revisioned
+document, renders run on the existing media executor, generated media uses the tenant's registered
+`tts`/`asr`/`image_gen`/`video_gen` services, and AI proposes edits that a human accepts. D7's video
+exclusion is superseded for M5V; D2's "no Studio surface" is amended for M5V (a web surface over
+registered actions, not a second orchestrator or scheduler). Record: `D11-video-editing-studio.md`.
+
 | ID | Decision | Decided by | Decided | Decision point | Status |
 |---|---|---|---|---|---|
 | D1 | Gemba Marketing/Sales placement | Owner/SRO | 2026-12-04 | D5 withdraws the rooms; campaign-as-programme stands | decided, amended in part |
@@ -82,6 +89,7 @@ is out of v1. Record: `D9-autonomous-content-and-budget.md`.
 | D7 | Content creation and analysis scope | Owner/SRO | 2026-12-04 | M1 inventory; M2 design; M5A–M5C delivery | decided |
 | D8 | Three content projects: M5A, M5B, M5C | Owner/SRO | 2026-12-04 | M2 covers all three; M3/M4 on M5A; M7 on M5A–M5C | decided |
 | D9 | Autonomous content, audit and per-programme budget | Owner/SRO | 2026-12-04 | M2 budget design; M5A enforcement | decided |
+| D11 | Video-editing studio (M5V) | Owner/SRO | 2026-12-07 | M5V inception/design; dedicated multi-agent build; M5A/M5B video deliverables | decided |
 
 **Authority.** Per `M0/governance.md` §2, the owner/SRO decides Gemba placement, the consolidation
 posture, the operating model and the implementation gate; the Programme Board approves the
@@ -109,6 +117,7 @@ decision record, not a fork.
 - Owner answers, 2026-12-04 (D1–D3), recorded in their decision records.
 - Owner answers, 2026-12-04 interview (D4–D6), recorded in their decision records.
 - Owner answers, 2026-12-04 content interview (D7–D9), recorded in their decision records.
+- Owner direction, 2026-12-07 (D11), recorded in its decision record.
 - `M0/governance.md` §2 (the decision ladder) and §6 (change control).
 - `M0/blueprint-delta.md` §5 (the undecided list this register replaces).
 - `M0/autonomy-governance-coverage.md` (the measured growth/RACI coverage behind D4/D6).
@@ -125,6 +134,7 @@ decision record, not a fork.
 - `D7-content-capability-scope.md`
 - `D8-three-content-projects.md`
 - `D9-autonomous-content-and-budget.md`
+- `D11-video-editing-studio.md`
 - `../autonomy-governance-coverage.md`
 - `../owner-vision-coverage.md`
 - `../governance.md`

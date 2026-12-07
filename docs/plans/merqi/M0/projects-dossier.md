@@ -23,10 +23,11 @@ review_date: 2027-01-15
 | M5A | Content creation — text, stills, audio | 15 | M2 | `produce.still`, the text/asset phases, the audio path, the converted production procedures and the per-programme budget | its first unit is opened |
 | M5B | Content analysis — QC, performance, research | 15 | M2 | `produce.qc`, `analyse.*`/`webscraper.*` wiring, the analysis procedures and their documents | its first unit is opened |
 | M5C | Website review and redesign | 15 | M2 | The review report and the redesign specification/mockup as documents; no live site change | its first unit is opened |
+| M5V | Video editing studio — the multi-track NLE | 15 | M5T | The multi-track NLE and its documents | its first unit is opened |
 | M6 | Native CRM cards and the confirmed autonomy-governance gap | 15 | M1, M2 | The native card model carries the used CRM facts; a confirmed governance gap is closed or dispositioned; no Twenty/growth runtime; retires if no gap | its first unit is opened |
 | M7 | w2v service retirement | 16 | M5A, M5B, M5C | The remaining v1 w2v services retired with parity evidence; video/render retirement deferred (D7); the old applications untouched (D4) | its first unit is opened |
 
-**Registration staging.** Only M0 is a seed row today, with issue #1513. The design-pack gate
+**Registration staging.** M0 and M5V are seed rows today, with issues #1513 and #1749. The design-pack gate
 (`docs/design/scripts/check-coverage.cjs`) refuses a non-built project with no open unit, so each
 candidate registers when its first unit exists — never with a placeholder issue.
 
