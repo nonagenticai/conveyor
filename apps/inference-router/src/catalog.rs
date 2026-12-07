@@ -365,8 +365,9 @@ default_chain: [pgx-local, deepseek]
         assert!(catalog.any_provider_declares("local-llm"));
     }
 
-    /// @verify=YAMLFIX.3 — the router's catalogue fixture parses through the public seam
-    /// (`Catalog::from_yaml`) into its typed value: names, protocol, aliases and the chain.
+    /// The router's catalogue fixture parses through the public seam (`Catalog::from_yaml`) into
+    /// its typed value: names, protocol, aliases and the chain. The contract binding lives in
+    /// `tests/catalogue.rs`, the file the PR contract scans.
     #[test]
     fn the_router_catalogue_fixture_parses_to_its_typed_shape() {
         let catalog = Catalog::from_yaml(BASE).expect("the fixture parses");
@@ -393,8 +394,8 @@ default_chain: [pgx-local, deepseek]
         assert!(catalog.no_failover_aliases.is_empty());
     }
 
-    /// @verify=YAMLFIX.3 — a malformed catalogue fails as `CatalogError::Parse`, which names the
-    /// path and carries the parser's source error.
+    /// A malformed catalogue fails as `CatalogError::Parse`, which names the path and carries the
+    /// parser's source error.
     #[test]
     fn a_malformed_catalogue_names_the_path_and_the_parse_source() {
         let error = Catalog::from_yaml("providers: [unterminated\n").expect_err("invalid YAML");

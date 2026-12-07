@@ -104,6 +104,9 @@ fn violations(actions: &[String]) -> Vec<String> {
     found
 }
 
+/// @verify=YAMLFIX.4 — every role playbook's frontmatter is read as a dynamic mapping by the
+/// replacement parser into `serde_json::Value`, and the `allowed-actions` keys/values are asserted
+/// against the registry exactly as before; no test names a `serde_yaml` type.
 #[test]
 fn every_role_playbook_names_only_machine_grantable_actions() {
     let root = skills_root();
