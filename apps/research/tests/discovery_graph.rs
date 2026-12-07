@@ -88,7 +88,7 @@ async fn citations(State(stub): State<Stub>) -> Response {
 /// role then gets the four table privileges and connects through the same URL shape.
 async fn app_database_url(db: &common::TestDb) -> String {
     let _owner = Store::connect(&db.url, 1).await.expect("owner migrates");
-    let role = format!("app_{}", &Uuid::new_v4().simple().to_string()[..16]);
+    let role = format!("app_{}", &Uuid::now_v7().simple().to_string()[..16]);
     let password = "discovery_test_password";
     for statement in [
         format!("CREATE ROLE {role} LOGIN PASSWORD '{password}'"),
@@ -172,8 +172,8 @@ async fn one_tenant_never_reads_another_tenants_edges() {
     })
     .await;
     let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
-    let tenant_a = Uuid::new_v4();
-    let tenant_b = Uuid::new_v4();
+    let tenant_a = Uuid::now_v7();
+    let tenant_b = Uuid::now_v7();
 
     let (status, body) = snowball(
         &app,
@@ -219,7 +219,7 @@ async fn a_second_snowball_reuses_the_stored_edges() {
     })
     .await;
     let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
-    let tenant = Uuid::new_v4();
+    let tenant = Uuid::now_v7();
     let request = json!({"seed": "doi:10.1/seed", "direction": "backward", "max_depth": 1,
                          "sources": ["semantic_scholar"]});
 
@@ -244,7 +244,7 @@ async fn two_spellings_of_one_doi_are_one_work() {
     let db = common::fresh().await;
     let app_url = app_database_url(&db).await;
     let store = Store::connect(&app_url, 2).await.expect("store");
-    let tenant = Uuid::new_v4();
+    let tenant = Uuid::now_v7();
 
     for spelling in ["https://doi.org/10.1000/ABC", "10.1000/abc"] {
         let work = Work::new(
@@ -279,7 +279,7 @@ async fn a_depth_above_the_cap_is_refused_by_name() {
     let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
     let (status, body) = snowball(
         &app,
-        Uuid::new_v4(),
+        Uuid::now_v7(),
         json!({"seed": "doi:10.1/seed", "max_depth": 5}),
     )
     .await;
@@ -300,7 +300,7 @@ async fn a_failed_run_keeps_what_it_learned_and_a_rerun_continues() {
     })
     .await;
     let app = build_app(AppState::new(config(&base, &app_url)).await.expect("state"));
-    let tenant = Uuid::new_v4();
+    let tenant = Uuid::now_v7();
 
     let (status, body) = snowball(
         &app,
