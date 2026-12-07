@@ -32,6 +32,8 @@ fn recorded(position: u32, node: &str, output: serde_json::Value) -> RecordedSte
         output,
         duration_ms: 0,
         error: None,
+        prompt_sha256: None,
+        model_ref: None,
     }
 }
 
@@ -50,6 +52,7 @@ fn plan_once(definition: &Definition, rows: &[RecordedStep]) -> Plan {
         card: serde_json::json!({}),
         board: serde_json::json!({}),
         process: serde_json::json!({"key": WORKFLOW_KEY, "version": 1}),
+        loops: serde_json::json!({}),
         position: rows.len() + 1,
     };
     conveyor_workflow::scheduler::plan(definition, &mut engine, Uuid::nil(), &ctx, &positions)
