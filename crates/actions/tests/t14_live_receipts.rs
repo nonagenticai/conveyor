@@ -156,3 +156,69 @@ fn the_scale_zero_use_and_outage_receipts_exist() {
         "the zero-use report must name every published tool version"
     );
 }
+
+/// The lean4 toolkit (#1729): the 2026-12-07 gate run proves the tenant credential answers
+/// through the engine and the toolkit declares published.
+///
+/// The measured cause of the 2026-12-06 refusal (the sealed token had aged past its 60-minute
+/// mint; a fresh licences mint answers 200) is recorded on the issue, and these receipts are the
+/// same call path after that mint — a committed receipt cannot silently age out the way a live
+/// probe can.
+///
+/// @verify=t14-lean4-entitlement-diagnosed
+/// @verify=t14-lean4-live-call
+/// @verify=t14-lean4-published
+#[test]
+fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
+    let dir = live_dir().join("2026-12-07");
+    let probe = read_json(&dir.join("01-probe.json"));
+    let row = probe
+        .get("toolkits")
+        .and_then(serde_json::Value::as_array)
+        .unwrap_or_else(|| panic!("{} has no toolkits array: {probe}", dir.display()))
+        .iter()
+        .find(|row| row.get("key").and_then(serde_json::Value::as_str) == Some("lean4"))
+        .unwrap_or_else(|| panic!("the 2026-12-07 probe receipt names no lean4 row: {probe}"));
+    assert_eq!(
+        row.get("probe").and_then(serde_json::Value::as_str),
+        Some("live"),
+        "the lean4 probe is not live: {row}"
+    );
+    assert_eq!(
+        row.get("http_status").and_then(serde_json::Value::as_u64),
+        Some(200),
+        "the lean4 probe did not answer 200: {row}"
+    );
+
+    let call = read_json(&dir.join("14-call-lean4.json"));
+    assert_eq!(
+        call.get("valid").and_then(serde_json::Value::as_bool),
+        Some(true),
+        "the live call did not return the prover's valid document: {call}"
+    );
+    assert!(
+        call.get("stdout")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|text| text.contains("Nat")),
+        "the prover's answer does not carry the elaborated type: {call}"
+    );
+    let envelope = read_json(&dir.join("14-call-lean4-envelope.json"));
+    assert!(
+        envelope
+            .get("request_id")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|id| !id.is_empty()),
+        "the live call carries no engine request id: {envelope}"
+    );
+
+    let lean4 = manifests()
+        .expect("the embedded toolkit manifests parse")
+        .iter()
+        .find(|manifest| manifest.key.as_str() == "lean4")
+        .expect("the lean4 manifest is embedded");
+    assert_eq!(
+        lean4.status.as_str(),
+        "published",
+        "the lean4 manifest is not published"
+    );
+}
