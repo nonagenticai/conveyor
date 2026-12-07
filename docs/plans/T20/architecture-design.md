@@ -57,13 +57,27 @@ measured merge state in `evidence.md`: all seven units are merged.
 | D1 | Technology view | catalog | D / HLD | 1 | platform lead | Architecture Board | 2026-12-07 | draft |
 | F1 | Migration and unit traceability | diagram | F / HLD | 1 | programme-manager | SRO | 2026-12-07 | draft |
 
-The published document is this file for every row; the future typed repository rows derive from it.
-No row is approved yet; the review date is the Architecture Board's sitting. The typed rows are
-**to create** in the delivery session: no typed `architecture_artifact` rows exist for T20 and there
-is no `docs/architecture/t20/` manifest, so the register cannot name approved keys and this document
-does not claim otherwise. Plan §12's precondition — the live project row does not exist — is
-superseded by the live row `01a249bc-6380-7de8-bf09-8367397aa880`; the model-artefacts apply names
-the approved keys.
+The published document is this file for every row; the typed repository rows derive from it and
+were created and approved in the record on 2026-12-07 (the `approve-*.md`, `artifact-*.md` and
+`document-*.md` receipts under `docs/evidence/t20/gov/`):
+`01a25031-4050-7675-8617-fde9cf974863` Drivers, goals and objectives;
+`01a25031-a276-7687-b3a0-c0ca52f1de96` Requirements catalog;
+`01a25031-ca55-7cf3-b474-c57522374436` Solution concept;
+`01a25031-00d1-7a2b-8ad4-4703fd7156c5` Stakeholder map;
+`01a25034-d3c5-7b7d-bd0e-b6331fd116b7` Business capability map;
+`01a25034-e2d0-7740-9f2e-85a75831a7a5` Data entity catalog;
+`01a25034-f203-76fa-bdaf-31380cda2858` Technology standards. All seven are status `approved`;
+the Solution concept and Business capability map link the composed document
+`01a25037-b0b2-73e5-a452-c0f871c6a97f` (T20 — Architecture artifact (the typed TOGAF set)), and the
+rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the
+governance review, and this document claims no Board approval. The local pack is
+`docs/architecture/t20/` — the manifest, the A/PSA and B/HLD models and the two bindings; the
+model-artefacts apply names the register keys from the record. The apply's supersede is an issue
+boundary: `ensure_artefact` supersedes the approved rows (they carry no `authoring_key`), so the
+live backing requires re-approval by a distinct approver, and the model draws 25 objects against
+the Solution concept's 13 entries (the capability map 8 against 7). Plan §12's
+precondition — the live project row does not exist — is superseded by the live row
+`01a249bc-6380-7de8-bf09-8367397aa880`.
 
 ## Aggregates, tables and actions
 
@@ -467,8 +481,10 @@ implementer of a work package cannot be the seat that accepts it; a lapsed deleg
 resolving on its own date; a note to a vacant seat is `409 position_vacant`, and no note moves a
 card. The per-unit gates are plan §8–§9.
 
-The live T20 project row, the typed `architecture_artifact` rows and the V2 coverage row are **to
-record** when the live register names them (plan §12). No approval is claimed by this document.
+The live T20 project row (`01a249bc-6380-7de8-bf09-8367397aa880`), the seven typed
+`architecture_artifact` rows named above and the V2 coverage row (`scripts/v2-slice-artefacts.json`
+`T20`) are recorded, with their receipts under `docs/evidence/t20/gov/` (2026-12-07). No Board
+approval is claimed by this document.
 
 ## Review and links
 

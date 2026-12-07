@@ -5,7 +5,7 @@
   "owner": "research",
   "auth_adapter": "none",
   "licence_app": null,
-  "status": "draft",
+  "status": "published",
   "health_path": "/health",
   "tools": [
     { "key": "sources", "action": "discovery.sources" },
