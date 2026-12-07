@@ -3,7 +3,7 @@
 //!
 //! **Declared, not implemented.** `invoke_external` owns the timeout, the breaker, the idempotency
 //! claim, the audit row, the ledger row and — because this spec declares an [`Artefact`] — the
-//! document the response carries. A `reqwest::` call here would bypass all of them.
+//! document the response carries. An HTTP client written here would bypass all of them.
 //!
 //! **The service.** The unlimited-svg host: a Rust front in front of the MLX engine that runs
 //! Unlimited-SVG (a DeepSeek-VL2-family model emitting SVG tokens), binding loopback on a
