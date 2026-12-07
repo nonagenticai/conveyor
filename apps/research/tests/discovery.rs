@@ -343,6 +343,9 @@ async fn a_source_without_graph_support_says_so() {
 
 /// The body-carrying forms the conveyor action surface dispatches are the
 /// path forms with the id moved into the body.
+///
+/// @verify=discovery-post-refuses-unknown-fields
+/// @verify=discovery-citations-return-works
 #[tokio::test]
 async fn the_body_carrying_reads_match_the_path_form() {
     let base = stub_server().await;

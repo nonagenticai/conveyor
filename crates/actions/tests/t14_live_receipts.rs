@@ -228,6 +228,7 @@ fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
 /// `discovery.search` carried the engine's request id.
 ///
 /// @verify=discovery-toolkit-published
+/// @verify=discovery-publish-receipt-read
 #[test]
 fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
     let day = live_dir().join("2026-12-07");
