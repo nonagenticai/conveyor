@@ -70,8 +70,9 @@ were created and approved in the record on 2026-12-07 (the `approve-*.md`, `arti
 the Solution concept and Business capability map link the composed document
 `01a25037-b0b2-73e5-a452-c0f871c6a97f` (T20 — Architecture artifact (the typed TOGAF set)), and the
 rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the
-governance review, and this document claims no Board approval. There is no `docs/architecture/t20/`
-manifest; the model-artefacts apply names the register keys from the record. Plan §12's
+governance review, and this document claims no Board approval. The local pack is
+`docs/architecture/t20/` — the manifest, the A/PSA and B/HLD models and the two bindings; the
+model-artefacts apply names the register keys from the record. Plan §12's
 precondition — the live project row does not exist — is superseded by the live row
 `01a249bc-6380-7de8-bf09-8367397aa880`.
 
