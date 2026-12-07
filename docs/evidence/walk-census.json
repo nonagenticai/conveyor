@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "a58a34898f8f8e12433876ecc55c910aa6847b00",
+    "git_sha": "be10d4ab91fa4d64ec1b270e08e8e4a8c17d6999",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 797,
-    "attrs": 755,
+    "actions": 793,
+    "attrs": 751,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "282d7f96e67b82da473253d9bc02b776fda9a194cd42c6dffc36301bd53d9662",
-    "actions_json_sha256": "a965d3a8e60be9dd15a3cee81f85ada8169815b36741eda403893e4781e175b3",
+    "actions_sha256": "1f7f6eca970fc369420a155c590808cc6a2c0699189f809ea61f02c956a2e79a",
+    "actions_json_sha256": "96096498573e70387977d6708637d5119df6ae1fa2bf89309fa9d06215b870df",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2323,6 +2323,51 @@
       "status": "absent"
     },
     {
+      "name": "blog.og_render",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.pr_status",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.publish",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "projects:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.review_certify",
       "source": "attr",
       "kind": "internal",
@@ -2361,6 +2406,21 @@
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.verify_retrieval",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
       "scopes": [
         "documents:read"
       ],
@@ -10215,126 +10275,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "governance:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.artifact_lookup",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.book_query",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.media_search",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.media_transcript",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.papers_search",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.repo_read",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.repo_snapshot",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "research.web_capture",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 120000,
-      "scopes": [
-        "integrations:read"
       ],
       "metadata_complete": true,
       "status": "absent"

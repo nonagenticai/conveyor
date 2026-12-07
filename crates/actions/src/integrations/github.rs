@@ -162,6 +162,10 @@ pub struct PullStatus {
     /// Whether it has been merged.
     #[serde(default)]
     pub merged: bool,
+    /// GitHub's merge commit SHA; `null` until the PR is merged. B07's verification is pinned to
+    /// this commit — never the branch head or the PR head.
+    #[serde(default)]
+    pub merge_commit_sha: Option<String>,
     /// GitHub's mergeability verdict; `null` while it is still being computed.
     #[serde(default)]
     pub mergeable: Option<bool>,
@@ -459,6 +463,46 @@ impl GitHub {
                 })
             })
             .collect())
+    }
+
+    /// The bytes of one blob, by its git SHA.
+    ///
+    /// B07's `blog.publish` reads the base `docs/blog/BACKLOG.md` through it to apply a row edit
+    /// without re-uploading the whole file from a caller that never saw it.
+    pub async fn blob(&self, repo: &RepoRef, sha: &str) -> Result<Vec<u8>, GitHubError> {
+        if sha.is_empty() || sha.contains('/') {
+            return Err(GitHubError::Protocol(
+                "a blob sha is a non-empty path segment".to_owned(),
+            ));
+        }
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!("/repos/{}/{}/git/blobs/{}", repo.owner, repo.name, sha),
+                ),
+                "blob",
+            )
+            .await?;
+        let content = value
+            .get("content")
+            .and_then(Value::as_str)
+            .ok_or_else(|| GitHubError::Protocol("the blob has no content".to_owned()))?;
+        // GitHub answers base64 for both `base64` and (by default) unspecified encodings.
+        let encoding = value
+            .get("encoding")
+            .and_then(Value::as_str)
+            .unwrap_or("base64");
+        if encoding != "base64" {
+            return Err(GitHubError::Protocol(format!(
+                "the blob encoding {encoding:?} is not base64"
+            )));
+        }
+        base64::engine::general_purpose::STANDARD
+            .decode(content.as_bytes())
+            .map_err(|error| {
+                GitHubError::Protocol(format!("the blob content is not base64: {error}"))
+            })
     }
 
     /// Upload one blob and return its SHA.
