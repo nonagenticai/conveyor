@@ -10,7 +10,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 /// The `<path …/>` element whose id names `relationship` (`r-<uuid>` for a synthetic wire).
-fn path_of<'a>(text: &'a str, relationship: Uuid) -> &'a str {
+fn path_of(text: &str, relationship: Uuid) -> &str {
     let id = format!("id=\"r-{relationship}\"");
     let start = text
         .find(&id)
