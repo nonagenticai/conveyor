@@ -167,7 +167,7 @@ use serde_json::{Value, json};
 /// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
 /// `produce.brief`, `produce.storyboard` and `produce.still`. Measured at the merged head:
 /// 768 actions, 738 internal + 30 external.
-const EXPECTED: [&str; 768] = [
+const EXPECTED: [&str; 770] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -697,6 +697,8 @@ const EXPECTED: [&str; 768] = [
     "processes.retire",
     "processes.update",
     "produce.brief",
+    "produce.deliver",
+    "produce.qc",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -1077,7 +1079,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // actions (all internal): 733 → 735 internal; 30 external = 765.
     // #1725 P7 (S8) adds `produce.brief`, `produce.storyboard` and `produce.still` (all
     // internal): 735 → 738 internal; 30 external = 768.
-    assert_eq!((internal, external), (738, 30));
+    assert_eq!((internal, external), (740, 30));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

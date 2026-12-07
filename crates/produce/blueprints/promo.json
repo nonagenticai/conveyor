@@ -5,8 +5,9 @@
   "phases": [
     { "id": "brief", "action": "produce.brief", "params": {} },
     { "id": "script", "action": "produce.script", "params": {} },
-    { "id": "assets", "action": "produce.asset", "params": {} },
+    { "id": "source_ingest", "action": "webscraper.scrape_bulk", "params": {} },
+    { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["script", "assets"]
+  "unresolved": ["script"]
 }

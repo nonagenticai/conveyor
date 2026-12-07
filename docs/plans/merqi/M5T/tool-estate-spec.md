@@ -42,6 +42,12 @@ set the other programme projects use.
   live leg is never claimed. The amendment is recorded as an M5T ADR against D7, not as a silent
   widening.
 
+**2026-12-07 owner decision.** S9 reuses the existing `webscraper.scrape_bulk` and
+`media_discovery.search` for the asset phases rather than declaring `produce.source_ingest` and
+`produce.asset_search`; `produce.qc` and `produce.deliver` are built in S9; `produce.render` is
+deferred to the M5V video-editing-studio project (#1749, decision D11). CR-M5T-004 records the
+change.
+
 **Capability-level migration, not a line port.** The legacy production layer implements the same
 stage primitives per blueprint: `narrate` ×9, `compile` ×8, `slides` ×7, `script` ×7, `record`
 ×7, `scan` ×3, `critique` ×2, `stitch` ×2, `thumbnail` ×1 — **46 stage files are 9 distinct
@@ -119,14 +125,14 @@ new actions inherit the bound of the leg they call.
 | `produce.speech` | external | spend | `tts` `/api/tts/synthesize` | 1,200 s | narration (9) | exists |
 | `media.transcribe` | external | spend | `asr` `/v1/audio/transcriptions` (direct) | 600 s | captions | exists |
 | `media.generate_image` | external | spend | `image_gen` `/v1/images/generations` | 1,200 s | assets, stills | exists |
-| `produce.brief` | internal transport | spend | `inference`, one leg | inference bound | brief (`action_reel`, `demo_video`, `generic`, `promo`) | new |
-| `produce.storyboard` | internal transport | spend | `inference`, one leg | inference bound | storyboard (`generic`) | new |
-| `produce.still` | internal | write | enqueues `media.render_html` | enqueue | stills, slides, thumbnails | new |
-| `produce.source_ingest` | external | read | `webscraper` | service bound | source ingest, scan/crawl (`generic`) | new |
-| `produce.asset_search` | external | read | `media_discovery` | service bound | assets, asset search (`action_reel`, `promo`, `generic`) | new |
-| `produce.qc` | pure internal | read | media evidence (probe/analysis rows) | — | QC, `audit_video` | new |
-| `produce.render` | internal | write | enqueues `media.compile_video` / `media.produce_video` | enqueue | render, generated video | new |
-| `produce.deliver` | pure internal | write | documents + manifest; `youtube.*` stays separate | — | deliver (`web_design`, `web_design_v2`) | new |
+| `produce.brief` | internal transport | spend | `inference`, one leg | inference bound | brief (`action_reel`, `demo_video`, `generic`, `promo`) | exists (S8) |
+| `produce.storyboard` | internal transport | spend | `inference`, one leg | inference bound | storyboard (`generic`) | exists (S8) |
+| `produce.still` | internal | write | enqueues `media.render_html` | enqueue | stills, slides, thumbnails | exists (S8) |
+| `webscraper.scrape_bulk` (was `produce.source_ingest`) | external | read | `webscraper` | 300 s | source ingest, scan/crawl (`generic`) | reuse — owner decision 2026-12-07 |
+| `media_discovery.search` (was `produce.asset_search`) | external | read | `media_discovery` | 60 s | assets, asset search (`action_reel`, `promo`, `generic`) | reuse — owner decision 2026-12-07 |
+| `produce.qc` | pure internal | read | media evidence (probe/analysis rows) | 30 s | QC, `audit_video` | new (S9) |
+| `produce.render` | internal | write | enqueues `media.compile_video` / `media.produce_video` | enqueue | render, generated video | deferred to M5V (#1749, D11) |
+| `produce.deliver` | pure internal | write | documents + manifest; `youtube.*` stays separate | 30 s | deliver (`web_design`, `web_design_v2`) | new (S9) |
 | `produce.redesign` | internal transport | spend | `inference`, one leg; mockups separate | inference bound | redesign (`web_design`, `web_design_v2`) | new |
 | `media.generate_video` | internal named transport | spend | `video_gen` submit → poll → result | submit + bounded poll | generated video | new |
 | `analyse.inspect` | external | read | `webscraper` (+ a `media.run_gherkin` phase) | service bound | inspect, capture (`app_review`) | new |
@@ -138,8 +144,9 @@ Reuse rules:
 - Existing `media.*` (twelve executor kinds plus `media.transcribe` and
   `media.generate_image`), `analyse.*` (six, including `analyse.site`/`analyse.video`),
   `decks.render`, the eight `youtube.*` actions and `webscraper.*` are reused, not re-declared.
-- `produce.asset` is retired as a name: ingest phases resolve to `produce.source_ingest`, search
-  phases to `produce.asset_search`.
+- `produce.asset` is retired as a name: ingest phases bind to the existing
+  `webscraper.scrape_bulk`, search phases to the existing `media_discovery.search`; no new action
+  is declared for either (owner decision 2026-12-07).
 - `produce.publish_youtube` maps to `youtube.*`; it is not a new action.
 - The model-backed compose actions (`brief`, `storyboard`, `redesign`) share **one** internal
   transport; `produce.script` is its first caller. The video transport is the **one** new named
@@ -243,25 +250,29 @@ remaining four already resolve and are kept green by the manifest test):
 | Blueprint | Phase | Unresolved action | Resolved to |
 |---|---|---|---|
 | `action_reel` | brief | `produce.brief` | `produce.brief` |
-| `action_reel` | assets | `produce.asset` | `produce.source_ingest` + `produce.asset_search` |
+| `action_reel` | `assets` | `produce.asset` | split into `source_ingest` (`webscraper.scrape_bulk`) then `asset_search` (`media_discovery.search`) |
 | `app_review` | inspect | `analyse.inspect` | `analyse.inspect` |
 | `app_review` | analyse | `analyse.assess` | `analyse.assess` |
 | `audit_video` | extract_frames | `analyse.extract_frames` | `analyse.extract_frames` |
 | `cro_audit` | analyse | `analyse.assess` | `analyse.assess` |
 | `demo_video` | brief | `produce.brief` | `produce.brief` |
 | `generic` | brief | `produce.brief` | `produce.brief` |
-| `generic` | source_ingest | `produce.asset` | `produce.source_ingest` |
+| `generic` | source_ingest | `produce.asset` | `webscraper.scrape_bulk` |
 | `generic` | storyboard | `produce.storyboard` | `produce.storyboard` |
-| `generic` | asset_search | `produce.asset` | `produce.asset_search` |
+| `generic` | asset_search | `produce.asset` | `media_discovery.search` |
 | `growth_bundle` | analyse | `analyse.assess` | `analyse.assess` |
 | `promo` | brief | `produce.brief` | `produce.brief` |
-| `promo` | assets | `produce.asset` | `produce.source_ingest` + `produce.asset_search` |
+| `promo` | `assets` | `produce.asset` | split into `source_ingest` (`webscraper.scrape_bulk`) then `asset_search` (`media_discovery.search`) |
 | `seo_audit` | analyse | `analyse.assess` | `analyse.assess` |
 | `web_design` | redesign | `produce.redesign` | `produce.redesign` |
-| `web_design` | deliver | `produce.deliver` | `produce.deliver` |
+| `web_design` | deliver | `produce.deliver` | `produce.deliver` (S9) |
 | `web_design_v2` | redesign | `produce.redesign` | `produce.redesign` |
-| `web_design_v2` | deliver | `produce.deliver` | `produce.deliver` |
+| `web_design_v2` | deliver | `produce.deliver` | `produce.deliver` (S9) |
 | `website_review` | analyse | `analyse.assess` | `analyse.assess` |
+
+`produce.render` is bound by no blueprint phase in v1: the render phases name the existing
+`media.compile_video` / `media.produce_video` kinds, and the render primitive is deferred to M5V
+(#1749, D11).
 
 Rules:
 
@@ -357,7 +368,7 @@ Serial, because every action slice moves the same registry, count and lock files
 | P4 | M5T registered: seed row, live project row, dossier/playbook/index, design pack | greps + live row + coverage |
 | P5 | platform exposure + conveyor-tenant licences | public health 200; token POST 200 |
 | P6 | registry substrate: migrations 0150/0151, store, vocabulary, `service_endpoint.*` | store/action/RLS tests; ledger |
-| P7 | production core (`brief`, `storyboard`, `still`, shared compose transport), then assets/QC/render/deliver | action counts; phases; QC test |
+| P7 | production core (`brief`, `storyboard`, `still`, shared compose transport), then QC and delivery; the asset phases reuse the existing scraper and media actions | action counts; phases; QC test |
 | P8 | video, analysis actions, website family, blueprint closure | contract test; `unresolved` empty |
 | P9 | live proof, gates, one PR | verification table; PR `Closes` the unit |
 
@@ -365,7 +376,7 @@ Session sequence (slices are commits on the M5T lane; the PR opens once, at the 
 
 S0 contract + charter → S1 D10/ADR → S2 brief/inception → S3 this design + artefact + SoAW →
 S4 governance + publication → S5 platform + licences → S6 registry substrate → S7 registry
-engine + web → S8 production core → S9 assets/QC/render/deliver → S10 video → S11
+engine + web → S8 production core → S9 QC/delivery and the asset-phase reuse → S10 video → S11
 analysis/website → S12 closure (`unresolved` empty, manifest, served-spec lock, mirrors) →
 S13 live proof → S14 full gate + one PR.
 

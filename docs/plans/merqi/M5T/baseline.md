@@ -16,6 +16,8 @@ approved. The measurement base is **`origin/main@d8bb574bb`, 2026-12-06**, plus 
 `0870b1ef2` on the lane branch `issue/1725-m5t-definition` in the lane worktree. The measurement
 is fixed; the delivery head moves with each slice and is cited by the evidence, not by this
 document. A baseline change is a change request (`change-control.md`), never an edit in place.
+CR-M5T-004 (owner, 2026-12-07) amends the P7 scope: `produce.qc` and `produce.deliver` replace the
+two asset actions and `produce.render`; the measured base above is unchanged.
 
 ## Scope
 
@@ -35,8 +37,9 @@ document. A baseline change is a change request (`change-control.md`), never an 
 register; the SAFe inception set; the delivery contract request, compliance review, WBS, baseline,
 registers and change control; the programme registration; the platform exposure and
 conveyor-tenant licences (an external change set, tracked as a dependency); the registry substrate
-(migrations 0150/0151, store, actions, engine, web); the production tools and the
-assets/QC/render/deliver actions; the video transport and the analysis/website actions; the
+(migrations 0150/0151, store, actions, engine, web); the production tools and the QC/delivery
+actions, with the asset phases binding to the existing scraper/media actions and `produce.render`
+deferred to M5V (#1749, CR-M5T-004); the video transport and the analysis/website actions; the
 blueprint reconciliation; and the live proof with one PR.
 
 **Scope baseline — out.** Any new crate, vendor SDK, Python service or external repository
@@ -61,7 +64,7 @@ moves the same registry, count and lock files.
 | S6 | registry substrate | migrations 0150/0151, store, vocabulary, `service_endpoint.*` (P6) | store/action/RLS tests; ledger and lock |
 | S7 | registry engine + web | invoke precedence, `produce.script` credential, `/settings/services` e2e | tenant row wins; e2e green |
 | S8 | production core | `produce.brief`, `storyboard`, `still`, shared compose transport (P7) | registry counts; phases |
-| S9 | assets/QC/render/deliver | `source_ingest`, `asset_search`, `qc`, `render`, `deliver` (P7) | counts; QC test |
+| S9 | QC/delivery and asset-phase reuse | `produce.qc`, `produce.deliver`, the asset phases bound to `webscraper.scrape_bulk`/`media_discovery.search` (P7) | counts; QC test; phases |
 | S10 | video | `media.generate_video` submit/poll transport, stub contract test (P8) | contract test; live leg blocked |
 | S11 | analysis/website | `analyse.inspect\|assess\|extract_frames`, `produce.redesign`; website blueprints (P8) | counts; documents |
 | S12 | closure | `unresolved.json` empty, manifest, served-spec lock, all mirrors | registry green; lock green |

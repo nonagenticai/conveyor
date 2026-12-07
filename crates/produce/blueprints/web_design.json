@@ -8,5 +8,5 @@
     { "id": "screenshot", "action": "media.render_html", "params": {} },
     { "id": "deliver", "action": "produce.deliver", "params": {} }
   ],
-  "unresolved": ["capture", "redesign", "deliver"]
+  "unresolved": ["capture", "redesign"]
 }

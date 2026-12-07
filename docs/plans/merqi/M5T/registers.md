@@ -32,7 +32,7 @@ and the plan's risk list.
 | R-M5T-08 | an external video provider's credentials or egress are not available when a live leg is wanted | platform owner | medium | tenant registers URL plus sealed token; the provider decision is the owner's, not a build claim | the owner decision; the live proof |
 | R-M5T-09 | the rolling migration 0150/0151 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
 | R-M5T-10 | a new action's mirrors drift (OpenAPI, MCP, manifest, served-spec lock, design data, counts, provenance) | delivery sessions | low | the full mirror set in the same commit as every action | registry count/name, parity, served-spec lock and coverage gates |
-| R-M5T-11 | one action reaches two destinations; metering and credential choice become ambiguous | solution-architect | low | one catalogue row = one destination; `produce.asset` splits | the catalogue review; the registry test |
+| R-M5T-11 | one action reaches two destinations; metering and credential choice become ambiguous | solution-architect | low | one catalogue row = one destination; `produce.asset` is retired and its phases bind to the existing scraper and media actions (CR-M5T-004) | the catalogue review; the registry test |
 | R-M5T-12 | a blueprint gap is hidden as complete | quality-manager | low | `unresolved.json` empty, or every remaining row explicit out-of-v1 with an owner decision | the manifest test; the P8 gate |
 | R-M5T-13 | a secret leaks through a response, log or outbox event | delivery sessions | low | write-only credential path; `get` returns `credential_present` only; the event carries no credential | the leak test; `no-private-refs`; the P6/P7 gate |
 | R-M5T-14 | `produce.script` keeps sending no credential after the registry lands | delivery sessions | low | the credential order applies to it like every inference caller | the mock-transport precedence test; the P6/P7 gate |
@@ -42,6 +42,7 @@ and the plan's risk list.
 | R-M5T-18 | a blocked live registration call is invented or forced | programme-manager | low | use the sanctioned delivery-unit path; record a blocked auth as blocked | the live row read-back; the issue DoD |
 | R-M5T-19 | a private host, slug or credential reaches the public tree | quality-manager | low | service keys, environment variables and verified public routes only | `scripts/ci/no-private-refs.sh` at every commit |
 | R-M5T-20 | the SAFe fixpoint reds late, or a session signs a contract or compliance row | quality-manager | low | publish → build-docs → publish → re-audit; the Board/owner signs, never a session | `generate-standards.py --check`; the audit; the Phase-G review |
+| R-M5T-21 | `produce.render` is deferred, so P7 closes without the render primitive and a reader mistakes the gap for complete | quality-manager | low | P7's DoD names the deferral; M5V (#1749, D11) owns the render/edit primitive; the render phases use the existing `media.*` kinds | the P7 gate; the M5V issue's acceptance |
 
 ## Issues
 

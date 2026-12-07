@@ -2908,6 +2908,11 @@ async fn seed_promotion_fixture(pg: &support::Pg, ctx: &Ctx) -> (Uuid, Uuid) {
 
 async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
     match sample.name {
+        // ── #1725 P7 (S9): delivery reads a fresh active document each round ────────────
+        "produce.deliver" => {
+            let document = seed_parity_document(pg, ctx).await;
+            ctx.push("produce.deliver", document);
+        }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
         "tool_authoring.validate"
         | "tool_authoring.test"
@@ -4615,9 +4620,31 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("strategic_themes.create", json!({}), None),
+        plain("strategic_themes.get", json!({}), None),
+        plain("strategic_themes.list", json!({}), None),
+        plain("strategic_themes.update", json!({}), None),
+        plain("teams.create", json!({}), None),
+        plain("teams.get", json!({}), None),
+        plain("teams.list", json!({}), None),
+        plain("teams.update", json!({}), None),
+        plain("tranche_teams.add", json!({}), None),
+        plain("tranche_teams.list", json!({}), None),
+        plain("tranche_teams.remove", json!({}), None),
+        plain("value_stream_budgets.create", json!({}), None),
+        plain("value_stream_budgets.get", json!({}), None),
+        plain("value_stream_budgets.list", json!({}), None),
+        plain("value_stream_budgets.update", json!({}), None),
+        plain("value_streams.create", json!({}), None),
+        plain("value_streams.get", json!({}), None),
+        plain("value_streams.list", json!({}), None),
+        plain("value_streams.update", json!({}), None),
+        // END registry-gen
         // #1725 P7 (S8): the compose family. The stub reads the JSON user turn and answers a
         // complete brief / one frame per shot id, so both transports exercise the local floor
         // (the brief's required fields, the storyboard's binding) rather than the 502 path.
+        // These live OUTSIDE the generated block: `check-registry-invariants.py --write`
+        // removes everything between BEGIN and END, and the S8 samples were lost once that way.
         expecting(
             plain(
                 "produce.brief",
@@ -4653,26 +4680,29 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             ),
             200,
         ),
-        plain("strategic_themes.create", json!({}), None),
-        plain("strategic_themes.get", json!({}), None),
-        plain("strategic_themes.list", json!({}), None),
-        plain("strategic_themes.update", json!({}), None),
-        plain("teams.create", json!({}), None),
-        plain("teams.get", json!({}), None),
-        plain("teams.list", json!({}), None),
-        plain("teams.update", json!({}), None),
-        plain("tranche_teams.add", json!({}), None),
-        plain("tranche_teams.list", json!({}), None),
-        plain("tranche_teams.remove", json!({}), None),
-        plain("value_stream_budgets.create", json!({}), None),
-        plain("value_stream_budgets.get", json!({}), None),
-        plain("value_stream_budgets.list", json!({}), None),
-        plain("value_stream_budgets.update", json!({}), None),
-        plain("value_streams.create", json!({}), None),
-        plain("value_streams.get", json!({}), None),
-        plain("value_streams.list", json!({}), None),
-        plain("value_streams.update", json!({}), None),
-        // END registry-gen
+        // #1725 P7 (S9): an unknown job is a 200 verdict of fail with evidence_unavailable, not
+        // a transport error; the sample proves execution over both transports.
+        expecting(
+            plain(
+                "produce.qc",
+                json!({
+                    "jobs": ["00000000-0000-0000-0000-000000000000"],
+                    "requirements": {}
+                }),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P7 (S9): delivery reads a document prepared for THIS round and writes one export
+        // manifest, so the compared bodies are one execution rather than a canned refusal.
+        Sample {
+            name: "produce.deliver",
+            input: Box::new(|ctx: &Ctx| json!({"documents": [ctx.pop("produce.deliver")]})),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
         // validation and the delete+insert, and it cannot alter any later sample's authority

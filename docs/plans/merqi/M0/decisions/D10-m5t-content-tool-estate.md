@@ -11,6 +11,8 @@ review_date: 2027-01-15
 
 # D10 — M5T: the content tool estate
 
+> Amended in part by D11 (the video editing studio; `produce.render` is deferred to M5V).
+
 ## Context
 
 D6 made one full capability design (M2) the gate for every implementation unit, and D7/D8 split the content capability into M5A–M5C, to be built after M2 and the owner's implementation decision. On 2026-12-06 the owner gave a new direction: the content tool estate is built now, before M5A–M5C, as a full SAFe delivery project. The measured state supports it: the production actions are largely absent, `produce.script` sends no service credential, no video service exists on the estate's GPU hosts, the platform has no `/tts/` or `/asr/` forward route for the conveyor app, and the w2v mappings describe video provider shapes but hold no credentials or transport.

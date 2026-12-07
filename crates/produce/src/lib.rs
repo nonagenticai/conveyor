@@ -24,3 +24,8 @@ pub mod script;
 pub mod brief;
 pub mod still;
 pub mod storyboard;
+
+// #1725 S9: QC and delivery. Pure modules: the actions in `conveyor-actions` collect evidence and
+// entries; these modules decide the verdict and the manifest.
+pub mod deliver;
+pub mod qc;

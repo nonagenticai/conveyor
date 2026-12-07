@@ -8,6 +8,8 @@
 //! | [`brief`] | `produce.brief` — the production brief a piece is made against |
 //! | [`storyboard`] | `produce.storyboard` — per-shot visual direction bound to the script's ids |
 //! | [`still`] | `produce.still` — a composed title card, slide or thumbnail rendered to PNG |
+//! | [`qc`] | `produce.qc` — judges produced media's measurements against the caller's requirements |
+//! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
 //!
 //! The three model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
@@ -24,6 +26,8 @@
 
 mod brief;
 mod compose;
+mod deliver;
+mod qc;
 mod script;
 mod still;
 mod storyboard;

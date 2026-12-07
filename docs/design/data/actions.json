@@ -529,6 +529,8 @@
     "processes.retire",
     "processes.update",
     "produce.brief",
+    "produce.deliver",
+    "produce.qc",
     "produce.script",
     "produce.speech",
     "produce.still",

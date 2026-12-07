@@ -29,14 +29,16 @@ decision.
 per-tenant service endpoint registry (migrations 0150 expand / 0151 contract after head 0149, the
 store module, `service_endpoint.get|set|list|delete`, the engine's resolution and credential order,
 and the `/settings/services` surface); the new creation tools (`produce.brief`, `produce.storyboard`,
-`produce.still`, `produce.source_ingest`, `produce.asset_search`, `produce.qc`, `produce.render`,
-`produce.deliver`, `produce.redesign`), the analysis tools (`analyse.inspect`, `analyse.assess`,
-`analyse.extract_frames`) and `media.generate_video`; the `produce.script` credential fix; blueprint
-reconciliation to an empty or explicit out-of-v1 `unresolved.json`; the platform exposure and
-conveyor-tenant licences as a prerequisite recorded here but changed in its own repositories; video
-through external providers, with a local stub as the contract test and the live leg recorded blocked.
+`produce.still`, `produce.qc`, `produce.deliver`, `produce.redesign`), with the asset phases bound
+to the existing `webscraper.scrape_bulk` and `media_discovery.search` (owner decision 2026-12-07,
+CR-M5T-004), the analysis tools (`analyse.inspect`, `analyse.assess`, `analyse.extract_frames`) and
+`media.generate_video`; the `produce.script` credential fix; blueprint reconciliation to an empty
+or explicit out-of-v1 `unresolved.json`; the platform exposure and conveyor-tenant licences as a
+prerequisite recorded here but changed in its own repositories; video through external providers,
+with a local stub as the contract test and the live leg recorded blocked.
 
-**Out:** the M5A, M5B and M5C flows, which consume M5T and remain gated by M2; a commercial
+**Out:** the M5A, M5B and M5C flows, which consume M5T and remain gated by M2; `produce.render`,
+deferred to the M5V video-editing-studio project (#1749, decision D11); a commercial
 multi-provider registry (v1 is one URL and one token per service per tenant); a local video service
 (none exists) or a live video claim before a provider is designated; any legacy repository edit or
 runtime dependency; external publishing (documents only, D7); a second run store, document store or
@@ -89,10 +91,11 @@ Feature: the content tool estate is catalogue-complete and tenant-addressable
 
   @verify=M5T.2
   Scenario: the creation tools are registered and their phases resolve
-    Given the blueprint phases for brief, storyboard, stills and narration
+    Given the blueprint phases for brief, storyboard, stills, source ingest and asset search
     When the creation actions are added
-    Then produce.brief, produce.storyboard and produce.still are in the registry
+    Then produce.brief, produce.storyboard, produce.still, produce.qc and produce.deliver are in the registry
     And produce.script and produce.speech are reused
+    And the source-ingest and asset-search phases bind to webscraper.scrape_bulk and media_discovery.search
     And each of those blueprint phases resolves to a registered action
 
   @verify=M5T.3
@@ -123,7 +126,7 @@ Feature: the content tool estate is catalogue-complete and tenant-addressable
     Given a video service implementing the submit/poll shape
     When the generated-video and render phases run
     Then media.generate_video submits to and polls the tenant's service
-    And produce.render enqueues the media executor
+    And the render phase enqueues media.compile_video or media.produce_video
     And the deliverable lands as a conveyor document
     And the live leg is recorded blocked until a provider is designated
 
@@ -154,6 +157,6 @@ media and browser pipelines, frontend settings, platform edge configuration.
 project under #1725: brief and inception (this pair), architecture analysis and design, typed
 artefact and SoAW, contract and compliance review, WBS/baseline/registers, registration and
 publication, then the tool slices P5–P9 (platform and licences, registry substrate, registry engine
-and web, production core, assets/QC/render/deliver, video, analysis/website, closure) and the live
+and web, production core, QC/delivery and the asset-phase reuse, video, analysis/website, closure) and the live
 proof. The delivery contract and compliance review are prepared, never signed by a session; M5A–M5C
 stay gated by M2 (D8). Video's live leg is not an acceptance claim until a provider is designated.

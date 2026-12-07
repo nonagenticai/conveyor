@@ -42,9 +42,22 @@ Current requests:
 | CR-M5T-001 | the unit contract rewrite: the nine-part work package supersedes the old docs-only P1–P4 | owner direction 2026-12-06; #1725 | decided (owner, 2026-12-06) — recorded in the issue and `registers.md` C-M5T-04 |
 | CR-M5T-002 | the platform prerequisite is an external change set (licence tuples, ingress forward rules, route registry), not conveyor work | the measured public routes; M5T-ADR-002 | decided (owner, 2026-12-06) — tracked as D-M5T-01, not absorbed into this lane |
 | CR-M5T-003 | baseline v1 approval | the inception set at S3/S4 | pending — the Board/owner signature |
+| CR-M5T-004 | S9 scope: the asset phases reuse the registered `webscraper.scrape_bulk` and `media_discovery.search`; `produce.qc` and `produce.deliver` are built; `produce.render` is deferred to the new M5V video-editing-studio project (#1749) | owner direction 2026-12-07 (this session's design questions) | decided (owner, 2026-12-07) — recorded in the issue, this request and the M5T documents |
 
 New requests are registered in this table and in the live record when they are raised; none is
 invented here.
+
+### CR-M5T-004 impact
+
+| Dimension | Impact |
+|---|---|
+| Scope | P7 loses the two asset actions and `produce.render`; it gains `produce.qc` and `produce.deliver` and the phase binding to the existing scraper/media actions. P8 keeps the `media.generate_video` transport. `produce.render` moves to M5V (#1749). |
+| Schedule | S9 shrinks to QC, delivery, the phase/patch reconciliation and the mirrors; M5V's inception and registration start in the same session on its own lane. The S10–S14 sequence is unchanged. |
+| Cost | One fewer internal action and no new transport; the M5T lane's CI budget is unchanged (one PR at S14). M5V has its own lane and budget. |
+| Benefit | Unchanged: the enabling tool estate is delivered; the video-editing capability is now a named project rather than an unbuilt action. |
+| Risk | R-M5T-21 records the deferred render; R-M5T-11's "asset splits" is corrected to the reuse binding. |
+| Contract | C7 is amended; C8 is unchanged. The contract is still `pending`, so no new contract version is opened. |
+| Architecture | The owner decision amends D7's video exclusion for the M5V studio (D11, on the M5V lane); D2's no-Studio-surface rule is amended for that project only. No second scheduler, store or transport. |
 
 ## Impact
 
@@ -71,6 +84,7 @@ decision is signed; a change does not retroactively approve work done before it.
 | CR-M5T-001 | approved: the nine-part unit contract replaces the old docs-only P1–P4 | owner | 2026-12-06 | #1725; D10; `registers.md` C-M5T-04 |
 | CR-M5T-002 | approved: the platform prerequisite is external to the conveyor lane | owner | 2026-12-06 | D10; M5T-ADR-002; `registers.md` D-M5T-01 |
 | CR-M5T-003 | baseline v1 | Architecture Board / owner | pending | this document; `baseline.md` v1 |
+| CR-M5T-004 | approved: S9 reuses the existing asset actions, builds `produce.qc` and `produce.deliver`, and defers `produce.render` to M5V (#1749) | owner | 2026-12-07 | #1725; this request; `wbs.md` P7; `tool-estate-spec.md` §3 |
 
 Rules:
 
