@@ -268,6 +268,11 @@ def compare(evidence: dict[str, Any], live: dict[str, Any]) -> list[str]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--live", action="store_true", help=f"fetch the live record ({LIVE_URL})")
+    parser.add_argument(
+        "--live-url",
+        default=LIVE_URL,
+        help="the live record's URL (the fixture serves a snapshot locally through the same path)",
+    )
     parser.add_argument("--snapshot", help="a snapshot file (the served JS wrapper or raw JSON)")
     parser.add_argument("--evidence", help="an evidence directory (default: the newest study-snapshot-*)")
     parser.add_argument("--repo-root", default=".", help="the repository root for the evidence search")
@@ -289,7 +294,7 @@ def main(argv: list[str]) -> int:
     if not isinstance(evidence.get("figures"), dict):
         fail(f"{evidence_dir}/figures.json carries no figures object")
 
-    source = LIVE_URL if args.live else args.snapshot
+    source = args.live_url if args.live else args.snapshot
     snapshot = parse_snapshot(load_text(source))
     live_figures = figures(snapshot)
 

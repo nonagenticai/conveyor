@@ -11,7 +11,9 @@ bad() { echo "FAIL: $1"; fail=1; }
 
 TMPBASE="${TMPDIR:-/tmp}"; TMPBASE="${TMPBASE%/}"   # TMPDIR may end in '/'; the checker prints a normalised path
 TMP="$(mktemp -d "$TMPBASE/study-freshness.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT
+SERVER_PID=""
+cleanup() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null; rm -rf "$TMP"; }
+trap cleanup EXIT
 EVIDENCE="$TMP/evidence"
 mkdir -p "$EVIDENCE"
 CHECKER="scripts/ci/check-study-freshness.py"
@@ -108,6 +110,32 @@ if python3 "$CHECKER" --snapshot "$TMP/snapshot.js" --evidence "$EVIDENCE" > /de
 else
   bad "the served window wrapper must be accepted"
 fi
+
+# 2b. the live path: an HTTP fetch of the served wrapper through the same code the schedule runs.
+# @verify=study-freshness-live
+SERVE="$TMP/serve"; mkdir -p "$SERVE"; cp "$TMP/snapshot.js" "$SERVE/snapshot.js"
+cat > "$TMP/server.py" <<'PY'
+import functools, http.server, socketserver, sys
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=sys.argv[1])
+with socketserver.TCPServer(("127.0.0.1", 0), handler) as httpd:
+    with open(sys.argv[2], "w") as port_file:
+        port_file.write(str(httpd.server_address[1]))
+    httpd.serve_forever()
+PY
+python3 "$TMP/server.py" "$SERVE" "$TMP/port" > "$TMP/server.log" 2>&1 &
+SERVER_PID=$!
+PORT=""
+for _ in $(seq 1 100); do
+  [ -s "$TMP/port" ] && PORT="$(cat "$TMP/port")" && break
+  sleep 0.05
+done
+if [ -n "$PORT" ] && python3 "$CHECKER" --live --live-url "http://127.0.0.1:$PORT/snapshot.js" \
+    --evidence "$EVIDENCE" > "$TMP/live.log" 2>&1; then
+  ok "the live fetch path compares over HTTP"
+else
+  bad "the live fetch path must compare over HTTP"; cat "$TMP/live.log" 2>/dev/null || true
+fi
+kill "$SERVER_PID" 2>/dev/null || true; SERVER_PID=""
 
 # 3. drift: one more project moves projects.total and projects.status.active.
 # @verify=study-freshness-drift
