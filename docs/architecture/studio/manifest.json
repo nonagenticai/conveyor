@@ -1,0 +1,38 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "sources": [
+    "the Content studio unit design, 2026-12-07: /studio and /studio/:tool in apps/web over the registered content actions",
+    "apps/web/src/screens/studio/ (shell, seven panes and the shared artefact viewer), apps/web/src/app.rs route family",
+    "crates/api/src/jobs_artefacts.rs — GET /api/jobs/{job_id}/artefacts[/{name}]",
+    "crates/store/src/runner.rs — artefacts_for_job over runner_run/runner_artefact",
+    "crates/actions/src/{media.rs,deck.rs,integrations/audio.rs} and the #1725 produce.redesign contract (read-only)",
+    "docs/architecture/studio/studio-tool-run.bpmn and studio-tool-run.procedure.md — the draft process and its step table (not ingested, not reviewed)",
+    "docs/SPEC_V2.md §8.1 (the artefact standard)"
+  ],
+  "models": [
+    {"path": "studio-content-tools.uml.json"}
+  ],
+  "artefacts": [],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The subject is software structure and ordered behaviour — a component surface and six sequences (decks direct bytes, the media job and its artefacts, the speech document path, the transcribe document path, the recording/Gherkin job path, and the redesign typed output) — so the component and sequence diagram families are the legitimate ones. The adopted standard has no artifact_type_key naming either family: its only UML-named diagram rows are business_use_case (B/HLD) and application_use_case (C/HLD), and the subject is neither an actor-goal set nor a use-case model. The model is authored as a draft register unit; the binding and type key wait on programme-architect per the uml-modeller Procedure step 1 and Refusal 'the standard has no UML diagram type at the project's phase/plateau'. No type is invented here.",
+      "sources": [
+        "crates/store/src/architecture.rs — the seeded diagram rows (application_communication, application_use_case, process_application_realization, application_migration, software_distribution at C/HLD; business_use_case and process_flow at B/HLD)",
+        "the uml-modeller skill, Procedure step 1 and the refused-invention clause"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The unit is a software surface over existing actions; a draft process (studio-tool-run.bpmn) records the operator's run across all six panes, but no process_flow key exists at the project's phase/plateau, so no typed artefact is created. The draft stays un-ingested and unreviewed until the procedure gates are passed.",
+      "sources": [
+        "the Content studio unit design — an application surface, not a governed procedure",
+        "docs/architecture/studio/studio-tool-run.bpmn — the draft process, authored without a process_flow binding"
+      ]
+    }
+  }
+}

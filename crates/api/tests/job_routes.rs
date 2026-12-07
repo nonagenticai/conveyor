@@ -524,3 +524,186 @@ async fn a_result_that_is_not_runner_v1_is_refused() {
         "a JSON object is not a runner/v1 result: {body}"
     );
 }
+
+/// The human read path is authenticated by a session, not the pod's job token: `dev:alice` is
+/// the seeded tenant admin. Returns the status, content-type, ETag and raw bytes.
+async fn human_get(
+    harness: &Harness,
+    path: &str,
+    if_none_match: Option<&str>,
+) -> (u16, Option<String>, Option<String>, Vec<u8>) {
+    human_get_as(harness, path, None, if_none_match).await
+}
+
+/// The same read, optionally acting in another tenant through `x-active-tenant`: the isolation
+/// proof. A caller who is not a member of that tenant must read nothing.
+async fn human_get_as(
+    harness: &Harness,
+    path: &str,
+    active_tenant: Option<&str>,
+    if_none_match: Option<&str>,
+) -> (u16, Option<String>, Option<String>, Vec<u8>) {
+    let mut request = reqwest::Client::new()
+        .get(format!("{}{path}", harness.running.base()))
+        .header("authorization", "Bearer dev:alice");
+    if let Some(tenant) = active_tenant {
+        request = request.header("x-active-tenant", tenant);
+    }
+    if let Some(tag) = if_none_match {
+        request = request.header("if-none-match", tag);
+    }
+    let response = request.send().await.expect("the route answers");
+    let status = response.status().as_u16();
+    let header = |name: &str| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    let content_type = header("content-type");
+    let etag = header("etag");
+    (
+        status,
+        content_type,
+        etag,
+        response.bytes().await.unwrap_or_default().to_vec(),
+    )
+}
+
+/// Upload the harness's declared output through the pod route, so the artefact row exists.
+async fn upload_report(harness: &Harness, body: &[u8]) -> String {
+    let token = token_for(harness, harness.tenant, ChronoDuration::minutes(5));
+    let path = format!("/api/jobs/{}/outputs/report.txt", harness.job_id);
+    let (status, stored) = post_bytes(harness, &path, &token, body.to_vec()).await;
+    assert_eq!(status, 201, "uploading the declared output: {stored}");
+    hex(body)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_list_returns_the_uploaded_artefact_with_its_sha() {
+    let harness = harness().await;
+    let body = b"the report".to_vec();
+    let sha = upload_report(&harness, &body).await;
+
+    let (status, content_type, _, bytes) = human_get(
+        &harness,
+        &format!("/api/jobs/{}/artefacts", harness.job_id),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(content_type.as_deref(), Some("application/json"));
+    let list: Vec<Value> = serde_json::from_slice(&bytes).expect("a JSON array");
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["name"].as_str(), Some("report.txt"));
+    assert_eq!(list[0]["sha256"].as_str(), Some(sha.as_str()));
+    assert_eq!(list[0]["bytes"].as_i64(), Some(body.len() as i64));
+    assert_eq!(list[0]["content_type"].as_str(), Some("text/plain"));
+    assert!(
+        list[0].get("object_key").is_none(),
+        "the storage key is never published"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_bytes_route_returns_the_stored_bytes_with_the_etag() {
+    let harness = harness().await;
+    let body = b"the report".to_vec();
+    let sha = upload_report(&harness, &body).await;
+    let path = format!("/api/jobs/{}/artefacts/report.txt", harness.job_id);
+
+    let (status, content_type, etag, bytes) = human_get(&harness, &path, None).await;
+    assert_eq!(status, 200, "{}", String::from_utf8_lossy(&bytes));
+    assert_eq!(content_type.as_deref(), Some("text/plain"));
+    assert_eq!(bytes, body, "the bytes are the ones the pod uploaded");
+    assert_eq!(etag, Some(format!("\"{sha}\"")));
+
+    let (status, _, _, bytes) = human_get(&harness, &path, etag.as_deref()).await;
+    assert_eq!(status, 304, "a matching If-None-Match is a 304");
+    assert!(bytes.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_unknown_job_is_a_404_on_both_human_routes() {
+    let harness = harness().await;
+    let unknown = Uuid::now_v7();
+
+    let (status, _, _, bytes) =
+        human_get(&harness, &format!("/api/jobs/{unknown}/artefacts"), None).await;
+    assert_eq!(
+        status,
+        404,
+        "an unknown job lists nothing: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+
+    let (status, _, _, _) = human_get(
+        &harness,
+        &format!("/api/jobs/{unknown}/artefacts/report.txt"),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "an unknown job's artefact is not readable");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_owned_by_another_tenant_is_unreadable() {
+    let harness = harness().await;
+    upload_report(&harness, b"the report").await;
+    // A tenant the caller does not belong to: the active-tenant switch must not widen the read.
+    let alien = Uuid::now_v7().to_string();
+
+    let (status, _, _, bytes) = human_get_as(
+        &harness,
+        &format!("/api/jobs/{}/artefacts", harness.job_id),
+        Some(&alien),
+        None,
+    )
+    .await;
+    assert!(
+        status == 403 || status == 404,
+        "a foreign tenant lists nothing: {status} {}",
+        String::from_utf8_lossy(&bytes)
+    );
+
+    let (status, _, _, bytes) = human_get_as(
+        &harness,
+        &format!("/api/jobs/{}/artefacts/report.txt", harness.job_id),
+        Some(&alien),
+        None,
+    )
+    .await;
+    assert!(
+        status == 403 || status == 404,
+        "a foreign tenant reads no bytes: {status} {}",
+        String::from_utf8_lossy(&bytes)
+    );
+    assert!(bytes.is_empty() || status != 200);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_known_job_with_no_artefacts_lists_empty_and_an_unknown_name_is_404() {
+    let harness = harness().await;
+
+    let (status, _, _, bytes) = human_get(
+        &harness,
+        &format!("/api/jobs/{}/artefacts", harness.job_id),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200);
+    let list: Vec<Value> = serde_json::from_slice(&bytes).expect("a JSON array");
+    assert!(
+        list.is_empty(),
+        "a known job that produced nothing lists []"
+    );
+
+    let (status, _, _, _) = human_get(
+        &harness,
+        &format!("/api/jobs/{}/artefacts/missing.txt", harness.job_id),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "a name outside the artefact set is a 404");
+}

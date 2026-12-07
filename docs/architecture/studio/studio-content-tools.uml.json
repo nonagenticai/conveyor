@@ -1,0 +1,2164 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "STUDIO",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "c",
+  "plateau": "hld",
+  "authoring_key": "studio-content-tools-uml-c-hld-v1",
+  "title": "STUDIO \u2014 Content studio structure and behaviour (C / HLD)",
+  "description": "The /studio route family over the existing content actions: the component surface (web app, action engine, audio model host, inference transport, media executor, store, object storage) and six ordered interactions \u2014 a decks.render direct-bytes run, a media job whose outputs are read back through the job-artefact routes, a produce.speech document path, a media.transcribe document path, a record_browser/run_gherkin job path, and a produce.redesign typed-output path.",
+  "elements": [
+    {
+      "key": "cmp-studio",
+      "kind": "component",
+      "name": "Studio panes (apps/web/src/screens/studio)",
+      "documentation": "The shell and the voice, transcript, record, design, decks and video panes. Each pane checks its action and renders a typed Planned state when the action is absent."
+    },
+    {
+      "key": "cmp-web",
+      "kind": "component",
+      "name": "Conveyor web app (Leptos / wasm)",
+      "documentation": "The same-origin browser application: owns the /studio and /studio/:tool routes and the authenticated client."
+    },
+    {
+      "key": "cmp-api",
+      "kind": "component",
+      "name": "Conveyor API server (crates/api)",
+      "documentation": "The action invocation route family and the two tenant-scoped job-artefact routes GET /api/jobs/{job_id}/artefacts[/{name}]."
+    },
+    {
+      "key": "cmp-actions",
+      "kind": "component",
+      "name": "Conveyor action engine (crates/actions)",
+      "documentation": "The registered handlers the Studio panes already call: produce.speech, media.transcribe, media.record_browser, media.run_gherkin, decks.render, produce.redesign (when delivered) and media.compile_video|produce_video|thumbnail|probe_video."
+    },
+    {
+      "key": "cmp-media",
+      "kind": "component",
+      "name": "Media executor (apps/media worker)",
+      "documentation": "Runs the media job kinds and writes their bytes to object storage, recording one runner_artefact row per output."
+    },
+    {
+      "key": "cmp-store",
+      "kind": "component",
+      "name": "Conveyor store (crates/store)",
+      "documentation": "The job queue and runner rows; artefacts_for_job reads the latest attempt's runner_artefact rows for the caller's tenant."
+    },
+    {
+      "key": "cmp-objects",
+      "kind": "component",
+      "name": "Object storage (CONVEYOR_S3_*)",
+      "documentation": "Conveyor's own object store; a runner_artefact's object_key addresses its bytes."
+    },
+    {
+      "key": "iface-invoke",
+      "kind": "interface",
+      "name": "Action invocation API",
+      "documentation": "POST /api/actions/{name}/invocations returning the action's output envelope."
+    },
+    {
+      "key": "iface-artefacts",
+      "kind": "interface",
+      "name": "Job artefact API",
+      "documentation": "GET /api/jobs/{job_id}/artefacts (JSON list) and /{name} (bytes, ETag sha256), tenant scoped."
+    },
+    {
+      "key": "iface-documents",
+      "kind": "interface",
+      "name": "Document API",
+      "documentation": "documents.list|get|download|preview; the byte path for document-producing actions such as produce.speech and media.transcribe."
+    },
+    {
+      "key": "iface-objects",
+      "kind": "interface",
+      "name": "Object store API",
+      "documentation": "The put/get contract over CONVEYOR_S3_*."
+    },
+    {
+      "key": "ll-operator",
+      "kind": "lifeline",
+      "name": "Tenant operator",
+      "documentation": "The human driving the Studio pane in the browser."
+    },
+    {
+      "key": "ll-decks-pane",
+      "kind": "lifeline",
+      "name": "Decks pane (/studio/decks)",
+      "documentation": "Parses the deck JSON locally, invokes decks.render, previews a PDF in an iframe and offers each format as a download."
+    },
+    {
+      "key": "ll-video-pane",
+      "kind": "lifeline",
+      "name": "Video pane (/studio/video)",
+      "documentation": "Starts a media action, follows the job through jobs.list and plays the artefacts the job produced."
+    },
+    {
+      "key": "ll-client",
+      "kind": "lifeline",
+      "name": "Web client (api.invoke, GET /api/jobs/...)",
+      "documentation": "The authenticated same-origin client: invoke() for actions, direct GET for the artefact routes."
+    },
+    {
+      "key": "ll-api",
+      "kind": "lifeline",
+      "name": "API server",
+      "documentation": "The invocation route and jobs_artefacts.rs."
+    },
+    {
+      "key": "ll-decks-handler",
+      "kind": "lifeline",
+      "name": "decks.render handler",
+      "documentation": "Validates the deck model (100 slides, 1000 characters per field) and calls the renderer."
+    },
+    {
+      "key": "ll-renderer",
+      "kind": "lifeline",
+      "name": "Deck renderer (conveyor_deck)",
+      "documentation": "Renders pptx, pdf or a ZIP of one PNG per slide."
+    },
+    {
+      "key": "ll-media-handler",
+      "kind": "lifeline",
+      "name": "Media action handler",
+      "documentation": "Validates the media request and enqueues one job; the response is { job_id } only."
+    },
+    {
+      "key": "ll-queue",
+      "kind": "lifeline",
+      "name": "Job queue (store::jobs)",
+      "documentation": "The durable queue the media executor claims from."
+    },
+    {
+      "key": "ll-worker",
+      "kind": "lifeline",
+      "name": "Media executor",
+      "documentation": "Executes the claimed job and records its outputs."
+    },
+    {
+      "key": "ll-store",
+      "kind": "lifeline",
+      "name": "Conveyor store",
+      "documentation": "runner_run, runner_artefact and the job result projection."
+    },
+    {
+      "key": "ll-objects",
+      "kind": "lifeline",
+      "name": "Object storage",
+      "documentation": "Where a runner_artefact's bytes live."
+    },
+    {
+      "key": "cmp-audio-host",
+      "kind": "component",
+      "name": "Audio model host (TTS / ASR service)",
+      "documentation": "The model host integrations/audio.rs calls: text to speech for produce.speech and speech recognition for media.transcribe. Both are direct-bytes capabilities, not queue jobs."
+    },
+    {
+      "key": "cmp-inference",
+      "kind": "component",
+      "name": "Inference transport (produce.redesign)",
+      "documentation": "The shared completion transport produce.redesign buys exactly one completion through, returning the typed RedesignOut the Web design pane renders."
+    },
+    {
+      "key": "ll-speech-pane",
+      "kind": "lifeline",
+      "name": "Voice pane (/studio/voice)",
+      "documentation": "Validates the optional speed as a number, invokes produce.speech, follows output.document.id into the shared DocumentArtifact, and shows a notice when the id is absent."
+    },
+    {
+      "key": "ll-transcribe-pane",
+      "kind": "lifeline",
+      "name": "Transcript pane (/studio/transcribe)",
+      "documentation": "Lists documents, rejects an empty selection, invokes media.transcribe, reads the stored transcript through documents.get, and falls back to documents.download when the body is absent."
+    },
+    {
+      "key": "ll-design-pane",
+      "kind": "lifeline",
+      "name": "Web design pane (/studio/design)",
+      "documentation": "Lists documents, rejects a brief under 8 characters or a missing document, invokes produce.redesign and renders the typed title, summary and ordered changes; a parse failure is a notice."
+    },
+    {
+      "key": "ll-record-pane",
+      "kind": "lifeline",
+      "name": "Recording pane (/studio/record)",
+      "documentation": "Rejects a non-http(s) URL or an empty Gherkin feature, invokes media.record_browser or media.run_gherkin, follows the job with at most 30 jobs.list reads 2 s apart, and plays the run artefacts."
+    },
+    {
+      "key": "ll-action",
+      "kind": "lifeline",
+      "name": "Action handler (crates/actions)",
+      "documentation": "The registered handler for the invoked action; a document action stores its bytes and returns document.id, and produce.redesign returns the typed output."
+    },
+    {
+      "key": "ll-audio-host",
+      "kind": "lifeline",
+      "name": "Audio model host (integrations/audio.rs)",
+      "documentation": "Synthesises speech for produce.speech and recognises speech for media.transcribe."
+    },
+    {
+      "key": "ll-inference",
+      "kind": "lifeline",
+      "name": "Inference transport (produce.redesign)",
+      "documentation": "Answers one contract-shaped completion for a redesign brief over the captured-site document."
+    },
+    {
+      "key": "ll-document-store",
+      "kind": "lifeline",
+      "name": "Document store (documents.* rows and bytes)",
+      "documentation": "The tenant-scoped document rows and their stored bytes behind documents.list|get|download."
+    },
+    {
+      "key": "ll-artefact-route",
+      "kind": "lifeline",
+      "name": "Job artefact route (crates/api/src/jobs_artefacts.rs)",
+      "documentation": "GET /api/jobs/{job_id}/artefacts (JSON list) and /{name} (bytes, ETag sha256), tenant scoped."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "cr1",
+      "kind": "composition",
+      "source": "cmp-web",
+      "target": "cmp-studio"
+    },
+    {
+      "key": "cr2",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "cr3",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "cr4",
+      "kind": "realization",
+      "source": "cmp-api",
+      "target": "iface-documents"
+    },
+    {
+      "key": "cr5",
+      "kind": "realization",
+      "source": "cmp-objects",
+      "target": "iface-objects"
+    },
+    {
+      "key": "cr6",
+      "kind": "dependency",
+      "source": "cmp-studio",
+      "target": "iface-invoke"
+    },
+    {
+      "key": "cr7",
+      "kind": "dependency",
+      "source": "cmp-studio",
+      "target": "iface-artefacts"
+    },
+    {
+      "key": "cr8",
+      "kind": "dependency",
+      "source": "cmp-studio",
+      "target": "iface-documents"
+    },
+    {
+      "key": "cr9",
+      "kind": "dependency",
+      "source": "cmp-api",
+      "target": "cmp-actions"
+    },
+    {
+      "key": "cr10",
+      "kind": "dependency",
+      "source": "cmp-api",
+      "target": "cmp-store"
+    },
+    {
+      "key": "cr11",
+      "kind": "dependency",
+      "source": "cmp-actions",
+      "target": "cmp-store"
+    },
+    {
+      "key": "cr12",
+      "kind": "dependency",
+      "source": "cmp-media",
+      "target": "cmp-store"
+    },
+    {
+      "key": "cr13",
+      "kind": "dependency",
+      "source": "cmp-media",
+      "target": "cmp-objects"
+    },
+    {
+      "key": "cr14",
+      "kind": "dependency",
+      "source": "cmp-store",
+      "target": "iface-objects"
+    },
+    {
+      "key": "md1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-decks-pane"
+    },
+    {
+      "key": "md2",
+      "kind": "message",
+      "source": "ll-decks-pane",
+      "target": "ll-client"
+    },
+    {
+      "key": "md3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api"
+    },
+    {
+      "key": "md4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-decks-handler"
+    },
+    {
+      "key": "md5",
+      "kind": "message",
+      "source": "ll-decks-handler",
+      "target": "ll-renderer"
+    },
+    {
+      "key": "md6",
+      "kind": "message",
+      "source": "ll-renderer",
+      "target": "ll-decks-handler"
+    },
+    {
+      "key": "md7",
+      "kind": "message",
+      "source": "ll-decks-handler",
+      "target": "ll-api"
+    },
+    {
+      "key": "md8",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client"
+    },
+    {
+      "key": "md9",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-decks-pane"
+    },
+    {
+      "key": "md10",
+      "kind": "message",
+      "source": "ll-decks-pane",
+      "target": "ll-operator"
+    },
+    {
+      "key": "mm1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-video-pane"
+    },
+    {
+      "key": "mm2",
+      "kind": "message",
+      "source": "ll-video-pane",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-media-handler"
+    },
+    {
+      "key": "mm5",
+      "kind": "message",
+      "source": "ll-media-handler",
+      "target": "ll-queue"
+    },
+    {
+      "key": "mm6",
+      "kind": "message",
+      "source": "ll-media-handler",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm7",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm8",
+      "kind": "message",
+      "source": "ll-queue",
+      "target": "ll-worker"
+    },
+    {
+      "key": "mm9",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-objects"
+    },
+    {
+      "key": "mm10",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-store"
+    },
+    {
+      "key": "mm11",
+      "kind": "message",
+      "source": "ll-video-pane",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm12",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm13",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store"
+    },
+    {
+      "key": "mm14",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm15",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm16",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-video-pane"
+    },
+    {
+      "key": "mm17",
+      "kind": "message",
+      "source": "ll-video-pane",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm18",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm19",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store"
+    },
+    {
+      "key": "mm20",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm21",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm22",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-video-pane"
+    },
+    {
+      "key": "mm23",
+      "kind": "message",
+      "source": "ll-video-pane",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm24",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm25",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-objects"
+    },
+    {
+      "key": "mm26",
+      "kind": "message",
+      "source": "ll-objects",
+      "target": "ll-api"
+    },
+    {
+      "key": "mm27",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client"
+    },
+    {
+      "key": "mm28",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-video-pane"
+    },
+    {
+      "key": "mm29",
+      "kind": "message",
+      "source": "ll-video-pane",
+      "target": "ll-operator"
+    },
+    {
+      "key": "cr15",
+      "kind": "dependency",
+      "source": "cmp-actions",
+      "target": "cmp-audio-host"
+    },
+    {
+      "key": "cr16",
+      "kind": "dependency",
+      "source": "cmp-actions",
+      "target": "cmp-inference"
+    },
+    {
+      "key": "sv1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-speech-pane",
+      "name": "Enter the narration text and optional voice and speed; submit"
+    },
+    {
+      "key": "sv2",
+      "kind": "message",
+      "source": "ll-speech-pane",
+      "target": "ll-client",
+      "name": "Reject a non-numeric speed; invoke produce.speech"
+    },
+    {
+      "key": "sv3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/produce.speech/invocations"
+    },
+    {
+      "key": "sv4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "produce.speech {text, voice?, speed?}"
+    },
+    {
+      "key": "sv5",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-audio-host",
+      "name": "Synthesise the text"
+    },
+    {
+      "key": "sv6",
+      "kind": "message",
+      "source": "ll-audio-host",
+      "target": "ll-action",
+      "name": "WAV bytes"
+    },
+    {
+      "key": "sv7",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Store the WAV as a document"
+    },
+    {
+      "key": "sv8",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "document id"
+    },
+    {
+      "key": "sv9",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output {document:{id}}"
+    },
+    {
+      "key": "sv10",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sv11",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-speech-pane",
+      "name": "document.id, or a notice when absent"
+    },
+    {
+      "key": "sv12",
+      "kind": "message",
+      "source": "ll-speech-pane",
+      "target": "ll-client",
+      "name": "documents.download {id}"
+    },
+    {
+      "key": "sv13",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/documents.download/invocations"
+    },
+    {
+      "key": "sv14",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "documents.download {id}"
+    },
+    {
+      "key": "sv15",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Read the stored bytes"
+    },
+    {
+      "key": "sv16",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "content_type, content_base64, byte_len"
+    },
+    {
+      "key": "sv17",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output"
+    },
+    {
+      "key": "sv18",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sv19",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-speech-pane",
+      "name": "Audio data URI (at most 32 MiB) or a save link"
+    },
+    {
+      "key": "sv20",
+      "kind": "message",
+      "source": "ll-speech-pane",
+      "target": "ll-operator",
+      "name": "Player, save link or the server's notice"
+    },
+    {
+      "key": "st1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-transcribe-pane",
+      "name": "Choose a stored audio document"
+    },
+    {
+      "key": "st2",
+      "kind": "message",
+      "source": "ll-transcribe-pane",
+      "target": "ll-client",
+      "name": "documents.list {page:{limit:100}}"
+    },
+    {
+      "key": "st3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/documents.list/invocations"
+    },
+    {
+      "key": "st4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "documents.list"
+    },
+    {
+      "key": "st5",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "List the tenant's documents"
+    },
+    {
+      "key": "st6",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "Page of {id,title,content_type,body}"
+    },
+    {
+      "key": "st7",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output"
+    },
+    {
+      "key": "st8",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "st9",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-transcribe-pane",
+      "name": "Documents; audio documents preferred"
+    },
+    {
+      "key": "st10",
+      "kind": "message",
+      "source": "ll-transcribe-pane",
+      "target": "ll-client",
+      "name": "Reject an empty selection; invoke media.transcribe {document}"
+    },
+    {
+      "key": "st11",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/media.transcribe/invocations"
+    },
+    {
+      "key": "st12",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "media.transcribe {document}"
+    },
+    {
+      "key": "st13",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Resolve the audio document bytes"
+    },
+    {
+      "key": "st14",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "Bytes"
+    },
+    {
+      "key": "st15",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-audio-host",
+      "name": "Transcribe the audio"
+    },
+    {
+      "key": "st16",
+      "kind": "message",
+      "source": "ll-audio-host",
+      "target": "ll-action",
+      "name": "Transcript text"
+    },
+    {
+      "key": "st17",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Store the transcript as a document"
+    },
+    {
+      "key": "st18",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "document id"
+    },
+    {
+      "key": "st19",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output {document:{id}}"
+    },
+    {
+      "key": "st20",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "st21",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-transcribe-pane",
+      "name": "document.id, or a notice when absent"
+    },
+    {
+      "key": "st22",
+      "kind": "message",
+      "source": "ll-transcribe-pane",
+      "target": "ll-client",
+      "name": "documents.get {id}"
+    },
+    {
+      "key": "st23",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/documents.get/invocations"
+    },
+    {
+      "key": "st24",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "documents.get {id}"
+    },
+    {
+      "key": "st25",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Read the document row"
+    },
+    {
+      "key": "st26",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "title and optional body"
+    },
+    {
+      "key": "st27",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output"
+    },
+    {
+      "key": "st28",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "st29",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-transcribe-pane",
+      "name": "Inline transcript body, or no body"
+    },
+    {
+      "key": "st30",
+      "kind": "message",
+      "source": "ll-transcribe-pane",
+      "target": "ll-client",
+      "name": "documents.download {id} when the body is absent"
+    },
+    {
+      "key": "st31",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/documents.download/invocations"
+    },
+    {
+      "key": "st32",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "documents.download {id}"
+    },
+    {
+      "key": "st33",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Read the stored bytes"
+    },
+    {
+      "key": "st34",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "content_base64"
+    },
+    {
+      "key": "st35",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output"
+    },
+    {
+      "key": "st36",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "st37",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-transcribe-pane",
+      "name": "Save link for the transcript bytes"
+    },
+    {
+      "key": "st38",
+      "kind": "message",
+      "source": "ll-transcribe-pane",
+      "target": "ll-operator",
+      "name": "Transcript text or save link; a notice otherwise"
+    },
+    {
+      "key": "sr1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-record-pane",
+      "name": "Enter a public URL; start a recording or paste a Gherkin feature"
+    },
+    {
+      "key": "sr2",
+      "kind": "message",
+      "source": "ll-record-pane",
+      "target": "ll-client",
+      "name": "Reject a non-http(s) URL or an empty feature; invoke media.record_browser or media.run_gherkin"
+    },
+    {
+      "key": "sr3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/{action}/invocations"
+    },
+    {
+      "key": "sr4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-media-handler",
+      "name": "{action} request"
+    },
+    {
+      "key": "sr5",
+      "kind": "message",
+      "source": "ll-media-handler",
+      "target": "ll-queue",
+      "name": "Enqueue one job"
+    },
+    {
+      "key": "sr6",
+      "kind": "message",
+      "source": "ll-media-handler",
+      "target": "ll-api",
+      "name": "output {job_id}"
+    },
+    {
+      "key": "sr7",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sr8",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-record-pane",
+      "name": "job_id, or a notice that nothing was queued"
+    },
+    {
+      "key": "sr9",
+      "kind": "message",
+      "source": "ll-queue",
+      "target": "ll-worker",
+      "name": "Claim the job"
+    },
+    {
+      "key": "sr10",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-objects",
+      "name": "Write the recording, or the run outputs including report.json"
+    },
+    {
+      "key": "sr11",
+      "kind": "message",
+      "source": "ll-worker",
+      "target": "ll-store",
+      "name": "Record runner_run and one runner_artefact per output"
+    },
+    {
+      "key": "sr12",
+      "kind": "message",
+      "source": "ll-record-pane",
+      "target": "ll-client",
+      "name": "jobs.list (at most 30 reads, 2 s apart)"
+    },
+    {
+      "key": "sr13",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/jobs.list/invocations"
+    },
+    {
+      "key": "sr14",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-store",
+      "name": "Read the job projection"
+    },
+    {
+      "key": "sr15",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-api",
+      "name": "status and last_error"
+    },
+    {
+      "key": "sr16",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sr17",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-record-pane",
+      "name": "The job status"
+    },
+    {
+      "key": "sr18",
+      "kind": "message",
+      "source": "ll-record-pane",
+      "target": "ll-client",
+      "name": "GET /api/jobs/{id}/artefacts when succeeded"
+    },
+    {
+      "key": "sr19",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{id}/artefacts"
+    },
+    {
+      "key": "sr20",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-store",
+      "name": "artefacts_for_job over the latest attempt"
+    },
+    {
+      "key": "sr21",
+      "kind": "message",
+      "source": "ll-store",
+      "target": "ll-artefact-route",
+      "name": "[{name,content_type,bytes,sha256}] or []"
+    },
+    {
+      "key": "sr22",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-client",
+      "name": "JSON list"
+    },
+    {
+      "key": "sr23",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-record-pane",
+      "name": "Artefacts or an empty list"
+    },
+    {
+      "key": "sr24",
+      "kind": "message",
+      "source": "ll-record-pane",
+      "target": "ll-client",
+      "name": "GET /api/jobs/{id}/artefacts/{name} through the same-origin player"
+    },
+    {
+      "key": "sr25",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-artefact-route",
+      "name": "GET /api/jobs/{id}/artefacts/{name}"
+    },
+    {
+      "key": "sr26",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-objects",
+      "name": "Read the object_key bytes"
+    },
+    {
+      "key": "sr27",
+      "kind": "message",
+      "source": "ll-objects",
+      "target": "ll-artefact-route",
+      "name": "Bytes"
+    },
+    {
+      "key": "sr28",
+      "kind": "message",
+      "source": "ll-artefact-route",
+      "target": "ll-client",
+      "name": "Bytes, Content-Type, ETag sha256"
+    },
+    {
+      "key": "sr29",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-record-pane",
+      "name": "The same-origin artefact URL"
+    },
+    {
+      "key": "sr30",
+      "kind": "message",
+      "source": "ll-record-pane",
+      "target": "ll-operator",
+      "name": "Play or link each artefact; a failed or dead job shows last_error; an empty list is stated"
+    },
+    {
+      "key": "sd1",
+      "kind": "message",
+      "source": "ll-operator",
+      "target": "ll-design-pane",
+      "name": "Choose the captured-site document and enter a brief; submit"
+    },
+    {
+      "key": "sd2",
+      "kind": "message",
+      "source": "ll-design-pane",
+      "target": "ll-client",
+      "name": "Reject a brief under 8 characters or a missing document; documents.list"
+    },
+    {
+      "key": "sd3",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/documents.list/invocations"
+    },
+    {
+      "key": "sd4",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "documents.list"
+    },
+    {
+      "key": "sd5",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "List the tenant's documents"
+    },
+    {
+      "key": "sd6",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "Page of {id,title}"
+    },
+    {
+      "key": "sd7",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output"
+    },
+    {
+      "key": "sd8",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sd9",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-design-pane",
+      "name": "Documents"
+    },
+    {
+      "key": "sd10",
+      "kind": "message",
+      "source": "ll-design-pane",
+      "target": "ll-client",
+      "name": "invoke produce.redesign {document_id, brief, constraints?}"
+    },
+    {
+      "key": "sd11",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-api",
+      "name": "POST /api/actions/produce.redesign/invocations"
+    },
+    {
+      "key": "sd12",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-action",
+      "name": "produce.redesign"
+    },
+    {
+      "key": "sd13",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-document-store",
+      "name": "Load the document bytes hash-verified"
+    },
+    {
+      "key": "sd14",
+      "kind": "message",
+      "source": "ll-document-store",
+      "target": "ll-action",
+      "name": "Bytes"
+    },
+    {
+      "key": "sd15",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-inference",
+      "name": "One completion over the brief and the document"
+    },
+    {
+      "key": "sd16",
+      "kind": "message",
+      "source": "ll-inference",
+      "target": "ll-action",
+      "name": "Typed redesign {title,summary,changes}"
+    },
+    {
+      "key": "sd17",
+      "kind": "message",
+      "source": "ll-action",
+      "target": "ll-api",
+      "name": "output RedesignOut"
+    },
+    {
+      "key": "sd18",
+      "kind": "message",
+      "source": "ll-api",
+      "target": "ll-client",
+      "name": "200 output"
+    },
+    {
+      "key": "sd19",
+      "kind": "message",
+      "source": "ll-client",
+      "target": "ll-design-pane",
+      "name": "RedesignOut; a parse failure is a notice"
+    },
+    {
+      "key": "sd20",
+      "kind": "message",
+      "source": "ll-design-pane",
+      "target": "ll-operator",
+      "name": "Title, summary and ordered changes; an empty change list is stated honestly"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-studio-components",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 Content studio component surface",
+      "meta": {
+        "viewpoint": "Component",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "component"
+      },
+      "objects": [
+        {
+          "element": "cmp-studio",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cmp-web",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "iface-invoke",
+          "bounds": {
+            "x": 340,
+            "y": 40,
+            "w": 220,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "iface-artefacts",
+          "bounds": {
+            "x": 340,
+            "y": 130,
+            "w": 220,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "iface-documents",
+          "bounds": {
+            "x": 340,
+            "y": 220,
+            "w": 220,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "cmp-api",
+          "bounds": {
+            "x": 640,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cmp-actions",
+          "bounds": {
+            "x": 640,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cmp-store",
+          "bounds": {
+            "x": 640,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "cmp-media",
+          "bounds": {
+            "x": 940,
+            "y": 160,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "iface-objects",
+          "bounds": {
+            "x": 940,
+            "y": 40,
+            "w": 220,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "cmp-objects",
+          "bounds": {
+            "x": 940,
+            "y": 280,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "cmp-audio-host",
+          "bounds": {
+            "x": 640,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "cmp-inference",
+          "bounds": {
+            "x": 940,
+            "y": 400,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        }
+      ],
+      "connections": [
+        "cr1",
+        "cr2",
+        "cr3",
+        "cr4",
+        "cr5",
+        "cr6",
+        "cr7",
+        "cr8",
+        "cr9",
+        "cr10",
+        "cr11",
+        "cr12",
+        "cr13",
+        "cr14",
+        "cr15",
+        "cr16"
+      ]
+    },
+    {
+      "key": "view-decks-render-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 decks.render run",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "remote/md1,md2,md3,md4,md5,md6,md7,md8,md9,md10"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-decks-pane",
+          "bounds": {
+            "x": 240,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 440,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 640,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-decks-handler",
+          "bounds": {
+            "x": 840,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-renderer",
+          "bounds": {
+            "x": 1040,
+            "y": 40,
+            "w": 160,
+            "h": 560
+          },
+          "position": 5
+        }
+      ],
+      "connections": [
+        "md1",
+        "md2",
+        "md3",
+        "md4",
+        "md5",
+        "md6",
+        "md7",
+        "md8",
+        "md9",
+        "md10"
+      ]
+    },
+    {
+      "key": "view-media-job-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 media job and its artefacts read path",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/mm1..mm29"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-video-pane",
+          "bounds": {
+            "x": 230,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 420,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 610,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-media-handler",
+          "bounds": {
+            "x": 800,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-queue",
+          "bounds": {
+            "x": 990,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-worker",
+          "bounds": {
+            "x": 1180,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 6
+        },
+        {
+          "element": "ll-store",
+          "bounds": {
+            "x": 1370,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 7
+        },
+        {
+          "element": "ll-objects",
+          "bounds": {
+            "x": 1560,
+            "y": 40,
+            "w": 150,
+            "h": 900
+          },
+          "position": 8
+        }
+      ],
+      "connections": [
+        "mm1",
+        "mm2",
+        "mm3",
+        "mm4",
+        "mm5",
+        "mm6",
+        "mm7",
+        "mm8",
+        "mm9",
+        "mm10",
+        "mm11",
+        "mm12",
+        "mm13",
+        "mm14",
+        "mm15",
+        "mm16",
+        "mm17",
+        "mm18",
+        "mm19",
+        "mm20",
+        "mm21",
+        "mm22",
+        "mm23",
+        "mm24",
+        "mm25",
+        "mm26",
+        "mm27",
+        "mm28",
+        "mm29"
+      ]
+    },
+    {
+      "key": "view-speech-document-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 produce.speech document path",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/sv1,sv2,sv3,sv4,sv5,sv6,sv7,sv8,sv9,sv10,sv11,sv12,sv13,sv14,sv15,sv16,sv17,sv18,sv19,sv20"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-speech-pane",
+          "bounds": {
+            "x": 230,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 420,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 610,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-action",
+          "bounds": {
+            "x": 800,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-audio-host",
+          "bounds": {
+            "x": 990,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-document-store",
+          "bounds": {
+            "x": 1180,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 6
+        }
+      ],
+      "connections": [
+        "sv1",
+        "sv2",
+        "sv3",
+        "sv4",
+        "sv5",
+        "sv6",
+        "sv7",
+        "sv8",
+        "sv9",
+        "sv10",
+        "sv11",
+        "sv12",
+        "sv13",
+        "sv14",
+        "sv15",
+        "sv16",
+        "sv17",
+        "sv18",
+        "sv19",
+        "sv20"
+      ]
+    },
+    {
+      "key": "view-transcribe-document-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 media.transcribe document path",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/st1,st2,st3,st4,st5,st6,st7,st8,st9,st10,st11,st12,st13,st14,st15,st16,st17,st18,st19,st20,st21,st22,st23,st24,st25,st26,st27,st28,st29,st30,st31,st32,st33,st34,st35,st36,st37,st38"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-transcribe-pane",
+          "bounds": {
+            "x": 230,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 420,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 610,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-action",
+          "bounds": {
+            "x": 800,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-document-store",
+          "bounds": {
+            "x": 990,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-audio-host",
+          "bounds": {
+            "x": 1180,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 6
+        }
+      ],
+      "connections": [
+        "st1",
+        "st2",
+        "st3",
+        "st4",
+        "st5",
+        "st6",
+        "st7",
+        "st8",
+        "st9",
+        "st10",
+        "st11",
+        "st12",
+        "st13",
+        "st14",
+        "st15",
+        "st16",
+        "st17",
+        "st18",
+        "st19",
+        "st20",
+        "st21",
+        "st22",
+        "st23",
+        "st24",
+        "st25",
+        "st26",
+        "st27",
+        "st28",
+        "st29",
+        "st30",
+        "st31",
+        "st32",
+        "st33",
+        "st34",
+        "st35",
+        "st36",
+        "st37",
+        "st38"
+      ]
+    },
+    {
+      "key": "view-record-job-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 record_browser / run_gherkin job path",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/sr1,sr2,sr3,sr4,sr5,sr6,sr7,sr8,sr9,sr10,sr11,sr12,sr13,sr14,sr15,sr16,sr17,sr18,sr19,sr20,sr21,sr22,sr23,sr24,sr25,sr26,sr27,sr28,sr29,sr30"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-record-pane",
+          "bounds": {
+            "x": 230,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 420,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 610,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-media-handler",
+          "bounds": {
+            "x": 800,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-queue",
+          "bounds": {
+            "x": 990,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-worker",
+          "bounds": {
+            "x": 1180,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 6
+        },
+        {
+          "element": "ll-store",
+          "bounds": {
+            "x": 1370,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 7
+        },
+        {
+          "element": "ll-objects",
+          "bounds": {
+            "x": 1560,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 8
+        },
+        {
+          "element": "ll-artefact-route",
+          "bounds": {
+            "x": 1750,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 9
+        }
+      ],
+      "connections": [
+        "sr1",
+        "sr2",
+        "sr3",
+        "sr4",
+        "sr5",
+        "sr6",
+        "sr7",
+        "sr8",
+        "sr9",
+        "sr10",
+        "sr11",
+        "sr12",
+        "sr13",
+        "sr14",
+        "sr15",
+        "sr16",
+        "sr17",
+        "sr18",
+        "sr19",
+        "sr20",
+        "sr21",
+        "sr22",
+        "sr23",
+        "sr24",
+        "sr25",
+        "sr26",
+        "sr27",
+        "sr28",
+        "sr29",
+        "sr30"
+      ]
+    },
+    {
+      "key": "view-redesign-sequence",
+      "kind": "uml_diagram",
+      "name": "STUDIO \u2014 produce.redesign typed-output path",
+      "meta": {
+        "viewpoint": "Sequence",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "sequence",
+        "ordering": "global/sd1,sd2,sd3,sd4,sd5,sd6,sd7,sd8,sd9,sd10,sd11,sd12,sd13,sd14,sd15,sd16,sd17,sd18,sd19,sd20"
+      },
+      "objects": [
+        {
+          "element": "ll-operator",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 0
+        },
+        {
+          "element": "ll-design-pane",
+          "bounds": {
+            "x": 230,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 1
+        },
+        {
+          "element": "ll-client",
+          "bounds": {
+            "x": 420,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 2
+        },
+        {
+          "element": "ll-api",
+          "bounds": {
+            "x": 610,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 3
+        },
+        {
+          "element": "ll-action",
+          "bounds": {
+            "x": 800,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 4
+        },
+        {
+          "element": "ll-document-store",
+          "bounds": {
+            "x": 990,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 5
+        },
+        {
+          "element": "ll-inference",
+          "bounds": {
+            "x": 1180,
+            "y": 40,
+            "w": 160,
+            "h": 600
+          },
+          "position": 6
+        }
+      ],
+      "connections": [
+        "sd1",
+        "sd2",
+        "sd3",
+        "sd4",
+        "sd5",
+        "sd6",
+        "sd7",
+        "sd8",
+        "sd9",
+        "sd10",
+        "sd11",
+        "sd12",
+        "sd13",
+        "sd14",
+        "sd15",
+        "sd16",
+        "sd17",
+        "sd18",
+        "sd19",
+        "sd20"
+      ]
+    }
+  ]
+}
