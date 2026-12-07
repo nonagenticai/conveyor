@@ -683,7 +683,7 @@
       "evidence": [
         "actions: ops.k8s_* absent",
         "actions: ops.git_* absent",
-        "actions: ops.host_* found (ops.host_logs, ops.host_restart_unit, ops.host_status)",
+        "actions: ops.host_* found (ops.host_logs, ops.host_metrics, ops.host_restart_unit…)",
         "actions: ops.* found (ops.incident, ops.triage, ops.mitigate…)"
       ]
     },

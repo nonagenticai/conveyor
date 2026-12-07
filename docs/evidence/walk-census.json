@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "794b936a8c441e55d2e6b94986aca5318bb31e89",
+    "git_sha": "95f35661bc7f3ea3323b96d2e1f5ce1605157310",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 767,
-    "attrs": 730,
+    "actions": 770,
+    "attrs": 733,
     "manual": 37
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "d898cdd6714efd9af698f06a904f25af299b4978f50a3b3efbd4632eb8306aee",
-    "actions_json_sha256": "8c276418d3b555f087035ed474e93641629fffb9aad50341ef46c309a30c0211",
+    "actions_sha256": "bbac444078d3fc98a010f1c91312a240927de6e1dc19278fab7ded9f830391f3",
+    "actions_json_sha256": "3b0d60f0507aef24fef2130a190165872706ed51ea3ed6950c5b562d79d80384",
     "scope_map_entries": 80
   },
   "routes": [
@@ -7301,6 +7301,21 @@
       "status": "absent"
     },
     {
+      "name": "ops.dependency_health",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "ops.deployments",
       "source": "attr",
       "kind": "internal",
@@ -7371,6 +7386,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.host_metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7541,6 +7571,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "ops:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ops.stack",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
