@@ -141,7 +141,7 @@ async fn unclaimed_row_starts() {
 
     // The project exists BEFORE the start, so the start has to resolve it through the
     // tenant-scoped by-key read rather than create a second one.
-    let key = format!("BLOG-{}", SLUG.to_ascii_uppercase());
+    let key = conveyor_actions::blog_start::binding_key(ROW, SLUG);
     let existing = precreate_project(&fixture, &key).await;
 
     let started = call(

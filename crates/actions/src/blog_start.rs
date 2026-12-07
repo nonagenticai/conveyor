@@ -10,10 +10,14 @@
 //! so the card is written before the run starts, and the brief document is attached to the card
 //! before the run so the workflow's first node can address its id through `run.inputs`.
 //!
-//! **Row-level idempotency** is keyed on `(tenant, backlog_row, slug)`, carried in the project's
-//! `meta.blog` binding beside the card, brief and run ids. A replay returns the same ids; a card
-//! already in `DOING` is returned, never reopened. `ActionSpec.idempotent` alone is not enough —
-//! that store keys a caller-supplied `Idempotency-Key`, and this action must be safe without one.
+//! **Row-level idempotency** is keyed on `(tenant, backlog_row, slug)`, made physical by the
+//! deterministic project key `BLOG-<ROW>-<SLUG>` and the project's unique `(tenant, key)` index.
+//! A replay is answered **before the four claim signals are read**: once the article branch or PR
+//! exists — the intended next step — a repeat call must return the existing project/card/run/
+//! brief ids, never a `blog.claimed` refusal. The binding lives in the project's `meta.blog`;
+//! a caller-supplied `project_key` is advisory and cannot move the binding. A card already in
+//! `DOING` is returned, never reopened. `ActionSpec.idempotent` alone is not enough — that store
+//! keys a caller-supplied `Idempotency-Key`, and this action must be safe without one.
 //!
 //! **Lanes.** The domain has five list kinds (`intake`, `active`, `waiting`, `done`, `archive`);
 //! the plan's `READY` / `DOING` / `NEEDS-SPLIT` names are the board template's stages mapped onto
@@ -95,7 +99,9 @@ pub struct BlogStartIn {
     pub slug: String,
     /// The series the row names.
     pub series: String,
-    /// The project key. Absent means `BLOG-<SLUG>`.
+    /// Advisory only: the binding key is derived from `(backlog_row, slug)` and cannot be
+    /// changed here, so a replayed command with a different key still lands on the same
+    /// commissioning.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_key: Option<String>,
     /// The pinned homepage ref. Absent means `main`.
@@ -156,32 +162,20 @@ pub struct BlogStartOut {
     pub needs_split_reason: Option<String>,
 }
 
-/// The deterministic project key for a slug.
-fn project_key(input: &BlogStartIn, slug: &str) -> Result<String, ActionError> {
-    let key = match input.project_key.as_deref() {
-        Some(raw) => {
-            let key = raw.trim().to_ascii_uppercase();
-            let valid = !key.is_empty()
-                && key.len() <= 64
-                && key.bytes().all(|b| {
-                    b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
-                });
-            if !valid {
-                return Err(ActionError::new(
-                    422,
-                    "invalid_input",
-                    "project_key must be uppercase A-Z, 0-9, '_' or '-' (max 64)",
-                ));
-            }
-            key
-        }
-        None => {
-            let mut key = format!("BLOG-{}", slug.to_ascii_uppercase());
-            key.truncate(64);
-            key
-        }
-    };
-    Ok(key)
+/// The deterministic project key for `(backlog row, slug)`.
+///
+/// This is the row-level idempotency key the plan names, made physical: the project's unique
+/// `(tenant, key)` index is what makes two starts for one row converge, so the caller cannot
+/// change the key by supplying a different `project_key`. The caller's key is advisory (logged
+/// when it differs); the binding is always `BLOG-<ROW>-<SLUG>`.
+pub fn binding_key(backlog_row: &str, slug: &str) -> String {
+    let mut key = format!(
+        "BLOG-{}-{}",
+        backlog_row.trim().to_ascii_uppercase(),
+        slug.trim().to_ascii_uppercase()
+    );
+    key.truncate(64);
+    key
 }
 
 /// Map the board's five lanes onto the plan's six names. A missing lane is a 422.
@@ -424,7 +418,36 @@ async fn blog_start(
     let tenant = ctx.tenant;
     let actor = ctx.actor_id;
 
-    // ── the claim check, before any write ───────────────────────────────────────────────
+    // ── replay first: an existing binding is the answer, before any signal is read ───────
+    //
+    // Once the article branch or PR exists — the intended next step — a repeat call must still
+    // return the ids it commissioned. Reading the four signals first would turn that replay
+    // into a `blog.claimed` refusal, so the binding is the first thing this action consults.
+    let key = binding_key(&backlog_row, &slug);
+    if let Some(raw) = input.project_key.as_deref() {
+        let requested = raw.trim().to_ascii_uppercase();
+        if requested != key {
+            tracing::info!(
+                requested,
+                binding = %key,
+                "blog.start: project_key is advisory; the binding is keyed on the backlog row \
+                 and slug"
+            );
+        }
+    }
+    let existing = store::project::get_project_by_key_tx(&mut *tx, tenant, &key)
+        .await
+        .map_err(|error| store_error(error, "read the article project"))?;
+    if let Some(project) = existing.as_ref()
+        && let Some(binding) = project
+            .meta
+            .get(PROJECT_BINDING)
+            .filter(|value| value.is_object())
+    {
+        return replay_bound(tx, tenant, project, binding, &backlog_row, &slug, &key).await;
+    }
+
+    // ── a first start: the claim check, before any write ─────────────────────────────────
     let Some(github) = blog_commission::github_client(&mut *tx, &ctx).await else {
         return Err(ActionError::new(
             422,
@@ -472,12 +495,12 @@ async fn blog_start(
         ));
     }
 
-    // ── the project, resolved by its tenant-scoped key ──────────────────────────────────
-    let key = project_key(&input, &slug)?;
+    // ── the project, resolved by its deterministic tenant-scoped key ────────────────────
     // The insert carries NO binding: the binding is written only after the project's card and
     // run exist, so a returned binding is an existing commissioning, never this call's own
     // half-written insert. Two concurrent starts converge on `ON CONFLICT DO NOTHING`; the
-    // loser's read blocks until the winner commits, so it sees the winner's binding and replays.
+    // loser's read blocks until the winner commits, so it sees the winner's binding and replays
+    // in the check just below.
     let project = store::project::ensure_project_tx(
         &mut *tx,
         tenant,
@@ -505,30 +528,14 @@ async fn blog_start(
         other => store_error(other, "ensure the article project"),
     })?;
 
-    // A binding already on the project is the row-level replay key.
-    if let Some(existing) = project
+    // A concurrent winner may have committed its binding while this transaction blocked on the
+    // unique key. Replay it rather than open a second card.
+    if let Some(binding) = project
         .meta
         .get(PROJECT_BINDING)
         .filter(|value| value.is_object())
     {
-        let same = existing.get("backlog_row").and_then(Value::as_str)
-            == Some(backlog_row.as_str())
-            && existing.get("slug").and_then(Value::as_str) == Some(slug.as_str());
-        if !same {
-            return Err(ActionError::new(
-                409,
-                "blog.project_conflict",
-                format!(
-                    "project {key} is already bound to backlog row {:?}; the same slug cannot be \
-                     commissioned twice",
-                    existing
-                        .get("backlog_row")
-                        .and_then(Value::as_str)
-                        .unwrap_or("?")
-                ),
-            ));
-        }
-        return replay(tx, tenant, &project, existing).await;
+        return replay_bound(tx, tenant, &project, binding, &backlog_row, &slug, &key).await;
     }
 
     let (board_id, lanes) = ensure_article_board(&mut *tx, tenant, project.id).await?;
@@ -748,6 +755,38 @@ async fn move_card(
         .await
         .map_err(|error| store_error(error, "re-read the moved card"))?
         .ok_or_else(|| ActionError::resource_not_found("the moved article card"))
+}
+
+/// Replay a project that already carries a binding, or refuse a binding for another row.
+///
+/// The binding is keyed on `(backlog_row, slug)`; a project whose binding names another row is
+/// a different commissioning and must not be silently reused.
+async fn replay_bound(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    project: &Project,
+    binding: &Value,
+    backlog_row: &str,
+    slug: &str,
+    key: &str,
+) -> Result<HandlerOutput<BlogStartOut>, ActionError> {
+    let same = binding.get("backlog_row").and_then(Value::as_str) == Some(backlog_row)
+        && binding.get("slug").and_then(Value::as_str) == Some(slug);
+    if !same {
+        return Err(ActionError::new(
+            409,
+            "blog.project_conflict",
+            format!(
+                "project {key} is already bound to backlog row {:?}; the same slug cannot be \
+                 commissioned twice",
+                binding
+                    .get("backlog_row")
+                    .and_then(Value::as_str)
+                    .unwrap_or("?")
+            ),
+        ));
+    }
+    replay(tx, tenant, project, binding).await
 }
 
 /// Serve the existing binding: the same ids, or the same committed `needs_split` refusal.

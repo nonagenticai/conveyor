@@ -117,8 +117,8 @@ fn start_input() -> Value {
     })
 }
 
-/// @verify=B02.3 — each signal tested in isolation refuses the check, and the start writes no
-/// card.
+/// @verify=B02.3 — each signal tested in isolation refuses the check, an unreadable signal makes
+/// the verdict `unknown`, and the start writes no project, card or run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn claimed_signal_blocks() {
     let fixture = fixture(false, false).await;
@@ -214,9 +214,23 @@ async fn claimed_signal_blocks() {
         "the refusal names the signal that matched: {refused:?}"
     );
     assert_eq!(count(&fixture, "card").await, 0, "no card is created");
+
+    // A signal the transport cannot read is `unknown`, never `unclaimed`; a first start writes
+    // nothing.
+    fixture.stub.clear_artefacts().fail("branches");
+    let unknown = call(&fixture, "blog.start", start_input())
+        .await
+        .expect_err("an unreadable signal refuses closed");
+    assert_eq!(unknown.status, 422, "{unknown:?}");
+    assert_eq!(unknown.code, "blog.unknown", "{unknown:?}");
+    assert_eq!(count(&fixture, "project").await, 0);
+    assert_eq!(count(&fixture, "card").await, 0);
+    assert_eq!(count(&fixture, "run").await, 0);
 }
 
-/// @verify=B02.4 — starting twice starts once; the same ids come back and the card stays DOING.
+/// @verify=B02.4 — starting twice starts once. The replay is answered before the claim signals,
+/// so the article branch/PR existing (the intended next step) does not turn the replay into a
+/// refusal; and a different advisory `project_key` does not move the binding.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn replay_returns_same_ids() {
     let fixture = fixture(true, true).await;
@@ -228,14 +242,38 @@ async fn replay_returns_same_ids() {
     assert_eq!(first.status, 201, "{}", first.body);
     let first = output(&first).clone();
 
+    // The article branch exists now — the intended next step. A replay must still return the
+    // commissioned ids, not a `blog.claimed` refusal.
+    fixture.stub.branch(format!("publish/{SLUG}"));
     let second = call(&fixture, "blog.start", start_input())
         .await
-        .expect("the replay");
+        .expect("the replay is answered before the claim signals");
     assert_eq!(second.status, 200, "{}", second.body);
     let second = output(&second);
     assert_eq!(second["outcome"], "replayed", "{second}");
     for field in ["project_id", "card_id", "run_id", "brief_document_id"] {
         assert_eq!(first[field], second[field], "the same {field} is returned");
+    }
+
+    // A different advisory key cannot move the binding: identity is (tenant, row, slug).
+    let third = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "project_key": "A-DIFFERENT-KEY",
+            "claim_batches": 1
+        }),
+    )
+    .await
+    .expect("a different project_key still replays");
+    assert_eq!(third.status, 200, "{}", third.body);
+    let third = output(&third);
+    assert_eq!(third["outcome"], "replayed", "{third}");
+    for field in ["project_id", "card_id", "run_id", "brief_document_id"] {
+        assert_eq!(first[field], third[field], "the same {field} is returned");
     }
 
     assert_eq!(count(&fixture, "project").await, 1);
