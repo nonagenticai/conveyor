@@ -223,6 +223,8 @@ DATA=(
   "bash scripts/ci/tests/queue_alarm_test.sh"
   # #1470: the decision register's seed, its live rows and its published register are checked here.
   "bash scripts/ci/tests/seed_adr_register.sh"
+  # #1778: the L1 rows group by the portfolio membership the snapshot carries.
+  "bash scripts/ci/tests/portfolio_membership.sh"
 )
 
 SURFACES=(
