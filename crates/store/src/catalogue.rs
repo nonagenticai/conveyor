@@ -1,7 +1,7 @@
 //! The ONE vocabulary table: the eleven namespaces and the project-type matrix.
 //!
 //! `kind` has no CHECK in the migration on purpose (S03 §5): `CatalogueKind` is the
-//! vocabulary, and the matrix a project type carries is read here, not modelled as 280 rows.
+//! vocabulary, and the matrix a project type carries is read here, not modelled as 284 rows.
 
 use std::str::FromStr;
 
