@@ -60,3 +60,10 @@ from the live primary for the same tenant (`nonagentic`) in a read-only query an
 The read actions are the application surface (`architecture.iterations_get|list`,
 `benefits.dependency_list`); the snapshot omitting them is a recorded follow-up (#1710), not a
 claim that the rows are absent.
+
+## Freshness
+
+`scripts/ci/check-study-freshness.py --live` recomputes these figures from the live public
+snapshot (`/design/data/snapshot.js`) and fails when any of them differs from this directory's
+`figures.json`; the scheduled acceptance run (`acceptance.yml`) invokes it daily (#1708). A
+difference is answered by a re-measure with the procedure above — never by editing these figures.
