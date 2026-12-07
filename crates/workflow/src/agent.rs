@@ -485,6 +485,12 @@ impl Agent {
         self.prompt_sha256.as_deref()
     }
 
+    /// The model ref the router is asked for on every call — the other half of the step's
+    /// provenance pin (§B08.7), recorded so a run alone says which model produced an output.
+    pub fn model(&self) -> &str {
+        &self.model
+    }
+
     /// The `capability_agent` the executor resolved.
     pub fn capability_agent_id(&self) -> Option<Uuid> {
         self.capability_agent_id

@@ -895,3 +895,289 @@ async fn the_public_dod_row_states_the_evidence_source() {
         "the served DoD row states the evidence was executed: {dod:?}"
     );
 }
+
+// ── #1710: the three live-only surfaces the study evidence read out of band ──────────────────
+
+async fn programme_id(db: &common::TestDb, tenant: TenantId) -> Uuid {
+    sqlx::query_scalar("SELECT id FROM programme WHERE tenant_id = $1 LIMIT 1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("the fixture programme")
+}
+
+async fn insert_iteration(db: &common::TestDb, tenant: TenantId, project: Uuid) -> Uuid {
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scoped tx");
+    // The helper is called twice by the iterations test; the second call reuses the type.
+    let type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO artifact_type
+             (tenant_id, key, name, artifact_kind, phase_code, plateau, position)
+         VALUES ($1, 'adr_log', 'ADR log', 'catalog', 'a', 'hld', 0)
+         ON CONFLICT (tenant_id, key, phase_code, plateau)
+         DO UPDATE SET name = EXCLUDED.name
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the artifact type");
+    let iteration: Uuid = sqlx::query_scalar(
+        "INSERT INTO architecture_iteration (tenant_id, project_id, kind, ordinal, title)
+         VALUES ($1, $2, 'development', 1, 'Round one') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the iteration");
+    sqlx::query(
+        "INSERT INTO architecture_iteration_focus
+             (tenant_id, iteration_id, artifact_type_id, focus)
+         VALUES ($1, $2, $3, 'core')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(iteration)
+    .bind(type_id)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the focus");
+    tx.commit().await.expect("commit the iteration");
+    iteration
+}
+
+/// @verify=snapshot-iterations
+#[tokio::test]
+async fn snapshot_iterations_are_projected() {
+    let (db, f) = fixture().await;
+    let iteration = insert_iteration(&db, f.tenant, f.bound_project).await;
+    // A draft project is not portfolio work; its iteration must not reach the public record.
+    let hidden = insert_iteration(&db, f.tenant, f.draft_project).await;
+    let data = snapshot(&db, f.tenant).await;
+    let iterations = data.architecture["iterations"]
+        .as_array()
+        .expect("the iterations array");
+    let row = iterations
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(iteration.to_string()))
+        .expect("the bound project's iteration is public");
+    assert_eq!(row["project_key"], serde_json::json!("BOUND"));
+    assert_eq!(row["kind"], serde_json::json!("development"));
+    assert_eq!(row["ordinal"], serde_json::json!(1));
+    assert_eq!(row["title"], serde_json::json!("Round one"));
+    assert_eq!(
+        row["focus"],
+        serde_json::json!([{"artifact_type_key": "adr_log", "focus": "core"}]),
+        "the iteration carries its focus values: {row}"
+    );
+    assert!(
+        !iterations
+            .iter()
+            .any(|row| row["id"] == serde_json::json!(hidden.to_string())),
+        "a draft project's iteration stays out of the public record: {iterations:?}"
+    );
+}
+
+/// @verify=snapshot-benefit-dependencies
+#[tokio::test]
+async fn snapshot_benefit_dependencies_are_projected() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let from: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B1') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the dependent benefit");
+    let to: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B2') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the prerequisite benefit");
+    sqlx::query(
+        "INSERT INTO benefit_dependency (tenant_id, programme_id, benefit_id, depends_on_id)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .bind(from)
+    .bind(to)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the dependency edge");
+    tx.commit().await.expect("commit the edge");
+
+    let data = snapshot(&db, f.tenant).await;
+    let edges = data.msp["benefit_dependencies"]
+        .as_array()
+        .expect("the benefit dependencies array");
+    let edge = edges
+        .iter()
+        .find(|row| row["benefit_key"] == serde_json::json!("B1"))
+        .expect("the edge is public");
+    assert_eq!(
+        edge["depends_on_key"],
+        serde_json::json!("B2"),
+        "the edge names its target benefit key: {edge}"
+    );
+}
+
+/// @verify=snapshot-plan-bindings
+#[tokio::test]
+async fn snapshot_plan_bindings_are_projected() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let mut tx = store::begin_scoped(&db.owner, f.tenant)
+        .await
+        .expect("scoped tx");
+    let asset: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title, status)
+         VALUES ($1, 'benefits_realization_plan', 'plan-1', 'Plan one', 'approved')
+         RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the plan asset");
+    let profile: Uuid = sqlx::query_scalar(
+        "INSERT INTO benefit_profile (tenant_id, programme_id, reference)
+         VALUES ($1, $2, 'B9') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(programme)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the bound profile");
+    sqlx::query(
+        "INSERT INTO governed_asset_benefit_binding
+             (tenant_id, governed_asset_id, benefit_profile_id)
+         VALUES ($1, $2, $3)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(asset)
+    .bind(profile)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the binding");
+    tx.commit().await.expect("commit the binding");
+
+    let data = snapshot(&db, f.tenant).await;
+    let bindings = data.msp["plan_bindings"]
+        .as_array()
+        .expect("the plan bindings array");
+    let row = bindings
+        .iter()
+        .find(|row| row["plan_key"] == serde_json::json!("plan-1"))
+        .expect("the binding is public");
+    assert_eq!(
+        row["profile_key"],
+        serde_json::json!("B9"),
+        "the binding names its plan and profile keys: {row}"
+    );
+    assert!(
+        row.get("project_id").is_none(),
+        "the asset's project is a filter, not a published field: {row}"
+    );
+}
+
+/// @verify=portfolio-membership-snapshot — the programme and project rows name the portfolio they
+/// belong to: a programme keeps its own, a solo project its explicit membership, and a
+/// programme-bound project inherits its programme's (#1778, SPEC_V2 §5.1).
+#[tokio::test]
+async fn snapshot_rows_carry_their_portfolio_membership() {
+    let db = common::TestDb::fresh().await;
+    let tenant_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('portfolio-membership', 'Portfolio membership')
+         RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the tenant");
+    let tenant = TenantId::from_uuid(tenant_id).expect("non-nil tenant");
+    let portfolio: Uuid = sqlx::query_scalar(
+        "INSERT INTO portfolio (tenant_id, key, name)
+         VALUES ($1, 'programme-office', 'Programme office') RETURNING id",
+    )
+    .bind(tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the portfolio");
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, portfolio_id, name)
+         VALUES ($1, $2, 'Delivery programme') RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(portfolio)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the programme");
+    let mut tx = store::begin_scoped(&db.owner, tenant)
+        .await
+        .expect("scoped tx");
+    // The solo project names its portfolio explicitly: no programme to inherit from.
+    let mut solo_input = store::project::NewProject::new("SOLO", "The solo project");
+    solo_input.portfolio_id = Some(portfolio);
+    let solo = store::project::insert_project_tx(&mut tx, tenant, &solo_input)
+        .await
+        .expect("insert the solo project");
+    store::board::insert_board_tx(
+        &mut tx,
+        tenant,
+        &store::board::NewBoard::new(solo.id, "Solo board"),
+    )
+    .await
+    .expect("insert the solo board");
+    // A programme-bound project inherits its programme's portfolio.
+    let mut bound_input = store::project::NewProject::new("BOUND", "The bound project");
+    bound_input.programme_id = Some(programme);
+    let bound = store::project::insert_project_tx(&mut tx, tenant, &bound_input)
+        .await
+        .expect("insert the bound project");
+    store::board::insert_board_tx(
+        &mut tx,
+        tenant,
+        &store::board::NewBoard::new(bound.id, "Bound board"),
+    )
+    .await
+    .expect("insert the bound board");
+    tx.commit().await.expect("commit the fixture");
+
+    let data = snapshot(&db, tenant).await;
+    let programme_rows = data.programme["programme"].as_array().expect("programmes");
+    let row = programme_rows
+        .iter()
+        .find(|row| row["id"] == serde_json::json!(programme))
+        .expect("the programme row is public");
+    assert_eq!(
+        row["portfolio_id"],
+        serde_json::json!(portfolio),
+        "the programme names its portfolio: {row}"
+    );
+    for (name, id) in [
+        ("the solo project", solo.id),
+        ("the programme-bound project", bound.id),
+    ] {
+        let row = data.programme["projects"]
+            .as_array()
+            .expect("projects")
+            .iter()
+            .find(|row| row["id"] == serde_json::json!(id))
+            .unwrap_or_else(|| panic!("{name} is public"));
+        assert_eq!(
+            row["portfolio_id"],
+            serde_json::json!(portfolio),
+            "{name} names its portfolio: {row}"
+        );
+    }
+}

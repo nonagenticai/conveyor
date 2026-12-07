@@ -31,8 +31,8 @@ The hierarchy this plan builds on already exists:
 - **Project types are catalogue data.** `crates/store/src/seed.rs::catalogue()` inserts
   `catalogue_entry` rows from `CATALOGUE_EXPORT`, which is `include_str!("../../../seed/catalogue.json")`
   (compile-time embedded). A project type's `meta.phases` is its WBS phase template.
-- **The process catalogue is separate content**: `seed/processes/` holds 280 per-card-type
-  processes (70 card types × four list stages) plus named processes; `seed/processes/manifest.yaml`
+- **The process catalogue is separate content**: `seed/processes/` holds 284 per-card-type
+  processes (71 card types × four list stages) plus named processes; `seed/processes/manifest.yaml`
   is the generated index and says "do not hand-edit". `crates/store/src/process_seed.rs` parses,
   validates and applies it. `seed/processes/README.md` is explicit that there is **no universal
   tenant seed**; the install is `conveyor migrate --process-catalogue --tenant <slug>`, and it

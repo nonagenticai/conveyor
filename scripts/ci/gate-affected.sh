@@ -244,6 +244,13 @@ if ! bash scripts/ci/design-pack.sh --data; then
 fi
 
 CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
+# script or documentation. Any other path — crates, apps, seed, migrations, fixtures, a root
+# manifest, the image inputs — can change a Rust test's behaviour and keeps today's refusal.
+# The local gate must not demand the workspace suite the owner's 2026-11-20 direction keeps off
+# this host; CI's checks-shard still runs it.
+RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+  grep -Ev '^(\.github/|\.claude/|scripts/|docs/)|\.md$' || true)"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 GUARD="${CARGO_GUARD:-$HOME/.claude/scripts/cargo-guard.py}"
@@ -375,7 +382,9 @@ fi
 if [ -n "$CHANGED" ]; then
   TEST_PKGS="$(affected_test_packages "$BASE" "$HEAD")"
   if [ -n "$TEST_PKGS" ]; then
-    if [ -z "${TEST_DATABASE_URL:-}" ]; then
+    if [ -z "$RUST_SURFACE" ]; then
+      echo "check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI's checks-shard runs the full suite"
+    elif [ -z "${TEST_DATABASE_URL:-}" ]; then
       echo "REFUSED check 2b: the affected packages' tests need the test Postgres; set TEST_DATABASE_URL (gate.sh starts one)"
       failed=1
     else

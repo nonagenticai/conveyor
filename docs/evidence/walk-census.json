@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "39d9e8cf6eb900acd5a18a0e382e28ffb7ea229e",
+    "git_sha": "ee86546b5faf460095a3c409e7704fad121caf17",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 782,
-    "attrs": 746,
-    "manual": 36
+    "actions": 789,
+    "attrs": 747,
+    "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "b2a8552fdd0f2e18cd7c0199bf90f522f27dd956ba4b0bcebff0135d6f75dec9",
-    "actions_json_sha256": "295524835ad033d99dc389066c203942fa6d709d9693cec84be99211273ac6b6",
+    "actions_sha256": "9dbb84c465c7ffa4677cfda0be400a1e71975945aa9413cc2c5f99cadec3a516",
+    "actions_json_sha256": "32c932dad68e9a435a6c02aa6cbfe015b87fd5565f692f2620721864dad83966",
     "scope_map_entries": 80
   },
   "routes": [
@@ -3966,6 +3966,71 @@
       "status": "absent"
     },
     {
+      "name": "discovery.citations",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.paper",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.references",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.search",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.sources",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
       "name": "documents.compose",
       "source": "attr",
       "kind": "internal",
@@ -5576,6 +5641,21 @@
       "status": "absent"
     },
     {
+      "name": "jobs.get",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "jobs:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "jobs.list",
       "source": "attr",
       "kind": "internal",
@@ -6273,6 +6353,19 @@
     },
     {
       "name": "media.generate_image",
+      "source": "manual",
+      "kind": "external",
+      "effect": "spend",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 1200000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "media.generate_svg",
       "source": "manual",
       "kind": "external",
       "effect": "spend",

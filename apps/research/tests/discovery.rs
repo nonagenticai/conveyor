@@ -33,7 +33,7 @@ async fn stub_server() -> String {
     let router = Router::new()
         // Semantic Scholar: one work under a lowercase DOI.
         .route("/graph/v1/paper/search", get(semantic_scholar_search))
-        .route("/graph/v1/paper/{id}", get(missing))
+        .route("/graph/v1/paper/{id}", get(semantic_scholar_paper))
         // OpenAlex: the same work under an uppercase DOI URL.
         .route("/openalex/works", get(openalex_search))
         .route("/openalex/works/{id}", get(missing))
@@ -65,6 +65,20 @@ async fn semantic_scholar_search() -> Response {
             "citationCount": 42,
             "externalIds": {"DOI": "10.1000/ABC"}
         }]
+    }))
+    .into_response()
+}
+
+async fn semantic_scholar_paper(AxumPath(_id): AxumPath<String>) -> Response {
+    axum::Json(json!({
+        "paperId": "abc123",
+        "title": "The Goal",
+        "abstract": "A process of ongoing improvement.",
+        "authors": [{"name": "Eliyahu Goldratt"}],
+        "year": 1984,
+        "venue": "North River Press",
+        "citationCount": 42,
+        "externalIds": {"DOI": "10.1000/ABC"}
     }))
     .into_response()
 }
@@ -101,6 +115,8 @@ fn config(base: &str) -> Config {
         bind_host: HOST.to_string(),
         bind_port: 0,
         request_timeout_seconds: 5.0,
+        database_url: None,
+        db_max_connections: 1,
         semantic_scholar: endpoint(format!("{base}/graph/v1")),
         arxiv: endpoint(format!("{base}/arxiv")),
         pubmed: endpoint(format!("{base}/pubmed")),
@@ -176,7 +192,7 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
 async fn every_adapter_declares_what_it_can_do() {
     // @verify=discovery-sources-listed
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = fetch_get(&app, "/api/discovery/sources").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let sources = body["sources"].as_array().expect("sources");
@@ -215,7 +231,7 @@ async fn every_adapter_declares_what_it_can_do() {
 async fn one_query_federates_and_deduplicates() {
     // @verify=discovery-search-deduped
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = post(
         &app,
         "/api/discovery/search",
@@ -242,7 +258,7 @@ async fn one_query_federates_and_deduplicates() {
 async fn one_unhealthy_source_does_not_fail_the_search() {
     // @verify=discovery-source-failure-contained
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
     let (status, body) = post(
         &app,
         "/api/discovery/search",
@@ -267,7 +283,7 @@ async fn one_unhealthy_source_does_not_fail_the_search() {
 async fn a_source_without_graph_support_says_so() {
     // @verify=discovery-graph-honest
     let base = stub_server().await;
-    let app = build_app(AppState::new(config(&base)).expect("state"));
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
 
     // Named explicitly: refused, never an empty list standing in for support.
     let (status, body) = fetch_get(
@@ -300,4 +316,44 @@ async fn a_source_without_graph_support_says_so() {
         !queried.iter().any(|name| name == "openlibrary"),
         "an incapable source is never asked: {body}"
     );
+}
+
+/// The body-carrying forms the conveyor action surface dispatches are the
+/// path forms with the id moved into the body.
+#[tokio::test]
+async fn the_body_carrying_reads_match_the_path_form() {
+    let base = stub_server().await;
+    let app = build_app(AppState::new(config(&base)).await.expect("state"));
+
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/read",
+        &json!({"id": "doi:10.1000/abc"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["work"]["title"], "The Goal", "{body}");
+
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/references",
+        &json!({"id": "doi:10.1000/abc", "sources": "openlibrary"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "source_lacks_graph", "{body}");
+
+    let (status, body) = post(
+        &app,
+        "/api/discovery/papers/citations",
+        &json!({"id": "doi:10.1000/abc"}),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["results"].is_array(), "{body}");
+
+    // A body without the id is the service's own typed refusal, not a 500.
+    let (status, body) = post(&app, "/api/discovery/papers/read", &json!({})).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(body["error"]["code"], "invalid_request", "{body}");
 }

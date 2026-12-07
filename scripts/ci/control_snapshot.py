@@ -14,11 +14,16 @@ What is measured:
   * `hold` labels (the janitor's veto);
   * open units grouped by their `status:*` label;
   * claimed branches (`refs/heads/issue/<n>-*`) and their heads;
+  * active lanes against the WIP cap (`wip.py`'s `LANE_CAP`), so the page shows a breach;
+  * the declared standards categories, and whether any in-scope category lost its population
+    (`standards_coverage.py`; exempt zeros are reported with their reason and owning issue);
+  * whether the canonical record route leads or trails its static export
+    (`check-record-agreement.sh --json`), with both counts, the lag and the id deltas;
   * merge-queue entries with their wait at measurement time, and merge latency (opened → merged)
     over the most recently merged pull requests.
 
-Never fabricates: a section that cannot be read is `null` and its failure is named in `errors`.
-The pack is built in one pass and the file is written atomically.
+Never fabricates: a section that cannot be read is `null` (or `ok: null` for agreement) and its
+failure is named in `errors`. The pack is built in one pass and the file is written atomically.
 
 Usage:
     python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
@@ -41,13 +46,26 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+# The sibling instruments live beside this file, and this script runs under `-I` in the design
+# pack's gate (isolated mode drops the script directory from sys.path).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import standards_coverage  # noqa: E402 — the coverage gate's single source (#1776 P1)
+import wip  # noqa: E402 — the WIP cap's single source (#1776 P3)
+
 SCHEMA = "conveyor-control/v1"
 STALE_AFTER_SECONDS = 6 * 60 * 60  # the page labels a reading older than this STALE
 BUCKETS = ("failure", "cancelled", "in-progress", "skipped", "success", "unknown")
 FAILURE_CONCLUSIONS = {"failure", "timed_out", "startup_failure", "action_required"}
 SKIPPED_CONCLUSIONS = {"skipped", "neutral", "stale"}
 ISSUE_REF = re.compile(r"^refs/heads/issue/(?P<n>[0-9]+)-")
+LANE_HEAD_REF = re.compile(r"^issue/(?P<n>[0-9]+)(?:-|$)")  # an open PR's head ref, e.g. `issue/950-x`
 STATUS_LABEL = re.compile(r"^status:")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+AGREEMENT_SCRIPT = Path(__file__).resolve().parent / "check-record-agreement.sh"
+AGREEMENT_SCHEMA = "record-agreement/v1"
+LIVE_RECORD_URL = "https://conveyor.nonagentic.ai/design/data/standards.json"
+FALLBACK_RECORD_FILE = "docs/design/data/standards.json"
+AGREEMENT_TIMEOUT_SECONDS = 45
 
 
 class ControlError(RuntimeError):
@@ -152,6 +170,23 @@ def parse_issue_branches(text: str) -> list[dict]:
         branches.append({"ref": ref.removeprefix("refs/heads/"), "head_sha": sha,
                          "issue": int(match.group("n"))})
     return sorted(branches, key=lambda b: (b["issue"], b["ref"]))
+
+
+def lane_numbers(claims: list[dict] | None, heads: list[str] | None) -> list[int] | None:
+    """Unique issue numbers with a live claim branch or an open PR on one — board.py's lane.
+
+    The union is deliberate (a lane usually produces both, counted once). `None` for both
+    sources means the lane count could not be read: it is unknown, never zero. A readable
+    source contributes only its own evidence.
+    """
+    if claims is None and heads is None:
+        return None
+    numbers = {branch["issue"] for branch in claims or []}
+    for head in heads or []:
+        match = LANE_HEAD_REF.match(head or "")
+        if match:
+            numbers.add(int(match.group("n")))
+    return sorted(numbers)
 
 
 def parse_queue(payload: dict, measured: datetime) -> list[dict]:
@@ -265,6 +300,92 @@ def claimed_branches(repo: str) -> list[dict]:
 
 
 # ------------------------------------------------------------------------------------ collecting
+
+
+def coverage_reading(
+    errors: list[str],
+    seed_path: Path | None = None,
+    record_path: Path | None = None,
+    exemptions_path: Path | None = None,
+) -> dict | None:
+    """The seed's declared categories against the committed record, or `None` on any error.
+
+    In scope = the template is mandatory and not `due: false`; an in-scope category with no
+    artefact row is a zero. A zero in the exemption table (the embedded baseline from
+    `standards_coverage.DEFAULT_EXEMPTIONS` unless a file replaces it) is reported with its
+    reason and owning issue, never hidden; an unexempt zero fails `ok`. Any loader failure is
+    `None` plus a named error, because the page must render unknown rather than a green.
+    """
+    try:
+        templates = standards_coverage.load_seed(seed_path or standards_coverage.DEFAULT_SEED)
+        counts = standards_coverage.load_record(record_path or standards_coverage.DEFAULT_RECORD)
+        exemptions = standards_coverage.load_exemptions(exemptions_path)
+        scope, zero, exempt = standards_coverage.evaluate(templates, counts, exemptions)
+    except Exception as error:  # InputError, and any loader surprise, is a null reading
+        errors.append(f"category coverage: {error}")
+        return None
+    return {
+        "schema": standards_coverage.SCHEMA,
+        "ok": not zero,
+        "categories_total": len(templates),
+        "in_scope": len(scope),
+        "zero": zero,
+        "exemptions": {category: exemptions[category] for category in exempt},
+    }
+
+
+def parse_agreement(returncode: int, stdout: str, errors: list[str]) -> dict:
+    """The `record-agreement/v1` envelope, or `{"ok": null, "reason": ...}`.
+
+    A divergence (exit 1) is a genuine reading and is returned as measured, deltas included.
+    An unreadable input (exit 2), a missing/mismatched schema or a non-boolean `ok` is
+    `ok: null` with the failure named — the page must say unknown, never green.
+    """
+    try:
+        payload = json.loads(stdout)
+    except ValueError:
+        payload = None
+    if (
+        not isinstance(payload, dict)
+        or payload.get("schema") != AGREEMENT_SCHEMA
+        or not isinstance(payload.get("ok"), bool)
+    ):
+        reason = (
+            f"the agreement check printed no parseable {AGREEMENT_SCHEMA} envelope "
+            f"(exit {returncode})"
+        )
+        errors.append(f"record agreement: {reason}")
+        return {"ok": None, "reason": reason}
+    if returncode == 2:
+        reason = str(payload.get("reason") or "an input could not be read")
+        errors.append(f"record agreement: {reason}")
+        return {"ok": None, "reason": reason}
+    if returncode not in (0, 1):
+        reason = (
+            f"the agreement check exited {returncode}: "
+            f"{payload.get('reason') or 'no reason printed'}"
+        )
+        errors.append(f"record agreement: {reason}")
+        return {"ok": None, "reason": reason}
+    return payload
+
+
+def agreement_reading(errors: list[str]) -> dict:
+    """Run the agreement check: the live route's canonical record against the pack's export."""
+    command = [
+        str(AGREEMENT_SCRIPT),
+        "--json",
+        "--live-url", LIVE_RECORD_URL,
+        "--fallback-file", FALLBACK_RECORD_FILE,
+    ]
+    try:
+        cp = subprocess.run(command, capture_output=True, text=True, cwd=REPO_ROOT,
+                            timeout=AGREEMENT_TIMEOUT_SECONDS)
+    except (subprocess.SubprocessError, OSError) as error:
+        reason = f"the agreement check did not run: {error}"
+        errors.append(f"record agreement: {reason}")
+        return {"ok": None, "reason": reason}
+    return parse_agreement(cp.returncode, cp.stdout, errors)
 
 
 def section(errors: list[str], label: str, fn):
@@ -382,6 +503,15 @@ def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> 
 
     latency = section(errors, "merge latency median", latency)
 
+    # The two readings the page must never invent: category coverage and record agreement.
+    coverage = coverage_reading(errors)
+    agreement = agreement_reading(errors)
+
+    lanes = lane_numbers(
+        claims,
+        [row["head"] for row in pull_rows] if pulls is not None else None,
+    )
+
     source_sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA")
     if not source_sha:
         try:
@@ -403,10 +533,15 @@ def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> 
             "open_units": units["open"] if units else None,
             "claim_branches": len(claims) if claims is not None else None,
             "queue_entries": len(queue) if queue is not None else None,
+            "cap": wip.LANE_CAP,
+            "active_lanes": len(lanes) if lanes is not None else None,
+            "over_cap": (len(lanes) >= wip.LANE_CAP) if lanes is not None else None,
             "failing_pull_requests": sum(1 for row in pull_rows if row["state"] == "failure"),
             "cancelled_only_pull_requests": sum(1 for row in pull_rows
                                                 if row["state"] == "cancelled"),
         },
+        "coverage": coverage,
+        "agreement": agreement,
         "pull_requests": pull_rows if pulls is not None else None,
         "check_counts": check_counts if pulls is not None else None,
         "holds": holds if pulls is not None else None,
@@ -544,6 +679,72 @@ def self_test() -> bool:
     check("no merged pull request is unknown, not zero",
           _raises(lambda: median_latency([{"created_at": "2026-12-04T10:00:00Z",
                                            "merged_at": None}], 30)))
+
+    # The WIP cap's lane evidence: a claim branch and an open PR on one issue are one lane, a
+    # non-issue head is no lane, and an unread source is unknown, never zero.
+    lanes = lane_numbers(
+        [{"issue": 1776}, {"issue": 950}],
+        ["issue/1776-control-surface", "issue/951-second", "automation/refresh", ""],
+    )
+    check("active lanes de-duplicate claim branches and PR heads", lanes == [950, 951, 1776],
+          json.dumps(lanes))
+    check("an unreadable lane source is unknown, not zero", lane_numbers(None, None) is None)
+    check("a readable source contributes only its evidence",
+          lane_numbers([{"issue": 950}], None) == [950])
+
+    # Coverage: a valid seed/record is a reading; a malformed input is null + a named error.
+    with tempfile.TemporaryDirectory(prefix="control-coverage-") as raw_tmp:
+        tmp = Path(raw_tmp)
+        seed = tmp / "seed.json"
+        record = tmp / "record.json"
+        seed.write_text(json.dumps({"templates": {
+            "covered": {"mandatory": True},
+            "future": {"mandatory": True, "due": False},
+        }}), encoding="utf-8")
+        record.write_text(json.dumps({"artefacts": [{"id": "a", "category": "covered"}]}),
+                          encoding="utf-8")
+        coverage_errors: list[str] = []
+        coverage = coverage_reading(coverage_errors, seed, record)
+        check("a covered category is a green reading",
+              isinstance(coverage, dict) and coverage["ok"] is True
+              and coverage["zero"] == [] and coverage["in_scope"] == 1
+              and coverage_errors == [], json.dumps(coverage))
+        broken = tmp / "broken.json"
+        broken.write_text("{not json", encoding="utf-8")
+        coverage_errors = []
+        check("a malformed coverage input is null, never a green",
+              coverage_reading(coverage_errors, broken, record) is None
+              and bool(coverage_errors)
+              and coverage_errors[0].startswith("category coverage:"),
+              json.dumps(coverage_errors))
+
+    # Agreement: a divergence is a reading (deltas included); an unreadable input or an
+    # unparseable envelope is `ok: null` with the failure named — never green, never zero.
+    divergent = json.dumps({
+        "schema": "record-agreement/v1", "ok": False, "live_count": 1801,
+        "fallback_count": 1814, "lag": 1852, "fallback_only": ["x"], "canonical_only": [],
+        "reason": "the static export leads the canonical record by 13 artefacts",
+    })
+    agreement_errors: list[str] = []
+    agreement = parse_agreement(1, divergent, agreement_errors)
+    check("a divergence is returned as measured, not as unknown",
+          agreement["ok"] is False and agreement["fallback_only"] == ["x"]
+          and agreement_errors == [], json.dumps(agreement))
+    agreement_errors = []
+    agreement = parse_agreement(
+        2,
+        json.dumps({"schema": "record-agreement/v1", "ok": False,
+                    "reason": "the canonical URL did not answer"}),
+        agreement_errors,
+    )
+    check("an unreadable agreement input is ok: null with the reason named",
+          agreement == {"ok": None, "reason": "the canonical URL did not answer"}
+          and agreement_errors == ["record agreement: the canonical URL did not answer"],
+          json.dumps(agreement))
+    agreement_errors = []
+    check("an unparseable agreement output is ok: null",
+          parse_agreement(0, "not json", agreement_errors)["ok"] is None
+          and bool(agreement_errors))
 
     passed = 0
     for label, ok, detail in cases:

@@ -534,7 +534,7 @@ fn definition_in_seed_matches_the_rust_builder() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../seed/processes/workflows/catalogue.yaml");
     let raw = std::fs::read_to_string(&path).expect("read the workflow seed");
-    let envelope: Envelope = serde_yaml::from_str(&raw).expect("the workflow seed parses");
+    let envelope: Envelope = serde_saphyr::from_str(&raw).expect("the workflow seed parses");
     let seeded = envelope
         .workflows
         .iter()

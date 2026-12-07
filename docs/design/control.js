@@ -1,10 +1,12 @@
-/* Build control — the build's live queue, WIP, claims, holds and terminal check states.
+/* Build control — the build's live queue, WIP against its cap, claims, holds, terminal check
+ * states, standards category coverage and canonical-vs-export record agreement.
  *
  * The data is `docs/control.json`, written by the design-pack publish from the GitHub API at
  * publish time (scripts/ci/control_snapshot.py) and served beside this page. Nothing here is a
  * fixture: an unreadable field arrives as `null` with its failure in `errors[]`, and the page
  * says "unknown" rather than inventing a number. A snapshot older than its own
  * `stale_after_seconds` is labelled STALE — the previous publish stood, and the reading is old.
+ * A coverage or agreement reading that is absent or `ok: null` renders as unknown, never green.
  *
  * A cancelled check run is NOT a failure (measured 2026-12-04: four PRs' red "Check the label
  * contract" rows were cancelled runs, e.g. #1552 at 18:07Z). Runs are collapsed to the latest
@@ -208,6 +210,80 @@ window.ControlPack = (function () {
     );
   }
 
+  // #1776 P4: the standards categories the seed declares against the record's artefact rows.
+  // `ok: true` with the exempt zeros named (reason + owning issue); `ok: false` lists the
+  // unexempt zeros; an absent or `ok: null` reading is unknown, never covered.
+  function coveragePanel(coverage) {
+    const attr = 'id="control-coverage" data-control-coverage="1"';
+    if (!coverage || typeof coverage !== "object" || coverage.ok == null)
+      return panel(
+        "Category coverage",
+        `<div class="v2-gate bad">${unknown} — the standards categories could not be compared with the record at publish time.</div>`,
+        attr,
+      );
+    const exemptions =
+      coverage.exemptions && typeof coverage.exemptions === "object"
+        ? Object.entries(coverage.exemptions).sort(([a], [b]) => a.localeCompare(b))
+        : [];
+    const exemptList = exemptions.length
+      ? `<ul class="muted" style="margin:8px 0 0 18px">${exemptions
+          .map(
+            ([category, entry]) =>
+              `<li>${mono(category)} — ${esc(
+                entry && entry.reason ? entry.reason : "no reason recorded",
+              )} (owner ${esc(entry && entry.owner ? entry.owner : "unnamed")})</li>`,
+          )
+          .join("")}</ul>`
+      : "";
+    const verdict = coverage.ok
+      ? `<div class="v2-gate ok"><strong>covered</strong> ${esc(
+          coverage.in_scope,
+        )} in-scope categories of ${esc(
+          coverage.categories_total,
+        )} declared carry at least one artefact row.</div>`
+      : `<div class="v2-gate bad"><strong>ZERO CATEGORIES</strong> ${(coverage.zero || [])
+          .map((category) => mono(category))
+          .join(", ")} — in scope, no artefact row, no exemption.</div>`;
+    return panel("Category coverage", verdict + exemptList, attr);
+  }
+
+  // #1776 P2/P4: the live route's canonical record against the pack's static export. The two
+  // counts and the lag are always named; a divergence is "EXPORT LEADS" with the id deltas.
+  function agreementPanel(agreement) {
+    const attr = 'id="control-agreement" data-control-agreement="1"';
+    if (!agreement || typeof agreement !== "object" || agreement.ok == null) {
+      const why =
+        agreement && agreement.reason
+          ? ` <small class="muted">${esc(agreement.reason)}</small>`
+          : "";
+      return panel(
+        "Record agreement",
+        `<div class="v2-gate bad">${unknown} — the canonical record and its export were not compared at publish time.${why}</div>`,
+        attr,
+      );
+    }
+    const rows = kv([
+      ["Canonical (live route)", count(agreement.live_count)],
+      ["Static export (pack)", count(agreement.fallback_count)],
+      [
+        "X-Record-Lag",
+        agreement.lag == null ? '<span class="muted">absent</span>' : esc(String(agreement.lag)),
+      ],
+    ]);
+    const deltas = (values) =>
+      (values || []).length ? esc(values.join(", ")) : '<span class="muted">none</span>';
+    const verdict = agreement.ok
+      ? `<div class="v2-gate ok"><strong>agreement</strong> the export does not lead the canonical record${
+          agreement.reason ? ` — ${esc(agreement.reason)}` : ""
+        }.</div>`
+      : `<div class="v2-gate bad"><strong>EXPORT LEADS</strong> ${esc(
+          agreement.reason || "the record copies disagree",
+        )}<br />fallback-only: ${deltas(agreement.fallback_only)}<br />canonical-only: ${deltas(
+          agreement.canonical_only,
+        )}</div>`;
+    return panel("Record agreement", rows + verdict, attr);
+  }
+
   function render(snapshot, nowMs) {
     if (!snapshot || snapshot.schema !== "conveyor-control/v1")
       return `<div class="v2-gate bad"><strong>UNREADABLE SNAPSHOT</strong> The file does not carry the <span class="mono">conveyor-control/v1</span> schema. The page states no queue rather than inventing one.</div>`;
@@ -223,10 +299,25 @@ window.ControlPack = (function () {
       ["Merge-queue entries", count(wip.queue_entries)],
       ["Measured", `${esc(snapshot.measured_at || "unknown")} · ${esc(fresh.text)}`],
     ];
+    // #1776 P3/P4: the owner re-introduced the WIP cap on 2026-12-07. The cap line names the
+    // count, the cap and the breach; an unread lane count is unknown, never "under cap".
+    const capLine = (() => {
+      if (wip.cap == null || wip.active_lanes == null)
+        return '<p class="muted" style="margin-bottom:0">The WIP cap could not be read: no active-lane count was measured.</p>';
+      const cap = Number(wip.cap);
+      const lanes = Number(wip.active_lanes);
+      const over = wip.over_cap == null ? lanes >= cap : Boolean(wip.over_cap);
+      const state = over ? `over by ${Math.max(0, lanes - cap)}` : "under cap";
+      return `<p class="muted" style="margin-bottom:0">cap ${esc(cap)} · ${esc(
+        lanes,
+      )} active lanes · ${esc(
+        state,
+      )}. A new claim at the cap is refused unless an audited override is recorded (owner direction 2026-12-07).</p>`;
+    })();
     const wipPanel = panel(
       "Work in progress",
-      kv(wipRows) +
-        '<p class="muted" style="margin-bottom:0">No cap is applied here (owner decision 2026-12-04): the page reports the queue, it does not gate it.</p>',
+      kv(wipRows) + capLine,
+      'id="control-wip" data-control-wip="1"',
     );
 
     const counts = snapshot.check_counts;
@@ -342,7 +433,11 @@ window.ControlPack = (function () {
           )} threshold. The publish that would refresh it has not run since; nothing on this page is current.</div>`
         : "";
 
-    return `${staleNote}<div class="v2-split">${wipPanel}${countsPanel}</div>${groupBlock}${unitsPanel}${claimsPanel}${queuePanel}${errorsPanel}`;
+    const readingsPanel = `<div class="v2-split">${coveragePanel(
+      snapshot.coverage,
+    )}${agreementPanel(snapshot.agreement)}</div>`;
+
+    return `${staleNote}<div class="v2-split">${wipPanel}${countsPanel}</div>${readingsPanel}${groupBlock}${unitsPanel}${claimsPanel}${queuePanel}${errorsPanel}`;
   }
 
   function ribbon(snapshot, nowMs, target) {
@@ -368,7 +463,7 @@ window.ControlPack = (function () {
     const nonce = String(Date.now()) + String(Math.random()).slice(2, 8);
     const shell = `<div class="page enterprise control-page">${api.header(
       "Build control",
-      "The build's live queue, WIP, claims, holds and terminal check states, measured when the design pack was published. A cancelled run is not a failure; a reading older than its threshold is labelled stale.",
+      "The build's live queue, WIP against its cap, claims, holds, terminal check states, standards category coverage and canonical-vs-export record agreement, measured when the design pack was published. A cancelled run is not a failure; a reading older than its threshold is labelled stale, and an absent reading is unknown.",
       "",
       "PROGRAMME / BUILD CONTROL",
     )}<div class="v2-ribbon" role="note" id="control-ribbon"><strong id="control-state">READING</strong><span id="control-measured">docs/control.json</span><span class="v2-src" id="control-age">loading…</span></div><div id="control-body" data-control-token="${esc(nonce)}"><div class="v2-gate">Reading <span class="mono">docs/control.json</span>…</div></div></div>`;

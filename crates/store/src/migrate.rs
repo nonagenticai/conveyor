@@ -650,6 +650,9 @@ mod tests {
                 // #1735 P1: the benchmark case session's ref on the measured case; the comment
                 // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
                 (150, "benchmark case session".to_owned()),
+                // #1720 B08.7: the nullable (prompt_sha256, model_ref) provenance pair on an
+                // agent step; in-flight runs stay NULL, never backfilled (0151_run_step_provenance.sql).
+                (151, "run step provenance".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

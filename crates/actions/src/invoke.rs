@@ -345,6 +345,10 @@ pub struct HandlerCtx {
     /// The build identity of the process answering (#1317). The image's own stamp — a transport
     /// supplies the `Config` it started with, never a caller. `None` fields mean "not stamped".
     pub build: crate::build::BuildIdentity,
+    /// The integration credentials the transport supplied (#1480). The HTTP door takes them from
+    /// its `Config`; every other door reads the process environment. An unset token is `None`,
+    /// never a guess — an action that needs it refuses rather than calling anonymously.
+    pub sources: crate::sources::IntegrationSources,
 }
 
 impl HandlerCtx {
@@ -611,6 +615,20 @@ impl ActionError {
             422,
             "action-external-refused",
             format!("{service} refused the call with {status} ({cause})"),
+        )
+    }
+
+    /// `503` for an external service that answered with a WAIT, not a refusal: 408 (request
+    /// timeout), 425 (too early) and 429 (too many requests).
+    ///
+    /// The ledger classifies these as an `outage`; the run executor retries an error whose status
+    /// is `>= 500`, so a 4xx status here would fail a run whose own row says outage (#1697). The
+    /// caller sees a 503 — try again later — which is the truth.
+    pub fn upstream_throttled(service: &str, status: u16) -> Self {
+        Self::new(
+            503,
+            "action-upstream-throttled",
+            format!("{service} is throttled with {status}"),
         )
     }
 
@@ -1536,25 +1554,29 @@ pub async fn invoke(
         request,
         None,
         crate::build::BuildIdentity::from_env(),
+        crate::sources::IntegrationSources::from_env(),
     )
     .await
 }
 
-/// [`invoke`] with the serving process's build identity supplied by the transport.
+/// [`invoke`] with the serving process's build identity and integration sources supplied by the
+/// transport.
 ///
 /// The HTTP door knows the `Config` it was started with (parsed once from the image
 /// environment); a handler that reports the build must answer with THAT value, not re-read a
-/// mutable process environment. Tests use this seam to pin a build without `set_var`
-/// (`Running::start_with_config`). Every other transport keeps [`invoke`] and therefore the
-/// process environment — the same values in production, where `Config` came from it.
+/// mutable process environment, and a handler that calls GitHub must use THAT read token
+/// (#1480). Tests use this seam to pin both without `set_var` (`Running::start_with_config`).
+/// Every other transport keeps [`invoke`] and therefore the process environment — the same
+/// values in production, where `Config` came from it.
 pub async fn invoke_with_build(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
     request: InvokeRequest,
     build: crate::build::BuildIdentity,
+    sources: crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
-    invoke_with_timeout(pool, registry, tenant, request, None, build).await
+    invoke_with_timeout(pool, registry, tenant, request, None, build, sources).await
 }
 
 /// [`invoke`] with a per-request ceiling on the action's own timeout.
@@ -1570,6 +1592,7 @@ pub async fn invoke_with_timeout(
     request: InvokeRequest,
     timeout_ms: Option<u64>,
     build: crate::build::BuildIdentity,
+    sources: crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
     // S04 P1: a name the binary does not compile resolves through the tenant's approved
     // registry rows. The compiled path is untouched, and both transports reach this function,
@@ -1610,6 +1633,7 @@ pub async fn invoke_with_timeout(
         approval_id: request.approval_id,
         usage: request.usage.clone(),
         build,
+        sources,
     };
 
     // T13 (SPEC_V2 §11.3): the tool broker is dispatched here, on the pool, because it must
@@ -2128,12 +2152,20 @@ async fn invoke_internal(
     }
 }
 
-/// The three non-token surfaces, keyed by the handler's service. Any other external (the router)
+/// The four non-token surfaces, keyed by the handler's service. Any other external (the router)
 /// returns `None` and keeps the token identity.
 fn media_surface(service: &str) -> Option<(&'static str, &'static str)> {
     match service {
         crate::integrations::imagegen::SERVICE => {
             Some((crate::integrations::imagegen::SERVICE, "image"))
+        }
+        // One SVG is one unit, and the unit is the image that was converted: the ledger's CHECK
+        // constraint admits `image`, `character` and `second`. The `unlimited_svg` model key is
+        // what separates this surface in the ledger — and it is UNPRICED until a
+        // `commercial_price` row exists for it, which the report counts as unpriced, never as $0.
+        // Adding that row is a commercial decision (a rate), not this unit's.
+        crate::integrations::svggen::SERVICE => {
+            Some((crate::integrations::svggen::SERVICE, "image"))
         }
         crate::integrations::audio::SPEECH_SERVICE => {
             Some((crate::integrations::audio::SPEECH_SERVICE, "character"))
@@ -2163,6 +2195,9 @@ fn media_units(
             .and_then(Value::as_str)
             .map(|text| Decimal::from(text.chars().count() as u64)),
         crate::integrations::audio::TRANSCRIBE_SERVICE => upload_seconds,
+        // One render is one unit: the host spends the same work whatever the image's size, and
+        // the SVG's byte count is an output property, not a commercial quantity.
+        crate::integrations::svggen::SERVICE => output.get("svg").map(|_| Decimal::ONE),
         _ => None,
     }
 }
@@ -2958,6 +2993,17 @@ async fn invoke_external(
             "external service refused the call"
         );
         let cause = conveyor_domain::inference::classify_upstream_status(Some(status.as_u16()));
+        // 408/425/429 ask the caller to WAIT; every other 4xx is a refusal. The ledger classes
+        // them all as an outage, and the run executor retries `>= 500`, so a transient status
+        // must leave the arm as a retryable 5xx or a run fails while its row says outage (#1697).
+        if matches!(status.as_u16(), 408 | 425 | 429) {
+            return failure(
+                ActionError::upstream_throttled(service, status.as_u16()),
+                false,
+                Some((Some(status.as_u16()), cause.as_str())),
+            )
+            .await;
+        }
         return failure(
             ActionError::external_refused(service, status.as_u16(), cause.as_str()),
             false,

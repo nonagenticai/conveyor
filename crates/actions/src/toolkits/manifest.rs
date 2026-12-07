@@ -67,10 +67,21 @@ const RAW: &[(&str, &str)] = &[
         "media_discovery",
         include_str!("../../../../seed/toolkits/media_discovery.json"),
     ),
+    // T14 (#1743): the scholarly discovery service's five read tools. Draft until the
+    // deployment answers and a dated probe and call receipt exist (#1767).
+    (
+        "discovery",
+        include_str!("../../../../seed/toolkits/discovery.json"),
+    ),
     // T7 (#958): the cluster operations toolkit. Its tools are the engine's own `ops.*` actions,
     // so the manifest declares `destination: internal`: the broker dispatches them in-process,
     // with the namespace taken from the tenant's binding rather than from the caller.
     ("ops", include_str!("../../../../seed/toolkits/ops.json")),
+    // #1746: the SVG host's one action, published beside the image host's.
+    (
+        "unlimited_svg",
+        include_str!("../../../../seed/toolkits/unlimited_svg.json"),
+    ),
     // The `artifacts`, `billing` and `worker_management` manifests were removed by #450: their
     // actions are internal now, and a toolkit binds External handlers only (SPEC_V2 §11.2,
     // §11.3, D57; #46) — the one exception is `ops` above, whose internal destination the

@@ -131,6 +131,13 @@ jobs:
             --sha "${{ github.sha }}" \
             ${{ (github.event_name == 'schedule' || inputs.skip_commands) && '--skip-commands' || '' }}
 
+      # #1708: the published study asserts figures measured at one instant. This recomputes the
+      # live public record's §5 figures and compares them with the newest committed evidence; a
+      # difference is the scheduled run's red. The documented response is a session re-measure,
+      # never an edited baseline. One public HTTPS fetch; no extra permission.
+      - name: the study figures are fresh
+        run: python3 scripts/ci/check-study-freshness.py --live
+
       # The Release flow (#1155). A dispatch with `project` assembles that project's closure
       # package — the exact payload `governed_assets.compose` accepts for kind "closure" — from
       # the register and GitHub facts, and prints it to the job summary. It never calls the

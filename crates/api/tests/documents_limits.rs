@@ -88,7 +88,11 @@ async fn a_content_type_off_the_allowlist_is_refused() {
     support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
-    for content_type in ["application/octet-stream", "text/html", "application/zip"] {
+    for content_type in [
+        "application/octet-stream",
+        "application/xml",
+        "application/zip",
+    ] {
         let (status, body) = running
             .invoke(
                 "documents.create",
