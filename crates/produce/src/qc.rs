@@ -166,29 +166,25 @@ pub fn evaluate(evidence: &[Evidence], requirements: &Requirements) -> Report {
             match item.duration_s {
                 None => findings.push(not_measured(&subject, "duration", job_id.clone())),
                 Some(duration) => {
-                    if let Some(min) = requirements.min_duration_s {
-                        if duration < min {
-                            findings.push(Finding {
-                                code: "duration_below_min".to_owned(),
-                                severity: Severity::Error,
-                                message: format!(
-                                    "{subject}: duration {duration}s is below the minimum {min}s"
-                                ),
-                                job_id: job_id.clone(),
-                            });
-                        }
+                    if let Some(min) = requirements.min_duration_s.filter(|min| duration < *min) {
+                        findings.push(Finding {
+                            code: "duration_below_min".to_owned(),
+                            severity: Severity::Error,
+                            message: format!(
+                                "{subject}: duration {duration}s is below the minimum {min}s"
+                            ),
+                            job_id: job_id.clone(),
+                        });
                     }
-                    if let Some(max) = requirements.max_duration_s {
-                        if duration > max {
-                            findings.push(Finding {
-                                code: "duration_above_max".to_owned(),
-                                severity: Severity::Error,
-                                message: format!(
-                                    "{subject}: duration {duration}s is above the maximum {max}s"
-                                ),
-                                job_id: job_id.clone(),
-                            });
-                        }
+                    if let Some(max) = requirements.max_duration_s.filter(|max| duration > *max) {
+                        findings.push(Finding {
+                            code: "duration_above_max".to_owned(),
+                            severity: Severity::Error,
+                            message: format!(
+                                "{subject}: duration {duration}s is above the maximum {max}s"
+                            ),
+                            job_id: job_id.clone(),
+                        });
                     }
                 }
             }
