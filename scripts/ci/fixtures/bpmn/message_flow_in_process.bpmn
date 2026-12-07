@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The shape conveyor#1692's exporter used to emit: a messageFlow is not a tProcess
      flowElement, so the official schema must refuse it. -->
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="definitions" targetNamespace="http://conveyor.internal/bpmn" exporter="conveyor">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="definitions" targetNamespace="https://conveyor.nonagentic.ai/bpmn" exporter="conveyor">
   <bpmn:process id="process" isExecutable="false">
     <bpmn:startEvent id="e_start" name="Received"/>
     <bpmn:task id="e_task" name="Check stock"/>
