@@ -240,8 +240,9 @@ async fn a_request_round_trips_and_one_verdict_is_recorded() {
     )
     .await
     .expect("collaboration.list");
-    assert_eq!(listed.as_array().map(Vec::len), Some(1), "{listed}");
-    assert_eq!(listed[0]["id"], created["id"]);
+    let items = listed["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1, "{listed}");
+    assert_eq!(items[0]["id"], created["id"]);
 
     // A handoff is still a card ("a handoff names the card that carries its work").
     let no_card = call_raw(
@@ -316,7 +317,7 @@ async fn a_request_to_a_vacant_seat_is_refused_and_writes_nothing() {
         .await
         .expect("collaboration.list");
     assert_eq!(
-        listed.as_array().map(Vec::len),
+        listed["items"].as_array().map(Vec::len),
         Some(0),
         "the refusal wrote no request: {listed}"
     );
@@ -387,8 +388,77 @@ async fn a_consultation_writes_the_c_row_and_a_non_raci_subject_is_refused() {
     .await
     .expect("collaboration.list");
     assert_eq!(
-        listed.as_array().map(Vec::len),
+        listed["items"].as_array().map(Vec::len),
         Some(0),
         "the refused consultation left no request: {listed}"
     );
+}
+
+/// @verify=T20P.1 — the collaboration list pages by a bare request id: a limit returns that many
+/// rows and a `next_cursor`, the cursor continues with no duplicate or gap, and the last page
+/// carries no cursor.
+#[tokio::test]
+async fn collaboration_list_pages_with_a_cursor() {
+    let fx = fixture().await;
+    let (requester, addressee) = held_seats(&fx).await;
+
+    let mut created = Vec::new();
+    for _ in 0..3 {
+        let request = call(
+            &fx,
+            "collaboration.request",
+            json!({
+                "kind": "review",
+                "from_position_id": requester,
+                "to_position_id": addressee,
+                "subject_kind": "card",
+                "subject_id": fx.card,
+            }),
+        )
+        .await
+        .expect("a review request");
+        created.push(request["id"].as_str().expect("id").to_owned());
+    }
+
+    let filter = json!({"limit": 2, "subject_kind": "card", "subject_id": fx.card});
+    let first = call(&fx, "collaboration.list", filter)
+        .await
+        .expect("the first page");
+    let first_items = first["items"].as_array().expect("items");
+    assert_eq!(first_items.len(), 2, "{first}");
+    let cursor = first["next_cursor"]
+        .as_str()
+        .expect("a next cursor")
+        .to_owned();
+
+    let second = call(
+        &fx,
+        "collaboration.list",
+        json!({"limit": 2, "cursor": cursor, "subject_kind": "card", "subject_id": fx.card}),
+    )
+    .await
+    .expect("the second page");
+    let rest = second["items"].as_array().expect("items");
+    assert_eq!(rest.len(), 1, "{second}");
+    assert!(second["next_cursor"].is_null(), "{second}");
+
+    let mut seen: Vec<String> = first_items
+        .iter()
+        .chain(rest.iter())
+        .map(|row| row["id"].as_str().expect("id").to_owned())
+        .collect();
+    let total = seen.len();
+    seen.sort();
+    seen.dedup();
+    assert_eq!(seen.len(), total, "the two pages share no row");
+    let mut expected = created.clone();
+    expected.sort();
+    assert_eq!(seen, expected, "every request is on exactly one page");
+
+    // A cursor the service never issued is a field error, not an empty page.
+    let refused = call_raw(&fx, "collaboration.list", json!({"cursor": "not-a-uuid"}))
+        .await
+        .expect_err("a malformed cursor is refused");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "invalid_cursor");
 }

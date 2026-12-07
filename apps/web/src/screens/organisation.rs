@@ -484,7 +484,8 @@ fn RequestsPanel() -> impl IntoView {
             if !ctx.has_action("collaboration.list") {
                 return Ok(Vec::new());
             }
-            read_rows(&client, "collaboration.list", json!({})).await
+            // `read_rows` unwraps the action's page envelope and reads its `items`.
+            read_rows(&client, "collaboration.list", json!({ "limit": 50 })).await
         }
     });
     let retry = Callback::new(move |_| requests.refetch());

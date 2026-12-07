@@ -34,9 +34,11 @@ use uuid::Uuid;
 
 use crate::board::views::position_f64;
 use crate::control::{invalid, store_error};
+use crate::handlers::cursor_error;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::raci::raci_error;
 use crate::spec::FieldError;
+use crate::views::{Page, PageIn};
 use store::collaboration::{
     CollaborationRequestRow, CollaborationStoreError, MessageThreadRow, NewCollaborationRequest,
     NewMessageThread, NewNote, NoteRow, QueueRow,
@@ -152,6 +154,11 @@ pub struct MessagesListOut {
     pub threads: Vec<MessageThreadOut>,
     /// The notes matching the filters; empty unless a note filter was named.
     pub messages: Vec<NoteOut>,
+    /// The cursor for the next page of the active mode; absent on the last page. The cursor is
+    /// mode-scoped: a thread-list cursor continues the thread list and a note cursor continues
+    /// the note slice that issued it; a cursor is never carried across modes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
 }
 
 /// One row of a computed queue.
@@ -255,6 +262,9 @@ pub struct CollaborationListIn {
     /// Restrict to one subject row.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subject_id: Option<Uuid>,
+    /// The shared pagination envelope; the cursor is a bare request id.
+    #[serde(flatten)]
+    pub page: PageIn,
 }
 
 /// Open one thread on a card or an approval.
@@ -315,6 +325,9 @@ pub struct MessagesListIn {
     /// Include resolved and closed threads in the thread list.
     #[serde(default)]
     pub include_closed: bool,
+    /// The shared pagination envelope; the cursor is a bare row id of the active mode.
+    #[serde(flatten)]
+    pub page: PageIn,
 }
 
 /// Resolve one thread.
@@ -630,19 +643,39 @@ async fn collaboration_list(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: CollaborationListIn,
-) -> Result<Vec<CollaborationRequestOut>, ActionError> {
+) -> Result<Page<CollaborationRequestOut>, ActionError> {
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let after = match input.page.cursor.as_deref() {
+        None => None,
+        Some(cursor) => Some(
+            Uuid::parse_str(cursor)
+                .map_err(|_| cursor_error("a collaboration cursor is a bare request id"))?,
+        ),
+    };
     let subject_kind = input.subject_kind.as_deref().map(str::trim);
-    let rows = store::collaboration::collaboration_requests_list_tx(
+    // One extra row is read to decide whether a next page exists; it is not returned.
+    let mut rows = store::collaboration::collaboration_requests_list_tx(
         &mut *tx,
         ctx.tenant,
         input.to_position_id,
         input.from_position_id,
         subject_kind,
         input.subject_id,
+        limit + 1,
+        after,
     )
     .await
     .map_err(|error| collaboration_error(error, "collaboration.list"))?;
-    Ok(rows.iter().map(request_view).collect())
+    let next_cursor = if rows.len() as i64 > limit {
+        rows.pop();
+        rows.last().map(|row| row.id.to_string())
+    } else {
+        None
+    };
+    Ok(Page {
+        items: rows.iter().map(request_view).collect(),
+        next_cursor,
+    })
 }
 
 /// Open one thread on a card or an approval.
@@ -762,23 +795,42 @@ async fn messages_list(
             "must be open, resolved or closed",
         ));
     }
+    // The cursor is a bare row id of the active mode: a thread id in the thread list, a note id
+    // when a note filter named a log. It only continues the mode that issued it.
+    let limit = store::actions::clamp_limit(input.page.limit);
+    let after = match input.page.cursor.as_deref() {
+        None => None,
+        Some(cursor) => Some(
+            Uuid::parse_str(cursor)
+                .map_err(|_| cursor_error("a messages cursor is a bare row id"))?,
+        ),
+    };
     // Naming any note filter selects the note mode; otherwise the read is the thread list.
     let notes_mode = input.thread_id.is_some()
         || input.to_position_id.is_some()
         || input.from_position_id.is_some();
     if notes_mode {
-        let notes = store::collaboration::messages_list_tx(
+        let mut notes = store::collaboration::messages_list_tx(
             &mut *tx,
             ctx.tenant,
             input.to_position_id,
             input.from_position_id,
             input.thread_id,
+            limit + 1,
+            after,
         )
         .await
         .map_err(|error| collaboration_error(error, action))?;
+        let next_cursor = if notes.len() as i64 > limit {
+            notes.pop();
+            notes.last().map(|row| row.id.to_string())
+        } else {
+            None
+        };
         return Ok(MessagesListOut {
             threads: Vec::new(),
             messages: notes.iter().map(note_view).collect(),
+            next_cursor,
         });
     }
     // `include_closed` widens the default open-only list to every status; an explicit `status`
@@ -789,7 +841,7 @@ async fn messages_list(
         None => Some("open"),
     };
     let subject_kind = input.subject_kind.as_deref().map(str::trim);
-    let threads = store::collaboration::message_threads_list_tx(
+    let mut threads = store::collaboration::message_threads_list_tx(
         &mut *tx,
         ctx.tenant,
         input.position_id,
@@ -798,12 +850,21 @@ async fn messages_list(
         input.subject_id,
         None,
         None,
+        limit + 1,
+        after,
     )
     .await
     .map_err(|error| collaboration_error(error, action))?;
+    let next_cursor = if threads.len() as i64 > limit {
+        threads.pop();
+        threads.last().map(|row| row.id.to_string())
+    } else {
+        None
+    };
     Ok(MessagesListOut {
         threads: threads.iter().map(thread_view).collect(),
         messages: Vec::new(),
+        next_cursor,
     })
 }
 
