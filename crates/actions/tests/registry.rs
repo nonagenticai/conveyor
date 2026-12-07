@@ -165,16 +165,22 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1725 P6 retires 2 and adds 4 internal**: `service_endpoint.get|set|list|delete` replace
 /// `inference_endpoint.get|set` (net +2 internal). **#1725 P7 (S8) adds 3 internal**:
-/// `produce.brief`, `produce.storyboard` and `produce.still`. Measured at the merged head:
-/// 768 actions, 738 internal + 30 external.
-const EXPECTED: [&str; 770] = [
+/// `produce.brief`, `produce.storyboard` and `produce.still`. **#1725 P7 (S9) adds 2 internal**:
+/// `produce.qc` and `produce.deliver`. **#1725 P8 (S10) adds 1 internal**:
+/// `media.generate_video`. **#1725 P8 (S11) adds 3 internal and 1 external**: `analyse.assess`,
+/// `analyse.extract_frames` and `produce.redesign` internal, `analyse.inspect` external.
+/// Measured at the merged head: 775 actions, 744 internal + 31 external.
+const EXPECTED: [&str; 775] = [
     "actions.available",
     "actions.describe",
     "actions.list",
     "agent.run",
     "analyse.app",
+    "analyse.assess",
     "analyse.brand",
     "analyse.content",
+    "analyse.extract_frames",
+    "analyse.inspect",
     "analyse.report",
     "analyse.site",
     "analyse.video",
@@ -529,6 +535,7 @@ const EXPECTED: [&str; 770] = [
     "media.compile_video",
     "media.concat_audio",
     "media.generate_image",
+    "media.generate_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -699,6 +706,7 @@ const EXPECTED: [&str; 770] = [
     "produce.brief",
     "produce.deliver",
     "produce.qc",
+    "produce.redesign",
     "produce.script",
     "produce.speech",
     "produce.still",
@@ -1078,8 +1086,12 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1725 P6 retires `inference_endpoint.get|set` and adds the four `service_endpoint.*`
     // actions (all internal): 733 → 735 internal; 30 external = 765.
     // #1725 P7 (S8) adds `produce.brief`, `produce.storyboard` and `produce.still` (all
-    // internal): 735 → 738 internal; 30 external = 768.
-    assert_eq!((internal, external), (740, 30));
+    // internal): 735 → 738 internal; 30 external = 768. S9 adds `produce.qc` and
+    // `produce.deliver` (internal): 738 → 740; 30 external = 770. S10 adds
+    // `media.generate_video` (internal): 740 → 741; 30 external = 771. S11 adds
+    // `analyse.assess`, `analyse.extract_frames` and `produce.redesign` (internal) and
+    // `analyse.inspect` (external): 741 → 744 internal, 30 → 31 external = 775.
+    assert_eq!((internal, external), (744, 31));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -1089,7 +1101,7 @@ fn the_registry_is_exactly_the_declared_set() {
 }
 
 #[test]
-fn the_analysis_family_is_the_six_declared_verbs() {
+fn the_analysis_family_is_the_nine_declared_verbs() {
     let registry = assert_registry_consistent().expect("the compiled registry is consistent");
     let mut names: Vec<&str> = registry
         .names()
@@ -1101,13 +1113,16 @@ fn the_analysis_family_is_the_six_declared_verbs() {
         names,
         [
             "analyse.app",
+            "analyse.assess",
             "analyse.brand",
             "analyse.content",
+            "analyse.extract_frames",
+            "analyse.inspect",
             "analyse.report",
             "analyse.site",
             "analyse.video",
         ],
-        "SPEC_V2 §10.4 declares exactly six analysis verbs"
+        "SPEC_V2 §10.4's six verbs plus the three S11 analysis actions"
     );
 }
 

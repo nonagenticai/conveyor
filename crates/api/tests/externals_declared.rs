@@ -88,7 +88,7 @@ fn no_handler_calls_a_service_directly() {
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 12] = [
+    const ALLOWED: [&str; 13] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -101,6 +101,8 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        // M5T S10: the video submit → poll → result transport.
+        "video.rs",
     ];
 
     let mut offenders = Vec::new();

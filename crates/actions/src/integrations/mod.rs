@@ -37,3 +37,7 @@ pub mod media_discovery;
 pub mod youtube;
 // #173: the two audio capabilities of the model hosts — `produce.speech`, `media.transcribe`.
 pub mod audio;
+// #1725 S10: the generic v1 video-provider transport behind `media.generate_video`: submit,
+// bounded poll, then the stored clip. A transport (like `compose.rs`), because the poll loop is
+// a composition no `HandlerRef::External` passthrough can express.
+pub mod video;

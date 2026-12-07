@@ -1314,6 +1314,21 @@ pub(crate) async fn enqueue_render_html(
     enqueue_job(tx, ctx, RENDER_HTML, input.params()?, documents).await
 }
 
+/// Enqueue a `media.thumbnail` job from outside this action family — the `analyse.extract_frames`
+/// seam (#1725 S11).
+///
+/// `analyse.extract_frames` resolves a stored video to a declared input and rides this executor;
+/// sharing this function keeps the job's declared inputs, outputs and dedupe key identical to the
+/// `media.thumbnail` action's, so one executor has one enqueue path.
+pub(crate) async fn enqueue_thumbnail(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    input: ThumbnailIn,
+) -> Result<MediaJobOut, ActionError> {
+    let documents = input.documents.clone();
+    enqueue_job(tx, ctx, THUMBNAIL, input.params()?, documents).await
+}
+
 /// Compile shots into one encoded video.
 #[crate::action(
     name = "media.compile_video",

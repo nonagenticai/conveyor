@@ -9,5 +9,5 @@
     { "id": "asset_search", "action": "media_discovery.search", "params": {} },
     { "id": "render", "action": "media.compile_video", "params": {} }
   ],
-  "unresolved": ["script"]
+  "unresolved": []
 }

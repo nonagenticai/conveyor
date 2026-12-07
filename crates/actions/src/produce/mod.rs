@@ -10,8 +10,9 @@
 //! | [`still`] | `produce.still` — a composed title card, slide or thumbnail rendered to PNG |
 //! | [`qc`] | `produce.qc` — judges produced media's measurements against the caller's requirements |
 //! | [`deliver`] | `produce.deliver` — assembles a delivery manifest from its active documents |
+//! | [`redesign`] | `produce.redesign` — a typed redesign proposal for a captured site |
 //!
-//! The three model-backed actions share [`compose`], the one transport in this family. That file is
+//! The four model-backed actions share [`compose`], the one transport in this family. That file is
 //! the only one here that speaks HTTP, and it is the one named in
 //! `crates/api/tests/externals_declared.rs`: speaking HTTP from a handler bypasses the engine's
 //! timeout, breaker, idempotency claim and audit row, so the exemption is a decision, not a detail.
@@ -28,6 +29,7 @@ mod brief;
 mod compose;
 mod deliver;
 mod qc;
+mod redesign;
 mod script;
 mod still;
 mod storyboard;

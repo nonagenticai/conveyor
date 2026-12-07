@@ -36,6 +36,7 @@ ALLOW: dict[str, str] = {
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
     "crates/actions/src/produce/compose.rs": "declared transport: the production family's one model transport",
+    "crates/actions/src/integrations/video.rs": "declared transport: the video submit/poll/result transport",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",

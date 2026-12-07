@@ -133,11 +133,11 @@ new actions inherit the bound of the leg they call.
 | `produce.qc` | pure internal | read | media evidence (probe/analysis rows) | 30 s | QC, `audit_video` | new (S9) |
 | `produce.render` | internal | write | enqueues `media.compile_video` / `media.produce_video` | enqueue | render, generated video | deferred to M5V (#1749, D11) |
 | `produce.deliver` | pure internal | write | documents + manifest; `youtube.*` stays separate | 30 s | deliver (`web_design`, `web_design_v2`) | new (S9) |
-| `produce.redesign` | internal transport | spend | `inference`, one leg; mockups separate | inference bound | redesign (`web_design`, `web_design_v2`) | new |
-| `media.generate_video` | internal named transport | spend | `video_gen` submit → poll → result | submit + bounded poll | generated video | new |
-| `analyse.inspect` | external | read | `webscraper` (+ a `media.run_gherkin` phase) | service bound | inspect, capture (`app_review`) | new |
-| `analyse.assess` | pure internal | read | `crates/analysis` rubrics | — | analyse, report (website family) | new |
-| `analyse.extract_frames` | internal | write | enqueues `media.thumbnail` (ffmpeg) | enqueue | extract frames (`audit_video`) | new |
+| `produce.redesign` | internal transport | spend | `inference`, one leg; mockups separate | inference bound | redesign (`web_design`, `web_design_v2`) | exists (S11) |
+| `media.generate_video` | internal named transport | spend | `video_gen` submit → poll → result | submit + bounded poll | generated video | exists (S10); live leg blocked |
+| `analyse.inspect` | external | read | `webscraper` (+ a `media.run_gherkin` phase) | service bound | inspect, capture (`app_review`) | exists (S11) |
+| `analyse.assess` | pure internal | read | `crates/analysis` rubrics | — | analyse, report (website family) | exists (S11) |
+| `analyse.extract_frames` | internal | write | enqueues `media.thumbnail` (ffmpeg) | enqueue | extract frames (`audit_video`) | exists (S11) |
 
 Reuse rules:
 

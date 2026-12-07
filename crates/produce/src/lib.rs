@@ -29,3 +29,7 @@ pub mod storyboard;
 // entries; these modules decide the verdict and the manifest.
 pub mod deliver;
 pub mod qc;
+
+// #1725 S11: the model-backed redesign. Pure: the prompt, the answer shape and its validation;
+// the action in `conveyor-actions` owns the transport.
+pub mod redesign;

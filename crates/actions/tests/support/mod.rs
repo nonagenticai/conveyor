@@ -1253,6 +1253,9 @@ impl Stub {
             // `strata_ingest`'s accepted answer, so `documents.ingest`'s real path (202 with a job id) is
             // exercised rather than its refusal path.
             .route("/api/ingest/jobs", post(ingest_accepted))
+            // M5T S10: the video provider accepts the job and answers a terminal succeeded document,
+            // so a parity sample exercises the real transport and the stored clip rather than a refusal.
+            .route("/v1/videos", post(video_submit))
             // S09's external displays: one catch-all answers every path with the same small document, so a
             // parity sample exercises the real call (timeout, breaker, JSON decode) instead of an unconfigured
             // refusal. The body names the path, which is how a test can tell the services apart.
@@ -1397,6 +1400,16 @@ async fn external_answer(
             let content = serde_json::json!({"frames": frames}).to_string();
             return openai_answer(&content);
         }
+        // `produce.redesign` (S11) sends a JSON user turn with the captured document and the
+        // brief — the stub answers two changes the caller's floor can bind.
+        if request.get("document").is_some() && request.get("brief").is_some() {
+            return openai_answer(
+                "{\"title\":\"the stub's redesign\",\"summary\":\"the stub simplifies the hero\",\
+                 \"changes\":[{\"id\":\"c1\",\"section\":\"hero\",\"instruction\":\"shorten it\",\
+                 \"rationale\":\"reads faster\"},{\"id\":\"c2\",\"section\":\"form\",\
+                 \"instruction\":\"remove one field\",\"rationale\":\"fewer decisions\"}]}",
+            );
+        }
     }
 
     axum::Json(serde_json::json!({
@@ -1440,6 +1453,17 @@ pub const INGEST_JOB: &str = "0197a0c0-7000-7000-8000-00000000cafe";
 /// The real body is `{"jobs":[{"job_id":…,"status":"queued"}]}` — deliberately **no** top-level `job_id`, which
 /// the upstream only adds for a single JSON `source` body. A stub that answered the easier shape would hide a
 /// client bug.
+/// M5T S10: the video provider's submit answer — a terminal job carrying a 16-byte ISO-BMFF clip
+/// (the `ftyp` box at bytes 4..8 is what a stored `video/mp4` is verified by).
+async fn video_submit() -> axum::Json<serde_json::Value> {
+    axum::Json(serde_json::json!({
+        "id": "parity-video-job",
+        "status": "succeeded",
+        "content_type": "video/mp4",
+        "result_base64": "AAAAGGZ0eXBpc29tAAACAA==",
+    }))
+}
+
 async fn ingest_accepted() -> (axum::http::StatusCode, axum::Json<serde_json::Value>) {
     (
         axum::http::StatusCode::ACCEPTED,

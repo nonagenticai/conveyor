@@ -1,11 +1,1 @@
-[
-  { "blueprint": "app_review", "phase": "inspect", "action": "analyse.inspect" },
-  { "blueprint": "app_review", "phase": "analyse", "action": "analyse.assess" },
-  { "blueprint": "audit_video", "phase": "extract_frames", "action": "analyse.extract_frames" },
-  { "blueprint": "cro_audit", "phase": "analyse", "action": "analyse.assess" },
-  { "blueprint": "growth_bundle", "phase": "analyse", "action": "analyse.assess" },
-  { "blueprint": "seo_audit", "phase": "analyse", "action": "analyse.assess" },
-  { "blueprint": "web_design", "phase": "redesign", "action": "produce.redesign" },
-  { "blueprint": "web_design_v2", "phase": "redesign", "action": "produce.redesign" },
-  { "blueprint": "website_review", "phase": "analyse", "action": "analyse.assess" }
-]
+[]

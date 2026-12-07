@@ -2347,6 +2347,47 @@ async fn seed_parity_document(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     id
 }
 
+/// A 16-byte ISO-BMFF header; the `ftyp` box is what a stored `video/mp4` is verified by.
+fn parity_mp4() -> Vec<u8> {
+    let mut bytes = vec![0x00, 0x00, 0x00, 0x18];
+    bytes.extend_from_slice(b"ftypisom");
+    bytes.extend_from_slice(&[0x00, 0x00, 0x02, 0x00]);
+    bytes
+}
+
+/// Seed an object-backed, active document so the S11 actions can read verified bytes.
+async fn seed_parity_bytes_document(
+    pg: &support::Pg,
+    ctx: &Ctx,
+    content_type: &str,
+    bytes: &[u8],
+) -> Uuid {
+    let id = Uuid::now_v7();
+    let hash = conveyor_actions::spec::sha256_hex(bytes);
+    let key = conveyor_actions::integrations::objects::key_for(ctx.tenant_id, id, &hash);
+    let objects = conveyor_actions::integrations::objects::Objects::from_env()
+        .expect("the test object backend");
+    objects
+        .put(&key, bytes.to_vec().into())
+        .await
+        .expect("store the document bytes");
+    let mut tx = begin_scoped(&pg.owner, ctx.tenant).await.expect("scope");
+    sqlx::query(
+        "INSERT INTO document (id, tenant_id, kind, title, status, object_key, content_hash, meta)
+         VALUES ($1, $2, 'document', 'Parity S11 source', 'active', $3, $4, $5)",
+    )
+    .bind(id)
+    .bind(ctx.tenant_id)
+    .bind(&key)
+    .bind(&hash)
+    .bind(json!({"content_type": content_type, "size_bytes": bytes.len() as i64}))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the object-backed document");
+    tx.commit().await.expect("commit");
+    id
+}
+
 /// Seed the rows the sample's input will name, once per round.
 /// One artefact row for a T9 sample, at version 1. A link needs both ends in one project.
 async fn seed_arch_artifact(
@@ -2912,6 +2953,22 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
         "produce.deliver" => {
             let document = seed_parity_document(pg, ctx).await;
             ctx.push("produce.deliver", document);
+        }
+        // ── #1725 P8 (S11): the analysis/redesign actions read stored bytes ──────────────
+        "analyse.assess" | "produce.redesign" => {
+            let document = seed_parity_bytes_document(
+                pg,
+                ctx,
+                "text/plain",
+                b"<html><head><title>Parity page</title></head>\
+                  <body><h1>Parity page</h1><p>A page the stub's rubric can read.</p></body></html>",
+            )
+            .await;
+            ctx.push(sample.name, document);
+        }
+        "analyse.extract_frames" => {
+            let document = seed_parity_bytes_document(pg, ctx, "video/mp4", &parity_mp4()).await;
+            ctx.push("analyse.extract_frames", document);
         }
         // ── T15: tool authoring and BYO ───────────────────────────────────────────────────
         "tool_authoring.validate"
@@ -4698,6 +4755,62 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         Sample {
             name: "produce.deliver",
             input: Box::new(|ctx: &Ctx| json!({"documents": [ctx.pop("produce.deliver")]})),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        // #1725 P8 (S10): the video transport submits and stores a clip; the stub answers a
+        // terminal succeeded job so both transports exercise the real document write.
+        expecting(
+            plain(
+                "media.generate_video",
+                json!({"prompt": "a parity wave breaking in slow motion"}),
+                None,
+            ),
+            200,
+        ),
+        // #1725 P8 (S11): the inspection passthrough reaches the scraper's path through the stub.
+        expecting(
+            plain(
+                "analyse.inspect",
+                json!({"url": "https://example.com/"}),
+                None,
+            ),
+            200,
+        ),
+        // The three S11 actions read a document prepared for THIS round, so the compared bodies
+        // are one execution rather than a canned refusal.
+        Sample {
+            name: "analyse.assess",
+            input: Box::new(|ctx: &Ctx| {
+                json!({
+                    "document_id": ctx.pop("analyse.assess"),
+                    "url": "https://example.com/",
+                    "rubric": "content"
+                })
+            }),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "analyse.extract_frames",
+            input: Box::new(
+                |ctx: &Ctx| json!({"video_document": ctx.pop("analyse.extract_frames"), "count": 2}),
+            ),
+            if_match: None,
+            prepare: true,
+            deterministic: false,
+            expect_status: Some(200),
+        },
+        Sample {
+            name: "produce.redesign",
+            input: Box::new(|ctx: &Ctx| {
+                json!({"document_id": ctx.pop("produce.redesign"),
+                       "brief": "make the hero say what we do"})
+            }),
             if_match: None,
             prepare: true,
             deterministic: false,
@@ -10229,6 +10342,10 @@ fn every_registered_action_returns_the_same_body_over_http_and_mcp() {
         "strata_rag",
         // S10: the copilot's model call.
         "inference",
+        // #1725 S11: the inspection passthrough.
+        "webscraper",
+        // #1725 S10: the video submit/poll transport.
+        "video_gen",
     ] {
         support::set_env(
             &format!("CONVEYOR_EXTERNAL_{}_URL", service.to_ascii_uppercase()),

@@ -228,7 +228,7 @@ async fn the_asset_qc_and_delivery_phases_execute() {
         )
         .await;
     assert_eq!(status, 200, "scrape_bulk: {body}");
-    assert_eq!(body["path"], "/api/scrape/bulk", "{body}");
+    assert_eq!(body["output"]["path"], "/api/scrape/bulk", "{body}");
 
     let (status, body) = fixture
         .invoke(
@@ -237,7 +237,7 @@ async fn the_asset_qc_and_delivery_phases_execute() {
         )
         .await;
     assert_eq!(status, 200, "media_discovery.search: {body}");
-    assert_eq!(body["path"], "/api/search", "{body}");
+    assert_eq!(body["output"]["path"], "/api/search", "{body}");
     assert_eq!(fixture.stub.hits(), 2, "both calls reached the one stub");
 
     // ── QC: a completed probe passes the caller's requirements ────────────────────────────
@@ -258,8 +258,8 @@ async fn the_asset_qc_and_delivery_phases_execute() {
         )
         .await;
     assert_eq!(status, 200, "produce.qc: {body}");
-    assert_eq!(body["verdict"], "pass", "{body}");
-    assert_eq!(body["findings"], json!([]), "{body}");
+    assert_eq!(body["output"]["verdict"], "pass", "{body}");
+    assert_eq!(body["output"]["findings"], json!([]), "{body}");
 
     // An unknown job is a 200 fail with a finding — never a 5xx.
     let (status, body) = fixture
@@ -269,9 +269,9 @@ async fn the_asset_qc_and_delivery_phases_execute() {
         )
         .await;
     assert_eq!(status, 200, "produce.qc missing job: {body}");
-    assert_eq!(body["verdict"], "fail", "{body}");
+    assert_eq!(body["output"]["verdict"], "fail", "{body}");
     assert_eq!(
-        body["findings"][0]["code"], "evidence_unavailable",
+        body["output"]["findings"][0]["code"], "evidence_unavailable",
         "{body}"
     );
 
@@ -284,7 +284,7 @@ async fn the_asset_qc_and_delivery_phases_execute() {
         )
         .await;
     assert_eq!(status, 200, "produce.deliver: {body}");
-    let manifest_id: Uuid = body["manifest_document_id"]
+    let manifest_id: Uuid = body["output"]["manifest_document_id"]
         .as_str()
         .expect("manifest id")
         .parse()
@@ -296,10 +296,10 @@ async fn the_asset_qc_and_delivery_phases_execute() {
     assert_eq!(manifest["entries"][0]["document_id"], source.to_string());
     assert_eq!(manifest["entries"][0]["content_type"], "video/mp4");
 
-    // ── the committed blueprints resolve the six S9 rows, leaving the nine S11 rows ───────
+    // ── the committed blueprints resolve every row: S9's six and S11's nine ──────────────
     let names = conveyor_actions::registry().names();
     let loaded = conveyor_produce::manifest::load_all(&names).expect("the blueprints load");
-    assert_eq!(loaded.unresolved.len(), 9, "{:?}", loaded.unresolved);
+    assert_eq!(loaded.unresolved.len(), 0, "{:?}", loaded.unresolved);
     for key in ["generic", "action_reel", "promo"] {
         assert_eq!(
             phase_action(&loaded.blueprints, key, "source_ingest"),
@@ -318,5 +318,30 @@ async fn the_asset_qc_and_delivery_phases_execute() {
             "produce.deliver",
             "{key}"
         );
+        assert_eq!(
+            phase_action(&loaded.blueprints, key, "redesign"),
+            "produce.redesign",
+            "{key}"
+        );
     }
+    // S11's analysis family, as the website blueprints name it.
+    assert_eq!(
+        phase_action(&loaded.blueprints, "app_review", "inspect"),
+        "analyse.inspect"
+    );
+    assert_eq!(
+        phase_action(&loaded.blueprints, "app_review", "analyse"),
+        "analyse.assess"
+    );
+    for key in ["cro_audit", "growth_bundle", "seo_audit", "website_review"] {
+        assert_eq!(
+            phase_action(&loaded.blueprints, key, "analyse"),
+            "analyse.assess",
+            "{key}"
+        );
+    }
+    assert_eq!(
+        phase_action(&loaded.blueprints, "audit_video", "extract_frames"),
+        "analyse.extract_frames"
+    );
 }
