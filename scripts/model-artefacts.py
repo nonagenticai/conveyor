@@ -809,25 +809,38 @@ def payload_sha(payload: dict) -> str:
 
 
 def resume_ingest(live: Live, binding: dict, payload: dict):
-    """The draft a previous run ingested for this exact source, so a re-run publishes THAT id."""
+    """The ingest a previous run made for this exact source, so a re-run publishes THAT id.
+
+    The live procedure/process pair wins over the cumulative journal: a journal is not scoped to
+    a source, and conveyor#1737 measured a 2026-12-02 row whose payload sha matches the close
+    binding while its procedure is now retired — resuming it would publish a retired procedure
+    instead of the live published pair for the same XML. A journal row is returned only while
+    its procedure is still draft or published; a retired or superseded id returns None.
+    """
+    found = resume_live_process(live, binding)
+    if found is not None:
+        return found
     if not live.journal_path.exists():
         return None
     want = payload_sha(payload)
-    found = None
+    row = None
     for line in live.journal_path.read_text(encoding="utf-8").splitlines():
         try:
-            row = json.loads(line)
+            candidate = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if (row.get("action") == "procedures.ingest_process"
-                and row.get("key") == binding["process_key"]
-                and row.get("input_sha256") == want
-                and isinstance(row.get("write"), dict)
-                and row["write"].get("procedure_id")):
-            found = row["write"]
-    if found is not None:
-        return found
-    return resume_live_process(live, binding)
+        if (candidate.get("action") == "procedures.ingest_process"
+                and candidate.get("key") == binding["process_key"]
+                and candidate.get("input_sha256") == want
+                and isinstance(candidate.get("write"), dict)
+                and candidate["write"].get("procedure_id")):
+            row = candidate["write"]
+    if row is None:
+        return None
+    procedure = live.read("procedures.get", {"procedure_id": row["procedure_id"]})
+    if procedure.get("status") not in ("draft", "published"):
+        return None
+    return row
 
 
 def resume_live_process(live: Live, binding: dict):
@@ -1637,13 +1650,15 @@ def process_artefact_current(live: Live, own: dict, binding: dict) -> bool:
 
     The source hash alone cannot see a stale entry: the store upserts by (axis_a, axis_b) and a
     supersede copies the predecessor's rows, so a kind-keyed row a changed source no longer draws
-    survives (measured: T10's head carried 18 entries for 15 steps). A process-backed artefact
-    keeps the source-hash test here; its entries are the process's, and the store's replace mode
-    is #1736. A row with no procedure is not current: nothing can prove its step set.
+    survives (measured: T10's head carried 18 entries for 15 steps; #1737's heads carried 30
+    entries for 24 steps). A process-backed head is current only when it would verify against
+    the live process and document — the same checks `verify` runs — because the store's replace
+    mode (#1736) is deployed, so an update can now remove a drifted entry (conveyor#1737). A row
+    with no procedure is not current: nothing can prove its step set.
     """
     meta = own.get("meta") or {}
     if str(meta.get("process_id") or "").strip():
-        return True
+        return not process_flow_problems(live, binding, own)
     procedure_id = meta.get("procedure_id")
     if not procedure_id:
         return False
@@ -1931,6 +1946,82 @@ def type_problems(row: dict, binding: dict, standard: dict) -> list[str]:
     return []
 
 
+def step_alignment_problems(entries: list[dict], steps: list[dict]) -> list[str]:
+    """The entries must be the live steps, in order and by name — not merely the same count.
+
+    conveyor#1461 P2: a kind-keyed row the live source no longer draws must be reported by the
+    step it misaligns, never by its `axis_b` key alone. The count check is exact, and each
+    ordered pair is compared by position and by the entry's `value.name`.
+    """
+    if len(entries) != len(steps):
+        return [f"entries {len(entries)} != steps {len(steps)}"]
+    problems: list[str] = []
+    ordered_entries = sorted(entries, key=lambda entry: entry.get("position") or 0)
+    ordered_steps = sorted(steps, key=lambda step: step.get("position") or 0)
+    for entry, step in zip(ordered_entries, ordered_steps):
+        position = step.get("position")
+        name = (entry.get("value") or {}).get("name")
+        expected_name = step.get("action_text") or f"step {position}"
+        if entry.get("position") != position:
+            problems.append(f"entry position {entry.get('position')} != step position "
+                            f"{position}")
+        if name != expected_name:
+            problems.append(f"entry {entry.get('position')} name {name!r} != step name "
+                            f"{expected_name!r}")
+    return problems
+
+
+def process_flow_problems(live: Live, binding: dict, row: dict) -> list[str]:
+    """The process_flow checks against the live procedure, process and document.
+
+    `verify_binding` and the apply's currency test share this body (conveyor#1737), so a head
+    whose entries drifted from the live process is not current and the next apply repairs it.
+    A row with no procedure_id cannot be proven at all and returns before any
+    `procedures.get` with a null id. A read that refuses is reported as a problem, never raised.
+    """
+    meta = row.get("meta") or {}
+    problems: list[str] = []
+    if meta.get("renderer") != "none":
+        problems.append("meta.renderer must be none")
+    if meta.get("graph_hash"):
+        problems.append("a BPMN artefact must not claim graph_hash")
+    if not str(meta.get("procedure_id") or "").strip():
+        problems.append("meta.procedure_id is empty")
+        return problems
+    try:
+        procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
+        if procedure.get("status") != "published":
+            problems.append(f"procedure is {procedure.get('status')!r}, not published")
+        if str(meta.get("process_id") or "").strip():
+            process = live.read("processes.get", {"process_id": meta.get("process_id")})
+            steps = process.get("steps") or []
+        else:
+            # #1639/#1724: a process-less SOP carries its steps as acceptance criteria; a
+            # hand-edited list is a problem to report, never an exception that aborts the run.
+            try:
+                steps = derive_steps(procedure)
+            except Refusal as refusal:
+                problems.append(f"the process-less SOP's steps are not derivable: {refusal}")
+                steps = []
+        entries = live.read("architecture.artifacts_entries",
+                            {"id": row["id"]}).get("items", [])
+        problems += step_alignment_problems(entries, steps)
+        # ...and the published document must be the step table these live steps render.
+        document = live.read("documents.get", {"id": row.get("document_id")})
+        if not document:
+            problems.append("document_id does not resolve")
+        else:
+            if not document.get("published_at"):
+                problems.append("the process document is not published")
+            expected_body = render_step_table(binding, steps)
+            expected_hash = hashlib.sha256(expected_body.encode()).hexdigest()
+            if document.get("content_hash") != expected_hash:
+                problems.append("document content_hash != the rendered step table at the live steps")
+    except Refusal as refusal:
+        problems.append(f"the live row could not be read: {refusal}")
+    return problems
+
+
 def verify_binding(live: Live, binding: dict, project: Project, rows: list,
                    standard: dict) -> list[str]:
     key = binding["artifact_type_key"]
@@ -1967,54 +2058,7 @@ def verify_binding(live: Live, binding: dict, project: Project, rows: list,
         problems.append("entries are empty")
     links = live.read("architecture.artifacts_links", {"id": row["id"]}).get("items", [])
     if key == "process_flow":
-        if meta.get("renderer") != "none":
-            problems.append("meta.renderer must be none")
-        if meta.get("graph_hash"):
-            problems.append("a BPMN artefact must not claim graph_hash")
-        if not str(meta.get("procedure_id") or "").strip():
-            problems.append("meta.procedure_id is empty")
-        procedure = live.read("procedures.get", {"procedure_id": meta.get("procedure_id")})
-        if procedure.get("status") != "published":
-            problems.append(f"procedure is {procedure.get('status')!r}, not published")
-        if str(meta.get("process_id") or "").strip():
-            process = live.read("processes.get", {"process_id": meta.get("process_id")})
-            steps = process.get("steps") or []
-        else:
-            # #1639/#1724: a process-less SOP carries its steps as acceptance criteria; a
-            # hand-edited list is a problem to report, never an exception that aborts the run.
-            try:
-                steps = derive_steps(procedure)
-            except Refusal as refusal:
-                problems.append(f"the process-less SOP's steps are not derivable: {refusal}")
-                steps = []
-        if len(entries) != len(steps):
-            problems.append(f"entries {len(entries)} != steps {len(steps)}")
-        else:
-            # conveyor#1461 P2: the entries must be the live steps, in order and by name —
-            # not merely the same count.
-            ordered_entries = sorted(entries, key=lambda entry: entry.get("position") or 0)
-            ordered_steps = sorted(steps, key=lambda step: step.get("position") or 0)
-            for entry, step in zip(ordered_entries, ordered_steps):
-                position = step.get("position")
-                name = (entry.get("value") or {}).get("name")
-                expected_name = step.get("action_text") or f"step {position}"
-                if entry.get("position") != position:
-                    problems.append(f"entry position {entry.get('position')} != step position "
-                                    f"{position}")
-                if name != expected_name:
-                    problems.append(f"entry {entry.get('position')} name {name!r} != step name "
-                                    f"{expected_name!r}")
-        # ...and the published document must be the step table these live steps render.
-        document = live.read("documents.get", {"id": row.get("document_id")})
-        if not document:
-            problems.append("document_id does not resolve")
-        else:
-            if not document.get("published_at"):
-                problems.append("the process document is not published")
-            expected_body = render_step_table(binding, steps)
-            expected_hash = hashlib.sha256(expected_body.encode()).hexdigest()
-            if document.get("content_hash") != expected_hash:
-                problems.append("document content_hash != the rendered step table at the live steps")
+        problems.extend(process_flow_problems(live, binding, row))
         return problems
     # conveyor#1597: the entries are one row per drawn object (ensure_artefact). A row whose
     # entries are short of its view's objects was partially written; it is not approved work.
@@ -3609,6 +3653,156 @@ def self_test() -> int:
             return 1
         print("  self-test: SOPNP.2 a stale predecessor is replaced by a fresh "
               "procedure-backed row")
+
+    # conveyor#1737 — two live SPEC-V2 process artefacts carried stale entries (30 entries for
+    # 24 steps; a close binding pointing at a retired procedure). A process-backed head is
+    # current only when it would verify against the live process and document; and a cumulative
+    # journal row whose procedure is retired must not shadow the live published pair.
+    class StaleProcessLive:
+        """Stands in for the live client: the verify reads and the resume reads, nothing else."""
+
+        def __init__(self, *, procedures: dict, processes: dict, entries: dict,
+                     documents: dict, journal_path: Path, live_procedures=(),
+                     live_processes=(), assets: dict | None = None):
+            self.procedures = procedures
+            self.processes = processes
+            self.entries = entries
+            self.documents = documents
+            self.journal_path = journal_path
+            self.live_procedures = list(live_procedures)
+            self.live_processes = list(live_processes)
+            self.assets = assets or {}
+            self.reads: list = []
+
+        def read(self, action: str, payload: dict):
+            self.reads.append((action, payload))
+            if action == "procedures.get":
+                return self.procedures[payload["procedure_id"]]
+            if action == "processes.get":
+                return self.processes[payload["process_id"]]
+            if action == "architecture.artifacts_entries":
+                return {"items": self.entries.get(payload["id"], [])}
+            if action == "documents.get":
+                return self.documents.get(payload.get("id"), {})
+            if action == "procedures.list":
+                return {"items": [p for p in self.live_procedures
+                                  if p.get("status") == payload.get("status")]}
+            if action == "processes.list":
+                return {"items": [p for p in self.live_processes
+                                  if p.get("status") == payload.get("status")]}
+            if action == "governed_assets.get":
+                return self.assets[payload["id"]]
+            raise AssertionError(f"unexpected read {action}")
+
+        def write(self, action: str, payload: dict, **_kwargs):
+            raise AssertionError(f"unexpected write {action}")
+
+    with tempfile.TemporaryDirectory() as stale_dir:
+        stale_root = Path(stale_dir)
+        stale_xml = stale_root / "delivery_unit_lifecycle.bpmn"
+        stale_xml.write_text(
+            '<?xml version="1.0"?><definitions '
+            'xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"><process id="p">'
+            '<startEvent id="s"/><task id="t"/></process></definitions>')
+        stale_binding = {
+            "artifact_type_key": "process_flow", "authoring_key": "delivery_unit_lifecycle",
+            "process_key": "delivery_unit_lifecycle",
+            "source_key": "delivery_unit_lifecycle-v1", "title": "Delivery unit lifecycle",
+            "xml": "processes/delivery_unit_lifecycle.bpmn", "project_key": "GEMBA",
+            "_path": Path("processes/delivery_unit_lifecycle.json"), "_xml_path": stale_xml,
+            "_sha256": "stale-process-source-sha",
+        }
+        stale_steps = [{"position": 1, "action_text": "Inspect", "kind": "computed"},
+                       {"position": 2, "action_text": "Release", "kind": "computed"}]
+        stale_hash = hashlib.sha256(
+            render_step_table(stale_binding, stale_steps).encode()).hexdigest()
+        exact_entries = [
+            {"axis_a": "step:1", "axis_b": "computed", "position": 1,
+             "value": {"name": "Inspect", "action_text": "Inspect"}},
+            {"axis_a": "step:2", "axis_b": "computed", "position": 2,
+             "value": {"name": "Release", "action_text": "Release"}},
+        ]
+        drifted_entries = exact_entries + [
+            {"axis_a": "step:3", "axis_b": "gate", "position": 3,
+             "value": {"name": "Retired gate", "action_text": "Retired gate"}}]
+        live_procedure = {"id": "proc-live", "key": "delivery_unit_lifecycle",
+                          "status": "published", "source_asset_id": "asset-live"}
+        stale_process = {"id": "process-live", "key": "delivery_unit_lifecycle",
+                         "status": "published", "source_asset_id": "asset-live",
+                         "converter_version": "bpmn-v2", "steps": stale_steps}
+        stale_live = StaleProcessLive(
+            procedures={"proc-live": live_procedure,
+                        "proc-retired": {"id": "proc-retired", "status": "retired"}},
+            processes={"process-live": stale_process},
+            entries={"art-drifted": drifted_entries, "art-exact": exact_entries,
+                     "art-retired": exact_entries},
+            documents={"doc-exact": {"id": "doc-exact", "content_hash": stale_hash,
+                                     "published_at": "2026-12-07T00:00:00Z"}},
+            journal_path=stale_root / "absent.jsonl")
+        drifted_row = {"id": "art-drifted", "document_id": "doc-drifted",
+                       "meta": {"process_id": "process-live", "procedure_id": "proc-live",
+                                "renderer": "none"}}
+        exact_row = {"id": "art-exact", "document_id": "doc-exact",
+                     "meta": {"process_id": "process-live", "procedure_id": "proc-live",
+                              "renderer": "none"}}
+        retired_row = {"id": "art-retired", "document_id": "doc-exact",
+                       "meta": {"process_id": "process-live", "procedure_id": "proc-retired",
+                                "renderer": "none"}}
+        if process_artefact_current(stale_live, drifted_row, stale_binding):
+            print("FAIL: STALEPROC.1 a drifted process head was current", file=sys.stderr)
+            return 1
+        if not process_artefact_current(stale_live, exact_row, stale_binding):
+            print("FAIL: STALEPROC.1 an exact process head was not current", file=sys.stderr)
+            return 1
+        if process_artefact_current(stale_live, retired_row, stale_binding):
+            print("FAIL: STALEPROC.1 a retired procedure was current", file=sys.stderr)
+            return 1
+        print("  self-test: STALEPROC.1 a drifted process head is not current and a matching head is")
+
+        # The 2026-12-02 trap: the close binding's payload sha matches a journal row whose
+        # procedure is now retired. The live published pair must win; with no live pair the
+        # retired row must return None rather than be resumed.
+        stale_payload = {"title": "Delivery unit lifecycle",
+                         "process_key": "delivery_unit_lifecycle"}
+        stale_journal = stale_root / "journal.jsonl"
+        stale_journal.write_text(json.dumps({
+            "action": "procedures.ingest_process", "key": "delivery_unit_lifecycle",
+            "input_sha256": payload_sha(stale_payload),
+            "write": {"procedure_id": "proc-old", "process_id": "process-old",
+                      "source_asset_id": "asset-old"}}) + "\n", encoding="utf-8")
+        xml_sha = hashlib.sha256(stale_xml.read_bytes()).hexdigest()
+        resume_live = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "retired"},
+                        "proc-live": live_procedure},
+            processes={"process-live": stale_process},
+            entries={}, documents={}, journal_path=stale_journal,
+            live_procedures=[live_procedure], live_processes=[stale_process],
+            assets={"asset-live": {"id": "asset-live", "status": "approved",
+                                   "meta": {"sha256": xml_sha}}})
+        resumed = resume_ingest(resume_live, stale_binding, stale_payload)
+        if not isinstance(resumed, dict) or resumed.get("procedure_id") != "proc-live":
+            print(f"FAIL: STALEPROC.2 the live published pair did not win the resume: {resumed}",
+                  file=sys.stderr)
+            return 1
+        if any(action == "procedures.get" and found.get("procedure_id") == "proc-old"
+               for action, found in resume_live.reads):
+            print("FAIL: STALEPROC.2 the retired journal row was consulted first", file=sys.stderr)
+            return 1
+        no_pair = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "retired"}},
+            processes={}, entries={}, documents={}, journal_path=stale_journal)
+        if resume_ingest(no_pair, stale_binding, stale_payload) is not None:
+            print("FAIL: STALEPROC.2 a retired journal row was resumed", file=sys.stderr)
+            return 1
+        draft_pair = StaleProcessLive(
+            procedures={"proc-old": {"id": "proc-old", "status": "draft"}},
+            processes={}, entries={}, documents={}, journal_path=stale_journal)
+        draft_resumed = resume_ingest(draft_pair, stale_binding, stale_payload) or {}
+        if draft_resumed.get("procedure_id") != "proc-old":
+            print(f"FAIL: STALEPROC.2 a live journal row was not resumed: {draft_resumed}",
+                  file=sys.stderr)
+            return 1
+        print("  self-test: STALEPROC.2 a retired journal row does not shadow the live published pair")
     print("self-test: ok")
     return 0
 
