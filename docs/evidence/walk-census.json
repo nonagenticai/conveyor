@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 776,
-    "attrs": 740,
+    "actions": 782,
+    "attrs": 746,
     "manual": 36
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "f84aa75bb3cf7b8b5a0f409f9a9176f0ba623f209231f75c16957a0f0dad06a0",
-    "actions_json_sha256": "eda2d00dd963fe3056039c204c85c6db8f415384b12611e2bacdf50e245b78cc",
+    "actions_sha256": "b2a8552fdd0f2e18cd7c0199bf90f522f27dd956ba4b0bcebff0135d6f75dec9",
+    "actions_json_sha256": "295524835ad033d99dc389066c203942fa6d709d9693cec84be99211273ac6b6",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2143,6 +2143,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.check_merge_plan",
       "source": "attr",
       "kind": "internal",
@@ -2159,6 +2174,21 @@
     },
     {
       "name": "blog.check_shape",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.claim_map",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -2263,7 +2293,67 @@
       "status": "absent"
     },
     {
+      "name": "blog.index_check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.manifest_parse",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_certify",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_fix",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.review_recheck",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

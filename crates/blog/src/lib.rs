@@ -43,10 +43,29 @@ pub mod slice;
 pub mod validate;
 pub mod vocabulary;
 
+// B06 (#1718) — the review rung: the deterministic checker, the row-5 claim join, the built-output
+// rows, and the L2 verdict / fixer-scope / bounded-recheck contract.
+pub mod check;
+pub mod claim_map;
+pub mod index_check;
+pub mod review;
+
+pub use check::{CheckEvidence, CheckInput, CheckReport, check};
+pub use claim_map::{
+    Candidate, ClaimMapError, ClaimMapInput, ClaimMapResult, ClaimState, DatedArtefact,
+    SentenceMapping, claim_map, claim_map_dossier,
+};
+pub use index_check::{IndexArticle, IndexCheckInput, IndexCheckReport, index_check};
+pub use review::{
+    ArticleSections, Attempt, CertificationError, Decision, EditorVerdict, FixerError,
+    FixerRequest, LoopError, MAX_ATTEMPTS, RecheckLoop, Row, Verdict, VerdictError, apply_fixer,
+    changed_beats, request_verdict, validate_verdict,
+};
+
 pub use context::{PROMPT_OVER_BUDGET, PromptRefusal, StepOutput, fit_prompt};
 pub use contract::{
-    ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, SlugVerdict,
-    check_article, check_corpus, contrast_ratio,
+    ArticleEvidence, ArticleInput, ArticleReport, CorpusReport, OgVerdict, PinnedCheck,
+    SlugVerdict, check_article, check_corpus, check_pinned, contrast_ratio,
 };
 pub use export::{ExportRows, ExportedDossier, SourceClaimRow, export};
 pub use finding::{Finding, Severity};

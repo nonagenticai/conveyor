@@ -3226,6 +3226,7 @@ dependencies = [
 name = "conveyor-workflow"
 version = "0.1.0"
 dependencies = [
+ "conveyor-blog",
  "conveyor-domain",
  "schemars",
  "serde",

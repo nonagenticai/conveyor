@@ -19,6 +19,104 @@ use crate::finding::{Finding, Severity};
 use crate::manifest::parse_manifest;
 use crate::vocabulary::Vocabulary;
 
+// #1718 (B06) — the single rule-id table.
+//
+// Every mechanical rule id both `check_article` (B09's grouped §11 contract) and
+// `check_pinned` (B06's per-value, Python-parity engine) emit is defined exactly once, here.
+// Neither engine re-declares an id as a string literal.
+pub mod rules {
+    /// `manifest.missing_block`
+    pub const MANIFEST_MISSING_BLOCK: &str = "manifest.missing_block";
+    /// `manifest.missing_key`
+    pub const MANIFEST_MISSING_KEY: &str = "manifest.missing_key";
+    /// `manifest.unknown_key`
+    pub const MANIFEST_UNKNOWN_KEY: &str = "manifest.unknown_key";
+    /// `slug.kebab`
+    pub const SLUG_KEBAB: &str = "slug.kebab";
+    /// `slug.words`
+    pub const SLUG_WORDS: &str = "slug.words";
+    /// `slug.i18n_collision`
+    pub const SLUG_I18N_COLLISION: &str = "slug.i18n_collision";
+    /// `title.range`
+    pub const TITLE_RANGE: &str = "title.range";
+    /// `title.colon_suffix`
+    pub const TITLE_COLON_SUFFIX: &str = "title.colon_suffix";
+    /// `desc.tag`
+    pub const DESC_TAG: &str = "desc.tag";
+    /// `desc.range`
+    pub const DESC_RANGE: &str = "desc.range";
+    /// `claim.empty`
+    pub const CLAIM_EMPTY: &str = "claim.empty";
+    /// `claim.length`
+    pub const CLAIM_LENGTH: &str = "claim.length";
+    /// `claim.sentences`
+    pub const CLAIM_SENTENCES: &str = "claim.sentences";
+    /// `claim.verbatim`
+    pub const CLAIM_VERBATIM: &str = "claim.verbatim";
+    /// `vocab.unknown_series`
+    pub const VOCAB_UNKNOWN_SERIES: &str = "vocab.unknown_series";
+    /// `audience.count`
+    pub const AUDIENCE_COUNT: &str = "audience.count";
+    /// `vocab.unknown_audience`
+    pub const VOCAB_UNKNOWN_AUDIENCE: &str = "vocab.unknown_audience";
+    /// `topics.count`
+    pub const TOPICS_COUNT: &str = "topics.count";
+    /// `vocab.unknown_topic`
+    pub const VOCAB_UNKNOWN_TOPIC: &str = "vocab.unknown_topic";
+    /// `vocab.unknown_evidence`
+    pub const VOCAB_UNKNOWN_EVIDENCE: &str = "vocab.unknown_evidence";
+    /// `vocab.unknown_role`
+    pub const VOCAB_UNKNOWN_ROLE: &str = "vocab.unknown_role";
+    /// `vocab.unknown_relevance`
+    pub const VOCAB_UNKNOWN_RELEVANCE: &str = "vocab.unknown_relevance";
+    /// `roles.too_many_primary`
+    pub const ROLES_TOO_MANY_PRIMARY: &str = "roles.too_many_primary";
+    /// `vocab.unknown_rq`
+    pub const VOCAB_UNKNOWN_RQ: &str = "vocab.unknown_rq";
+    /// `vocab.unknown_stance`
+    pub const VOCAB_UNKNOWN_STANCE: &str = "vocab.unknown_stance";
+    /// `sources.unknown`
+    pub const SOURCES_UNKNOWN: &str = "sources.unknown";
+    /// `sources.citation_outside_span`
+    pub const SOURCES_CITATION_OUTSIDE_SPAN: &str = "sources.citation_outside_span";
+    /// `sources.cited_not_declared`
+    pub const SOURCES_CITED_NOT_DECLARED: &str = "sources.cited_not_declared";
+    /// `sources.declared_not_cited`
+    pub const SOURCES_DECLARED_NOT_CITED: &str = "sources.declared_not_cited";
+    /// `sources.origins_empty`
+    pub const SOURCES_ORIGINS_EMPTY: &str = "sources.origins_empty";
+    /// `date.order`
+    pub const DATE_ORDER: &str = "date.order";
+    /// `date.format`
+    pub const DATE_FORMAT: &str = "date.format";
+    /// `research.path`
+    pub const RESEARCH_PATH: &str = "research.path";
+    /// `research.missing`
+    pub const RESEARCH_MISSING: &str = "research.missing";
+    /// `research.required`
+    pub const RESEARCH_REQUIRED: &str = "research.required";
+    /// `scripts.basename`
+    pub const SCRIPTS_BASENAME: &str = "scripts.basename";
+    /// `share.length`
+    pub const SHARE_LENGTH: &str = "share.length";
+    /// `share.hashtags`
+    pub const SHARE_HASHTAGS: &str = "share.hashtags";
+    /// `share.short`
+    pub const SHARE_SHORT: &str = "share.short";
+    /// `og.slug_mismatch`
+    pub const OG_SLUG_MISMATCH: &str = "og.slug_mismatch";
+    /// `og.missing`
+    pub const OG_MISSING: &str = "og.missing";
+    /// `beats.missing`
+    pub const BEATS_MISSING: &str = "beats.missing";
+    /// `beats.order`
+    pub const BEATS_ORDER: &str = "beats.order";
+    /// `questions.missing`
+    pub const QUESTIONS_MISSING: &str = "questions.missing";
+    /// `words.range`
+    pub const WORDS_RANGE: &str = "words.range";
+}
+
 /// The research dossier became mandatory from this publication date (the checker's
 /// `RESEARCH_SINCE`). Earlier articles are not retro-fitted.
 fn research_since() -> NaiveDate {
@@ -115,7 +213,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
 
     let Some(parsed) = parse_manifest(article.source) else {
         collector.push(
-            "manifest.missing_block",
+            rules::MANIFEST_MISSING_BLOCK,
             Severity::Error,
             "no <!--build ... --> manifest at the top of the file",
         );
@@ -157,7 +255,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             .collect();
         if !unknown.is_empty() {
             collector.push(
-                "manifest.unknown_key",
+                rules::MANIFEST_UNKNOWN_KEY,
                 Severity::Error,
                 format!(
                     "manifest has keys the pipeline does not know: {}",
@@ -167,7 +265,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         }
         if !missing.is_empty() {
             collector.push(
-                "manifest.missing_key",
+                rules::MANIFEST_MISSING_KEY,
                 Severity::Error,
                 format!("manifest is missing: {}", missing.join(", ")),
             );
@@ -179,18 +277,18 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let kebab = is_kebab(slug);
     let i18n_collision = vocabulary.i18n_basenames.contains(&format!("{slug}.html"));
     if !kebab {
-        collector.push("slug.kebab", Severity::Error, "slug is not kebab-case");
+        collector.push(rules::SLUG_KEBAB, Severity::Error, "slug is not kebab-case");
     }
     if slug_words > 6 {
         collector.push(
-            "slug.words",
+            rules::SLUG_WORDS,
             Severity::Error,
             format!("slug is {slug_words} words; the cap is 6"),
         );
     }
     if i18n_collision {
         collector.push(
-            "slug.i18n_collision",
+            rules::SLUG_I18N_COLLISION,
             Severity::Error,
             format!(
                 "'{slug}.html' is in I18N_PAGES — an EN-only blog basename must not collide with it"
@@ -207,7 +305,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let mut title_ok = true;
     if !(10..=60).contains(&char_len(title)) {
         collector.push(
-            "title.range",
+            rules::TITLE_RANGE,
             Severity::Error,
             format!("title is {} chars; expected 10–60", char_len(title)),
         );
@@ -215,7 +313,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if title.contains(": ") {
         collector.push(
-            "title.colon_suffix",
+            rules::TITLE_COLON_SUFFIX,
             Severity::Error,
             "title has a colon-suffix ('Name: explainer'); the title is a claim, not a label",
         );
@@ -231,7 +329,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             let content = caps.get(1).map(|m| m.as_str()).unwrap_or("");
             if !(110..=160).contains(&char_len(content)) {
                 collector.push(
-                    "desc.range",
+                    rules::DESC_RANGE,
                     Severity::Error,
                     format!(
                         "description is {} chars; expected 110–160",
@@ -243,7 +341,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         }
         None => {
             collector.push(
-                "desc.tag",
+                rules::DESC_TAG,
                 Severity::Error,
                 "desc must be a full <meta name=\"description\" content=\"…\"> tag",
             );
@@ -256,12 +354,12 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let claim = get("claim");
     let mut claim_ok = true;
     if claim.is_empty() {
-        collector.push("claim.empty", Severity::Error, "claim is empty");
+        collector.push(rules::CLAIM_EMPTY, Severity::Error, "claim is empty");
         claim_ok = false;
     } else {
         if char_len(claim) > 200 {
             collector.push(
-                "claim.length",
+                rules::CLAIM_LENGTH,
                 Severity::Error,
                 format!("claim is {} chars; the cap is 200", char_len(claim)),
             );
@@ -269,7 +367,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         }
         if sentence_count(claim) != 1 {
             collector.push(
-                "claim.sentences",
+                rules::CLAIM_SENTENCES,
                 Severity::Error,
                 "claim must be exactly one sentence",
             );
@@ -277,7 +375,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         }
         if !visible.contains(normalize_ws(claim).as_str()) {
             collector.push(
-                "claim.verbatim",
+                rules::CLAIM_VERBATIM,
                 Severity::Error,
                 "claim does not appear verbatim in the body — the lede must repeat it word for word",
             );
@@ -292,7 +390,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         Some([lo, hi]) => (*lo, *hi),
         None => {
             collector.push(
-                "vocab.unknown_series",
+                rules::VOCAB_UNKNOWN_SERIES,
                 Severity::Error,
                 format!("series '{series}' is not in taxonomy.json"),
             );
@@ -308,7 +406,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let mut audience_ok = (1..=2).contains(&audiences.len());
     if !audience_ok {
         collector.push(
-            "audience.count",
+            rules::AUDIENCE_COUNT,
             Severity::Error,
             format!("{} audiences; expected 1 or 2", audiences.len()),
         );
@@ -319,7 +417,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .collect();
     if !unknown_audience.is_empty() {
         collector.push(
-            "vocab.unknown_audience",
+            rules::VOCAB_UNKNOWN_AUDIENCE,
             Severity::Error,
             format!(
                 "audience not in taxonomy.json: {}",
@@ -334,7 +432,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let mut topics_ok = (2..=5).contains(&topics.len());
     if !topics_ok {
         collector.push(
-            "topics.count",
+            rules::TOPICS_COUNT,
             Severity::Error,
             format!("{} topics; expected 2–5", topics.len()),
         );
@@ -345,7 +443,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .collect();
     if !unknown_topics.is_empty() {
         collector.push(
-            "vocab.unknown_topic",
+            rules::VOCAB_UNKNOWN_TOPIC,
             Severity::Error,
             format!(
                 "topic not in taxonomy.json: {}",
@@ -360,7 +458,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let evidence_ok = vocabulary.taxonomy.evidence.contains(evidence);
     if !evidence_ok {
         collector.push(
-            "vocab.unknown_evidence",
+            rules::VOCAB_UNKNOWN_EVIDENCE,
             Severity::Error,
             format!("evidence '{evidence}' is not one of hypothesis | demonstrated | measured"),
         );
@@ -388,14 +486,14 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if !unknown_roles.is_empty() {
         collector.push(
-            "vocab.unknown_role",
+            rules::VOCAB_UNKNOWN_ROLE,
             Severity::Error,
             format!("role not in role-map.md: {}", unknown_roles.join(", ")),
         );
     }
     if !bad_relevance.is_empty() {
         collector.push(
-            "vocab.unknown_relevance",
+            rules::VOCAB_UNKNOWN_RELEVANCE,
             Severity::Error,
             format!(
                 "role relevance not in taxonomy.json: {}",
@@ -405,7 +503,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if primaries > 3 {
         collector.push(
-            "roles.too_many_primary",
+            rules::ROLES_TOO_MANY_PRIMARY,
             Severity::Error,
             format!(
                 "{primaries} primary roles; the cap is 3 (a piece that helps everyone helps no one)"
@@ -432,7 +530,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if !unknown_rqs.is_empty() {
         collector.push(
-            "vocab.unknown_rq",
+            rules::VOCAB_UNKNOWN_RQ,
             Severity::Error,
             format!(
                 "research question not in research-questions.md: {}",
@@ -442,7 +540,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if !bad_stance.is_empty() {
         collector.push(
-            "vocab.unknown_stance",
+            rules::VOCAB_UNKNOWN_STANCE,
             Severity::Error,
             format!("RQ stance not in taxonomy.json: {}", bad_stance.join(", ")),
         );
@@ -461,7 +559,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .collect();
     if !unknown_sources.is_empty() {
         collector.push(
-            "sources.unknown",
+            rules::SOURCES_UNKNOWN,
             Severity::Error,
             format!(
                 "source not in sources.toml: {}",
@@ -473,7 +571,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let cited = cited_sources(body, &vocabulary.sources);
     if let Some(loose) = loose_citation(body, &vocabulary.sources) {
         collector.push(
-            "sources.citation_outside_span",
+            rules::SOURCES_CITATION_OUTSIDE_SPAN,
             Severity::Error,
             format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
         );
@@ -503,7 +601,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if series == "origins" && declared.is_empty() {
         collector.push(
-            "sources.origins_empty",
+            rules::SOURCES_ORIGINS_EMPTY,
             Severity::Error,
             "an origins article must cite at least one source",
         );
@@ -519,7 +617,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         (Some(published), Some(updated)) => {
             if updated < published {
                 collector.push(
-                    "date.order",
+                    rules::DATE_ORDER,
                     Severity::Error,
                     "updated is earlier than published",
                 );
@@ -528,7 +626,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         }
         _ => {
             collector.push(
-                "date.format",
+                rules::DATE_FORMAT,
                 Severity::Error,
                 "published/updated must be YYYY-MM-DD",
             );
@@ -543,7 +641,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     if !research.is_empty() {
         if !valid_research_path(research) {
             collector.push(
-                "research.path",
+                rules::RESEARCH_PATH,
                 Severity::Error,
                 format!("research: '{research}' must be a relative path under research/*.toml"),
             );
@@ -553,7 +651,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         && published >= research_since()
     {
         collector.push(
-            "research.required",
+            rules::RESEARCH_REQUIRED,
             Severity::Error,
             format!(
                 "an article published from {} must name its dossier in research:",
@@ -572,7 +670,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         .collect();
     if !bad_scripts.is_empty() {
         collector.push(
-            "scripts.basename",
+            rules::SCRIPTS_BASENAME,
             Severity::Error,
             format!(
                 "scripts must be bare file names ending in .js: {}",
@@ -588,7 +686,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let mut share_ok = true;
     if char_len(share) > 200 {
         collector.push(
-            "share.length",
+            rules::SHARE_LENGTH,
             Severity::Error,
             format!("share-text is {} chars; the cap is 200", char_len(share)),
         );
@@ -596,7 +694,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if count_hashtags(share) > 2 {
         collector.push(
-            "share.hashtags",
+            rules::SHARE_HASHTAGS,
             Severity::Error,
             "share-text carries more than 2 hashtags",
         );
@@ -604,7 +702,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if share.split_whitespace().count() < 8 {
         collector.push(
-            "share.short",
+            rules::SHARE_SHORT,
             Severity::Warn,
             "share-text is very short — check it still says something on its own",
         );
@@ -631,7 +729,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let mut og_ok = true;
     if declared_og != expected_og {
         collector.push(
-            "og.slug_mismatch",
+            rules::OG_SLUG_MISMATCH,
             Severity::Error,
             format!("og-slug is '{declared_og}'; it must be '{expected_og}'"),
         );
@@ -640,7 +738,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
         match article.og_card_png {
             None => {
                 collector.push(
-                    "og.missing",
+                    rules::OG_MISSING,
                     Severity::Error,
                     format!("no card supplied for {declared_og}"),
                 );
@@ -690,7 +788,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             .map(String::as_str)
             .collect();
         collector.push(
-            "beats.missing",
+            rules::BEATS_MISSING,
             Severity::Error,
             format!("missing argument beats: {}", missing.join(", ")),
         );
@@ -702,7 +800,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
             .collect();
         if positions.windows(2).any(|window| window[0] > window[1]) {
             collector.push(
-                "beats.order",
+                rules::BEATS_ORDER,
                 Severity::Error,
                 "the seven beats are out of order",
             );
@@ -711,7 +809,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     }
     if !ids.iter().any(|id| id == "questions") {
         collector.push(
-            "questions.missing",
+            rules::QUESTIONS_MISSING,
             Severity::Error,
             "no closing 'questions' section (the retrieval Q&A block)",
         );
@@ -791,7 +889,7 @@ pub fn check_article(article: ArticleInput<'_>, vocabulary: &Vocabulary) -> Arti
     let (lo, hi) = band;
     if !(lo..=hi).contains(&words) {
         collector.push(
-            "words.range",
+            rules::WORDS_RANGE,
             Severity::Error,
             format!("{words} words; {series} expects {lo}–{hi}"),
         );
@@ -1289,3 +1387,614 @@ regex!(
     r#"style\s*=\s*"([^"]*)""#,
     "style attribute regex"
 );
+
+// ── B06 (#1718): the pinned-parity checker, shared by `blog.check` ──────────────────────────
+//
+// B09's `check_article` above is the richer contract run (`blog.contract_check`): it groups by
+// rule, adds the §11 accessibility and furniture rules, and produces the `contract-evidence.json`
+// document. B06's `blog.check` must instead be *behaviourally equal* to the pinned
+// `scripts/blog_check.py:check_article` (B06.7), which emits one finding per offending value with
+// the Python's exact messages. That behavioural subset lives here — one implementation of every
+// mechanical rule id — so `crates/blog/src/check.rs` is a thin B06 layer that adds only the
+// B06-specific rows on top (the dossier ledger, the transfer-non-empty L0 row, the first-40-words
+// extraction). This is the "extend the contract API where per-value parity needs it" the plan asks
+// for: the grouped `check_article` is unchanged, and `check_pinned` shares its helpers.
+
+/// The mechanical result `blog.check` consumes from [`check_pinned`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct PinnedCheck {
+    /// The per-value findings, in the pinned checker's emission order.
+    pub findings: Vec<Finding>,
+    /// The visible word count.
+    pub words: u64,
+    /// The `<section id=…>` ids, in document order.
+    pub sections: Vec<String>,
+    /// The seven beats present, in taxonomy order.
+    pub beats_present: Vec<String>,
+    /// The first 40 visible words (row 12's L0 extraction).
+    pub first_40_words: String,
+    /// The `claim:` field, verbatim.
+    pub claim: String,
+    /// The body after the manifest (for the B06-specific rows).
+    pub body: String,
+    /// The declared `sources:` set (for the dossier ledger).
+    pub declared_sources: Vec<String>,
+    /// True for a `generated:` build-time page (not checked as an article).
+    pub generated: bool,
+}
+
+/// Run the pinned-parity mechanical checker over one article.
+///
+/// Behaviourally equal to `scripts/blog_check.py:check_article` on the same bytes and vocabulary,
+/// with one sanctioned spec refinement: an out-of-order beat names the offending beat (no
+/// differential-corpus fixture is out of order).
+pub fn check_pinned(
+    slug: &str,
+    source: &str,
+    og_cards: &BTreeSet<String>,
+    dossier_present: bool,
+    vocabulary: &Vocabulary,
+) -> PinnedCheck {
+    let mut findings: Vec<Finding> = Vec::new();
+    let mut out = PinnedCheck {
+        findings: Vec::new(),
+        words: 0,
+        sections: Vec::new(),
+        beats_present: Vec::new(),
+        first_40_words: String::new(),
+        claim: String::new(),
+        body: String::new(),
+        declared_sources: Vec::new(),
+        generated: false,
+    };
+    let bad = |findings: &mut Vec<Finding>, rule: &str, message: String| {
+        findings.push(Finding {
+            rule: rule.to_string(),
+            level: Severity::Error,
+            slug: slug.to_string(),
+            message,
+        });
+    };
+    let warn = |findings: &mut Vec<Finding>, rule: &str, message: String| {
+        findings.push(Finding {
+            rule: rule.to_string(),
+            level: Severity::Warn,
+            slug: slug.to_string(),
+            message,
+        });
+    };
+
+    let Some(parsed) = parse_manifest(source) else {
+        bad(
+            &mut findings,
+            rules::MANIFEST_MISSING_BLOCK,
+            "no <!--build ... --> manifest at the top of the file".to_string(),
+        );
+        out.findings = findings;
+        return out;
+    };
+    if parsed.fields.contains_key(crate::manifest::GENERATED_KEY) {
+        out.generated = true;
+        out.findings = findings;
+        return out;
+    }
+    if slug.starts_with("fixture-") {
+        warn(
+            &mut findings,
+            "fixture.in_published_dir",
+            "fixture-* is in blog/, the published directory — keep fixtures in docs/blog/fixtures/"
+                .to_string(),
+        );
+        out.findings = findings;
+        return out;
+    }
+
+    let body = parsed.body.as_str();
+    out.body = parsed.body.clone();
+    let fields = &parsed.fields;
+    let get = |key: &str| fields.get(key).map(String::as_str).unwrap_or("");
+
+    // -- manifest key sets (missing then unknown) ---------------------------
+    {
+        let known = crate::manifest::known_keys();
+        let required = crate::manifest::required_keys();
+        let present: BTreeSet<&str> = fields.keys().map(String::as_str).collect();
+        let missing: Vec<String> = required
+            .iter()
+            .copied()
+            .filter(|key| !present.contains(*key))
+            .map(str::to_string)
+            .collect();
+        if !missing.is_empty() {
+            bad(
+                &mut findings,
+                rules::MANIFEST_MISSING_KEY,
+                format!("manifest is missing: {}", missing.join(", ")),
+            );
+        }
+        let unknown: Vec<String> = fields
+            .keys()
+            .filter(|key| !known.contains(key.as_str()))
+            .cloned()
+            .collect();
+        if !unknown.is_empty() {
+            bad(
+                &mut findings,
+                rules::MANIFEST_UNKNOWN_KEY,
+                format!(
+                    "manifest has keys the pipeline does not know: {}",
+                    unknown.join(", ")
+                ),
+            );
+        }
+    }
+
+    // -- slug ---------------------------------------------------------------
+    if !is_kebab(slug) {
+        bad(
+            &mut findings,
+            rules::SLUG_KEBAB,
+            "slug is not kebab-case".to_string(),
+        );
+    }
+    let slug_words = slug.split('-').count();
+    if slug_words > 6 {
+        bad(
+            &mut findings,
+            rules::SLUG_WORDS,
+            format!("slug is {slug_words} words; the cap is 6"),
+        );
+    }
+    if vocabulary.i18n_basenames.contains(&format!("{slug}.html")) {
+        bad(
+            &mut findings,
+            rules::SLUG_I18N_COLLISION,
+            format!(
+                "'{slug}.html' is in I18N_PAGES — an EN-only blog basename must not collide with it"
+            ),
+        );
+    }
+
+    // -- title / desc -------------------------------------------------------
+    let title = get("title");
+    if !(10..=60).contains(&char_len(title)) {
+        bad(
+            &mut findings,
+            rules::TITLE_RANGE,
+            format!("title is {} chars; expected 10–60", char_len(title)),
+        );
+    }
+    if title.contains(": ") {
+        bad(
+            &mut findings,
+            rules::TITLE_COLON_SUFFIX,
+            "title has a colon-suffix ('Name: explainer'); the title is a claim, not a label"
+                .to_string(),
+        );
+    }
+    let desc_tag = get("desc");
+    match desc_regex().captures(desc_tag) {
+        None => bad(
+            &mut findings,
+            rules::DESC_TAG,
+            r#"desc must be a full <meta name="description" content="…"> tag"#.to_string(),
+        ),
+        Some(caps) => {
+            let content = caps.get(1).map(|m| m.as_str()).unwrap_or("");
+            if !(110..=160).contains(&char_len(content)) {
+                bad(
+                    &mut findings,
+                    rules::DESC_RANGE,
+                    format!(
+                        "description is {} chars; expected 110–160",
+                        char_len(content)
+                    ),
+                );
+            }
+        }
+    }
+
+    // -- claim --------------------------------------------------------------
+    let claim = get("claim");
+    out.claim = claim.to_string();
+    if claim.is_empty() {
+        bad(
+            &mut findings,
+            rules::CLAIM_EMPTY,
+            "claim is empty".to_string(),
+        );
+    } else {
+        if char_len(claim) > 200 {
+            bad(
+                &mut findings,
+                rules::CLAIM_LENGTH,
+                format!("claim is {} chars; the cap is 200", char_len(claim)),
+            );
+        }
+        if sentence_count(claim) != 1 {
+            bad(
+                &mut findings,
+                rules::CLAIM_SENTENCES,
+                "claim must be exactly one sentence".to_string(),
+            );
+        }
+        if !normalize_ws(&visible_text(body)).contains(&normalize_ws(claim)) {
+            bad(
+                &mut findings,
+                rules::CLAIM_VERBATIM,
+                "claim does not appear verbatim in the body — the lede must repeat it word for word"
+                    .to_string(),
+            );
+        }
+    }
+
+    // -- labels -------------------------------------------------------------
+    let series = get("series");
+    let band = match vocabulary.taxonomy.series.get(series) {
+        Some([lo, hi]) => Some((*lo, *hi)),
+        None => {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_SERIES,
+                format!("series '{series}' is not in taxonomy.json"),
+            );
+            None
+        }
+    };
+
+    let audiences = csv(get("audience"));
+    if !(1..=2).contains(&audiences.len()) {
+        bad(
+            &mut findings,
+            rules::AUDIENCE_COUNT,
+            format!("{} audiences; expected 1 or 2", audiences.len()),
+        );
+    }
+    for audience in &audiences {
+        if !vocabulary.taxonomy.audience.contains(audience.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_AUDIENCE,
+                format!("audience '{audience}' is not in taxonomy.json"),
+            );
+        }
+    }
+
+    let topics = csv(get("topics"));
+    if !(2..=5).contains(&topics.len()) {
+        bad(
+            &mut findings,
+            rules::TOPICS_COUNT,
+            format!("{} topics; expected 2–5", topics.len()),
+        );
+    }
+    for topic in &topics {
+        if !vocabulary.taxonomy.topics.contains(topic.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_TOPIC,
+                format!("topic '{topic}' is not in taxonomy.json"),
+            );
+        }
+    }
+
+    let evidence_field = get("evidence");
+    if !vocabulary.taxonomy.evidence.contains(evidence_field) {
+        bad(
+            &mut findings,
+            rules::VOCAB_UNKNOWN_EVIDENCE,
+            format!(
+                "evidence '{evidence_field}' is not one of {}",
+                py_list(&vocabulary.taxonomy.evidence)
+            ),
+        );
+    }
+
+    // -- roles --------------------------------------------------------------
+    let mut primaries = 0usize;
+    for (id, relevance) in pairs(get("roles")) {
+        if !vocabulary.roles.contains(id.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_ROLE,
+                format!("role '{id}' is not in role-map.md"),
+            );
+        }
+        if !vocabulary.taxonomy.relevance.contains(relevance.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_RELEVANCE,
+                format!(
+                    "role '{id}' has relevance '{relevance}', not one of {}",
+                    py_list(&vocabulary.taxonomy.relevance)
+                ),
+            );
+        }
+        if relevance == "primary" {
+            primaries += 1;
+        }
+    }
+    if primaries > 3 {
+        bad(
+            &mut findings,
+            rules::ROLES_TOO_MANY_PRIMARY,
+            format!(
+                "{primaries} primary roles; the cap is 3 (a piece that helps everyone helps no one)"
+            ),
+        );
+    }
+
+    // -- research questions -------------------------------------------------
+    for (id, stance) in pairs(get("rqs")) {
+        if !vocabulary.rqs.contains_key(id.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_RQ,
+                format!("research question '{id}' is not in research-questions.md"),
+            );
+        }
+        if !vocabulary.taxonomy.stance.contains(stance.as_str()) {
+            bad(
+                &mut findings,
+                rules::VOCAB_UNKNOWN_STANCE,
+                format!(
+                    "{id} has stance '{stance}', not one of {}",
+                    py_list(&vocabulary.taxonomy.stance)
+                ),
+            );
+        }
+    }
+
+    // -- sources: declared == cited ----------------------------------------
+    let declared: BTreeSet<String> = csv(get("sources"))
+        .into_iter()
+        .filter(|source| source.as_str() != "none" && !source.is_empty())
+        .collect();
+    out.declared_sources = declared.iter().cloned().collect();
+    for source in &declared {
+        if !vocabulary.sources.contains(source.as_str()) {
+            bad(
+                &mut findings,
+                rules::SOURCES_UNKNOWN,
+                format!("source '{source}' is not in sources.toml"),
+            );
+        }
+    }
+    let cited = cited_sources(body, &vocabulary.sources);
+    if let Some(loose) = loose_citation(body, &vocabulary.sources) {
+        bad(
+            &mut findings,
+            rules::SOURCES_CITATION_OUTSIDE_SPAN,
+            format!("a citation for '{loose}' is not inside <span class=\"cite\">…</span>"),
+        );
+    }
+    for source in cited.difference(&declared) {
+        bad(
+            &mut findings,
+            rules::SOURCES_CITED_NOT_DECLARED,
+            format!("cites '{source}' but does not list it in sources:"),
+        );
+    }
+    for source in declared.difference(&cited) {
+        bad(
+            &mut findings,
+            rules::SOURCES_DECLARED_NOT_CITED,
+            format!(
+                "lists '{source}' in sources: but never cites it (a book list is not a citation)"
+            ),
+        );
+    }
+    if series == "origins" && declared.is_empty() {
+        bad(
+            &mut findings,
+            rules::SOURCES_ORIGINS_EMPTY,
+            "an origins article must cite at least one source".to_string(),
+        );
+    }
+
+    // -- dates --------------------------------------------------------------
+    let published = parse_date(get("published"));
+    let updated = parse_date(get("updated"));
+    match (published, updated) {
+        (Some(published), Some(updated)) => {
+            if updated < published {
+                bad(
+                    &mut findings,
+                    rules::DATE_ORDER,
+                    "updated is earlier than published".to_string(),
+                );
+            }
+        }
+        (Some(_), None) => bad(
+            &mut findings,
+            rules::DATE_FORMAT,
+            format!(
+                "published/updated must be YYYY-MM-DD (Invalid isoformat string: '{}')",
+                get("updated")
+            ),
+        ),
+        (None, _) => bad(
+            &mut findings,
+            rules::DATE_FORMAT,
+            format!(
+                "published/updated must be YYYY-MM-DD (Invalid isoformat string: '{}')",
+                get("published")
+            ),
+        ),
+    }
+
+    // -- research dossier: path / existence / required (the ledger is B06's) --
+    let dossier_rel = get("research").trim();
+    if !dossier_rel.is_empty() {
+        if !valid_research_path(dossier_rel) {
+            bad(
+                &mut findings,
+                rules::RESEARCH_PATH,
+                format!(
+                    "research: '{dossier_rel}' must be a relative path under docs/blog/research/*.toml"
+                ),
+            );
+        } else if !dossier_present {
+            bad(
+                &mut findings,
+                rules::RESEARCH_MISSING,
+                format!("research: '{dossier_rel}' does not exist"),
+            );
+        }
+    } else if published.is_some_and(|published| published >= research_since()) {
+        bad(
+            &mut findings,
+            rules::RESEARCH_REQUIRED,
+            format!(
+                "an article published from {} must name its dossier in research:",
+                research_since()
+            ),
+        );
+    }
+
+    // -- scripts ------------------------------------------------------------
+    for entry in csv(get("scripts")) {
+        if !entry.ends_with(".js") || entry.contains('/') {
+            bad(
+                &mut findings,
+                rules::SCRIPTS_BASENAME,
+                format!(
+                    "scripts: '{entry}' must be a bare file name ending in .js (e.g. blog-filter.js)"
+                ),
+            );
+        }
+    }
+
+    // -- sharing ------------------------------------------------------------
+    let share = get("share-text");
+    if char_len(share) > 200 {
+        bad(
+            &mut findings,
+            rules::SHARE_LENGTH,
+            format!("share-text is {} chars; the cap is 200", char_len(share)),
+        );
+    }
+    if count_hashtags(share) > 2 {
+        bad(
+            &mut findings,
+            rules::SHARE_HASHTAGS,
+            "share-text carries more than 2 hashtags".to_string(),
+        );
+    }
+    if share.split_whitespace().count() < 8 {
+        warn(
+            &mut findings,
+            rules::SHARE_SHORT,
+            "share-text is very short — check it still says something on its own".to_string(),
+        );
+    }
+
+    // -- the social card (existence only, as the Python) --------------------
+    let og = get("og-slug");
+    let expected_og = format!("blog-{slug}");
+    if og != expected_og {
+        bad(
+            &mut findings,
+            rules::OG_SLUG_MISMATCH,
+            format!("og-slug is '{og}'; it must be '{expected_og}'"),
+        );
+    } else if !og_cards.iter().any(|card| card == og)
+        && !og_cards.iter().any(|card| card == &format!("{og}.png"))
+    {
+        bad(
+            &mut findings,
+            rules::OG_MISSING,
+            format!(
+                "no card at assets/og/{og}.png (python3 scripts/og_cards.py --slug {og}, then commit)"
+            ),
+        );
+    }
+
+    // -- the seven beats ----------------------------------------------------
+    let ids = section_ids(body);
+    let order = &vocabulary.taxonomy.beats;
+    let present: Vec<String> = order
+        .iter()
+        .filter(|beat| ids.contains(beat))
+        .cloned()
+        .collect();
+    out.sections = ids.clone();
+    out.beats_present = present.clone();
+    if present.as_slice() != order.as_slice() {
+        let missing: Vec<&str> = order
+            .iter()
+            .filter(|beat| !ids.contains(beat))
+            .map(String::as_str)
+            .collect();
+        bad(
+            &mut findings,
+            rules::BEATS_MISSING,
+            format!("missing argument beats: {}", missing.join(", ")),
+        );
+    } else {
+        let positions: Vec<usize> = order
+            .iter()
+            .map(|beat| ids.iter().position(|id| id == beat).unwrap_or(usize::MAX))
+            .collect();
+        if let Some(beat) = first_out_of_order(order, &positions) {
+            bad(
+                &mut findings,
+                rules::BEATS_ORDER,
+                format!("the seven beats are out of order: {beat} appears before an earlier beat"),
+            );
+        }
+    }
+    if !ids.iter().any(|id| id == "questions") {
+        bad(
+            &mut findings,
+            rules::QUESTIONS_MISSING,
+            "no closing 'questions' section (the retrieval Q&A block)".to_string(),
+        );
+    }
+
+    // -- length -------------------------------------------------------------
+    let visible = visible_text(body);
+    out.words = visible.split_whitespace().count() as u64;
+    out.first_40_words = visible
+        .split_whitespace()
+        .take(40)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if let Some((lo, hi)) = band
+        && !(lo..=hi).contains(&out.words)
+    {
+        let label = if series.is_empty() {
+            "this series"
+        } else {
+            series
+        };
+        bad(
+            &mut findings,
+            rules::WORDS_RANGE,
+            format!("{} words; {label} expects {lo}–{hi}", out.words),
+        );
+    }
+
+    out.findings = findings;
+    out
+}
+
+/// Python's `sorted(list)` repr: `['a', 'b', 'c']`.
+fn py_list(values: &BTreeSet<String>) -> String {
+    let inner = values
+        .iter()
+        .map(|value| format!("'{value}'"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("[{inner}]")
+}
+
+/// The first beat that appears after a beat it should precede, if any.
+fn first_out_of_order(order: &[String], positions: &[usize]) -> Option<String> {
+    for (beats, pairs) in order.windows(2).zip(positions.windows(2)) {
+        if pairs[0] > pairs[1] {
+            return Some(beats[1].clone());
+        }
+    }
+    None
+}
