@@ -188,6 +188,26 @@ async fn one_pr_no_merge() {
         "snapshot: {}",
         output["snapshot_sha"].as_str().expect("snapshot")
     )));
+
+    // The Verify line's `state=open, merged=false`: ask the real status action about the PR.
+    let number = output["pr_number"].as_u64().expect("the PR number");
+    let status = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.pr_status",
+            seeded.user_id,
+            json!({"repository_id": repository_id, "pr_number": number}),
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect("the PR status");
+    assert_eq!(status.status, 200, "{}", status.body);
+    assert_eq!(status.body["output"]["state"], json!("open"));
+    assert_eq!(status.body["output"]["merged"], json!(false));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -28,6 +28,18 @@ pub struct Call {
     pub method: String,
     pub path: String,
     pub body: Value,
+    /// Every request header, names lower-cased (the shape axum hands back).
+    pub headers: Vec<(String, String)>,
+}
+
+impl Call {
+    /// The value of a request header, by lower-cased name.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.as_str())
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -149,6 +161,30 @@ impl GitHubStub {
         );
     }
 
+    /// An open PR that GitHub reports with a *test-merge* SHA — the case that must not be read
+    /// as a merged SHA (`merged=false`).
+    pub fn add_open_pull_with_test_merge_sha(
+        &self,
+        number: u64,
+        head_ref: &str,
+        head_sha: &str,
+        test_merge_sha: &str,
+    ) {
+        let mut state = self.state.lock().expect("gh");
+        state.merged.insert(
+            number,
+            json!({
+                "number": number,
+                "state": "open",
+                "merged": false,
+                "merge_commit_sha": test_merge_sha,
+                "mergeable": true,
+                "html_url": format!("https://github.example/o/r/pull/{number}"),
+                "head": {"sha": head_sha, "ref": head_ref},
+            }),
+        );
+    }
+
     /// Register check runs for a commit.
     pub fn set_check_runs(&self, sha: &str, runs: Vec<Value>) {
         self.state
@@ -227,9 +263,24 @@ fn parse_body(bytes: &[u8]) -> Value {
     }
 }
 
+/// Every request header as `(lower-cased name, value)`.
+fn request_headers(request: &Request) -> Vec<(String, String)> {
+    request
+        .headers()
+        .iter()
+        .map(|(name, value)| {
+            (
+                name.as_str().to_lowercase(),
+                value.to_str().unwrap_or_default().to_owned(),
+            )
+        })
+        .collect()
+}
+
 async fn handler(State(stub): State<GitHubStub>, request: Request) -> Response {
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
+    let headers = request_headers(&request);
     let body = to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
@@ -239,6 +290,7 @@ async fn handler(State(stub): State<GitHubStub>, request: Request) -> Response {
         method: method.clone(),
         path: path.clone(),
         body: parsed.clone(),
+        headers,
     });
 
     let segments: Vec<&str> = path.trim_matches('/').split('/').collect();
@@ -559,6 +611,7 @@ impl SiteStub {
 async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Response {
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
+    let headers = request_headers(&request);
     let body = to_bytes(request.into_body(), usize::MAX)
         .await
         .unwrap_or_default();
@@ -568,6 +621,7 @@ async fn site_handler(State(stub): State<SiteStub>, request: Request) -> Respons
         method: method.clone(),
         path: path.clone(),
         body: parsed,
+        headers,
     });
     if method == "POST" && path.ends_with("/resync") {
         let status = state.resync_status;

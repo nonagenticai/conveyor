@@ -209,6 +209,19 @@ async fn retrieval_confirmed_after_merge() {
         0,
         "the fire step never polls the run"
     );
+    // The resync carried the service bearer and the active-tenant header.
+    let resync = fixture
+        .site
+        .calls()
+        .into_iter()
+        .find(|call| call.method == "POST" && call.path.ends_with("/resync"))
+        .expect("the resync call");
+    assert_eq!(
+        resync.header("authorization"),
+        Some("Bearer test-site-bearer")
+    );
+    let tenant = seeded.tenant_id.to_string();
+    assert_eq!(resync.header("x-active-tenant-id"), Some(tenant.as_str()));
 
     // Re-query: the run is terminal, the answer cites this page and states the argument.
     let chat = json!({

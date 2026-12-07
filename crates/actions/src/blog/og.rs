@@ -11,6 +11,12 @@
 //! The manifest is a *reviewed* one: B09's contract check has already bounded the title. This
 //! action still refuses a title over 60 characters or one that would need a fourth line, because
 //! a publish that silently truncates the title is a lie printed on every share card.
+//!
+//! **Contract correction.** The plan's acceptance `When` originally said "renders it through
+//! media.render_html". That is not the delivered design: `media.render_html` enqueues a media job
+//! (a browser pod) and cannot return a document id synchronously; the corrected scenario says
+//! "rasterises it through the in-tree resvg renderer". The 1200×630 and ≤3-line assertions are
+//! unchanged.
 
 use conveyor_render::svg_to_png_sized;
 use schemars::JsonSchema;

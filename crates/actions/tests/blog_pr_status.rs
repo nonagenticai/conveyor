@@ -84,3 +84,60 @@ async fn pending_check_not_success() {
     // The check read was made against the head SHA, not the PR number.
     assert_eq!(github.count("GET", "/commits/head-sha-7/check-runs"), 1);
 }
+
+/// A companion to B07.4 (untagged): GitHub fills `merge_commit_sha` with a test-merge SHA on an
+/// open mergeable PR. That value is not a merged SHA and must only appear when `merged=true`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn open_pr_test_merge_sha_is_not_a_merged_sha() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let repository_id = repository(&pg, &seeded).await;
+    let github = blog_support::GitHubStub::start().await;
+    github.add_open_pull_with_test_merge_sha(
+        7,
+        "blog/lineage-article",
+        "head-sha-7",
+        "test-merge-7",
+    );
+    github.add_merged_pull(9, "merge-sha-9", "head-sha-9", "blog/landed");
+
+    let open = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.pr_status",
+            seeded.user_id,
+            json!({"repository_id": repository_id, "pr_number": 7}),
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect("the open PR status");
+    let open = &open.body["output"];
+    assert_eq!(open["merged"], json!(false));
+    assert_eq!(
+        open["merged_sha"],
+        json!(null),
+        "an open PR's test-merge SHA is never reported as the merged SHA"
+    );
+
+    let merged = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        blog_support::request(
+            "blog.pr_status",
+            seeded.user_id,
+            json!({"repository_id": repository_id, "pr_number": 9}),
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .expect("the merged PR status");
+    let merged = &merged.body["output"];
+    assert_eq!(merged["merged"], json!(true));
+    assert_eq!(merged["merged_sha"], json!("merge-sha-9"));
+}

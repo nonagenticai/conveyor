@@ -127,11 +127,18 @@ async fn blog_pr_status(
         .map_err(|error| crate::blog::github_failure(action, error))?;
     let checks: Vec<PrCheckOut> = checks.into_iter().map(normalize_check).collect();
     let pending = checks.iter().any(|check| check.conclusion == "pending");
+    // GitHub fills `merge_commit_sha` with a test-merge commit on an OPEN mergeable PR. Only a
+    // merged PR has a merge SHA; reporting the test-merge SHA as one would lie about the state.
+    let merged_sha = if pull.merged {
+        pull.merge_commit_sha
+    } else {
+        None
+    };
     Ok(HandlerOutput::ok(BlogPrStatusOut {
         number: pull.number,
         state: pull.state,
         merged: pull.merged,
-        merged_sha: pull.merge_commit_sha,
+        merged_sha,
         head_sha: pull.head.sha,
         checks,
         pending,
