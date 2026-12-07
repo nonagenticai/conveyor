@@ -53,6 +53,7 @@ programme-architect skill).
 | F14 | The public tree carries no private hostname, repository slug or credential | `scripts/ci/no-private-refs.sh` | green at the head (16667 files, 45 allowlisted) | met |
 | F15 | The delivery contract is live and approved by a distinct approver before the design gate and this review | `delivery-contract.md` | delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` live and approved 2026-12-07 by `conveyor-approver` under the standing delegation | met at S13 |
 | F16 | The measured baseline is recorded, not asserted | `baseline.md` | `origin/main@d8bb574bb`, 2026-12-06, with the frozen counts and migration head | met |
+| F17 | A post-approval change is recorded, never silent | `change-control.md` CR-M5T-005; `registers.md` I-M5T-07 | the S14 migration renumbering (0150/0151 → 0151/0152 after main's 0150) is accepted by the owner as an implementation-level change; the approved bodies' references are pre-change snapshots; no new contract version | met (owner, 2026-12-07) |
 
 ## Waivers
 

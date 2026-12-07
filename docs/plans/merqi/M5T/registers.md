@@ -54,7 +54,7 @@ and the plan's risk list.
 | I-M5T-04 | no external video provider is designated for a live leg | 2026-12-06 | owner | blocked — the owner decision; the stub contract test proceeds independently |
 | I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | closed — seed 55 projects / 56 created / 54 boards; live `development_project` `01a24d64-a627-7d4b-a092-2e45aa35fc85` (P4) |
 | I-M5T-06 | no pull request exists for the unit | 2026-12-06 | programme-manager | expected — one PR at P9, `Closes #1725` |
-| I-M5T-07 | the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152 | 2026-12-07 | owner | pending — the owner decides whether a new contract version is required (CR-M5T-005) |
+| I-M5T-07 | the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152 | 2026-12-07 | owner | closed — the owner accepted the renumbering as an implementation-level change (CR-M5T-005, 2026-12-07); no new contract version |
 
 ## Assumptions
 

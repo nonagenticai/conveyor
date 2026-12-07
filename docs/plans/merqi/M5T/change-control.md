@@ -43,7 +43,7 @@ Current requests:
 | CR-M5T-002 | the platform prerequisite is an external change set (licence tuples, ingress forward rules, route registry), not conveyor work | the measured public routes; M5T-ADR-002 | decided (owner, 2026-12-06) — tracked as D-M5T-01, not absorbed into this lane |
 | CR-M5T-003 | baseline v1 approval | the inception set at S3/S4 | decided (owner, 2026-12-07) — recorded in `baseline.md` v1 |
 | CR-M5T-004 | S9 scope: the asset phases reuse the registered `webscraper.scrape_bulk` and `media_discovery.search`; `produce.qc` and `produce.deliver` are built; `produce.render` is deferred to the new M5V video-editing-studio project (#1749) | owner direction 2026-12-07 (this session's design questions) | decided (owner, 2026-12-07) — recorded in the issue, this request and the M5T documents |
-| CR-M5T-005 | the S14 integration renumbers the lane's migrations after main's `0150_benchmark_case_session`: `tenant_service_endpoint` 0150→0151 and `drop_tenant_inference_view` 0151→0152, in the files, the embedded ledger, the data-architecture catalogue and the lane documents | dependency change at the `origin/main` merges (588c60cc3, b8302f32f) | pending — the owner decides whether the approved contract bodies' pre-change migration references need a new contract version |
+| CR-M5T-005 | the S14 integration renumbers the lane's migrations after main's `0150_benchmark_case_session`: `tenant_service_endpoint` 0150→0151 and `drop_tenant_inference_view` 0151→0152, in the files, the embedded ledger, the data-architecture catalogue and the lane documents | dependency change at the `origin/main` merges (588c60cc3, b8302f32f) | decided (owner, 2026-12-07) — accepted as an implementation-level change; no new contract version is opened, and the approved bodies' references are recorded as pre-change snapshots |
 
 New requests are registered in this table and in the live record when they are raised; none is
 invented here.
@@ -87,7 +87,7 @@ decision is signed; a change does not retroactively approve work done before it.
 | Cost | none: no new runtime, service or CI run. |
 | Benefit | none. |
 | Risk | I-M5T-07 records that the approved SoAW and delivery-contract bodies cite the pre-change numbers; the lane documents are corrected. |
-| Contract | the live bodies are immutable and cite 0150/0151; the commitments (C6) are unchanged. Whether a new contract version is required is the pending owner decision; the Phase-G review records this finding. |
+| Contract | the live bodies are immutable and cite 0150/0151; the commitments (C6) are unchanged. The owner accepted the renumbering as an implementation-level change on 2026-12-07, so no new contract version is opened; the Phase-G review records the accepted change. |
 | Architecture | none: the migrations remain the same expand/contract pair, renamed. |
 
 ## Decisions
@@ -98,7 +98,7 @@ decision is signed; a change does not retroactively approve work done before it.
 | CR-M5T-002 | approved: the platform prerequisite is external to the conveyor lane | owner | 2026-12-06 | D10; M5T-ADR-002; `registers.md` D-M5T-01 |
 | CR-M5T-003 | approved: baseline v1 with the inception set | owner | 2026-12-07 | `baseline.md` v1; #1725 |
 | CR-M5T-004 | approved: S9 reuses the existing asset actions, builds `produce.qc` and `produce.deliver`, and defers `produce.render` to M5V (#1749) | owner | 2026-12-07 | #1725; this request; `wbs.md` P7; `tool-estate-spec.md` §3 |
-| CR-M5T-005 | pending: the S14 migration renumbering; the owner decides whether the approved contract bodies need a new version | owner | pending | this request; `registers.md` I-M5T-07 |
+| CR-M5T-005 | accepted: the S14 migration renumbering is an implementation-level change; the approved bodies' pre-change references are snapshots; no new contract version | owner | 2026-12-07 | this request; `registers.md` I-M5T-07 |
 
 Rules:
 
