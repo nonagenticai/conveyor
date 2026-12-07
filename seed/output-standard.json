@@ -4049,22 +4049,12 @@
           {
             "kind": "rows",
             "file": "msp.json",
-            "pointer": "/benefit_profiles"
-          },
-          {
-            "kind": "rows",
-            "file": "msp.json",
             "pointer": "/strategic_themes",
             "projection": "live",
             "optional": true
           }
         ],
         "Value streams": [
-          {
-            "kind": "rows",
-            "file": "msp.json",
-            "pointer": "/benefit_links"
-          },
           {
             "kind": "rows",
             "file": "msp.json",
