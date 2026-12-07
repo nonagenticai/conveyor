@@ -43,7 +43,7 @@ public tree.
 | P3 | delivery-contract request, Phase-G compliance review, WBS, baseline, registers, change control |
 | P4 | M5T registered: seed row, live `development_projects` row, dossier/playbook/index, design pack |
 | P5 | platform exposure and conveyor-tenant licences |
-| P6 | tenant service endpoint registry: migrations 0150/0151, store, vocabulary, `service_endpoint.*` |
+| P6 | tenant service endpoint registry: migrations 0151/0152, store, vocabulary, `service_endpoint.*` |
 | P7 | production core (`produce.brief`, `storyboard`, `still`, shared compose transport) and the assets/QC/render/deliver actions |
 | P8 | video (`media.generate_video` submit/poll), analysis actions, website family, blueprint closure |
 | P9 | live proof, gates and the one PR |
@@ -51,7 +51,7 @@ public tree.
 **Artefacts expected by phase and plateau.** Preliminary and Phase A: the brief, the inception
 and architecture analyses, this SoAW. Phase B: the reuse analysis and the typed UML component and
 resolution models under `docs/architecture/m5t/`. Phase C: the tenant endpoint data entities —
-migrations 0150/0151 and `crates/store/src/tenant_service_endpoint.rs` — and, in the same slice,
+migrations 0151/0152 and `crates/store/src/tenant_service_endpoint.rs` — and, in the same slice,
 the canonical `docs/design/architecture/data-entities.json` and its generated ERD. Phase F: the
 delivery contract request. Phase G: the compliance review against the live delivery contract.
 The plateau is PSA for this assignment; the delivery design runs at HLD plus capability.

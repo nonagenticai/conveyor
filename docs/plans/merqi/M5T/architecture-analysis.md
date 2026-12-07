@@ -34,7 +34,7 @@ state; each row is a seam the design must move.
 | Toolkit binding | `seed/toolkits/*.json` and `crates/actions/src/toolkits/` bind service keys (speech→tts, transcription→asr, image_gen, webscraper, media_discovery, lean4, retrieval→strata_rag, coding, scientific); no per-tenant URL field exists |
 | Transports | twelve allowlisted transport files (`crates/api/tests/externals_declared.rs`); `scripts/check-egress.py` refuses `reqwest::` anywhere else |
 | Credential gap | `produce.script` reaches the inference service without a credential; the tenant token and the action secret are not yet ordered for any service |
-| Migrations | baseline head 0143 (141 files); the merge brought main to 0149 and M5T's migrations to 0150/0151 (149 files) |
+| Migrations | baseline head 0143 (141 files); the S14 merge brought main to 0150 and M5T's migrations to 0151/0152 (149 files) |
 | Video | provider submission/status mappings exist (Kling/Runway/Veo/Seedance/Sora; WAN local with no HTTP) in `crates/analysis/src/providers/mod.rs:14-55,83-127`, with no credential and no transport; measured 2026-12-06: no video process, listener or route exists on any serving host |
 | Public platform routes | `/image-gen/` is exposed and bound to the `conveyor` app; `/tts/` and `/asr/` have no forward rule and their licence tuples bind other apps; there is no video route |
 | Settings surface | the web settings page covers the inference endpoint only |
@@ -106,7 +106,7 @@ appetite and review points.
 | path-bound metering bills speech and transcription as conveyor | cost attribution is wrong | recorded as a v1 accepted deviation; per-service metering is a follow-on decision |
 | ext_authz revocation is slow | a revoked licence still reaches the model | short expiry; the host's licence gate is the second check |
 | the edge's ~100 s first-byte cap | long synthesis or transcription fails at the edge while working locally | the direct internal path for long calls; the edge exposes health and short calls; the verified path is in the spec |
-| rolling migration 0150/0151 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
+| rolling migration 0151/0152 | a dual-write or an early drop breaks the rollout window | compatibility view for the window only; migration ledger and `--check-lock` |
 | mirror drift on a new action | OpenAPI/MCP/manifest/lock/design-data red late | all mirrors in the same commit; registry count/name, parity and served-spec lock tests |
 | the video stub is read as a live capability | a contract test is reported as an end-to-end proof | the test names the stub; the live leg is recorded blocked in the contract and the compliance review |
 | secret leakage | a token in a response, log or event | `get` returns `credential_present` only; the outbox event carries no credential; a test asserts the value never appears |

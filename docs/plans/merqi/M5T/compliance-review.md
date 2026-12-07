@@ -12,19 +12,21 @@ review_date: 2027-01-15
 
 # M5T — compliance review
 
-Status: Phase G review, prepared in draft on 2026-12-06. The subject is the live delivery
-contract for M5T, which is `pending #1725`; this document therefore records a proposed
-relationship and no decided level. The Board or the owner signs; no session signs a compliance
-row. The evidence cited here is the lane head and the named gate at that head; a row that has not
-run is `pending`, never `met`.
+Status: Phase G review, prepared 2026-12-06 and updated 2026-12-07. The subject is the live
+delivery contract `01a25038-232f-7a77-8011-d7aef90d4267` (approved 2026-12-07). The relationship
+below is **proposed**: the live `architecture.reviews_record` row is written after the S14 gate
+runs at the final head, so until that row exists this document decides no level. The Board or the
+owner signs; no session signs a compliance row. The evidence cited here is the lane head and the
+named gate at that head; a row that has not run is `pending`, never `met`.
 
 ## Relationship
 
-**Recorded: `compliant`.** The design and the built artefacts implement the governing decisions
-(D2, D10, ADR 0007) without deviating; every pre-merge commitment (C1–C8, including the live
-platform proof at 2026-12-07) is evidenced at the lane head. C9's PR/merge is the unit's closure
-instrument: the lane gate and the contract check are green at the head, the one PR opens with this
-review, and the merge is recorded as the delivery's next item — never claimed early.
+**Proposed: `compliant`** (to be recorded after the S14 gate). The design and the built artefacts
+implement the governing decisions (D2, D10, ADR 0007) without deviating; every pre-merge
+commitment (C1–C8, including the live platform proof at 2026-12-07) is evidenced at the lane
+head. C9's PR/merge is the unit's closure instrument: the lane gate and the contract check run at
+the head, the one PR opens with this review, and the merge is recorded as the delivery's next
+item — never claimed early.
 
 The recorded relationship is exactly one of `irrelevant`, `consistent`, `compliant`,
 `conformant`, `fully_conformant` or `non_conformant`, recorded by `architecture.reviews_record`
@@ -40,7 +42,7 @@ programme-architect skill).
 | F3 | D6's implementation gate is superseded for M5T only; M5A–M5C remain gated by M2 (D6/D8/D10) | `statement-of-architecture-work.md` Assignment; plan out-of-scope | no M5A/B/C flow code is in the M5T diff | met at design |
 | F4 | D7's video exclusion is amended in part and recorded, never widened silently | `adr-register.md` M5T-ADR-003; `tool-estate-spec.md` §8 | the ADR names its replacement; the live leg is blocked | met at design |
 | F5 | Model servers stay remote HTTP hosts; conveyor owns the client and compose code (ADR 0007) | `tool-estate-spec.md` §4; M5T-ADR-001 | Layout A: no new crate, no vendor SDK, no Python service | met at design |
-| F6 | One row per `(tenant, service)`; RLS enabled and forced; no dual-write; no second secret store | `tool-estate-spec.md` §5 | migrations 0150/0151, the store and the RLS/store tests are committed (`079eab4dd`, `1054ffb86`); the merged registry test is 18/18 | met at P6 |
+| F6 | One row per `(tenant, service)`; RLS enabled and forced; no dual-write; no second secret store | `tool-estate-spec.md` §5 | migrations 0151/0152, the store and the RLS/store tests are committed (`079eab4dd`, `1054ffb86`); the merged registry test is 18/18 | met at P6 |
 | F7 | Destination precedence tenant row → `CONVEYOR_EXTERNAL_<SERVICE>_URL` → `unconfigured`; credential order alias → tenant token → action secret → none | `tool-estate-spec.md` §2 | the mock-transport precedence test (`service_endpoint_engine.rs`, 6/6) and the `produce.script` credential fix are committed (`079eab4dd`) | met at P6 |
 | F8 | One action = one destination; `produce.asset` splits into ingest and search | `tool-estate-spec.md` §3 | registry 779 = 747 internal + 32 external at the S14 merge; the names are the registry test's | met at P8 |
 | F9 | Outbound HTTP only in an allowlisted transport; every other actions file is `reqwest::`-free | `tool-estate-spec.md` §4; `crates/api/tests/externals_declared.rs`; `scripts/check-egress.py` | `video.rs` is the one new named transport, named in both allowlists; `check-egress` green | met at P8 |

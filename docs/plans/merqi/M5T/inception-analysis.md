@@ -63,7 +63,7 @@ never a private host.
 | Video | **build one named transport** | `media.generate_video` (submit → poll → result) in `crates/actions/src/integrations/video.rs`; the External handler is a single POST with no poll. Provider mappings hold no credentials. No local video service exists; the contract test uses a local stub and the live leg is recorded blocked until a provider is designated. No fake pass. |
 | New crate, vendor SDK, Python service, external repository | **refused** | Layout A: compose modules live in `crates/produce` (the `script.rs` pattern), the executor stays `apps/media`, only existing reqwest/serde are used; ADR 0007 keeps model servers as remote HTTP hosts and the conveyor owns the client. |
 | Commercial multi-provider registry | **refused for v1** | one URL and one token per service per tenant; `tenant_registrable` v1 is inference, tts, asr, image_gen, video_gen and laya; the rest are deployment-only. |
-| Second secret store or dual-write | **refused** | the sealed tenant-token path exists; 0150/0151 is a rolling expand/contract with a compatibility view only. |
+| Second secret store or dual-write | **refused** | the sealed tenant-token path exists; 0151/0152 is a rolling expand/contract with a compatibility view only. |
 
 The licence and contract constraint: the licences service is the only mint, and the platform
 prerequisite (public `/tts/` and `/asr/` routes plus the app `conveyor` tuple, and the conveyor-tenant
@@ -76,7 +76,7 @@ diff.
 |---|---|---|
 | Widening the `/tts/` and `/asr/` licence tuples to `conveyor` | every conveyor licence gains speech compute; path-bound metering bills speech as conveyor; ext_authz revocation lags | the prerequisite's own tests, a token-scoped POST returning 200, and the metrics denies kept first |
 | The edge's ~100 s first-byte cap | long synthesis or transcription fails at the edge while working locally | the verified call path is recorded in the spec; a bounded long-input contract test |
-| Rolling migration 0150/0151 (two replicas plus a `migrate` initContainer) | a dual-write or an early drop breaks the rollout window | the migration ledger and `--check-lock`; the compatibility view exists only for that window |
+| Rolling migration 0151/0152 (two replicas plus a `migrate` initContainer) | a dual-write or an early drop breaks the rollout window | the migration ledger and `--check-lock`; the compatibility view exists only for that window |
 | New-action mirrors drift | a missing OpenAPI/MCP/manifest/lock/design-data row reds the contract and coverage gates late | registry counts and names, `parity_http_mcp`, served-spec lock, design data and tool provenance move in the same commit |
 | The video stub read as a live capability | a contract test is claimed as an end-to-end proof that does not exist | the test names the stub; the live leg is recorded blocked; the acceptance line says so |
 | Secret leakage | the URL is ordinary configuration, the token is not | `service_endpoint.get` returns `credential_present` only; the outbox event carries no credential; a test asserts the secret never appears in a response or log |

@@ -30,7 +30,7 @@ and the plan's risk list.
 | R-M5T-06 | no local video service exists; the live video leg cannot be proven | solution-architect | medium | tenant-supplied external provider; the live leg recorded blocked until a provider is designated | the register row and the contract; the owner decision |
 | R-M5T-07 | the video stub is read as a live capability | quality-manager | low | the contract test names the stub; the live leg is blocked in the contract, the review and the issue DoD | every closure and tranche review |
 | R-M5T-08 | an external video provider's credentials or egress are not available when a live leg is wanted | platform owner | medium | tenant registers URL plus sealed token; the provider decision is the owner's, not a build claim | the owner decision; the live proof |
-| R-M5T-09 | the rolling migration 0150/0151 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
+| R-M5T-09 | the rolling migration 0151/0152 breaks the two-replica plus `migrate` rollout | delivery sessions | low | compatibility view for the window only; no dual-write; no early drop | the migration ledger and `--check-lock`; the P6 gate |
 | R-M5T-10 | a new action's mirrors drift (OpenAPI, MCP, manifest, served-spec lock, design data, counts, provenance) | delivery sessions | low | the full mirror set in the same commit as every action | registry count/name, parity, served-spec lock and coverage gates |
 | R-M5T-11 | one action reaches two destinations; metering and credential choice become ambiguous | solution-architect | low | one catalogue row = one destination; `produce.asset` is retired and its phases bind to the existing scraper and media actions (CR-M5T-004) | the catalogue review; the registry test |
 | R-M5T-12 | a blueprint gap is hidden as complete | quality-manager | low | `unresolved.json` empty, or every remaining row explicit out-of-v1 with an owner decision | the manifest test; the P8 gate |
@@ -54,6 +54,7 @@ and the plan's risk list.
 | I-M5T-04 | no external video provider is designated for a live leg | 2026-12-06 | owner | blocked — the owner decision; the stub contract test proceeds independently |
 | I-M5T-05 | M5T is not yet in the seed programme rows or the live `development_projects` record | 2026-12-06 | programme-manager | closed — seed 55 projects / 56 created / 54 boards; live `development_project` `01a24d64-a627-7d4b-a092-2e45aa35fc85` (P4) |
 | I-M5T-06 | no pull request exists for the unit | 2026-12-06 | programme-manager | expected — one PR at P9, `Closes #1725` |
+| I-M5T-07 | the approved SoAW and delivery-contract bodies cite the pre-renumber migration numbers (0150/0151); the lane files and documents are corrected to 0151/0152 | 2026-12-07 | owner | pending — the owner decides whether a new contract version is required (CR-M5T-005) |
 
 ## Assumptions
 
