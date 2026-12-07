@@ -36,6 +36,7 @@ cat > "$TMP/snapshot.json" <<'EOF'
     "tranche_reviews": [{"decision": "continue"}],
     "benefit_profiles": [{"status": "active"}, {"status": "draft"}],
     "benefit_links": [{}], "benefit_measurements": [{}, {}], "benefit_transitions": [{}],
+    "benefit_dependencies": [{"profile": "b1", "depends_on": "b2"}], "plan_bindings": [{"profile": "b1"}],
     "benefit_realisation": [{"state": "realised"}],
     "register_items": [{"kind": "risk", "status": "open"}, {"kind": "risk", "status": "mitigated"}],
     "stream_matrix": {"streams": [], "cells": [], "tranches": [{}], "unassigned": [{}, {}]}
@@ -45,7 +46,8 @@ cat > "$TMP/snapshot.json" <<'EOF'
       {"id": "c1", "status": "live", "kind": "delivery_contract", "project_id": "p1"},
       {"id": "c2", "status": "superseded", "kind": "statement_of_architecture_work", "project_id": "p0"}
     ],
-    "compliance_reviews": [{"contract_id": "c1", "level": "compliant"}]
+    "compliance_reviews": [{"contract_id": "c1", "level": "compliant"}],
+    "iterations": [{"key": "I1", "focus": ["stream-a/cell-1"]}]
   },
   "artefacts": {
     "governed_assets": [
@@ -88,7 +90,10 @@ cat > "$EVIDENCE/figures.json" <<'EOF'
     "p0_definition_set": {"declared_outputs": 2, "published_outputs": 2, "missing_outputs": [],
                           "closure_outputs": ["evidence"],
                           "closure_outputs_published": {"evidence": true}},
-    "streams": {"streams": 0, "cells": 0, "tranches": 1, "unassigned": 2}
+    "streams": {"streams": 0, "cells": 0, "tranches": 1, "unassigned": 2},
+    "iterations": {"total": 1, "focus_cells": 1},
+    "benefit_dependencies": {"total": 1},
+    "plan_bindings": {"total": 1}
   }
 }
 EOF
@@ -136,7 +141,8 @@ else
 fi
 kill "$SERVER_PID" 2>/dev/null || true; SERVER_PID=""
 
-# 3. drift: one more project moves projects.total and projects.status.active.
+# 3. drift: one more project moves projects.total and projects.status.active; a second iteration
+# with two focus cells, one benefit dependency and one plan binding move those three sections.
 # @verify=study-freshness-drift
 python3 - "$TMP/snapshot.json" "$TMP/snapshot-drift.json" <<'PY'
 import json, sys
@@ -144,6 +150,9 @@ snapshot = json.load(open(sys.argv[1]))
 snapshot["programme"]["projects"].append(
     {"id": "p2", "key": "NEW", "status": "active", "programme_stage": "delivery",
      "meta": {"adm_phase": "G"}})
+snapshot["architecture"]["iterations"].append({"key": "I2", "focus": ["stream-a/cell-1", "stream-a/cell-2"]})
+snapshot["msp"]["benefit_dependencies"].append({})
+snapshot["msp"]["plan_bindings"].append({})
 json.dump(snapshot, open(sys.argv[2], "w"))
 PY
 status=0
@@ -156,6 +165,14 @@ grep -q 'projects.status.active: live 2, evidence 1' "$TMP/drift.log" \
 grep -q 'projects.adm_phase.G: live 1, absent from the evidence' "$TMP/drift.log" \
   && ok "the drift names a category the evidence does not carry" \
   || bad "the drift must name a new category, not only changed numbers"
+grep -q 'iterations.total: live 2, evidence 1' "$TMP/drift.log" \
+  && ok "the drift compares the iteration total" || bad "the drift must compare iterations.total"
+grep -q 'iterations.focus_cells: live 3, evidence 1' "$TMP/drift.log" \
+  && ok "the drift compares the iteration focus cells" || bad "the drift must compare iterations.focus_cells"
+grep -q 'benefit_dependencies.total: live 2, evidence 1' "$TMP/drift.log" \
+  && ok "the drift compares the benefit dependency total" || bad "the drift must compare benefit_dependencies.total"
+grep -q 'plan_bindings.total: live 2, evidence 1' "$TMP/drift.log" \
+  && ok "the drift compares the plan binding total" || bad "the drift must compare plan_bindings.total"
 if grep -qF "$EVIDENCE" "$TMP/drift.log"; then
   ok "the drift names the evidence directory"
 else
