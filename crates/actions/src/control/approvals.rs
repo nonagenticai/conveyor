@@ -867,7 +867,7 @@ async fn derive_scenario_evidence(
             if !step.scenario_keys.iter().any(|key| key == &scenario.key) {
                 continue;
             }
-            if step_proves_scenario(&mut *conn, tenant, step, scenario).await? {
+            if step_proves_scenario(&mut *conn, tenant, card_id, step, scenario).await? {
                 verified = Some(step.step_id);
                 break;
             }
@@ -901,17 +901,19 @@ async fn derive_scenario_evidence(
 /// latest attempt must have succeeded carrying the executor's report.
 ///
 /// The attempt's **instruction** is what the pod was told to run, so it is also the binding
-/// (conveyor#1693): the instruction must name the executor's job kind and carry exactly this
+/// (conveyor#1693): the instruction must name the executor's job kind, carry exactly this
 /// card's scenario — `params.feature` equal to the scenario's selected feature and
-/// `params.scenario` equal to its own name. The payload carries no card id; the selected feature
-/// is card-specific, which is what binds an attempt to this card rather than a sibling's. A job
-/// dispatched for another card, one that ran a sibling scenario, and a scenario the card's spec
-/// does not declare all prove nothing. The report's bytes are not read here — they live in
-/// object storage; under the runner contract a succeeded attempt that ran exactly this scenario
-/// means the report records it passed.
+/// `params.scenario` equal to its own name — and name this card in `params.card_id`. Two cards
+/// can author byte-identical scenario text, so the text alone cannot tell their jobs apart; the
+/// card id is what binds an attempt to this card rather than a sibling's. A job with no card id
+/// (a raw-feature run), a job dispatched for another card, one that ran a sibling scenario, and a
+/// scenario the card's spec does not declare all prove nothing. The report's bytes are not read
+/// here — they live in object storage; under the runner contract a succeeded attempt that ran
+/// exactly this scenario means the report records it passed.
 async fn step_proves_scenario(
     conn: &mut PgConnection,
     tenant: TenantId,
+    card_id: Uuid,
     step: &store::work_package_spec::SucceededStep,
     scenario: &conveyor_domain::work_package_spec::Scenario,
 ) -> Result<bool, ActionError> {
@@ -941,6 +943,17 @@ async fn step_proves_scenario(
         return Ok(false);
     }
     let params = instruction.get("params");
+    // The attempt is bound to the card that dispatched it: two cards can author byte-identical
+    // scenario text, so the selected feature alone cannot tell their jobs apart (conveyor#1693
+    // exec-foreign-card). A raw-feature run carries no card id and proves no card's scenario.
+    let card = card_id.to_string();
+    if params
+        .and_then(|params| params.get("card_id"))
+        .and_then(Value::as_str)
+        != Some(card.as_str())
+    {
+        return Ok(false);
+    }
     let bound_feature = params
         .and_then(|params| params.get("feature"))
         .and_then(Value::as_str);

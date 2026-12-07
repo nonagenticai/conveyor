@@ -337,11 +337,6 @@ pub const TWO_SCENARIOS: &str = "Feature: the work package\n\n  @verify=V1\n  Sc
 
 pub const ONE_OF_TWO: &str = "Feature: the work package\n\n  @verify=V1\n  Scenario: the first part\n    Given a work package\n    When the first part is executed\n    Then the first scenario passes\n";
 
-/// A second card's spec, deliberately different in both feature text and scenario name: the
-/// close gate's binding is the selected feature, which is card-specific even when two cards share
-/// a scenario key.
-pub const FOREIGN_SCENARIO: &str = "Feature: another card\n\n  @verify=F1\n  Scenario: another card's part\n    Given a different card\n    When its own work runs\n    Then only its own evidence closes it\n";
-
 /// The scenarios of the card's stored spec, through the same validator the actions use.
 pub async fn stored_scenarios(
     pg: &Pg,
@@ -372,7 +367,8 @@ pub async fn stored_scenarios(
 }
 
 /// The `params` the media producer sends for one scenario of one card: the selected feature as
-/// its own plain document, and the scenario's own name.
+/// its own plain document, the scenario's own name, and the card that dispatched it
+/// (conveyor#1693's binding).
 pub async fn scenario_params(pg: &Pg, seeded: &Seeded, card: &str, key: &str) -> Value {
     let scenarios = stored_scenarios(pg, seeded, card).await;
     let scenario = scenarios
@@ -382,6 +378,7 @@ pub async fn scenario_params(pg: &Pg, seeded: &Seeded, card: &str, key: &str) ->
     json!({
         "feature": conveyor_domain::work_package_spec::selected_scenario_feature(scenario),
         "scenario": scenario.name,
+        "card_id": card,
     })
 }
 
@@ -397,6 +394,7 @@ pub async fn single_scenario_params(pg: &Pg, seeded: &Seeded, card: &str) -> Val
     json!({
         "feature": conveyor_domain::work_package_spec::selected_scenario_feature(&scenarios[0]),
         "scenario": scenarios[0].name,
+        "card_id": card,
     })
 }
 

@@ -1131,9 +1131,10 @@ pub struct RunGherkinIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
-    /// The card whose stored work-package spec supplies the feature and the scenario. Input-only:
-    /// the resolved feature is what the executor receives, never the card id.
-    #[serde(default, skip_serializing)]
+    /// The card whose stored work-package spec supplies the feature and the scenario. It travels
+    /// in the job's params so the close gate binds the attempt to the card that asked for it
+    /// (conveyor#1693 `exec-foreign-card`); the executor ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_id: Option<Uuid>,
     /// The scenario to run when `card_id` is supplied, cited by its scenario key or its
     /// `@verify` id. Resolution replaces it with the scenario's own name — the string the

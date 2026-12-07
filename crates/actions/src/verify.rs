@@ -119,11 +119,14 @@ async fn verify_command(
     )
     .await?;
     // The same binding the browser executor sends: the selected scenario as its own plain
-    // document and the scenario's own name, both card-specific, so two cards citing one command
-    // never share a live job or a report. The command itself is the executor's instruction.
+    // document, the scenario's own name, and the card that asked for it — so two cards citing
+    // one command never share a live job, and a foreign card's job cannot prove this card's
+    // scenario even when the authored text is byte-identical. The command is the executor's
+    // instruction.
     let params = serde_json::json!({
         "feature": selected_scenario_feature(&resolved),
         "scenario": resolved.name,
+        "card_id": input.card_id,
         "command": input.command,
         "timeout_ms": input.timeout_ms,
     });

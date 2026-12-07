@@ -120,11 +120,9 @@ async fn a_registered_executor_derives_evidence_and_an_unregistered_action_never
     assert_unmet(&refused, "one-spec-per-card");
 }
 
-/// @verify=exec-foreign-card — a job dispatched for another card proves nothing.
-///
-/// The producer's payload carries no card id; the binding is the **selected feature**, which is
-/// card-specific. A step on this card that cites an attempt instructed with another card's
-/// feature and scenario name cannot close this card's scenario.
+/// @verify=exec-foreign-card — a job dispatched for another card proves nothing, even when the
+/// two cards author byte-identical scenario text: the instruction's `card_id` is the binding.
+/// A step on this card that cites an attempt dispatched for another card cannot close it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_job_dispatched_for_another_card_proves_nothing() {
     let (pg, seeded) = fixture().await;
@@ -137,9 +135,18 @@ async fn a_job_dispatched_for_another_card_proves_nothing() {
     let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
 
     let (foreign, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
-    let spec = put_spec(&pg, &seeded, &foreign, FOREIGN_SCENARIO, None).await;
+    // Byte-identical authored text: only the instruction's card id can tell the two jobs apart,
+    // so a gate that compares the feature and scenario name alone would accept this attempt.
+    let spec = put_spec(&pg, &seeded, &foreign, ONE_SCENARIO, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let foreign_params = single_scenario_params(&pg, &seeded, &foreign).await;
+    let own_params = single_scenario_params(&pg, &seeded, &card).await;
+    assert_eq!(
+        foreign_params["feature"], own_params["feature"],
+        "the two cards' selected features are byte-identical"
+    );
+    assert_eq!(foreign_params["scenario"], own_params["scenario"]);
+    assert_ne!(foreign_params["card_id"], own_params["card_id"]);
 
     let _step = record_bound_runner_step(
         &pg,
@@ -304,6 +311,11 @@ async fn a_verify_command_attempt_derives_evidence_and_closes_the_card() {
 
     let params = &payload["params"];
     assert_eq!(params["scenario"], json!("one spec per card"), "{payload}");
+    assert_eq!(
+        params["card_id"],
+        json!(card),
+        "the instruction names the card that asked for the run: {payload}"
+    );
     let feature = params["feature"].as_str().unwrap_or_default();
     assert!(feature.contains("@verify=P2-one"), "{payload}");
     assert!(feature.contains("Scenario: one spec per card"), "{payload}");
