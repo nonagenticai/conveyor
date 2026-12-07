@@ -226,6 +226,33 @@ async fn stub_speech_host() -> (String, Arc<AtomicUsize>) {
     (base, hits)
 }
 
+/// A speech host that refuses every synthesis: the narration leg's failure mode.
+async fn stub_failing_speech_host() -> (String, Arc<AtomicUsize>) {
+    let hits = Arc::new(AtomicUsize::new(0));
+    let counter = hits.clone();
+    let app = axum::Router::new().route(
+        "/api/tts/synthesize",
+        axum::routing::post(move || {
+            let counter = counter.clone();
+            async move {
+                counter.fetch_add(1, Ordering::SeqCst);
+                (
+                    axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                    axum::Json(json!({"detail": "the speech host is down"})),
+                )
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the failing speech stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, hits)
+}
+
 /// Seal the tenant's YouTube client and refresh-token envelopes, exactly as `youtube.client_set`
 /// and a completed `youtube.connect` store them. The composer's publish leg runs the upload
 /// action for real; only the Google boundary is out of scope here, and the action checks the
@@ -632,6 +659,83 @@ async fn narration_is_muxed_into_the_video() {
     assert!(
         key.contains("/walkthrough-narrated.mp4"),
         "the document names the mux artefact: {key}"
+    );
+}
+
+/// The narration leg fails after a successful record and compile: the refusal is typed and names
+/// its step, and the chain claims no muxed deliverable and no upload.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_narration_is_typed() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let (speech, speech_hits) = stub_failing_speech_host().await;
+    support::set_env("CONVEYOR_EXTERNAL_TTS_URL", &speech);
+
+    let worker = spawn_worker(&pg, seeded.tenant_id, Stub::Succeeds);
+    let error = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(
+            &seeded,
+            json!({
+                "html": "<html><body>narration fails</body></html>",
+                "narration": {"text": "This synthesis is refused.", "speed": 1.0},
+            }),
+        ),
+    )
+    .await
+    .expect_err("the narration leg fails");
+    worker.abort();
+
+    assert_eq!(
+        speech_hits.load(Ordering::SeqCst),
+        1,
+        "one synthesis attempt"
+    );
+    assert!(
+        error.detail.starts_with("narration:"),
+        "the failure names its step: {}",
+        error.detail
+    );
+    assert!(
+        error.status >= 500,
+        "the speech host's failure keeps its status: {error:?}"
+    );
+
+    let mux_jobs: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = $2")
+            .bind(seeded.tenant_id)
+            .bind(MUX_KIND)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the mux jobs");
+    assert_eq!(mux_jobs, 0, "a failed narration muxes nothing");
+    let uploads: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = $2")
+            .bind(seeded.tenant_id)
+            .bind(UPLOAD_KIND)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the upload jobs");
+    assert_eq!(uploads, 0, "a failed narration uploads nothing");
+    // The record and compile legs succeeded, so the compiled video may remain as a stored
+    // intermediate (tagged `step: compile`). What a failed narration must not have is a MUXED
+    // deliverable: the mux never ran.
+    let muxed_documents: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM document
+          WHERE tenant_id = $1 AND meta ->> 'action' = $2 AND meta ->> 'step' = 'mux'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(ACTION)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the composer's muxed documents");
+    assert_eq!(
+        muxed_documents, 0,
+        "a failed narration claims no muxed deliverable"
     );
 }
 
