@@ -1,4 +1,26 @@
 import { expect, test } from "./fixture";
+import { invoke } from "./helpers";
+
+/** A tiny mono PCM WAV, so the transcriber is handed a real audio document, not a title. */
+function silentWav(samples = 800): Buffer {
+  const rate = 8000;
+  const data = Buffer.alloc(samples * 2);
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
 
 // The /studio route family: the overview and its tab list, then one pane per tool. Every pane
 // runs the registered action and renders its real output; an absent action or an unconfigured
@@ -181,31 +203,50 @@ test("a voice submit is a real document or the unconfigured notice, never a sile
   }
 });
 
-test("the transcribe pane picks a document and refuses an empty selection", async ({ page }) => {
+test("the transcribe pane picks a stored audio document and requests its transcript", async ({
+  page,
+  request,
+}) => {
+  // A real audio document in the tenant: the picker is only a picker if it has something to
+  // select, and the action is only exercised if a document actually reaches it.
+  const title = `studio asr ${Date.now()}`;
+  await invoke(request, "documents.create", {
+    title,
+    content_type: "audio/wav",
+    content_base64: silentWav().toString("base64"),
+  });
+
   await page.goto("/studio/transcribe");
   const picker = page.getByTestId("studio-transcribe-document");
-  const noList = page.getByTestId("studio-transcribe-no-list");
-  const empty = page.getByText("No document in this tenant yet");
-  await expect(
-    picker.or(noList).or(empty).first(),
-    "media.transcribe must be granted and documents.list readable or explicitly absent; the pane rendered neither the picker, the no-list note, nor the empty-tenant message",
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(picker, "the pane must render the stored-document picker").toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.getByText("Transcription is planned")).toBeHidden();
 
-  if (await picker.isVisible()) {
-    // No selection: the client names what is missing rather than reaching the server.
-    await page.getByTestId("studio-transcribe-submit").click();
-    await expect(page.getByTestId("studio-transcribe-notice")).toContainText(
-      "Choose an audio document to transcribe.",
-    );
-  } else if (await noList.isVisible()) {
-    await expect(noList).toBeVisible();
-    await expect(picker).toBeHidden();
+  const option = picker.locator("option", { hasText: title });
+  await expect(option, "the just-created audio document is listed").toHaveCount(1);
+  const id = await option.getAttribute("value");
+  expect(id, "the option carries the document id").toBeTruthy();
+  await picker.selectOption(id!);
+  await page.getByTestId("studio-transcribe-submit").click();
+
+  const notice = page.getByTestId("studio-transcribe-notice");
+  const text = page.getByTestId("studio-transcript-text");
+  await expect(notice.or(text).first()).toBeVisible({ timeout: 30_000 });
+  if (await text.isVisible()) {
+    // A configured engine returned a stored transcript; that is the success shape.
+    await expect(notice).toBeHidden();
   } else {
-    // An empty tenant: the pane names what would create a document, never a fake picker.
-    await expect(empty).toBeVisible();
-    await expect(picker).toBeHidden();
+    // Unconfigured engine: the refusal is the engine's own wording, and no text is invented.
+    await expect(notice).toContainText(/no base URL is configured|unconfigured/i);
+    await expect(text).toBeHidden();
   }
+
+  // The empty selection is still refused client-side, without a second server call.
+  await picker.selectOption("");
+  await page.getByTestId("studio-transcribe-submit").click();
+  await expect(notice).toContainText("Choose an audio document to transcribe.");
+  await expect(text).toBeHidden();
 });
 
 test("the record pane rejects a non-URL client-side", async ({ page }) => {
@@ -227,13 +268,12 @@ test("the record pane rejects a non-URL client-side", async ({ page }) => {
 test("the gherkin form refuses an empty feature without queueing a job", async ({ page }) => {
   await page.goto("/studio/record");
   const feature = page.getByTestId("studio-gherkin-text");
-  const planned = page.getByText("Recording is planned");
-  await expect(feature.or(planned).first()).toBeVisible({ timeout: 15_000 });
-  if (await planned.isVisible()) {
-    // The role holds neither recording action; there is no gherkin form to prove.
-    await expect(feature).toBeHidden();
-    return;
-  }
+  // dev:alice holds `media.run_gherkin`; a planned pane here is a missing grant, not a pass.
+  await expect(
+    feature,
+    "media.run_gherkin is not granted to dev:alice; the gherkin form never rendered",
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Recording is planned")).toBeHidden();
   await feature.fill("   ");
   await page.getByTestId("studio-gherkin-submit").click();
   const notice = page.getByTestId("studio-record-notice");
@@ -259,6 +299,8 @@ test("the video pane shows the kind select and rejects malformed JSON", async ({
   const notice = page.getByTestId("studio-video-notice");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("JSON");
+  // Parsed before the action: nothing was launched, so no job panel stands in for one.
+  await expect(page.getByTestId("studio-video-job")).toBeHidden();
 });
 
 test("an unknown studio pane is a named planned state", async ({ page }) => {
