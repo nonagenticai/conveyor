@@ -87,7 +87,7 @@ pub const GATE_KIND: &str = "development";
 /// unchanged (and the served action schema is untouched):
 ///
 /// ```json
-/// {"receipt_sources": {"secret": "<tenant secret name>", "registry": "https://registry.internal:5000",
+/// {"receipt_sources": {"secret": "<tenant secret name>", "registry": "https://registry.example",
 ///                      "repository": "nonagenticai/conveyor", "reference": "latest"}}
 /// ```
 pub const RECEIPT_SOURCES_META: &str = "receipt_sources";
