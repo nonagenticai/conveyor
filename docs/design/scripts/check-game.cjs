@@ -131,7 +131,15 @@ else {
 // The enforcing CSP has no 'unsafe-inline': the page code is one same-origin asset. Parse game.js
 // here so a wall edit cannot ship a syntax error that only a browser would otherwise find.
 const tags = [...game.matchAll(/<script([^>]*)>/gi)];
-const executable = tags.filter((tag) => !/application\/octet-stream/i.test(tag[1]));
+// Only JavaScript is executable: a `type="application/ld+json"` data block (#1763) and the
+// octet-stream payload are inert. A tag with no type, or a JavaScript/module type, runs.
+const executable = tags.filter((tag) => {
+  if (/application\/octet-stream/i.test(tag[1])) return false;
+  const type = /\btype\s*=\s*["']([^"']+)["']/i.exec(tag[1]);
+  if (!type) return true;
+  const value = type[1].trim().toLowerCase();
+  return value === "module" || value.includes("javascript") || value === "text/ecmascript";
+});
 if (executable.length === 1 && /^\s*src="game\.js"\s*$/i.test(executable[0][1]))
   ok("one executable script, sourced from game.js");
 else bad(`expected one <script src="game.js">, found ${executable.length} executable script tags`);
