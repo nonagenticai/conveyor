@@ -1745,6 +1745,7 @@ async fn invoke_imported(
 /// before** the handler runs, so neither the handler's exec nor its own queries can see or hold
 /// the claim's transaction. The bookkeeping ([`record_bookkeeping`]) writes `action_invocation`,
 /// `audit_event` and the replay response in a short transaction of its own.
+#[allow(clippy::too_many_arguments)] // the engine's dispatch inputs, as `run_step` has
 async fn invoke_detached(
     pool: &PgPool,
     spec: &crate::spec::ActionSpec,

@@ -544,7 +544,7 @@ async fn sandbox_edit_file<S: SessionExec + ?Sized>(
 
     // Resolve BEFORE writing: the realpath check is what refuses a symlink escape, and the
     // test-patch refusal must happen before any byte is written.
-    let argv = python_argv(PATH_SCRIPT, &[request.path.clone()]);
+    let argv = python_argv(PATH_SCRIPT, std::slice::from_ref(&request.path));
     let out = session
         .exec(
             &facts.pod,
