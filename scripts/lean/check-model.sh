@@ -7,26 +7,33 @@
 #   cd /lean-project && env -i PATH=... ELAN_HOME=... lake env lean <file>
 #
 # Modes:
-#   model                          the model alone (its universal theorems, no facts)
-#   controls                       the model + docs/spec/lean/UnitModel.controls.lean; every
-#                                  `theorem control_` must be kernel-refused
+#   local                          no SSH: the pinned Lean checks the model, the controls (one
+#                                  kernel refusal per `theorem control_`) and a mutation
+#   model                          the model alone in the prover pod (its universal theorems)
+#   controls                       the model + docs/spec/lean/UnitModel.controls.lean in the pod
 #   corpus --sizes 40,80,200       sources emitted by scripts/proof/a0_units.py, each exit 0
 #
-# The pod is found in the lean4-prover namespace on the k3s control plane. Override the access
-# with LEAN4_SSH_HOST / LEAN4_SSH_KEY / LEAN4_NAMESPACE when needed. Files are streamed in and
-# removed afterwards; nothing is restarted.
+# The pod modes find the prover in the lean4-prover namespace on the k3s control plane. Override
+# the access with LEAN4_SSH_HOST / LEAN4_SSH_KEY / LEAN4_NAMESPACE when needed. Files are streamed
+# in and removed afterwards; nothing is restarted.
+#
+# The local mode is what CI runs (#1756): it needs only a Lean binary and no estate access. It
+# asserts the prover's toolchain (LEAN_PIN, default 4.30.0-rc2) and the prover's own
+# `autoImplicit=false` (its lakefile), so the check is the source the prover would elaborate.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NAMESPACE="${LEAN4_NAMESPACE:-lean4-prover}"
-# The public tree carries no estate address: name the control plane and its key in the
-# environment of the session that runs this check.
-SSH_HOST="${LEAN4_SSH_HOST:?set LEAN4_SSH_HOST to the k3s control-plane login}"
-SSH_KEY="${LEAN4_SSH_KEY:?set LEAN4_SSH_KEY to the private key for it}"
 KUBE="sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n $NAMESPACE"
+LEAN_PIN="${LEAN_PIN:-4.30.0-rc2}"
+LEAN_OPTS=(-DautoImplicit=false)
 
 remote() {
-  ssh -i "$SSH_KEY" -o ConnectTimeout=10 "$SSH_HOST" "$@"
+  # The public tree carries no estate address: name the control plane and its key in the
+  # environment of the session that runs a pod mode.
+  : "${LEAN4_SSH_HOST:?set LEAN4_SSH_HOST to the k3s control-plane login}"
+  : "${LEAN4_SSH_KEY:?set LEAN4_SSH_KEY to the private key for it}"
+  ssh -i "$LEAN4_SSH_KEY" -o ConnectTimeout=10 "$LEAN4_SSH_HOST" "$@"
 }
 
 pod() {
@@ -34,11 +41,14 @@ pod() {
     -o jsonpath='{.items[0].metadata.name}'"
 }
 
-POD="$(pod)"
-if [ -z "$POD" ]; then
-  echo "no running pod in namespace $NAMESPACE" >&2
-  exit 2
-fi
+# pod_ready resolves the prover pod. The pod modes call it; the local mode never touches SSH.
+pod_ready() {
+  POD="$(pod)"
+  if [ -z "$POD" ]; then
+    echo "no running pod in namespace $NAMESPACE" >&2
+    exit 2
+  fi
+}
 
 now_ms() {
   python3 -c 'import time; print(int(time.time() * 1000))'
@@ -60,7 +70,69 @@ PATH=/usr/local/bin:/usr/bin:/bin:/opt/elan/bin ELAN_HOME=/opt/elan \
 
 mode="${1:-}"
 case "$mode" in
+  local)
+    lean="${LEAN:-lean}"
+    if ! command -v "$lean" >/dev/null 2>&1; then
+      echo "no Lean binary $lean; install leanprover/lean4:v$LEAN_PIN or set LEAN" >&2
+      exit 2
+    fi
+    # elan can print a transient warning while it downloads a toolchain on first use, so find
+    # the version line rather than trusting the first line of output.
+    version_output="$("$lean" --version 2>&1 || true)"
+    version="$(printf '%s\n' "$version_output" | grep -m1 'Lean (version' || true)"
+    echo "lean: ${version:-$version_output}"
+    case "$version" in
+      *"$LEAN_PIN"*) ;;
+      *)
+        echo "expected Lean $LEAN_PIN (the prover's toolchain); got:" >&2
+        printf '%s\n' "$version_output" >&2
+        exit 2
+        ;;
+    esac
+
+    "$lean" "${LEAN_OPTS[@]}" "$ROOT/docs/spec/lean/DeliveryModel.lean"
+    echo "model: exit=0"
+
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    {
+      cat "$ROOT/docs/spec/lean/DeliveryModel.lean"
+      printf '\n'
+      cat "$ROOT/docs/spec/lean/UnitModel.controls.lean"
+    } >"$tmp/controls.lean"
+    expected="$(grep -c '^theorem control_' "$ROOT/docs/spec/lean/UnitModel.controls.lean")"
+    rc=0
+    "$lean" "${LEAN_OPTS[@]}" "$tmp/controls.lean" >"$tmp/controls.out" 2>&1 || rc=$?
+    if [ "$rc" -eq 0 ]; then
+      echo "UNEXPECTED: the controls passed; the model cannot fail" >&2
+      cat "$tmp/controls.out" >&2
+      exit 1
+    fi
+    errors="$(grep -c 'error:' "$tmp/controls.out" || true)"
+    if [ "$errors" -ne "$expected" ]; then
+      echo "controls: $errors refusal(s), expected $expected" >&2
+      cat "$tmp/controls.out" >&2
+      exit 1
+    fi
+    echo "controls: $errors/$expected kernel-refused"
+
+    {
+      cat "$ROOT/docs/spec/lean/DeliveryModel.lean"
+      printf '\ntheorem mutation_must_fail : step .closed = some .planned := by decide\n'
+    } >"$tmp/mutation.lean"
+    rc=0
+    "$lean" "${LEAN_OPTS[@]}" "$tmp/mutation.lean" >"$tmp/mutation.out" 2>&1 || rc=$?
+    if [ "$rc" -eq 0 ]; then
+      echo "UNEXPECTED: the mutated model passed; the check cannot fail" >&2
+      cat "$tmp/mutation.out" >&2
+      exit 1
+    fi
+    echo "mutation: refused"
+    exit 0
+    ;;
+
   model)
+    pod_ready
     start="$(now_ms)"
     if run_source model "$ROOT/docs/spec/lean/DeliveryModel.lean"; then
       rc=0
@@ -73,6 +145,7 @@ case "$mode" in
     ;;
 
   controls)
+    pod_ready
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
     {
@@ -98,6 +171,7 @@ case "$mode" in
     ;;
 
   corpus)
+    pod_ready
     shift
     sizes="40,80,200"
     while [ $# -gt 0 ]; do
@@ -140,7 +214,7 @@ case "$mode" in
     ;;
 
   *)
-    echo "usage: $0 model|controls|corpus [--sizes 40,80,200]" >&2
+    echo "usage: $0 local|model|controls|corpus [--sizes 40,80,200]" >&2
     exit 2
     ;;
 esac
