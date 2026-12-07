@@ -24,10 +24,15 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$repo"
 
-if [ "$#" -gt 0 ]; then
-  echo "programme_board: unknown argument: $1 (the offline proof takes none)" >&2
-  exit 2
-fi
+live="${CONVEYOR_LIVE_BASE:-}"
+case "${1:-}" in
+  "") ;;
+  --live) [ -n "$live" ] || live="https://conveyor.nonagentic.ai" ;;
+  *)
+    echo "programme_board: unknown argument: $1 (run with no argument, or --live)" >&2
+    exit 2
+    ;;
+esac
 
 echo "== @verify=programme-board-read node delivery.js programmeBoard"
 node <<'NODE'
@@ -210,4 +215,85 @@ assert.ok(
 console.log(
   "programme board: tranche/project groups, .pb-count numbers, the no-board line, the not-loaded line, archived exclusion and drill links OK",
 );
+NODE
+
+if [ -z "$live" ]; then
+  echo "== @verify=programme-board-live deployment-gated — CONVEYOR_LIVE_BASE is unset; run after"
+  echo "   the publish and deploy: CONVEYOR_LIVE_BASE=https://conveyor.nonagentic.ai \\"
+  echo "   bash scripts/ci/tests/programme_board.sh --live"
+  exit 0
+fi
+
+echo "== @verify=programme-board-live served pack at $live"
+node - "$live" <<'NODE'
+"use strict";
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+
+const base = process.argv[2].replace(/\/+$/, "");
+const UA = { "User-Agent": "conveyor-programme-board-probe/1" };
+const get = async (url) => {
+  const response = await fetch(url, {
+    headers: UA,
+    signal: AbortSignal.timeout(120000),
+  });
+  if (!response.ok) throw new Error(`${url} -> HTTP ${response.status}`);
+  return response.text();
+};
+
+(async () => {
+  const [deliverySrc, snapshotSrc] = await Promise.all([
+    get(`${base}/design/delivery.js`),
+    get(`${base}/design/data/snapshot.js`),
+  ]);
+  const window = {
+    CONVEYOR_DIAGRAM: null,
+    CONVEYOR_OUTPUT_STANDARD: {},
+    CONVEYOR_SNAPSHOT: {},
+  };
+  const context = vm.createContext({
+    window,
+    document: { querySelector: () => null, createElement: () => ({ appendChild() {} }) },
+    console,
+  });
+  vm.runInContext(deliverySrc, context, { filename: "served/design/delivery.js" });
+  const D = window.CONVEYOR_DELIVERY;
+  assert.ok(
+    D && typeof D.programmeBoard === "function",
+    "the served pack must carry programmeBoard (the deployment gate)",
+  );
+  const match = /window\.CONVEYOR_SNAPSHOT\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(snapshotSrc);
+  assert.ok(match, "the served snapshot.js must be the expected wrapper");
+  const snapshot = JSON.parse(match[1]);
+  const programmeDoc = snapshot.programme || {};
+  const programme = (programmeDoc.programme || [])[0];
+  assert.ok(programme && programme.id, "the served snapshot must carry a programme row");
+  const projects = programmeDoc.projects || [];
+  const work = snapshot.work || {};
+  const msp = snapshot.msp || {};
+  const html = D.programmeBoard(programme, projects, work, msp);
+  assert.ok(html.includes('id="programme-board"'), "the served renderer must emit the programme board");
+  const members = projects.filter(
+    (project) =>
+      project.programme_id === programme.id &&
+      ["active", "paused"].includes(String(project.status || "").toLowerCase()),
+  );
+  assert.ok(members.length > 0, "the served programme must have live member projects");
+  const boards = new Set((work.boards || []).map((board) => board.project_id));
+  const boarded = members.filter((project) => boards.has(project.id));
+  assert.ok(boarded.length > 0, "the served programme must have a boarded live member");
+  for (const project of boarded) {
+    const key = project.key || project.id;
+    assert.ok(html.includes(`data-project-key="${key}"`), `the served board must list ${key}`);
+    const at = html.indexOf(`data-project-key="${key}"`);
+    const row = html.slice(at, html.indexOf("</div>", at));
+    assert.ok(/class="[^"]*\bpb-count\b/.test(row), `the served board must count ${key}'s cards`);
+  }
+  console.log(
+    `programme board live: ${members.length} live member(s), ${boarded.length} boarded, rendered at ${base}`,
+  );
+})().catch((error) => {
+  console.error("programme_board live:", error.message);
+  process.exit(1);
+});
 NODE
