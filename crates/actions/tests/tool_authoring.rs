@@ -691,7 +691,6 @@ async fn publication_waits_for_a_human_by_default() {
     );
 }
 
-// @verify=PUB.1
 #[tokio::test]
 async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
     let fixture = Fixture::new().await;
@@ -815,6 +814,7 @@ async fn a_tenant_policy_changes_the_publication_gate_without_a_code_change() {
 
 /// PUB.1's fixture: the gate reads the documented `tools.publish` policy row — an absent row
 /// keeps the human default, and a waived row publishes a read tool without a decision.
+// @verify=PUB.1
 #[tokio::test]
 async fn the_tools_publish_policy_row_is_the_gate_the_action_reads() {
     let fixture = Fixture::new().await;
