@@ -653,6 +653,10 @@ mod tests {
                 // #1720 B08.7: the nullable (prompt_sha256, model_ref) provenance pair on an
                 // agent step; in-flight runs stay NULL, never backfilled (0151_run_step_provenance.sql).
                 (151, "run step provenance".to_owned()),
+                // #1811: the publication gate's approval_policy row moves from the old key
+                // `tool_authoring.publish` to the documented `tools.publish`
+                // (0152_tools_publish_gate.sql).
+                (152, "tools publish gate".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
