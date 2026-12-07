@@ -6,6 +6,9 @@
 
 mod support;
 
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
+
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
 use conveyor_auth::Role;
 use conveyor_store as store;
@@ -18,7 +21,7 @@ const SLUG: &str = "rework-is-the-only-measure-that-matters";
 struct Fixture {
     pg: support::Pg,
     seeded: support::Seeded,
-    stub: support::blog_claim::BlogStub,
+    stub: blog_claim::BlogStub,
 }
 
 /// A tenant, and when `full` is set the catalogue and the four blog processes, so the article
@@ -34,7 +37,7 @@ async fn fixture(full: bool) -> Fixture {
             .await
             .expect("the blog_article processes publish");
     }
-    let stub = support::blog_claim::BlogStub::start().await;
+    let stub = blog_claim::BlogStub::start().await;
     Fixture { pg, seeded, stub }
 }
 
@@ -108,9 +111,16 @@ async fn precreate_project(fixture: &Fixture, key: &str) -> Uuid {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn unclaimed_row_starts() {
     let fixture = fixture(true).await;
-    fixture.stub.set_backlog(support::blog_claim::backlog(&[
-        support::blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
-    ]));
+    fixture
+        .stub
+        .set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+            ROW,
+            SLUG,
+            "research",
+            "`goldratt-goal`",
+            "RQ-1",
+            "open",
+        )]));
 
     let check = call(
         &fixture,
@@ -186,9 +196,9 @@ async fn unclaimed_row_starts() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn duplicate_subject_refused() {
     let fixture = fixture(false).await;
-    fixture.stub.set_backlog(support::blog_claim::backlog(&[
-        support::blog_claim::backlog_row(ROW, SLUG, "research", "—", "RQ-1", "open"),
-        support::blog_claim::backlog_row("B-057", SLUG, "research", "—", "RQ-6", "open"),
+    fixture.stub.set_backlog(blog_claim::backlog(&[
+        blog_claim::backlog_row(ROW, SLUG, "research", "—", "RQ-1", "open"),
+        blog_claim::backlog_row("B-057", SLUG, "research", "—", "RQ-6", "open"),
     ]));
 
     for row in [ROW, "B-057"] {

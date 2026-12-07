@@ -7,6 +7,9 @@
 
 mod support;
 
+#[path = "support/blog_claim.rs"]
+mod blog_claim;
+
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke_with_build, registry};
 use conveyor_auth::Role;
 use conveyor_store as store;
@@ -21,7 +24,7 @@ const OTHER_SLUG: &str = "what-we-do-not-know-about-scale";
 struct Fixture {
     pg: support::Pg,
     seeded: support::Seeded,
-    stub: support::blog_claim::BlogStub,
+    stub: blog_claim::BlogStub,
 }
 
 /// A tenant, optionally with the catalogue (card/board vocabulary) and the blog processes.
@@ -38,7 +41,7 @@ async fn fixture(catalogue: bool, processes: bool) -> Fixture {
             .await
             .expect("the blog_article processes publish");
     }
-    let stub = support::blog_claim::BlogStub::start().await;
+    let stub = blog_claim::BlogStub::start().await;
     Fixture { pg, seeded, stub }
 }
 
@@ -94,10 +97,15 @@ async fn count(fixture: &Fixture, table: &str) -> i64 {
 }
 
 /// A one-row register (the common case).
-fn register_one_row(stub: &support::blog_claim::BlogStub) {
-    stub.set_backlog(support::blog_claim::backlog(&[
-        support::blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
-    ]));
+fn register_one_row(stub: &blog_claim::BlogStub) {
+    stub.set_backlog(blog_claim::backlog(&[blog_claim::backlog_row(
+        ROW,
+        SLUG,
+        "research",
+        "`goldratt-goal`",
+        "RQ-1",
+        "open",
+    )]));
 }
 
 fn start_input() -> Value {
@@ -339,9 +347,9 @@ async fn brief_document_attached() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn needs_split_without_run() {
     let fixture = fixture(true, false).await;
-    fixture.stub.set_backlog(support::blog_claim::backlog(&[
-        support::blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
-        support::blog_claim::backlog_row(OTHER_ROW, OTHER_SLUG, "research", "—", "RQ-6", "open"),
+    fixture.stub.set_backlog(blog_claim::backlog(&[
+        blog_claim::backlog_row(ROW, SLUG, "research", "`goldratt-goal`", "RQ-1", "open"),
+        blog_claim::backlog_row(OTHER_ROW, OTHER_SLUG, "research", "—", "RQ-6", "open"),
     ]));
 
     let too_many_batches = call(
