@@ -172,10 +172,18 @@ test("@verify=D2.1 a programme's cadences render", async ({ page, request }) => 
   const tag = Date.now();
   const name = `Cadence programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  // A PI is an ART increment: it names its programme tranche and carries its timebox.
+  const tranche = await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 1,
+  });
   await invoke(request, "cadences.create", {
     programme_id: programme.id,
     kind: "pi",
     period: `PI-${tag}`,
+    tranche_id: tranche.id,
+    starts_on: "2027-01-04",
+    ends_on: "2027-02-12",
   });
   await invoke(request, "cadences.create", {
     programme_id: programme.id,
@@ -201,10 +209,18 @@ test("@verify=D2.2 the PI plan gate opens and a non-PI cadence is refused verbat
   const tag = Date.now();
   const name = `Gate programme ${tag}`;
   const programme = await invoke<{ id: string }>(request, "programmes.create", { name });
+  // A PI is an ART increment: it names its programme tranche and carries its timebox.
+  const tranche = await invoke<{ id: string }>(request, "tranches.create", {
+    programme_id: programme.id,
+    number: 1,
+  });
   await invoke(request, "cadences.create", {
     programme_id: programme.id,
     kind: "pi",
     period: `PI-${tag}`,
+    tranche_id: tranche.id,
+    starts_on: "2027-01-04",
+    ends_on: "2027-02-12",
   });
   await invoke(request, "cadences.create", {
     programme_id: programme.id,
