@@ -326,6 +326,10 @@ pub struct HandlerCtx {
     pub channel: Option<conveyor_auth::ChannelAuthority>,
     /// The request id.
     pub request_id: Option<String>,
+    /// The invocation depth this call arrived at (S04 trap 6). A handler that dispatches another
+    /// action through the engine must pass `depth + 1`, never a constant: the recursion ceiling
+    /// is only a ceiling if every composed leg counts its caller.
+    pub depth: u32,
     /// The precondition (`If-Match` / `_version`) when it named a row `version`.
     pub version: Option<i64>,
     /// The precondition when it named an opaque ETag instead — a table with no `version`
@@ -1626,6 +1630,7 @@ pub async fn invoke_with_timeout(
             Authority::Role | Authority::Internal => None,
         },
         request_id: request.request_id.clone(),
+        depth: request.depth,
         version,
         if_match,
         action: crate::resolve::intern_name(&spec.name),

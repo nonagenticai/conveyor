@@ -166,6 +166,93 @@ async fn harness() -> Harness {
     }
 }
 
+/// A live attempt whose instruction declares the write-only session input instead of a document:
+/// the payload is a tenant secret, named in `params.session_secret`, materialised at
+/// `params.session`.
+async fn session_harness() -> (Harness, String) {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start_with_config(config(&pg)).await;
+
+    let secret_name = "media.session.job-routes".to_owned();
+    let session_bytes = br#"{"cookies":[{"name":"session","value":"SECRET-1802","domain":"example.test","path":"/","expires":-1,"httpOnly":true,"secure":true,"sameSite":"Lax"}],"origins":[]}"#.to_vec();
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::create_secret_tx(&mut tx, seeded.tenant, &secret_name, &session_bytes, "job")
+        .await
+        .expect("seal the session");
+    tx.commit().await.expect("commit the sealed session");
+
+    let job_id = store::jobs::enqueue(
+        &pg.runtime,
+        seeded.tenant,
+        "media.record_browser",
+        "job-routes-session",
+        json!({}),
+        None,
+        3,
+    )
+    .await
+    .expect("enqueue")
+    .expect("a fresh dedupe key");
+    let job = store::jobs::claim(&pg.runtime, seeded.tenant, 60)
+        .await
+        .expect("claim")
+        .expect("the job is due");
+
+    let instruction = json!({
+        "schema": "runner/v1",
+        "job_id": job_id,
+        "tenant": seeded.tenant_id,
+        "kind": "media.record_browser",
+        "attempt": job.attempts,
+        "correlation_id": Uuid::now_v7(),
+        "deadline_unix_ms": (Utc::now() + ChronoDuration::minutes(10)).timestamp_millis(),
+        "params": {
+            "part_id": "auth001",
+            "session": "inputs/session.storage-state.json",
+            "session_secret": secret_name.clone(),
+        },
+        "inputs": [],
+        "outputs": [{ "name": "auth001.mp4", "content_type": "video/mp4", "max_bytes": 1024 }],
+        "limits": {
+            "cpu_millis": 500,
+            "memory_bytes": 268_435_456,
+            "wall_secs": 600,
+            "max_output_bytes": 1024,
+        },
+        "conveyor_base_url": "http://conveyor.invalid",
+        "trace_id": "test-trace-session",
+    });
+    store::runner::begin(
+        &pg.runtime,
+        seeded.tenant,
+        &NewRun {
+            job_id,
+            attempt: job.attempts,
+            image: "registry.invalid/conveyor-media-browser:test",
+            namespace: "conveyor-runners",
+            job_name: "run-test-session",
+            instruction,
+        },
+    )
+    .await
+    .expect("begin")
+    .expect("a new attempt inserts");
+
+    (
+        Harness {
+            _pg: pg,
+            running,
+            tenant: seeded.tenant,
+            job_id,
+            input_bytes: session_bytes,
+        },
+        secret_name,
+    )
+}
+
 fn token_for(harness: &Harness, tenant: TenantId, ttl: ChronoDuration) -> String {
     job_token::mint(
         &key(),
@@ -245,6 +332,67 @@ async fn the_input_bytes_are_the_document_the_instruction_named() {
     );
     assert_eq!(content_type.as_deref(), Some("text/plain"));
     assert_eq!(bytes, harness.input_bytes, "exactly the document's bytes");
+}
+
+/// The write-only session input (#1802): the instruction declares the file and the sealed secret,
+/// the route serves the bytes once and DELETES the row in the same transaction, and an undeclared
+/// name never opens it. This is the server half of the pod's materialisation; the executor writes
+/// the served bytes into `inputs/session.storage-state.json`.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_session_secret_is_served_once_and_deleted() {
+    let (harness, secret_name) = session_harness().await;
+    let token = token_for(&harness, harness.tenant, ChronoDuration::minutes(5));
+
+    // A name the instruction does not declare is refused before any secret is touched.
+    let (status, _, _) = get(
+        &harness,
+        &format!("/api/jobs/{}/inputs/other.json", harness.job_id),
+        &token,
+    )
+    .await;
+    assert_eq!(status, 404, "only the declared session file is served");
+
+    let (status, content_type, bytes) = get(
+        &harness,
+        &format!(
+            "/api/jobs/{}/inputs/session.storage-state.json",
+            harness.job_id
+        ),
+        &token,
+    )
+    .await;
+    assert_eq!(
+        status,
+        200,
+        "the session is served: {}",
+        String::from_utf8_lossy(&bytes)
+    );
+    assert_eq!(content_type.as_deref(), Some("application/json"));
+    assert_eq!(bytes, harness.input_bytes, "exactly the sealed payload");
+
+    // The secret row is gone: materialisation consumes it, so the value is never readable twice.
+    let mut tx = store::begin_scoped(&harness._pg.runtime, harness.tenant)
+        .await
+        .expect("scoped tx");
+    let held: i64 = sqlx::query_scalar("SELECT count(*) FROM secret WHERE name = $1")
+        .bind(&secret_name)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("count the secret");
+    tx.commit().await.expect("commit");
+    assert_eq!(held, 0, "the served secret row is deleted");
+
+    // A retry finds nothing rather than a second copy of the payload.
+    let (status, _, _) = get(
+        &harness,
+        &format!(
+            "/api/jobs/{}/inputs/session.storage-state.json",
+            harness.job_id
+        ),
+        &token,
+    )
+    .await;
+    assert_eq!(status, 404, "a consumed session cannot be re-read");
 }
 
 #[tokio::test(flavor = "multi_thread")]

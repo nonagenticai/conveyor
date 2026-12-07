@@ -473,6 +473,11 @@ async fn upload_enqueues_one_job_carrying_the_validated_parameters() {
     support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
 
+    // #1802 P3: the action refuses without a stored channel, so the fixture connects first.
+    configure_client(&running, "dev:alice").await;
+    let (status, connected) = connect(&running, "dev:alice", "a-consent-code").await;
+    assert_eq!(status, 200, "{connected}");
+
     let (status, body) = running
         .invoke(
             "youtube.upload",

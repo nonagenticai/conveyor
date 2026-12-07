@@ -165,7 +165,7 @@ use serde_json::{Value, json};
 /// head: 709 actions, 684 internal + 25 external.
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
-const EXPECTED: [&str; 772] = [
+const EXPECTED: [&str; 776] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -536,8 +536,10 @@ const EXPECTED: [&str; 772] = [
     "media.capabilities",
     "media.compile_video",
     "media.concat_audio",
+    "media.generate_deck",
     "media.generate_image",
     "media.generate_svg",
+    "media.mux_video",
     "media.ocr",
     "media.probe_video",
     "media.produce_video",
@@ -707,6 +709,7 @@ const EXPECTED: [&str; 772] = [
     "processes.update",
     "produce.script",
     "produce.speech",
+    "produce.walkthrough",
     "programme_lessons.list",
     "programme_lessons.propose",
     "programmes.baseline",
@@ -933,6 +936,7 @@ const EXPECTED: [&str; 772] = [
     "youtube.client_get",
     "youtube.client_set",
     "youtube.connect",
+    "youtube.consent_url",
     "youtube.disconnect",
     "youtube.privacy",
     "youtube.retract",
@@ -1077,7 +1081,11 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
-    assert_eq!((internal, external), (736, 36));
+    // #1802 adds four internal actions — `produce.walkthrough` (the detached one-run composer),
+    // `media.mux_video` (the narration mux), `media.generate_deck` (the persisted PPTX) and
+    // `youtube.consent_url` (the declared consent URL): 736 -> 740 internal. The external count
+    // is 36 at this head (the video and registry transports landed by other lanes); 776 total.
+    assert_eq!((internal, external), (740, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

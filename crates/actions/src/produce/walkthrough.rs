@@ -1,0 +1,1045 @@
+#![forbid(unsafe_code)]
+//! `produce.walkthrough` — one action that records a page, composes the recording into a stored
+//! video and optionally hands that video to the tenant's YouTube channel (#1802 P2).
+//!
+//! ## Why this handler is detached
+//!
+//! Every other internal action runs inside the invocation transaction. A `job` enqueued from that
+//! transaction is invisible to the runner's worker — which claims it on another connection —
+//! until the transaction commits, and this action must observe the enqueued job finish. A
+//! transaction-held poll would therefore wait on a row no worker can ever see. The handler
+//! therefore uses the engine's **detached** arm (#1735 P3): it holds the pool, never an invocation
+//! transaction; every enqueue is its own short transaction; and the poll sleeps holding nothing.
+//!
+//! The trade is the detached arm's reach: only the engine (`Authority::Internal` — a workflow
+//! node's own dispatch) may invoke it, never a direct HTTP or MCP caller. That is the right door
+//! for a run-level composer anyway: the caller the issue names is "one conveyor run".
+//!
+//! ## The chain
+//!
+//! 1. invoke the registered `media.record_browser` action through the engine, passing the
+//!    optional session object as its own `session` member — media.rs owns the sealing
+//!    (`SESSION_SECRET_PREFIX`) and the executor's work-directory hand-off, and this composer
+//!    never re-implements it;
+//! 2. poll the job store for that action's job to a deadline strictly inside the budget;
+//! 3. derive the recorded clip's stored document from the completed attempt's
+//!    `runner_artefact` row (the bytes conveyor already holds);
+//! 4. invoke the registered `media.compile_video` action with that clip as its one `documents`
+//!    entry and poll the same way;
+//! 5. derive the compiled `video/mp4` document;
+//! 6. when `narration` is present, invoke the registered `produce.speech` action with that text,
+//!    then invoke the registered `media.mux_video` action with the compiled video and the spoken
+//!    audio as its two documents, and poll the mux job the same way — the muxed document replaces
+//!    the compiled one as the deliverable;
+//! 7. when `publish` is present, invoke the registered `youtube.upload` action through the engine
+//!    — the one upload path, with its own validation and dedupe — and return its job id.
+//!
+//! Every leg is the registered action's own enqueue, not a second copy of it: the composer adds
+//! ordering and waiting, never another transport.
+//!
+//! A failed step is a typed [`ActionError`] naming the step, and no document row is written for
+//! a job that did not succeed: the action claims no video and no upload after a failure.
+
+use std::borrow::Cow;
+use std::time::{Duration, Instant};
+
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
+use crate::registry::ActionRegistration;
+use crate::spec::{
+    ActionKind, ActionSpec, AgentHints, Confirm, DetachedFuture, Effect, FieldError, HandlerOutput,
+    HandlerRef, SchemaRef, Scope, Tenancy,
+};
+
+/// The action's name: the composer in the production family.
+pub const ACTION: &str = "produce.walkthrough";
+
+/// The action's budget. It covers every leg of the chain, not one job: the engine's detached
+/// wrapper enforces exactly this number, and every poll deadline below is derived from it.
+pub const TIMEOUT_MS: u32 = 900_000;
+
+/// The budget is never spent to the last millisecond: the typed timeout refusal must fire
+/// strictly inside the engine's own deadline, so the chain stops this long before it.
+const SAFETY_MARGIN_MS: u64 = 30_000;
+
+// The step budgets below are per-leg CEILINGS, not a partition of the chain: every wait takes the
+// earlier of its own budget and the chain deadline ([`step_deadline`]), so their sum is never a
+// promised duration and may exceed [`TIMEOUT_MS`] — the chain stops at the deadline regardless.
+
+/// The recording leg's own budget. Recordings are the long leg; the executor's own cap is 120 s,
+/// but the cluster leg (dispatch, pod start, upload) is what this bounds.
+const RECORD_BUDGET_MS: u64 = 600_000;
+
+/// The compile leg's own budget.
+const COMPILE_BUDGET_MS: u64 = 240_000;
+
+/// The narration leg's own budget. `produce.speech` synthesises synchronously, so this bounds the
+/// composer's wait on the host; the host's own action declares a longer budget than the chain can
+/// ever give it, and the step's typed timeout fires first.
+const NARRATION_BUDGET_MS: u64 = 300_000;
+
+/// The mux leg's own budget.
+const MUX_BUDGET_MS: u64 = 120_000;
+
+/// How often the job store is read while waiting. Between reads the poll holds nothing.
+const POLL_INTERVAL_MS: u64 = 500;
+
+/// The recording job kind, exactly the action name it would otherwise be invoked as.
+const RECORD_KIND: &str = "media.record_browser";
+/// The compile job kind.
+const COMPILE_KIND: &str = "media.compile_video";
+/// The narration action: a synchronous external synthesis, not a job.
+const NARRATION_ACTION: &str = "produce.speech";
+/// The mux action: one ffmpeg job joining the compiled video and the spoken narration.
+const MUX_ACTION: &str = "media.mux_video";
+/// The published upload path: the registered action, invoked through the engine.
+const UPLOAD_ACTION: &str = "youtube.upload";
+
+/// The output stem the recording job writes (`part_id`); the executor writes `<stem>.mp4`.
+const PART_ID: &str = "walkthrough";
+/// The recorded clip's artefact/document name.
+const CLIP_NAME: &str = "walkthrough.mp4";
+/// The compiled video's artefact/document name.
+const VIDEO_NAME: &str = "walkthrough-video.mp4";
+/// The muxed video's artefact/document name.
+const NARRATED_VIDEO_NAME: &str = "walkthrough-narrated.mp4";
+
+/// The narration cap `produce.speech`'s route enforces; refusing here keeps the failure
+/// field-scoped.
+const NARRATION_MAX_CHARS: usize = 10_000;
+/// The speaking rates the speech route accepts.
+const SPEECH_SPEEDS: std::ops::RangeInclusive<f64> = 0.5..=2.0;
+
+/// The recording executor's duration range (`apps/media/src/browser/record.rs`).
+const MIN_DURATION_MS: u64 = 100;
+const MAX_DURATION_MS: u64 = 120_000;
+/// The recording defaults when the caller names none. The executor pins no viewport default, so
+/// the composer must pick one; 1280×720 is the media group's own capture size.
+const DEFAULT_DURATION_MS: u64 = 10_000;
+const DEFAULT_FPS: u32 = 25;
+const DEFAULT_WIDTH: u32 = 1280;
+const DEFAULT_HEIGHT: u32 = 720;
+
+/// The metadata caps `youtube.upload` itself enforces; refusing here keeps the failure field-scoped.
+const TITLE_MAX_CHARS: usize = 100;
+const DESCRIPTION_MAX_CHARS: usize = 5_000;
+/// The visibilities the upload worker accepts, and the default when the caller names none.
+const PRIVACIES: [&str; 3] = ["public", "unlisted", "private"];
+const DEFAULT_PRIVACY: &str = "private";
+
+// ── the input ─────────────────────────────────────────────────────────────────────────────
+
+/// What the caller asks for: one page and, optionally, one publication.
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WalkthroughIn {
+    /// The page to record, as an `http(s)` or `file://` URL. Pass exactly one of `url` and `html`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// The page to record, as inline HTML. Pass exactly one of `url` and `html`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
+    /// The browser session (a Playwright `storageState` JSON object) the recording applies
+    /// before it captures. The recording action seals it in the tenant secret store; the payload
+    /// never becomes a job parameter or a log line, is never serialised back out, and the
+    /// hand-written [`Debug`] below prints it as `[redacted]`.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub session: Option<Value>,
+    /// The recording's shape. Every member is optional; the defaults mirror the executor's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<RecordIn>,
+    /// Narrate the walkthrough and mux the voice onto the compiled video. Absent means the
+    /// deliverable carries the recording's own (silent) soundtrack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub narration: Option<NarrationIn>,
+    /// Publish the composed video to the tenant's YouTube channel. Absent means compose only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publish: Option<PublishIn>,
+}
+
+/// The session is a secret: no `{:?}`, log line or error may print a cookie.
+impl std::fmt::Debug for WalkthroughIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WalkthroughIn")
+            .field("url", &self.url)
+            .field("html", &self.html)
+            .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("record", &self.record)
+            .field("narration", &self.narration)
+            .field("publish", &self.publish)
+            .finish()
+    }
+}
+
+/// The recording leg's knobs.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RecordIn {
+    /// The clip's length in milliseconds, within `[100, 120000]`. Defaults to 10 000.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// The capture cadence; defaults to 25.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u32>,
+    /// The viewport width, an even pixel count; defaults to 1280.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    /// The viewport height, an even pixel count; defaults to 720.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+}
+
+/// The narration leg's knobs — `produce.speech`'s own fields.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NarrationIn {
+    /// What the narration says. The speech route caps it at 10 000 characters.
+    pub text: String,
+    /// A voice pack of the served checkpoint; absent means the service's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice: Option<String>,
+    /// Speaking rate in `[0.5, 2.0]`; absent means the service's default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f64>,
+}
+
+/// The publish leg's metadata — `youtube.upload`'s own fields.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PublishIn {
+    /// The video title (1–100 characters).
+    pub title: String,
+    /// The optional description (≤ 5 000 characters).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// `public`, `unlisted` or `private`; defaults to `private`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub privacy: Option<String>,
+}
+
+/// What the composer returns: the stored video and, when `publish` was asked for, its upload job.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WalkthroughOut {
+    /// The `video/mp4` document in this tenant's store: the muxed video when `narration` was
+    /// asked for, the compiled video otherwise.
+    pub document_id: Uuid,
+    /// The `youtube.upload` job the publish leg enqueued; absent when `publish` was not asked for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upload_job_id: Option<Uuid>,
+}
+
+// ── validation and defaults ───────────────────────────────────────────────────────────────
+
+/// The page source, exactly one.
+enum Source {
+    Html(String),
+    Url(String),
+}
+
+/// The validated request, with every default applied.
+struct Plan {
+    source: Source,
+    session: Option<Value>,
+    duration_ms: u64,
+    fps: u32,
+    width: u32,
+    height: u32,
+    narration: Option<Narration>,
+    publish: Option<Publish>,
+}
+
+/// The validated narration request.
+struct Narration {
+    text: String,
+    voice: Option<String>,
+    speed: Option<f64>,
+}
+
+/// The validated publish request.
+struct Publish {
+    title: String,
+    description: Option<String>,
+    privacy: String,
+}
+
+fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionError {
+    ActionError::invalid_input(vec![FieldError {
+        field: field.to_owned(),
+        code: code.to_owned(),
+        detail: detail.into(),
+    }])
+}
+
+impl Plan {
+    fn parse(input: WalkthroughIn) -> Result<Plan, ActionError> {
+        let source = match (input.url, input.html) {
+            (Some(url), None) => {
+                let remote = url.starts_with("http://") || url.starts_with("https://");
+                if !remote && !url.starts_with("file://") {
+                    return Err(invalid(
+                        "url",
+                        "invalid_value",
+                        "must be an http(s) URL or a file:// document",
+                    ));
+                }
+                Source::Url(url)
+            }
+            (None, Some(html)) => {
+                if html.is_empty() {
+                    return Err(invalid(
+                        "html",
+                        "too_short",
+                        "must have at least 1 character",
+                    ));
+                }
+                Source::Html(html)
+            }
+            (Some(_), Some(_)) => {
+                return Err(invalid(
+                    "url",
+                    "one_of",
+                    "pass exactly one of url or html, not both",
+                ));
+            }
+            (None, None) => {
+                return Err(invalid("url", "one_of", "pass exactly one of url or html"));
+            }
+        };
+
+        if let Some(session) = &input.session
+            && !session.is_object()
+        {
+            return Err(invalid(
+                "session",
+                "invalid_value",
+                "must be the Playwright storageState JSON object",
+            ));
+        }
+
+        let record = input.record.unwrap_or(RecordIn {
+            duration_ms: None,
+            fps: None,
+            width: None,
+            height: None,
+        });
+        let duration_ms = record.duration_ms.unwrap_or(DEFAULT_DURATION_MS);
+        if !(MIN_DURATION_MS..=MAX_DURATION_MS).contains(&duration_ms) {
+            return Err(invalid(
+                "record.duration_ms",
+                "invalid_value",
+                format!("must be in [{MIN_DURATION_MS}, {MAX_DURATION_MS}] milliseconds"),
+            ));
+        }
+        let fps = record.fps.unwrap_or(DEFAULT_FPS);
+        if fps == 0 {
+            return Err(invalid("record.fps", "invalid_value", "must be positive"));
+        }
+        let width = record.width.unwrap_or(DEFAULT_WIDTH);
+        let height = record.height.unwrap_or(DEFAULT_HEIGHT);
+        for (field, value) in [("record.width", width), ("record.height", height)] {
+            if value == 0 || value % 2 != 0 {
+                return Err(invalid(
+                    field,
+                    "invalid_value",
+                    "must be a positive even integer",
+                ));
+            }
+        }
+
+        let narration = match input.narration {
+            None => None,
+            Some(narration) => {
+                let text = narration.text.trim();
+                if text.is_empty() {
+                    return Err(invalid(
+                        "narration.text",
+                        "too_short",
+                        "a narration needs at least 1 character",
+                    ));
+                }
+                if text.chars().count() > NARRATION_MAX_CHARS {
+                    return Err(invalid(
+                        "narration.text",
+                        "too_long",
+                        format!("a narration is capped at {NARRATION_MAX_CHARS} characters"),
+                    ));
+                }
+                if let Some(speed) = narration.speed
+                    && !SPEECH_SPEEDS.contains(&speed)
+                {
+                    return Err(invalid(
+                        "narration.speed",
+                        "invalid_value",
+                        format!(
+                            "must be in [{}, {}]",
+                            SPEECH_SPEEDS.start(),
+                            SPEECH_SPEEDS.end()
+                        ),
+                    ));
+                }
+                Some(Narration {
+                    text: text.to_owned(),
+                    voice: narration.voice,
+                    speed: narration.speed,
+                })
+            }
+        };
+
+        let publish = match input.publish {
+            None => None,
+            Some(publish) => {
+                let title = publish.title.trim();
+                if title.is_empty() {
+                    return Err(invalid(
+                        "publish.title",
+                        "too_short",
+                        "a YouTube title needs at least 1 character",
+                    ));
+                }
+                if title.chars().count() > TITLE_MAX_CHARS {
+                    return Err(invalid(
+                        "publish.title",
+                        "too_long",
+                        format!("a YouTube title is capped at {TITLE_MAX_CHARS} characters"),
+                    ));
+                }
+                if let Some(description) = publish.description.as_deref()
+                    && description.chars().count() > DESCRIPTION_MAX_CHARS
+                {
+                    return Err(invalid(
+                        "publish.description",
+                        "too_long",
+                        format!(
+                            "a YouTube description is capped at {DESCRIPTION_MAX_CHARS} characters"
+                        ),
+                    ));
+                }
+                let privacy = publish
+                    .privacy
+                    .unwrap_or_else(|| DEFAULT_PRIVACY.to_owned());
+                if !PRIVACIES.contains(&privacy.as_str()) {
+                    return Err(invalid(
+                        "publish.privacy",
+                        "invalid_value",
+                        format!("must be one of {}", PRIVACIES.join(", ")),
+                    ));
+                }
+                Some(Publish {
+                    title: title.to_owned(),
+                    description: publish.description,
+                    privacy,
+                })
+            }
+        };
+
+        Ok(Plan {
+            source,
+            session: input.session,
+            duration_ms,
+            fps,
+            width,
+            height,
+            narration,
+            publish,
+        })
+    }
+}
+
+// ── the handler ──────────────────────────────────────────────────────────────────────────
+
+fn walkthrough_handler(pool: &PgPool, ctx: HandlerCtx, input: Value) -> DetachedFuture<'_> {
+    Box::pin(async move {
+        let input: WalkthroughIn =
+            serde_json::from_value(input).map_err(ActionError::from_serde)?;
+        let outcome = compose(pool, &ctx, input).await?;
+        let value = serde_json::to_value(outcome).map_err(ActionError::serialize)?;
+        Ok(HandlerOutput::ok(value))
+    })
+}
+
+/// Run the chain: record → compile → optionally publish.
+async fn compose(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    input: WalkthroughIn,
+) -> Result<WalkthroughOut, ActionError> {
+    let plan = Plan::parse(input)?;
+    // Every poll deadline below is capped by this one: the chain as a whole stops strictly
+    // inside the action's declared budget.
+    let deadline = Instant::now() + Duration::from_millis(u64::from(TIMEOUT_MS) - SAFETY_MARGIN_MS);
+
+    // 1. Record the page.
+    let record_job = enqueue_record(pool, ctx, &plan).await?;
+    let record_deadline = step_deadline(deadline, RECORD_BUDGET_MS);
+    wait_for(
+        pool,
+        ctx.tenant,
+        record_job,
+        "record",
+        "walkthrough-record-failed",
+        record_deadline,
+    )
+    .await?;
+    let clip = store_artefact(pool, ctx, record_job, "walkthrough recording", "record").await?;
+
+    // 2. Compile the recording into the stored video.
+    let compile_job = enqueue_compile(pool, ctx, &plan, &clip).await?;
+    let compile_deadline = step_deadline(deadline, COMPILE_BUDGET_MS);
+    wait_for(
+        pool,
+        ctx.tenant,
+        compile_job,
+        "compile",
+        "walkthrough-compile-failed",
+        compile_deadline,
+    )
+    .await?;
+    let video = store_artefact(pool, ctx, compile_job, "walkthrough video", "compile").await?;
+
+    // 3. Narrate and mux, when asked: speak the narration, then join it to the compiled video.
+    // The muxed document replaces the compiled one as the deliverable, so the upload leg
+    // publishes the film the caller asked for.
+    let video = match &plan.narration {
+        None => video,
+        Some(narration) => {
+            let narration_deadline = step_deadline(deadline, NARRATION_BUDGET_MS);
+            let audio = enqueue_narration(pool, ctx, narration, narration_deadline).await?;
+            let mux_job = enqueue_mux(pool, ctx, &video, audio).await?;
+            let mux_deadline = step_deadline(deadline, MUX_BUDGET_MS);
+            wait_for(
+                pool,
+                ctx.tenant,
+                mux_job,
+                "mux",
+                "walkthrough-mux-failed",
+                mux_deadline,
+            )
+            .await?;
+            store_artefact(pool, ctx, mux_job, "narrated walkthrough video", "mux").await?
+        }
+    };
+
+    // 4. Optionally hand the stored deliverable to the upload action.
+    let upload_job_id = match &plan.publish {
+        Some(publish) => Some(enqueue_upload(pool, ctx, &video, publish).await?),
+        None => None,
+    };
+
+    Ok(WalkthroughOut {
+        document_id: video.document_id,
+        upload_job_id,
+    })
+}
+
+/// The earlier of the chain's deadline and this step's own budget.
+fn step_deadline(chain: Instant, budget_ms: u64) -> Instant {
+    let step = Instant::now() + Duration::from_millis(budget_ms);
+    if step < chain { step } else { chain }
+}
+
+// ── enqueue ─────────────────────────────────────────────────────────────────────────────
+
+/// Invoke the registered `media.record_browser` action and return the job it enqueued.
+async fn enqueue_record(pool: &PgPool, ctx: &HandlerCtx, plan: &Plan) -> Result<Uuid, ActionError> {
+    let mut input = serde_json::Map::new();
+    match &plan.source {
+        Source::Html(html) => {
+            input.insert("html".to_owned(), json!(html));
+        }
+        Source::Url(url) => {
+            input.insert("url".to_owned(), json!(url));
+            if url.starts_with("http://") || url.starts_with("https://") {
+                // The caller named this page explicitly; the deployment grants network egress
+                // per kind, and `media.record_browser`'s own action requires this flag.
+                input.insert("allow_network".to_owned(), json!(true));
+            }
+        }
+    }
+    if let Some(session) = &plan.session {
+        // The media action owns the hand-off: it seals the storageState in the tenant secret
+        // store and tells the executor the work-directory path the pod materialises. The cookie
+        // payload never enters this action's params.
+        input.insert("session".to_owned(), session.clone());
+    }
+    input.insert("part_id".to_owned(), json!(PART_ID));
+    input.insert("duration_ms".to_owned(), json!(plan.duration_ms));
+    input.insert("fps".to_owned(), json!(plan.fps));
+    input.insert("width".to_owned(), json!(plan.width));
+    input.insert("height".to_owned(), json!(plan.height));
+
+    let output = invoke_step(pool, ctx, "record", RECORD_KIND, Value::Object(input)).await?;
+    output_job_id("record", &output)
+}
+
+/// Invoke the registered `media.compile_video` action with the recorded clip as its one shot.
+async fn enqueue_compile(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    plan: &Plan,
+    clip: &StoredArtefact,
+) -> Result<Uuid, ActionError> {
+    let output = invoke_step(
+        pool,
+        ctx,
+        "compile",
+        COMPILE_KIND,
+        json!({
+            "documents": { CLIP_NAME: clip.document_id },
+            "shots": [{
+                "id": PART_ID,
+                "seconds": plan.duration_ms as f64 / 1000.0,
+                // The runner downloads the declared document to `inputs/<name>`; the executor
+                // resolves the shot's source inside its own work directory.
+                "video_url": format!("inputs/{CLIP_NAME}"),
+            }],
+            "cadence": plan.fps,
+            "name": VIDEO_NAME,
+            "width": plan.width,
+            "height": plan.height,
+        }),
+    )
+    .await?;
+    output_job_id("compile", &output)
+}
+
+/// Invoke the registered `produce.speech` action and return the stored narration document.
+///
+/// The synthesis is synchronous — the host returns the WAV in its response and the engine stores
+/// it — so this leg waits on the action rather than on a job. Its wait is bounded by the narration
+/// step's deadline so a slow host is the step's typed `504`, never the engine's whole-chain one.
+async fn enqueue_narration(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    narration: &Narration,
+    deadline: Instant,
+) -> Result<Uuid, ActionError> {
+    let mut input = serde_json::Map::new();
+    input.insert("text".to_owned(), json!(narration.text));
+    if let Some(voice) = &narration.voice {
+        input.insert("voice".to_owned(), json!(voice));
+    }
+    if let Some(speed) = narration.speed {
+        input.insert("speed".to_owned(), json!(speed));
+    }
+    let output = invoke_step_before(
+        pool,
+        ctx,
+        "narration",
+        NARRATION_ACTION,
+        Value::Object(input),
+        deadline,
+    )
+    .await?;
+    output_document_id("narration", &output)
+}
+
+/// Invoke the registered `media.mux_video` action with the compiled video and the narration.
+///
+/// The mux action validates both documents (active, bytes stored), declares the job's two inputs
+/// and enqueues exactly one ffmpeg job; this composer never builds an ffmpeg invocation itself.
+async fn enqueue_mux(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    video: &StoredArtefact,
+    audio: Uuid,
+) -> Result<Uuid, ActionError> {
+    let output = invoke_step(
+        pool,
+        ctx,
+        "mux",
+        MUX_ACTION,
+        json!({
+            "video_document": video.document_id,
+            "audio_document": audio,
+            "output_name": NARRATED_VIDEO_NAME,
+        }),
+    )
+    .await?;
+    output_job_id("mux", &output)
+}
+
+/// Invoke the registered `youtube.upload` action — the one upload path.
+///
+/// The action validates the metadata, requires the tenant's connected channel, derives its own
+/// dedupe key and enqueues its worker job; this composer never re-implements that transport, so
+/// an upload's idempotency and refusals are exactly `youtube.upload`'s.
+async fn enqueue_upload(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    video: &StoredArtefact,
+    publish: &Publish,
+) -> Result<Uuid, ActionError> {
+    let output = invoke_step(
+        pool,
+        ctx,
+        "publish",
+        UPLOAD_ACTION,
+        json!({
+            "document_id": video.document_id,
+            "title": publish.title,
+            "description": publish.description,
+            "privacy": publish.privacy,
+        }),
+    )
+    .await?;
+    output_job_id("publish", &output)
+}
+
+/// Invoke one registered action through the engine and return its output document.
+///
+/// This is the same dispatch a workflow node performs (`Authority::Internal`, one level deeper):
+/// the composed action validates its own input, takes its own short transaction and enqueues its
+/// own job. The depth is the caller's **plus one**, never a constant — the engine's recursion
+/// ceiling (S04 trap 6) only holds when every composed leg counts its own chain. A refusal keeps
+/// the nested action's typed status and code, with the chain's step named in the detail so a
+/// caller can tell which leg refused.
+async fn invoke_step(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    step: &'static str,
+    action: &str,
+    input: Value,
+) -> Result<Value, ActionError> {
+    let request = InvokeRequest {
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: ctx.approval_id,
+        actor_id: ctx.actor_id,
+        actor_kind: ctx.actor_kind.clone(),
+        role: ctx.role,
+        policy: ctx.policy.clone(),
+        // The composer is the engine's own step: the composed action runs as the same run's
+        // dispatch, and its scope check is the second belt.
+        authority: Authority::Internal,
+        request_id: ctx.request_id.clone(),
+        trace_id: None,
+        depth: ctx.depth.saturating_add(1),
+        app_key: ctx.app_key.clone(),
+        usage: ctx.usage.clone(),
+        credential_alias: None,
+    };
+    let outcome = crate::invoke::invoke(pool, crate::registry::registry(), ctx.tenant, request)
+        .await
+        .map_err(|error| {
+            tracing::warn!(
+                action,
+                step,
+                status = error.status,
+                code = error.code,
+                detail = %error.detail,
+                "walkthrough: a composed action refused"
+            );
+            ActionError::new(
+                error.status,
+                error.code,
+                format!("{step}: {}: {}", error.code, error.detail),
+            )
+        })?;
+    outcome.body.get("output").cloned().ok_or_else(|| {
+        tracing::error!(
+            action,
+            step,
+            "walkthrough: the composed action returned no output"
+        );
+        ActionError::internal()
+    })
+}
+
+/// The job id a composed media action's output names.
+fn output_job_id(step: &'static str, output: &Value) -> Result<Uuid, ActionError> {
+    output
+        .get("job_id")
+        .and_then(Value::as_str)
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .ok_or_else(|| {
+            tracing::error!(step, %output, "walkthrough: the composed action named no job");
+            ActionError::internal()
+        })
+}
+
+/// The stored document id a composed action's output names under `document`.
+fn output_document_id(step: &'static str, output: &Value) -> Result<Uuid, ActionError> {
+    output
+        .get("document")
+        .and_then(|document| document.get("id"))
+        .and_then(Value::as_str)
+        .and_then(|id| Uuid::parse_str(id).ok())
+        .ok_or_else(|| {
+            tracing::error!(step, %output, "walkthrough: the composed action stored no document");
+            ActionError::new(
+                502,
+                "walkthrough-document-missing",
+                format!("{step}: the composed action returned no stored document"),
+            )
+        })
+}
+
+/// Invoke one registered action through the engine, bounded by the step's own deadline.
+///
+/// Used by the synchronous legs (narration): their wait must fail as the step's typed `504`
+/// strictly inside the chain's own deadline, rather than letting the detached wrapper's whole
+/// action timeout be the first thing to fire.
+async fn invoke_step_before(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    step: &'static str,
+    action: &str,
+    input: Value,
+    deadline: Instant,
+) -> Result<Value, ActionError> {
+    let left = deadline.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        return Err(synchronous_step_timeout(step));
+    }
+    match tokio::time::timeout(left, invoke_step(pool, ctx, step, action, input)).await {
+        Ok(result) => result,
+        Err(_) => Err(synchronous_step_timeout(step)),
+    }
+}
+
+/// The typed timeout for one synchronous leg (a step with no job to name).
+fn synchronous_step_timeout(step: &'static str) -> ActionError {
+    tracing::warn!(step, "walkthrough: the step's deadline elapsed");
+    ActionError::new(
+        504,
+        "walkthrough-step-timeout",
+        format!(
+            "{step}: the step did not finish before its deadline inside the chain's \
+             {TIMEOUT_MS} ms budget"
+        ),
+    )
+}
+
+// ── poll ────────────────────────────────────────────────────────────────────────────────
+
+/// Wait for one job to finish, reading the store between sleeps and holding nothing across them.
+///
+/// A succeeded job returns; a failed, dead or cancelled one is the step's typed failure; the
+/// deadline is the earlier of this step's budget and the chain's, and reaching it is a timeout
+/// that names the step.
+async fn wait_for(
+    pool: &PgPool,
+    tenant: TenantId,
+    job_id: Uuid,
+    step: &'static str,
+    failed_code: &'static str,
+    deadline: Instant,
+) -> Result<(), ActionError> {
+    loop {
+        let job = store::jobs::get(pool, tenant, job_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, %job_id, step, "walkthrough: read the job");
+                ActionError::internal()
+            })?
+            .ok_or_else(|| {
+                tracing::error!(%job_id, step, "walkthrough: the enqueued job vanished");
+                ActionError::internal()
+            })?;
+        match job.status.as_str() {
+            "succeeded" => return Ok(()),
+            "failed" | "dead" | "cancelled" => {
+                let detail = job.last_error.as_deref().unwrap_or("no error was recorded");
+                tracing::warn!(%job_id, step, status = %job.status, detail, "walkthrough: the step failed");
+                return Err(ActionError::new(
+                    502,
+                    failed_code,
+                    format!(
+                        "{step}: job {job_id} ended {} without a result: {detail}",
+                        job.status
+                    ),
+                ));
+            }
+            _ => {}
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(step_timeout(step, job_id));
+        }
+        tokio::time::sleep(Duration::from_millis(POLL_INTERVAL_MS).min(left)).await;
+        if Instant::now() >= deadline {
+            return Err(step_timeout(step, job_id));
+        }
+    }
+}
+
+/// The typed timeout for one leg: a `504` naming the step and the job it was waiting on.
+fn step_timeout(step: &'static str, job_id: Uuid) -> ActionError {
+    tracing::warn!(%job_id, step, "walkthrough: the step's deadline elapsed");
+    ActionError::new(
+        504,
+        "walkthrough-step-timeout",
+        format!("{step}: job {job_id} did not finish inside the chain's {TIMEOUT_MS} ms budget"),
+    )
+}
+
+// ── the stored artefact ─────────────────────────────────────────────────────────────────
+
+/// A job's `video/mp4` artefact, materialised as a stored tenant document.
+struct StoredArtefact {
+    document_id: Uuid,
+}
+
+/// Derive a succeeded job's `video/mp4` artefact and store it as an active tenant document.
+///
+/// The bytes already live in conveyor's own object store — the runner wrote them and the
+/// dispatcher bound them to the attempt — so the document row names that object and its hash
+/// rather than copying the bytes a second time.
+async fn store_artefact(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    job_id: Uuid,
+    title: &str,
+    step: &'static str,
+) -> Result<StoredArtefact, ActionError> {
+    let run = store::runner::latest(pool, ctx.tenant, job_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, step, "walkthrough: read the job's attempt");
+            ActionError::internal()
+        })?
+        .ok_or_else(|| ActionError::internal())?;
+    let artefacts = store::runner::artefacts(pool, ctx.tenant, run.id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, step, "walkthrough: read the attempt's artefacts");
+            ActionError::internal()
+        })?;
+    let artefact = artefacts
+        .iter()
+        .find(|artefact| artefact.content_type == "video/mp4")
+        .or_else(|| artefacts.first())
+        .ok_or_else(|| {
+            // A succeeded job with no stored artefact is a broken step, never an empty video.
+            tracing::error!(%job_id, step, "walkthrough: the job succeeded but stored no artefact");
+            ActionError::new(
+                502,
+                "walkthrough-artefact-missing",
+                format!("{step}: job {job_id} succeeded but stored no artefact"),
+            )
+        })?;
+
+    let document_id = Uuid::now_v7();
+    let created_by = (!ctx.actor_id.is_nil()).then_some(ctx.actor_id);
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %job_id, step, "walkthrough: scope the document write");
+            ActionError::internal()
+        })?;
+    store::document::create_document_tx(
+        &mut tx,
+        ctx.tenant,
+        &store::document::NewDocument {
+            id: document_id,
+            project_id: None,
+            kind: "document".to_owned(),
+            title: title.to_owned(),
+            status: "active".to_owned(),
+            object_key: Some(artefact.object_key.clone()),
+            content_hash: Some(artefact.sha256.clone()),
+            card_id: None,
+            parent_document_id: None,
+            body: None,
+            external_ref: None,
+            meta: json!({
+                "content_type": artefact.content_type.clone(),
+                "size_bytes": artefact.bytes,
+                "sha256": artefact.sha256.clone(),
+                "job_id": job_id,
+                "action": ACTION,
+                "step": step,
+            }),
+            publishable: false,
+            category: None,
+            unit: None,
+            created_by,
+            updated_by: created_by,
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, %job_id, step, "walkthrough: write the stored document");
+        ActionError::internal()
+    })?;
+    tx.commit().await.map_err(|error| {
+        tracing::error!(%error, %document_id, "walkthrough: commit the stored document");
+        ActionError::internal()
+    })?;
+
+    Ok(StoredArtefact { document_id })
+}
+
+// ── registration ────────────────────────────────────────────────────────────────────────
+
+fn walkthrough_input() -> schemars::Schema {
+    schemars::schema_for!(WalkthroughIn)
+}
+fn walkthrough_output() -> schemars::Schema {
+    schemars::schema_for!(WalkthroughOut)
+}
+
+fn walkthrough_spec() -> ActionSpec {
+    ActionSpec {
+        name: Cow::Borrowed(ACTION),
+        version: 1,
+        kind: ActionKind::Internal,
+        input: SchemaRef::Compiled(walkthrough_input),
+        output: SchemaRef::Compiled(walkthrough_output),
+        // It enqueues media capability jobs and reads them back.
+        scopes: Cow::Borrowed(&[Scope::CapabilitiesWrite, Scope::JobsRead]),
+        idempotent: false,
+        timeout_ms: TIMEOUT_MS,
+        effect: Effect::Spend,
+        confirm: Confirm::None,
+        tenancy: Tenancy::Tenant,
+        agent: AgentHints::default(),
+        task_capable: false,
+        captures_usage: false,
+        artefact: None,
+        approval_target: None,
+        // Detached: no invocation transaction is held while the chain waits (#1735 P3).
+        handler: HandlerRef::Detached(walkthrough_handler),
+    }
+}
+inventory::submit! { ActionRegistration::new(walkthrough_spec) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The session is write-only in every representation: parsing it must not make it printable,
+    /// and serialising the input back out must not emit it.
+    #[test]
+    fn the_input_never_prints_or_emits_the_session() {
+        let raw = json!({
+            "html": "<p>a page</p>",
+            "session": {"cookies": [{"name": "sid", "value": "cookie-secret-value"}]},
+            "publish": {"title": "A walkthrough"},
+        });
+        let input: WalkthroughIn =
+            serde_json::from_value(raw.clone()).expect("a valid walkthrough input");
+        let printed = format!("{input:?}");
+        assert!(
+            !printed.contains("cookie-secret-value"),
+            "a Debug line printed the session: {printed}"
+        );
+        assert!(printed.contains("[redacted]"), "{printed}");
+        let re_emitted = serde_json::to_string(&input).expect("serialise the input");
+        assert!(
+            !re_emitted.contains("cookie-secret-value") && !re_emitted.contains("\"session\""),
+            "serialising the input emitted the session: {re_emitted}"
+        );
+    }
+}

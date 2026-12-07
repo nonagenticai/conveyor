@@ -35,7 +35,7 @@ ALLOW: dict[str, str] = {
     # The engine: the one action path that calls an external engine, with timeout, breaker,
     # idempotency and audit (docs/plans/slices/S09-documents-integrations.md, property f).
     "crates/actions/src/invoke.rs": "engine",
-    "crates/actions/src/produce.rs": "declared transport: streaming producer",
+    "crates/actions/src/produce/compose.rs": "declared transport: the production family's model call",
     "crates/actions/src/tool_authoring.rs": "declared transport: tool authoring probes",
     "crates/actions/src/toolkits/probe.rs": "declared transport: toolkit probe",
     "crates/actions/src/board/webhooks.rs": "declared transport: board webhook delivery",

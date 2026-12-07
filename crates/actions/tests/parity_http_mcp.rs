@@ -4427,6 +4427,33 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let k = seed_parity_kata(pg, ctx, "open", &[], None).await;
             ctx.push(sample.name, k);
         }
+        // #1802 P3: `youtube.upload` refuses a tenant with no stored connection. The client is
+        // seeded by the `youtube.client_set` sample that runs before this one; this puts a sealed
+        // grant beside it. Round B finds round A's row, so an existing name is the expected state,
+        // and no provider call is made: the enqueue only reads the envelope.
+        "youtube.upload" => {
+            let tenant = ctx.tenant;
+            scoped(pg, ctx, async move |conn| {
+                let envelope = serde_json::to_vec(&json!({
+                    "refresh_token": "parity-refresh-token",
+                    "expires_at": "2027-01-01T00:00:00Z",
+                }))
+                .expect("the grant envelope serialises");
+                match store::secret::create_secret_tx(
+                    conn,
+                    tenant,
+                    conveyor_actions::youtube::REFRESH_SECRET,
+                    &envelope,
+                    "tenant",
+                )
+                .await
+                {
+                    Ok(_) | Err(store::secret::SecretError::NameTaken(_)) => {}
+                    Err(error) => panic!("seed the youtube grant: {error}"),
+                }
+            })
+            .await;
+        }
         _ => {}
     }
 }
@@ -4600,6 +4627,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("features.list", json!({}), None),
         plain("features.update", json!({}), None),
         plain("gate_kinds.list", json!({}), None),
+        plain("media.generate_deck", json!({}), None),
+        plain("media.mux_video", json!({}), None),
         plain("media_discovery.collection_create", json!({}), None),
         plain("media_discovery.collections", json!({}), None),
         plain("media_discovery.score", json!({}), None),
@@ -4620,6 +4649,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("pi_risks.get", json!({}), None),
         plain("pi_risks.list", json!({}), None),
         plain("pi_risks.update", json!({}), None),
+        plain("produce.walkthrough", json!({}), None),
         plain("strategic_themes.create", json!({}), None),
         plain("strategic_themes.get", json!({}), None),
         plain("strategic_themes.list", json!({}), None),
@@ -4639,6 +4669,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.get", json!({}), None),
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
+        plain("youtube.consent_url", json!({}), None),
         // END registry-gen
         // ── RBAC (schema 0028, 2026-11-09) ───────────────────────────────────────────────
         // The policy round-trip. An EMPTY write is deliberate: it still runs the role/scope
@@ -7820,11 +7851,13 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             expecting(sample, 200)
         },
         // ── #182 slice B: publishing ────────────────────────────────────────────────────────
-        // The enqueue is the whole action and it never calls Google. Both rounds name the same
-        // document and metadata, so the second execution joins the live job and answers the SAME
-        // `job_id` as the first — the comparison is over two real executions, not a replay.
+        // The enqueue is the whole action and it never calls Google. The prepare step stores the
+        // connection the action requires (#1802 P3), so both rounds execute it. Both rounds name
+        // the same document and metadata, so the second execution joins the live job and answers
+        // the SAME `job_id` as the first — the comparison is over two real executions, not a
+        // replay.
         {
-            let sample = plain(
+            let mut sample = plain(
                 "youtube.upload",
                 json!({
                     "document_id": "018f3f7c-0000-7000-8000-000000000001",
@@ -7833,6 +7866,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
                 }),
                 None,
             );
+            sample.prepare = true;
             expecting(sample, 200)
         },
         // Both Data API actions are sampled at the validation boundary: the invalid privacy and

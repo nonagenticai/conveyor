@@ -50,7 +50,7 @@ pub const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
 /// `runner/v1` job reads its footage through `GET /api/jobs/{id}/inputs/{name}`, and that route
 /// resolves a document row. Without them a tenant had no way to put a video in a job at all
 /// (#185). A 10 MiB upload cap still applies, so this is for short clips and stills, not masters.
-pub const ALLOWED_CONTENT_TYPES: [&str; 12] = [
+pub const ALLOWED_CONTENT_TYPES: [&str; 13] = [
     "application/pdf",
     "application/json",
     "audio/mpeg",
@@ -65,6 +65,9 @@ pub const ALLOWED_CONTENT_TYPES: [&str; 12] = [
     // #366: a workbook `sheets.export` produced in document mode. It is a ZIP container like
     // pptx/docx, so the declared type is the caller's claim and the magic bytes are the proof.
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    // #1802: the deck `media.generate_deck` stored. The same ZIP-container rule as the workbook:
+    // the declared type is the claim and `PK\x03\x04` is the proof.
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ];
 
 /// The event type every document mutation emits.

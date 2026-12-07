@@ -65,6 +65,22 @@ pub const OCR: &str = "media.ocr";
 pub const PRODUCE_VIDEO: &str = "media.produce_video";
 /// A browser page stepped through virtual time and encoded into a video.
 pub const RECORD_BROWSER: &str = "media.record_browser";
+/// The one work-directory name `media.record_browser` resolves its session to.
+///
+/// The session is a write-only payload sealed into the tenant secret store; the job carries only
+/// the secret's NAME (`session_secret`), and the byte route opens and deletes the row as the pod
+/// materialises `inputs/<name>`. The cookie payload itself never enters the job params, the
+/// action's schema, the document store or a log line (#1802 P1, owner decision 2026-12-07).
+pub const SESSION_DOCUMENT: &str = "session.storage-state.json";
+/// The reserved prefix of the generated secret a session payload is sealed under.
+///
+/// Every request gets its own name (`media.session.<uuid>`); the row exists only for the
+/// enqueue→materialise transfer and is deleted by the byte route. A recording that never
+/// dispatches leaves a **sealed** row behind: the store has no expiry, no route reveals a value,
+/// and an operator can find (`scope = "job"`) and delete it by name with `secrets.delete`.
+pub const SESSION_SECRET_PREFIX: &str = "media.session.";
+/// The secret scope of a job-transfer secret, distinct from tenant credentials.
+const SESSION_SECRET_SCOPE: &str = "job";
 /// A native Gherkin feature executed against one page.
 pub const RUN_GHERKIN: &str = "media.run_gherkin";
 /// The fixed report `media.run_gherkin` writes. A failed scenario fails the job; the runner
@@ -72,8 +88,12 @@ pub const RUN_GHERKIN: &str = "media.run_gherkin";
 /// the verdict — a succeeded attempt carrying it means every selected scenario passed.
 pub const GHERKIN_REPORT: &str = "report.json";
 
-/// Every kind this module publishes, in the order the group's evidence names them.
-pub const KINDS: [&str; 11] = [
+/// Every executor kind the media group publishes, in the order the group's evidence names them.
+///
+/// `media.mux_video` lives in [`crate::media_mux`] because it was delivered alongside a
+/// concurrent edit of this file (#1802 P4); it is still one of this group's job kinds, so the
+/// probe's test names it here.
+pub const KINDS: [&str; 12] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -85,6 +105,7 @@ pub const KINDS: [&str; 11] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    crate::media_mux::MUX_VIDEO,
 ];
 
 /// `media.generate_image` — the one capability served by an external model host rather than by the
@@ -108,7 +129,7 @@ pub const GENERATE_SVG: &str = "media.generate_svg";
 pub const DIRECT_KINDS: [&str; 3] = [GENERATE_IMAGE, "media.transcribe", GENERATE_SVG];
 
 /// The kinds that produce an artefact. The other four only measure.
-pub const WRITE_KINDS: [&str; 7] = [
+pub const WRITE_KINDS: [&str; 8] = [
     RENDER_HTML,
     COMPILE_VIDEO,
     THUMBNAIL,
@@ -116,7 +137,15 @@ pub const WRITE_KINDS: [&str; 7] = [
     PRODUCE_VIDEO,
     RECORD_BROWSER,
     RUN_GHERKIN,
+    crate::media_mux::MUX_VIDEO,
 ];
+
+/// The kinds served directly (no executor envelope, no job row) that **write** the store without
+/// spending the tenant's money: `media.generate_deck` renders a PPTX and stores it as a document.
+///
+/// [`DIRECT_KINDS`] are the direct kinds that call an external model host and therefore spend;
+/// these write alone. Both are listed by the probe because it reads the registry, not [`KINDS`].
+pub const STORED_KINDS: [&str; 1] = [crate::deck::GENERATE_DECK];
 
 /// One dispatch plus the single infrastructure retry the runner ledger allows.
 const MAX_ATTEMPTS: i32 = 2;
@@ -1043,7 +1072,7 @@ impl ProduceVideoIn {
 // ── media.record_browser ────────────────────────────────────────────────────────────────
 
 /// `media.record_browser` input.
-#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RecordBrowserIn {
     /// Stored documents this job's work directory must contain, keyed by the name the params
@@ -1052,6 +1081,16 @@ pub struct RecordBrowserIn {
     /// inputs — never echoed back into `params`.
     #[serde(default, skip_serializing)]
     pub documents: Option<std::collections::BTreeMap<String, Uuid>>,
+    /// The browser session: a Playwright `storageState` JSON object applied to the recording
+    /// browser. Write-only and never a tenant document — the action seals it in the tenant secret
+    /// store under a generated [`SESSION_SECRET_PREFIX`] name, and only that NAME (plus the
+    /// work-directory path `session: "inputs/session.storage-state.json"`) reaches the job. The
+    /// pod materialises the file from the byte route, which deletes the secret as it serves it.
+    /// A malformed payload is refused; a session that cannot be applied never becomes a silent
+    /// unauthenticated recording.
+    #[serde(default, skip_serializing)]
+    #[schemars(extend("x-secret" = true))]
+    pub session: Option<Value>,
     /// The page, as inline HTML. Pass exactly one page source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
@@ -1076,6 +1115,25 @@ pub struct RecordBrowserIn {
     /// The deployment's explicit permission to reach an `http(s)` URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_network: Option<bool>,
+}
+
+/// The session is a secret: no `{:?}`, log line or error may print a cookie.
+impl std::fmt::Debug for RecordBrowserIn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RecordBrowserIn")
+            .field("documents", &self.documents)
+            .field("session", &self.session.as_ref().map(|_| "[redacted]"))
+            .field("html", &self.html)
+            .field("input", &self.input)
+            .field("url", &self.url)
+            .field("part_id", &self.part_id)
+            .field("duration_ms", &self.duration_ms)
+            .field("fps", &self.fps)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("allow_network", &self.allow_network)
+            .finish()
+    }
 }
 
 impl RecordBrowserIn {
@@ -1106,7 +1164,22 @@ impl RecordBrowserIn {
                 ));
             }
         }
-        serde_json::to_value(self).map_err(|_| ActionError::internal())
+        if let Some(session) = &self.session
+            && !session.is_object()
+        {
+            return Err(invalid(
+                "session",
+                "must be the Playwright storageState JSON object",
+            ));
+        }
+        // The executor receives the session as a work-directory file the pod materialises from
+        // the sealed job secret — never the payload, never the secret's bytes.
+        let session = self.session.is_some();
+        let mut params = serde_json::to_value(self).map_err(|_| ActionError::internal())?;
+        if session {
+            params["session"] = Value::String(format!("inputs/{SESSION_DOCUMENT}"));
+        }
+        Ok(params)
     }
 }
 
@@ -1489,8 +1562,34 @@ async fn media_record_browser(
     ctx: HandlerCtx,
     input: RecordBrowserIn,
 ) -> Result<MediaJobOut, ActionError> {
+    // The work-directory name the executor reads is reserved for the sealed session. A document
+    // routed to it would be a second, tenant-readable way to pass a session — exactly what this
+    // action removed.
+    if input
+        .documents
+        .as_ref()
+        .is_some_and(|documents| documents.contains_key(SESSION_DOCUMENT))
+    {
+        return Err(invalid(
+            "documents",
+            format!("{SESSION_DOCUMENT:?} is reserved for the session input"),
+        ));
+    }
+    let session = input.session.clone();
     let documents = input.documents.clone();
-    enqueue_job(tx, &ctx, RECORD_BROWSER, input.params()?, documents).await
+    let mut params = input.params()?;
+    if let Some(session) = session {
+        // Seal before the job exists: the store is the only holder of the payload, and the
+        // generated name below is the only thing that enters the job. The byte route deletes the
+        // row when the pod materialises the work-directory file.
+        let name = format!("{SESSION_SECRET_PREFIX}{}", Uuid::now_v7());
+        let bytes = serde_json::to_vec(&session).map_err(|_| ActionError::internal())?;
+        store::secret::create_secret_tx(&mut *tx, ctx.tenant, &name, &bytes, SESSION_SECRET_SCOPE)
+            .await
+            .map_err(|error| crate::documents::secret_error(error, RECORD_BROWSER))?;
+        params["session_secret"] = Value::String(name);
+    }
+    enqueue_job(tx, &ctx, RECORD_BROWSER, params, documents).await
 }
 
 /// Run a Gherkin feature against one page.
@@ -1521,6 +1620,24 @@ mod tests {
     use crate::spec::Effect;
     use conveyor_auth::Role;
     use serde_json::json;
+
+    #[test]
+    fn the_input_debug_never_prints_the_session() {
+        let input: RecordBrowserIn = serde_json::from_value(json!({
+            "html": "<p>a page</p>",
+            "duration_ms": 1000,
+            "width": 1280,
+            "height": 720,
+            "session": {"cookies": [{"name": "sid", "value": "cookie-secret-value"}]},
+        }))
+        .expect("a valid record_browser input");
+        let printed = format!("{input:?}");
+        assert!(
+            !printed.contains("cookie-secret-value"),
+            "a Debug line printed the session: {printed}"
+        );
+        assert!(printed.contains("[redacted]"), "{printed}");
+    }
 
     fn spec(name: &str) -> &'static crate::spec::ActionSpec {
         crate::registry::registry()
@@ -1568,25 +1685,33 @@ mod tests {
     }
 
     #[test]
-    fn the_probe_lists_all_eight_kinds_with_their_effects() {
+    fn the_probe_lists_every_kind_with_its_effect() {
         let probe = capabilities();
         assert_eq!(
             probe.kinds.len(),
-            KINDS.len() + DIRECT_KINDS.len(),
+            KINDS.len() + DIRECT_KINDS.len() + STORED_KINDS.len(),
             "{:?}",
             probe.kinds
         );
         let mut kinds: Vec<&str> = probe.kinds.iter().map(|view| view.kind.as_str()).collect();
         kinds.sort_unstable();
-        let mut expected: Vec<&str> = KINDS.iter().chain(DIRECT_KINDS.iter()).copied().collect();
+        let mut expected: Vec<&str> = KINDS
+            .iter()
+            .chain(DIRECT_KINDS.iter())
+            .chain(STORED_KINDS.iter())
+            .copied()
+            .collect();
         expected.sort_unstable();
         assert_eq!(kinds, expected);
         for view in &probe.kinds {
             // A directly served capability owns its own effect: `media.generate_image` spends the
-            // tenant's money rather than enqueueing an executor job.
+            // tenant's money rather than enqueueing an executor job, and `media.generate_deck`
+            // writes a stored document without spending.
             let expected = if DIRECT_KINDS.contains(&view.kind.as_str()) {
                 "spend"
-            } else if WRITE_KINDS.contains(&view.kind.as_str()) {
+            } else if WRITE_KINDS.contains(&view.kind.as_str())
+                || STORED_KINDS.contains(&view.kind.as_str())
+            {
                 "write"
             } else {
                 "read"
