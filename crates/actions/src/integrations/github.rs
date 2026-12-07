@@ -147,6 +147,48 @@ pub struct PullHead {
     /// The branch name.
     #[serde(rename = "ref", default)]
     pub ref_name: String,
+    /// The head commit the PR's checks run on.
+    #[serde(default)]
+    pub sha: String,
+}
+
+/// One pull request as `get_pull` reads it: the state B07 verifies before reporting a publish.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct PullStatus {
+    /// The PR number.
+    pub number: u64,
+    /// `open` or `closed`.
+    pub state: String,
+    /// Whether it has been merged.
+    #[serde(default)]
+    pub merged: bool,
+    /// GitHub's mergeability verdict; `null` while it is still being computed.
+    #[serde(default)]
+    pub mergeable: Option<bool>,
+    /// The head branch and its SHA.
+    #[serde(default)]
+    pub head: PullHead,
+    /// Its browser URL.
+    pub html_url: String,
+}
+
+/// One check run on a commit.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct CheckRun {
+    /// The check's name.
+    pub name: String,
+    /// `queued`, `in_progress` or `completed`.
+    pub status: String,
+    /// `success`, `failure`, `neutral`, … — `null` until the run completes.
+    #[serde(default)]
+    pub conclusion: Option<String>,
+}
+
+/// The `{total_count, check_runs}` page `GET /commits/{sha}/check-runs` returns.
+#[derive(Debug, serde::Deserialize)]
+struct CheckRunsPage {
+    #[serde(default)]
+    check_runs: Vec<CheckRun>,
 }
 
 /// Why a GitHub call did not produce what the caller needed.
@@ -544,6 +586,51 @@ impl GitHub {
         serde_json::from_value(value).map_err(|error| {
             GitHubError::Protocol(format!("the open pull list is not readable: {error}"))
         })
+    }
+
+    /// Read one pull request: its state, head SHA and merge flags.
+    ///
+    /// B07 uses it to prove a publish PR is still open (or merged) before it reports a
+    /// publication; `list_pulls` only ever sees open ones.
+    pub async fn get_pull(&self, repo: &RepoRef, number: u64) -> Result<PullStatus, GitHubError> {
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
+                ),
+                "pull request",
+            )
+            .await?;
+        serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the pull request is not readable: {error}"))
+        })
+    }
+
+    /// Every check run on `sha`.
+    ///
+    /// B07 reads them to prove the merge commit is green before it records the publication.
+    pub async fn check_runs(
+        &self,
+        repo: &RepoRef,
+        sha: &str,
+    ) -> Result<Vec<CheckRun>, GitHubError> {
+        let value = self
+            .send(
+                self.request(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/commits/{sha}/check-runs?per_page=100",
+                        repo.owner, repo.name
+                    ),
+                ),
+                "check runs",
+            )
+            .await?;
+        let page: CheckRunsPage = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the check-run list is not readable: {error}"))
+        })?;
+        Ok(page.check_runs)
     }
 
     /// One workflow run by id (#1480). A run that does not exist is [`GitHubError::NotFound`].
