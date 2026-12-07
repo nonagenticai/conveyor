@@ -1,0 +1,11 @@
+{
+  "status": 422,
+  "body": {
+    "detail": "discovery refused the call with 422 (request)",
+    "instance": "/api/actions/discovery.references/invocations",
+    "request_id": "320535b0-856f-4e21-8f3e-d5b1e205e6f2",
+    "status": 422,
+    "title": "Unprocessable Entity",
+    "type": "action-external-refused"
+  }
+}
