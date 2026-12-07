@@ -426,7 +426,7 @@ diagram changes only when the catalogue's core set or the migrations' foreign ke
 | `decision_policy` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `decision_policy_refinement` | spine | force | mutable (updated in place) | `0040_organisation.sql` |
 | `delivery` | spine | force | mutable (updated in place) | `0005_control_plane.sql` |
-| `dependency_registry` | spine | none | mutable (updated in place) | `0151_dependency_registry.sql` |
+| `dependency_registry` | spine | none | mutable (updated in place) | `0152_dependency_registry.sql` |
 | `event` | spine | force | mutable (updated in place) | `0001_platform.sql` |
 | `gate_kind` | spine | none | append-only (created, never updated) | `0149_gate_kind.sql` |
 | `gate_refusal` | spine | force | append-only (created, never updated) | `0105_gate_refusal_ledger.sql` |

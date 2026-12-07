@@ -1286,7 +1286,7 @@
     {
       "table": "dependency_registry",
       "context": "spine",
-      "created_in": "0151_dependency_registry.sql",
+      "created_in": "0152_dependency_registry.sql",
       "tenancy": "none",
       "lifecycle": "mutable (updated in place)",
       "core": false,

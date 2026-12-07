@@ -283,6 +283,37 @@ pub async fn finish_step_tx(
     Ok(())
 }
 
+/// Record the provenance pin of an agent step (§B08.7).
+///
+/// Called once, after [`finish_step_tx`], by the `agent.run` node only. Every other node kind
+/// never calls it, so a non-agent row keeps both columns null — the pair describes an agent
+/// step, not every step, and a null means "not recorded", never "no model".
+pub async fn set_step_provenance_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    position: i32,
+    attempt: i32,
+    prompt_sha256: Option<&str>,
+    model_ref: Option<&str>,
+) -> Result<(), WorkflowStoreError> {
+    sqlx::query(
+        "UPDATE run_step
+            SET prompt_sha256 = $5, model_ref = $6, updated_at = now()
+          WHERE tenant_id = $1 AND run_id = $2 AND position = $3 AND attempt = $4",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(position)
+    .bind(attempt)
+    .bind(prompt_sha256)
+    .bind(model_ref)
+    .execute(&mut *conn)
+    .await
+    .map_err(map_write_error)?;
+    Ok(())
+}
+
 /// One `run_step` row as the replay reads it.
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub struct RunStepRow {
@@ -304,6 +335,11 @@ pub struct RunStepRow {
     pub duration_ms: Option<i32>,
     /// The failure message, when it failed.
     pub error: Option<String>,
+    /// SHA-256 of the compiled prompt an agent step ran (§B08.7); `None` for a non-agent step,
+    /// and `None` for a run in flight when 0151 landed — never inferred.
+    pub prompt_sha256: Option<String>,
+    /// The model ref the router was asked for on an agent step; `None` as above.
+    pub model_ref: Option<String>,
 }
 
 /// Every row of a run, in replay order.
@@ -313,7 +349,8 @@ pub async fn list_run_steps_tx(
     run_id: Uuid,
 ) -> Result<Vec<RunStepRow>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, position, attempt, node_id, status, input, output, duration_ms, error
+        "SELECT id, position, attempt, node_id, status, input, output, duration_ms, error,
+                prompt_sha256, model_ref
            FROM run_step
           WHERE tenant_id = $1 AND run_id = $2
           ORDER BY position, attempt",
