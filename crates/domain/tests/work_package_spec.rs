@@ -163,3 +163,47 @@ fn a_scenarios_steps_carry_their_docstring_and_data_table() {
         ]
     );
 }
+
+/// A `Scenario Outline`'s example substitution reaches the structure too: a docstring and a data
+/// table cell carrying `<columns>` are expanded with the step text, so an example never reads
+/// back with a placeholder the plain text has already resolved.
+#[test]
+fn an_outlines_docstring_and_table_are_expanded_with_its_examples() {
+    let scenarios = validate(&spec(
+        r#"Feature: expanded structure
+  @verify=SPEC.3
+  Scenario Outline: the structure follows the example
+    Given a card named <name>
+      """
+      the docstring for <name>
+      """
+    When the spec is read
+    Then the table says <name>
+      | who  | <name> |
+      | role | <role> |
+
+    Examples:
+      | name | role |
+      | Ana  | lead |
+"#,
+    ))
+    .expect("the outline is valid");
+
+    assert_eq!(scenarios.len(), 1);
+    let steps = &scenarios[0].steps;
+    assert_eq!(steps[0].text, "a card named Ana");
+    assert_eq!(
+        steps[0].docstring.as_deref().map(str::trim),
+        Some("the docstring for Ana"),
+        "{:?}",
+        steps[0]
+    );
+    assert_eq!(steps[1].text, "the spec is read");
+    assert_eq!(
+        steps[2].table,
+        Some(vec![
+            vec!["who".to_owned(), "Ana".to_owned()],
+            vec!["role".to_owned(), "lead".to_owned()],
+        ])
+    );
+}
