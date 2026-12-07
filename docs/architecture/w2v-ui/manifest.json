@@ -1,0 +1,47 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-UI",
+  "sources": [
+    "the w2v content-capabilities UI unit design, 2026-12-07: the six w2v action families operable from the Leptos web studio panes (apps/web /studio) and the Bevy walk-game destinations (crates/walk-game); UI only, no new action and no server change",
+    "crates/actions/src/media.rs \u2014 the media action family: media.compile_video, media.produce_video, media.thumbnail and media.probe_video (queue jobs), media.record_browser and media.run_gherkin (queue jobs), and media.transcribe (direct, DIRECT_KINDS)",
+    "crates/actions/src/deck.rs \u2014 decks.render, the direct-bytes deck render",
+    "crates/actions/src/integrations/audio.rs \u2014 the produce.speech and media.transcribe client specs over the speech/transcription host",
+    "crates/api/src/lib.rs \u2014 the route table: the action invocation route family and the hand-written routes registered beside it",
+    "apps/web/src/api.rs \u2014 the Leptos web client: invoke() over POST /api/actions/{name}/invocations and the literal GET and raw-byte get_bytes() reads",
+    "crates/walk-game/src/platform/runtime.rs \u2014 the walk client: invoke_action (POST /api/actions/{name}/invocations), actions.describe and the literal GET reads",
+    "crates/walk-game/src/destinations/screen.rs \u2014 the generic destination panel: the read tables, the write form and the action console",
+    "crates/walk-game/data/screens.json and crates/walk-game/data/destinations.json \u2014 the destination catalog and each screen's reads and writes",
+    "docs/SPEC_V2.md \u00a78.1 (the architecture artefact standard)",
+    "docs/SPEC_V2.md \u00a710.5.2, \u00a710.5.10 and \u00a710.5.11 (the destination contract, what is not claimed, and the Walk client)"
+  ],
+  "models": [
+    {
+      "path": "w2v-ui-surfaces.uml.json"
+    }
+  ],
+  "artefacts": [],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The subject is software structure and ordered behaviour \u2014 a component surface (two UI clients, the action client/invoke path, the artefact read routes and the six w2v action families) and two sequences (a Leptos studio pane run and a Bevy walk destination run, each invoke \u2192 job \u2192 artefact read \u2192 render) \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard has no artifact_type_key naming either family: its only UML-named diagram rows are business_use_case (B/HLD) and application_use_case (C/HLD), and the subject is neither an actor-goal set nor a use-case model. The model is authored as a draft register unit; the binding and type key wait on programme-architect per the uml-modeller Procedure step 1 and Refusal 'the standard has no UML diagram type at the project's phase/plateau'. No type is invented here.",
+      "sources": [
+        "crates/store/src/architecture.rs \u2014 the seeded diagram rows (application_communication, application_use_case, process_application_realization, application_migration, software_distribution at C/HLD; business_use_case and process_flow at B/HLD)",
+        "the uml-modeller skill, Procedure step 1 and the refused-invention clause"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The unit is a UI-only addition over six existing action families: it authors no governed process, so no process_flow key exists at the project's phase/plateau and no typed process artefact is created. The two ordered runs are UML sequence views, not BPMN process flows. No type is invented.",
+      "sources": [
+        "docs/SPEC_V2.md \u00a710.5.2/\u00a710.5.10 \u2014 a destination is a contract and the UI adds no action of its own",
+        "the bpmn-modeller skill, Procedure step 1 and the refused-invention clause"
+      ]
+    }
+  },
+  "notes": [
+    "model-artefacts.py --check --project W2V-UI exits 1 with 'no artefact binds this model' BY DESIGN: 'artefacts' is empty and the adopted standard has no artifact_type_key for a component or sequence diagram at this phase. --self-test and --coverage --check stay green; the binding waits on programme-architect."
+  ]
+}
