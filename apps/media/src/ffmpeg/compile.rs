@@ -1577,11 +1577,48 @@ mod tests {
     // @verify=captions-5
     #[tokio::test]
     async fn overlay_muxes_a_subtitle_track() {
+        let config = scratch("captions-overlay");
+
+        // Always-run half (no ffmpeg needed): the overlay variant parses (Card shots resolve no
+        // input), the cues map onto the film timeline, and the mux command carries the subtitle
+        // stream. The runner without ffmpeg must still exercise this half.
+        let pure = json!({
+            "shots": [{"id": "s1", "seconds": 1.0}, {"id": "s2", "seconds": 2.0}],
+            "captions": [
+                {"shot_index": 0, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]},
+                {"shot_index": 1, "cues": [{"start": 0.0, "end": 1.5, "text": "two"}]}
+            ]
+        });
+        let pure_plan = Plan::parse(&pure, &config.work_dir).expect("overlay captions parse");
+        let pure_srt = caption_srt(&pure_plan.shots, &pure_plan.captions);
+        assert!(
+            pure_srt.contains("00:00:00,200 --> 00:00:00,800"),
+            "shot 0's cue sits after shot 0's film start: {pure_srt}"
+        );
+        assert!(
+            pure_srt.contains("00:00:01,000 --> 00:00:02,500"),
+            "shot 1's cue sits after shot 0's 1.0s: {pure_srt}"
+        );
+        let pure_args = caption_mux_args(
+            Path::new("film.mp4"),
+            Path::new("captions.srt"),
+            Path::new("output.mp4"),
+        );
+        assert!(
+            pure_args
+                .windows(2)
+                .any(|pair| pair[0] == "-c:s" && pair[1] == "mov_text"),
+            "the subtitle stream is mov_text: {pure_args:?}"
+        );
+        assert!(
+            pure_args.contains(&"captions.srt".to_string()),
+            "the mux reads the generated SRT: {pure_args:?}"
+        );
+
         if !(process::available("ffmpeg") && process::available("ffprobe")) {
-            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            eprintln!("ffmpeg/ffprobe not installed; skipping only the end-to-end mux");
             return;
         }
-        let config = scratch("captions-overlay");
         colour_clip(&config.work_dir, "red.mp4", "red").await;
         colour_clip(&config.work_dir, "blue.mp4", "blue").await;
         // Shot 0 is retimed by clip_out (0.25..1.0 = 0.75s); shot 1 is captioned. The cue must
