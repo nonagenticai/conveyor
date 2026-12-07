@@ -42,20 +42,29 @@ fn wav() -> Vec<u8> {
 /// raw multipart body the action uploaded.
 async fn stub_asr_host(
     segments: Value,
-) -> (String, Arc<AtomicUsize>, Arc<std::sync::Mutex<Vec<u8>>>) {
+) -> (
+    String,
+    Arc<AtomicUsize>,
+    Arc<std::sync::Mutex<Vec<u8>>>,
+    Arc<std::sync::Mutex<axum::http::HeaderMap>>,
+) {
     let hits = Arc::new(AtomicUsize::new(0));
     let body = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let headers_seen = Arc::new(std::sync::Mutex::new(axum::http::HeaderMap::new()));
     let counter = hits.clone();
     let seen = body.clone();
+    let sent = headers_seen.clone();
     let app = axum::Router::new().route(
         "/v1/audio/transcriptions",
-        axum::routing::post(move |bytes: Bytes| {
+        axum::routing::post(move |headers: axum::http::HeaderMap, bytes: Bytes| {
             let counter = counter.clone();
             let seen = seen.clone();
+            let sent = sent.clone();
             let segments = segments.clone();
             async move {
                 counter.fetch_add(1, Ordering::SeqCst);
                 *seen.lock().expect("the body lock") = bytes.to_vec();
+                *sent.lock().expect("the headers lock") = headers;
                 axum::Json(json!({
                     "language": "en",
                     "duration": 5.0,
@@ -71,7 +80,7 @@ async fn stub_asr_host(
     tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
-    (base, hits, body)
+    (base, hits, body, headers_seen)
 }
 
 /// An ASR host that refuses with the licence gate's shape: the status and body the gate returns
@@ -81,11 +90,24 @@ async fn stub_asr_refusing(status: u16, body: Value) -> (String, Arc<AtomicUsize
     let counter = hits.clone();
     let app = axum::Router::new().route(
         "/v1/audio/transcriptions",
-        axum::routing::post(move || {
+        axum::routing::post(move |headers: axum::http::HeaderMap| {
             let counter = counter.clone();
             let body = body.clone();
+            let presented = |name: &str| {
+                headers
+                    .get(name)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned)
+            };
             async move {
                 counter.fetch_add(1, Ordering::SeqCst);
+                let bearer = Some("Bearer test-licence-token".to_owned());
+                if presented("authorization") != bearer || presented("x-tenant-id") != bearer {
+                    return (
+                        axum::http::StatusCode::UNAUTHORIZED,
+                        axum::Json(json!({"detail": "INVALID_TOKEN missing_credential"})),
+                    );
+                }
                 (
                     axum::http::StatusCode::from_u16(status).expect("a valid fixture status"),
                     axum::Json(body),
@@ -209,7 +231,7 @@ async fn segments_become_shot_local_cues() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, hits, uploaded) = stub_asr_host(two_segments()).await;
+    let (base, hits, uploaded, headers_seen) = stub_asr_host(two_segments()).await;
     support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
 
     let outcome = invoke(
@@ -238,6 +260,21 @@ async fn segments_become_shot_local_cues() {
             .any(|window| window == b"verbose_json"),
         "the request asks the host for verbose_json"
     );
+    {
+        let sent = headers_seen.lock().expect("the headers lock");
+        assert_eq!(
+            sent.get(axum::http::header::AUTHORIZATION)
+                .and_then(|value| value.to_str().ok()),
+            Some("Bearer test-licence-token"),
+            "the tenant's sealed licence is presented (#410)"
+        );
+        assert_eq!(
+            sent.get("x-tenant-id")
+                .and_then(|value| value.to_str().ok()),
+            Some("Bearer test-licence-token"),
+            "the licence gate reads the token from X-Tenant-Id first"
+        );
+    }
 
     let captions = outcome.body["output"]["captions"]
         .as_array()
@@ -270,7 +307,7 @@ async fn no_segments_is_a_typed_refusal() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, hits, _) = stub_asr_host(json!([])).await;
+    let (base, hits, _, _) = stub_asr_host(json!([])).await;
     support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
 
     let before: i64 = sqlx::query_scalar("SELECT count(*) FROM document")
@@ -320,7 +357,7 @@ async fn srt_export_matches_cues() {
     seal_licence_token(&pg, &seeded).await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, _, _) = stub_asr_host(two_segments()).await;
+    let (base, _, _, _) = stub_asr_host(two_segments()).await;
     support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
 
     let outcome = invoke(
@@ -403,6 +440,40 @@ async fn vtt_export_header_and_timestamps() {
     );
 }
 
+/// A transcript segment starting beyond the declared shot plan is refused rather than dropped:
+/// the export would otherwise be missing words the audio says.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_segment_outside_the_shots_is_a_typed_refusal() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal_licence_token(&pg, &seeded).await;
+    let running = support::Running::start(&pg).await;
+    let audio = audio_document(&running).await;
+    // The plan covers 5s (2 + 3); this segment starts at 6s.
+    let (base, hits, _, _) = stub_asr_host(json!([
+        {"start": 6.0, "end": 7.0, "text": "beyond"}
+    ]))
+    .await;
+    support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
+
+    let error = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "media.captions",
+            seeded.user_id,
+            json!({"document": audio, "shots": shots(), "format": "srt"}),
+        ),
+    )
+    .await
+    .expect_err("a segment outside every shot must refuse");
+
+    assert_eq!(error.status, 422, "{}", error.detail);
+    assert_eq!(error.code, "segment-outside-shots");
+    assert_eq!(hits.load(Ordering::SeqCst), 1, "the host was called once");
+}
+
 /// An unsealed licence is a typed 503 before any call: the host resolves the tenant from the
 /// token itself, so there is nothing to send.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -411,7 +482,7 @@ async fn an_unsealed_licence_refuses_before_the_call() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
     let audio = audio_document(&running).await;
-    let (base, hits, _) = stub_asr_host(two_segments()).await;
+    let (base, hits, _, _) = stub_asr_host(two_segments()).await;
     support::set_env("CONVEYOR_EXTERNAL_ASR_URL", &base);
 
     let error = invoke(

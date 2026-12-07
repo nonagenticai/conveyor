@@ -256,14 +256,16 @@ fn no_speech_text() -> ActionError {
 /// cues: per-shot (shot-local seconds) and absolute (window start + local cue).
 ///
 /// The text is never split: a segment that crosses a shot boundary stays whole in the shot where
-/// it starts, and its end is clipped to that shot. A segment starting outside every declared
-/// window belongs to no shot and contributes nothing; so does a blank one.
+/// it starts, and its end is clipped to that shot. A blank segment carries nothing and is skipped.
+/// A non-blank segment starting outside every declared window is **refused**: the shot plan must
+/// cover the audio the host transcribed, and dropping the text silently would produce a caption
+/// export that is missing words the video actually says.
 fn map_segments(
     windows: &[ShotWindow],
     segments: &[AsrSegment],
-) -> (Vec<ShotCaptionOut>, Vec<AbsoluteCue>) {
+) -> Result<(Vec<ShotCaptionOut>, Vec<AbsoluteCue>), ActionError> {
     let mut per_shot: Vec<Vec<CaptionCueOut>> = windows.iter().map(|_| Vec::new()).collect();
-    for segment in segments {
+    for (index, segment) in segments.iter().enumerate() {
         if segment.text.trim().is_empty() {
             continue;
         }
@@ -272,7 +274,15 @@ fn map_segments(
             .enumerate()
             .find(|(_, window)| segment.start >= window.start && segment.start < window.end)
         else {
-            continue;
+            let plan_seconds = windows.last().map(|window| window.end).unwrap_or_default();
+            return Err(ActionError::new(
+                422,
+                "segment-outside-shots",
+                format!(
+                    "media.captions: transcript segment {index} starts at {:.3}s, outside every                      shot window (the plan covers {plan_seconds:.3}s of audio); expand the shot                      plan or trim the audio rather than losing the segment's text",
+                    segment.start
+                ),
+            ));
         };
         let start = segment.start - window.start;
         let mut end = segment.end.min(window.end) - window.start;
@@ -307,7 +317,7 @@ fn map_segments(
             cues,
         });
     }
-    (captions, absolute)
+    Ok((captions, absolute))
 }
 
 /// `HH:MM:SS<separator>mmm` — a comma for SRT, a dot for WebVTT.
@@ -442,7 +452,7 @@ async fn media_captions(
     if !has_speech(&segments) {
         return Err(no_speech_text());
     }
-    let (captions, absolute) = map_segments(&windows, &segments);
+    let (captions, absolute) = map_segments(&windows, &segments)?;
     let bytes = match input.format {
         CaptionFormat::Srt => srt(&absolute).into_bytes(),
         CaptionFormat::Vtt => vtt(&absolute).into_bytes(),
@@ -548,7 +558,7 @@ mod tests {
     fn segments_map_to_shot_local_cues_and_absolute_export_times() {
         let windows = shot_windows(&shots(&[2000, 3000])).expect("valid shots");
         let segments = [segment(0.5, 1.5, "first"), segment(2.5, 4.0, "second")];
-        let (captions, absolute) = map_segments(&windows, &segments);
+        let (captions, absolute) = map_segments(&windows, &segments).expect("mapped");
         assert_eq!(captions.len(), 2);
         assert_eq!(captions[0].shot_index, 0);
         assert_eq!(
@@ -583,7 +593,7 @@ mod tests {
     #[test]
     fn a_segment_stays_in_the_shot_it_starts_in_and_is_clipped_to_it() {
         let windows = shot_windows(&shots(&[2000])).expect("valid shots");
-        let (captions, _) = map_segments(&windows, &[segment(1.5, 3.0, "tail")]);
+        let (captions, _) = map_segments(&windows, &[segment(1.5, 3.0, "tail")]).expect("clipped");
         assert_eq!(
             captions[0].cues[0],
             CaptionCueOut {
@@ -593,7 +603,8 @@ mod tests {
             },
             "the text is never split; its end is clipped to the shot"
         );
-        let (captions, _) = map_segments(&windows, &[segment(0.5, 0.25, "odd")]);
+        let (captions, _) =
+            map_segments(&windows, &[segment(0.5, 0.25, "odd")]).expect("collapsed");
         assert_eq!(
             captions[0].cues[0],
             CaptionCueOut {
@@ -606,14 +617,18 @@ mod tests {
     }
 
     #[test]
-    fn blank_and_out_of_timeline_segments_produce_no_cue() {
+    fn a_blank_segment_produces_no_cue_and_an_unmapped_segment_is_refused() {
         let windows = shot_windows(&shots(&[2000])).expect("valid shots");
-        let (captions, absolute) = map_segments(
-            &windows,
-            &[segment(0.0, 1.0, "  "), segment(3.0, 4.0, "beyond")],
-        );
+        let (captions, absolute) =
+            map_segments(&windows, &[segment(0.0, 1.0, "  ")]).expect("a blank segment is skipped");
         assert!(captions.is_empty(), "{captions:?}");
         assert!(absolute.is_empty(), "{absolute:?}");
+
+        // The plan covers 2.0s; a non-blank segment starting at 3.0s would lose its text if it
+        // were dropped, so it is refused instead.
+        let error = map_segments(&windows, &[segment(3.0, 4.0, "beyond")])
+            .expect_err("a segment outside every shot must be refused");
+        assert_eq!(error.code, "segment-outside-shots", "{}", error.detail);
     }
 
     #[test]

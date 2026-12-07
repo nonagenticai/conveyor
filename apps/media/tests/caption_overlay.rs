@@ -145,6 +145,10 @@ async fn overlay_muxes_a_subtitle_track() {
         track.contains("one"),
         "the muxed track carries the cue text: {track}"
     );
+    assert!(
+        track.contains("00:00:00,950 --> 00:00:01,550"),
+        "the cue keeps its film time (shot 1 starts at 0.75s; the cue is 0.2-0.8s into it): {track}"
+    );
 }
 
 // @verify=captions-6
