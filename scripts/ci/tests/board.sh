@@ -49,6 +49,50 @@ case "$out" in
   *) bad "the missing-DoD-row fixture did not run" ;;
 esac
 
+# @verify=CLAIM.1
+if [[ "$out" == *"claim block — every value cell is cleared"* && "$out" == *"release fix clears the claim block before removing blocked and adding ready"* ]]; then
+  ok "a released issue leaves no claim block"
+else
+  bad "a released issue did not clear its claim block"
+fi
+
+# @verify=CLAIM.2
+if [[ "$out" == *"ready + Dependencies blocked-by open -> blocked fix"* && "$out" == *"ready+open blocker moves to blocked and names #151"* ]]; then
+  ok "a ready issue with an open blocked-by is blocked and names it"
+else
+  bad "a ready issue with an open blocked-by was not blocked and named"
+fi
+
+# @verify=CLAIM.3
+if python3 - <<'PY'
+import contextlib
+import io
+import json
+import sys
+sys.path.insert(0, "scripts/ci")
+import board
+
+issue = {"number": 1743, "labels": [{"name": "unit"}, {"name": "status:ready"}], "createdAt": "2026-11-20T00:00:00Z", "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | 0 |\n| Brief | docs/plans/P0-programme-definition.md |\n| ADM phase/plateau | none |\n| Benefits | enabling |\n\nBlocker: #151\n"}
+board.gh = lambda *a: json.dumps(issue)
+board.blocker_states = lambda repo: (lambda n: "open")
+with contextlib.redirect_stdout(io.StringIO()):
+    assert board.check_dor("owner/repo", 1743) == 1
+board.blocker_states = lambda repo: (lambda n: "closed")
+with contextlib.redirect_stdout(io.StringIO()):
+    assert board.check_dor("owner/repo", 1743) == 0
+PY
+then
+  ok "the contract/pickup check reports an open blocker and exits non-zero"
+else
+  bad "the contract/pickup check did not report an open blocker"
+fi
+
+# @verify=CLAIM.4
+case "$out" in
+  *"two live branches for one issue -> report D"*) ok "two live branches for one issue are reported" ;;
+  *) bad "two live branches for one issue were not reported" ;;
+esac
+
 # 2. Determinism: two runs, byte-identical. The fixtures carry a fixed clock, so a difference
 #    means a rule has started depending on wall time.
 if a=$($B --self-test 2>&1) && b=$($B --self-test 2>&1) && [ "$a" = "$b" ]; then
