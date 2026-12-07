@@ -21,6 +21,7 @@ fi
 
 # 2. the newest evidence snapshot carries the three figures and no supplementary live reads.
 # @verify=study-remeasure-from-snapshot
+# @verify=REMEASURE3.1
 LATEST=""
 while IFS= read -r dir; do
   [ -n "$dir" ] || continue
@@ -49,9 +50,29 @@ else
   fi
 fi
 
+# 2b. the design page states the newest evidence's documents and contracts figures (#1829). The
+# expected strings are derived from figures.json, so a re-measure that updates the evidence without
+# the page reds here — the page↔evidence consistency the freshness checker does not read.
+# @verify=REMEASURE3.2
+PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
+if [ -n "$LATEST" ] && [ -f "$PAGE" ]; then
+  documents="$(jq -r '.figures.artefacts.documents' "$figures")"
+  total="$(jq -r '.figures.contracts.total' "$figures")"
+  live="$(jq -r '.figures.contracts.live' "$figures")"
+  superseded="$(jq -r '.figures.contracts.superseded' "$figures")"
+  documents_fmt="$(python3 -c 'import sys; print(f"{int(sys.argv[1]):,}")' "$documents")"
+  if grep -qF "$documents_fmt of $documents_fmt documents" "$PAGE" \
+      && grep -qF "$total architecture contracts: $live live and $superseded superseded" "$PAGE"; then
+    ok "the design page states the newest evidence's documents ($documents_fmt) and contracts ($total/$live/$superseded)"
+  else
+    bad "the design page must state $documents_fmt documents and $total architecture contracts ($live live, $superseded superseded)"
+  fi
+else
+  bad "the newest evidence or the design page is missing for the page-figure check"
+fi
+
 # 3. the design page no longer declares that the public snapshot carries no iteration section.
 # @verify=study-gap-removed
-PAGE="docs/design/Program_Architecture_and_Benefits_Realization.md"
 if [ -f "$PAGE" ] && ! grep -qF 'The public snapshot carries no iteration section' "$PAGE"; then
   ok "the design page no longer declares the iteration gap"
 else
