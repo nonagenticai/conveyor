@@ -95,7 +95,7 @@ async fn app_database_url(db: &common::TestDb) -> String {
         format!("GRANT USAGE ON SCHEMA public TO {role}"),
         format!("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {role}"),
     ] {
-        sqlx::query(&statement)
+        sqlx::query(sqlx::AssertSqlSafe(statement.clone()))
             .execute(&db.pool)
             .await
             .unwrap_or_else(|error| panic!("{statement}: {error}"));
