@@ -3,15 +3,6 @@
   "standard": "governance/conformance.json",
   "entries": [
     {
-      "rule": "mandatory_artefacts",
-      "subject": "T20",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "T20's seven mandatory artefacts are its delivery set. Accepted time-boxed to 2027-02-18 by the #1608 owner-proxy acceptance; prunes as each is approved."
-    },
-    {
       "rule": "project_in_unauthorised_tranche",
       "subject": "M0",
       "severity": "P1",
