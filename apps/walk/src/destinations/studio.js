@@ -113,7 +113,7 @@ function list(ctx) {
       el("h1", { text: "Content studio" }),
       el("p", {
         class: "lede",
-        text: "One bench over the content actions: speech, transcription, browser recording, site redesign, decks and video. Every pane runs the registered action and shows its real output; an absent action or an unconfigured service is named, never simulated.",
+        text: "One bench over the content actions: speech, transcription, browser recording, site redesign, decks and video. The panes open from the action console; an absent action or an unconfigured service is named, never simulated.",
       }),
       nav,
       el(

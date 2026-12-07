@@ -749,69 +749,6 @@
       "reason": "web-first: the studio's programme tranche surface; the walk's portfolio wing adopts it when the programme destination is next ported",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
-    },
-    {
-      "surface": "decks.render",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.compile_video",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.probe_video",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.produce_video",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.record_browser",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.run_gherkin",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.thumbnail",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "media.transcribe",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
-    },
-    {
-      "surface": "produce.speech",
-      "disposition": "exempt",
-      "reason": "web-only: the Content studio pane is the operator console's tool bench; the walk client has no content-tool wing (D67 parity is a later gate)",
-      "signer": "conveyor content-studio delivery author",
-      "expires": "2027-03-07"
     }
   ]
 }
