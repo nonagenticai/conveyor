@@ -13,6 +13,10 @@
 #   @verify=control-P2.2  a stale snapshot is named, never shown as current:
 #                         check-v2.cjs (#control-state STALE) + check-outputs.cjs --self-test
 #   @verify=control-P2.3  no horizontal page scroll at 390 px: check-v2.cjs (390px viewport)
+#   @verify=control-page-coverage  the page carries the coverage reading:
+#                         control_snapshot.py --self-test + check-v2.cjs (#control-coverage)
+#   @verify=control-page-stale     a null/unknown reading is labelled, never green:
+#                         control_snapshot.py --self-test + check-v2.cjs (#control-agreement)
 #
 # Run: bash scripts/ci/tests/control_page.sh                 # pure checks, no browser
 #      bash scripts/ci/tests/control_page.sh --with-browser  # also the rendered surfaces
