@@ -168,6 +168,9 @@ DATA=(
   "bash scripts/ci/tests/role_bindings.sh"
   # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
   "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"

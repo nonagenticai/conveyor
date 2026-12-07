@@ -3055,6 +3055,7 @@ dependencies = [
  "axum",
  "chrono",
  "clap",
+ "encoding_rs",
  "http-body-util",
  "regex",
  "reqwest",
