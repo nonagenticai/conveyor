@@ -473,6 +473,56 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // #1710: the three live-only surfaces the study's 2026-12-06 evidence had to read out of
+    // band. Each is an additive section, so the public record carries them and the evidence
+    // needs no supplementary live read. `benefit_dependency` is programme-level (its profiles
+    // are the programme's); the binding follows its plan asset's project boundary below.
+    let benefit_dependencies = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.benefit_key, t.depends_on_key), '[]'::jsonb) FROM (
+             SELECT b.reference AS benefit_key, d.reference AS depends_on_key
+               FROM benefit_dependency bd
+               JOIN benefit_profile b ON b.id = bd.benefit_id
+               JOIN benefit_profile d ON d.id = bd.depends_on_id
+              WHERE bd.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    let mut plan_bindings = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.plan_key, t.profile_key), '[]'::jsonb) FROM (
+             SELECT a.key AS plan_key, p.reference AS profile_key, a.project_id
+               FROM governed_asset_benefit_binding gb
+               JOIN governed_asset a ON a.id = gb.governed_asset_id
+               JOIN benefit_profile p ON p.id = gb.benefit_profile_id
+              WHERE gb.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
+    // An iteration carries its focus values (one per artefact type) inline; an absent focus row
+    // is a blank cell and is reported as absent, never invented.
+    let mut architecture_iterations = rows(
+        &mut *conn,
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_key, t.kind, t.ordinal), '[]'::jsonb) FROM (
+             SELECT i.id, i.project_id, p.key AS project_key, i.kind, i.ordinal, i.title, i.version,
+                    COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object(
+                                   'artifact_type_key', at.key,
+                                   'focus', f.focus)
+                               ORDER BY at.key)
+                          FROM architecture_iteration_focus f
+                          JOIN artifact_type at ON at.id = f.artifact_type_id
+                         WHERE f.tenant_id = i.tenant_id AND f.iteration_id = i.id
+                    ), '[]'::jsonb) AS focus
+               FROM architecture_iteration i
+               JOIN project p ON p.id = i.project_id
+              WHERE i.tenant_id = $1
+         ) t",
+        tenant_id,
+    )
+    .await?;
     let benefit_transitions = rows(
         &mut *conn,
         // The realization record carries the measured values its dates refer to: the latest
@@ -1060,6 +1110,23 @@ pub async fn snapshot_tx(
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
+    // #1710: the iterations follow their project's boundary (the column is NOT NULL); a plan
+    // binding follows its plan asset's project and stays when the asset is programme-level,
+    // exactly as documents and architecture rows do. The asset's project id is a filter only,
+    // not part of the published row.
+    retain_ids(&mut architecture_iterations, "project_id", &bound_projects);
+    if let Some(rows) = plan_bindings.as_array_mut() {
+        rows.retain(|row| {
+            row.get("project_id")
+                .and_then(Value::as_str)
+                .is_none_or(|id| bound_projects.contains(id))
+        });
+        for row in rows.iter_mut() {
+            if let Some(object) = row.as_object_mut() {
+                object.remove("project_id");
+            }
+        }
+    }
 
     // Per-project and per-card spend for the delivery view. The metering aggregate is the one
     // priced read (tokens stored, money derived); it is built AFTER the boundary so a filtered
@@ -1304,6 +1371,8 @@ pub async fn snapshot_tx(
             "benefit_links": benefit_links,
             "benefit_transitions": benefit_transitions,
             "benefit_measurements": benefit_measurements,
+            "benefit_dependencies": benefit_dependencies,
+            "plan_bindings": plan_bindings,
             "stakeholder_profiles": stakeholder_profiles,
             "tranches": tranches,
             "value_streams": value_streams,
@@ -1345,7 +1414,8 @@ pub async fn snapshot_tx(
             "maturity": architecture_maturity,
             "skills": architecture_skills,
             "nonfunctional_requirements": nonfunctional_requirements,
-            "phase_progress": phase_progress_section
+            "phase_progress": phase_progress_section,
+            "iterations": architecture_iterations
         }),
         ops: json!({
             "incidents": incidents
