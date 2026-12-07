@@ -345,7 +345,7 @@ pub enum ProcessSeedError {
         file: String,
         /// The YAML error.
         #[source]
-        source: serde_saphyr::Error,
+        source: Box<serde_saphyr::Error>,
     },
 
     /// An embedded file is not UTF-8 (a build-time constant, so this is a packaging error).
@@ -996,7 +996,7 @@ pub fn parse_type_file(file: &str, yaml: &str) -> Result<TypeFile, ProcessSeedEr
     let document: Document =
         serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     let card_type =
         document
@@ -1036,7 +1036,7 @@ pub fn parse_named_file(file: &str, yaml: &str) -> Result<NamedFile, ProcessSeed
     let document: Document =
         serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     let agents = agents_of(&document);
     for agent in &agents {
@@ -1068,7 +1068,7 @@ pub fn parse_maps_file(file: &str, yaml: &str) -> Result<Vec<MapSpec>, ProcessSe
     let document: MapsDocument =
         serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     if document.version != 1 {
         return Err(ProcessSeedError::UnsupportedMapsVersion {
@@ -1099,7 +1099,7 @@ pub fn parse_workflows_file(file: &str, yaml: &str) -> Result<Vec<WorkflowSpec>,
     let document: WorkflowsDocument =
         serde_saphyr::from_str(yaml).map_err(|source| ProcessSeedError::Parse {
             file: file.to_owned(),
-            source,
+            source: Box::new(source),
         })?;
     if document.version != 1 {
         return Err(ProcessSeedError::UnsupportedWorkflowsVersion {
