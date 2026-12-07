@@ -303,7 +303,7 @@ test("vo_editor_audition_and_feedback_becomes_a_case", async ({ page, request })
   // says a long saved line is previewed, so removing the bound/label reds this assertion
   // whether or not TTS answers in CI.
   await expect(page.getByTestId("audition-bound").first()).toContainText(
-    "preview: first 240 characters",
+    "preview: first 240 of",
   );
 
   // Audition: a BOUNDED preview (first 240 characters) of the saved line, and no row written.

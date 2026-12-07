@@ -1340,6 +1340,13 @@ fn VoEditor(
                                     let edit_line = line.clone();
                                     let audition_line = line.clone();
                                     let can_audition = ctx.has_action("produce.speech");
+                                    // Computed from `line`, not the moved `audition_line`, and shown
+                                    // with the total so the bound is measurable without a host.
+                                    let bound_text = format!(
+                                        "preview: first {AUDITION_PREVIEW_CHARS} of {} characters",
+                                        line.text.chars().count()
+                                    );
+                                    let bound_hit = line.text.chars().count() > AUDITION_PREVIEW_CHARS;
                                     view! {
                                         <tr>
                                             <td class="n">{line.position}</td>
@@ -1363,10 +1370,8 @@ fn VoEditor(
                                                 // The bound is visible before any call, so it is provable
                                                 // without a configured speech host: a saved line longer
                                                 // than the preview limit says so beside the control.
-                                                {(audition_line.text.chars().count() > AUDITION_PREVIEW_CHARS).then(|| view! {
-                                                    <span class="muted" data-testid="audition-bound">
-                                                        {format!("preview: first {AUDITION_PREVIEW_CHARS} characters")}
-                                                    </span>
+                                                {bound_hit.then(|| view! {
+                                                    <span class="muted" data-testid="audition-bound">{bound_text.clone()}</span>
                                                 })}
                                             </td>
                                         </tr>

@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "9afaf9f285c16addf7377094aecdf1a4af90802a",
+    "git_sha": "be10d4ab91fa4d64ec1b270e08e8e4a8c17d6999",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -456,6 +456,20 @@
       "room": "utilities",
       "view": "Roles",
       "owner": "S3"
+    },
+    {
+      "route": "/storyboards",
+      "walk": "/storyboards",
+      "room": "knowledge",
+      "view": "Storyboards",
+      "owner": "T15"
+    },
+    {
+      "route": "/storyboards/:id",
+      "walk": "/storyboards/:id",
+      "room": "knowledge",
+      "view": "StoryboardReview",
+      "owner": "T15"
     },
     {
       "route": "/tools",
