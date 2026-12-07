@@ -1,5 +1,5 @@
 {
-  "command": "curl -fsS https://conveyor.nonagentic.ai/design/data/snapshot.js -o snapshot.js; a scratch driver imported figures() from scripts/ci/check-study-freshness.py over the fetched file and wrote each of the four sections as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for sha256 - no live database read produces any figure",
+  "command": "curl -fsS https://conveyor.nonagentic.ai/design/data/snapshot.js -o snapshot.js; a scratch driver imported figures() from scripts/ci/check-study-freshness.py over the fetched file and wrote each of the four sections as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) for sha256 - no live database read produces any figure; the migration (151, run step provenance) was read separately from the live primary with select version, description from _sqlx_migrations order by version desc limit 1 - no figure comes from the database",
   "figures": {
     "artefacts": {
       "documents": 1784,

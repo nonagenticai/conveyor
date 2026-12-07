@@ -65,11 +65,13 @@ if [ -n "$LATEST" ] && [ -f "$PAGE" ]; then
   published_fmt="$(python3 -c 'import sys; print(f"{int(sys.argv[1]):,}")' "$published")"
   contracts_block="$(grep -A2 -F "architecture contracts:" "$PAGE")"
   missing_keys=""
+  key_count="$(jq -r '.figures.contracts.projects_without_live_contract_keys | length' "$figures")"
   while IFS= read -r key; do
     [ -n "$key" ] || continue
     printf '%s' "$contracts_block" | grep -qF "$key" || missing_keys="$missing_keys $key"
-  done < <(jq -r '.figures.contracts.projects_without_live_contract_keys[]?' "$figures")
-  if grep -qF "$published_fmt of $documents_fmt documents" "$PAGE" \
+  done < <(jq -r '.figures.contracts.projects_without_live_contract_keys[]' "$figures" 2>/dev/null)
+  if [ "${key_count:-0}" -ge 1 ] \
+      && grep -qF "$published_fmt of $documents_fmt documents" "$PAGE" \
       && grep -qF "$total architecture contracts: $live live and $superseded superseded" "$PAGE" \
       && [ -z "$missing_keys" ]; then
     ok "the design page states the newest evidence's documents ($published_fmt of $documents_fmt) and contracts ($total/$live/$superseded), naming every project without a live contract"

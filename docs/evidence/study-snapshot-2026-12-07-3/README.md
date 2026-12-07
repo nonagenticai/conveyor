@@ -22,8 +22,10 @@ alone; no live database read produces any figure.
 The snapshot was fetched fresh from the live public route
 `https://conveyor.nonagentic.ai/design/data/snapshot.js` at 21:21–21:22Z on 2026-12-07, served by
 the deployed image `ghcr.io/nonagenticai/conveyor@sha256:4cf4c17c…`; the serving container reports
-`CONVEYOR_GIT_SHA` `45278b8ef…` and binary sha256 `94ccd472…`. The manifest's migration is the live
-primary's at the read instant. No database URL, host name or secret is recorded here.
+`CONVEYOR_GIT_SHA` `45278b8ef…` and binary sha256 `94ccd472…`. The migration (151, run step
+provenance) was read from the live primary at the read instant with `select version, description
+from _sqlx_migrations order by version desc limit 1`; the served snapshot carries no manifest
+field. No database URL, host name or secret is recorded here.
 
 The read instant is **2026-12-07T21:22:25Z** (the fetch's completion; `figures.json`'s
 `measured_at`). The manifest's `generated_at` (2026-12-07T20:09:59Z) is the record's
