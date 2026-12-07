@@ -585,10 +585,14 @@ grade, compare, display. There is no Python in the product, no external runner a
   transform; a golden test pins it to the harness, which runs once in development as the oracle and never in the
   build or the image).
   A suite is immutable: re-seeding the same slug with different hashes is `409 suite_seed_conflict`.
-- **Answers are grader-only.** `gold_patch`, `test_patch`, `FAIL_TO_PASS`, `PASS_TO_PASS` and `eval_script` live
-  on `benchmark_instance` and are read by the grader. A producer reads only `problem_statement`, `repo`,
-  `base_commit` and `oracle_files`; no action returns the answer fields, and no benchmark action is
-  grantable to a machine channel. Nothing that runs model code can read the answer key.
+- **Answers are grader-only, with one recorded session exception (owner, 2026-12-06).** `gold_patch`,
+  `test_patch`, `FAIL_TO_PASS`, `PASS_TO_PASS` and `eval_script` live on `benchmark_instance` and are read by the
+  grader. A producer's model request reads only `problem_statement`, `repo`, `base_commit` and `oracle_files`; no
+  action returns the answer fields, and no benchmark action is grantable to a machine channel. The exception is the measured case
+  session, labelled `files+test`: the agent in a per-case sandbox session may receive the case's `test_patch`,
+  `FAIL_TO_PASS` and the test command extracted from `eval_script`. The `gold_patch`, `PASS_TO_PASS` and the
+  `eval_script` document itself remain grader-only — no action returns them and no session tool surface includes
+  them. Nothing else that runs model code can read the answer key.
 - **The grader is the only authority.** `resolved` is computed by the conveyor's port of swebench's rule for the
   suite's pinned semantics — never by the producer, never by a person. The ladder, in order: apply-fail marker
   before the eval marker ⇒ `apply_failed`; no eval marker ⇒ `infra_error`; timeout marker ⇒ `eval_timeout`;

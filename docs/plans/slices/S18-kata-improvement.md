@@ -85,6 +85,15 @@ product ships — which is exactly the failure this integration exists to preven
 - **Screen 14** declared for S12: version → rate, baseline line, control badges, regression flags, and the
   Start-candidate control (`improvement.spec.ts`).
 
+**Instrument repair (#1735, owner decision 2026-12-06).** The campaign measured a tool-less model, not the
+conveyor: the producer sent no failing-test material and no tools. This unit restores the measured agent's
+per-case session and admits the case's test material — `test_patch`, `FAIL_TO_PASS` and the test command
+extracted from its eval script (`files+test`); `gold_patch`, `PASS_TO_PASS` and the eval script document stay
+grader-only, so trap 1 still holds. The oracle for the extraction is the 50 golden eval scripts in
+`crates/domain/tests/fixtures/benchmark/golden-eval-scripts.json`: every one yields a non-empty command
+(astropy's names its `pytest -rA ...` line), and the session projection is proved to carry neither the gold
+patch nor `PASS_TO_PASS`.
+
 Tests: `apps/server/tests/benchmark_arm.rs`, `crates/api/tests/benchmark_trend.rs`,
 `apps/server/tests/benchmark_improvement.rs` — the gate's three named targets.
 

@@ -163,7 +163,9 @@ use serde_json::{Value, json};
 /// report. **#1591/#1592/#1593 add 15 internal** (the four plan/binding/dependency actions, six
 /// programme-stream actions and five architecture iteration actions). Measured at the merged
 /// head: 709 actions, 684 internal + 25 external.
-const EXPECTED: [&str; 764] = [
+/// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
+/// session's tools, dispatched through the detached handler with no invocation transaction held.
+const EXPECTED: [&str; 767] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -247,6 +249,9 @@ const EXPECTED: [&str; 764] = [
     "benchmark_runs.promote",
     "benchmark_runs.start",
     "benchmark_runs.trend",
+    "benchmark_sandbox.edit_file",
+    "benchmark_sandbox.read_file",
+    "benchmark_sandbox.run_tests",
     "benchmark_suites.list",
     "benefits.accountable_seat",
     "benefits.create",
@@ -1065,9 +1070,9 @@ fn the_registry_is_exactly_the_declared_set() {
     // `iterations_list`, `iterations_get`, `iterations_focus_set`, `iterations_focus_clear`:
     // 683 internal + 25 external = 708.
     // #1606 adds the internal `capability_agents.usage` report: 684 internal + 25 external = 709.
-    // #1746 adds the external `media.generate_svg` (the SVG host's one action): 733 internal +
-    // 31 external = 764.
-    assert_eq!((internal, external), (733, 31));
+    // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
+    // handler: 733 -> 736 internal, 30 external; 766 total.
+    assert_eq!((internal, external), (736, 31));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

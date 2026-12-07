@@ -647,6 +647,9 @@ mod tests {
                 // its auto-register trigger and the approval.gate foreign key
                 // (0149_gate_kind.sql).
                 (149, "gate kind".to_owned()),
+                // #1735 P1: the benchmark case session's ref on the measured case; the comment
+                // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
+                (150, "benchmark case session".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
