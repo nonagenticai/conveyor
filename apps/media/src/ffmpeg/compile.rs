@@ -123,31 +123,39 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
     })?;
 
     let output = config.out_dir.join(&plan.name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        &list.display().to_string(),
-        "-c",
-        "copy",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        &output.display().to_string(),
-    ]);
-    let finished = process::run("ffmpeg", &args).await?;
+    let subtitles = caption_srt(&plan.shots, &plan.captions);
+
+    // A captionless request keeps the single concat step writing the requested file with the
+    // same argument list it has always used. With cues, the concat writes an intermediate film
+    // and one more mux adds the soft subtitle track; the picture stays a stream copy.
+    let film = if subtitles.is_empty() {
+        output.clone()
+    } else {
+        config.work_dir.join("compile-film.mp4")
+    };
+    let finished = process::run("ffmpeg", &concat_args(&list, &film)).await?;
     if !finished.ok() {
         return Err(CapabilityError::Failed(format!(
             "ffmpeg could not join the shots: {}",
             finished.tail()
         )));
+    }
+
+    if !subtitles.is_empty() {
+        let captions_file = config.work_dir.join("compile-captions.srt");
+        std::fs::write(&captions_file, &subtitles).map_err(|error| {
+            CapabilityError::Failed(format!(
+                "cannot write the caption track {captions_file:?}: {error}"
+            ))
+        })?;
+        let finished =
+            process::run("ffmpeg", &caption_mux_args(&film, &captions_file, &output)).await?;
+        if !finished.ok() {
+            return Err(CapabilityError::Failed(format!(
+                "ffmpeg could not mux the captions: {}",
+                finished.tail()
+            )));
+        }
     }
 
     let bytes = std::fs::read(&output).map_err(|error| {
@@ -175,6 +183,8 @@ struct Plan {
     emit_shot_timeline: bool,
     name: String,
     shots: Vec<Shot>,
+    /// The parsed `captions` entries; empty when the request carries none.
+    captions: Vec<ShotCaptions>,
 }
 
 /// One shot, with the window it reads from its source and the duration it contributes.
@@ -182,6 +192,8 @@ struct Shot {
     id: String,
     line_id: Option<String>,
     source: Source,
+    /// The declared `seconds`: the span the shot's caption cues address (shot-local seconds).
+    seconds: f64,
     /// Seconds skipped at the head of a footage clip (`clip_lead_seconds`).
     lead: f64,
     /// Seconds consumed from the source (`seconds * speed`, or the explicit window).
@@ -192,6 +204,32 @@ struct Shot {
     fit: Fit,
     /// The declared source rate; only the master-cadence selector consumes it.
     target_fps: Option<f64>,
+}
+
+/// One shot's caption cues (captured `ShotCaptions`), timed on the shot's local timeline.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShotCaptions {
+    /// 0-based position of the shot in `shots`.
+    shot_index: usize,
+    /// The cue list; absent or empty renders nothing for this shot.
+    #[serde(default)]
+    cues: Vec<CaptionCue>,
+}
+
+/// One caption cue (captured `CaptionCue`), in the shot's local timeline (seconds).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CaptionCue {
+    start: f64,
+    end: f64,
+    text: String,
+    /// Optional per-word karaoke timings from the capture. They only feed `{\k}` highlight in
+    /// `burned_in` mode, which is refused; an `overlay` track muxes whole cues, so they are
+    /// accepted (the contract allows them) and ignored: karaoke is not implemented.
+    #[serde(default, rename = "words")]
+    #[allow(dead_code)]
+    _words: Option<Value>,
 }
 
 enum Source {
@@ -221,7 +259,10 @@ impl Plan {
                 "shots" | "cadence" | "emit_shot_timeline" | "name" | "width" | "height" => {}
                 "ambient" => no_op_or_refuse(value, code::AMBIENT_BED, "ambient", is_empty_list)?,
                 "music" => no_op_or_refuse(value, code::AMBIENT_BED, "music", is_empty_object)?,
-                "captions" => no_op_or_refuse(value, code::CAPTIONS, "captions", is_empty_list)?,
+                // The captured default `overlay` render is implemented: the entries are parsed
+                // and validated against the shots below. `burned_in` and karaoke are still
+                // refused by name in their own arms.
+                "captions" => {}
                 "captions_karaoke" => {
                     if value.is_null() {
                         // `None` is the captured default.
@@ -300,6 +341,20 @@ impl Plan {
             shots.push(Shot::parse(index, raw, work_dir)?);
         }
 
+        let captions = match map.get("captions").filter(|value| !value.is_null()) {
+            None => Vec::new(),
+            Some(value) => {
+                let entries = value.as_array().ok_or_else(|| {
+                    CapabilityError::Invalid("captions: Input should be a valid list".to_string())
+                })?;
+                let mut captions = Vec::with_capacity(entries.len());
+                for (index, entry) in entries.iter().enumerate() {
+                    captions.push(ShotCaptions::parse(index, entry, &shots)?);
+                }
+                captions
+            }
+        };
+
         let cadence = match map.get("cadence").filter(|value| !value.is_null()) {
             Some(value) => {
                 let cadence = value.as_u64().ok_or_else(|| {
@@ -339,6 +394,7 @@ impl Plan {
             emit_shot_timeline,
             name: output_name(map)?,
             shots,
+            captions,
         })
     }
 }
@@ -661,6 +717,7 @@ impl Shot {
             id: id.to_string(),
             line_id,
             source,
+            seconds,
             lead,
             window,
             duration,
@@ -668,6 +725,60 @@ impl Shot {
             fit,
             target_fps,
         })
+    }
+}
+
+impl ShotCaptions {
+    /// Parse one `captions` entry and validate its cues against the shot they address.
+    fn parse(index: usize, raw: &Value, shots: &[Shot]) -> Result<Self, CapabilityError> {
+        let parsed: Self = serde_json::from_value(raw.clone())
+            .map_err(|error| CapabilityError::Invalid(format!("captions.{index}: {error}")))?;
+        let shot = shots.get(parsed.shot_index).ok_or_else(|| {
+            CapabilityError::Invalid(format!(
+                "captions.{index}.shot_index: {} does not address one of the {} shots",
+                parsed.shot_index,
+                shots.len()
+            ))
+        })?;
+        // The cue timeline is the shot's declared span (`seconds`), and the film bus is the
+        // cumulative declared spans. A shot with `clip_out_seconds` is retimed by `speed` and
+        // occupies a different span on the film; mapping declared-time cues onto it would place
+        // them at the wrong film time, so that variant is refused rather than silently shifted.
+        if (shot.duration - shot.seconds).abs() > 1e-9 {
+            return Err(refuse(
+                code::CAPTIONS,
+                format!(
+                    "captions.{index}: shot {} is retimed (its {:.3}s occupies {:.3}s on the \
+                     film); caption timing on a retimed shot is not implemented",
+                    parsed.shot_index, shot.seconds, shot.duration
+                ),
+            ));
+        }
+        for (cue_index, cue) in parsed.cues.iter().enumerate() {
+            let field = format!("captions.{index}.cues.{cue_index}");
+            if cue.start < 0.0 {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.start: must be a non-negative number"
+                )));
+            }
+            if !(cue.end > cue.start) {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.end: must be greater than start"
+                )));
+            }
+            if cue.end > shot.seconds {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.end: must not exceed the shot's seconds ({})",
+                    shot.seconds
+                )));
+            }
+            if cue.text.is_empty() {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.text: must not be empty"
+                )));
+            }
+        }
+        Ok(parsed)
     }
 }
 
@@ -854,6 +965,99 @@ async fn has_audio(path: &Path) -> Result<bool, CapabilityError> {
         .stdout
         .iter()
         .all(|byte| byte.is_ascii_whitespace()))
+}
+
+/// The concat join. `output` is the requested file for a captionless request, or the
+/// intermediate film the caption mux reads when cues exist.
+fn concat_args(list: &Path, output: &Path) -> Vec<String> {
+    strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        &list.display().to_string(),
+        "-c",
+        "copy",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ])
+}
+
+/// The captured `overlay` render: mux the SRT as a selectable `mov_text` track. The film's
+/// streams stay a stream copy; only the subtitle stream is encoded, and the picture is untouched.
+fn caption_mux_args(film: &Path, subtitles: &Path, output: &Path) -> Vec<String> {
+    strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &film.display().to_string(),
+        "-i",
+        &subtitles.display().to_string(),
+        "-map",
+        "0",
+        "-map",
+        "1",
+        "-c",
+        "copy",
+        "-c:s",
+        "mov_text",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ])
+}
+
+/// Render the shot-local caption cues as one SRT file on the film's absolute timeline.
+///
+/// Each shot's film start is the cumulative sum of the preceding shots' declared `seconds`
+/// (the contract's shot-local timeline), so a cue lands at `film_start + start` to
+/// `film_start + end`. Cues are numbered in shot order, then cue order.
+fn caption_srt(shots: &[Shot], captions: &[ShotCaptions]) -> String {
+    use std::fmt::Write;
+
+    let mut srt = String::new();
+    let mut number = 0;
+    let mut film_start = 0.0_f64;
+    for (index, shot) in shots.iter().enumerate() {
+        for entry in captions.iter().filter(|entry| entry.shot_index == index) {
+            for cue in &entry.cues {
+                number += 1;
+                let _ = write!(
+                    srt,
+                    "{number}\n{} --> {}\n{}\n\n",
+                    srt_time(film_start + cue.start),
+                    srt_time(film_start + cue.end),
+                    cue.text
+                );
+            }
+        }
+        film_start += shot.seconds;
+    }
+    srt
+}
+
+/// An SRT timestamp: `HH:MM:SS,mmm`, rounded to the nearest millisecond.
+fn srt_time(seconds: f64) -> String {
+    let millis = (seconds.max(0.0) * 1000.0).round() as u64;
+    format!(
+        "{:02}:{:02}:{:02},{:03}",
+        millis / 3_600_000,
+        (millis / 60_000) % 60,
+        (millis / 1_000) % 60,
+        millis % 1_000
+    )
 }
 
 /// The result document: the terminal state of the captured job, with the deterministic fields the
@@ -1134,6 +1338,7 @@ mod tests {
                 id: "s1".to_string(),
                 line_id: Some("line-1".to_string()),
                 source: Source::Card,
+                seconds: 1.5,
                 lead: 0.0,
                 window: 0.0,
                 duration: 1.5,
@@ -1141,6 +1346,7 @@ mod tests {
                 fit: Fit::Contain,
                 target_fps: None,
             }],
+            captions: Vec::new(),
         };
         let result = result_document(&plan, 4321, "abc");
 
@@ -1322,11 +1528,117 @@ mod tests {
         code::GRADING,
         json!({"shots": [{"id": "s1", "seconds": 1.0, "adjust": {"contrast": 1.2}}]})
     );
-    refused_by_name!(
-        captions_are_refused_by_name,
-        code::CAPTIONS,
-        json!({"shots": [{"id": "s1", "seconds": 1.0, "caption": "hello"}]})
-    );
+    // @verify=captions-5
+    #[test]
+    fn overlay_muxes_a_subtitle_track() {
+        let config = scratch("captions-overlay");
+        let params = json!({
+            "shots": [
+                {"id": "s1", "seconds": 1.0},
+                {"id": "s2", "seconds": 2.0}
+            ],
+            "captions": [
+                {"shot_index": 0, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]},
+                {"shot_index": 1, "cues": [{"start": 0.0, "end": 1.5, "text": "two"}]}
+            ]
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("overlay captions parse");
+
+        let srt = caption_srt(&plan.shots, &plan.captions);
+        assert!(
+            srt.contains("00:00:00,200 --> 00:00:00,800"),
+            "shot 0's cue sits after shot 0's film start: {srt}"
+        );
+        assert!(
+            srt.contains("00:00:01,000 --> 00:00:02,500"),
+            "shot 1's cue sits after shot 0's 1.0s: {srt}"
+        );
+
+        let args = caption_mux_args(
+            Path::new("film.mp4"),
+            Path::new("captions.srt"),
+            Path::new("output.mp4"),
+        );
+        assert!(
+            args.windows(2)
+                .any(|pair| pair[0] == "-c:s" && pair[1] == "mov_text"),
+            "the subtitle stream is mov_text: {args:?}"
+        );
+        assert!(
+            args.contains(&"captions.srt".to_string()),
+            "the mux reads the generated SRT: {args:?}"
+        );
+    }
+
+    // @verify=captions-6
+    #[tokio::test]
+    async fn absent_captions_and_unimplemented_variants_refused() {
+        let config = scratch("captions-absent");
+
+        // No captions: the concat keeps today's exact argument list and adds no subtitle input.
+        let params = json!({"shots": [{"id": "s1", "seconds": 1.0}]});
+        let plan = Plan::parse(&params, &config.work_dir).expect("a captionless plan parses");
+        assert!(
+            plan.captions.is_empty(),
+            "no captions parse into no entries"
+        );
+        assert!(
+            caption_srt(&plan.shots, &plan.captions).is_empty(),
+            "no captions write no subtitle track"
+        );
+        assert_eq!(
+            concat_args(Path::new("list.txt"), Path::new("film.mp4")),
+            strings(&[
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                "list.txt",
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+                "film.mp4",
+            ]),
+            "the captionless concat keeps its argument list"
+        );
+
+        for (params, branch) in [
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_render": "burned_in"}),
+                "captions_render=burned_in",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_karaoke": true}),
+                "captions_karaoke=true",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "caption_text_colour": "#F8FAFC"}),
+                "a caption style key",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0, "caption": "hello"}]}),
+                "shots.0.caption",
+            ),
+        ] {
+            let error = compile(&params, &config)
+                .await
+                .expect_err("the unimplemented caption branch must be refused");
+            let rendered = error.to_string();
+            assert!(
+                rendered.contains(code::CAPTIONS),
+                "{branch} must be refused by name: {rendered}"
+            );
+        }
+    }
+
     refused_by_name!(
         ambient_bed_is_refused_by_name,
         code::AMBIENT_BED,
