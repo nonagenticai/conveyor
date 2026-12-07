@@ -1289,3 +1289,65 @@ async fn agent_actions_are_attributed_to_the_agent_principal() {
         "the agent's model call is attributed to the agent's principal"
     );
 }
+
+/// @verify=B08.7 — the agent step's `run_step` row records the exact model and prompt hash the
+/// inference ledger (`inference_call`) recorded for the call the real `agent::drive` producer made.
+///
+/// The pair is not fabricated: `execute_node` drives `agent::drive`, which sends `model_ref` and
+/// the compiled `prompt_sha256` on the model call and returns them on `AgentRunOut`; the executor
+/// lifts them onto the step row. Here both rows are read back from the database and compared.
+#[tokio::test]
+async fn the_agent_step_row_records_the_model_and_prompt_hash_the_ledger_saw() {
+    let (pg, seeded, running) = fixture().await;
+    let _router = ROUTER.lock().await;
+    let (base, models, _bodies) = stub_router().await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+    let (_capability, agent) = seed_executor(&pg, &seeded).await;
+    let workflow = published_agent_workflow(&running).await;
+    let project = project(&running).await;
+    let run = start_workflow_run(&running, &project, &workflow, Some(agent)).await;
+    drive(&pg, &seeded, &run).await;
+    assert_eq!(run_status(&pg, &seeded, &run).await, "succeeded");
+
+    let run_id = Uuid::parse_str(&run).expect("run id");
+    // The ledger row the real producer wrote for the model call it made.
+    let (call_model, call_sha): (String, Option<String>) = sqlx::query_as(
+        "SELECT model, prompt_sha256 FROM inference_call
+          WHERE tenant_id = $1 AND run_id = $2 ORDER BY created_at DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the inference ledger row the producer wrote");
+    // The step row's provenance pin.
+    let (row_sha, row_model): (Option<String>, Option<String>) = sqlx::query_as(
+        "SELECT prompt_sha256, model_ref FROM run_step
+          WHERE tenant_id = $1 AND run_id = $2 ORDER BY position DESC, attempt DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the step row");
+
+    assert!(
+        row_sha.as_deref().is_some_and(|sha| sha.len() == 64),
+        "the agent step records a compiled-prompt hash: {row_sha:?}"
+    );
+    assert_eq!(
+        row_sha, call_sha,
+        "the step's prompt hash is byte-for-byte the ledger's"
+    );
+    assert_eq!(
+        row_model.as_deref(),
+        Some(call_model.as_str()),
+        "the step's model is the ledger's"
+    );
+    assert_eq!(row_model.as_deref(), Some("resolved-model"));
+    // The stub was asked for exactly the model the ledger and the row name.
+    assert_eq!(
+        models.lock().expect("models").as_slice(),
+        ["resolved-model"]
+    );
+}
