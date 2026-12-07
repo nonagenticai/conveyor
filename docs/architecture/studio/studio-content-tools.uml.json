@@ -151,7 +151,7 @@
       "key": "cmp-audio-host",
       "kind": "component",
       "name": "Audio model host (TTS / ASR service)",
-      "documentation": "The model host integrations/audio.rs calls: text to speech for produce.speech and speech recognition for media.transcribe. Both are direct-bytes capabilities, not queue jobs."
+      "documentation": "The external speech/transcription model host. crates/actions/src/integrations/audio.rs is the action-family client that calls it: text to speech for produce.speech (/api/tts/synthesize) and speech recognition for media.transcribe. Both are direct-bytes capabilities, not queue jobs."
     },
     {
       "key": "cmp-inference",
@@ -192,7 +192,7 @@
     {
       "key": "ll-audio-host",
       "kind": "lifeline",
-      "name": "Audio model host (integrations/audio.rs)",
+      "name": "Audio model host (client: crates/actions/src/integrations/audio.rs)",
       "documentation": "Synthesises speech for produce.speech and recognises speech for media.transcribe."
     },
     {
