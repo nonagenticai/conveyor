@@ -114,10 +114,10 @@ if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; el
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
-grep -q 'check 2b: cargo test -p demo-pkg --lib --tests' "$SB/out.log" \
+grep -q 'check 2b: cargo test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
   && ok "check 2b runs the affected package's tests" \
   || bad "check 2b must run the affected package's tests"
-grep -qx -e '-p demo-pkg --lib --tests' "$SB/test-invocations" 2>/dev/null \
+grep -qx -e '-p demo-pkg --lib --tests -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
   && ok "the changed package's test target is among the selected tests" \
   || bad "the changed package's test target was not selected"
 grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
