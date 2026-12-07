@@ -1847,9 +1847,14 @@ def apply_process(live: Live, binding: dict, project_id: str, standard: dict[str
         return
     live.write(
         "architecture.artifacts_update",
+        # The bridge payload is the artefact's full entry set: a predecessor row whose
+        # `axis_b` key the source no longer draws must not survive (measured: #1737's
+        # delivery_unit_lifecycle carried 30 entries for a 24-step process). The flag is
+        # ignored by an engine that predates #1736 and prunes once that rollout lands.
         {"id": target["id"], "title": binding["title"], "purpose": binding.get("purpose"),
          "scope": binding.get("scope"), "stakeholders": binding.get("stakeholders"),
-         "document_id": document_id, "meta": meta, "entries": entries},
+         "document_id": document_id, "meta": meta, "entries": entries,
+         "replace_entries": True},
         key=key,
         header=f"# {binding['title']} — the procedure-backed draft\n\nAction "
                f"`architecture.artifacts_update` at If-Match {target['version']}.",
