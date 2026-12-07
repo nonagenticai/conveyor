@@ -9,7 +9,7 @@
 
 use crate::contract::{LockError, check_with};
 
-/// The authored OpenAPI 3.1 document (8 operations).
+/// The authored OpenAPI 3.1 document (12 operations).
 pub const LOCK_JSON: &str = include_str!("../../contract/discovery/openapi.lock.json");
 
 pub fn lock() -> Result<serde_json::Value, LockError> {

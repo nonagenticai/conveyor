@@ -85,6 +85,44 @@ async fn refused(
     .expect_err(&format!("{action} must be refused"))
 }
 
+/// Close with the GitHub sources a test stub supplies (#1480). The stub registers the project's
+/// own recorded CI run, so the resolution and the evidence cannot disagree.
+async fn close_with_github(
+    pg: &support::Pg,
+    tenant: TenantId,
+    actor: Uuid,
+    development_project_id: &str,
+    github: &support::GitHubStub,
+) -> Value {
+    if let Some((run_id, head)) = support::ci_evidence(pg, tenant, development_project_id).await {
+        github.add_run(&run_id, "success", &head);
+    }
+    // #1764: the close also resolves the deployed digest against the registry and re-observes
+    // the live check. The fixture's sources serve the recorded digest, so this test's subject
+    // (the other closure rules) is unchanged.
+    let _receipt = support::seed_receipt_sources(pg, tenant, development_project_id).await;
+    let outcome = conveyor_actions::invoke_with_build(
+        &pg.runtime,
+        registry(),
+        tenant,
+        request(
+            actor,
+            "development_projects.close",
+            json!({"development_project_id": development_project_id}),
+        ),
+        Default::default(),
+        github.sources(),
+    )
+    .await
+    .unwrap_or_else(|error| {
+        panic!(
+            "development_projects.close refused: {} — {}",
+            error.code, error.detail
+        )
+    });
+    outcome.body["output"].clone()
+}
+
 /// A third principal, so the implementer, the reviewer and the deciding admin are three people.
 async fn coder(pg: &support::Pg, tenant: TenantId) -> Uuid {
     let id: Uuid = sqlx::query_scalar(
@@ -516,14 +554,8 @@ async fn a_development_project_records_every_step_from_lane_to_live_verify() {
     )
     .await;
 
-    let closure = ok(
-        &pg,
-        alice.tenant,
-        alice.user_id,
-        "development_projects.close",
-        json!({"development_project_id": dev}),
-    )
-    .await;
+    let github = support::GitHubStub::start("ahead").await;
+    let closure = close_with_github(&pg, alice.tenant, alice.user_id, &dev, &github).await;
 
     // P1.1: every link the scenario names is on the closure record.
     assert_eq!(closure["lane"], project["lane"]);
@@ -1287,14 +1319,8 @@ async fn an_exercised_rollback_records_both_digests_and_the_schema_generation() 
     assert_eq!(step["evidence"]["migration_generation"], json!(70));
     assert_eq!(step["evidence"]["health_status"], json!(200));
 
-    let closure = ok(
-        &pg,
-        alice.tenant,
-        alice.user_id,
-        "development_projects.close",
-        json!({"development_project_id": dev}),
-    )
-    .await;
+    let github = support::GitHubStub::start("ahead").await;
+    let closure = close_with_github(&pg, alice.tenant, alice.user_id, &dev, &github).await;
     assert_eq!(
         closure["rollback"]["migration_generation"],
         json!(70),

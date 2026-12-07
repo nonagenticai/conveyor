@@ -72,6 +72,9 @@ jobs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
       generated_only: ${{ steps.classify.outputs.generated_only }}
       image_needed: ${{ steps.classify.outputs.image_needed }}
+      # A body `edited` event changes no file, so only the PR contract is re-proved (#1233/#1675).
+      # When true, the heavy jobs skip and the `checks` aggregate reads pr-contract alone.
+      edited_only: ${{ steps.classify.outputs.edited_only }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
     steps:
@@ -82,6 +85,7 @@ jobs:
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -99,7 +103,18 @@ jobs:
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
+            echo "edited_only=false"
           } >> "$GITHUB_OUTPUT"
+          # A body `edited` event changes no file, so there is nothing to classify: only the PR
+          # contract must be re-proven on the live body (#1675). Emit edited_only=true and stop
+          # before the diff, so every heavy job skips and a body edit never re-runs the suite. The
+          # diff outputs above keep their fail-safe defaults; every job that reads them skips on
+          # edited_only. On any other event (opened/synchronize/reopened/push/merge_group) this is
+          # false and classification runs exactly as before.
+          if [ "${EVENT_ACTION}" = "edited" ]; then
+            echo "edited_only=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           case "$EVENT_NAME" in
             pull_request) diff_range="${PR_BASE}...${PR_HEAD}" ;;
             push)         diff_range="${PUSH_BEFORE}..${PUSH_HEAD}" ;;
@@ -173,6 +188,44 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
+  # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
+  # `checks` reads this job's result before its docs-only short-circuit. It installs the prover's
+  # own toolchain (measured 2026-12-07: Lean 4.30.0-rc2, autoImplicit=false) and runs the same
+  # sources the prover elaborates.
+  lean-model:
+    # A body edit changes no file, so the model cannot change: only the PR contract re-runs
+    # (#1233/#1675). Gate on classify's edited_only rather than repeating the event test per job.
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.elan
+          key: lean-${{ runner.os }}-4.30.0-rc2
+      - name: install the prover's Lean toolchain
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lean" ]; then
+            curl -sSfL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.30.0-rc2
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: the model, the controls and the mutation
+        run: |
+          set -euo pipefail
+          lean --version
+          sha256sum docs/spec/lean/DeliveryModel.lean
+          bash scripts/lean/check-model.sh local
+      - name: the job is required by checks, not merely present
+        run: bash scripts/ci/tests/lean_model_workflow.sh
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
@@ -183,7 +236,7 @@ jobs:
     needs: classify
     # Generated-only changes take the fast path on a PR and the queue (classify proves the JSON);
     # a push to main always runs the gates, because it builds the image that carries the data.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -389,7 +442,8 @@ jobs:
               continue
             fi
             count=$((count + 1))
-            if ! git log -1 --format=%B "$commit" | grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$'; then
+            body="$(git log -1 --format=%B "$commit")"
+            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$body"; then
               missing="$missing $commit"
             fi
           done < <(git rev-list --no-merges "$range")
@@ -627,7 +681,7 @@ jobs:
     # queue. The suite is skipped on a docs-only or generated-only pull request and on a
     # generated-only queue entry; it still runs on a push to main, because the Dockerfile bakes
     # the design data and the seed into the image that is built there.
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && needs.classify.outputs.edited_only != 'true' }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
     # measurement (#1152): the single max=1 estate runner was 1.8x slower per shard (2930 s vs
     # 1656 s for the same work) and queued concurrent jobs 5-17 min, while GitHub-hosted starts
@@ -770,7 +824,8 @@ jobs:
   # docs-only and generated-only changes — a standard change is exactly a docs/data change — and
   # the required `checks` context below fails when it fails.
   evidence-ratchet:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -804,7 +859,8 @@ jobs:
   # speak — and the required `checks` context below fails when it fails. `design-pack` is not a
   # required context, so this job is the enforcement.
   delivery-governance:
-    if: ${{ !github.event.repository.private }}
+    needs: classify
+    if: ${{ !github.event.repository.private && needs.classify.outputs.edited_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -898,7 +954,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -914,20 +970,40 @@ jobs:
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          LEAN_RESULT: ${{ needs.lean-model.result }}
+          EDITED_ONLY: ${{ needs.classify.outputs.edited_only }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
+          # A body `edited` event changes no file: only the PR contract re-runs (#1233/#1675). The
+          # heavy jobs are skipped by `edited_only`, so their results are `skipped`, not a verdict.
+          # Read pr-contract alone and let the merge queue prove the suite. A pr-contract FAILURE on
+          # an edit is real (the live body broke the contract) and stays red; a `cancelled` one is
+          # supersession, not a verdict.
+          if [ "${EDITED_ONLY:-false}" = "true" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
+              echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a body edit, not 'success'"
+              exit 1
+            fi
+            echo "body edit: only the PR contract re-ran; the suite is proven in the merge queue"
+            exit 0
+          fi
+          # A needed job `cancelled` by concurrency supersession is NOT a verdict: a newer run on
+          # the same ref carries the real one, and GitHub reads the latest check per name. Only a
+          # `failure` is red here, so a superseded run never posts a false aggregate red (measured
+          # run 47846787609 logged evidence-ratchet 'cancelled'). (`skipped` keeps its own meaning
+          # below and is not folded into the tolerance.)
           # The ratchet is checked before the docs-only short-circuit on purpose: a standard
           # change is docs/data-only, and that is exactly when the ratchet must speak.
-          if [ "${RATCHET_RESULT}" != "success" ]; then
+          if [ "${RATCHET_RESULT}" != "success" ] && [ "${RATCHET_RESULT}" != "cancelled" ]; then
             echo "::error::evidence-ratchet finished '${RATCHET_RESULT}', not 'success'"
             exit 1
           fi
           # The data-architecture gate is read before the docs-only short-circuit for the same
           # reason: the catalogue is docs/data, and a docs-only change must still be checked.
-          if [ "${GOVERNANCE_RESULT}" != "success" ]; then
+          if [ "${GOVERNANCE_RESULT}" != "success" ] && [ "${GOVERNANCE_RESULT}" != "cancelled" ]; then
             echo "::error::delivery-governance finished '${GOVERNANCE_RESULT}', not 'success'"
             exit 1
           fi
@@ -936,12 +1012,18 @@ jobs:
           # scenarios, the INVEST rows and the DoD evidence must be checked. The job runs on
           # `pull_request` only, so on the queue and on main `skipped` is the expected value.
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            if [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+            if [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
               echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on a PR, not 'success'"
               exit 1
             fi
-          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
+          elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
+            exit 1
+          fi
+          # The Lean model lives under docs/, so a docs-only PR can change it; this result is
+          # read before the docs-only short-circuit for the same reason as the ratchet above.
+          if [ "${LEAN_RESULT}" != "success" ] && [ "${LEAN_RESULT}" != "cancelled" ]; then
+            echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
@@ -952,11 +1034,11 @@ jobs:
             echo "generated-only change: the code gates were skipped by classify"
             exit 0
           fi
-          if [ "${FAST_RESULT}" != "success" ]; then
+          if [ "${FAST_RESULT}" != "success" ] && [ "${FAST_RESULT}" != "cancelled" ]; then
             echo "::error::checks-fast finished '${FAST_RESULT}', not 'success'"
             exit 1
           fi
-          if [ "${SHARD_RESULT}" != "success" ]; then
+          if [ "${SHARD_RESULT}" != "success" ] && [ "${SHARD_RESULT}" != "cancelled" ]; then
             echo "::error::checks-shard finished '${SHARD_RESULT}', not 'success'"
             exit 1
           fi
@@ -968,6 +1050,18 @@ jobs:
       # `queue_wait_s=` log line. The step runs even when the shard failed (`always()`), so
       # every completed run carries the measurement; an unreadable API answer is written as
       # such, never as a number.
+      #
+      # #1754: the parse is `scripts/ci/ci_timing.py`, the same code the fixture
+      # `scripts/ci/tests/ci_timing.sh` executes. The old inline `jq -s` (no `-r`) kept the
+      # timestamp's JSON quotes, `date -d` then failed on them, and every run recorded
+      # "unreadable" — the metric was never a number. This job runs no other repo file, so a
+      # checkout is added for the helper alone.
+      - name: check out the timing helper (#1754)
+        if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
       - name: record the run's time and queue wait
         if: ${{ always() }}
         env:
@@ -981,32 +1075,16 @@ jobs:
           # The real wait is run creation → the FIRST JOB START. `run_started_at` is stamped
           # when the run is created, so it reports 0 s on a run whose jobs are waiting for
           # hosted slots (measured on run 46732834106: 0 s reported, 19m23s actually waited).
-          first_started="$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate 2>/dev/null | jq -s '[.[].jobs[].started_at] | map(select(. != null)) | min // empty' || true)"
-          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          wait_s=""
-          if [ -n "${created}" ] && [ -n "${first_started}" ] && [ "${first_started}" != "null" ]; then
-            wait_s=$(( $(date -d "${first_started}" +%s) - $(date -d "${created}" +%s) ))
-            # A plain log line, greppable from `gh run view --log`, alongside the summary row.
-            echo "queue_wait_s=${wait_s}"
-          fi
-          {
-            echo "### CI timing"
-            echo ""
-            echo "| field | value |"
-            echo "|---|---|"
-            echo "| event | ${EVENT_NAME} |"
-            echo "| run | https://github.com/${REPO}/actions/runs/${RUN_ID} |"
-            if [ -n "${wait_s}" ]; then
-              echo "| queue wait (run created → first job start) | ${wait_s} s |"
-            else
-              echo "| queue wait (run created → first job start) | unreadable (created_at=${created:-empty} first_started=${first_started:-empty}) |"
-            fi
-            if [ -n "${created}" ]; then
-              echo "| wall time so far | $(( $(date -u +%s) - $(date -d "${created}" +%s) )) s (at ${now}) |"
-            else
-              echo "| wall time so far | unreadable (created_at empty) |"
-            fi
-          } >> "${GITHUB_STEP_SUMMARY}"
+          jobs_json="$(mktemp)"
+          trap 'rm -f "${jobs_json}"' EXIT
+          gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --paginate \
+            >"${jobs_json}" 2>/dev/null || true
+          python3 -I scripts/ci/ci_timing.py \
+            --created-at "${created}" \
+            --event "${EVENT_NAME}" \
+            --run-url "https://github.com/${REPO}/actions/runs/${RUN_ID}" \
+            --jobs-json "${jobs_json}" \
+            --summary "${GITHUB_STEP_SUMMARY}" || echo "queue_wait_s=unmeasured"
 
   # The merge verdict (#1475): the push run at the merge commit and its `checks-shard` jobs.
   # Even with the stricter aggregate (#1489), the verdict is read from the shard jobs themselves:
@@ -1042,7 +1120,7 @@ jobs:
   # already gated by `checks-fast`; the queue and main are unchanged.
   image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && needs.classify.outputs.edited_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -1219,7 +1297,7 @@ jobs:
   # the smoke is "build, start, answer /health".
   service-image:
     needs: classify
-    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.edited_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

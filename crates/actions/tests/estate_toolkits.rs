@@ -298,8 +298,9 @@ async fn a_publish_is_idempotent_and_a_change_bumps_the_version() {
     // `worker_management`); a toolkit binds External handlers only. #560 adds the scientific
     // processor's draft; #561 adds the webscraper and Lean prover drafts. T7 (#958) adds the
     // internal `ops` toolkit, which binds the engine's own cluster actions. #1673 adds the
-    // media-discovery draft.
-    assert_eq!(rows.len(), 10, "one row per embedded manifest: {first}");
+    // media-discovery draft. #1746 adds the SVG host's `unlimited_svg`; #1743 adds the
+    // scholarly discovery draft.
+    assert_eq!(rows.len(), 12, "one row per embedded manifest: {first}");
     for (key, outcome, version) in &rows {
         assert_eq!(outcome, "created", "{key} on the first publish");
         assert_eq!(*version, 1, "{key} starts at version 1");

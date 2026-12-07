@@ -4585,6 +4585,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("business_capabilities.list", json!({}), None),
         plain("business_capabilities.update", json!({}), None),
         plain("cards.remove_feature", json!({}), None),
+        plain("discovery.citations", json!({}), None),
+        plain("discovery.paper", json!({}), None),
+        plain("discovery.references", json!({}), None),
+        plain("discovery.search", json!({}), None),
+        plain("discovery.sources", json!({}), None),
         plain("epics.create", json!({}), None),
         plain("epics.get", json!({}), None),
         plain("epics.list", json!({}), None),
@@ -5143,6 +5148,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(plain("dev.rollback", json!({}), None), 422),
         plain("departments.create", json!({"name": "engineering"}), None),
         plain("audit.list", json!({"limit": 10}), None),
+        plain(
+            "jobs.get",
+            json!({"id": "00000000-0000-0000-0000-000000000000"}),
+            None,
+        ),
         plain("jobs.list", json!({"limit": 10}), None),
         {
             let mut sample = plain("jobs.retry", json!({}), None);
@@ -7501,6 +7511,17 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         expecting(
             plain(
                 "media.transcribe",
+                json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
+                None,
+            ),
+            503,
+        ),
+        // #1746: the same property for the SVG host. The address is resolved BEFORE the document
+        // is opened, so an unset `CONVEYOR_EXTERNAL_UNLIMITED_SVG_URL` is the typed refusal on
+        // both transports and the sample needs no stored image.
+        expecting(
+            plain(
+                "media.generate_svg",
                 json!({"document": "0192f5b0-0000-7000-8000-000000000000"}),
                 None,
             ),

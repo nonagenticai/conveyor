@@ -85,8 +85,12 @@ fn no_handler_calls_a_service_directly() {
     //     reachable only from the broker (`Authority::Internal`), re-checks the source's egress
     //     allowlist before the call, opens the binding's credential alias itself and caps the body.
     //     Added 2026-11-24.
+    //   * `registry.rs` — #1764's closure-receipt transport: a registry v2 `HEAD` for the manifest
+    //     digest and the live-check `GET`. The close handler owns the timeout and maps every
+    //     failure; the credential is a caller-named tenant secret held only in the client. Added
+    //     2026-12-07.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 12] = [
+    const ALLOWED: [&str; 13] = [
         "invoke.rs",
         "webhooks.rs",
         "channels.rs",
@@ -99,6 +103,7 @@ fn no_handler_calls_a_service_directly() {
         "probe.rs",
         "convert.rs",
         "tool_authoring.rs",
+        "registry.rs",
     ];
 
     let mut offenders = Vec::new();
@@ -218,9 +223,11 @@ fn every_external_action_declares_its_services_path_prefix() {
     // are internal reads now, so no external path reaches those services. SPEC §12 T11's
     // reconciliation re-adds billing as a **Rust shim** destination (`billing_shim`), never the
     // Python billing service directly (owner decision 2026-11-24).
-    const PREFIXES: [(&str, &str); 13] = [
+    const PREFIXES: [(&str, &str); 15] = [
         ("fixtures", ""),
         ("image_gen", ""),
+        // #1746: the SVG host mounts its one route bare — POST /api/svg on the service root.
+        ("unlimited_svg", ""),
         ("coding", "/api"),
         ("strata_rag", "/api"),
         ("inference", "/api"),
@@ -238,6 +245,9 @@ fn every_external_action_declares_its_services_path_prefix() {
         // #1673: the media binary mounts /api/search, /api/collections, /api/score and
         // /api/search/sources (apps/research/src/media/mod.rs).
         ("media_discovery", "/api"),
+        // #1743: the discovery binary mounts /api/discovery/sources, /search, /papers/* and
+        // /snowball (apps/research/src/discovery/router.rs).
+        ("discovery", "/api"),
     ];
 
     let mut seen: BTreeSet<&str> = BTreeSet::new();

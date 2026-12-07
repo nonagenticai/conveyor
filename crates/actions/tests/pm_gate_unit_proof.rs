@@ -34,7 +34,19 @@ async fn close(
     seeded: &support::Seeded,
     development_project_id: &str,
 ) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
-    conveyor_actions::invoke(
+    // #1480: the close resolves the project's CI run against GitHub. The stub registers the run
+    // the evidence names; a close that refuses before the resolution (a missing gate or DoD)
+    // simply never asks it.
+    let github = support::GitHubStub::start("ahead").await;
+    if let Some((run_id, head)) =
+        support::ci_evidence(pg, seeded.tenant, development_project_id).await
+    {
+        github.add_run(&run_id, "success", &head);
+    }
+    // #1764: the close resolves the deploy digest against the registry and re-observes the live
+    // check; the fixture's sources serve the recorded digest.
+    let _receipt = support::seed_receipt_sources(pg, seeded.tenant, development_project_id).await;
+    conveyor_actions::invoke_with_build(
         &pg.runtime,
         conveyor_actions::registry(),
         seeded.tenant,
@@ -44,6 +56,8 @@ async fn close(
             json!({"development_project_id": development_project_id}),
             None,
         ),
+        Default::default(),
+        github.sources(),
     )
     .await
 }

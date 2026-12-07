@@ -249,8 +249,11 @@ fn json_type(value: &Value) -> &'static str {
     }
 }
 
-/// Resolve a `loop` node's `items` to an iteration count.
-pub fn loop_items(node: &Node, ctx: &TemplateCtx) -> Result<u32, NodeError> {
+/// Resolve a `loop` node's `items` to the array it iterates.
+///
+/// The array is the loop's value, not merely its length: iteration `k` binds `items[k-1]` as
+/// `loops.<id>.item`, so the engine must carry the values (B08.1).
+pub fn loop_items(node: &Node, ctx: &TemplateCtx) -> Result<Vec<Value>, NodeError> {
     let template = node.items.as_ref().ok_or_else(|| NodeError::Missing {
         node: node.id.clone(),
         kind: "loop",
@@ -266,7 +269,7 @@ pub fn loop_items(node: &Node, ctx: &TemplateCtx) -> Result<u32, NodeError> {
             found: json_type(&resolved),
         });
     };
-    Ok(items.len().min(u32::MAX as usize) as u32)
+    Ok(items.clone())
 }
 
 /// The timeout a run applies, refusing a declaration above the cap.

@@ -70,8 +70,8 @@ pub async fn snapshot_tx(
     let programme = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.name), '[]'::jsonb) FROM (
-             SELECT id, name, status, owner_user_id, shared_config, version, created_at,
-                    updated_at
+             SELECT id, portfolio_id, name, status, owner_user_id, shared_config, version,
+                    created_at, updated_at
                FROM programme WHERE tenant_id = $1
          ) t",
         tenant_id,
@@ -81,7 +81,8 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.key), '[]'::jsonb) FROM (
              SELECT p.id, p.key, p.name, p.description, p.status, p.programme_id,
-                    p.project_type_code, p.phase_code, p.repo_url, p.programme_stage, p.meta,
+                    p.portfolio_id, p.project_type_code, p.phase_code, p.repo_url,
+                    p.programme_stage, p.meta,
                     p.version, p.created_at, p.updated_at,
                     (SELECT count(*) FROM board b WHERE b.project_id = p.id) AS board_count,
                     (SELECT count(*) FROM board b JOIN card c ON c.board_id = b.id

@@ -63,6 +63,9 @@ pub mod ingest;
 pub mod integrations;
 pub mod invoke;
 pub mod invoke_stream;
+// #1480: the integration credentials a transport supplies to a compiled handler — the GitHub
+// read token the closure receipt resolves against.
+pub mod sources;
 
 // T5 (SPEC_V2 §6.3, §9.3–§9.4; issue #77): the kata — six Gets, the pre-registered
 // prediction and the held-out measurement, on an ordinary V2 binding.
@@ -151,7 +154,7 @@ pub mod youtube;
 
 pub use invoke::{
     ActionError, Authority, HandlerCtx, InvokeOutcome, InvokeRequest, MAX_DEPTH, Precondition,
-    UsageContext, invoke, invoke_with_build,
+    UsageContext, invoke, invoke_with_build, invoke_with_timeout,
 };
 pub use registry::{
     ActionRegistration, Registry, RegistryError, assert_registry_consistent, registry,
