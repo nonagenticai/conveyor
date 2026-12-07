@@ -15,6 +15,7 @@
 
 pub mod agent;
 pub mod blog;
+pub mod blog_review;
 pub mod definition;
 pub mod engine;
 pub mod expect;

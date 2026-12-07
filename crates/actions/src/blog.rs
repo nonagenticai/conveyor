@@ -457,3 +457,81 @@ async fn blog_check_shape(
         &input.manifest_claim,
     ))
 }
+
+// ── B06 (#1718): the review rung ────────────────────────────────────────────────────────────
+
+/// `blog.check`: the pinned vocabulary plus one article.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BlogCheckIn {
+    /// The vocabulary loaded at `content_ref` by `blog.vocabulary_load`.
+    pub vocabulary: conveyor_blog::Vocabulary,
+    /// The article to check, with its OG tree and any dossier.
+    pub article: conveyor_blog::CheckInput,
+}
+
+/// Run the deterministic review checker (a faithful port of `blog_check.py:check_article`).
+#[crate::action(
+    name = "blog.check",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_check(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: BlogCheckIn,
+) -> Result<conveyor_blog::CheckReport, ActionError> {
+    Ok(conveyor_blog::check(&input.article, &input.vocabulary))
+}
+
+/// Join an article body's sentences to the dossier's claims (row 5).
+#[crate::action(
+    name = "blog.claim_map",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_claim_map(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_blog::ClaimMapInput,
+) -> Result<conveyor_blog::ClaimMapResult, ActionError> {
+    conveyor_blog::claim_map(&input).map_err(|error| {
+        ActionError::invalid_input(vec![FieldError {
+            field: "dossier_toml".to_owned(),
+            code: error.code().to_owned(),
+            detail: error.to_string(),
+        }])
+    })
+}
+
+/// Check the committed `dist/` tree, sitemap, feed and tracked assets (rows 10, 11, 13, 14, 16).
+#[crate::action(
+    name = "blog.index_check",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_index_check(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_blog::IndexCheckInput,
+) -> Result<conveyor_blog::IndexCheckReport, ActionError> {
+    Ok(conveyor_blog::index_check(&input))
+}

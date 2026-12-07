@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 776,
-    "attrs": 740,
+    "actions": 779,
+    "attrs": 743,
     "manual": 36
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "f84aa75bb3cf7b8b5a0f409f9a9176f0ba623f209231f75c16957a0f0dad06a0",
-    "actions_json_sha256": "eda2d00dd963fe3056039c204c85c6db8f415384b12611e2bacdf50e245b78cc",
+    "actions_sha256": "908aac840932b01cf248e9a2e2408caff2e22114c3e3b65dba9a980c8647153e",
+    "actions_json_sha256": "c4d3cabe10d83fbfde2800a62195ea0029ff020f2ad97da5b024ccdd603a281a",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2143,6 +2143,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.check",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.check_merge_plan",
       "source": "attr",
       "kind": "internal",
@@ -2159,6 +2174,21 @@
     },
     {
       "name": "blog.check_shape",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.claim_map",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -2249,6 +2279,21 @@
     },
     {
       "name": "blog.framings_plan",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.index_check",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
