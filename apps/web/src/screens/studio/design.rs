@@ -67,7 +67,7 @@ pub fn DesignPane() -> impl IntoView {
         let client = ctx.client();
         async move {
             if !ctx.has_action("documents.list") {
-                return Ok(Vec::<DocumentRow>::new());
+                return Ok::<Vec<DocumentRow>, ApiError>(Vec::new());
             }
             let invocation = client
                 .invoke(
