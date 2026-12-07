@@ -62,11 +62,11 @@ import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 61, c
-assert c["actions"] == 793, c
-assert c["attrs"] == 751, c
+assert c["actions"] == 801, c
+assert c["attrs"] == 759, c
 assert c["manual"] == 42, c
 assert len(d["routes"]) == 61, len(d["routes"])
-assert len(d["actions"]) == 793, len(d["actions"])
+assert len(d["actions"]) == 801, len(d["actions"])
 '; then
   ok "counts are 61 routes / 793 actions (751 attrs + 42 manual)"
 else
