@@ -10,7 +10,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use axum::routing::post;
-use conveyor_inference_router::catalog::Catalog;
+use conveyor_inference_router::catalog::{Catalog, CatalogError};
 use conveyor_inference_router::config::Config;
 use conveyor_inference_router::routing::RouterService;
 use conveyor_inference_router::state::AppState;
@@ -40,6 +40,28 @@ default_chain: [local, commercial]
 ",
     )
     .expect("catalog")
+}
+
+/// @verify=YAMLFIX.3 — the router catalogue fixture parses through the public seam into its typed
+/// value (names, eligibility, chain), and a malformed document fails `Parse` naming the path and
+/// carrying the parser's source error.
+#[test]
+fn the_catalog_parses_and_a_malformed_one_names_its_source() {
+    let catalog = catalog();
+    assert_eq!(catalog.providers.len(), 2);
+    assert_eq!(catalog.providers[0].name, "local");
+    assert!(catalog.providers[0].customer_eligible);
+    assert_eq!(catalog.default_chain, ["local", "commercial"]);
+
+    let error = Catalog::from_yaml("providers: [unterminated\n").expect_err("invalid YAML");
+    let CatalogError::Parse { path, source } = &error else {
+        panic!("expected Parse, got {error:?}");
+    };
+    assert_eq!(path, "providers.yaml");
+    assert!(
+        !source.to_string().is_empty(),
+        "the parser names the problem"
+    );
 }
 
 fn state(config: Config) -> AppState {

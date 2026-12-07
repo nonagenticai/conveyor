@@ -41,7 +41,7 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 61 routes, 733 attributes + 37 manual = 770.
+# 3. The frozen census reproduces the measured set: 61 routes, 730 attributes + 42 manual = 772.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -55,23 +55,22 @@ fi
 #    MSP/TOGAF actions, and for #1595's SAFe 6.0 conformance (P2-P9: 48 actions across
 #    levels, work items, PI commitments, portfolio governance, predictability and the
 #    runway) and P8's gate_kinds.list, and for #1682's five manual media_discovery.*
-#    actions, and for #1702's /documents route (the sixty-first route; the document family was already censused), and for #1444's three
-#    operations reads — ops.host_metrics, ops.dependency_health and ops.stack; --freeze is the instrument's
+#    actions, and for #1702's /documents route (the sixty-first route; the document family was already censused); --freeze is the instrument's
 #    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 61, c
-assert c["actions"] == 770, c
-assert c["attrs"] == 733, c
-assert c["manual"] == 37, c
+assert c["actions"] == 772, c
+assert c["attrs"] == 730, c
+assert c["manual"] == 42, c
 assert len(d["routes"]) == 61, len(d["routes"])
-assert len(d["actions"]) == 770, len(d["actions"])
+assert len(d["actions"]) == 772, len(d["actions"])
 '; then
-  ok "counts are 61 routes / 770 actions (733 attrs + 37 manual)"
+  ok "counts are 61 routes / 772 actions (730 attrs + 42 manual)"
 else
-  bad "counts are not 61 / 770 (733 + 37)"
+  bad "counts are not 61 / 772 (730 + 42)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

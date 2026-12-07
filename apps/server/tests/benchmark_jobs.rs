@@ -865,9 +865,12 @@ async fn the_producer_runs_the_case_session_and_the_workspace_diff_excludes_the_
     let api = serve(stub_app(stub.clone())).await;
     let inference_url = serve(Router::new().route("/api/chat/completions", post(inference))).await;
     // SAFETY: the session tests serialise on `SESSION_SERIAL`; the values are set before any
-    // session or inference client is built in this test binary.
+    // session or inference client is built in this test binary. The two namespaces mirror the
+    // deployed worker's env: the runner's own Jobs go to `conveyor-jobs`, and the case session
+    // binds to `SANDBOX_NAMESPACE` (#1748).
     unsafe {
-        std::env::set_var("RUNNER_NAMESPACE", "swe-bench");
+        std::env::set_var("RUNNER_NAMESPACE", "conveyor-jobs");
+        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
         std::env::set_var("RUNNER_API_URL", &api);
         std::env::set_var("RUNNER_TOKEN", "test-token");
         std::env::set_var("CONVEYOR_EXTERNAL_INFERENCE_URL", &inference_url);
@@ -1106,9 +1109,11 @@ async fn cancel_and_reap_delete_the_session_and_clear_the_ref() {
     let _serial = SESSION_SERIAL.lock().await;
     let stub = Stub::default();
     let api = serve(stub_app(stub.clone())).await;
-    // SAFETY: serialised with the other session test; set before any client is built.
+    // SAFETY: serialised with the other session test; set before any client is built. Both
+    // namespaces mirror the deployed worker's env (#1748).
     unsafe {
-        std::env::set_var("RUNNER_NAMESPACE", "swe-bench");
+        std::env::set_var("RUNNER_NAMESPACE", "conveyor-jobs");
+        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
         std::env::set_var("RUNNER_API_URL", &api);
         std::env::set_var("RUNNER_TOKEN", "test-token");
         std::env::set_var("CONVEYOR_S3_BACKEND", "memory");

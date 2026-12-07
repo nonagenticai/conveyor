@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-07",
-    "git_sha": "3ee3d1290fb31749848365f715fa2a2a5418813d",
+    "git_sha": "95f35661bc7f3ea3323b96d2e1f5ce1605157310",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 770,
-    "attrs": 733,
-    "manual": 37
+    "actions": 772,
+    "attrs": 730,
+    "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "bbac444078d3fc98a010f1c91312a240927de6e1dc19278fab7ded9f830391f3",
-    "actions_json_sha256": "3b0d60f0507aef24fef2130a190165872706ed51ea3ed6950c5b562d79d80384",
+    "actions_sha256": "f3d76aa6c58463db51c7c7c36a3e351ff654f3ebecb15ccc5e895d4246665427",
+    "actions_json_sha256": "c2d877e7f50d626b137d5d5ca1cce554e8c5d0c3b759a60d48eecc314bdda480",
     "scope_map_entries": 80
   },
   "routes": [
@@ -3726,6 +3726,71 @@
       "status": "absent"
     },
     {
+      "name": "discovery.citations",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.paper",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.references",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.search",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 60000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
+      "name": "discovery.sources",
+      "source": "manual",
+      "kind": "external",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 10000,
+      "scopes": null,
+      "metadata_complete": false,
+      "status": "absent"
+    },
+    {
       "name": "documents.compose",
       "source": "attr",
       "kind": "internal",
@@ -7301,21 +7366,6 @@
       "status": "absent"
     },
     {
-      "name": "ops.dependency_health",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
       "name": "ops.deployments",
       "source": "attr",
       "kind": "internal",
@@ -7386,21 +7436,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "integrations:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.host_metrics",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7571,21 +7606,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "ops:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "ops.stack",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "ops:read"
       ],
       "metadata_complete": true,
       "status": "absent"
