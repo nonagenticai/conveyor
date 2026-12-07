@@ -14,6 +14,7 @@
 //! `conveyor-actions`, so a registry fact reaches it as data.
 
 pub mod agent;
+pub mod blog;
 pub mod definition;
 pub mod engine;
 pub mod expect;

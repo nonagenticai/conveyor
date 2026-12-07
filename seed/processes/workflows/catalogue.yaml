@@ -70,3 +70,133 @@ workflows:
             body: "{{run.inputs.body}}"
       edges:
         - {from: read, to: revise}
+
+  # B05 (#1717): three fixed framings, a fresh judge, a deterministic merge guard, one
+  # synthesiser and a shape guard. Three fixed slots (not a loop): the engine's loop is a count
+  # and cannot bind iteration k to framing k. The writer nodes carry the full agent config
+  # (`agent.run` explicit path), because one workflow run binds at most one capability agent.
+  - key: blog.divergent_authoring
+    title: Three fixed framings, a fresh judge and one gated article draft
+    definition:
+      schema: 1
+      nodes:
+        - id: framings
+          kind: action
+          action: blog.framings_plan
+          input_template:
+            commission: "{{run.inputs.commission}}"
+            outline: "{{run.inputs.outline}}"
+            beat_slices: "{{run.inputs.beat_slices}}"
+        - id: core.a
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: >-
+                  You are a blog argument writer. Write only the argumentative core: the claim,
+                  the transfer (naming explicitly what does not transfer), the mechanism, and the
+                  frontier (naming the observation that would prove the claim wrong). Do not write
+                  the classical, evidence or action beats, and do not write a questions block. Use
+                  only the dossier slices you are given.
+              - role: user
+                content: "Framing A. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core."
+        - id: core.b
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: >-
+                  You are a blog argument writer. Write only the argumentative core: the claim,
+                  the transfer (naming explicitly what does not transfer), the mechanism, and the
+                  frontier (naming the observation that would prove the claim wrong). Do not write
+                  the classical, evidence or action beats, and do not write a questions block. Use
+                  only the dossier slices you are given.
+              - role: user
+                content: "Framing B. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core."
+        - id: core.c
+          kind: action
+          action: agent.run
+          timeout_ms: 300000
+          input_template:
+            model: local-llm
+            max_turns: 8
+            max_tool_calls: 20
+            timeout_ms: 300000
+            messages:
+              - role: system
+                content: >-
+                  You are a blog argument writer. Write only the argumentative core: the claim,
+                  the transfer (naming explicitly what does not transfer), the mechanism, and the
+                  frontier (naming the observation that would prove the claim wrong). Do not write
+                  the classical, evidence or action beats, and do not write a questions block. Use
+                  only the dossier slices you are given.
+              - role: user
+                content: "Framing C. Slice ids: claim {{steps.1.output.plan.beat_slices.claim}}, transfer {{steps.1.output.plan.beat_slices.transfer}}, mechanism {{steps.1.output.plan.beat_slices.mechanism}}, frontier {{steps.1.output.plan.beat_slices.frontier}}. Write the argumentative core."
+        - id: judge
+          kind: action
+          action: agent.run
+          timeout_ms: 600000
+          input_template:
+            model: local-llm
+            max_turns: 20
+            max_tool_calls: 50
+            timeout_ms: 1200000
+            messages:
+              - role: system
+                content: >-
+                  You are a fresh argument judge. You see three argument cores and the rubric, and
+                  no writer conversation. Rank the cores, score each rubric axis, record
+                  disqualifications, and assign every beat one through seven to a slot or a dossier
+                  slice.
+              - role: user
+                content: "Cores A/B/C: {{steps.2.output.output}} | {{steps.3.output.output}} | {{steps.4.output.output}}. Rank them, score the five axes, and assign every beat one to seven."
+        - id: merge.guard
+          kind: action
+          action: blog.check_merge_plan
+          input_template:
+            judgement: "{{steps.5.output.output}}"
+            cores: ["{{steps.2.output.output}}", "{{steps.3.output.output}}", "{{steps.4.output.output}}"]
+        - id: synthesise
+          kind: action
+          action: agent.run
+          timeout_ms: 600000
+          input_template:
+            model: local-llm
+            max_turns: 20
+            max_tool_calls: 50
+            timeout_ms: 1200000
+            messages:
+              - role: system
+                content: >-
+                  You are a blog synthesiser. From the merge plan, the winning core and the
+                  remaining slices, write one article with the seven beats in fixed order, then a
+                  questions section of three to five Q&A pairs, each answer at most sixty words. The
+                  claim beat is the manifest claim verbatim.
+              - role: user
+                content: "Merge plan: {{steps.5.output.output}}. Selected cores: {{steps.2.output.output}} | {{steps.3.output.output}} | {{steps.4.output.output}}. Slices: classical {{steps.1.output.plan.beat_slices.classical}}, evidence {{steps.1.output.plan.beat_slices.evidence}}, action {{steps.1.output.plan.beat_slices.action}}. Write the one article."
+        - id: shape.guard
+          kind: action
+          action: blog.check_shape
+          input_template:
+            draft: "{{steps.7.output.output}}"
+            manifest_claim: "{{run.inputs.claim}}"
+      edges:
+        - {from: framings, to: core.a}
+        - {from: core.a, to: core.b}
+        - {from: core.b, to: core.c}
+        - {from: core.c, to: judge}
+        - {from: judge, to: merge.guard}
+        - {from: merge.guard, to: synthesise}
+        - {from: synthesise, to: shape.guard}

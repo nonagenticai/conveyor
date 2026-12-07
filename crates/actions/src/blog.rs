@@ -371,3 +371,89 @@ async fn blog_dossier_export(
 ) -> Result<conveyor_blog::ExportedDossier, ActionError> {
     Ok(conveyor_blog::export(&input.rows))
 }
+
+// ── B05 (#1717): the divergent-authoring tools ─────────────────────────────────────────────
+
+/// `blog.framings_plan`: the three fixed framings and the beat-to-slice map, or NEEDS-SPLIT.
+#[crate::action(
+    name = "blog.framings_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_framings_plan(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: conveyor_workflow::blog::FramingsPlanIn,
+) -> Result<conveyor_workflow::blog::FramingsPlanResult, ActionError> {
+    Ok(conveyor_workflow::blog::framings_plan(&input))
+}
+
+/// `blog.check_merge_plan`: the deterministic boundary/falsifier/beat-assignment guard.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckMergePlanIn {
+    /// The judge's verdict.
+    pub judgement: conveyor_workflow::blog::Judgement,
+    /// The three argument cores the judge ranked.
+    pub cores: Vec<conveyor_workflow::blog::ArgumentCore>,
+}
+
+#[crate::action(
+    name = "blog.check_merge_plan",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_check_merge_plan(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: CheckMergePlanIn,
+) -> Result<conveyor_workflow::blog::MergeGuardResult, ActionError> {
+    Ok(conveyor_workflow::blog::check_merge_plan(
+        &input.judgement,
+        &input.cores,
+    ))
+}
+
+/// `blog.check_shape`: the seven-section order, questions bounds and claim equality.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CheckShapeIn {
+    /// The one article draft.
+    pub draft: conveyor_workflow::blog::ArticleDraft,
+    /// The manifest `claim:` field the claim section must equal verbatim.
+    pub manifest_claim: String,
+}
+
+#[crate::action(
+    name = "blog.check_shape",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_check_shape(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: CheckShapeIn,
+) -> Result<conveyor_workflow::blog::ShapeReport, ActionError> {
+    Ok(conveyor_workflow::blog::check_shape(
+        &input.draft,
+        &input.manifest_claim,
+    ))
+}
