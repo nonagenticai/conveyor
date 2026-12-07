@@ -101,6 +101,13 @@ DATA=(
   "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1776 P1: a declared category that loses its population fails the gate. The job materialises
+  # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
+  "bash scripts/ci/tests/standards_coverage.sh --self-test"
+  "bash scripts/ci/tests/standards_coverage.sh"
+  # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
+  # hourly record-agreement workflow, never this gate — no network here.
+  "bash scripts/ci/check-record-agreement.sh --self-test"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -131,8 +138,14 @@ DATA=(
   "bash scripts/ci/tests/gate_affected_scope.sh"
   # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
   "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
+  "bash scripts/ci/tests/study_remeasure.sh"
   # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
   "bash scripts/ci/tests/serde_json_audit.sh"
+  # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
+  "bash scripts/ci/tests/t20_delivery.sh"
+  # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
+  "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -190,6 +203,9 @@ DATA=(
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"
+  # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
+  # and every declared pointer resolves in the materialised pack.
+  "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
@@ -209,6 +225,8 @@ DATA=(
   "bash scripts/ci/tests/queue_alarm_test.sh"
   # #1470: the decision register's seed, its live rows and its published register are checked here.
   "bash scripts/ci/tests/seed_adr_register.sh"
+  # #1778: the L1 rows group by the portfolio membership the snapshot carries.
+  "bash scripts/ci/tests/portfolio_membership.sh"
 )
 
 SURFACES=(
