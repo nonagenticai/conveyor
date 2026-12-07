@@ -542,3 +542,136 @@ async fn a_502_and_an_unreachable_endpoint_record_outage_rows_without_failing_th
     assert_no_sentinel(row, "inference_call");
     assert_no_triage_or_verdict(&pg, second.tenant, run).await;
 }
+
+/// @verify=REFRETRY.1 — a 429 asks for a wait, so the ledger says outage AND the run retries.
+///
+/// Before #1697 a 429 left the 4xx arm as a 422: the ledger row said `outage` while the executor
+/// failed the run as a verdict. The transient statuses (408/425/429) now leave the arm as a
+/// retryable 503, so the row and the run agree.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_429_throttle_stays_retryable_and_records_an_outage() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, hits) = stub_refusing(429).await;
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &router);
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "throttle_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running, TOKEN).await;
+    let card = create_card(&running, TOKEN, &board, &lane).await;
+    let run = start_run(&running, TOKEN, &card, binding).await;
+
+    execute_retryable(&pg, &seeded, run).await;
+
+    let (status, _) = run_state(&pg, seeded.tenant, run).await;
+    assert_eq!(
+        status, "running",
+        "a throttle is an outage the executor retries, never a failed verdict"
+    );
+    let rows = inference_rows(&pg, seeded.tenant, run).await;
+    assert_eq!(rows.len(), 1, "exactly one refusal row: {rows:?}");
+    let row = &rows[0];
+    assert_eq!(row["outcome"].as_str(), Some("error"));
+    assert_eq!(row["status_code"].as_i64(), Some(429));
+    assert_eq!(row["cause"].as_str(), Some("outage"));
+    assert_no_sentinel(row, "inference_call");
+    assert_no_triage_or_verdict(&pg, seeded.tenant, run).await;
+    assert_eq!(
+        *hits.lock().expect("the stub hits"),
+        1,
+        "one call, then the retry is owed"
+    );
+}
+
+/// @verify=REFTIME.1 — the client-side deadline is the same outage: `timeout`, no status, cause.
+///
+/// A direct `inference.chat` call under an 800 ms override against a stub that never answers: the
+/// action's own deadline fires (not the outer caller's), so the refusal row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_client_side_timeout_records_a_timeout_outage_row() {
+    let _guard = STUBS.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(|| async {
+            tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+            axum::Json(json!({"choices": [], "usage": {"total_tokens": 1}}))
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the silent stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::set_env("CONVEYOR_EXTERNAL_INFERENCE_URL", &base);
+
+    let request = conveyor_actions::InvokeRequest {
+        credential_alias: None,
+        action: "inference.chat".to_owned(),
+        input: json!({"messages": [{"role": "user", "content": "the timeout leg"}]}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: conveyor_auth::Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some("rid-timeout".to_owned()),
+        trace_id: Some("trace-timeout".to_owned()),
+        depth: 0,
+        app_key: APP_KEY.to_owned(),
+        usage: Some(conveyor_actions::UsageContext {
+            caller_kind: conveyor_domain::inference::CallerKind::Other,
+            run_id: None,
+            run_step_id: None,
+            conversation_turn_id: None,
+            eval_run_id: None,
+            prompt_ref: None,
+            prompt_version: None,
+            prompt_sha256: None,
+            correlation_id: Some("corr-timeout".to_owned()),
+        }),
+    };
+    let error = conveyor_actions::invoke_with_timeout(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request,
+        Some(800),
+        conveyor_actions::build::BuildIdentity::from_lookup(|_| None),
+    )
+    .await
+    .expect_err("the deadline expires");
+    assert_eq!(error.code, "action-timeout", "{error:?}");
+
+    let row: Value = {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the ledger read");
+        sqlx::query_scalar(
+            "SELECT to_jsonb(ic) FROM inference_call ic
+              WHERE tenant_id = $1 AND caller_kind = 'other'
+              ORDER BY created_at DESC LIMIT 1",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&mut *tx)
+        .await
+        .expect("the timeout row")
+    };
+    assert_eq!(row["outcome"].as_str(), Some("timeout"));
+    assert!(row["status_code"].is_null(), "no status was seen: {row:?}");
+    assert_eq!(row["cause"].as_str(), Some("outage"));
+    assert_no_sentinel(&row, "inference_call");
+}
