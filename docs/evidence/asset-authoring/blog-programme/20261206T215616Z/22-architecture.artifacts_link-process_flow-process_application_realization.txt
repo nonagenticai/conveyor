@@ -1,0 +1,3 @@
+# process_flow -derivation-> process_application_realization
+
+Action `architecture.artifacts_link`.

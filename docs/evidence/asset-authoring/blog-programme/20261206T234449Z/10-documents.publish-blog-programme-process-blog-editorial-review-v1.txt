@@ -1,0 +1,3 @@
+# Admin publish 01a24dc1-a483-704b-abf2-4c42b7b9321c
+
+Action `documents.publish` by the operator's tenant-admin at If-Match 1.

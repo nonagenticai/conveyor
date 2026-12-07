@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Editorial review
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a24d53-a6a9-7cb9-9be6-fe494d343775, document 01a24d56-974b-7167-9145-268fec0ae3f9.

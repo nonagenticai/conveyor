@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Article production
+
+Action `architecture.artifacts_create` for type process_flow at b/hld. Procedure 01a24db0-876f-7930-b1dc-314db7968a3e, document 01a24dc1-01ee-7744-954c-f8cf5a560403.

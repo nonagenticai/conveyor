@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Process/application realization
+
+Action `architecture.artifacts_create` for type process_application_realization at c/hld. Model 01a24d36-3046-77c6-b243-e3f25241fc7b, view 01a24d3c-be38-759e-9fd0-82d8dacd7136, graph 145cb1197032.

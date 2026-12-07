@@ -1,0 +1,3 @@
+# b1 on BLOG-PROGRAMME — Business capability map
+
+Action `view_connections.create`.
