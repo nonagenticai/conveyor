@@ -100,12 +100,23 @@ pub const GENERATE_IMAGE: &str = "media.generate_image";
 /// (#1746). No executor envelope, no job row: the engine calls the host and stores the SVG.
 pub const GENERATE_SVG: &str = "media.generate_svg";
 
+/// `media.generate_video` — the v1 video-provider transport served directly by the engine
+/// (submit, bounded poll, stored clip; conveyor#1725 S10). It has no executor envelope or job
+/// row, and it spends the tenant's money.
+pub const GENERATE_VIDEO: &str = "media.generate_video";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
-/// store alone (#173). `media.generate_svg` is the third (#1746).
-pub const DIRECT_KINDS: [&str; 3] = [GENERATE_IMAGE, "media.transcribe", GENERATE_SVG];
+/// store alone (#173). `media.generate_svg` is the third (#1746); `media.generate_video` is the
+/// fourth (#1725 S10).
+pub const DIRECT_KINDS: [&str; 4] = [
+    GENERATE_IMAGE,
+    "media.transcribe",
+    GENERATE_SVG,
+    GENERATE_VIDEO,
+];
 
 /// The kinds that produce an artefact. The other four only measure.
 pub const WRITE_KINDS: [&str; 7] = [
