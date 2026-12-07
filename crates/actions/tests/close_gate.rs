@@ -82,6 +82,7 @@ async fn a_builder_published_document_does_not_close() {
 /// guard refuses it (`closure_human_decision_required`) and the decision writer refuses a
 /// non-pending gate, so a superseding close request is the one recovery path; a pending gate or a
 /// human-approved gate still refuses a second request.
+/// @verify=SUPERSEDE.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rule_only_approved_closure_gate_is_superseded() {
     let (pg, running, seeded) = fixture().await;
@@ -110,6 +111,7 @@ async fn a_rule_only_approved_closure_gate_is_superseded() {
     assert_eq!(latest.1, "pending", "the superseding gate is pending");
 }
 
+/// @verify=SUPERSEDE.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pending_closure_gate_refuses_a_second_request() {
     let (pg, running, seeded) = fixture().await;
@@ -149,6 +151,7 @@ async fn a_pending_closure_gate_refuses_a_second_request() {
     );
 }
 
+/// @verify=SUPERSEDE.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_human_approved_closure_gate_refuses_a_second_request() {
     let (pg, running, seeded) = fixture().await;
@@ -177,6 +180,7 @@ async fn a_human_approved_closure_gate_refuses_a_second_request() {
     );
 }
 
+/// @verify=SUPERSEDE.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_human_decision_on_the_superseding_gate_closes() {
     let (pg, running, seeded) = fixture().await;
