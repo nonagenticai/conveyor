@@ -397,8 +397,23 @@ async fn an_unconfigured_toolkit_is_draft_and_uncallable() {
     let fixture = Fixture::new().await;
     fixture.publish().await;
 
-    // The retrieval toolkit was published by T14's live gate, so this test uses `lean4`: its
-    // seed manifest is still a draft and its host variable is unset here.
+    // Every seed manifest is published now (#1729 flipped lean4), so the draft rule needs its
+    // witness: publish, then return lean4 to draft. The resolver's rule is "published only", and
+    // a toolkit whose destination is unset stays uncallable either way.
+    let mut tx = begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scope the draft transition");
+    let lean4 = tool::latest_toolkit(&mut tx, fixture.tenant, "lean4")
+        .await
+        .expect("read lean4")
+        .expect("lean4 is published");
+    tool::set_toolkit_status(&mut tx, fixture.tenant, lean4.id, "draft")
+        .await
+        .expect("return lean4 to draft");
+    tx.commit().await.expect("commit the draft transition");
+    // The URL is process-global; unset it so the probe reads "unconfigured" whatever order the
+    // suite runs in.
+    support::unset_env("CONVEYOR_EXTERNAL_LEAN4_URL");
     let (status, version) = fixture.toolkit_status("lean4").await;
     assert_eq!((status.as_str(), version), ("draft", 1));
 
@@ -658,13 +673,11 @@ async fn the_published_tool_carries_its_contract() {
 // ── #561: the research and Lean wave ─────────────────────────────────────────────────────
 
 /// @verify=t14-webscraper-published
-/// #561 P4.3: the research and Lean manifests publish once. #1672 publishes the scraper (its
-/// destination is configured and the service answers); the Lean toolkit stays a draft until its
-/// own live call is recorded. A draft resolves no binding; the published scraper binds and answers
-/// through the broker.
-///
-/// A draft has no resolvable binding, so there is nothing for a failed probe to disable; the
-/// unbind/re-enable path is the published `coding` binding in `a_failed_probe_unbinds_and_the_call_is_409`.
+/// #561 P4.3: the research and Lean manifests publish once. #1672 publishes the scraper and #1729
+/// publishes the Lean toolkit — each destination is configured and answers, and each T14 live
+/// call is recorded. The draft rule's witness is `an_unconfigured_toolkit_is_draft_and_uncallable`;
+/// the unbind/re-enable path is the published `coding` binding in
+/// `a_failed_probe_unbinds_and_the_call_is_409`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_research_and_lean_wave_publishes_once() {
     let _serial = SERIAL.lock().await;
@@ -673,10 +686,9 @@ async fn the_research_and_lean_wave_publishes_once() {
     support::set_env("CONVEYOR_EXTERNAL_LEAN4_URL", &fixture.stub.base);
 
     let first = fixture.publish().await;
-    // #1672 publishes the scraper: its destination is set on both deployed containers and the
-    // service answers, so the T14 gate (a probe and one live call) is met. The Lean toolkit stays
-    // a draft until its own live call is recorded.
-    for (key, expected) in [("webscraper", "published"), ("lean4", "draft")] {
+    // #1672 publishes the scraper and #1729 publishes the Lean toolkit: each destination is set
+    // and answers, and each T14 live call is recorded.
+    for (key, expected) in [("webscraper", "published"), ("lean4", "published")] {
         let row = outcomes(&first)
             .into_iter()
             .find(|(k, _, _)| k == key)
@@ -699,17 +711,6 @@ async fn the_research_and_lean_wave_publishes_once() {
         assert_eq!(row.1, "unchanged", "{key}: {second}");
         assert_eq!(row.2, 1, "{key}: {second}");
     }
-
-    // A draft binds nothing: the broker refuses before any destination call. `lean4` is the
-    // wave's remaining draft, so the assertion lives there now.
-    fixture.bind("lean4", "read").await;
-    let hits = fixture.stub.hits();
-    let (code, body) = fixture
-        .call("lean4.check", json!({"source": "#check 1"}))
-        .await;
-    assert_eq!(code, 409, "{body}");
-    assert_eq!(body["type"], "tool_not_ready", "{body}");
-    assert_eq!(fixture.stub.hits(), hits, "no network call was made");
 
     // The probe walks the wave and reads the manifest's health path.
     fixture.stub.pass_health();
