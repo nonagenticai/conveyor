@@ -305,6 +305,7 @@ pub async fn invoke_http(
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: Some(request_id.clone()),
+            benchmark_case_id: None,
         }),
     };
     // ── async submit (#579) ──────────────────────────────────────────────────────────────────

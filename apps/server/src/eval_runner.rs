@@ -339,6 +339,7 @@ async fn call_subject(
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
+                benchmark_case_id: None,
             }),
         },
     )
@@ -1115,6 +1116,7 @@ async fn invoke_judge(
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: None,
+                benchmark_case_id: None,
             }),
         },
     )

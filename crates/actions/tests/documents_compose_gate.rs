@@ -111,6 +111,7 @@ fn model_usage() -> UsageContext {
         prompt_version: Some("3".to_owned()),
         prompt_sha256: Some("a".repeat(64)),
         correlation_id: Some("corr-documents-compose-gate".to_owned()),
+        benchmark_case_id: None,
     }
 }
 

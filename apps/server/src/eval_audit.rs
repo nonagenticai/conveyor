@@ -621,6 +621,7 @@ async fn judge_controls(
                     prompt_version: None,
                     prompt_sha256: None,
                     correlation_id: Some(format!("eval.audit:judge:{:?}", metric.key)),
+                    benchmark_case_id: None,
                 }),
             },
         )
@@ -729,6 +730,7 @@ async fn tier3_review(
                     prompt_version: None,
                     prompt_sha256: None,
                     correlation_id: Some(prompt_ref),
+                    benchmark_case_id: None,
                 }),
             },
         )

@@ -311,6 +311,7 @@ impl ServerHandler for McpServer {
                 prompt_version: None,
                 prompt_sha256: None,
                 correlation_id: request_id_of(&context),
+                benchmark_case_id: None,
             }),
         };
 
@@ -446,6 +447,7 @@ pub async fn mcp_tool_body(
             prompt_version: None,
             prompt_sha256: None,
             correlation_id: request_id,
+            benchmark_case_id: None,
         }),
     };
     match invoke(pool, registry(), session.tenant, request).await {
