@@ -163,6 +163,8 @@ test("the tools screen has no horizontal page scroll at 1280 and 390", async ({ 
 
 // #848 — `fr-test`'s kata/execution tenant publishes no toolkit and stays that way for the
 // whole suite, so the catalogue's own Empty is asserted without depending on spec order.
+// @verify=t14-tools-page-states — an empty read and a failed read are honest states, never a
+// fixture rendered as if it were data.
 test("an empty tenant gets the empty catalogue", async ({ page }) => {
   test.skip(!isDevAuth(), "the deployed suite has one principal; fr-test is a dev seed");
   await as(page, "fr-test");
@@ -187,6 +189,7 @@ test("a failed tools read is the error panel, with a retry", async ({ page }) =>
 });
 
 // #1730 — the catalogue from the live publish.
+// @verify=t14-tools-page-lists-registry — the rows come from the live `tools.list`, not a fixture.
 test("the catalogue renders a live published tool", async ({ page, request }) => {
   const published = await toolkit(request);
   const cataloguePage = await invoke<{ items: { toolkit: string; tool: string }[] }>(
@@ -206,6 +209,8 @@ test("the catalogue renders a live published tool", async ({ page, request }) =>
 
 // #1730 — the call form. The success and refusal halves are route-stubbed so the spec reads the
 // rendering contract, not a service's state: no external destination is configured in dev.
+// @verify=t14-tools-page-call — the engine's answer and its typed refusal (with request id) render
+// unchanged.
 test("a call dispatches tools.call and renders the answer and refusals verbatim", async ({
   page,
 }) => {
@@ -277,6 +282,7 @@ test("a call dispatches tools.call and renders the answer and refusals verbatim"
   expect(sent[0].tool).toBe("stubs.answer");
 });
 
+// @verify=t14-tools-page-probe — the measured row renders probe state, HTTP status and latency.
 test("a live probe row renders its probe state, HTTP status and latency", async ({ page }) => {
   await page.route("**/api/actions/tools.probe/invocations", async (route) => {
     const body = route.request().postDataJSON() as { input?: { toolkit?: string } };
@@ -320,6 +326,7 @@ test("a live probe row renders its probe state, HTTP status and latency", async 
 
 // #1730 — extensibility: a tool the client has never seen is rendered from the row and its
 // canonical name is what the call dispatches. No tool name is hardcoded in the screen.
+// @verify=t14-tools-page-extensible — a tool the client never hardcoded is listed and callable.
 test("an unseen catalogue row renders and its call dispatches that name", async ({ page }) => {
   const dispatched: { path: string; tool: string }[] = [];
   await page.route("**/api/actions/tools.list/invocations", (route) =>
@@ -372,4 +379,11 @@ test("an unseen catalogue row renders and its call dispatches that name", async 
   await expect.poll(() => dispatched.length).toBeGreaterThan(0);
   expect(dispatched[0].path).toBe("/api/actions/tools.call/invocations");
   expect(dispatched[0].tool).toBe("unseen_toolkit.unseen_op");
+});
+
+// @verify=t14-tools-page-nav — a role holding `tools.list` sees the destination in the shell; the
+// structural gate for a role without the scope is the `status.rs` unit test.
+test("the shell carries the Tools destination", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".sidebar").getByRole("link", { name: "Tools" })).toBeVisible();
 });
