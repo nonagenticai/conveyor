@@ -72,7 +72,10 @@ the Solution concept and Business capability map link the composed document
 rest publish through this file. The Architecture Board's sitting on 2026-12-07 remains the
 governance review, and this document claims no Board approval. The local pack is
 `docs/architecture/t20/` — the manifest, the A/PSA and B/HLD models and the two bindings; the
-model-artefacts apply names the register keys from the record. Plan §12's
+model-artefacts apply names the register keys from the record. The apply's supersede is an issue
+boundary: `ensure_artefact` supersedes the approved rows (they carry no `authoring_key`), so the
+live backing requires re-approval by a distinct approver, and the model draws 25 objects against
+the Solution concept's 13 entries (the capability map 8 against 7). Plan §12's
 precondition — the live project row does not exist — is superseded by the live row
 `01a249bc-6380-7de8-bf09-8367397aa880`.
 

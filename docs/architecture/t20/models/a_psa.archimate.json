@@ -20,9 +20,9 @@
     {"key": "ac-raci", "kind": "application_component", "name": "The RACI surface", "documentation": "raci.assign|revoke|list|matrix over five subject kinds; exactly one A per subject, R anchored to A, and the sole-holder exception is visible (C4, D72)."},
     {"key": "ac-collab", "kind": "application_component", "name": "Structured collaboration", "documentation": "consultation, review, handoff and co-assignment requests; a consultation writes the addressee's C row (C5)."},
     {"key": "ac-messages", "kind": "application_component", "name": "Recorded messaging", "documentation": "message_thread and message; a thread resolves into a card or an approval, never a decision (C5, D75)."},
-    {"key": "ac-queues", "kind": "application_component", "name": "The three computed queues", "documentation": "position_queue, working_set and team_queue are pure joins over card, run and lease; no stored surface (C5)."},
+    {"key": "ac-queues", "kind": "application_component", "name": "The three computed queues", "documentation": "position_queue, working_set and team_queue are pure joins over card, run and lease; team_queue reads the chain_of_command descendants of a seat and unions cards whose board.project carries a descendant seat's R or A; no stored surface (C5, B2)."},
     {"key": "ac-charts", "kind": "application_component", "name": "The chart projections", "documentation": "positions.chart returns the graph and the RACI overlay at one scope; the four charts are one read (C6, D71)."},
-    {"key": "ac-benefits", "kind": "application_component", "name": "The accountable-seat resolution", "documentation": "benefits.accountable_seat resolves the A over the project (else programme), else the change chain's lowest approve seat (U7)."},
+    {"key": "ac-benefits", "kind": "application_component", "name": "The accountable-seat resolution", "documentation": "benefits.accountable_seat resolves the A over the project (else programme), else the change chain's lowest seat holding an approve decision class in position_authority (U7, B2)."},
     {"key": "do-position", "kind": "data_object", "name": "position", "documentation": "A seat: tenant, chain, scope_kind, the typed scope FKs, parent_position_id, holder_user_id, binding_id and status (C1)."},
     {"key": "do-authority", "kind": "data_object", "name": "position_authority", "documentation": "position_id, action, decision_class, allowed, max_effect; allowed=false is a withholding row and a grant never adds to the meta-role (C1, C3)."},
     {"key": "do-delegation", "kind": "data_object", "name": "position_delegation", "documentation": "From/to user, authority_class, starts_at, ends_at and revoked_at; a lapsed row is ignored by the resolver, never swept (C1, C3)."},
@@ -69,8 +69,13 @@
     {"key": "r-31", "kind": "access", "source": "ac-charts", "target": "do-chain"},
     {"key": "r-32", "kind": "access", "source": "ac-benefits", "target": "do-raci"},
     {"key": "r-33", "kind": "access", "source": "ac-benefits", "target": "do-chain"},
-    {"key": "r-34", "kind": "access", "source": "ac-benefits", "target": "do-approval"},
-    {"key": "r-35", "kind": "access", "source": "ac-positions", "target": "node-postgres"}
+    {"key": "r-34", "kind": "access", "source": "ac-benefits", "target": "do-authority"},
+    {"key": "r-35", "kind": "access", "source": "ac-positions", "target": "node-postgres"},
+    {"key": "r-36", "kind": "access", "source": "ac-resolver", "target": "do-position"},
+    {"key": "r-37", "kind": "access", "source": "ac-raci", "target": "do-position"},
+    {"key": "r-38", "kind": "access", "source": "ac-queues", "target": "do-chain"},
+    {"key": "r-39", "kind": "access", "source": "ac-queues", "target": "do-raci"},
+    {"key": "r-40", "kind": "access", "source": "ac-queues", "target": "do-position"}
   ],
   "views": [
     {
@@ -110,7 +115,7 @@
         "r-01", "r-02", "r-03", "r-04", "r-05", "r-06", "r-07", "r-08", "r-09", "r-10",
         "r-11", "r-12", "r-13", "r-14", "r-15", "r-16", "r-17", "r-18", "r-19", "r-20",
         "r-21", "r-22", "r-23", "r-24", "r-25", "r-26", "r-27", "r-28", "r-29", "r-30",
-        "r-31", "r-32", "r-33", "r-34", "r-35"
+        "r-31", "r-32", "r-33", "r-34", "r-35", "r-36", "r-37", "r-38", "r-39", "r-40"
       ]
     }
   ]
