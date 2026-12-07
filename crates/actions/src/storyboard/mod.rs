@@ -519,7 +519,7 @@ pub(crate) fn storyboard_error(
         ),
         E::InvalidSpeed { speed } => invalid(
             "speed",
-            "invalid_value",
+            "speed_out_of_range",
             format!("voice-over speed {speed} is outside 0.5–2.0"),
         ),
         E::InvalidSeconds { seconds } => invalid(

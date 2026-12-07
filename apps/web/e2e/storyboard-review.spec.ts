@@ -135,25 +135,41 @@ test("panel_board_edit_reorder_approve", async ({ page, request }) => {
   await expect(third).toContainText("approved");
 
   // Make the UI's cached lock stale: a direct update at the version it holds bumps the server.
+  // The panels carry their ids, so the rows update in place and keep their ids/locks.
   const before = await board();
   const bumped = `server refresh ${stamp}`;
   const scenes = before.scenes.map((scene) => ({
     title: scene.title,
     synopsis: "e2e",
     panels: scene.panels.map((panel) => ({
+      id: panel.id,
       action_description: panel.id === ids[2] ? bumped : panel.action_description,
     })),
   }));
   await invoke(request, "storyboards.update", { id: created.id, scenes }, before.lock_version);
 
-  // The exact 409 for that now-stale lock, fetched independently of the screen.
+  // The UI's next panel save carries its stale If-Match: the server's 412 sentence, measured
+  // independently, is what the screen must show verbatim (CONTRACT §3's precondition).
   const conflict = await attempt(() =>
     invoke(request, "storyboards.update", { id: created.id, scenes }, before.lock_version),
   );
   expect(conflict.ok, "the stale re-send is refused").toBe(false);
   if (conflict.ok) throw new Error("unreachable");
-  expect(conflict.status).toBe(409);
-  expect(conflict.detail.length, "the 409 carries the server's sentence").toBeGreaterThan(0);
+  expect(conflict.status).toBe(412);
+  expect(conflict.detail.length, "the 412 carries the server's sentence").toBeGreaterThan(0);
+
+  // The per-panel lock contract (P1.2) is the reorder's 409: the update above bumped the
+  // edited panel's lock, so the pre-update order is stale.
+  const oldOrder = before.scenes[0].panels.map((panel) => ({
+    id: panel.id,
+    lock_version: panel.lock_version,
+  }));
+  const staleReorder = await attempt(() =>
+    invoke(request, "storyboards.reorder", { id: created.id, panels: oldOrder }),
+  );
+  expect(staleReorder.ok, "a stale per-panel lock refuses the reorder").toBe(false);
+  if (staleReorder.ok) throw new Error("unreachable");
+  expect(staleReorder.status).toBe(409);
 
   // The UI's next write carries its stale lock: the refusal is verbatim, then the screen
   // re-reads the board and shows what the server actually holds.
@@ -163,6 +179,16 @@ test("panel_board_edit_reorder_approve", async ({ page, request }) => {
   await stale.getByTestId("panel-edit-save").click();
   await expect(page.getByTestId("storyboard-refusal")).toContainText(conflict.detail);
   await expect(row(ids[2])).toContainText(bumped);
+
+  // Finalising requires every panel approved; the direct update above cleared them all, so
+  // approve each one through the UI first.
+  for (const id of ids) {
+    const approve = row(id).getByTestId("panel-approve");
+    if ((await approve.count()) > 0) await approve.first().click();
+  }
+  await expect
+    .poll(async () => (await board()).scenes[0].panels.every((panel) => Boolean(panel.approved_by)))
+    .toBe(true);
 
   // Finalise: the version is approved and its author is visible after the reload.
   await page.getByTestId("board-finalize").click();

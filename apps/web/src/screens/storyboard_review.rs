@@ -60,6 +60,8 @@ const STEPS: [&str; 3] = ["script", "storyboard", "voice"];
 struct AssetRef {
     #[serde(default)]
     id: String,
+    /// `character | location | prop`; carried on the wire, display uses the name.
+    #[allow(dead_code)]
     #[serde(default)]
     kind: String,
     #[serde(default)]
@@ -88,6 +90,8 @@ struct VoLine {
 struct PanelView {
     #[serde(default)]
     id: String,
+    /// Carried on the wire; the screen groups panels by their scene's id.
+    #[allow(dead_code)]
     #[serde(default)]
     scene_id: String,
     #[serde(default)]
@@ -484,10 +488,18 @@ fn line_from_form(text: String, seconds: String, voice: String, speed: String) -
     value
 }
 
+/// The audition's preview bound, in characters. The speech action's own 10,000-character cap is
+/// the service's limit, not a preview: an audition is a short sample of a saved line (issue
+/// #1804 P2.2's "bounded preview"), so the first 240 characters are synthesised and the rest is
+/// left to the real production run.
+const AUDITION_PREVIEW_CHARS: usize = 240;
+
 /// Audition one **saved** line through the existing speech action. Synthesis is never run on
 /// unvalidated form text; the line was saved (and bounded 0.5–2.0) first.
 fn audition_saved(ctx: AppCtx, line: &VoLine, out: RwSignal<Option<String>>) {
-    let mut input = json!({ "text": line.text.clone() });
+    let preview: String = line.text.chars().take(AUDITION_PREVIEW_CHARS).collect();
+    let bounded = preview != line.text;
+    let mut input = json!({ "text": preview });
     if let Some(voice) = &line.voice_pack {
         if !voice.is_empty() {
             input["voice"] = json!(voice);
@@ -501,9 +513,14 @@ fn audition_saved(ctx: AppCtx, line: &VoLine, out: RwSignal<Option<String>>) {
             .invoke("produce.speech", input, InvokeOptions::default())
             .await
         {
-            Ok(invocation) => out.set(Some(
-                serde_json::to_string_pretty(&invocation.output).unwrap_or_default(),
-            )),
+            Ok(invocation) => {
+                let body = serde_json::to_string_pretty(&invocation.output).unwrap_or_default();
+                out.set(Some(if bounded {
+                    format!("preview: first {AUDITION_PREVIEW_CHARS} characters\n{body}")
+                } else {
+                    body
+                }));
+            }
             Err(error) => out.set(Some(format!(
                 "produce.speech refused: {}",
                 error_text(&error)
@@ -570,54 +587,76 @@ pub fn Storyboards() -> impl IntoView {
                     {move || match data.get() {
                         None => view! { <p class="muted">"Reading the boards…"</p> }.into_any(),
                         Some(Err(error)) => view! { <ErrorPanel error=error on_retry=refresh/> }.into_any(),
-                        Some(Ok(page)) => view! {
-                            {if page.items.is_empty() {
-                                view! { <Empty message="No storyboard in this tenant yet.".to_owned()/> }.into_any()
-                            } else {
-                                view! {
-                                    <div class="tablewrap">
-                                        <table class="table" data-testid="storyboard-list">
-                                            <thead><tr>
-                                                <th>"Key"</th><th>"Title"</th><th>"Draft"</th>
-                                                <th>"Approved"</th>
-                                            </tr></thead>
-                                            <tbody>
-                                                {page.items.iter().map(|row| {
-                                                    // The review route carries a version id (`storyboards.get {id}`),
-                                                    // so the link targets the live draft (or the approved version
-                                                    // when no draft exists), never the key.
-                                                    let href = row
-                                                        .draft
-                                                        .as_ref()
-                                                        .or(row.approved.as_ref())
-                                                        .map(|brief| format!("/storyboards/{}", brief.id))
-                                                        .unwrap_or_else(|| "/storyboards".to_owned());
-                                                    let draft = brief_label(row.draft.as_ref());
-                                                    let approved = brief_label(row.approved.as_ref());
-                                                    view! {
-                                                        <tr>
-                                                            <td class="mono"><A href=href>{row.key.clone()}</A></td>
-                                                            <td>{row.title.clone()}</td>
-                                                            <td>{draft}</td>
-                                                            <td>{approved}</td>
-                                                        </tr>
-                                                    }
-                                                }).collect_view()}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                }.into_any()
-                            }}
-                            {move || ctx.has_action("storyboards.create").then(|| view! {
-                                <CreateBoard on_created=refresh notice=notice/>
-                            })}
-                        }.into_any(),
+                        Some(Ok(page)) => {
+                            // Own every cell before building the view: the review route carries a
+                            // version id (`storyboards.get {id}`), so a row links to the live
+                            // draft (or the approved version), never the key. The table is its
+                            // own component so no rendered node borrows the read.
+                            let rows: Vec<BoardRowCells> = page
+                                .items
+                                .iter()
+                                .map(|row| {
+                                    let href = row
+                                        .draft
+                                        .as_ref()
+                                        .or(row.approved.as_ref())
+                                        .map(|brief| format!("/storyboards/{}", brief.id))
+                                        .unwrap_or_else(|| "/storyboards".to_owned());
+                                    (
+                                        href,
+                                        row.key.clone(),
+                                        row.title.clone(),
+                                        brief_label(row.draft.as_ref()),
+                                        brief_label(row.approved.as_ref()),
+                                    )
+                                })
+                                .collect();
+                            view! {
+                                <BoardTable rows=rows/>
+                                {move || ctx.has_action("storyboards.create").then(|| view! {
+                                    <CreateBoard on_created=refresh notice=notice/>
+                                })}
+                            }.into_any()
+                        }
                     }}
                 }
                 .into_any()
             }}
         </section>
     }
+}
+
+/// The list row's owned cells: `(href, key, title, draft, approved)`.
+type BoardRowCells = (String, String, String, String, String);
+
+/// The board list. A component of its own so the rendered rows own their cells and no node
+/// borrows the read that produced them.
+#[component]
+fn BoardTable(rows: Vec<BoardRowCells>) -> impl IntoView {
+    if rows.is_empty() {
+        return view! { <Empty message="No storyboard in this tenant yet.".to_owned()/> }
+            .into_any();
+    }
+    view! {
+        <div class="tablewrap">
+            <table class="table" data-testid="storyboard-list">
+                <thead><tr>
+                    <th>"Key"</th><th>"Title"</th><th>"Draft"</th><th>"Approved"</th>
+                </tr></thead>
+                <tbody>
+                    {rows.into_iter().map(|(href, key, title, draft, approved)| view! {
+                        <tr>
+                            <td class="mono"><A href=href>{key}</A></td>
+                            <td>{title}</td>
+                            <td>{draft}</td>
+                            <td>{approved}</td>
+                        </tr>
+                    }).collect_view()}
+                </tbody>
+            </table>
+        </div>
+    }
+    .into_any()
 }
 
 fn brief_label(brief: Option<&VersionBrief>) -> String {
@@ -843,7 +882,12 @@ fn review_body(
                             ctx,
                             "storyboards.approve",
                             json!({ "id": finalize_id.clone(), "finalize": true }),
-                            InvokeOptions::default(),
+                            // Finalising is a board-level write: a stale view must be refused
+                            // (412) rather than approving a version the reviewer has not seen.
+                            InvokeOptions {
+                                if_match: Some(lock_version),
+                                ..InvokeOptions::default()
+                            },
                             notice,
                             refresh,
                             "Version finalised.",
@@ -1200,6 +1244,16 @@ fn VoEditor(
     let save_lines = panel.vo_lines.clone();
     let save_id = panel_id.clone();
     let on_save = move |_| {
+        // The control is bounded; a typed out-of-range value is clamped here and said out
+        // loud, never stored as if the reviewer had asked for it.
+        if let Ok(rate) = speed.get_untracked().trim().parse::<f64>() {
+            if !(0.5..=2.0).contains(&rate) {
+                let bound = if rate < 0.5 { "0.5" } else { "2.0" };
+                notice.set(Some(format!(
+                    "Speed {rate} is outside 0.5–2.0; the line is saved at {bound}."
+                )));
+            }
+        }
         let target = editing.get_untracked();
         let mut out: Vec<Value> = Vec::new();
         let mut replaced = false;

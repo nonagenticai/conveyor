@@ -138,7 +138,7 @@ async fn line_text_is_verbatim_and_speed_is_bounded() {
         .await;
         assert_eq!(status, 422, "speed {speed}: {body}");
         assert_eq!(body["errors"][0]["field"], "speed", "{body}");
-        assert_eq!(body["errors"][0]["code"], "invalid_value", "{body}");
+        assert_eq!(body["errors"][0]["code"], "speed_out_of_range", "{body}");
     }
 
     // Lines longer than the panel are refused.
@@ -160,6 +160,15 @@ async fn line_text_is_verbatim_and_speed_is_bounded() {
     .await;
     assert_eq!(status, 422, "{body}");
     assert_eq!(body["errors"][0]["code"], "missing_verbatim", "{body}");
+
+    // Refused BEFORE any write: the stored rows are exactly the last accepted set.
+    let stored_after = stored_lines(&pg, &panel_id).await;
+    assert_eq!(
+        stored_after.len(),
+        1,
+        "no row was written: {stored_after:?}"
+    );
+    assert_eq!(stored_after[0].0, phrase, "{stored_after:?}");
 
     running.shutdown().await;
 }
@@ -296,6 +305,55 @@ async fn audition_is_ephemeral_and_unconfigured_is_typed() {
     // Ephemeral: the stored lines are byte-for-byte what they were before the audition.
     let after = stored_lines(&pg, &panel_id).await;
     assert_eq!(after, before, "an audition writes no voice-over row");
+
+    // A BOUNDED preview: the review screen synthesises only the first 240 characters of a
+    // saved line (issue #1804 P2.2), leaving the rest to the production run.
+    const AUDITION_PREVIEW_CHARS: usize = 240;
+    let long = format!("{}END-OF-THE-LINE", "a".repeat(300));
+    let (status, body) = set_lines(
+        &running,
+        &panel_id,
+        json!([{"text": long, "seconds": 1.0, "speed": 1.0}]),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let before_long = stored_lines(&pg, &panel_id).await;
+    let preview: String = long.chars().take(AUDITION_PREVIEW_CHARS).collect();
+    assert_eq!(
+        preview.chars().count(),
+        AUDITION_PREVIEW_CHARS,
+        "the preview is exactly the bound"
+    );
+    let hits_before = hits.load(Ordering::SeqCst);
+    let (status, body) = running
+        .invoke(
+            "produce.speech",
+            TOKEN,
+            json!({"text": preview}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    {
+        let sent = bodies.lock().expect("the body lock").clone();
+        assert_eq!(
+            sent["text"], preview,
+            "the audition speaks only the bounded preview: {sent}"
+        );
+        assert_eq!(
+            sent["text"].as_str().map(|text| text.chars().count()),
+            Some(AUDITION_PREVIEW_CHARS),
+            "{sent}"
+        );
+    }
+    assert_eq!(
+        stored_lines(&pg, &panel_id).await,
+        before_long,
+        "a bounded audition writes no voice-over row"
+    );
+    assert_eq!(hits.load(Ordering::SeqCst), hits_before + 1);
 
     // An unconfigured host is a typed refusal, before any call.
     support::set_env("CONVEYOR_EXTERNAL_TTS_URL", "");

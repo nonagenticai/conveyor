@@ -241,11 +241,16 @@ async fn storyboards_reorder(
                 .await
                 .map_err(|error| storyboard_error(error, "storyboards.reorder"))?
                 .ok_or_else(not_found)?;
-            return Err(ActionError::precondition_slug_with(
+            // The per-panel lock versions travel in the BODY, not `If-Match`, so a stale one is
+            // a domain conflict — 409, as issue #1804's P1.2 requires — carrying the board the
+            // caller should re-read. (A stale board-level `If-Match` stays 412.)
+            let mut error = ActionError::new(
+                409,
                 "storyboard.version_mismatch",
-                view_json(&board_view(&view)),
                 format!("a panel moved to lock version {current} before this call"),
-            ));
+            );
+            error.current = Some(view_json(&board_view(&view)));
+            return Err(error);
         }
         Err(other) => return Err(storyboard_error(other, "storyboards.reorder")),
     }

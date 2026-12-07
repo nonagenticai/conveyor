@@ -140,6 +140,19 @@ async fn panel_board_round_trip() {
     assert!(has_asset(&created, "Ada"), "{created}");
     assert!(has_asset(&created, "Lantern"), "{created}");
     assert!(has_asset(&created, "Rooftop"), "{created}");
+    // The panel references the RESOLVED asset's id, not merely a name that appears nearby.
+    let asset = |name: &str| {
+        created["assets"]
+            .as_array()
+            .expect("assets")
+            .iter()
+            .find(|asset| asset["name"] == name)
+            .unwrap_or_else(|| panic!("asset {name} is returned: {created}"))
+            .clone()
+    };
+    assert_eq!(panel["characters"][0], asset("Ada")["id"], "{panel}");
+    assert_eq!(panel["props"][0], asset("Lantern")["id"], "{panel}");
+    assert_eq!(panel["location_id"], asset("Rooftop")["id"], "{panel}");
 
     // Two independent reads return the same order.
     let first = get_board(&running, &id).await;
@@ -295,6 +308,14 @@ async fn stale_reorder_refused_and_version_is_immutable() {
         )
         .await;
     assert_eq!(status, 409, "{body}");
+    assert_eq!(
+        body["code"], "storyboard.version_mismatch",
+        "the per-panel lock refusal is a 409 conflict: {body}"
+    );
+    assert!(
+        body.get("current").is_some(),
+        "the 409 carries the board the caller should re-read: {body}"
+    );
     let after_stale = get_board(&running, &id).await;
     assert_eq!(panel_ids(&after_stale), ids, "no panel moved");
     assert_eq!(
@@ -373,6 +394,69 @@ async fn stale_reorder_refused_and_version_is_immutable() {
         panel_ids(&after_frozen),
         vec![ids[1].clone(), ids[0].clone()]
     );
+
+    // A new version supersedes the old without mutating it. Restore v1 into a draft, approve
+    // its panels, finalise it: v2 becomes approved, and v1's rows are byte-identical to what
+    // they were, with its status the only change (superseded, never content).
+    let v1_before = get_board(&running, &id).await;
+    let (status, body) = running
+        .invoke(
+            "storyboards.restore",
+            TOKEN,
+            json!({"source_version_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let v2 = &body["output"];
+    assert_eq!(v2["version"], 2);
+    assert_eq!(v2["status"], "draft");
+    let v2_id = v2["id"].as_str().expect("v2 id").to_owned();
+    let v2_panels: Vec<String> = v2["scenes"][0]["panels"]
+        .as_array()
+        .expect("v2 panels")
+        .iter()
+        .map(|panel| panel["id"].as_str().expect("panel id").to_owned())
+        .collect();
+    // The restored draft's panels start UNapproved: a restore must be approved again.
+    for panel in &v2_panels {
+        let (status, body) = running
+            .invoke(
+                "storyboards.approve",
+                TOKEN,
+                json!({"id": v2_id, "panel_id": panel}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+    }
+    let (status, body) = running
+        .invoke(
+            "storyboards.approve",
+            TOKEN,
+            json!({"id": v2_id, "finalize": true}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["status"], "approved");
+    let v1_after = get_board(&running, &id).await;
+    assert_eq!(
+        v1_after["scenes"], v1_before["scenes"],
+        "superseding changes no v1 content row"
+    );
+    assert_eq!(
+        v1_after["status"], "superseded",
+        "v1 is superseded by the approved v2"
+    );
+    let v2_after = get_board(&running, &v2_id).await;
+    assert_eq!(v2_after["status"], "approved");
 
     running.shutdown().await;
 }
