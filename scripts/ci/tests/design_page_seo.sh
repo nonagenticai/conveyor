@@ -53,6 +53,7 @@ else
   bad "design-gates: check-seo is not in the design-pack command list"
 fi
 
+# @verify=seo-mutation-scoped
 expect_failure() {
   local label="$1" page="$2" mode="$3"
   local out="$tmp/mutation.out"
@@ -75,6 +76,8 @@ expect_pass() {
   fi
 }
 
+# @verify=seo-canonical-isolated
+
 # A page without a canonical fails by name — only the canonical link is removed, in place, so the
 # card and the graph stay intact and the mutation is judged by the canonical mode alone (#1798).
 perl -0pi -e 's{<link rel="canonical" href="[^"]+"\s*/?>}{}' "$mut/game.html"
@@ -95,6 +98,7 @@ cp docs/design/studio.html "$mut/"
 
 # The gate must fail when a check family is deleted (#1798): a scratch copy without checkCanonical
 # exits non-zero in canonical mode over the pristine pages, so no green run can survive the loss.
+# @verify=seo-zero-checks
 cp "$CHECK" "$tmp/check-seo-deleted.cjs"
 perl -0pi -e 's{^  canonical: checkCanonical,\n}{}m' "$tmp/check-seo-deleted.cjs"
 if node "$tmp/check-seo-deleted.cjs" canonical --root "$mut" >"$tmp/deleted.out" 2>&1; then
