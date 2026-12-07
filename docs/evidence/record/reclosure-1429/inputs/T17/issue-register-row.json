@@ -1,0 +1,19 @@
+{
+ "project_id": "01a1d039-0d38-7db1-b685-d76bd4cebf47",
+ "kind": "issue",
+ "code": "T17-I1",
+ "title": "The T17 plan target is a gate sentence with no single executable plan command",
+ "body": "The programme row's plan target `SPEC_V2 \u00a712` carries a T17 gate sentence, not a plan gate section with an executable command; the merged closure review collects the five clauses and their tests instead. The dependency order is refused at the draft attempt, not at publish, and this closure does not claim a publish-time check.",
+ "status": "open",
+ "meta": {
+  "owner": "the programme architect (conveyor-e2e)"
+ },
+ "review_at": "2026-12-08",
+ "links": {
+  "cards": [],
+  "decisions": [],
+  "requirements": [
+   "docs/SPEC_V2.md#12"
+  ]
+ }
+}
