@@ -423,11 +423,8 @@ jobs:
               continue
             fi
             count=$((count + 1))
-            # SC2337: `grep -q` exits at its first match, so under `pipefail` the
-            # upstream `git log` can take SIGPIPE (141) and the `if !` inverts a
-            # real sign-off into a false DCO failure. Read the message first.
-            message="$(git log -1 --format=%B "$commit")"
-            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$message"; then
+            body="$(git log -1 --format=%B "$commit")"
+            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$body"; then
               missing="$missing $commit"
             fi
           done < <(git rev-list --no-merges "$range")

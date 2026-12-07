@@ -348,9 +348,12 @@ pub async fn invoke_http(
         let job = request.clone();
         // #1317: the build the action reports is the one THIS process was started with.
         let build = state.config.build_identity();
+        // #1480: the integration credentials the action resolves against, from the same Config.
+        let sources = state.config.integration_sources();
         tokio::spawn(async move {
             let settled =
-                conveyor_actions::invoke_with_build(&pool, registry(), tenant, job, build).await;
+                conveyor_actions::invoke_with_build(&pool, registry(), tenant, job, build, sources)
+                    .await;
             let (outcome, status, body) = match settled {
                 Ok(outcome) => ("done", outcome.status as i32, outcome.body),
                 Err(error) => ("failed", error.status as i32, error.problem(None, None)),
@@ -386,12 +389,14 @@ pub async fn invoke_http(
 
     let started = Instant::now();
     let build = state.config.build_identity();
+    let sources = state.config.integration_sources();
     match conveyor_actions::invoke_with_build(
         &state.pool,
         registry(),
         caller.tenant,
         request,
         build,
+        sources,
     )
     .await
     {
