@@ -172,16 +172,21 @@ impl SourceClaim {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Artefact {
-    /// The claim text (pilot) or the assigned stable id (corpus mode).
+    /// The claim text (pilot) or the assigned stable id (corpus mode). Defaulted so a missing
+    /// one is a named validation error, exactly as `scripts/research.py` names it, rather than
+    /// a parse failure that hides the other violations.
+    #[serde(default)]
     pub claim: String,
     /// One of [`ARTEFACT_KINDS`], when the author names it. The live corpus predates the field;
     /// it is validated when present and never invented by export.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// The repo path, PR, migration, metric or deployment this claim points at.
-    #[serde(rename = "ref")]
+    #[serde(default, rename = "ref")]
     pub reference: String,
-    /// The observation date, ISO `YYYY-MM-DD`.
+    /// The observation date, ISO `YYYY-MM-DD`. Defaulted for the same reason as `claim`: an
+    /// undated artefact is a refusal the validator names, not an unparseable document.
+    #[serde(default)]
     pub date: String,
     /// Free text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
