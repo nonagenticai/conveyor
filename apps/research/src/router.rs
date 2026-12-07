@@ -607,7 +607,7 @@ fn error_code_response(status: StatusCode, code: &str, message: String) -> Respo
 
 /// ISO-8601 UTC. No chrono dependency: the contract treats this field as
 /// volatile (the parity test compares presence, not the captured clock value).
-fn now_iso8601() -> String {
+pub(crate) fn now_iso8601() -> String {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -640,7 +640,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 
 /// A UUIDv7-shaped request id for log correlation. Uniqueness comes from the
 /// millisecond clock plus a process-local counter; it is not a security token.
-fn request_id() -> String {
+pub(crate) fn request_id() -> String {
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
