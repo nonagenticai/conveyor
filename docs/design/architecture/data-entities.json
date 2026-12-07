@@ -18,6 +18,7 @@
   "tenancy_allowlist": {
     "app_user": "global identity row; the tenant scope is carried by membership",
     "commercial_price": "global commercial price list; shared by every tenant",
+    "dependency_registry": "estate dependency registry; a platform fact, never tenant data",
     "gate_kind": "global approval-gate vocabulary; shared by every tenant, like commercial_price",
     "host_registry": "estate host registry; operator documentation, never tenant data",
     "platform_admin": "platform operator grant; deliberately not tenant-scoped",
@@ -1281,6 +1282,16 @@
           "kind": "foreign_key"
         }
       ]
+    },
+    {
+      "table": "dependency_registry",
+      "context": "spine",
+      "created_in": "0151_dependency_registry.sql",
+      "tenancy": "none",
+      "lifecycle": "mutable (updated in place)",
+      "core": false,
+      "notes": "",
+      "relationships": []
     },
     {
       "table": "development_closure",
