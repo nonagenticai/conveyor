@@ -41,6 +41,7 @@ An app-review client can capture a mobile app screen, inspect and assess it with
 
 ## Baseline
 
+- Code baseline: `origin/main@e76813ff05`, measured 2026-12-07; the lane-measured files are cited as `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503`.
 - Code: `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503` (worktree `lane/studio-tools`) · measured 2026-12-07; #1725 measured at `issue/1725@b4243559`.
 - Docs: `docs/plans/05-W2V-ABSORPTION.md` and `docs/plans/03-DELIVERY.md` read at the same worktree ref.
 - Live measurements at the baseline: `analyse.app` exists with its input struct; `analyse.report` exists. No capture ingest, no app-review run and no mobile-specific action exists on either ref.

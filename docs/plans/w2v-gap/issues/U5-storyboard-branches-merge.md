@@ -40,6 +40,7 @@ A producer can fork a storyboard to a hidden child project, diff it against the 
 
 ## Baseline
 
+- Code baseline: `origin/main@e76813ff05`, measured 2026-12-07; the lane-measured files are cited as `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503`.
 - Code: `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503` (worktree `lane/studio-tools`) · measured 2026-12-07; #1804 measured at `issue/1804@494338f2`.
 - Docs: `docs/plans/05-W2V-ABSORPTION.md` and `docs/plans/03-DELIVERY.md` read at the same worktree ref.
 - Live measurements at the baseline: storyboard data exists in the produce blueprints; #1804 supplies panels and versions. No branch, fork, diff or merge action exists on either ref (`grep -rn "merge\|branch" crates/actions/src/*storyboard*` finds nothing; no branch table in `migrations/`).

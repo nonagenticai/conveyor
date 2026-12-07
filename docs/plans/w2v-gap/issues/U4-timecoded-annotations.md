@@ -40,6 +40,7 @@ A reviewer can leave an annotation pinned to a moment of a video run stage and d
 
 ## Baseline
 
+- Code baseline: `origin/main@e76813ff05`, measured 2026-12-07; the lane-measured files are cited as `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503`.
 - Code: `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503` (worktree `lane/studio-tools`, the merge base this artifact set was measured on) · measured 2026-12-07.
 - Docs: `docs/plans/05-W2V-ABSORPTION.md` and `docs/plans/03-DELIVERY.md` read at the same ref (worktree shas differ per blob; re-verify with `git rev-parse 62dd11e2:<path>` at claim).
 - Live measurements at the baseline: no annotation table, no annotation action, no open→applied/dismissed state. `grep -rn "annotation" crates/actions/src` returns only `ops/writes.rs` incident-note code; the w2v `annotations` route has no conveyor counterpart.

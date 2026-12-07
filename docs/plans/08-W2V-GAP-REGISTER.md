@@ -111,7 +111,7 @@ All artefact paths are **to create**.
   annotation UI (U5/#1804 territory).
 - **Nearest capability.** The runs lifecycle and stage I/O surface on `main@29229dce`; there is no
   annotation table today.
-- **Depends.** related: #1804, #1749.
+- **Depends.** related: #1749 (the M5V timeline consumes the pointer), #1802 (recorded video stages are a timecode source); #1804's board notes are out of scope.
 - **Artefacts (to create).** UML `docs/architecture/w2v-gap/models/w2v-gap.uml.json` — the annotations sequence; BPMN `docs/architecture/w2v-gap/review-and-annotation.bpmn` (the review/annotation process); issue draft `docs/plans/w2v-gap/issues/U4-timecoded-annotations.md`.
 
 ### U5 — Storyboard branches and three-way merge
