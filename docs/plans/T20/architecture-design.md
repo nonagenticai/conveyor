@@ -83,9 +83,9 @@ the approved keys.
 
 | ID | Type | Requirement | Source |
 |---|---|---|---|
-| R1 | condition | A position is a seat, not a person: one command parent, `chain ∈ line\|change`, six scope kinds | §4.7, D70 |
+| R1 | condition | A position is a seat, not a person: one command parent, `chain ∈ line\|change`, six scope kinds today; D78 adds `portfolio` as a seventh (design only — no migration; built by D78/U2-U16) | §4.7, D70, D78 |
 | R2 | constraint | A parent is in the same chain at the same or a broader scope (`422 position_scope_violation`); a loop is `422 position_cycle` | §4.7, D70 |
-| R3 | condition | The line chain is tenant → department → job; the change chain is tenant (the portfolio root) → programme → project → work package | §4.7 |
+| R3 | condition | The line chain is tenant → department → job; the change chain is portfolio → programme → project → work package, the tenant seat rooting it until portfolio seats exist (D78 — design only, no migration; built by D78/U2-U16) | §4.7, D78 |
 | R4 | condition | Whole-organisation, programme, project and work-package charts are one read; line seats holding a RACI letter over the scope are overlaid | §4.7, D71 |
 | R5 | constraint | Exactly one `A` per subject (`409 accountable_exists`); at least one `R` (`422 responsible_required`) | §4.7, D72 |
 | R6 | constraint | One seat is never both `A` and `R` (`422 dual_control_same_holder`); two seats held by one person only when the tenant has exactly one active human member | §4.7, D72 |
@@ -145,7 +145,7 @@ are pure joins and are never stored.
 
 | Entity | Key content | Relationships and constraints |
 |---|---|---|
-| `position` | tenant, `chain`, `scope_kind`, five typed scope FKs, `job_id?`, `parent_position_id?`, `holder_user_id?`, `binding_id?`, `title`, `status ∈ open\|active\|closed`, `meta`, `version` | CHECK exactly one scope FK matches the kind (tenant seat: none); self-parent CHECK; unique `(tenant, chain, scope_kind, five FKs, job_id, parent)` `NULLS NOT DISTINCT`; RLS `FORCE` |
+| `position` | tenant, `chain`, `scope_kind`, five typed scope FKs today (a sixth, `portfolio_id`, is design only under D78 — no migration), `job_id?`, `parent_position_id?`, `holder_user_id?`, `binding_id?`, `title`, `status ∈ open\|active\|closed`, `meta`, `version` | CHECK exactly one scope FK matches the kind (tenant seat: none); self-parent CHECK; unique `(tenant, chain, scope_kind, five FKs, job_id, parent)` `NULLS NOT DISTINCT`; RLS `FORCE` |
 | `position_authority` | `position_id`, `action`, `decision_class`, `allowed`, `max_effect`, `updated_by`, `updated_at` | PK `(position_id, action, decision_class)`; action-shape CHECK; `allowed=false` is a withholding row |
 | `position_delegation` | position, from/to user, `authority_class`, `starts_at`, `ends_at`, `revoked_at` | CHECK `ends_at > starts_at`; live index `WHERE revoked_at IS NULL` |
 | `raci_assignment` | tenant, `subject_kind ∈ capability\|department\|programme\|project\|work_package`, `subject_id`, `letter ∈ R\|A\|C\|I`, `position_id`, `meta`, `version` | partial unique `uq_raci_accountable` `WHERE letter = 'A'`; unique `uq_raci_cell (tenant, subject, position, letter)`; RLS `FORCE` |
@@ -171,9 +171,21 @@ root. The schema refuses only a self-parent; the store enforces the two cross-ro
 is in the same chain at the same or a broader scope (`422 position_scope_violation`) and the edge
 does not close a loop (`422 position_cycle`). Both are joins over rows, so neither is a CHECK.
 
-**Chain roots.** The tenant-scoped seat roots both chains. The change chain has no `portfolio`
-scope kind because the tenant row **is** the portfolio, and the programme seat is its first child;
-the line chain then descends through departments to job seats.
+**Chain roots.** The tenant-scoped seat roots both chains today. The programme seat is the change
+chain's first child, and the line chain then descends through departments to job seats.
+
+**Portfolio scope (D78 design change; owner, 2026-12-07).** D78 (2026-12-02) makes the portfolio
+a first-class row holding programmes and solo projects (`portfolio_id` on `programme` and
+`project`; a solo project has `portfolio_id` and no `programme_id`), so the tenant row is no
+longer the portfolio. `portfolio` joins the `scope_kind` vocabulary for seats and bindings that
+must resolve at portfolio level, with a sixth nullable `portfolio_id` FK and the same
+exactly-one-kind CHECK when it is built; the change chain beneath the tenant seat then becomes
+portfolio → programme → project → work package. The portfolio-root resolution is: a benefit or
+decision with no programme/project subject resolves through the portfolio's members, with the
+change chain's `approve` class standing as the default until a portfolio-scoped seat exists. This
+is **design only — no migration; the portfolio mechanics are built by their own units
+(D78/U2-U16)**. Until those units land, the built state is the one above: the tenant seat roots
+both chains and the programme seat is the change chain's first child.
 
 **Uniqueness.** `uq_position` uses `NULLS NOT DISTINCT` so two identical root seats collide instead
 of every all-null parent being treated as different.
@@ -304,7 +316,7 @@ new event kind: a position, authority, RACI or collaboration change is an ordina
 | `position_queue` / `working_set` / `team_queue` | ordered card rows | `card`, `board`, `list`, `lease`, `run`, chain descendants | computed; orderings and exclusions per C5 |
 | `raci.matrix` | subject rows × position cells + `sole_holder` | `raci_assignment` + `position` + the active human count | completeness is derived, never stored |
 | `authority.resolve` | `granted \| withheld \| none`, `via`, `max_effect` | `position_decision_grant_tx` | position grant or live delegation |
-| `benefits.accountable_seat` | seat, `via ∈ raci \| chain`, `depth` | `raci_assignment`, `chain_of_command` | the `A` over project (else programme), else the lowest `approve` seat |
+| `benefits.accountable_seat` | seat, `via ∈ raci \| chain`, `depth` | `raci_assignment`, `chain_of_command` | the `A` over project (else programme), else the lowest `approve` seat; a member with no programme resolves through the portfolio's members (D78 — design only, no migration) |
 | `collaboration.list` / `messages.list` | recorded requests and threads | the two tables | lists page via `next_cursor` (§10.5.5) |
 
 ### B3 — The `/organisation` destinations and the `/design/` studio
@@ -372,7 +384,7 @@ sole-holder mode and the accountable seat; U6 closed the sequence. Each unit is 
 |---|---|---|---|
 | 1 | One command parent or none; never self | FK `position_parent_fk`; CHECK `position_not_its_own_parent`; store cycle check | `422 position_cycle`; constraint violation |
 | 2 | Parent in the same chain at the same or a broader scope | store (cross-row join) | `422 position_scope_violation` |
-| 3 | Exactly one scope FK matching `scope_kind`; tenant seat none | CHECK `position_scope` + five FKs; store validates the target and the work-package kind | constraint violation; store refusal |
+| 3 | Exactly one scope FK matching `scope_kind`; tenant seat none (a sixth, `portfolio_id`, joins the set when D78's portfolio seats are built — design only, no migration) | CHECK `position_scope` + five FKs today; store validates the target and the work-package kind | constraint violation; store refusal |
 | 4 | No duplicate seat | unique `uq_position` `NULLS NOT DISTINCT` | unique violation |
 | 5 | Tenant isolation | RLS `FORCE` + `tenant_isolation`; `security_invoker` view | row invisible; store refuses a foreign subject |
 | 6 | Vacant = no holder and no binding; vacant loses the vote | store/action | `409 position_vacant` |
@@ -390,6 +402,7 @@ sole-holder mode and the accountable seat; U6 closed the sequence. Each unit is 
 | 18 | Benefit accountable seat resolves through RACI or the chain | action/store resolution | `409 position_vacant`; `409 no_authority_in_chain` |
 | 19 | The implementer cannot be the accepting seat | the existing gate check; RACI `A` check where a subject has assignments | the existing separation refusal; sole-holder exception |
 | 20 | No new event kind | governed write writes `event`/`audit_event`; a note is not an event | — |
+| 21 | A benefit or decision with no programme/project subject resolves through the portfolio's members; the change chain's `approve` class is the default until a portfolio-scoped seat exists (D78) | design only — no migration; built by D78/U2-U16 | — (not enforced until built) |
 
 ## Traceability to the plan's units
 
