@@ -423,10 +423,8 @@ jobs:
               continue
             fi
             count=$((count + 1))
-            # SC2337: a producer piped into `grep -q` can die of SIGPIPE under `pipefail`
-            # (the DCO gate would file a race, not a verdict). Read the body, then grep it.
-            message="$(git log -1 --format=%B "$commit")"
-            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$message"; then
+            body="$(git log -1 --format=%B "$commit")"
+            if ! grep -qE '^Signed-off-by: .+ <[^<>@ ]+@[^<> ]+>$' <<< "$body"; then
               missing="$missing $commit"
             fi
           done < <(git rev-list --no-merges "$range")
