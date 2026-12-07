@@ -690,6 +690,26 @@ async fn the_snapshot_allowed_actions_are_the_model_tool_surface_and_the_workspa
         );
     }
 
+    // The patch is the workspace: the producer resets the test-patch paths, stages untracked
+    // files and diffs HEAD through the session.
+    let execs = ops.execs();
+    assert!(
+        execs.iter().any(|argv| {
+            argv.len() > 4
+                && argv[0] == "git"
+                && argv[1] == "checkout"
+                && argv[2] == "HEAD"
+                && argv[3] == "--"
+        }),
+        "the test-patch paths are reset before the diff: {execs:#?}"
+    );
+    assert!(
+        execs
+            .iter()
+            .any(|argv| argv == &["git".to_owned(), "diff".to_owned(), "HEAD".to_owned()]),
+        "the patch is git diff HEAD: {execs:#?}"
+    );
+
     // The message carries the instruction, the problem and the oracle file PATHS — not the
     // source contents, and none of the answer key.
     let text = request.to_string();
