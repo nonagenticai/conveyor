@@ -211,6 +211,62 @@ async fn post(app: &Router, path: &str, body: &Value) -> (StatusCode, Value) {
     )
 }
 
+/// The lock documents each operation's own refusals: a GET carries no body
+/// refusals, a POST carries them. A future edit that puts a body note on a GET
+/// (or omits it on a POST) fails here.
+///
+/// @verify=discovery-lock-refusals-per-operation
+#[test]
+fn the_lock_documents_each_operations_own_refusals() {
+    let lock = conveyor_research::discovery::contract::lock().expect("the lock parses");
+    let codes = |path: &str, method: &str| -> Vec<String> {
+        lock["paths"][path][method]["responses"]
+            .as_object()
+            .expect("a responses object")
+            .keys()
+            .cloned()
+            .collect()
+    };
+
+    for (path, description) in [
+        (
+            "/api/discovery/papers/{id}/references",
+            "a named source lacks references: code source_lacks_graph",
+        ),
+        (
+            "/api/discovery/papers/{id}/citations",
+            "a named source lacks citations: code source_lacks_graph",
+        ),
+    ] {
+        let got = codes(path, "get");
+        assert!(
+            !got.contains(&"400".to_string()) && !got.contains(&"415".to_string()),
+            "a GET has no body to reject: {path} documents {got:?}"
+        );
+        assert_eq!(
+            lock["paths"][path]["get"]["responses"]["422"]["description"]
+                .as_str()
+                .expect("a description"),
+            description,
+            "{path}"
+        );
+    }
+
+    for path in [
+        "/api/discovery/papers/read",
+        "/api/discovery/papers/references",
+        "/api/discovery/papers/citations",
+    ] {
+        let got = codes(path, "post");
+        for code in ["400", "415", "422"] {
+            assert!(
+                got.contains(&code.to_string()),
+                "{path} parses a body and must document {code}: {got:?}"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn every_adapter_declares_what_it_can_do() {
     // @verify=discovery-sources-listed
@@ -346,6 +402,7 @@ async fn a_source_without_graph_support_says_so() {
 ///
 /// @verify=discovery-post-refuses-unknown-fields
 /// @verify=discovery-citations-return-works
+/// @verify=discovery-graph-refuses-unknown-fields
 #[tokio::test]
 async fn the_body_carrying_reads_match_the_path_form() {
     let base = stub_server().await;

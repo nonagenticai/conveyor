@@ -229,6 +229,7 @@ fn the_lean4_toolkit_carries_its_2026_12_07_receipts() {
 ///
 /// @verify=discovery-toolkit-published
 /// @verify=discovery-publish-receipt-read
+/// @verify=discovery-publish-receipt-is-raw
 #[test]
 fn the_discovery_toolkit_is_published_with_its_dated_receipts() {
     let day = live_dir().join("2026-12-07");
