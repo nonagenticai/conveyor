@@ -743,3 +743,464 @@ async fn blog_review_recheck(
     let decision = state.decision();
     Ok(ReviewRecheckOut { state, decision })
 }
+
+// ── B10 (#1722): programme governance, metrics and change control ───────────────────────────
+
+/// The default governance window when a caller names none: the last 90 days.
+const BLOG_METRICS_WINDOW_DAYS: i64 = 90;
+
+fn blog_store_error(
+    action: &'static str,
+) -> impl Fn(conveyor_store::metrics::MetricsStoreError) -> ActionError {
+    move |error| {
+        tracing::error!(%error, action, "blog: metrics store failure");
+        ActionError::internal()
+    }
+}
+
+fn review_decision_kind(actor_kind: &str) -> &'static str {
+    match actor_kind {
+        "user" => "human",
+        "agent" => "agent",
+        _ => "rule",
+    }
+}
+
+/// `blog.metrics` — the blog programme's five measures, composed from the ledgers.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BlogMetricsIn {
+    /// The article project's id; the cost grain and the rework denominator.
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// The blog programme; the tranche roll-up's scope.
+    #[serde(default)]
+    pub programme_id: Option<Uuid>,
+    /// The blog tranche; narrows the flow and names the tranche row.
+    #[serde(default)]
+    pub tranche_id: Option<Uuid>,
+    /// Window start; defaults to 90 days before `until`.
+    #[serde(default)]
+    pub since: Option<chrono::DateTime<chrono::Utc>>,
+    /// Window end; defaults to now.
+    #[serde(default)]
+    pub until: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// One defect class's rework, its terms supplied so the caller divides.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogReworkOut {
+    /// The checklist row the rejection named (`C1`…`C19`).
+    pub checklist_row: String,
+    /// The runs in the window — the ratio's denominator.
+    pub total: i64,
+    /// The runs returned under that row — the numerator.
+    pub rework: i64,
+}
+
+/// One gate's counts over the window.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogGateOut {
+    pub gate: String,
+    pub approved: i64,
+    pub rejected: i64,
+    pub decided: i64,
+    pub with_evidence: i64,
+    pub refused: i64,
+    pub latency_seconds: Option<f64>,
+}
+
+/// The blog tranche's latest recorded review decision.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogTrancheOut {
+    pub id: String,
+    pub number: i32,
+    pub state: String,
+    /// `continue | pause | stop | close`, or `None` when no review has been taken.
+    pub decision: Option<String>,
+}
+
+/// The five measures with their terms. Every figure is a read; nothing is stored.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogMetricsOut {
+    /// Average cycle time per article that reached done in the window.
+    pub cycle_time_seconds: Option<f64>,
+    /// Articles that reached a done list in the window.
+    pub articles_done: i64,
+    /// Rework grouped by the checklist row a rejection named.
+    pub rework: Vec<BlogReworkOut>,
+    /// Inference + tool spend at the article project's grain; `None` when not project-scoped.
+    pub cost_usd: Option<f64>,
+    /// `cost_usd` divided by accepted articles; `None` when either term has no evidence.
+    pub cost_per_accepted_article_usd: Option<f64>,
+    /// `refused / (decided + refused)` across the gates in the window.
+    pub gate_refusal_rate: Option<f64>,
+    /// Per-gate counts, the refusal rate's terms.
+    pub gates: Vec<BlogGateOut>,
+    /// The blog tranche and its latest review decision.
+    pub tranche: Option<BlogTrancheOut>,
+    /// Cards that reached done in the window, scoped to the blog programme/tranche.
+    pub tranche_throughput: i64,
+    /// `false` while the pilot's small-n measures are queries only (B10 open question 4).
+    pub cadence_allowed: bool,
+}
+
+/// Read the blog programme's measures over a window. Writes nothing and stores no roll-up.
+#[crate::action(
+    name = "blog.metrics",
+    version = 1,
+    kind = "internal",
+    scopes = ["portfolio:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_metrics(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: BlogMetricsIn,
+) -> Result<BlogMetricsOut, ActionError> {
+    if input.project_id.is_none() && input.programme_id.is_none() && input.tranche_id.is_none() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "project_id".to_owned(),
+            code: "blog_scope_required".to_owned(),
+            detail: "blog.metrics is read for the blog programme: name its project, programme or \
+                     tranche; a tenant-wide read is not a blog measure"
+                .to_owned(),
+        }]));
+    }
+    let until = input.until.unwrap_or_else(chrono::Utc::now);
+    let since = input
+        .since
+        .unwrap_or_else(|| until - chrono::Duration::days(BLOG_METRICS_WINDOW_DAYS));
+    let metrics = conveyor_store::metrics::blog_metrics_tx(
+        &mut *tx,
+        ctx.tenant,
+        &conveyor_store::metrics::BlogMetricsFilter {
+            project_id: input.project_id,
+            programme_id: input.programme_id,
+            tranche_id: input.tranche_id,
+        },
+        since,
+        until,
+    )
+    .await
+    .map_err(blog_store_error(ctx.action))?;
+    Ok(BlogMetricsOut {
+        cycle_time_seconds: metrics.cycle_time_seconds,
+        articles_done: metrics.articles_done,
+        rework: metrics
+            .rework_by_class
+            .into_iter()
+            .map(|row| BlogReworkOut {
+                checklist_row: row.checklist_row,
+                total: row.total,
+                rework: row.rework,
+            })
+            .collect(),
+        cost_usd: metrics.cost_usd,
+        cost_per_accepted_article_usd: metrics.cost_per_accepted_article_usd,
+        gate_refusal_rate: metrics.gate_refusal_rate,
+        gates: metrics
+            .gates
+            .into_iter()
+            .map(|gate| BlogGateOut {
+                gate: gate.gate,
+                approved: gate.approved,
+                rejected: gate.rejected,
+                decided: gate.decided,
+                with_evidence: gate.with_evidence,
+                refused: gate.refused,
+                latency_seconds: gate.latency_seconds,
+            })
+            .collect(),
+        tranche: metrics.tranche.map(|tranche| BlogTrancheOut {
+            id: tranche.id.to_string(),
+            number: tranche.number,
+            state: tranche.state,
+            decision: tranche.decision,
+        }),
+        tranche_throughput: metrics.tranche_throughput,
+        cadence_allowed: metrics.cadence_allowed,
+    })
+}
+
+/// `blog.rq` — the research-question register rule over a register diff.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BlogRqIn {
+    /// The pinned register ref the check read.
+    pub register_ref: String,
+    /// `true` iff this is the publish PR that carries the article and the register update.
+    pub publish_pr: bool,
+    /// The article slugs this PR publishes.
+    #[serde(default)]
+    pub published_articles: Vec<String>,
+    /// The register at the pinned ref, before the change.
+    #[serde(default)]
+    pub base: Vec<conveyor_domain::blog::RqEntry>,
+    /// The register after the change.
+    #[serde(default)]
+    pub head: Vec<conveyor_domain::blog::RqEntry>,
+}
+
+/// The check's verdict: accepted, else the refusal that names the rule.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct BlogRqOut {
+    pub accepted: bool,
+    pub register_ref: String,
+    pub refusal: Option<String>,
+}
+
+/// Check a register diff: a status moves only in the publish PR carrying its article and evidence.
+#[crate::action(
+    name = "blog.rq",
+    version = 1,
+    kind = "internal",
+    scopes = ["documents:read"],
+    idempotent = true,
+    timeout_ms = 30000,
+    effect = "read",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn blog_rq(
+    _tx: &mut PgConnection,
+    _ctx: HandlerCtx,
+    input: BlogRqIn,
+) -> Result<BlogRqOut, ActionError> {
+    let change = conveyor_domain::blog::RqChange {
+        register_ref: input.register_ref.clone(),
+        publish_pr: input.publish_pr,
+        published_articles: input.published_articles,
+        base: input.base,
+        head: input.head,
+    };
+    let refusal = conveyor_domain::blog::check_rq_change(&change).err();
+    Ok(BlogRqOut {
+        accepted: refusal.is_none(),
+        register_ref: input.register_ref,
+        refusal: refusal.map(|error| error.to_string()),
+    })
+}
+
+/// `review.reject` — record a review refusal with the checklist row it failed.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewRejectIn {
+    /// The gate that refused.
+    pub gate: String,
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
+    #[serde(default)]
+    pub card_id: Option<Uuid>,
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// The review checklist row the article failed (`C1`…`C19`).
+    pub checklist_row: String,
+    /// Why the gate refused; free text stays allowed but does not enter the class rate.
+    pub reason: String,
+    /// The evidence references the refusal cites.
+    #[serde(default)]
+    pub evidence: Vec<String>,
+}
+
+/// The recorded refusal.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewRejectOut {
+    pub approval_id: String,
+    pub gate: String,
+    pub checklist_row: String,
+    pub status: String,
+}
+
+/// Record a rejected review approval (with its defect class) and the gate's refusal row.
+#[crate::action(
+    name = "review.reject",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn review_reject(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReviewRejectIn,
+) -> Result<ReviewRejectOut, ActionError> {
+    if input.gate.trim().is_empty() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "gate".to_owned(),
+            code: "gate_required".to_owned(),
+            detail: "a review refusal names the gate that refused".to_owned(),
+        }]));
+    }
+    if !conveyor_domain::blog::is_checklist_row(&input.checklist_row) {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "checklist_row".to_owned(),
+            code: "checklist_row_out_of_range".to_owned(),
+            detail: "checklist_row is one of C1…C19".to_owned(),
+        }]));
+    }
+    if input.reason.trim().is_empty() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "reason".to_owned(),
+            code: "reason_required".to_owned(),
+            detail: "a refusal is recorded with its reason".to_owned(),
+        }]));
+    }
+    let meta = serde_json::json!({
+        "kind": "rejection",
+        "checklist_row": &input.checklist_row,
+        "reason": &input.reason,
+        "evidence": &input.evidence,
+    });
+    let approval = conveyor_store::approval::record_review_outcome_tx(
+        &mut *tx,
+        ctx.tenant,
+        &conveyor_store::approval::NewReviewOutcome {
+            run_id: input.run_id,
+            card_id: input.card_id,
+            project_id: input.project_id,
+            gate: input.gate.as_str(),
+            status: "rejected",
+            meta,
+            decided_by: ctx.actor_id,
+            decided_by_kind: review_decision_kind(&ctx.actor_kind),
+            note: input.reason.as_str(),
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "review.reject: record the refusal");
+        ActionError::internal()
+    })?;
+    conveyor_store::metrics::record_gate_refusal_tx(
+        &mut *tx,
+        ctx.tenant,
+        &input.gate,
+        "review.reject",
+        &input.reason,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "review.reject: record the gate refusal");
+        ActionError::internal()
+    })?;
+    Ok(ReviewRejectOut {
+        approval_id: approval.id.to_string(),
+        gate: input.gate,
+        checklist_row: input.checklist_row,
+        status: "rejected".to_owned(),
+    })
+}
+
+/// `review.waive` — an exception granted on a gate, counted as an approval, never an edit.
+#[derive(Clone, Debug, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReviewWaiveIn {
+    /// The gate the waiver applies to.
+    pub gate: String,
+    #[serde(default)]
+    pub run_id: Option<Uuid>,
+    #[serde(default)]
+    pub card_id: Option<Uuid>,
+    #[serde(default)]
+    pub project_id: Option<Uuid>,
+    /// The rule or checklist row waived.
+    pub waived_rule: String,
+    /// Why the exception is granted.
+    pub reason: String,
+    /// When the waiver lapses.
+    #[serde(default)]
+    pub expires_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
+/// The recorded waiver.
+#[derive(Clone, Debug, serde::Serialize, schemars::JsonSchema)]
+pub struct ReviewWaiveOut {
+    pub approval_id: String,
+    pub gate: String,
+    pub status: String,
+    pub kind: String,
+}
+
+/// Record a waiver as an approved approval row with `meta.kind = "waiver"`.
+#[crate::action(
+    name = "review.waive",
+    version = 1,
+    kind = "internal",
+    scopes = ["approvals:write"],
+    idempotent = false,
+    timeout_ms = 30000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn review_waive(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: ReviewWaiveIn,
+) -> Result<ReviewWaiveOut, ActionError> {
+    if input.gate.trim().is_empty() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "gate".to_owned(),
+            code: "gate_required".to_owned(),
+            detail: "a waiver names the gate it applies to".to_owned(),
+        }]));
+    }
+    if input.waived_rule.trim().is_empty() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "waived_rule".to_owned(),
+            code: "waived_rule_required".to_owned(),
+            detail: "a waiver names the rule it waives".to_owned(),
+        }]));
+    }
+    if input.reason.trim().is_empty() {
+        return Err(ActionError::invalid_input(vec![FieldError {
+            field: "reason".to_owned(),
+            code: "reason_required".to_owned(),
+            detail: "a waiver is recorded with its reason".to_owned(),
+        }]));
+    }
+    let checklist_row = conveyor_domain::blog::is_checklist_row(&input.waived_rule)
+        .then(|| input.waived_rule.clone());
+    let meta = serde_json::json!({
+        "kind": "waiver",
+        "waived_rule": &input.waived_rule,
+        "checklist_row": checklist_row,
+        "reason": &input.reason,
+        "expires_at": input.expires_at,
+    });
+    let approval = conveyor_store::approval::record_review_outcome_tx(
+        &mut *tx,
+        ctx.tenant,
+        &conveyor_store::approval::NewReviewOutcome {
+            run_id: input.run_id,
+            card_id: input.card_id,
+            project_id: input.project_id,
+            gate: input.gate.as_str(),
+            status: "approved",
+            meta,
+            decided_by: ctx.actor_id,
+            decided_by_kind: review_decision_kind(&ctx.actor_kind),
+            note: input.reason.as_str(),
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "review.waive: record the waiver");
+        ActionError::internal()
+    })?;
+    Ok(ReviewWaiveOut {
+        approval_id: approval.id.to_string(),
+        gate: input.gate,
+        status: "approved".to_owned(),
+        kind: "waiver".to_owned(),
+    })
+}

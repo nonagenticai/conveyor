@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "a8f463d44e9bcc99e82700e74184c787882f347e",
+    "git_sha": "c4bf46a70d2ec2e6bafb96d176bbc0da0440bb73",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 61,
-    "actions": 801,
-    "attrs": 759,
+    "actions": 805,
+    "attrs": 763,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "876e8c1fee6add570c928694575b9c333b0ffdb6acc30baaed4df5e1c17fd1bc",
-    "actions_sha256": "f8297846e708a5ddb09b459605b726e0d651f4a39c8941cf70c1b7f36214b2bd",
-    "actions_json_sha256": "75151e49b55a7ad0ff3cb6affa8e8b465669eb2d7ab35cb9c4de7aabef3eb39d",
+    "actions_sha256": "5db9923072eba64ec38c7b5d943610b9a702e4c464be3b4316bb064ebb224760",
+    "actions_json_sha256": "5010c1caf44dabb9cc768bcdf885859831b99ebc9bafee31eac92f4342b4814a",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2323,6 +2323,21 @@
       "status": "absent"
     },
     {
+      "name": "blog.metrics",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "portfolio:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
       "name": "blog.og_render",
       "source": "attr",
       "kind": "internal",
@@ -2399,6 +2414,21 @@
     },
     {
       "name": "blog.review_recheck",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "documents:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "blog.rq",
       "source": "attr",
       "kind": "internal",
       "effect": "read",
@@ -10440,6 +10470,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.reject",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "review.waive",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "approvals:write"
       ],
       "metadata_complete": true,
       "status": "absent"
