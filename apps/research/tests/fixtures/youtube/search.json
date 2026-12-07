@@ -1,0 +1,237 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "RahcQ4duQ1q-KTl6BWONsA40Tg8",
+  "nextPageToken": "CAUQAA",
+  "regionCode": "NL",
+  "pageInfo": {
+    "totalResults": 1000000,
+    "resultsPerPage": 5
+  },
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "etag": "B4Kc0fLHRhemW099NpON8tpT_IY",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "O5vzLKg7y-k"
+      },
+      "snippet": {
+        "publishedAt": "2015-03-12T19:40:55Z",
+        "channelId": "UCBa5G_ESCn8Yd4vw5U-gIcg",
+        "title": "Stanford Seminar - The Rust Programming Language",
+        "description": "\"The Rust Programming Language\" - Aaron Turon of Mozilla Colloquium on Computer Systems Seminar Series (EE380) presents ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/O5vzLKg7y-k/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/O5vzLKg7y-k/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/O5vzLKg7y-k/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/O5vzLKg7y-k/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/O5vzLKg7y-k/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Stanford Online",
+        "liveBroadcastContent": "none",
+        "publishTime": "2015-03-12T19:40:55Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "g0FG8pU4P6gjrLyBqsQybID0gCw",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "TSn2vCNvFkU"
+      },
+      "snippet": {
+        "publishedAt": "2026-08-01T15:00:05Z",
+        "channelId": "UCUvkPEm38w6pq8w5QYgtPPw",
+        "title": "How to Learn Rust (For Hackers)",
+        "description": "Learn hacking with me, one step at a time: https://cyberflow-academy.github.io/?v=how-to-learn-rust-for-hackers See every ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/TSn2vCNvFkU/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/TSn2vCNvFkU/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/TSn2vCNvFkU/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/TSn2vCNvFkU/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/TSn2vCNvFkU/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "CyberFlow",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-08-01T15:00:05Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "yZ2Rn5gN9rkD2QkFk2Aq2jVNjiM",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "fMWThgQmibw"
+      },
+      "snippet": {
+        "publishedAt": "2026-11-05T12:38:35Z",
+        "channelId": "UCa4bTXWVuhtMJh6bQXAK38A",
+        "title": "The Complete Rust Ecosystem Explained (Why Rust is the Future)",
+        "description": "In this video, Cloud X Berry explains the Rust ecosystem in a simple and beginner-friendly way. AI can generate a working ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          },
+          "uhd": {
+            "url": "https://i.ytimg.com/vi/fMWThgQmibw/uhddefault.jpg",
+            "width": 3840,
+            "height": 2160
+          }
+        },
+        "channelTitle": "Cloud X Berry",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-11-05T12:38:35Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "BTDkG_qqtustN_iMlVv1yp32G8w",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "br3GIIQeefY"
+      },
+      "snippet": {
+        "publishedAt": "2022-06-30T15:59:57Z",
+        "channelId": "UCUMwY9iS8oMyWDYIe6_RmoA",
+        "title": "Rust for the impatient",
+        "description": "A 10-minute lightning talk taking you from zero to Rust! Get Rust training from Let's Get Rusty: ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/br3GIIQeefY/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/br3GIIQeefY/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/br3GIIQeefY/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/br3GIIQeefY/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/br3GIIQeefY/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "No Boilerplate",
+        "liveBroadcastContent": "none",
+        "publishTime": "2022-06-30T15:59:57Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "4cAwPdluXeu0IgzbZN_IV_cR2Gk",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "zkOSTnzFbUo"
+      },
+      "snippet": {
+        "publishedAt": "2026-10-25T14:42:18Z",
+        "channelId": "UCYy1LoLnpsTSTDBWDdRu49A",
+        "title": "How to Learn Rust in 2026 (Step by Step Roadmap)",
+        "description": "Want to learn Rust but don't know where to start? This step-by-step Rust programming roadmap shows you what to learn, in what ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/zkOSTnzFbUo/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/zkOSTnzFbUo/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/zkOSTnzFbUo/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/zkOSTnzFbUo/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/zkOSTnzFbUo/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Byte Without Bite",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-10-25T14:42:18Z"
+      }
+    }
+  ]
+}
