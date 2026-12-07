@@ -650,6 +650,9 @@ mod tests {
                 // #1735 P1: the benchmark case session's ref on the measured case; the comment
                 // records the owner's 2026-12-06 test-material exception (0150_benchmark_case_session.sql).
                 (150, "benchmark case session".to_owned()),
+                // #1444 P2: the estate's dependency/endpoint health registry — a platform fact
+                // with no tenant_id, no RLS and no seeded rows (0151_dependency_registry.sql).
+                (151, "dependency registry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
