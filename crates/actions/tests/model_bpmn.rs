@@ -119,7 +119,7 @@ fn scan(
         .unwrap_or(&qualified)
         .to_owned();
     *counts.entry(local.clone()).or_default() += 1;
-    if local != "sequenceFlow" {
+    if local != "sequenceFlow" && local != "messageFlow" {
         return;
     }
     let mut id = String::new();
@@ -218,6 +218,34 @@ async fn models_export_bpmn_writes_a_document_that_reparses_to_the_same_graph() 
         ));
     }
 
+    // A message flow is a `tCollaboration` member, not a process `flowElement`: the export
+    // must carry it in a collaboration the official schema accepts (conveyor#1692).
+    let mut modelled_messages = Vec::new();
+    let (status, body) = running
+        .invoke(
+            "model_relationships.create",
+            TOKEN,
+            json!({
+                "model_id": model_id,
+                "kind": "message_flow",
+                "source_id": elements["task"],
+                "target_id": elements["end_event"],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    modelled_messages.push((
+        output(&body)["id"]
+            .as_str()
+            .expect("relationship id")
+            .to_owned(),
+        elements["task"].clone(),
+        elements["end_event"].clone(),
+    ));
+
     let (status, body) = running
         .invoke(
             "models.export_bpmn",
@@ -244,6 +272,27 @@ async fn models_export_bpmn_writes_a_document_that_reparses_to_the_same_graph() 
     );
     assert!(xml.contains("<bpmn:definitions"), "{xml}");
     assert!(xml.contains("<bpmn:process"), "{xml}");
+    // The message flow is a collaboration member; a process flowElement would be schema-invalid
+    // (vendor/bpmn20/xsd/Semantic.xsd: tMessageFlow is not in the flowElement substitution group).
+    let message_id = &modelled_messages[0].0;
+    let process_block = xml
+        .split("<bpmn:process")
+        .nth(1)
+        .and_then(|rest| rest.split("</bpmn:process>").next())
+        .expect("the process block");
+    assert!(
+        !process_block.contains(&format!("r_{message_id}")),
+        "a message flow is never written inside the process: {xml}"
+    );
+    let collaboration_block = xml
+        .split("<bpmn:collaboration")
+        .nth(1)
+        .and_then(|rest| rest.split("</bpmn:collaboration>").next())
+        .expect("a collaboration carries the message flow");
+    assert!(
+        collaboration_block.contains(&format!("r_{message_id}")),
+        "the message flow sits in the collaboration: {xml}"
+    );
     for id in elements.values() {
         assert!(
             xml.contains(&format!("e_{id}")),
@@ -270,6 +319,7 @@ async fn models_export_bpmn_writes_a_document_that_reparses_to_the_same_graph() 
         ("exclusiveGateway", 1),
         ("endEvent", 1),
         ("sequenceFlow", modelled_flows.len() as i64),
+        ("messageFlow", modelled_messages.len() as i64),
     ] {
         assert_eq!(
             counts.get(kind).copied().unwrap_or_default(),
@@ -277,8 +327,12 @@ async fn models_export_bpmn_writes_a_document_that_reparses_to_the_same_graph() 
             "the document carries {expected} {kind}: {xml}"
         );
     }
-    assert_eq!(parsed_flows.len(), modelled_flows.len());
-    for (id, source, target) in &modelled_flows {
+    assert_eq!(
+        parsed_flows.len(),
+        modelled_flows.len() + modelled_messages.len(),
+        "the parsed flows are the model's own, sequence and message alike: {xml}"
+    );
+    for (id, source, target) in modelled_flows.iter().chain(&modelled_messages) {
         assert_eq!(
             parsed_flows.get(&format!("r_{id}")),
             Some(&(format!("e_{source}"), format!("e_{target}"))),

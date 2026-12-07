@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="definitions" targetNamespace="http://conveyor.internal/bpmn" exporter="conveyor">
+  <bpmn:process id="process" isExecutable="false">
+    <bpmn:startEvent id="e_start" name="Received"/>
+    <bpmn:task id="e_task" name="Check stock"/>
+    <bpmn:endEvent id="e_end" name="Closed"/>
+    <bpmn:sequenceFlow id="r_1" sourceRef="e_start" targetRef="e_task"/>
+    <bpmn:sequenceFlow id="r_2" sourceRef="e_task" targetRef="e_end"/>
+  </bpmn:process>
+  <bpmn:collaboration id="collaboration">
+    <bpmn:messageFlow id="r_3" sourceRef="e_task" targetRef="e_end"/>
+  </bpmn:collaboration>
+</bpmn:definitions>

@@ -183,40 +183,58 @@ pub fn export_bpmn(model: &ModelSnapshot) -> Result<BpmnExport, RenderError> {
 
     let mut relationships: Vec<&SnapshotRelationship> = model.relationships.iter().collect();
     relationships.sort_by_key(|relationship| relationship.id);
+    let mut sequence_flows: Vec<&SnapshotRelationship> = Vec::new();
+    let mut message_flows: Vec<&SnapshotRelationship> = Vec::new();
     for relationship in relationships {
-        let bpmn_name = match relationship.kind.as_str() {
-            "sequence_flow" => "bpmn:sequenceFlow",
-            "message_flow" => "bpmn:messageFlow",
-            _ => {
-                unsupported.push(note(
-                    "relationship",
-                    &format!("r_{}", relationship.id),
-                    &format!(
-                        "relationship kind {:?} is not exported as a BPMN 2.0 flow",
-                        relationship.kind
-                    ),
-                ));
-                continue;
-            }
-        };
-        // A flow is written even when an end does not resolve: the export mirrors the graph,
-        // and the validator reports the dangling end.
-        let name = relationship
+        match relationship.kind.as_str() {
+            "sequence_flow" => sequence_flows.push(relationship),
+            "message_flow" => message_flows.push(relationship),
+            _ => unsupported.push(note(
+                "relationship",
+                &format!("r_{}", relationship.id),
+                &format!(
+                    "relationship kind {:?} is not exported as a BPMN 2.0 flow",
+                    relationship.kind
+                ),
+            )),
+        }
+    }
+    // A flow is written even when an end does not resolve: the export mirrors the graph,
+    // and the validator reports the dangling end.
+    let flow_name = |relationship: &SnapshotRelationship| {
+        relationship
             .meta
             .get("name")
             .and_then(Value::as_str)
-            .filter(|name| !name.trim().is_empty());
-        let name = match name {
-            Some(name) => format!(" name=\"{}\"", escape(name)),
-            None => String::new(),
-        };
+            .filter(|name| !name.trim().is_empty())
+            .map(|name| format!(" name=\"{}\"", escape(name)))
+            .unwrap_or_default()
+    };
+    for relationship in &sequence_flows {
+        let name = flow_name(relationship);
         xml.push_str(&format!(
-            "    <{bpmn_name} id=\"r_{}\" sourceRef=\"e_{}\" targetRef=\"e_{}\"{name}/>\n",
+            "    <bpmn:sequenceFlow id=\"r_{}\" sourceRef=\"e_{}\" targetRef=\"e_{}\"{name}/>\n",
             relationship.id, relationship.source_id, relationship.target_id
         ));
     }
 
-    xml.push_str("  </bpmn:process>\n</bpmn:definitions>\n");
+    xml.push_str("  </bpmn:process>\n");
+    // A message flow is a `tCollaboration` member, never a process `flowElement`: the official
+    // schema gives `tProcess` the `flowElement` substitution group and `tMessageFlow` is not in
+    // it (vendor/bpmn20/xsd/Semantic.xsd). It is exported in its own collaboration, so the
+    // document validates and a re-parse keeps the relationship.
+    if !message_flows.is_empty() {
+        xml.push_str("  <bpmn:collaboration id=\"collaboration\">\n");
+        for relationship in &message_flows {
+            let name = flow_name(relationship);
+            xml.push_str(&format!(
+                "    <bpmn:messageFlow id=\"r_{}\" sourceRef=\"e_{}\" targetRef=\"e_{}\"{name}/>\n",
+                relationship.id, relationship.source_id, relationship.target_id
+            ));
+        }
+        xml.push_str("  </bpmn:collaboration>\n");
+    }
+    xml.push_str("</bpmn:definitions>\n");
     Ok(BpmnExport { xml, unsupported })
 }
 
