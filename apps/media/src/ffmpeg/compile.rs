@@ -740,10 +740,11 @@ impl ShotCaptions {
                 shots.len()
             ))
         })?;
-        // The cue timeline is the shot's declared span (`seconds`), and the film bus is the
-        // cumulative declared spans. A shot with `clip_out_seconds` is retimed by `speed` and
-        // occupies a different span on the film; mapping declared-time cues onto it would place
-        // them at the wrong film time, so that variant is refused rather than silently shifted.
+        // The cue timeline is the shot's declared span (`seconds`), and the cue's local times are
+        // mapped onto the film at the shot's actual start (cumulative `duration`, so a retimed
+        // earlier shot cannot shift them). A captioned shot that is itself retimed by `speed` and
+        // `clip_out_seconds` would make its declared local times ambiguous, so that variant is
+        // refused rather than silently shifted.
         if (shot.duration - shot.seconds).abs() > 1e-9 {
             return Err(refuse(
                 code::CAPTIONS,
@@ -1049,7 +1050,11 @@ fn caption_srt(shots: &[Shot], captions: &[ShotCaptions]) -> String {
                 );
             }
         }
-        film_start += shot.seconds;
+        // The film bus is the encoded parts' timeline: each shot occupies `duration` (the
+        // declared span after `clip_out_seconds`/`speed`), not the declared `seconds`. A
+        // captionless shot before a captioned one may therefore be retimed without shifting the
+        // later cues; only the captioned shot itself must be un-retimed (checked at parse).
+        film_start += shot.duration;
     }
     srt
 }
@@ -1534,30 +1539,69 @@ mod tests {
         code::GRADING,
         json!({"shots": [{"id": "s1", "seconds": 1.0, "adjust": {"contrast": 1.2}}]})
     );
-    // @verify=captions-5
+    /// The film start of a captioned shot is the sum of the encoded parts' `duration`, not the
+    /// declared `seconds`: a retimed (clip_out) shot before it must not shift its cues. Pure, so it
+    /// runs even where ffmpeg is absent.
     #[test]
-    fn overlay_muxes_a_subtitle_track() {
+    fn caption_srt_uses_the_encoded_durations() {
+        let shot = |seconds: f64, duration: f64| Shot {
+            id: "s".to_string(),
+            line_id: None,
+            source: Source::Card,
+            seconds,
+            lead: 0.0,
+            window: 0.0,
+            duration,
+            speed: 1.0,
+            fit: Fit::Contain,
+            target_fps: None,
+        };
+        // Shot 0 is declared 1.0s but occupies 0.75s on the film (a clip_out retime).
+        let shots = vec![shot(1.0, 0.75), shot(1.0, 1.0)];
+        let captions = vec![ShotCaptions {
+            shot_index: 1,
+            cues: vec![CaptionCue {
+                start: 0.2,
+                end: 0.8,
+                text: "one".to_string(),
+                _words: None,
+            }],
+        }];
+        let srt = caption_srt(&shots, &captions);
+        assert!(
+            srt.contains("00:00:00,950 --> 00:00:01,550"),
+            "the cue starts at shot 1's film start (0.75s) plus its local onset: {srt}"
+        );
+    }
+
+    // @verify=captions-5
+    #[tokio::test]
+    async fn overlay_muxes_a_subtitle_track() {
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping the end-to-end case");
+            return;
+        }
         let config = scratch("captions-overlay");
+        colour_clip(&config.work_dir, "red.mp4", "red").await;
+        colour_clip(&config.work_dir, "blue.mp4", "blue").await;
+        // Shot 0 is retimed by clip_out (0.25..1.0 = 0.75s); shot 1 is captioned. The cue must
+        // land at shot 1's film start (cumulative `duration`), not at the declared-seconds sum.
         let params = json!({
+            "name": "captioned.mp4",
             "shots": [
-                {"id": "s1", "seconds": 1.0},
-                {"id": "s2", "seconds": 2.0}
+                {"id": "s1", "seconds": 1.0, "video_url": "red.mp4",
+                 "clip_lead_seconds": 0.25, "clip_out_seconds": 1.0},
+                {"id": "s2", "seconds": 1.0, "video_url": "blue.mp4"}
             ],
             "captions": [
-                {"shot_index": 0, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]},
-                {"shot_index": 1, "cues": [{"start": 0.0, "end": 1.5, "text": "two"}]}
+                {"shot_index": 1, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]}
             ]
         });
         let plan = Plan::parse(&params, &config.work_dir).expect("overlay captions parse");
-
         let srt = caption_srt(&plan.shots, &plan.captions);
         assert!(
-            srt.contains("00:00:00,200 --> 00:00:00,800"),
-            "shot 0's cue sits after shot 0's film start: {srt}"
-        );
-        assert!(
-            srt.contains("00:00:01,000 --> 00:00:02,500"),
-            "shot 1's cue sits after shot 0's 1.0s: {srt}"
+            srt.contains("00:00:00,950 --> 00:00:01,550"),
+            "the cue starts at shot 1's film start (0.75s) plus its local onset: {srt}"
         );
 
         let args = caption_mux_args(
@@ -1573,6 +1617,66 @@ mod tests {
         assert!(
             args.contains(&"captions.srt".to_string()),
             "the mux reads the generated SRT: {args:?}"
+        );
+
+        // The real proof: compile the film and read the output's subtitle stream back.
+        let result = compile(&params, &config)
+            .await
+            .expect("the captioned compile");
+        assert_eq!(result["status"], json!("completed"));
+        let output = config.out_dir.join("captioned.mp4");
+        assert!(output.is_file(), "the captioned film lands in out_dir");
+
+        let probe = process::run(
+            "ffprobe",
+            &strings(&[
+                "-v",
+                "error",
+                "-select_streams",
+                "s",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "default=nw=1:nk=1",
+                &output.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffprobe runs");
+        assert!(probe.ok(), "probing the subtitle stream: {}", probe.tail());
+        assert_eq!(
+            String::from_utf8_lossy(&probe.stdout).trim(),
+            "mov_text",
+            "the output carries a selectable subtitle stream"
+        );
+
+        let extracted = config.work_dir.join("extracted.srt");
+        let finished = process::run(
+            "ffmpeg",
+            &strings(&[
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                &output.display().to_string(),
+                "-map",
+                "0:s:0",
+                "-f",
+                "srt",
+                &extracted.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffmpeg runs");
+        assert!(
+            finished.ok(),
+            "extracting the subtitle track: {}",
+            finished.tail()
+        );
+        let track = std::fs::read_to_string(&extracted).expect("the extracted subtitle text");
+        assert!(
+            track.contains("one"),
+            "the muxed track carries the cue text: {track}"
         );
     }
 
