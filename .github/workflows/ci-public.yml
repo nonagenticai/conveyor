@@ -173,6 +173,40 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
+  # The Lean delivery model and its negative controls (#1756). The model is core Lean and lives
+  # under docs/, so this job is deliberately not path-filtered: a docs-only PR can change it, and
+  # `checks` reads this job's result before its docs-only short-circuit. It installs the prover's
+  # own toolchain (measured 2026-12-07: Lean 4.30.0-rc2, autoImplicit=false) and runs the same
+  # sources the prover elaborates.
+  lean-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.elan
+          key: lean-${{ runner.os }}-4.30.0-rc2
+      - name: install the prover's Lean toolchain
+        run: |
+          set -euo pipefail
+          if [ ! -x "$HOME/.elan/bin/lean" ]; then
+            curl -sSfL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 \
+              https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+            sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.30.0-rc2
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: the model, the controls and the mutation
+        run: |
+          set -euo pipefail
+          lean --version
+          sha256sum docs/spec/lean/DeliveryModel.lean
+          bash scripts/lean/check-model.sh local
+      - name: the job is required by checks, not merely present
+        run: bash scripts/ci/tests/lean_model_workflow.sh
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same four shards the merge queue runs, so a green code PR cannot first fail in the
@@ -898,7 +932,7 @@ jobs:
   # the file's own classify comment records what a MISSING required context costs (every queued
   # PR sits in AWAITING_CHECKS forever). A docs-only PR skips the code gates by design and passes.
   checks:
-    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract]
+    needs: [classify, checks-fast, checks-shard, evidence-ratchet, delivery-governance, pr-contract, lean-model]
     if: ${{ always() && !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -914,6 +948,7 @@ jobs:
           RATCHET_RESULT: ${{ needs.evidence-ratchet.result }}
           GOVERNANCE_RESULT: ${{ needs.delivery-governance.result }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          LEAN_RESULT: ${{ needs.lean-model.result }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           EVENT_NAME: ${{ github.event_name }}
@@ -942,6 +977,12 @@ jobs:
             fi
           elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
+            exit 1
+          fi
+          # The Lean model lives under docs/, so a docs-only PR can change it; this result is
+          # read before the docs-only short-circuit for the same reason as the ratchet above.
+          if [ "${LEAN_RESULT}" != "success" ]; then
+            echo "::error::lean-model finished '${LEAN_RESULT}', not 'success'"
             exit 1
           fi
           if [ "${DOCS_ONLY}" = "true" ]; then
