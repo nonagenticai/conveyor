@@ -1,0 +1,43 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "W2V-GAP",
+  "sources": [
+    "the w2v \u2192 conveyor gap register, measured 2026-12-07: six unowned units U1\u2013U6 (/tmp/w2v-gap-input.md in the authoring session; U1 captions, U2 music bed, U3 review inbox, U4 annotations, U5 storyboard branches, U6 app review)",
+    "w2v_orchestrator/src/api/routes/{annotations,review_inbox,tenancy/music,storyboard}.py \u2014 the read-only reference route shapes and lifecycle rules for U2\u2013U5",
+    "crates/actions/src/media.rs and crates/actions/src/documents/ \u2014 the existing media and document actions reused by U1, U2 and U6",
+    "crates/store/src/runner.rs and docs/architecture/studio/ \u2014 job/artefact reads and the #1804 storyboard panels/versions surface extended by U5",
+    "apps/media (ffmpeg and browser executor) and apps/web/src/screens/studio \u2014 the executor and pane surface the six units extend",
+    "issues #1804 (storyboard panels/versions, no branches), #1802 (media record executor), #1749 (timeline editor, not this set)",
+    "docs/SPEC_V2.md \u00a78.1 (the artefact standard)"
+  ],
+  "models": [
+    {
+      "path": "models/w2v-gap.uml.json"
+    }
+  ],
+  "artefacts": [],
+  "processes": [],
+  "notation": {
+    "uml": {
+      "required": false,
+      "keys": [],
+      "reason": "The subject is software structure and ordered behaviour \u2014 six unit components over the existing conveyor actions/executor/documents/store, their external services (ASR, narrative model, object storage), and one sequence per unit \u2014 so the component and sequence diagram families are the legitimate ones. The adopted standard has no artifact_type_key naming either family: its only UML-named diagram rows are business_use_case (B/HLD) and application_use_case (C/HLD), and this subject is neither an actor-goal set nor a use-case model. The model is authored as a draft register unit; the binding and type key wait on programme-architect per the uml-modeller Procedure step 1 and Refusal 'the standard has no UML diagram type at the project's phase/plateau'. No type is invented here.",
+      "sources": [
+        "crates/store/src/architecture.rs \u2014 the seeded diagram rows (application_communication, application_use_case, process_application_realization, application_migration, software_distribution at C/HLD; business_use_case and process_flow at B/HLD)",
+        "the uml-modeller skill, Procedure step 1 and the refused-invention clause"
+      ]
+    },
+    "bpmn": {
+      "required": false,
+      "keys": [],
+      "reason": "The review and annotation lifecycle is a real human process (author/reviewer lanes, needs-review \u2192 annotate \u2192 apply/dismiss \u2192 re-review, ends resolved/dismissed), so a draft BPMN is warranted; review-and-annotation.bpmn records it. No process_flow key exists at this register's phase/plateau (the standard seeds process_flow at B/HLD only), so no typed artefact is created. The draft stays un-ingested and unreviewed until the procedure gates are passed; no type is invented.",
+      "sources": [
+        "docs/architecture/w2v-gap/review-and-annotation.bpmn \u2014 the draft process, authored without a process_flow binding",
+        "the bpmn-modeller skill, Procedure step 1 and the refused-invention clause"
+      ]
+    }
+  },
+  "notes": [
+    "model-artefacts.py --check --project W2V-GAP exits 1 with 'no artefact binds this model' BY DESIGN: 'artefacts' is empty and the standard has no artifact_type_key for component/sequence at this phase. --self-test and --coverage --check stay green; the binding waits on programme-architect."
+  ]
+}

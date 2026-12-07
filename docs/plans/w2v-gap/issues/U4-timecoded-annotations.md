@@ -24,10 +24,10 @@ A reviewer can leave an annotation pinned to a moment of a video run stage and d
 | Kind | Reference | Resolves at |
 |---|---|---|
 | Register | `docs/plans/08-W2V-GAP-REGISTER.md` § U4 | **to create** |
-| Absorption | `docs/plans/05-W2V-ABSORPTION.md` § annotations | main@62dd11e2 |
-| Code | `crates/actions/src/ops/writes.rs` — the only existing `annotation` symbols are ops-incident notes, not run annotations | main@62dd11e2 |
-| Code | `crates/runner/src/session.rs` — runner event annotations are log events, not reviewable stage annotations | main@62dd11e2 |
-| Code | `crates/actions/src/media.rs` — playable video stage surface the timecode validates against | main@62dd11e2 |
+| Absorption | `docs/plans/05-W2V-ABSORPTION.md` § annotations | lane/studio-tools@62dd11e2 |
+| Code | `crates/actions/src/ops/writes.rs` — the only existing `annotation` symbols are ops-incident notes, not run annotations | lane/studio-tools@62dd11e2 |
+| Code | `crates/runner/src/session.rs` — runner event annotations are log events, not reviewable stage annotations | lane/studio-tools@62dd11e2 |
+| Code | `crates/actions/src/media.rs` — playable video stage surface the timecode validates against | lane/studio-tools@62dd11e2 |
 | Code | `crates/actions/src/annotations.rs` — CRUD + lifecycle actions | **to create** |
 | Migration | `migrations/` — new `run_annotation` table and state column | **to create** (next free number) |
 | Data | `docs/design/data/actions.json` — regenerated for the new actions | regenerated at delivery |
@@ -40,7 +40,7 @@ A reviewer can leave an annotation pinned to a moment of a video run stage and d
 
 ## Baseline
 
-- Code: `main@62dd11e2915572eda48955234b52cdb76341f503` (worktree `lane/studio-tools`, the merge base this artifact set was measured on) · measured 2026-12-07.
+- Code: `lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503` (worktree `lane/studio-tools`, the merge base this artifact set was measured on) · measured 2026-12-07.
 - Docs: `docs/plans/05-W2V-ABSORPTION.md` and `docs/plans/03-DELIVERY.md` read at the same ref (worktree shas differ per blob; re-verify with `git rev-parse 62dd11e2:<path>` at claim).
 - Live measurements at the baseline: no annotation table, no annotation action, no open→applied/dismissed state. `grep -rn "annotation" crates/actions/src` returns only `ops/writes.rs` incident-note code; the w2v `annotations` route has no conveyor counterpart.
 
@@ -48,8 +48,8 @@ A reviewer can leave an annotation pinned to a moment of a video run stage and d
 
 | Part | State | Evidence |
 |---|---|---|
-| P1 — annotation store, create/list/update, tenant-scoped | ABSENT | `grep -rn "annotation" crates/actions/src` → only ops-incident notes; no `run_annotation` migration at `migrations/`@62dd11e2 |
-| P2 — timecode on video stages | ABSENT | no timecode field or media-duration validation in `crates/actions/src/media.rs`@62dd11e2 |
+| P1 — annotation store, create/list/update, tenant-scoped | ABSENT | `grep -rn "annotation" crates/actions/src` → only ops-incident notes; no `run_annotation` migration at `migrations/`@lane/studio-tools@62dd11e2 |
+| P2 — timecode on video stages | ABSENT | no timecode field or media-duration validation in `crates/actions/src/media.rs`@lane/studio-tools@62dd11e2 |
 | P3 — open→applied/dismissed lifecycle | ABSENT | no state column or apply/dismiss action in the tree at 62dd11e2 |
 
 ## User story
@@ -154,9 +154,9 @@ Every `#N` above resolves; no `blocked-by`, so no `Blocker:` line.
 - [x] **Independent** — new files `crates/actions/src/annotations.rs`, one migration and one test file; it adds no `blocked-by` and touches neither the editor nor the recording executor.
 - [x] **Negotiable** — the outcome (timecoded review annotations with a terminal lifecycle) is fixed; action names, table columns and the resolution-reference shape are settled in the delivery PR.
 - [x] **Valuable** — closes measured gap 6 and unowned unit U4 in the w2v gap input; annotation state is the input the review inbox (U3) reads.
-- [x] **Estimable** — baseline `main@62dd11e2` measured 2026-12-07, five actions, one table, one test file; the only unknowns are naming, not discovery.
+- [x] **Estimable** — baseline `lane/studio-tools@62dd11e2` measured 2026-12-07, five actions, one table, one test file; the only unknowns are naming, not discovery.
 - [x] **Small** — one migration, one action module, one test file, one PR; it excludes the timeline (#1749) and recording (#1802).
-- [x] **Testable** — six scenarios `P1.1`–`P3.2`, each with a `crates/actions/tests/annotations.rs` test at the path named on its `Verify:` line.
+- [x] **Testable** — seven scenarios `P1.1`–`P3.2`, each with a `crates/actions/tests/annotations.rs` test at the path named on its `Verify:` line.
 
 - [x] Baseline named and the register/absorption refs recorded.
 - [x] Every path resolves at its ref or is marked `to create`; every `#N` resolves.
@@ -190,10 +190,12 @@ Every `#N` above resolves; no `blocked-by`, so no `Blocker:` line.
 - The M5V multi-track timeline editor (**owned by #1749**): U4 stores a timecode and a resolution reference; it does not trim, split, ripple or undo.
 - Authenticated browser recording (**#1802**); annotations attach to stages that already exist.
 - The review inbox queue and its 24 h reminder (U3), and captions (U1); U4 emits the state those units read.
+- Storyboard-level notes/annotations on #1804's board — U4 annotates run stages only, never the board.
+- #1725's `produce.*` estate: U4 reads the stage/run surface and changes no produce action or blueprint.
 
 ## Deployment prerequisite
 
-Yes for the live scenario only: creating and reading annotations on a deployed run waits on the repository's deployment gate. Construction and all six local scenarios do not.
+Yes for the live scenario only: creating and reading annotations on a deployed run waits on the repository's deployment gate. Construction and all seven local scenarios do not.
 
 ## Open questions
 
