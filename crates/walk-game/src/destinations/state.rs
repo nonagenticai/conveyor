@@ -65,6 +65,26 @@ pub struct ActionForm {
     pub attempts: u32,
 }
 
+/// The state of the job-artefact read a console action produced (P2).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ArtefactsStatus {
+    /// `GET /api/jobs/{id}/artefacts` is in flight.
+    Loading,
+    /// The route answered with the artefact list (`name, content_type, bytes, sha256`).
+    Ready(Vec<Value>),
+    /// The refusal, verbatim (a 404 unknown job, a 503 unconfigured store, …).
+    Failed(String),
+}
+
+/// The artefact panel's state for the job the console produced.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Artefacts {
+    /// The job the console's invocation produced.
+    pub job_id: String,
+    /// The list read's state.
+    pub status: ArtefactsStatus,
+}
+
 /// The open screen.
 #[derive(Debug, Clone)]
 pub struct Open {
@@ -114,6 +134,10 @@ pub struct State {
     pub write: Option<ActionForm>,
     /// The console's selected action (only on a `console` screen).
     pub console: Option<ActionForm>,
+    /// The job the console produced and its artefact list (P2).
+    pub artefacts: Option<Artefacts>,
+    /// The last artefact-download refusal or success, verbatim.
+    pub download_outcome: Option<String>,
     /// The open board action (a card/lane sheet or the move picker).
     pub board: Option<BoardAction>,
     /// The board's live topic, when the open screen subscribes.
@@ -140,6 +164,8 @@ impl State {
             reads: Vec::new(),
             write: None,
             console: None,
+            artefacts: None,
+            download_outcome: None,
             board: None,
             live_topic: None,
             writes: 0,
@@ -207,6 +233,8 @@ pub fn open(path: &str) -> bool {
         state.reads = vec![ReadStatus::Idle; reads.len()];
         state.write = None;
         state.console = None;
+        state.artefacts = None;
+        state.download_outcome = None;
         state.board = None;
         state.live_topic = None;
         state.subscribed = None;
@@ -248,6 +276,8 @@ pub fn close() {
         state.reads.clear();
         state.write = None;
         state.console = None;
+        state.artefacts = None;
+        state.download_outcome = None;
         state.board = None;
         state.live_topic = None;
         state.subscribed = None;
@@ -882,9 +912,19 @@ pub fn console_submit(mut object: Value) {
     let approval = (!approval.trim().is_empty()).then_some(approval);
     spawn_local(async move {
         match runtime::invoke_action(&action, object, None, approval.as_deref()).await {
-            Ok(_output) => {
+            Ok(output) => {
                 with(|state| state.writes += 1);
                 console_outcome(Some(format!("{action} succeeded")));
+                // A media action answers `{job_id}`: its outputs are run artefacts behind the
+                // job, so the destination reads them next. A direct action (produce.speech,
+                // decks.render) has no job and leaves the panel as it was.
+                if let Some(job_id) = output
+                    .get("job_id")
+                    .and_then(Value::as_str)
+                    .filter(|job_id| !job_id.is_empty())
+                {
+                    load_artefacts(job_id.to_string());
+                }
             }
             Err(problem) => console_outcome(Some(problem.text())),
         }
@@ -897,6 +937,105 @@ fn console_outcome(outcome: Option<String>) {
             form.outcome = outcome;
         }
     });
+}
+
+// ── a produced job's artefacts ────────────────────────────────────────────────────────────
+
+/// Reads `GET /api/jobs/{id}/artefacts` for the job the console produced. The list is a literal
+/// JSON read through the same session headers as an action; a 404 or 503 is kept verbatim. The
+/// generation guard keeps a slow read from landing on a screen the player has left.
+fn load_artefacts(job_id: String) {
+    let Some(generation) = with(|state| state.open.as_ref().map(|open| open.generation)) else {
+        return;
+    };
+    with(|state| {
+        state.artefacts = Some(Artefacts {
+            job_id: job_id.clone(),
+            status: ArtefactsStatus::Loading,
+        });
+        state.download_outcome = None;
+        state.revision += 1;
+    });
+    touch();
+    spawn_local(async move {
+        let path = format!("/api/jobs/{job_id}/artefacts");
+        let result = runtime::get_json(&path).await;
+        with(|state| {
+            if state.open.as_ref().map(|open| open.generation) != Some(generation) {
+                return;
+            }
+            let Some(artefacts) = state.artefacts.as_mut() else {
+                return;
+            };
+            if artefacts.job_id != job_id {
+                return;
+            }
+            artefacts.status = match result {
+                Ok(value) => {
+                    ArtefactsStatus::Ready(screens::rows(&value).into_iter().cloned().collect())
+                }
+                Err(problem) => ArtefactsStatus::Failed(problem.text()),
+            };
+            state.revision += 1;
+        });
+        touch();
+    });
+}
+
+/// The artefact panel's state, for the renderer and the e2e surface.
+pub fn artefacts() -> Option<Artefacts> {
+    with(|state| state.artefacts.clone())
+}
+
+/// The last download's outcome line (a success, or the server's refusal verbatim).
+pub fn download_outcome() -> Option<String> {
+    with(|state| state.download_outcome.clone())
+}
+
+/// Fetches one artefact's bytes through the authenticated host download. Only the status and a
+/// refusal body are needed here: the browser is handed the blob, the destination never plays it
+/// inline (the Bevy pin enables neither audio nor a video decoder).
+pub fn download_artefact(index: usize) {
+    let Some((job_id, name)) = with(|state| {
+        let artefacts = state.artefacts.as_ref()?;
+        let ArtefactsStatus::Ready(rows) = &artefacts.status else {
+            return None;
+        };
+        let row = rows.get(index)?;
+        let name = row.get("name").and_then(Value::as_str)?;
+        if name.is_empty() {
+            return None;
+        }
+        Some((artefacts.job_id.clone(), name.to_string()))
+    }) else {
+        return;
+    };
+    set_download_outcome(None);
+    let path = format!("/api/jobs/{job_id}/artefacts/{}", percent_segment(&name));
+    spawn_local(async move {
+        match runtime::download_artefact(&path, &name).await {
+            Ok(()) => set_download_outcome(Some(format!("saved {name}"))),
+            Err(problem) => set_download_outcome(Some(problem.text())),
+        }
+    });
+}
+
+fn set_download_outcome(outcome: Option<String>) {
+    with(|state| state.download_outcome = outcome);
+}
+
+/// Percent-encodes one path segment. An artefact name is a server-supplied file name, so it is
+/// encoded rather than trusted as URL text (the web's `encode_uri_component` rule).
+fn percent_segment(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }
 
 /// The readable state the e2e surface publishes (`window.__walkGame.destinations()`).
@@ -1002,6 +1141,36 @@ pub fn snapshot() -> Value {
             });
             Some(json!({ "lanes": lanes, "action": action }))
         });
+        // The destination's planned names that this role does not hold: the honest gate. A name
+        // the manifest grants is reachable through the console, so it is not repeated here.
+        let planned: Vec<Value> = state
+            .open
+            .as_ref()
+            .map(|open| {
+                open.spec
+                    .planned
+                    .iter()
+                    .filter(|name| !runtime::granted(name.as_str()))
+                    .map(|name| json!({ "action": name, "status": "planned" }))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let artefacts = state.artefacts.as_ref().map(|artefacts| {
+            let (status, items, error) = match &artefacts.status {
+                ArtefactsStatus::Loading => ("loading", Value::Array(Vec::new()), Value::Null),
+                ArtefactsStatus::Ready(rows) => ("ready", Value::Array(rows.clone()), Value::Null),
+                ArtefactsStatus::Failed(message) => {
+                    ("error", Value::Array(Vec::new()), json!(message))
+                }
+            };
+            json!({
+                "job_id": artefacts.job_id,
+                "state": status,
+                "items": items,
+                "error": error,
+                "outcome": state.download_outcome,
+            })
+        });
         json!({
             "open": state.open.as_ref().map(|open| open.path.clone()),
             "path": state.open.as_ref().map(|open| open.spec.path.clone()),
@@ -1010,6 +1179,8 @@ pub fn snapshot() -> Value {
             "reads": reads,
             "write": write,
             "console": console,
+            "planned": planned,
+            "artefacts": artefacts,
             "board": board,
             "writes": state.writes,
             "subscribed": state.subscribed,

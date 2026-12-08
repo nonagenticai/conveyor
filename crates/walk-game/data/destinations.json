@@ -367,6 +367,18 @@
       "view": "Roles",
       "room": "utilities",
       "owner": "S3"
+    },
+    {
+      "path": "/studio",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
+    },
+    {
+      "path": "/studio/:tool",
+      "view": "StudioScreen",
+      "room": "procedures",
+      "owner": "T15"
     }
   ]
 }

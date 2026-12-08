@@ -15,31 +15,46 @@ use conveyor_store::TenantId;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use super::store_error;
 use super::views::{
     CardView, card_out, comment_out, custom_field_value_out, label_out, task_list_out,
 };
+
+use crate::invoke::ActionError;
 
 /// Read one card and its satellites, or `None` when the card is not in this tenant.
 pub async fn card_view_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     id: Uuid,
-) -> Result<Option<CardView>, sqlx::Error> {
-    let Some(record) = store::card::get_card_record_tx(&mut *conn, tenant, id).await? else {
+) -> Result<Option<CardView>, ActionError> {
+    let Some(record) = store::card::get_card_record_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_error(error, "cards.get"))?
+    else {
         return Ok(None);
     };
-    let labels = store::label::list_card_labels_tx(&mut *conn, tenant, id).await?;
-    let comments = store::comment::card_view_comments_tx(&mut *conn, tenant, id).await?;
-    let lists = store::task::list_task_lists_tx(&mut *conn, tenant, id).await?;
-    let tasks = store::task::list_tasks_for_card_tx(&mut *conn, tenant, id).await?;
-    let values = store::custom_field::list_values_tx(&mut *conn, tenant, id).await?;
-    // The spec is a satellite like the rest: read in this transaction so the document is one
-    // snapshot. Its store/parse refusals are already typed `ActionError`s; `cards.get` renders
-    // any store failure as a scrubbed `500`, so the read model carries it as a protocol error
-    // rather than widening this function's error type for every other satellite.
-    let work_package_spec = super::work_package_specs::card_spec_out_tx(&mut *conn, tenant, id)
+    let labels = store::label::list_card_labels_tx(&mut *conn, tenant, id)
         .await
-        .map_err(|error| sqlx::Error::Protocol(format!("work-package spec: {error}")))?;
+        .map_err(|error| store_error(error, "cards.get"))?;
+    let comments = store::comment::card_view_comments_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_error(error, "cards.get"))?;
+    let lists = store::task::list_task_lists_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_error(error, "cards.get"))?;
+    let tasks = store::task::list_tasks_for_card_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_error(error, "cards.get"))?;
+    let values = store::custom_field::list_values_tx(&mut *conn, tenant, id)
+        .await
+        .map_err(|error| store_error(error, "cards.get"))?;
+    // The spec is a satellite like the rest: read in this transaction so the document is one
+    // snapshot. Its refusal is already a typed `ActionError`; it travels through this function's
+    // error type so `cards.get` and the REST route answer the same 409 as `cards.spec_get`,
+    // never a scrubbed 500.
+    let work_package_spec =
+        super::work_package_specs::card_spec_out_tx(&mut *conn, tenant, id).await?;
 
     let mut by_list: HashMap<Uuid, Vec<store::task::TaskRecord>> = HashMap::new();
     for task in tasks {

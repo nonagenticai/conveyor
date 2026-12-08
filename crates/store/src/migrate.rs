@@ -657,6 +657,9 @@ mod tests {
                 // with no tenant_id, no RLS and no seeded rows (0152_dependency_registry.sql;
                 // renumbered from 0151 when main's run_step_provenance took that version).
                 (152, "dependency registry".to_owned()),
+                // conveyor#1692: BPMN 2.0 becomes the model layer's third language
+                // (0153_bpmn_model_language.sql, renumbered above main's 0152_dependency_registry.sql).
+                (153, "bpmn model language".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
