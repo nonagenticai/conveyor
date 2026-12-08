@@ -242,6 +242,8 @@ DATA=(
   "bash scripts/ci/tests/portfolio_membership.sh"
   # #1848: the programme view rolls its live member projects' cards up from their existing boards.
   "bash scripts/ci/tests/programme_board.sh"
+  # #1861: the portfolio view rolls its in-flight programmes' and solo projects' cards up.
+  "bash scripts/ci/tests/portfolio_board.sh"
 )
 
 SURFACES=(
