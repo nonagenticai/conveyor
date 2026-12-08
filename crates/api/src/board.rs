@@ -347,7 +347,8 @@ pub async fn board_webhooks(
     params(("id" = Uuid, Path, description = "The card id")),
     responses(
         (status = 200, description = "The card and its satellites"),
-        (status = 404, description = "No such card in this tenant", body = crate::error::ProblemDetail)
+        (status = 404, description = "No such card in this tenant", body = crate::error::ProblemDetail),
+        (status = 409, description = "The stored work-package spec no longer parses", body = crate::error::ProblemDetail)
     )
 )]
 pub async fn card(
