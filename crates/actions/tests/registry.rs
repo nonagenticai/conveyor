@@ -166,8 +166,9 @@ use serde_json::{Value, json};
 /// **#1735 P3 adds 3 internal**: `benchmark_sandbox.read_file|edit_file|run_tests` — the case
 /// session's tools, dispatched through the detached handler with no invocation transaction held.
 /// **#1804 adds 8 internal**: the storyboard panel board — `storyboards.create|get|list|update|
-/// reorder|approve|restore` and `vo_lines.set`. 773 → **781**, internal 737 → **745**.
-const EXPECTED: [&str; 781] = [
+/// reorder|approve|restore` and `vo_lines.set`; on main's 776 (740 internal) this is 784 total,
+/// internal 748.
+const EXPECTED: [&str; 784] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -624,11 +625,13 @@ const EXPECTED: [&str; 781] = [
     "notifications.list",
     "notifications.update",
     "ops.ci_status",
+    "ops.dependency_health",
     "ops.deployments",
     "ops.events",
     "ops.flag_flip",
     "ops.flux_status",
     "ops.host_logs",
+    "ops.host_metrics",
     "ops.host_restart_unit",
     "ops.host_status",
     "ops.incident",
@@ -640,6 +643,7 @@ const EXPECTED: [&str; 781] = [
     "ops.restart",
     "ops.rollback",
     "ops.scale",
+    "ops.stack",
     "ops.triage",
     "organisation_layers.list",
     "organisation_layers.set",
@@ -1089,8 +1093,8 @@ fn the_registry_is_exactly_the_declared_set() {
     // #1735 P3 adds three internal `benchmark_sandbox.*` tools, dispatched through the detached
     // handler: 733 -> 736 internal, 30 external; 766 total.
     // #1804 adds eight internal storyboard actions (`storyboards.*` seven and `vo_lines.set`):
-    // 737 -> 745 internal, 36 external; 781 total.
-    assert_eq!((internal, external), (745, 36));
+    // 740 -> 748 internal, 36 external; 784 total.
+    assert_eq!((internal, external), (748, 36));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),

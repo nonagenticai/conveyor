@@ -41,9 +41,10 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 63 routes, 739 attributes + 42 manual = 781.
+# 3. The frozen census reproduces the measured set: 63 routes, 742 attributes + 42 manual = 784.
 #    Re-frozen for #1804's storyboard board: eight `storyboards.*`/`vo_lines.set` actions and
-#    the two console routes (`/storyboards`, `/storyboards/:id`, recorded absent in the walk).
+#    the two console routes (`/storyboards`, `/storyboards/:id`, recorded absent in the walk),
+#    merged with main's #1444 ops actions.
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -64,15 +65,15 @@ import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
 assert c["routes"] == 63, c
-assert c["actions"] == 781, c
-assert c["attrs"] == 739, c
+assert c["actions"] == 784, c
+assert c["attrs"] == 742, c
 assert c["manual"] == 42, c
 assert len(d["routes"]) == 63, len(d["routes"])
-assert len(d["actions"]) == 781, len(d["actions"])
+assert len(d["actions"]) == 784, len(d["actions"])
 '; then
-  ok "counts are 63 routes / 781 actions (739 attrs + 42 manual)"
+  ok "counts are 63 routes / 784 actions (742 attrs + 42 manual)"
 else
-  bad "counts are not 63 / 781 (739 + 42)"
+  bad "counts are not 63 / 784 (742 + 42)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;
