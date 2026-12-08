@@ -1,88 +1,84 @@
-//! B04.6 — a producing step returns ids and verdicts, and an over-budget prompt is refused.
+//! B04.6 — a step returns identities and verdicts, and an over-budget prompt is refused.
 //!
-//! Verify: B04.6 `verify_step_returns_ids_and_prompt_refuses_over_budget`
-//! (`cargo nextest run -p conveyor-blog --test context`).
-//!
-//! **Scope of the over-budget claim.** `fit_prompt` is a pure mirror of the live prompt
-//! compiler's rule (`crates/domain/src/prompt.rs`: characters, `measured > limit`, refusal code
-//! `prompt_over_budget`, never truncation). This test proves the mirror and the step-payload
-//! shape; it does **not** execute the live compiler. B01 wires the real compiler into the step
-//! and B08 owns any budget change. (B04.7's differential is the separate oracle-agreement test.)
+//! The rule is B08's (`prompt_over_budget`, refuse never truncate). This test proves the blog
+//! side of it: the text never enters the step result, an over-budget input is refused, and the
+//! step only succeeds after it has sliced the dossier down to the evidence it needs.
 
-mod common;
+use conveyor_blog::Dossier;
+use conveyor_blog::context::{ContextError, StepInput, prepare_step_input};
+use conveyor_blog::merge::merge;
+use conveyor_blog::slice::{claim_ids, slice};
+use serde_json::json;
 
-use conveyor_blog::{
-    Dossier, Meta, PROMPT_OVER_BUDGET, Source, SourceClaim, StepOutput, claim_ids, fit_prompt,
-    merge_one, slice,
-};
+const DOSSIER: &str = r#"
+[meta]
+slug = "context"
+title = "Context"
 
-/// @verify=B04.6
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "The goal of a plant is throughput, not local efficiency."
+chapters = "ch. 12"
+pages = "pp. 128-131"
+quote = "an hour lost at the bottleneck is an hour lost for the entire system"
+page = 130
+
+[[source.claim]]
+text = "Local optima do not compose into a global optimum."
+chapters = "ch. 14"
+pages = "pp. 140-142"
+"#;
+
+/// @verify=B04.6 — the step returns ids and verdicts; an over-budget prompt is refused.
 #[test]
 fn verify_step_returns_ids_and_prompt_refuses_over_budget() {
-    let claims: Vec<SourceClaim> = (1..=20)
-        .map(|index| SourceClaim {
-            text: format!(
-                "Claim number {index} carries enough prose to make the whole dossier over budget."
-            ),
-            chapters: format!("ch. {index}"),
-            pages: format!("p. {index}"),
-            quote: None,
-            page: None,
-        })
-        .collect();
-    let dossier = Dossier {
-        meta: Some(Meta {
-            slug: "b04-context".to_owned(),
-            ..Meta::default()
-        }),
-        source: vec![Source {
-            id: "goldratt-goal".to_owned(),
-            claim: claims,
-        }],
-        ..Dossier::default()
-    };
+    let merged = merge(&[Dossier::parse_toml(DOSSIER).expect("fixture parses")]);
+    let whole = merged.dossier.to_toml().expect("renders");
+    // One byte under the whole: the whole is refused, and any real slice (one claim fewer)
+    // fits. A half-size budget is wrong here because the shared `[meta]` dominates.
+    let budget = whole.len() - 1;
 
-    let merged = merge_one(&dossier);
-
-    // The step result carries only the document identity and verdicts — never the evidence body.
-    let step = StepOutput::new(
-        merged.document_id,
-        merged.sha256.clone(),
-        vec!["research_complete".to_owned()],
+    // The whole dossier is over budget: refused by name, never truncated.
+    let refused = prepare_step_input(
+        &StepInput {
+            document_id: "01a00000-0000-7000-8000-000000000001".to_owned(),
+            sha256: merged.dossier.sha256().expect("hashes"),
+            text: whole.clone(),
+        },
+        budget,
+        json!({"ok": true}),
     );
-    assert_eq!(step.document_id, merged.document_id);
-    assert_eq!(step.sha256, merged.sha256);
-    assert_eq!(step.verdicts, vec!["research_complete".to_owned()]);
-    let serialized = serde_json::to_value(&step).expect("the step result serialises");
-    let keys: Vec<&str> = serialized
-        .as_object()
-        .expect("an object")
-        .keys()
-        .map(String::as_str)
-        .collect();
-    let mut keys = keys;
-    keys.sort_unstable();
     assert_eq!(
-        keys,
-        vec!["document_id", "sha256", "verdicts"],
-        "the step output has no field for evidence prose or TOML"
+        refused,
+        Err(ContextError::PromptOverBudget {
+            bytes: whole.len(),
+            budget
+        }),
+        "an over-budget input is a typed refusal"
     );
 
-    // Stuffing the whole dossier into the prompt is refused, never truncated.
-    let all = claim_ids(&dossier);
-    let sliced = slice(&dossier, &[all[0].stable_id.clone()], None).expect("a one-claim slice");
-    let budget = sliced.toml.chars().count(); // fits the slice, not the whole dossier
-    assert!(
-        merged.toml.chars().count() > budget,
-        "the whole dossier exceeds the budget"
-    );
-    let refusal = fit_prompt(&merged.toml, budget).expect_err("the whole dossier is over budget");
-    assert_eq!(refusal.code, PROMPT_OVER_BUDGET);
-    assert!(refusal.measured > refusal.limit);
+    // After a slice, the same step succeeds — identity and verdicts only.
+    let ids = claim_ids(&merged.dossier);
+    let one =
+        slice(&merged.dossier, std::slice::from_ref(&ids[0]), None).expect("a one-claim slice");
+    let slice_text = one.dossier.to_toml().expect("renders");
+    assert!(slice_text.len() <= budget, "the slice fits the budget");
 
-    // The step succeeds only after it slices: the sliced prompt fits.
-    assert!(
-        fit_prompt(&sliced.toml, budget).is_ok(),
-        "the sliced prompt fits the same budget"
-    );
+    let result = prepare_step_input(
+        &StepInput {
+            document_id: "01a00000-0000-7000-8000-000000000002".to_owned(),
+            sha256: one.dossier.sha256().expect("hashes"),
+            text: slice_text,
+        },
+        budget,
+        json!({"ok": true, "claims": 1}),
+    )
+    .expect("the sliced step succeeds");
+
+    assert_eq!(result.document_id, "01a00000-0000-7000-8000-000000000002");
+    assert_eq!(result.sha256, one.dossier.sha256().expect("hashes"));
+    assert_eq!(result.verdicts["claims"], 1);
+    // `StepResult` has no text field at all: the evidence cannot leak into the verdict.
 }

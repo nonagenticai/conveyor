@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "a3e004acf0e778824d37250fbdc41698000b1f45",
+    "git_sha": "0e1f1d4c4f4d7020f0a5751dd729c36af34aee95",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 63,
-    "actions": 811,
-    "attrs": 769,
+    "actions": 812,
+    "attrs": 770,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "04cb16ca7b0cfe483208028aaf4f26dee02c27338beccdf4646223745abb0f47",
-    "actions_sha256": "316ff81a7142d4d827ee698d1d0bcbb9ba8107d4fdeacb8f2f6592ee753b7816",
-    "actions_json_sha256": "091e710804d10bb13a746d943e1e426a1cc3c356611b9e0ddf4003eb7230c734",
+    "actions_sha256": "d5c51f28986c2b409560d4184bc0dbf45fe363a018b3a8fd23abdf87a8feae7e",
+    "actions_json_sha256": "594b0e101d9d5bef37da487a9e629535b63daf09ddad732ba876ca3813c27520",
     "scope_map_entries": 80
   },
   "routes": [
@@ -2254,13 +2254,13 @@
       "name": "blog.dossier_export",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "documents:read"
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -2269,13 +2269,13 @@
       "name": "blog.dossier_merge",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "documents:read"
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -2284,13 +2284,13 @@
       "name": "blog.dossier_slice",
       "source": "attr",
       "kind": "internal",
-      "effect": "read",
+      "effect": "write",
       "confirm": "none",
       "tenancy": "tenant",
       "idempotent": true,
       "timeout_ms": 30000,
       "scopes": [
-        "documents:read"
+        "documents:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7502,6 +7502,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "models.export_bpmn",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "model:read"
       ],
       "metadata_complete": true,
       "status": "absent"

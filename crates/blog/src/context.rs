@@ -1,64 +1,66 @@
-//! B04 (#1716) — the context contract: a producing step returns ids and verdicts only, and an
-//! over-budget prompt is refused rather than truncated.
+//! Context: what a producing step is allowed to see.
 //!
-//! The full evidence is a document; the step's `run_step.output` carries only
-//! `{document_id, sha256}` plus verdicts. A downstream step gets evidence by calling
-//! [`crate::slice::slice`], never by stuffing the dossier into its prompt. The prompt compiler is
-//! the backstop: the rule here mirrors `crates/domain/src/prompt.rs` — budgets are **characters**
-//! (`.chars().count()`), and `measured > limit` is a refusal with code `prompt_over_budget`, never
-//! a truncation (`crates/actions/src/prompt/mod.rs:74-75`, `:124`). B01 becomes the live step and
-//! B08 owns any budget change; this module is the pure model the tests pin.
+//! A step's result carries a **document id and its sha256**, never the dossier text: a verdict
+//! about a byte range that travelled through a model context is not a verdict about the document.
+//! The prompt compiler's rule (B08, `crates/actions/src/prompt/mod.rs`) is that an over-budget
+//! prompt is refused with `prompt_over_budget`, never truncated; this module applies the same rule
+//! to the step input, so the step succeeds only after it has sliced the evidence down to size.
 
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use uuid::Uuid;
+use serde::Serialize;
 
-/// The refusal code the prompt compiler uses.
-pub const PROMPT_OVER_BUDGET: &str = "prompt_over_budget";
-
-/// A refused prompt: the measured size and the budget it exceeded.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct PromptRefusal {
-    /// Always [`PROMPT_OVER_BUDGET`].
-    pub code: String,
-    /// The rendered size, in characters.
-    pub measured: usize,
-    /// The recipe's ceiling, in characters.
-    pub limit: usize,
-}
-
-/// Check a rendered prompt against a character budget; refuse, never truncate.
-pub fn fit_prompt(prompt: &str, budget_chars: usize) -> Result<(), PromptRefusal> {
-    let measured = prompt.chars().count();
-    if measured > budget_chars {
-        return Err(PromptRefusal {
-            code: PROMPT_OVER_BUDGET.to_owned(),
-            measured,
-            limit: budget_chars,
-        });
-    }
-    Ok(())
-}
-
-/// What a producing step's `run_step.output` carries: ids and verdicts, and **no evidence body**
-/// (the type has no field for one, so a step cannot accidentally return the dossier).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct StepOutput {
-    /// The stored document's id.
-    pub document_id: Uuid,
-    /// The stored document's SHA-256.
+/// The document a step was given, with the bytes a budget is measured over.
+#[derive(Debug, Clone)]
+pub struct StepInput {
+    /// The document id.
+    pub document_id: String,
+    /// Its sha256.
     pub sha256: String,
-    /// The step's verdicts.
-    pub verdicts: Vec<String>,
+    /// The rendered text whose size is compared with the budget.
+    pub text: String,
 }
 
-impl StepOutput {
-    /// Build the step result from a produced document's identity and verdicts.
-    pub fn new(document_id: Uuid, sha256: impl Into<String>, verdicts: Vec<String>) -> Self {
-        Self {
-            document_id,
-            sha256: sha256.into(),
-            verdicts,
-        }
+/// What a well-behaved step returns: the identities plus its verdicts, never the evidence.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StepResult {
+    /// The document the verdicts are about.
+    pub document_id: String,
+    /// Its sha256 — the exact bytes judged.
+    pub sha256: String,
+    /// The step's own verdicts.
+    pub verdicts: serde_json::Value,
+}
+
+/// Why a step input was refused.
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ContextError {
+    /// The input exceeds the prompt budget. Slice the dossier; do not truncate.
+    #[error(
+        "prompt_over_budget: the step input is {bytes} bytes and the budget is {budget}; call \
+         blog.dossier_slice and pass the slice"
+    )]
+    PromptOverBudget {
+        /// The measured size.
+        bytes: usize,
+        /// The budget.
+        budget: usize,
+    },
+}
+
+/// Build the step result, refusing an input over `budget` bytes.
+///
+/// This is the identity-plus-verdicts shape; the text never leaves this function.
+pub fn prepare_step_input(
+    input: &StepInput,
+    budget: usize,
+    verdicts: serde_json::Value,
+) -> Result<StepResult, ContextError> {
+    let bytes = input.text.len();
+    if bytes > budget {
+        return Err(ContextError::PromptOverBudget { bytes, budget });
     }
+    Ok(StepResult {
+        document_id: input.document_id.clone(),
+        sha256: input.sha256.clone(),
+        verdicts,
+    })
 }

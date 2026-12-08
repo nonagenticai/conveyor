@@ -4631,6 +4631,7 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("media_discovery.search", json!({}), None),
         plain("media_discovery.sources", json!({}), None),
         plain("metrics.predictability", json!({}), None),
+        plain("models.export_bpmn", json!({}), None),
         plain("nonfunctional_requirements.create", json!({}), None),
         plain("nonfunctional_requirements.get", json!({}), None),
         plain("nonfunctional_requirements.list", json!({}), None),

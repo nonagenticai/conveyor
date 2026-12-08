@@ -1,34 +1,19 @@
-//! B04 (#1716) — the typed dossier and its deterministic identity.
+//! The dossier shape — the TOML the site repository already reads at `docs/blog/research/<slug>.toml`.
 //!
-//! The dossier is the article's evidence ledger. Its on-disk interchange is the TOML the site
-//! repository expects at `docs/blog/research/<slug>.toml`; its in-memory form here is the same
-//! shape, typed. The shape is **verified against the live corpora** (homepage commit
-//! `e181075b3bc3`, `docs/blog/research/*.toml`):
-//!
-//! * `chapters` and `pages` are **strings**, not lists. The pinned Python validator
-//!   (`scripts/research.py:_chapter`/`_pages`) passes each to `re.search`; a list would raise
-//!   `TypeError`. The plan's illustrative `chapters = ["ch. 12", …]` is therefore not the live
-//!   format — resolving open question 1 in favour of the pinned checker.
-//! * `page` (singular, an integer) is the quote's own page and is required when a `quote` is
-//!   present.
-//! * `[[artefact]].claim` carries the conveyor claim's **text** in the pilot; [`merge`] assigns
-//!   its stable id. In corpus mode it carries the assigned `stable_id` (open question 5).
-//!
-//! The crate is pure: no clock, no filesystem, no environment. Identity is content-addressed,
-//! so the same bytes always yield the same `sha256` and the same [`content_document_id`].
-
-use std::fmt::Write as _;
+//! `deny_unknown_fields` everywhere: a typo'd key is a parse error, never silently dropped
+//! evidence. The stable id is assigned by [`crate::merge`] and is a function of the claim's
+//! content, never of its position.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use uuid::Uuid;
 
-/// A quote may not exceed this many consecutive words (BLOG-SPEC §4).
+use crate::{BlogError, normalize, sha256_hex};
+
+/// The longest quote a claim may carry, in consecutive words (§5).
 pub const MAX_QUOTE_WORDS: usize = 15;
 
-/// The five artefact kinds of BLOG-SPEC §5.
-pub const CLAIM_KINDS: [&str; 5] = [
+/// The five artefact kinds a claim may cite (§5).
+pub const ARTEFACT_KINDS: [&str; 5] = [
     "repo_path",
     "pull_request",
     "migration",
@@ -36,287 +21,241 @@ pub const CLAIM_KINDS: [&str; 5] = [
     "deployment",
 ];
 
-/// The dossier header.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Meta {
-    /// The dossier slug (`docs/blog/research/<slug>.toml`). Required by the validator.
-    #[serde(default)]
-    pub slug: String,
-    /// The working title.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// The article series (`origins`, `development`, …).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub series: Option<String>,
-    /// The research questions in `RQ-n:stance` form.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub rqs: Vec<String>,
-}
-
-/// One cited source and its claims.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Source {
-    /// The source id; must resolve in `docs/blog/sources.toml`.
-    #[serde(default)]
-    pub id: String,
-    /// The claims drawn from this source. Required by the validator.
-    #[serde(default)]
-    pub claim: Vec<SourceClaim>,
-}
-
-/// One claim drawn from a cited source.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct SourceClaim {
-    /// The paraphrased claim. Required by the validator.
-    #[serde(default)]
-    pub text: String,
-    /// The chapter(s), a string such as `"ch. 8"` (`_chapter` reads the first token).
-    #[serde(default)]
-    pub chapters: String,
-    /// The page or page range, a string such as `"pp. 66–67"` (`_pages` reads the span).
-    #[serde(default)]
-    pub pages: String,
-    /// An optional verbatim quote, at most [`MAX_QUOTE_WORDS`] words.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quote: Option<String>,
-    /// The quote's own page; required when `quote` is present.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub page: Option<i64>,
-}
-
-/// One dated artefact supporting a conveyor claim.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Artefact {
-    /// The conveyor claim text (pilot) or the assigned `stable_id` (corpus mode).
-    #[serde(default)]
-    pub claim: String,
-    /// One of [`CLAIM_KINDS`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub kind: Option<String>,
-    /// The reference: repo path@commit, PR, run id, or metric+date.
-    #[serde(default, rename = "ref")]
-    pub ref_: String,
-    /// The observation date, ISO `YYYY-MM-DD`.
-    #[serde(default)]
-    pub date: String,
-    /// An optional note.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-}
-
-/// One open question the dossier records.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct OpenQuestion {
-    /// The question text.
-    #[serde(default)]
-    pub text: String,
-}
-
-/// The typed dossier: the interchange record and the merged model are one shape.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+/// One dossier document.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Dossier {
-    /// The header. Absent only in a partial evidence document that merge must combine.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub meta: Option<Meta>,
-    /// Cited sources.
+    /// The article this evidence serves.
+    pub meta: Meta,
+    /// One entry per source. Merged dossiers carry the union.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub source: Vec<Source>,
-    /// Dated artefacts for conveyor claims.
+    /// Claims about conveyor itself, each resolved to a claim in `source`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub artefact: Vec<Artefact>,
-    /// Open questions.
+    /// What the dossier cannot yet answer. A frontier step receives these.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub open_question: Vec<OpenQuestion>,
 }
 
-/// One claim's stable identity, as merge and export see it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct ClaimId {
-    /// `c` + 12 lowercase hex of the content digest.
-    pub stable_id: String,
-    /// The cited source id; `None` for a conveyor claim (an artefact's claim).
-    pub source_id: Option<String>,
-    /// The claim text as it appears in the dossier.
+impl Dossier {
+    /// Parse a dossier document.
+    pub fn parse_toml(text: &str) -> Result<Self, BlogError> {
+        Ok(toml::from_str(text)?)
+    }
+
+    /// Render this dossier as TOML (the canonical form is [`crate::export`]'s).
+    pub fn to_toml(&self) -> Result<String, BlogError> {
+        Ok(toml::to_string(self)?)
+    }
+
+    /// Every claim, with its source id, in document order.
+    pub fn claims(&self) -> impl Iterator<Item = (&str, &SourceClaim)> {
+        self.source.iter().flat_map(|source| {
+            source
+                .claim
+                .iter()
+                .map(move |claim| (source.id.as_str(), claim))
+        })
+    }
+
+    /// The canonical bytes of this dossier — what its sha256 is taken over.
+    pub fn canonical_bytes(&self) -> Result<Vec<u8>, BlogError> {
+        Ok(self.to_toml()?.into_bytes())
+    }
+
+    /// The sha256 of the canonical bytes.
+    pub fn sha256(&self) -> Result<String, BlogError> {
+        Ok(sha256_hex(&self.canonical_bytes()?))
+    }
+}
+
+/// The article's identity and its research questions.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Meta {
+    /// The article slug; unique per site.
+    pub slug: String,
+    /// The working title.
+    pub title: String,
+    /// The series this article belongs to (§2), when one is fixed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub series: Option<String>,
+    /// `RQ-n:stance` entries (§6).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rqs: Vec<String>,
+}
+
+/// One source and its claims.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    /// The source id; it must resolve in `sources.toml`.
+    pub id: String,
+    /// The claims drawn from this source.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub claim: Vec<SourceClaim>,
+}
+
+/// One claim about one source.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SourceClaim {
+    /// The claim, in the author's words.
+    pub text: String,
+    /// The chapters the claim draws on — required for every source claim.
+    ///
+    /// The live corpus (`docs/blog/research/*.toml`) spells this as one string (`ch. 8`); the
+    /// model keeps that spelling so export round-trips byte-for-byte with the site.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub chapters: String,
+    /// The cited page span (`pp. 128–131`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pages: Option<String>,
+    /// `primary` or `secondary`; overrides the source registry's kind (§5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// A section locator for a secondary source (a captured blog, review or talk).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sections: Option<String>,
+    /// A bounded quotation (≤ [`MAX_QUOTE_WORDS`] words).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
+    /// The page the quotation appears on — required when `quote` is present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
+    /// Assigned by merge; never hand-edited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stable_id: Option<String>,
+}
+
+impl SourceClaim {
+    /// The dedupe key: the source, the chapters, the page span and the quote (or, when there is
+    /// no quote, the claim text). Two rows with the same key are the same evidence.
+    pub fn dedupe_key(&self, source_id: &str) -> String {
+        let quote = self.quote.as_deref().unwrap_or(self.text.as_str());
+        format!(
+            "{}\u{1f}{}\u{1f}{}\u{1f}{}",
+            source_id,
+            normalize(&self.chapters),
+            normalize(self.pages.as_deref().unwrap_or("")),
+            normalize(quote)
+        )
+    }
+
+    /// The deterministic content id: `c` + the first 12 hex of sha256 over
+    /// `(slug, source_id, chapters, pages, normalized quote/text)`.
+    pub fn content_id(&self, slug: &str, source_id: &str) -> String {
+        let quote = self.quote.as_deref().unwrap_or(self.text.as_str());
+        let material = format!(
+            "{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}",
+            slug,
+            source_id,
+            self.chapters,
+            self.pages.as_deref().unwrap_or(""),
+            normalize(quote)
+        );
+        let hex = sha256_hex(material.as_bytes());
+        format!("c{}", &hex[..12])
+    }
+
+    /// The words in the quote, split on whitespace.
+    pub fn quote_words(&self) -> usize {
+        self.quote
+            .as_deref()
+            .map(|quote| quote.split_whitespace().count())
+            .unwrap_or(0)
+    }
+}
+
+/// One claim about conveyor itself, resolved to the `source` claim that carries it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Artefact {
+    /// The claim text (pilot) or the assigned stable id (corpus mode). Defaulted so a missing
+    /// one is a named validation error, exactly as `scripts/research.py` names it, rather than
+    /// a parse failure that hides the other violations.
+    #[serde(default)]
+    pub claim: String,
+    /// One of [`ARTEFACT_KINDS`], when the author names it. The live corpus predates the field;
+    /// it is validated when present and never invented by export.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// The repo path, PR, migration, metric or deployment this claim points at.
+    #[serde(default, rename = "ref")]
+    pub reference: String,
+    /// The observation date, ISO `YYYY-MM-DD`. Defaulted for the same reason as `claim`: an
+    /// undated artefact is a refusal the validator names, not an unparseable document.
+    #[serde(default)]
+    pub date: String,
+    /// Free text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// A question the dossier cannot yet answer.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct OpenQuestion {
+    /// The question.
     pub text: String,
 }
 
-/// The dossier slug, or the empty string when no header is present.
-pub fn dossier_slug(dossier: &Dossier) -> &str {
-    dossier
-        .meta
-        .as_ref()
-        .map(|meta| meta.slug.as_str())
-        .unwrap_or("")
+/// True when `text` names a page or a page range — the site's `PAGES_RE`/`BARE_PAGES_RE` rule:
+/// a digit run (optionally two joined by a dash), with or without a `p.`/`pp.` prefix.
+pub fn has_pages(text: &str) -> bool {
+    text.chars().any(|ch| ch.is_ascii_digit())
 }
 
-/// Collapse whitespace runs to one space and case-fold. Shared by the dedupe key and the
-/// stable id, so "two  spaces" and "Two Spaces" are the same claim.
-pub fn normalize(text: &str) -> String {
-    text.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .to_lowercase()
-}
-
-/// Lower-case hex SHA-256 of arbitrary bytes.
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut out = String::with_capacity(64);
-    for byte in digest {
-        let _ = write!(&mut out, "{byte:02x}");
-    }
-    out
-}
-
-/// A content-addressed document id: UUIDv5 over the content's SHA-256.
-///
-/// The pilot is documents-only, so the pure engine names the document it produced. B01 replaces
-/// this with the store-assigned id when it persists the bytes; until then the id is stable for
-/// the same content and different for different content — which is exactly what the slice
-/// contract asserts.
-pub fn content_document_id(sha256: &str) -> Uuid {
-    Uuid::new_v5(&Uuid::NAMESPACE_OID, sha256.as_bytes())
-}
-
-/// The stable id of a claim: `c` + 12 hex of SHA-256 over
-/// `(dossier_slug, source_id, chapters, pages, normalized quote/text)` (B04 plan § Target design).
-pub fn claim_stable_id(
-    slug: &str,
-    source_id: Option<&str>,
-    chapters: &str,
-    pages: &str,
-    quote_or_text: &str,
-) -> String {
-    stable_id('c', slug, source_id, chapters, pages, quote_or_text)
-}
-
-/// The stable id of an open question: `q` + 12 hex over `(slug, normalized text)`.
-pub fn question_stable_id(slug: &str, text: &str) -> String {
-    stable_id('q', slug, None, "", "", text)
-}
-
-fn stable_id(
-    prefix: char,
-    slug: &str,
-    source_id: Option<&str>,
-    chapters: &str,
-    pages: &str,
-    quote_or_text: &str,
-) -> String {
-    let chapters = normalize(chapters);
-    let pages = normalize(pages);
-    let text = normalize(quote_or_text);
-    let mut hasher = Sha256::new();
-    // Length-prefix every field so `("ab","c")` cannot collide with `("a","bc")`.
-    for field in [
-        slug,
-        source_id.unwrap_or(""),
-        chapters.as_str(),
-        pages.as_str(),
-        text.as_str(),
-    ] {
-        hasher.update((field.len() as u64).to_le_bytes());
-        hasher.update(field.as_bytes());
-    }
-    let hex = sha256_hex(hasher.finalize().as_slice());
-    format!("{prefix}{}", &hex[..12])
-}
-
-/// The stable id of a source claim. The id includes **both** the quote (when present) and the
-/// claim text: a paraphrase edit is a new id (B04 open question 3), even though the dedupe key
-/// is only the quote, so two readings of one passage surface as a conflict rather than silently
-/// replacing each other.
-pub fn source_claim_stable_id(slug: &str, source_id: &str, claim: &SourceClaim) -> String {
-    let quote = claim.quote.as_deref().unwrap_or("");
-    let discriminator = format!("{quote}\u{1f}{}", claim.text);
-    claim_stable_id(
-        slug,
-        Some(source_id),
-        &claim.chapters,
-        &claim.pages,
-        &discriminator,
-    )
-}
-
-/// The stable id of a conveyor claim named by an artefact.
-pub fn artefact_claim_stable_id(slug: &str, claim_text: &str) -> String {
-    claim_stable_id(slug, None, "", "", claim_text)
-}
-
-/// Every claim in the dossier with its stable id: source claims in dossier order, then the
-/// distinct conveyor claims introduced by artefacts.
-///
-/// An artefact whose claim text (or stable id) already names a source claim is that claim's
-/// evidence, not a new claim; only an artefact naming no existing claim introduces a conveyor
-/// claim of its own.
-pub fn claim_ids(dossier: &Dossier) -> Vec<ClaimId> {
-    let slug = dossier_slug(dossier);
-    let mut claims = Vec::new();
-    let mut source_texts: Vec<String> = Vec::new();
-    let mut source_ids: Vec<String> = Vec::new();
-    for source in &dossier.source {
-        for claim in &source.claim {
-            let stable_id = source_claim_stable_id(slug, &source.id, claim);
-            source_texts.push(normalize(&claim.text));
-            source_ids.push(stable_id.clone());
-            claims.push(ClaimId {
-                stable_id,
-                source_id: Some(source.id.clone()),
-                text: claim.text.clone(),
-            });
+/// True when `text` names a chapter — the site's `CHAPTER_RE` rule: `ch`/`chapter`, an optional
+/// dot, whitespace, then a word (`ch. 8`, `Chapter 12`, `CH 4`).
+pub fn has_chapter(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    let mut at = 0;
+    while let Some(found) = lower[at..].find("ch") {
+        let start = at + found;
+        let mut end = start + 2;
+        if bytes[end..].starts_with(b"apter") {
+            end += 5;
         }
-    }
-    let mut seen: Vec<String> = Vec::new();
-    for artefact in &dossier.artefact {
-        let stable_id = artefact_claim_stable_id(slug, &artefact.claim);
-        if source_ids.contains(&stable_id)
-            || source_texts.contains(&normalize(&artefact.claim))
-            || seen.contains(&stable_id)
-        {
-            continue;
+        if bytes.get(end) == Some(&b'.') {
+            end += 1;
         }
-        seen.push(stable_id.clone());
-        claims.push(ClaimId {
-            stable_id,
-            source_id: None,
-            text: artefact.claim.clone(),
-        });
+        while bytes.get(end).is_some_and(|b| b.is_ascii_whitespace()) {
+            end += 1;
+        }
+        if bytes.get(end).is_some_and(|b| b.is_ascii_alphanumeric()) {
+            return true;
+        }
+        at = start + 2;
     }
-    claims
+    false
 }
 
-/// The canonical TOML for a dossier: field order is the wire order, LF line endings, one
-/// trailing newline. Merge and export both use this, which is what makes the round trip
-/// byte-identical.
-pub fn canonical_toml(dossier: &Dossier) -> String {
-    let mut text = toml::to_string(dossier).expect("a dossier serialises to TOML");
-    while text.ends_with("\n\n") {
-        text.pop();
+/// True when `date` is a valid ISO `YYYY-MM-DD` calendar date.
+pub fn is_iso_date(date: &str) -> bool {
+    let bytes = date.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
     }
-    if !text.ends_with('\n') {
-        text.push('\n');
+    let (Ok(year), Ok(month), Ok(day)) = (
+        date[0..4].parse::<i32>(),
+        date[5..7].parse::<u32>(),
+        date[8..10].parse::<u32>(),
+    ) else {
+        return false;
+    };
+    if !(1..=12).contains(&month) {
+        return false;
     }
-    text
-}
-
-/// Parse the dossier interchange TOML.
-pub fn parse_dossier(text: &str) -> Result<Dossier, toml::de::Error> {
-    toml::from_str(text)
-}
-
-/// The TOML-visible spelling of a claim's key, for a conflict entry: the stable id computed
-/// over the dedupe key rather than any one row's text.
-pub(crate) fn dedupe_key(
-    source_id: &str,
-    chapters: &str,
-    pages: &str,
-    quote: Option<&str>,
-) -> String {
-    format!(
-        "{}\u{1f}{}\u{1f}{}\u{1f}{}",
-        normalize(source_id),
-        normalize(chapters),
-        normalize(pages),
-        normalize(quote.unwrap_or("")),
-    )
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let days = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&day)
 }

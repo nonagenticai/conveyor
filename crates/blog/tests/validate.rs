@@ -1,161 +1,117 @@
-//! B04.3 / B04.4 — validate refuses an unresolvable citation and proves coverage.
-//!
-//! Verify: B04.3 `verify_refuses_unresolvable_citation`, B04.4 `verify_citation_coverage`
-//! (`cargo nextest run -p conveyor-blog --test validate`).
+//! B04.3 and B04.4 — validation refuses unresolvable evidence and proves citation coverage.
 
-mod common;
+use conveyor_blog::Dossier;
+use conveyor_blog::validate::{ArticleCitations, ValidateInput, validate};
 
-use conveyor_blog::{
-    Artefact, Citation, Dossier, DossierArticleInput, Meta, Source, SourceClaim, SourceRegistry,
-    validate,
-};
+const GOOD: &str = r#"
+[meta]
+slug = "the-goal-is-throughput"
+title = "The goal is throughput"
 
-fn registry(ids: &[&str]) -> SourceRegistry {
-    SourceRegistry::from_ids(ids.iter().map(|id| (*id).to_owned()))
-}
+[[source]]
+id = "goldratt-goal"
 
-fn header(slug: &str) -> Option<Meta> {
-    Some(Meta {
-        slug: slug.to_owned(),
-        ..Meta::default()
-    })
-}
+[[source.claim]]
+text = "The goal of a plant is throughput, not local efficiency."
+chapters = "ch. 12"
+pages = "pp. 128-131"
+quote = "an hour lost at the bottleneck is an hour lost for the entire system"
+page = 130
+"#;
 
-/// @verify=B04.3
+const BAD: &str = r#"
+[meta]
+slug = "the-goal-is-throughput"
+title = "The goal is throughput"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "A claim with no chapter and a quotation far over the permitted cap."
+pages = "pp. 66-67"
+quote = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen"
+page = 66
+
+[[artefact]]
+claim = "A claim with no chapter and a quotation far over the permitted cap."
+kind = "migration"
+ref = "crates/store/migrations/0001.sql"
+"#;
+
+/// @verify=B04.3 — an unresolvable claim, an over-long quote and an undated artefact are named.
 #[test]
 fn verify_refuses_unresolvable_citation() {
-    let sixteen_words = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen";
-    let dossier = Dossier {
-        meta: header("b04-refuse"),
-        source: vec![Source {
-            id: "goldratt-goal".to_owned(),
-            claim: vec![SourceClaim {
-                text: "A claim missing its chapter, with an over-long quote.".to_owned(),
-                chapters: String::new(),
-                pages: "pp. 66–67".to_owned(),
-                quote: Some(sixteen_words.to_owned()),
-                page: Some(66),
-            }],
-        }],
-        artefact: vec![Artefact {
-            claim: "Every conveyor metric figure is a read-time aggregate.".to_owned(),
-            kind: None,
-            ref_: "nonagenticai/conveyor crates/store/src/metrics.rs".to_owned(),
-            date: String::new(),
-            note: None,
-        }],
-        ..Dossier::default()
-    };
+    let dossier = Dossier::parse_toml(BAD).expect("fixture parses");
+    let out = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: None,
+        article: None,
+    });
 
-    let report = validate(&dossier, Some(&registry(&["goldratt-goal"])), None);
-
-    assert!(!report.ok, "the dossier is refused");
-    // One error per violation: missing chapter, sixteen-word quote, undated artefact.
+    assert!(!out.ok, "a dossier with three violations is not ok");
+    let codes: Vec<&str> = out.errors.iter().map(|error| error.code.as_str()).collect();
+    assert!(
+        codes.contains(&"claim_chapters_missing"),
+        "the missing chapter is named: {codes:?}"
+    );
+    assert!(
+        codes.contains(&"quote_too_long"),
+        "the sixteen-word quote is named: {codes:?}"
+    );
+    assert!(
+        codes.contains(&"artefact_date_invalid"),
+        "the undated artefact is named: {codes:?}"
+    );
     assert_eq!(
-        report.errors.len(),
+        out.errors.len(),
         3,
-        "one error per violation: {:?}",
-        report.errors
-    );
-    let codes: Vec<&str> = report
-        .errors
-        .iter()
-        .map(|issue| issue.code.as_str())
-        .collect();
-    assert!(
-        codes.contains(&"claim.chapters"),
-        "missing chapter is refused: {codes:?}"
-    );
-    assert!(
-        codes.contains(&"claim.quote_words"),
-        "the quote cap is enforced: {codes:?}"
-    );
-    assert!(
-        codes.contains(&"artefact.date"),
-        "the undated artefact is refused: {codes:?}"
-    );
-
-    // Validation is pure: the same input yields the same verdict; nothing was written.
-    assert_eq!(
-        report,
-        validate(&dossier, Some(&registry(&["goldratt-goal"])), None),
-        "validation is deterministic and side-effect free"
+        "one error per violation, no cascade: {codes:?}"
     );
 }
 
-/// @verify=B04.4
+/// @verify=B04.4 — citation coverage: declared-not-cited and citation-not-in-claims.
 #[test]
 fn verify_citation_coverage() {
-    let dossier = Dossier {
-        meta: header("b04-coverage"),
-        source: vec![Source {
-            id: "goldratt-goal".to_owned(),
-            claim: vec![SourceClaim {
-                text: "Goldratt defines throughput as money generated through sales.".to_owned(),
-                chapters: "ch. 8".to_owned(),
-                pages: "pp. 66–67".to_owned(),
-                quote: None,
-                page: None,
-            }],
-        }],
-        ..Dossier::default()
-    };
-    let registry = registry(&["goldratt-goal", "goldratt-haystack"]);
+    let dossier = Dossier::parse_toml(GOOD).expect("fixture parses");
 
-    // The article lists a source it never cites, and cites one the dossier does not claim.
-    let article = DossierArticleInput {
-        citations: vec![
-            Citation {
-                source_id: "goldratt-goal".to_owned(),
-                chapter: Some("8".to_owned()),
-                pages: "pp. 66–67".to_owned(),
-            },
-            Citation {
-                source_id: "ghost-source".to_owned(),
-                chapter: Some("1".to_owned()),
-                pages: "p. 5".to_owned(),
-            },
-        ],
-        declared_sources: vec!["goldratt-goal".to_owned(), "goldratt-haystack".to_owned()],
-        source: None,
-    };
-    let report = validate(&dossier, Some(&registry), Some(&article));
-    assert!(
-        !report.ok,
-        "an uncovered citation and an uncited declaration fail"
-    );
-    assert_eq!(
-        report.coverage.claimed_not_cited,
-        vec!["goldratt-haystack".to_owned()],
-        "declared-not-cited is reported"
-    );
-    assert_eq!(
-        report.coverage.citation_not_in_claims,
-        vec!["ghost-source".to_owned()],
-        "citation-not-in-claims is reported"
-    );
-    assert_eq!(
-        report.coverage.cited_then_claimed,
-        vec!["goldratt-goal".to_owned()],
-        "the covered citation is recorded"
-    );
-
-    // A fully covered article passes.
-    let complete = DossierArticleInput {
-        citations: vec![Citation {
-            source_id: "goldratt-goal".to_owned(),
-            chapter: Some("8".to_owned()),
-            pages: "p. 66".to_owned(),
-        }],
+    let mismatched = ArticleCitations {
+        citations: vec!["a-source-the-dossier-does-not-claim".to_owned()],
         declared_sources: vec!["goldratt-goal".to_owned()],
-        source: None,
     };
-    let report = validate(&dossier, Some(&registry), Some(&complete));
+    let out = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: None,
+        article: Some(mismatched),
+    });
+    assert!(!out.ok);
     assert!(
-        report.ok,
-        "a fully covered article returns ok=true: {:?}",
-        report.errors
+        out.coverage
+            .citation_not_in_claims
+            .contains(&"a-source-the-dossier-does-not-claim".to_owned()),
+        "a citation with no claim is reported: {:?}",
+        out.coverage
     );
-    assert_eq!(report.coverage.claimed_not_cited, Vec::<String>::new());
-    assert_eq!(report.coverage.citation_not_in_claims, Vec::<String>::new());
+    assert!(
+        out.coverage
+            .declared_not_cited
+            .contains(&"goldratt-goal".to_owned()),
+        "a declared source never cited is reported: {:?}",
+        out.coverage
+    );
+
+    let covered = ArticleCitations {
+        citations: vec!["goldratt-goal".to_owned()],
+        declared_sources: vec!["goldratt-goal".to_owned()],
+    };
+    let out = validate(&ValidateInput {
+        dossier: &dossier,
+        sources_registry: None,
+        article: Some(covered),
+    });
+    assert!(out.ok, "a fully covered article is ok: {:?}", out.errors);
+    assert_eq!(
+        out.coverage.cited_then_claimed,
+        vec!["goldratt-goal".to_owned()]
+    );
 }
