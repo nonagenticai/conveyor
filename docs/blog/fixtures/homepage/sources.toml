@@ -1,0 +1,250 @@
+# Citation registry for nonagentic.ai/blog.
+#
+# One entry per source. An article cites `(id, ch. N, pp. X–Y)`; every id used in a
+# manifest `sources:` line must exist here or `scripts/blog_check.py` fails.
+#
+# Rules (see docs/BLOG-SPEC.md §Citation discipline):
+#   * Paraphrase. Verbatim is capped at 15 consecutive words, quoted and attributed.
+#   * No reproduced tables, figures or chapter structures.
+#   * The chapter and page range are supplied by the author at cite time, from the
+#     edition named here. If you are citing a different edition, add it as its own id.
+#   * `edition_confirmed = false` means nobody has yet checked this edition against a
+#     physical or licensed copy. Correct it before the first citation — a wrong edition
+#     makes every page number in the corpus wrong.
+#   * `kind = "secondary"` marks a source we only know through someone else's summary;
+#     an article using it must say so in the text.
+
+# ---------------------------------------------------------------- Goldratt
+
+[goldratt-goal]
+id = "goldratt-goal"
+authors = ["Eliyahu M. Goldratt", "Jeff Cox"]
+title = "The Goal: A Process of Ongoing Improvement"
+publisher = "North River Press"
+edition = "3rd revised edition (30th anniversary)"
+year = 2014
+kind = "primary"
+grain = "chapter; the novel's chapters are short, so cite ch. N plus pp. X–Y"
+edition_confirmed = true   # 2026-12-06: checked against the owner's PDF (Third Revised Edition, North River Press, with the Whitford interviews); printed page numbers match the citations in B-001
+concepts = [
+  "the goal of a for-profit organisation is to make money, and every local measure is judged against it",
+  "throughput, inventory and operating expense as the three measures that replace cost accounting",
+  "the constraint sets the pace of the whole system; improving anything else is an illusion of progress",
+  "an hour lost at the bottleneck is an hour lost for the whole plant",
+  "local optima are actively harmful: a non-bottleneck running flat out produces inventory, not throughput",
+]
+
+[goldratt-haystack]
+id = "goldratt-haystack"
+authors = ["Eliyahu M. Goldratt"]
+title = "The Haystack Syndrome: Sifting Information Out of the Data Ocean"
+publisher = "North River Press"
+edition = "1st edition"
+year = 1990
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "data is not information: information is the answer to a question someone actually asked",
+  "a measurement system that reports everything teaches nobody what to do next",
+  "the cost-world view and the throughput-world view give different decisions from the same numbers",
+]
+
+[goldratt-race]
+id = "goldratt-race"
+authors = ["Eliyahu M. Goldratt", "Robert E. Fox"]
+title = "The Race"
+publisher = "North River Press"
+edition = "1st edition"
+year = 1986
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "drum-buffer-rope: the constraint sets the drum, the buffer protects it, the rope releases work to it",
+  "inventory hides the constraint and lengthens the feedback loop",
+  "throughput is protected at the constraint, not balanced everywhere",
+]
+
+[goldratt-nbns]
+id = "goldratt-nbns"
+authors = ["Eliyahu M. Goldratt", "Eli Schragenheim", "Carol A. Ptak"]
+title = "Necessary But Not Sufficient"
+publisher = "North River Press"
+edition = "1st edition"
+year = 2000
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "an ERP or any information system is necessary but not sufficient: the rules of the organisation must change too",
+  "technology that automates the old rules entrenches the old constraint",
+  "the value of a system is realised only when it changes a decision, not when it stores a record",
+]
+
+[goldratt-rules-of-flow]
+id = "goldratt-rules-of-flow"
+authors = ["Efrat Goldratt-Ashlag"]
+title = "Goldratt's Rules of Flow"
+publisher = "North River Press"
+edition = "1st edition"
+year = 2022
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+note = "Authored by Efrat Goldratt-Ashlag, Eli Goldratt's daughter, not by Eli Goldratt. Attribute it correctly in every article."
+concepts = [
+  "flow, not resource utilisation, is the measure in knowledge work",
+  "limit work in progress to shorten the feedback loop",
+  "the constraint in a project environment is the critical chain, and it must be buffered explicitly",
+]
+
+[schragenheim-throughput-economics]
+id = "schragenheim-throughput-economics"
+authors = ["Eli Schragenheim", "Henry Camp", "Rocco Surace"]
+title = "Throughput Economics: Making Good Management Decisions"
+publisher = "Routledge"
+edition = "1st edition"
+year = 2019
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "decision-making from throughput, not from cost allocation",
+  "a decision is judged by its effect on the whole system's throughput, not by its local cost",
+  "the finance function's role changes when throughput is the unit of account",
+]
+
+# ---------------------------------------------------------------- Toyota / kaizen
+
+[richardson-engagement-equation]
+id = "richardson-engagement-equation"
+authors = ["Tracey Richardson", "Ernie Richardson"]
+title = "The Toyota Engagement Equation: How to Understand and Implement Continuous Improvement Thinking in Any Organization"
+publisher = "McGraw-Hill"
+edition = "1st edition"
+year = 2017
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "improvement is done by the people doing the work, not delivered to them",
+  "the thinking behind the tool matters more than the tool; copying a tool without the thinking fails",
+  "competence is built by solving real problems in sequence, with a coach",
+]
+
+[imai-kaizen]
+id = "imai-kaizen"
+authors = ["Masaaki Imai"]
+title = "Kaizen: The Key to Japan's Competitive Success"
+publisher = "McGraw-Hill"
+edition = "1st edition"
+year = 1986
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "kaizen is small, continuous, everyone; innovation is large, occasional, few",
+  "standard work is the baseline that improvement is measured against, and it is revised when improved",
+  "management's job is to sustain the standard and to enable its revision",
+]
+
+[imai-gemba-kaizen]
+id = "imai-gemba-kaizen"
+authors = ["Masaaki Imai"]
+title = "Gemba Kaizen: A Commonsense Approach to a Continuous Improvement Strategy"
+publisher = "McGraw-Hill"
+edition = "2nd edition"
+year = 2012
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "go to the real place and look at the real thing before deciding",
+  "visual management makes the state of work visible without asking",
+]
+
+# ---------------------------------------------------------------- Enterprise method
+
+[togaf-10]
+id = "togaf-10"
+authors = ["The Open Group"]
+title = "The TOGAF Standard, 10th Edition"
+publisher = "The Open Group"
+edition = "10th edition"
+year = 2022
+kind = "primary"
+grain = "part and chapter (the standard numbers its parts)"
+edition_confirmed = false
+concepts = [
+  "architecture as a managed cycle: baseline, target, gap, roadmap, governed",
+  "decisions are recorded against a described architecture, not against a person's memory",
+  "the architecture function exists to make change governable, not to draw diagrams",
+]
+
+[archimate-32]
+id = "archimate-32"
+authors = ["The Open Group"]
+title = "ArchiMate 3.2 Specification"
+publisher = "The Open Group"
+edition = "3.2"
+year = 2022
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "a modelling language with distinct layers (business, application, technology) and cross-layer relationships",
+  "a model is an argument about structure, so it must be able to express a dependency, not just a box",
+]
+
+[msp-5]
+id = "msp-5"
+authors = ["Axelos"]
+title = "Managing Successful Programmes"
+publisher = "The Stationery Office / Axelos"
+edition = "5th edition"
+year = 2020
+kind = "primary"
+grain = "chapter"
+edition_confirmed = false
+concepts = [
+  "a programme delivers a benefit that no single project could, through coordinated projects and a tranche plan",
+  "governance is a set of decision rights and tolerance thresholds, not a meeting calendar",
+  "the business case is re-confirmed at each tranche boundary and may be stopped",
+  "roles (sponsoring group, SRO, programme board, programme office) exist to place authority explicitly",
+]
+
+[safe-6]
+id = "safe-6"
+authors = ["Scaled Agile, Inc."]
+title = "SAFe 6.0 Framework"
+publisher = "Scaled Agile, Inc."
+edition = "6.0"
+year = 2023
+kind = "primary"
+grain = "framework article; cite the article title rather than a page"
+edition_confirmed = false
+concepts = [
+  "flow is accelerated by limiting WIP and making dependencies visible",
+  "a cadence synchronises independent teams so that integration becomes routine rather than exceptional",
+  "planning is a bounded, repeating event with a fixed output, not an open-ended activity",
+  "built-in quality: the check sits in the flow, not after it",
+]
+
+# ---------------------------------------------------------------- Computing origins
+
+[gardner-life-1970]
+id = "gardner-life-1970"
+authors = ["Martin Gardner"]
+title = "Mathematical Games: the fantastic combinations of John Conway's new solitaire game 'life'"
+publisher = "Scientific American"
+edition = "vol. 223, no. 4"
+year = 1970
+kind = "primary"
+grain = "single column; cite pp. 120–123"
+edition_confirmed = false
+concepts = [
+  "a two-dimensional grid of cells, each alive or dead, updated in discrete generations",
+  "a cell's next state depends only on its eight neighbours and its own state",
+  "complex structures (gliders, oscillators) emerge with no central controller",
+]

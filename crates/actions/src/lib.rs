@@ -31,8 +31,14 @@ pub mod benchmark;
 // #1735 P3: the benchmark sandbox tools — read/edit/run_tests in the per-case session, dispatched
 // through the detached handler with no invocation transaction held.
 pub mod benchmark_sandbox;
+// #1721: the blog builtins — the dossier (`blog.dossier_*`, B04), the content contract
+// (`blog.manifest_parse`, `blog.vocabulary_load`, `blog.contract_check`, B09) and the review rung
+// (`blog.check`, `blog.claim_map`, …, B06/B10); B07 publish/retrieval live in `blog/*` submodules.
 pub mod blog;
 pub mod board;
+// #1714 (B02): commissioning — prove a BACKLOG row unclaimed and start it exactly once.
+pub mod blog_commission;
+pub mod blog_start;
 // T13 (SPEC_V2 §11.3): the tool broker — resolve, gate, validate, dispatch and ledger one call.
 pub mod broker;
 // #1317 (GEMBA-WALK U5): the running image's own build identity.

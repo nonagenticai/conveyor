@@ -1,0 +1,12 @@
+# A quote without its own page.
+[meta]
+slug = "b04-quote-no-page"
+
+[[source]]
+id = "goldratt-goal"
+
+[[source.claim]]
+text = "Goldratt defines throughput as the rate at which the system generates money through sales."
+chapters = "ch. 8"
+pages = "pp. 66–67"
+quote = "Through sales—not production"
