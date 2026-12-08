@@ -727,6 +727,27 @@ jobs:
       # upstream-ref lint; a variable is the pattern the archetype itself uses.
       PG_IMAGE: postgres:19
       REDIS_IMAGE: library/redis:8.10.1-alpine
+      # The disk account (#1907): one script, invoked by a step before the suite and again by an
+      # `if: failure()` step at the end of the job. Its job is to name the consumer of the disk
+      # on the next `53100 ... No space left on device` (runner filesystem, Docker layers,
+      # PGDATA/WAL, database count) instead of leaving a hypothesis. Every probe is best-effort
+      # and the step exits 0, so the account can never be why a shard is red.
+      DISK_ACCOUNT: |
+        echo "=== disk account: ${PHASE}"
+        df -h / /tmp || true
+        echo "--- docker system df"
+        docker system df || true
+        echo "--- ci-pg PGDATA and WAL"
+        docker exec ci-pg du -sh /var/lib/postgresql/data /var/lib/postgresql/data/pg_wal || true
+        echo "--- database count and total size"
+        docker exec ci-pg psql -U postgres -tAc "select count(*), pg_size_pretty(sum(pg_database_size(datname))) from pg_database" || true
+        echo "--- largest directories under the workspace"
+        du -x -h -d 1 "$GITHUB_WORKSPACE" 2>/dev/null | sort -rh | head -10 || true
+        free_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+        if [ -n "$free_kb" ] && [ "$free_kb" -lt 8388608 ]; then
+          echo "::warning title=Low runner disk::$((free_kb / 1048576)) GB free on / (threshold 8 GB) ${PHASE}"
+        fi
+        exit 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -804,8 +825,15 @@ jobs:
           done
           docker exec ci-redis-private redis-cli ping
 
-      - name: disk headroom
-        run: df -h /
+      # The baseline account, and the early low-disk guard it carries (a `::warning`, never a
+      # failure). This replaces a bare `df -h /`: the `if: failure()` twin at the end of the job
+      # re-prints the same probes over the failed state, so a `53100` has facts either side.
+      - name: disk account (before the suite)
+        env:
+          PHASE: "before the suite"
+        run: |
+          bash -c "$DISK_ACCOUNT" || true
+          exit 0
 
       - name: cargo nextest (0.9.150 pinned, sha256-verified; shard ${{ matrix.shard }} of 4)
         env:
@@ -829,6 +857,17 @@ jobs:
       - name: cargo test --doc
         if: matrix.shard == 1
         run: cargo test --doc --locked
+
+      # The failure-time account (#1907): the same probes over the state a failed step left
+      # behind. `if: failure()` only; it exits 0 either way, so the job's verdict stays the
+      # suite's, never the account's.
+      - name: disk account (on failure)
+        if: failure()
+        env:
+          PHASE: "on failure"
+        run: |
+          bash -c "$DISK_ACCOUNT" || true
+          exit 0
 
   # THE QUEUE'S GATE (#1885). A queued PR is proven once, over the synthetic merged tree, instead
   # of four times. The queue used to re-run the full four-shard suite, and every shard recompiled
