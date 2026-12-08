@@ -1,7 +1,7 @@
 {
   "version": 1,
   "operations": {
-    "GET /api/actions": "9bf481ddd2b384ad4d435f1aee0f162e70496f7e29352c023fd27d81b7574a3c",
+    "GET /api/actions": "5c8937fabf3d170a78c1ddb2fa4c64543d61f193641777b3487aa136fa0bb6a5",
     "GET /api/boards/{id}": "e1a5ad504ea61c9f6f4c9940f6bce0a13a06587c4545d9d52616852f0e67fa5b",
     "GET /api/boards/{id}/cards": "be3ca9f8fea011aa8b097206310d24ba4641698d2a8d239c5b2df6c48b784502",
     "GET /api/boards/{id}/webhooks": "5b77b802ff044156108b56072acb99bed0e2f9dfb5f2dc667b000af191cffd1b",
@@ -666,6 +666,10 @@
     "POST /api/actions/retrieval.query/invocations": "ea075bf289af7f12593c3d636b52dc8050d3509e09a04f06bc9698f63fdb21c3",
     "POST /api/actions/retros.close/invocations": "e6169603f37c6b4288ee8439626bae706fcced2b222b736d55a00607b301de56",
     "POST /api/actions/retros.record_findings/invocations": "520d9e1e66f758ea944b1ad046534e1680c3e26aed138d5af88c6ba8be9575f9",
+    "POST /api/actions/review.dismiss/invocations": "8763e04a0b9850ac4f898cff796beab36a8b4a2a69364e4eeda4cd8e97640ce7",
+    "POST /api/actions/review.inbox/invocations": "5c311c365fe3809713df7dd65922d522f48d2f7cda318f61c1d95a1f25cdf7b0",
+    "POST /api/actions/review.remind/invocations": "20db4b84eefdc90461f93e8d5d0abbd56c55682036cdfea5dad7927eba8af296",
+    "POST /api/actions/review.request/invocations": "acbb97fec22d9a7a41e2a15cbc3c347132a22e793b37c9384613f251cc11992c",
     "POST /api/actions/roles.policy_get/invocations": "db14ad0b597b2a79baba03c1cbf175e8569a91ac87aedea382609c935e712355",
     "POST /api/actions/roles.policy_reset/invocations": "ef02e27e9bdf82bd045b81741e40cc5290b97c36a9bf9e1894097942aa9d687a",
     "POST /api/actions/roles.policy_set/invocations": "6ea89c127e6c0a4adc42d73e493e24e291b417eb213e0cfc519f6598a921abf1",
