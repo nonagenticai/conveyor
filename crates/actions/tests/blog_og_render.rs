@@ -101,4 +101,80 @@ async fn stores_card_png() {
         (1200, 630),
         "the stored PNG is the OG card size"
     );
+
+    // The success above wrote exactly one document; the refusals below must write none.
+    let documents_before: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the documents");
+
+    // A 61-character title is refused, never truncated.
+    let long_title = "a".repeat(61);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "blog.og_render",
+            seeded.user_id,
+            json!({
+                "title": long_title,
+                "claim": "A reviewed article about publishing exactly one pull request.",
+                "series": "Lineage",
+                "audience": "engineers",
+                "og_slug": "lineage-article",
+            }),
+        ),
+    )
+    .await
+    .expect_err("a 61-character title is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused
+            .errors
+            .iter()
+            .any(|error| error.field == "title" && error.code == "title_too_long"),
+        "the refusal names the over-long title: {refused:?}"
+    );
+
+    // A title that would need a fourth line is refused too: four 15-character words do not fit
+    // in three 30-character lines. It is refused, not truncated to three lines.
+    let four_lines = "aaaaaaaaaaaaaaa bbbbbbbbbbbbbbb ccccccccccccccc ddddddddddddddd";
+    assert_eq!(four_lines.chars().count(), 63);
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request(
+            "blog.og_render",
+            seeded.user_id,
+            json!({
+                "title": four_lines,
+                "claim": "A reviewed article about publishing exactly one pull request.",
+                "series": "Lineage",
+                "audience": "engineers",
+                "og_slug": "lineage-article",
+            }),
+        ),
+    )
+    .await
+    .expect_err("a title needing a fourth line is refused");
+    assert_eq!(refused.status, 422, "{refused:?}");
+    assert!(
+        refused.errors.iter().any(|error| error.field == "title"),
+        "the refusal names the title: {refused:?}"
+    );
+
+    let documents_after: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM document WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the documents");
+    assert_eq!(
+        documents_after, documents_before,
+        "a refused card writes no document"
+    );
 }

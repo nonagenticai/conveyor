@@ -353,6 +353,43 @@ async fn brief_document_attached() {
     );
     assert_eq!(count(&fixture, "run").await, 0, "the refusal writes no run");
 
+    // An audience outside the pinned taxonomy is refused the same way: 422, no card, no run.
+    let unknown_audience = call(
+        &fixture,
+        "blog.start",
+        json!({
+            "backlog_row": ROW,
+            "slug": SLUG,
+            "series": "research",
+            "claim_batches": 2,
+            "brief": {
+                "claim": "Rework, not utilisation, predicts the week a card takes.",
+                "rqs": ["RQ-1:supports", "RQ-3:context"],
+                "sources": ["goldratt-goal"],
+                "artefacts": ["metric:rework_rate", "conveyor/pull/42"],
+                "dependency": "the first ledger reading",
+                "why_now": "the first reading is now available",
+                "audience": "executive",
+                "word_target": 1500
+            }
+        }),
+    )
+    .await
+    .expect_err("an audience outside the taxonomy is refused");
+    assert_eq!(unknown_audience.status, 422, "{unknown_audience:?}");
+    assert!(
+        unknown_audience.errors.iter().any(|error| {
+            error.field == "brief.audience" && error.code == "vocab_unknown_audience"
+        }),
+        "the refusal names the unknown audience: {unknown_audience:?}"
+    );
+    assert_eq!(
+        count(&fixture, "card").await,
+        0,
+        "the refusal writes no card"
+    );
+    assert_eq!(count(&fixture, "run").await, 0, "the refusal writes no run");
+
     let started = call(
         &fixture,
         "blog.start",

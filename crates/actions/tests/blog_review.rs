@@ -73,9 +73,47 @@ async fn call(fixture: &Fixture, action: &str, input: Value) -> Result<InvokeOut
     .await
 }
 
-/// @verify=B06.3 — the editor's failing row is recorded as a counted rework rejection, not a
-/// second ledger. B06.3's scenario is the fixer's scope; this extends it with the rejection the
-/// review loop writes when the editor returns FAIL, and proves B10's measure reads it.
+/// The invocation a workflow action node makes: a nil service actor under the engine's
+/// `Authority::Internal` (`crates/actions/src/workflow/node.rs`).
+async fn service_call(
+    fixture: &Fixture,
+    action: &str,
+    input: Value,
+) -> Result<InvokeOutcome, ActionError> {
+    invoke_with_build(
+        &fixture.pg.runtime,
+        registry(),
+        fixture.seeded.tenant,
+        InvokeRequest {
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: Uuid::nil(),
+            actor_kind: "service".to_owned(),
+            role: Role::KataExecutor,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Internal,
+            credential_alias: None,
+            request_id: Some(format!("rid-svc-{action}")),
+            trace_id: Some(format!("trace-svc-{action}")),
+            depth: 1,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+        Default::default(),
+        fixture.stub.sources(),
+    )
+    .await
+}
+
+/// The B06→B10 seam (not a B06 scenario binding): the editor's failing row is recorded as a
+/// counted rework rejection, not a second ledger, and a FAIL from the workflow's nil service
+/// actor resolves its decider to the article project's owner. B06.3's own scenario (the fixer's
+/// scope) binds in `crates/blog/tests/acceptance.rs::b06_3`; B06.8's binding is
+/// `crates/workflow/tests/blog_review.rs`. This test carries no `@verify` tag, so every scenario
+/// id resolves to exactly one file.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn b06_3_failed_review_is_counted_as_rework() {
     // The editor's three judgement rows map to their BLOG-SPEC §13 checklist ids.
@@ -109,8 +147,9 @@ async fn b06_3_failed_review_is_counted_as_rework() {
     let project_id =
         Uuid::parse_str(started["project_id"].as_str().expect("project id")).expect("project uuid");
 
-    // A fresh editor fails row 3 (the transfer boundary) with the sentence it judged.
-    let certified = call(
+    // A fresh editor fails row 3 (the transfer boundary) with the sentence it judged. The
+    // review runs as the workflow's nil service actor, exactly as the engine invokes the node.
+    let certified = service_call(
         &fixture,
         "blog.review_certify",
         json!({
@@ -125,7 +164,7 @@ async fn b06_3_failed_review_is_counted_as_rework() {
         }),
     )
     .await
-    .expect("the FAIL verdict is recorded");
+    .expect("the nil service actor's FAIL verdict is recorded, not a 500");
     assert_eq!(
         certified.body["output"]["accepted"].as_bool(),
         Some(false),
@@ -157,6 +196,42 @@ async fn b06_3_failed_review_is_counted_as_rework() {
         "the failed row is recorded, not inferred"
     );
     assert_eq!(kind, "rejection", "it is the review.reject ledger row");
+
+    // The nil service actor is not an `app_user`, so the decider resolves to the article
+    // project's owner (the person who commissioned the run). A nil decider would fail the
+    // `approval_decision` insert (a 500); deleting `resolve_review_decider_tx` fails here.
+    let owner: Option<Uuid> =
+        sqlx::query_scalar("SELECT owner_user_id FROM project WHERE tenant_id = $1 AND id = $2")
+            .bind(fixture.seeded.tenant_id)
+            .bind(project_id)
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the article project row");
+    let owner = owner.expect("the article project names an owner");
+    assert_ne!(owner, Uuid::nil(), "the project's owner is a real app_user");
+    let decided_by: Uuid = sqlx::query_scalar(
+        "SELECT d.approver_id
+           FROM approval a
+           JOIN approval_decision d
+             ON d.tenant_id = a.tenant_id AND d.approval_id = a.id
+          WHERE a.tenant_id = $1 AND a.run_id = $2 AND a.gate = 'blog.review'
+          ORDER BY a.created_at DESC
+          LIMIT 1",
+    )
+    .bind(fixture.seeded.tenant_id)
+    .bind(run_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("the recorded decision");
+    assert_eq!(
+        decided_by, owner,
+        "the nil service actor's rejection is decided by the project owner"
+    );
+    assert_ne!(
+        decided_by,
+        Uuid::nil(),
+        "the decider is never the nil service actor"
+    );
 
     // B10's read sees it: one run returned under C3 in the window, nothing else classed.
     let now = Utc::now();
