@@ -1,0 +1,162 @@
+[
+  {
+    "input": "Panel brief: a courier steps out of a rainstorm into a dry doorway. Shot note: full figure, doorway framing, rain behind.",
+    "tags": ["storyboard", "shot_size"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "shot_size": "wide",
+      "notes": ["the doorway edge frames the courier", "rain visibility carries the contrast"]
+    }
+  },
+  {
+    "input": "Panel brief: a mother sees her son across a crowded platform. Shot note: over-the-shoulder from behind the mother, the son small and centred.",
+    "tags": ["storyboard", "framing"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "medium",
+      "notes": ["over-the-shoulder reads as pursuit here", "frame the son through a gap the mother cannot cross"]
+    }
+  },
+  {
+    "input": "Panel brief: a detective lifts a glass from a table. Panel 3 shows the glass in the left hand; panel 7 shows it in the right with no reversing action drawn.",
+    "tags": ["storyboard", "continuity"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "close",
+      "notes": ["draw the hand-swap or keep the glass in the left hand"]
+    }
+  },
+  {
+    "input": "Panel brief: two characters argue across a kitchen table. Shot note: both seated, facing the reader, equal distance from the camera.",
+    "tags": ["storyboard", "blocking"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "two-shot",
+      "notes": ["equal framing erases the power shift", "give one character the table edge"]
+    }
+  },
+  {
+    "input": "Panel brief: a child runs down a corridor toward a closing door. Shot note: static camera at the corridor's far end.",
+    "tags": ["storyboard", "camera_move"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "wide",
+      "notes": ["a static frame cannot carry the urgency", "track with the child or cut to the door closing"]
+    }
+  },
+  {
+    "input": "Panel brief: a negotiation in a windowless room. Shot note: key light from screen left, soft fill, no practicals.",
+    "tags": ["storyboard", "lighting"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "shot_size": "medium",
+      "notes": ["the shadow on the negotiating table reads as pressure"]
+    }
+  },
+  {
+    "input": "Panel brief: a heist crew separates at a service door. Panel 12 cuts from the door closing to the getaway van with no interstitial and no sound bridge noted.",
+    "tags": ["storyboard", "transition"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "wide",
+      "notes": ["the cut needs a sound bridge or a match on the door's reflection"]
+    }
+  },
+  {
+    "input": "Panel brief: a lone walker on a ridge. Shot note: horizon centred, walker dead centre, sky and ground of equal weight.",
+    "tags": ["storyboard", "composition"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "wide",
+      "notes": ["dead centre gives no direction of travel", "place the walker on a third, moving into the open frame"]
+    }
+  },
+  {
+    "input": "Panel brief: a rescue at a cliff edge. Shot note: the rescuer's hand reaches for the climber but the climber's position is not drawn and the cliff edge is off-panel.",
+    "tags": ["storyboard", "action"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "close",
+      "notes": ["the action needs both hands and the edge in frame to read"]
+    }
+  },
+  {
+    "input": "Panel brief: a kitchen scene where the recipe reveals the poison. Shot note: the recipe card is shown from the cook's point of view, readable, with the headline ingredient circled.",
+    "tags": ["storyboard", "props"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "shot_size": "insert",
+      "notes": ["the circle is the only graphic emphasis; keep it alone"]
+    }
+  },
+  {
+    "input": "Panel brief: a witness testifies. Shot note: the witness looks screen right; the prosecutor also looks screen right in the reverse panel.",
+    "tags": ["storyboard", "eyeline"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "medium",
+      "notes": ["the reverse must mirror the eyeline, not copy it"]
+    }
+  },
+  {
+    "input": "Panel brief: a chase through a market. Panels 1-8 are all on one continuous horizontal strip with no panel gutters and no change of scale.",
+    "tags": ["storyboard", "panel_flow"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "varied",
+      "notes": ["the flat strip reads as one static image", "break the strip at the chase's three reversals"]
+    }
+  },
+  {
+    "input": "Panel brief: a funeral in late autumn. Colour note: the palette is warm amber throughout, including the flowers and the mourners' coats.",
+    "tags": ["storyboard", "colour_script"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "wide",
+      "notes": ["an all-warm funeral palette flattens the grief", "keep the amber in the memory insert only"]
+    }
+  },
+  {
+    "input": "Panel brief: a soldier stands in a doorway while a crowd fills the street beyond. Shot note: the soldier and the crowd are drawn at the same line weight and scale.",
+    "tags": ["storyboard", "depth"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "wide",
+      "notes": ["foreground and background read as one plane", "thicken the doorway and thin the crowd"]
+    }
+  },
+  {
+    "input": "Panel brief: a masked figure enters a lit room. Shot note: the silhouette is drawn inside the lit area, against the same mid-grey as the wall.",
+    "tags": ["storyboard", "silhouette"],
+    "source": "production",
+    "expected": {
+      "verdict": "revise",
+      "shot_size": "medium",
+      "notes": ["the silhouette has no contrast against the wall", "place the figure against the doorway's dark edge"]
+    }
+  },
+  {
+    "input": "Panel brief: a will is read aloud. Shot note: an insert of the signature line, with the notary's seal and the date both legible and the testator's hand obscured.",
+    "tags": ["storyboard", "insert"],
+    "source": "production",
+    "expected": {
+      "verdict": "accept",
+      "shot_size": "insert",
+      "notes": ["the date is the clue; it must stay legible"]
+    }
+  }
+]

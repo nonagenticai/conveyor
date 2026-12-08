@@ -172,4 +172,19 @@ export default [
     spec: "e2e/measure-operations-utilities/settings.spec.ts",
     load: () => import("../../destinations/settings.js"),
   },
+  // conveyor#1804 — the storyboard panel board and its per-line voice-over review.
+  {
+    walk: "/storyboards",
+    app: "/storyboards",
+    room: "knowledge",
+    spec: "e2e/measure-operations-utilities/storyboards.spec.ts",
+    load: () => import("../../destinations/storyboards.js"),
+  },
+  {
+    walk: "/storyboards/:id",
+    app: "/storyboards/:id",
+    room: "knowledge",
+    spec: "e2e/measure-operations-utilities/storyboards.spec.ts",
+    load: () => import("../../destinations/storyboards.js"),
+  },
 ];
