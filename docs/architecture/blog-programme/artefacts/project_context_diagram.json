@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "artifact_type_key": "project_context_diagram",
+  "authoring_key": "blog-programme-project_context_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-project-context",
+  "title": "BLOG-PROGRAMME — Project context",
+  "purpose": "The ten work packages and their deliverables against the systems they touch.",
+  "scope": "BLOG-PROGRAMME — the delivery units of this programme.",
+  "stakeholders": [
+    "The programme office",
+    "the blog programme owner",
+    "the editors"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Implementation & Migration / Project",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}

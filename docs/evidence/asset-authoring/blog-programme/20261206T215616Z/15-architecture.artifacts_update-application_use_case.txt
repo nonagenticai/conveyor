@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Application use case — the model-backed draft
+
+Action `architecture.artifacts_update` at If-Match 1. Document 01a24d44-2607-7585-8d34-2abf0f6f72ad, graph ad029a0335a7.

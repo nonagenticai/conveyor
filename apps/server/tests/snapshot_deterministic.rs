@@ -734,8 +734,8 @@ async fn organisation_is_populated_for_a_seeded_tenant() {
     );
     assert_eq!(
         organisation["jobs"].as_array().map(Vec::len),
-        Some(22),
-        "five described jobs plus the §4.6 drafts"
+        Some(31),
+        "five described jobs, the §4.6 drafts and the nine SAFe roles"
     );
     assert_eq!(
         organisation["releases"].as_array().map(Vec::len),

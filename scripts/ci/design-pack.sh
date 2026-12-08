@@ -5,6 +5,7 @@
 #   bash scripts/ci/design-pack.sh --surfaces    # the CI "pack's surfaces" step (needs playwright)
 #   bash scripts/ci/design-pack.sh --list --data # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; no workflow literals
+#   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data   # collect every failure
 #
 # ⛔ ONE SOURCE. `ci-public.yml`'s two design-pack steps, `scripts/ci/gate.sh` and
 # `scripts/ci/gate-affected.sh` all call this file. A check added here runs everywhere; a check
@@ -44,6 +45,9 @@ DATA=(
   # their committed evidence (the operator path cannot run in CI).
   "bash scripts/ci/tests/check-p0-notation.sh"
   "bash scripts/ci/tests/check-p0-live-evidence.sh"
+  # #1666: the live tranche-close evidence (the four-decision wording on the live heads); the
+  # operator path cannot run in CI, so the committed read-backs are asserted.
+  "bash scripts/ci/tests/check-tranche-close-live-evidence.sh"
   # #1575: every registered architecture.* action is declared by at least one plan's
   # adds_actions; the union is the vocabulary the record is measured against.
   "bash scripts/ci/tests/architecture_record_invariants.sh declared_action_set"
@@ -55,6 +59,17 @@ DATA=(
   # per use case, and the data family declares one owner.
   "bash scripts/ci/tests/use_case_owners.sh"
   "bash scripts/ci/tests/model_artefacts_endpoints.sh"
+  # #1724: a process-less SOP applies and verifies (the harness must not index an omitted process).
+  "bash scripts/ci/tests/model_artefacts_processless_sop.sh"
+  # #1828: the T20 local pack validates and the coverage matrix binds its two approved
+  # artefacts; the live apply stays the operator path and is not attempted in CI.
+  "bash scripts/ci/tests/t20_artefact_pack.sh"
+  # #1737: a process-backed head is current only when it verifies; a retired journal row is not resumed.
+  "bash scripts/ci/tests/model_artefacts_stale_process.sh"
+  # #1815: the three SC2337 pipeline forms stay in the rewrite the lint names.
+  "bash scripts/ci/tests/prepush_actionlint.sh"
+  # #1850: the acceptance harness reads every check-run page; a short page ends the read.
+  "bash scripts/ci/tests/acceptance_pages.sh"
   "python3 -I scripts/ci/check-modelling-skills.py --all"
   "python3 -I scripts/ci/check-modelling-skills.py --self-test"
   "python3 scripts/audit-programme-conformance.py --self-test"
@@ -95,6 +110,13 @@ DATA=(
   "python3 -I scripts/ci/control_snapshot.py --self-test"
   "docs/design/scripts/publish-standards.sh --check"
   "bash scripts/ci/tests/standards_pack.sh"
+  # #1776 P1: a declared category that loses its population fails the gate. The job materialises
+  # the record before this list runs; an absent record is exit 2 with a named remedy, never a pass.
+  "bash scripts/ci/tests/standards_coverage.sh --self-test"
+  "bash scripts/ci/tests/standards_coverage.sh"
+  # #1776 P2: the agreement check's fixtures. The live canonical-vs-export comparison is the
+  # hourly record-agreement workflow, never this gate — no network here.
+  "bash scripts/ci/check-record-agreement.sh --self-test"
   # #1522: the Documents group indexes the standards record and the rails' counts are anchors.
   "bash scripts/ci/tests/documents_library.sh"
   "bash scripts/ci/tests/publish_audit.sh"
@@ -118,7 +140,23 @@ DATA=(
   "bash scripts/ci/check-record-asset-authoring-untracked.sh"
   # #1451's two scenarios: a fresh generation is the register, and a stale built copy is refused.
   "bash scripts/ci/tests/asset_authoring_register.sh"
+  # #1711: the blog programme's ten plans, its register's live-apply journal and its queue receipt.
+  "bash scripts/ci/tests/blog_programme_register.sh"
   "bash scripts/ci/tests/gate_affected.sh"
+  # #1678: the changed packages' own tests run in the local gate, and the #1596 shape reds it.
+  "bash scripts/ci/tests/gate_affected_scope.sh"
+  # #1708: the study freshness checker's parity/drift fixture, run beside the other gate fixtures.
+  "bash scripts/ci/tests/check_study_freshness.sh"
+  # #1755: the study re-measure acceptance — the three sections against the newest evidence and the page.
+  "bash scripts/ci/tests/study_remeasure.sh"
+  # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
+  "bash scripts/ci/tests/serde_json_audit.sh"
+  # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
+  "bash scripts/ci/tests/t20_delivery.sh"
+  # #1808: the T20 design document states its delivered typed rows; the check binds it to the pack.
+  "REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh"
+  # #1769: the YAML swap keeps unsafe-libyaml (RUSTSEC-2024-0449) out of the lock, never ignored.
+  "bash scripts/ci/tests/yaml_lock.sh"
   "bash scripts/ci/tests/design_pack.sh"
   # #1656 P1 (redo of #1415): the 30-minute cap, the one pinned cache with both install paths
   # and the per-check elapsed output are asserted at the head, in this list.
@@ -131,16 +169,29 @@ DATA=(
   "bash scripts/ci/tests/evidence_ratchet_base.sh"
   "bash scripts/ci/tests/seed_status_drift.sh"
   "bash scripts/ci/tests/design_pack_ref.sh"
+  # #1675: the pre-merge validation contract — body digest, pinned pack SHA, report-all, the
+  # walk/publish scope and the sanctioned publisher dispatch.
+  "bash scripts/ci/tests/pre_merge_validation.sh"
   "python3 scripts/ci/board.py --self-test"
   "python3 scripts/tranche-readiness-apply.py --self-test"
   "python3 scripts/proof/collect_units.py --self-test"
   "node docs/design/scripts/check-coverage.cjs --self-test"
   "node docs/design/scripts/check-data.cjs"
   "node docs/design/scripts/check-game.cjs"
+  # #1763: the two public design pages carry canonical, OG/Twitter cards and JSON-LD, and the
+  # mutation test proves each check fails by naming its page.
+  "node docs/design/scripts/check-seo.cjs"
+  "bash scripts/ci/tests/design_page_seo.sh"
   # #1234's P1 verify: the landing standard control, the Work-packages room and the four live links.
   "bash scripts/ci/tests/game_standard.sh"
   # #1291: the image job logs in before the buildx cache export; a cache failure is non-fatal.
   "bash scripts/ci/tests/image_cache_auth.sh"
+  # #1754: the CI timing step's parse — a raw timestamp yields the true wait, a quoted, null
+  # or unreadable one yields no number, and the step runs the same helper the fixture does.
+  "bash scripts/ci/tests/ci_timing.sh"
+  # #1780: the ten record-only closures' reviews are on main, titled and carrying their open
+  # items — a closure whose review loses them is not terminal.
+  "bash scripts/ci/tests/closure_reviews.sh"
   # #1656 P2 (#190): the two media executor rows, their TOOLS wiring and `--list` smoke.
   "bash scripts/ci/tests/media_images.sh"
   # #1656 P3 (#212): the scientific cutover — one image declaration, one evidence row per P1–P4
@@ -155,9 +206,17 @@ DATA=(
   "bash scripts/ci/tests/live_contract_reviews.sh"
   # #1607: the role bindings — three bound roles, the authority matrix and the refusal probe.
   "bash scripts/ci/tests/role_bindings.sh"
+  # #1609: the coach-run proof — the inference refusal class and the lawful coach-run path.
+  "bash scripts/ci/tests/coach_run_proof.sh"
+  # #1661: the fresh-tenant seed proof — the merged coach seed is applied to a scratch tenant,
+  # its v2 process and two SOPs are published there and one coach run reaches succeeded.
+  "bash scripts/ci/tests/seed_proof.sh"
   # #1485: the choice analysis — 52 dossiers, 14 tranche summaries, the shortcut register and the
   # anomaly dispositions.
   "bash scripts/ci/tests/choice_analysis.sh"
+  # #1781: the safe-portfolio outputs derive from the live record — the proxy sources are gone
+  # and every declared pointer resolves in the materialised pack.
+  "REQUIRE_PACK=1 bash scripts/ci/tests/safe_portfolio_sources.sh"
   "node docs/design/scripts/check-delivery.cjs"
   "node docs/design/scripts/check-standards.cjs --self-test"
   "node docs/design/scripts/check-standards.cjs --data docs/design/data --documents docs/design"
@@ -177,6 +236,10 @@ DATA=(
   "bash scripts/ci/tests/queue_alarm_test.sh"
   # #1470: the decision register's seed, its live rows and its published register are checked here.
   "bash scripts/ci/tests/seed_adr_register.sh"
+  # #1778: the L1 rows group by the portfolio membership the snapshot carries.
+  "bash scripts/ci/tests/portfolio_membership.sh"
+  # #1848: the programme view rolls its live member projects' cards up from their existing boards.
+  "bash scripts/ci/tests/programme_board.sh"
 )
 
 SURFACES=(
@@ -234,13 +297,29 @@ timed() {
 
 run_list() {
   local label="$1"; shift
-  local cmd start=$SECONDS
+  local cmd start=$SECONDS failures=() failed
   for cmd in "$@"; do
     if ! timed "$cmd"; then
       echo "design-pack: FAILED ($label) — $cmd" >&2
+      # #1675: with DESIGN_PACK_REPORT_ALL=1 the rest of the list still runs, every failure is
+      # reported, and the exit is 1 at the end. The default stays the fail-fast behaviour.
+      if [ "${DESIGN_PACK_REPORT_ALL:-0}" = "1" ]; then
+        failures+=("$cmd")
+        continue
+      fi
       exit 1
     fi
   done
+  if [ "${#failures[@]}" -ne 0 ]; then
+    # Recycle the format per failure: passing the whole array to one printf consumes two
+    # arguments per cycle, so with two failures the second line lost its label and the third
+    # its command (audit finding 5, #1675).
+    for failed in "${failures[@]}"; do
+      printf 'design-pack: FAILED (%s) — %s\n' "$label" "$failed" >&2
+    done
+    echo "design-pack: ${#failures[@]} ${label} check(s) failed (REPORT-ALL)" >&2
+    exit 1
+  fi
   # The list's own elapsed time, so a job killed between checks still names the phase (#1415).
   echo "==> [$((SECONDS - start))s] $label list complete ($# command(s))"
 }

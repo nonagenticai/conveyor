@@ -41,7 +41,8 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 60 routes, 681 attributes + 28 manual = 709.
+# 3. The frozen census reproduces the measured set: 63 routes, 739 attributes + 42 manual = 781
+#    (739 = 735 + #1716's four blog.dossier_* actions on the merged main).
 #    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
 #    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
 #    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
@@ -52,22 +53,25 @@ fi
 #    (#1182, which add no action), for #1420's six `dev.*` composition actions, for
 #    #1466's console recipes route (the sixtieth route, no new action), for #1452's
 #    actions.available, for #1606's capability_agents.usage, and for #1590–#1594's fifteen
-#    MSP/TOGAF actions; --freeze is the instrument's
+#    MSP/TOGAF actions, and for #1595's SAFe 6.0 conformance (P2-P9: 48 actions across
+#    levels, work items, PI commitments, portfolio governance, predictability and the
+#    runway) and P8's gate_kinds.list, and for #1682's five manual media_discovery.*
+#    actions, and for #1702's /documents route (the sixty-first route; the document family was already censused); --freeze is the instrument's
 #    own maintenance path, and the drift check fails P6 until the census and the code agree.
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
-assert c["routes"] == 60, c
-assert c["actions"] == 709, c
-assert c["attrs"] == 681, c
-assert c["manual"] == 28, c
-assert len(d["routes"]) == 60, len(d["routes"])
-assert len(d["actions"]) == 709, len(d["actions"])
+assert c["routes"] == 63, c
+assert c["actions"] == 781, c
+assert c["attrs"] == 739, c
+assert c["manual"] == 42, c
+assert len(d["routes"]) == 63, len(d["routes"])
+assert len(d["actions"]) == 781, len(d["actions"])
 '; then
-  ok "counts are 60 routes / 709 actions (681 attrs + 28 manual)"
+  ok "counts are 63 routes / 781 actions (739 attrs + 42 manual)"
 else
-  bad "counts are not 60 / 709 (681 + 28)"
+  bad "counts are not 63 / 781 (739 + 42)"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

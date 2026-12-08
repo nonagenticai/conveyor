@@ -1,7 +1,48 @@
 {
   "schema": 1,
-  "source": "docs/evidence/walk-census.json (the 60 routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
+  "source": "docs/evidence/walk-census.json (the census routes) and apps/walk/src/destinations/** (the porting source); one screen per census route",
   "screens": [
+    {
+      "path": "/documents",
+      "title": "Documents",
+      "lede": "The tenant's outputs: the list and its filters, the Markdown body, the revisions and the publish window.",
+      "level": 2,
+      "reads": [
+        {
+          "action": "documents.list",
+          "input": {
+            "limit": 50
+          },
+          "title": "Documents",
+          "columns": [
+            {
+              "label": "Title",
+              "key": "title"
+            },
+            {
+              "label": "Kind",
+              "key": "kind"
+            },
+            {
+              "label": "Status",
+              "key": "status"
+            },
+            {
+              "label": "Category",
+              "key": "category"
+            },
+            {
+              "label": "Unit",
+              "key": "unit"
+            },
+            {
+              "label": "Updated",
+              "key": "updated_at"
+            }
+          ]
+        }
+      ]
+    },
     {
       "path": "/",
       "title": "Today",
@@ -2865,6 +2906,33 @@
           ]
         }
       ]
+    },
+    {
+      "path": "/studio",
+      "title": "Content studio",
+      "lede": "The w2v content tool bench: the six panes and their grant state; the console runs any action the role holds.",
+      "level": 2,
+      "note": "The web app's /studio is the same bench; this destination opens it from the procedures floor, and the pane forms are the action console's.",
+      "console": true,
+      "planned": [
+        "produce.speech",
+        "media.transcribe",
+        "media.record_browser",
+        "media.run_gherkin",
+        "produce.redesign",
+        "decks.render",
+        "media.produce_video",
+        "media.compile_video",
+        "media.thumbnail",
+        "media.probe_video"
+      ]
+    },
+    {
+      "path": "/studio/:tool",
+      "title": "Content studio pane",
+      "lede": "One pane of the content studio, opened by its slug.",
+      "level": 2,
+      "note": "The per-pane view; the console runs the granted action and shows the server's refusal verbatim."
     }
   ]
 }

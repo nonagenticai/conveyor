@@ -1,0 +1,11 @@
+{
+ "licence_revoked": true,
+ "tenant_archived": true,
+ "tenant_erased": false,
+ "conveyor_tenants": [
+  "seedproof",
+  "seedproof2"
+ ],
+ "schedules_disabled": true,
+ "residual": "both licences tenants archived with revoked licences; both conveyor tenants inert (no tenant delete action)"
+}

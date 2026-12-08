@@ -1,0 +1,191 @@
+{
+  "schema": "study-snapshot/v1",
+  "measured_at": "2026-12-07T07:21:09Z",
+  "transport": "the deployed pod binary (image ghcr.io/nonagenticai/conveyor:latest@sha256:d6187105c3391f0ddf6ced3f526b92ee03163d47a15aab11d1a4a47470fc1122; binary sha256 c9c172fe938b24d939d426618a1008a7644f1affbfa67abe93efc220d04b5b29), run on the control-plane node against the live primary in the snapshot's read-only transaction",
+  "command": "conveyor snapshot --tenant nonagentic --out DATA --git-sha 794b936a8 --database-url \"$DATABASE_URL\" (the deployed binary has no --issues option; the figures read none of the issue registry)",
+  "manifest": {
+    "git_sha": "794b936a8",
+    "generated_at": "2026-12-06T23:49:19.388141+00:00",
+    "migration": {
+      "description": "benchmark case session",
+      "version": 150
+    },
+    "tenant": "nonagentic"
+  },
+  "source_files": {
+    "programme.json": "f300c73586b638c171957d5d22e6b72c21cefe0fe1c1057c92de9c12e6ff0880",
+    "msp.json": "eccc39313f05d0533f4363b136d216cbcf86c90ccceff7007087cfbab5d5e9d2",
+    "architecture.json": "ef789857e64a8c81b419a6e469f5791ba6b8ab025aec47bf34e9cf50501380dc",
+    "artefacts.json": "7456d06d29b98584b8b66001e2153d3894e68c0944e6ba834d7ee4af3e7faa13"
+  },
+  "figures": {
+    "projects": {
+      "total": 55,
+      "status": {
+        "active": 7,
+        "archived": 1,
+        "closed": 46,
+        "draft": 1
+      },
+      "adm_phase": {
+        "G": 48,
+        "Preliminary": 6,
+        "unset": 1
+      },
+      "programme_stage": {
+        "capability": 22,
+        "definition": 6,
+        "delivery": 26,
+        "unset": 1
+      },
+      "legacy_meta_plateau": {}
+    },
+    "tranches": {
+      "total": 17,
+      "numbers": [
+        0,
+        16
+      ],
+      "states": {
+        "closed": 14,
+        "planned": 3
+      },
+      "reviews": {
+        "total": 16,
+        "close": 1,
+        "continue": 13,
+        "pause": 1,
+        "stop": 1
+      }
+    },
+    "benefits": {
+      "profiles": 9,
+      "status": {
+        "active": 4,
+        "draft": 2,
+        "realized": 3
+      },
+      "links": 12,
+      "measurements": 22,
+      "transitions": 9,
+      "realisation": {
+        "baselined": 1,
+        "realised": 4,
+        "transitioned": 4
+      }
+    },
+    "contracts": {
+      "total": 265,
+      "live": 148,
+      "superseded": 117,
+      "kinds": {
+        "delivery_contract": 116,
+        "request_for_architecture": 5,
+        "statement_of_architecture_work": 103,
+        "statement_of_intent": 41
+      },
+      "compliance_reviews": 124,
+      "levels": {
+        "compliant": 91,
+        "conformant": 4,
+        "consistent": 26,
+        "non_conformant": 3
+      },
+      "live_without_compliance_review": 97,
+      "projects_with_live_contract": 51,
+      "projects_without_live_contract": 4
+    },
+    "registers": {
+      "assumption": {
+        "accepted": 12,
+        "held": 49,
+        "met": 2,
+        "open": 52,
+        "satisfied": 3
+      },
+      "benefit": {
+        "accepted": 12,
+        "baselined": 8,
+        "claimed": 2,
+        "identified": 3,
+        "open": 93,
+        "planned": 1,
+        "realized": 4
+      },
+      "change": {
+        "accepted": 12,
+        "approved": 56,
+        "open": 1
+      },
+      "dependency": {
+        "accepted": 12,
+        "at-risk": 1,
+        "closed": 2,
+        "met": 10,
+        "open": 74,
+        "satisfied": 13
+      },
+      "issue": {
+        "accepted": 21,
+        "cancelled": 1,
+        "closed": 16,
+        "open": 94
+      },
+      "risk": {
+        "archived": 10,
+        "mitigated": 3,
+        "open": 141
+      }
+    },
+    "artefacts": {
+      "governed_assets": 263,
+      "documents": 1781,
+      "documents_published": 1781,
+      "strategies_approved": 8,
+      "realization_plans": [
+        {
+          "key": "benefits_realization_plan_programme_definition",
+          "status": "approved"
+        }
+      ]
+    },
+    "p0_definition_set": {
+      "declared_outputs": 36,
+      "published_outputs": 36,
+      "missing_outputs": [],
+      "closure_outputs": [
+        "evidence",
+        "closure-review"
+      ],
+      "closure_outputs_published": {
+        "evidence": true,
+        "closure-review": true
+      }
+    },
+    "streams": {
+      "streams": 0,
+      "cells": 0,
+      "tranches": 17,
+      "unassigned": 55
+    }
+  },
+  "supplementary_live_reads": {
+    "architecture_iterations": {
+      "count": 0,
+      "source": "read-only count on the live primary for the nonagentic tenant; the public snapshot has no iteration projection",
+      "command": "select count(*) from architecture_iteration where tenant_id = (the nonagentic tenant)",
+      "read_action": "architecture.iterations_list"
+    },
+    "benefit_dependencies": {
+      "count": 0,
+      "source": "read-only count on the live primary for the nonagentic tenant; the public snapshot has no dependency projection",
+      "command": "select count(*) from benefit_dependency where tenant_id = (the nonagentic tenant)",
+      "read_action": "benefits.dependency_list"
+    },
+    "plan_profile_bindings": {
+      "count": 0,
+      "source": "read-only count on the live primary for the nonagentic tenant; the snapshot does not project the governed-asset bindings",
+      "command": "select count(*) from governed_asset_benefit_binding where tenant_id = (the nonagentic tenant)"
+    }
+  }
+}

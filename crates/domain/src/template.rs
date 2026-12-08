@@ -33,6 +33,10 @@ pub struct TemplateCtx {
     pub board: Value,
     /// `process.key`, `process.version`.
     pub process: Value,
+    /// `loops.<id>.item` and `loops.<id>.outputs` while a body node of that loop is being
+    /// resolved (conveyor#1720, B08.1/B08.2). Empty outside a loop body, so a reference from
+    /// outside one resolves to nothing rather than to the wrong iteration.
+    pub loops: Value,
     /// The position of the step being resolved (1-based). `steps.<n>` requires `n < position`.
     pub position: usize,
 }
@@ -229,6 +233,7 @@ fn lookup(path: &str, ctx: &TemplateCtx, pointer: &str) -> Result<Value, Templat
         "card" => ctx.card.clone(),
         "board" => ctx.board.clone(),
         "process" => ctx.process.clone(),
+        "loops" => ctx.loops.clone(),
         other => {
             return Err(TemplateError::UnknownRoot {
                 pointer: pointer.to_owned(),
@@ -364,7 +369,7 @@ pub fn validate_template(template: &Value, position: usize) -> Result<(), Templa
         let mut segments = path.split('.');
         let root = segments.next().unwrap_or_default();
         match root {
-            "run" | "card" | "board" | "process" => {}
+            "run" | "card" | "board" | "process" | "loops" => {}
             "steps" => {
                 let Some(raw) = segments.next() else {
                     return Err(TemplateError::UnknownPath { pointer });
@@ -412,6 +417,7 @@ mod tests {
             card: json!({"id": "card-1", "name": "Card", "version": 5, "meta": {"x": "y"}}),
             board: json!({"lists": {"intake": "lane-intake", "active": "lane-active"}}),
             process: json!({"key": "dev-phase", "version": 2}),
+            loops: json!({"loop-a": {"item": {"id": "x"}, "outputs": [1, 2]}}),
             position: 2,
         }
     }

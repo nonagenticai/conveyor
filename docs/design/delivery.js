@@ -940,6 +940,8 @@ window.CONVEYOR_DELIVERY = (function () {
         sub: project.key,
         status: project.status || "draft",
         programmeId: project.programme_id || null,
+        // #1778: the membership the snapshot carries; a row that names none stays unassigned.
+        portfolioId: project.portfolio_id || null,
         tranche:
           project.meta && project.meta.tranche != null ? Number(project.meta.tranche) : null,
         type: project.project_type_code || (project.meta || {}).track || null,
@@ -993,6 +995,8 @@ window.CONVEYOR_DELIVERY = (function () {
       sub: `${members.length} project${members.length === 1 ? "" : "s"}`,
       status: programme.status || "active",
       kind: "programme",
+      // #1778: the programme row's portfolio, projected since the snapshot carries it.
+      portfolioId: programme.portfolio_id || null,
       state: completed ? "completed" : "in_progress",
       start,
       end,
@@ -1062,15 +1066,61 @@ window.CONVEYOR_DELIVERY = (function () {
         .sort((a, b) => (b.end ?? b.start) - (a.end ?? a.start)),
     ];
     const portfolio = (progress || {}).portfolio || null;
-    if (!completed.length) return { programmes, standalone, portfolio };
-    const marker = {
-      group: true,
-      section: "history",
-      id: "history-completed",
-      label: "Completed · history",
-      sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+    const history = completed.length
+      ? [
+          {
+            group: true,
+            section: "history",
+            id: "history-completed",
+            label: "Completed · history",
+            sub: `${completed.length} finished row${completed.length === 1 ? "" : "s"} · observed span`,
+          },
+          ...completed,
+        ]
+      : [];
+    // #1778: group the in-flight rows under the portfolio the snapshot names them in. A row that
+    // carries no portfolio stays unassigned rather than being invented into one; a snapshot
+    // published before the projection (no row names a portfolio at all) keeps the flat shape, so
+    // an older pack renders exactly as it did until the next publish carries the field.
+    const grouped = portfolioGroups([...programmes, ...standalone]);
+    return {
+      programmes,
+      standalone: [...standalone, ...history],
+      portfolio,
+      grouped: grouped ? [...grouped, ...history] : null,
     };
-    return { programmes, standalone: [...standalone, marker, ...completed], portfolio };
+  }
+
+  // #1778: the L1 rows grouped by the membership the snapshot carries — programme roll-ups
+  // (`kind: "programme"`) and standalone project rows side by side, an explicit unassigned group
+  // last for rows that name no portfolio.
+  function portfolioGroups(rows) {
+    if (!list(rows).some((row) => row.portfolioId)) return null;
+    const groups = new Map();
+    list(rows).forEach((row) => {
+      const key = row.portfolioId || "";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(row);
+    });
+    const keys = [...groups.keys()].sort((a, b) =>
+      a === "" ? 1 : b === "" ? -1 : String(a).localeCompare(String(b)),
+    );
+    const out = [];
+    keys.forEach((key) => {
+      const members = groups.get(key);
+      const programmes = members.filter((row) => row.kind === "programme").length;
+      const solo = members.length - programmes;
+      out.push({
+        group: true,
+        id: key ? `portfolio-${key}` : "portfolio-unassigned",
+        label: key ? `Portfolio ${String(key).slice(0, 8)}` : "Unassigned",
+        sub: `${members.length} row${members.length === 1 ? "" : "s"} · ${programmes} programme${
+          programmes === 1 ? "" : "s"
+        } · ${solo} solo project${solo === 1 ? "" : "s"}`,
+      });
+      out.push(...members);
+    });
+    return out;
   }
 
   // L2: one programme's projects (completed included — a programme's history is its own)
@@ -1752,6 +1802,168 @@ window.CONVEYOR_DELIVERY = (function () {
       sections.push(`<div class="kanban">${planColumn(model)}${reworkColumn(model)}</div>`);
     }
     return `<div class="kanban-wrap">${note}${sections.join("")}</div>`;
+  }
+
+  // L2's roll-up board (#1848): the programme's live member projects, grouped by MSP tranche
+  // and then by project, read over the same `work.boards` → `lists` → `cards` rows the L3 board
+  // reads. There is no board row above project level (#1777): the groups are a view, and every
+  // count is a member project's own cards. `work` is the loaded snapshot; a member a lazy read
+  // has not fetched yet (the caller's `loaded: false`) says `not loaded` rather than rendering
+  // a zero. A project with no board is named, never counted.
+  // A test row is not a programme project; the marker and the two pre-marker e2e keys are the
+  // store's own rule (`crates/store/src/snapshot.rs`), so the pack and the board agree.
+  const LEGACY_TEST_PROJECT_KEYS = new Set([
+    "AAA-UI-PROOF-285-2026-11-19T07-3-2",
+    "AAA-UI-PROOF-285-2026-11-19T07-4",
+  ]);
+  function isTestRow(row) {
+    const meta = (row && row.meta) || {};
+    if (meta.test_row === true) return true;
+    return LEGACY_TEST_PROJECT_KEYS.has(String((row && row.key) || ""));
+  }
+
+  function programmeBoard(programme, projects, work, msp) {
+    const prog = programme || {};
+    const programmeId = prog.id != null ? prog.id : null;
+    // A loaded snapshot carries the board and card arrays. No work is the console's lazy read,
+    // not an empty board: the two states must never render as the same zero.
+    const loaded =
+      Boolean(work) &&
+      typeof work === "object" &&
+      Array.isArray(work.boards) &&
+      Array.isArray(work.cards);
+    // In flight only (SPEC_V2 §5.1): closed and archived projects are history, and a marked
+    // test row is not a programme project.
+    const members = list(projects).filter(
+      (row) =>
+        row &&
+        programmeId != null &&
+        row.programme_id === programmeId &&
+        ["active", "paused"].includes(String(row.status || "").toLowerCase()) &&
+        !isTestRow(row),
+    );
+    // The tranche join is by number; `scoped` is the same programme rule `programmeArtefacts`
+    // uses, so another programme's tranche never labels this board's group.
+    const tranches = new Map(
+      scoped((msp || {}).tranches, programmeId).map((row) => [Number(row.number), row]),
+    );
+    const lanes = laneKind(work);
+    const boardsOf = new Map();
+    list((work || {}).boards).forEach((board) => {
+      if (!boardsOf.has(board.project_id)) boardsOf.set(board.project_id, []);
+      boardsOf.get(board.project_id).push(board);
+    });
+    // One project's cards, exactly the board read: its boards' cards, with archived cards and
+    // the done/archive-lane cards counted apart from the open ones (never dropped).
+    const readProject = (project) => {
+      const boards = boardsOf.get(project.id) || [];
+      const boardIds = new Set(boards.map((board) => board.id));
+      const all = list((work || {}).cards).filter((card) => boardIds.has(card.board_id));
+      return {
+        boards,
+        open: all.filter((card) => !isDone(card, lanes)).sort(byPosition),
+        done: all.filter(
+          (card) =>
+            !card.archived_at && ["done", "archive"].includes(lanes.get(card.list_id)),
+        ).length,
+        archived: all.filter((card) => Boolean(card.archived_at)).length,
+      };
+    };
+    const projectGroup = (project, read) => {
+      const key = project.key || project.id || "";
+      const name = project.key
+        ? `${project.key}${project.name ? ` · ${project.name}` : ""}`
+        : project.name || project.id;
+      const head = `<a class="pb-project-link" href="${esc(
+        `#projects/${project.id}`,
+      )}">${esc(name || "—")}</a>`;
+      // The caller marks a member whose board the signed-in console has not fetched yet
+      // (`loaded: false`); that is unknown work, not an empty board.
+      if (!loaded || project.loaded === false) {
+        return `<div class="pb-project" data-project-key="${esc(
+          key,
+        )}"><header class="pb-project-head">${head}<span class="pb-note">not loaded</span></header></div>`;
+      }
+      if (!read.boards.length) {
+        return `<div class="pb-project" data-project-key="${esc(
+          key,
+        )}"><header class="pb-project-head">${head}<span class="pb-note">no board in the snapshot</span></header></div>`;
+      }
+      const tiles = read.open
+        .slice(0, TILE_CAP)
+        .map(
+          (card) =>
+            `<a class="pb-card" href="${esc(
+              `#projects/${project.id}/wp/${card.id}`,
+            )}">${esc(card.name || card.id)}</a>`,
+        );
+      const more = read.open.length - tiles.length;
+      const cards = tiles.length
+        ? `<div class="pb-cards">${tiles.join("")}${
+            more > 0 ? `<span class="pb-more muted">${more} more</span>` : ""
+          }</div>`
+        : "";
+      return `<div class="pb-project" data-project-key="${esc(
+        key,
+      )}"><header class="pb-project-head">${head}<span class="pb-count">${
+        read.open.length
+      } open · ${read.done} done · ${read.archived} archived</span></header>${cards}</div>`;
+    };
+    const groups = new Map();
+    members.forEach((project) => {
+      const raw = project.meta && typeof project.meta === "object" ? project.meta.tranche : null;
+      const number = raw == null ? null : Number(raw);
+      const key = Number.isFinite(number) ? String(number) : "—";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(project);
+    });
+    const reads = new Map(
+      members.map((project) => [project.id, loaded ? readProject(project) : null]),
+    );
+    // The unrecorded tranche sorts last, exactly as the L2 tranche rows do.
+    const numbers = [...groups.keys()].sort((a, b) =>
+      a === "—" ? 1 : b === "—" ? -1 : Number(a) - Number(b),
+    );
+    const sections = numbers.map((key) => {
+      const rows = groups.get(key).sort(byKey);
+      const tranche = key === "—" ? null : tranches.get(Number(key)) || null;
+      const label =
+        key === "—"
+          ? "Tranche not recorded"
+          : `Tranche ${key}${tranche && tranche.state ? ` · ${tranche.state}` : ""}`;
+      const pending = rows.some((project) => project.loaded === false);
+      const counted = rows
+        .filter((project) => project.loaded !== false)
+        .map((project) => reads.get(project.id))
+        .filter((read) => read && read.boards.length);
+      const totals = counted.reduce(
+        (acc, read) => {
+          acc.open += read.open.length;
+          acc.done += read.done;
+          acc.archived += read.archived;
+          return acc;
+        },
+        { open: 0, done: 0, archived: 0 },
+      );
+      const count = !loaded || (pending && !counted.length)
+        ? `<span class="pb-note">not loaded</span>`
+        : counted.length
+          ? `<b class="pb-count">${totals.open} open · ${totals.done} done · ${totals.archived} archived</b>${
+              pending ? `<span class="pb-note">not loaded</span>` : ""
+            }`
+          : `<span class="pb-note">no board in the snapshot</span>`;
+      return `<section class="pb-tranche" data-tranche="${esc(
+        key,
+      )}"><header class="pb-tranche-head"><span class="pb-label">${esc(
+        label,
+      )}</span>${count}</header>${rows
+        .map((project) => projectGroup(project, reads.get(project.id)))
+        .join("")}</section>`;
+    });
+    const body = sections.length
+      ? sections.join("")
+      : `<div class="pb-empty muted">${esc("This programme has no live member project.")}</div>`;
+    return `<div id="programme-board" class="programme-board">${body}</div>`;
   }
 
   function runRows(work, card) {
@@ -2598,6 +2810,7 @@ window.CONVEYOR_DELIVERY = (function () {
     ganttTable,
     boardModel,
     kanban,
+    programmeBoard,
     packageModel,
     packageBoard,
     unitDetail,

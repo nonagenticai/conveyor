@@ -1,0 +1,280 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "BLOG-PROGRAMME",
+  "language": "uml",
+  "language_version": "2.5.1",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "blog-programme-uml-b-hld-v1",
+  "title": "BLOG-PROGRAMME — Business use case (B / HLD)",
+  "description": "The six business goals an article serves and the parties that pursue them; drafting includes research, and publishing includes verification.",
+  "elements": [
+    {
+      "key": "actor-owner",
+      "kind": "actor",
+      "name": "Programme owner",
+      "documentation": "Owns the tranche and the acceptance decision."
+    },
+    {
+      "key": "actor-commissioner",
+      "kind": "actor",
+      "name": "Commissioner",
+      "documentation": "Takes one unclaimed backlog row."
+    },
+    {
+      "key": "actor-researcher",
+      "kind": "actor",
+      "name": "Researcher",
+      "documentation": "Acquires evidence; writes no prose."
+    },
+    {
+      "key": "actor-writer",
+      "kind": "actor",
+      "name": "Writer",
+      "documentation": "Writes the argumentative core from slices."
+    },
+    {
+      "key": "actor-editor",
+      "kind": "actor",
+      "name": "Editor",
+      "documentation": "Applies the checklist on a fresh run."
+    },
+    {
+      "key": "actor-reader",
+      "kind": "actor",
+      "name": "Reader",
+      "documentation": "Leader, consultant or technical reader."
+    },
+    {
+      "key": "uc-commission",
+      "kind": "use_case",
+      "name": "Commission an article",
+      "documentation": ""
+    },
+    {
+      "key": "uc-research",
+      "kind": "use_case",
+      "name": "Research the evidence",
+      "documentation": ""
+    },
+    {
+      "key": "uc-draft",
+      "kind": "use_case",
+      "name": "Draft the article",
+      "documentation": ""
+    },
+    {
+      "key": "uc-review",
+      "kind": "use_case",
+      "name": "Review against the spec",
+      "documentation": ""
+    },
+    {
+      "key": "uc-publish",
+      "kind": "use_case",
+      "name": "Publish one PR",
+      "documentation": ""
+    },
+    {
+      "key": "uc-verify",
+      "kind": "use_case",
+      "name": "Verify retrieval",
+      "documentation": ""
+    }
+  ],
+  "relationships": [
+    {
+      "key": "u1",
+      "kind": "association",
+      "source": "actor-owner",
+      "target": "uc-publish"
+    },
+    {
+      "key": "u2",
+      "kind": "association",
+      "source": "actor-commissioner",
+      "target": "uc-commission"
+    },
+    {
+      "key": "u3",
+      "kind": "association",
+      "source": "actor-researcher",
+      "target": "uc-research"
+    },
+    {
+      "key": "u4",
+      "kind": "association",
+      "source": "actor-writer",
+      "target": "uc-draft"
+    },
+    {
+      "key": "u5",
+      "kind": "association",
+      "source": "actor-editor",
+      "target": "uc-review"
+    },
+    {
+      "key": "u6",
+      "kind": "association",
+      "source": "actor-reader",
+      "target": "uc-verify"
+    },
+    {
+      "key": "u7",
+      "kind": "include",
+      "source": "uc-draft",
+      "target": "uc-research"
+    },
+    {
+      "key": "u8",
+      "kind": "include",
+      "source": "uc-publish",
+      "target": "uc-verify"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-use-case",
+      "artifact_type_key": "business_use_case",
+      "kind": "uml_diagram",
+      "name": "BLOG-PROGRAMME — Business use case",
+      "meta": {
+        "viewpoint": "Use Case",
+        "metamodel": "UML 2.5.1",
+        "diagram_kind": "use_case"
+      },
+      "objects": [
+        {
+          "element": "actor-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 0
+        },
+        {
+          "element": "actor-commissioner",
+          "bounds": {
+            "x": 300,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 1
+        },
+        {
+          "element": "actor-researcher",
+          "bounds": {
+            "x": 560,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 2
+        },
+        {
+          "element": "actor-writer",
+          "bounds": {
+            "x": 820,
+            "y": 40,
+            "w": 200,
+            "h": 70
+          },
+          "position": 3
+        },
+        {
+          "element": "actor-editor",
+          "bounds": {
+            "x": 40,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 4
+        },
+        {
+          "element": "actor-reader",
+          "bounds": {
+            "x": 300,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 5
+        },
+        {
+          "element": "uc-commission",
+          "bounds": {
+            "x": 560,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 6
+        },
+        {
+          "element": "uc-research",
+          "bounds": {
+            "x": 820,
+            "y": 160,
+            "w": 200,
+            "h": 70
+          },
+          "position": 7
+        },
+        {
+          "element": "uc-draft",
+          "bounds": {
+            "x": 40,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 8
+        },
+        {
+          "element": "uc-review",
+          "bounds": {
+            "x": 300,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 9
+        },
+        {
+          "element": "uc-publish",
+          "bounds": {
+            "x": 560,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 10
+        },
+        {
+          "element": "uc-verify",
+          "bounds": {
+            "x": 820,
+            "y": 280,
+            "w": 200,
+            "h": 70
+          },
+          "position": 11
+        }
+      ],
+      "connections": [
+        "u1",
+        "u2",
+        "u3",
+        "u4",
+        "u5",
+        "u6",
+        "u7",
+        "u8"
+      ]
+    }
+  ]
+}

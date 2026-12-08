@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" targetNamespace="https://nonagentic.ai/blog">
+  <process id="blog-publish-verify" name="Publish and verify" isExecutable="false">
+    <startEvent id="start" name="An approved article document" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="og" />
+    <serviceTask id="og" name="Render the OG card" />
+    <sequenceFlow id="f2" sourceRef="og" targetRef="pr" />
+    <serviceTask id="pr" name="Open one branch and one PR" />
+    <sequenceFlow id="f3" sourceRef="pr" targetRef="ci" />
+    <serviceTask id="ci" name="Read the PR checks" />
+    <sequenceFlow id="f4" sourceRef="ci" targetRef="merged" />
+    <exclusiveGateway id="merged" name="PR merged?" />
+    <sequenceFlow id="f5" name="yes" sourceRef="merged" targetRef="verify" />
+    <task id="verify" name="Verify on the merge SHA" />
+    <sequenceFlow id="f6" sourceRef="verify" targetRef="retrieval" />
+    <serviceTask id="retrieval" name="Probe the site chat" />
+    <sequenceFlow id="f7" sourceRef="retrieval" targetRef="close" />
+    <endEvent id="close" name="Project closed with dated evidence" />
+    <sequenceFlow id="f8" sourceRef="close" targetRef="wait" />
+    <endEvent id="wait" name="Stopped at the PR; verify is a second run" />
+  </process>
+</definitions>

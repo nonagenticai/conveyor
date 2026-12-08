@@ -96,12 +96,16 @@ pub const KINDS: [&str; 11] = [
 /// it (the probe reads the registry, not this list).
 pub const GENERATE_IMAGE: &str = "media.generate_image";
 
+/// `media.generate_svg` — the SVG host's one capability, served directly like the image host's
+/// (#1746). No executor envelope, no job row: the engine calls the host and stores the SVG.
+pub const GENERATE_SVG: &str = "media.generate_svg";
+
 /// The capability kinds [`KINDS`] does not cover: declared here so the probe's test can name them.
 ///
 /// `media.transcribe` joins `media.generate_image`: both are served directly by an external model
 /// host rather than by an executor job, and both spend the tenant's money instead of writing the
-/// store alone (#173).
-pub const DIRECT_KINDS: [&str; 2] = [GENERATE_IMAGE, "media.transcribe"];
+/// store alone (#173). `media.generate_svg` is the third (#1746).
+pub const DIRECT_KINDS: [&str; 3] = [GENERATE_IMAGE, "media.transcribe", GENERATE_SVG];
 
 /// The kinds that produce an artefact. The other four only measure.
 pub const WRITE_KINDS: [&str; 7] = [
@@ -1191,14 +1195,7 @@ impl RunGherkinIn {
                     },
                 )
                 .map_err(|error| {
-                    ActionError::new(
-                        422,
-                        "work_package_scenarios_missing",
-                        format!(
-                            "the work package's stored feature yields no acceptance scenario: \
-                             {error}"
-                        ),
-                    )
+                    crate::board::work_package_specs::unsupported_stored_spec(spec.card_id, &error)
                 })?;
                 let resolved = scenarios
                     .iter()

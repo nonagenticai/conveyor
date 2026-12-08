@@ -682,6 +682,7 @@ mod tests {
             )),
             head: PullHead {
                 ref_name: format!("publish/design-{number}"),
+                sha: format!("{number:040x}"),
             },
         }
     }

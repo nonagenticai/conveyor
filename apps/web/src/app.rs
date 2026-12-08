@@ -24,6 +24,7 @@ use crate::screens::boards::{BoardIndex, BoardScreen};
 use crate::screens::cockpit::Cockpit;
 use crate::screens::copilot::CopilotScreen;
 use crate::screens::decision_inbox::DecisionInboxScreen;
+use crate::screens::documents::DocumentsScreen;
 use crate::screens::evals::{EvalDetail, Evals};
 use crate::screens::execution::ExecutionScreen;
 use crate::screens::feedback::FeedbackScreen;
@@ -56,6 +57,7 @@ use crate::screens::runs::RunQueue;
 use crate::screens::search::SearchScreen;
 use crate::screens::sign_in::SignIn;
 use crate::screens::sources::SourcesScreen;
+use crate::screens::studio::StudioScreen;
 use crate::screens::system_architecture::SystemArchitectureScreen;
 use crate::screens::today::Today;
 use crate::screens::tools::Tools;
@@ -242,7 +244,10 @@ fn Shell() -> impl IntoView {
                             <Route path=path!("/validation") view=ValidationScreen/>
                             <Route path=path!("/metering") view=Metering/>
                             <Route path=path!("/tools") view=Tools/>
+                            <Route path=path!("/studio") view=StudioScreen/>
+                            <Route path=path!("/studio/:tool") view=StudioScreen/>
                             <Route path=path!("/design/adm") view=ArchitectureScreen/>
+                            <Route path=path!("/documents") view=DocumentsScreen/>
                             <Route path=path!("/knowledge") view=KnowledgeScreen/>
                             <Route path=path!("/knowledge/sources") view=SourcesScreen/>
                             <Route path=path!("/knowledge/memory") view=MemoryScreen/>
@@ -542,6 +547,7 @@ fn destination_label(path: &str) -> &'static str {
         ("/improve", "Improve"),
         ("/metering", "Metering"),
         ("/tools", "Tools"),
+        ("/studio", "Content studio"),
         ("/search", "Search"),
         ("/jobs", "Jobs"),
         ("/agents", "Agents"),

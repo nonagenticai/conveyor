@@ -1,0 +1,33 @@
+{
+  "run_id": "01a249d6-877a-722c-8cf9-3130a9d53698",
+  "steps": [
+    {
+      "position": 1,
+      "action": "agent.run",
+      "criteria": [
+        "the_triage_names_one_closed_class"
+      ],
+      "judge": {
+        "rule": "non_empty",
+        "accepted": true,
+        "score": 1.0,
+        "decision": "accept",
+        "reason": "checker `non_empty`"
+      }
+    },
+    {
+      "position": 2,
+      "action": "coach.remedy",
+      "criteria": [
+        "the_remedy_comes_from_the_class"
+      ],
+      "judge": {
+        "rule": "non_empty",
+        "accepted": true,
+        "score": 1.0,
+        "decision": "accept",
+        "reason": "checker `non_empty`"
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "key": "media_discovery",
+  "service": "media_discovery",
+  "title": "Media discovery",
+  "owner": "research",
+  "auth_adapter": "sealed-profile",
+  "licence_app": null,
+  "status": "published",
+  "health_path": "/health",
+  "tools": [
+    { "key": "sources", "action": "media_discovery.sources" },
+    { "key": "search", "action": "media_discovery.search" },
+    { "key": "collections", "action": "media_discovery.collections" },
+    {
+      "key": "collection_create",
+      "action": "media_discovery.collection_create",
+      "idempotency": "required",
+      "verification": "collections",
+      "verify": { "read_back": "collections" }
+    }
+  ]
+}

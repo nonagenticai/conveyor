@@ -1,0 +1,3 @@
+# SPEC-V2 — Delivery-unit lifecycle — the step table
+
+Action `documents.compose` from the published procedure 01a2429b-b2f2-7a52-9746-44275de43c8b.

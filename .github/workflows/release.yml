@@ -1,0 +1,295 @@
+# conveyor's RELEASE CI.
+#
+# Why this file exists: `ci-public.yml` triggers on `push: [main]` only, so a `v*` tag starts no
+# run at all and the repository has no release path. Here the full suite (`verify`) and an SBOM
+# plus a vulnerability scan of the built image (`supply-chain`) must pass before `publish` pushes
+# the image and creates the GitHub release. A `workflow_dispatch` defaults to `dry_run: true` and
+# publishes nothing.
+#
+# Conventions copied from `ci-public.yml` because this repository is public:
+# - every action is pinned by full SHA (the same pins main uses);
+# - every image is held in an `env:` variable — a literal `name:tag` inside a `docker` line trips
+#   the estate's upstream-ref lint;
+# - the suite setup (Postgres/Redis, the nextest pin) is the `checks-shard` job's, run once and
+#   unpartitioned here, followed by the doctests.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run every gate and publish nothing'
+        type: boolean
+        default: true
+      ref:
+        description: 'Ref to release (defaults to the dispatched ref)'
+        type: string
+        required: false
+
+# Least privilege at the workflow level; `publish` carries the writes it needs. Zizmor's
+# `excessive-permissions` gate refuses workflow-level writes (the same reason ci-public.yml
+# scopes packages: write to its publishing jobs).
+permissions:
+  contents: read
+
+# One release at a time per ref. Never cancel one: a release is not a PR probe.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The suite's images, named once (ci-public.yml `checks-shard`).
+  PG_IMAGE: postgres:19
+  REDIS_IMAGE: library/redis:8.10.1-alpine
+  # Supply-chain tools. Both tags verified with `docker manifest inspect` on 2026-12-08.
+  SYFT_IMAGE: anchore/syft:v1.57.2
+  GRYPE_IMAGE: anchore/grype:v0.122.1
+  # The image under test. A variable, never a literal in a `docker` line.
+  IMG: conveyor:release
+
+jobs:
+  # The full suite. This is the same work `checks-shard` does on main, with no partition and no
+  # matrix: one authoritative run gates the release.
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_BUILD_JOBS: '4'
+      NEXTEST_TEST_THREADS: '4'
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      # The FLUSHALL rehearsal's private server (ci-public.yml `checks-shard`).
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          # Main's cache entry; a tag reads it and never writes, so a release cannot evict it.
+          shared-key: checks
+          cache-all-crates: 'false'
+          cache-on-failure: 'false'
+          # lookup-only also satisfies zizmor's cache-poisoning audit: a release only restores,
+          # never saves, because it publishes runtime artifacts.
+          lookup-only: true
+          save-if: 'false'
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      - name: start Postgres 19 and Redis (the suite's servers)
+        run: |
+          set -euo pipefail
+          # --shm-size and the absence of a data tmpfs are load-bearing; see ci-public.yml.
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: disk headroom
+        run: df -h /
+
+      - name: cargo nextest (0.9.150 pinned, sha256-verified; the full suite)
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 -o "$RUNNER_TEMP/nextest.tgz" \
+            "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz"
+          echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $RUNNER_TEMP/nextest.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nextest.tgz" -C "$RUNNER_TEMP" cargo-nextest
+          "$RUNNER_TEMP/cargo-nextest" nextest run --no-tests=fail --color never --locked
+
+      # Doctests are invisible to nextest; this is the same pairing ci-public.yml uses.
+      - name: cargo test --doc
+        run: cargo test --doc --locked
+
+  # Supply-chain gate: the image the release would publish is built, SBOM'd by syft, and scanned
+  # by grype. Nothing is pushed from this job.
+  supply-chain:
+    name: supply-chain
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: set up buildx (the Dockerfile uses a BuildKit cache mount)
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # The Dockerfile copies docs/design/{data,docs}, which are build outputs (#1215).
+      - name: the design pack from its build output
+        run: |
+          set -euo pipefail
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+          bash scripts/ci/build-design-pack.sh
+
+      - name: build the image under test
+        run: |
+          set -euo pipefail
+          docker buildx build --file Dockerfile \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "$IMG" --load .
+
+      - name: SBOM (syft pinned; SPDX JSON)
+        run: |
+          set -euo pipefail
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            "$SYFT_IMAGE" "$IMG" -o spdx-json > "$RUNNER_TEMP/sbom.spdx.json"
+          packages=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["packages"]))' "$RUNNER_TEMP/sbom.spdx.json")
+          echo "SBOM packages: $packages"
+          {
+            echo "### SBOM"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| image | $IMG |"
+            echo "| format | SPDX JSON |"
+            echo "| packages | $packages |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: vulnerability scan (grype pinned; fails on critical)
+        run: |
+          set -euo pipefail
+          status=0
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            "$GRYPE_IMAGE" "$IMG" --fail-on critical --output json > "$RUNNER_TEMP/grype.json" || status=$?
+          python3 - "$RUNNER_TEMP/grype.json" <<'PY'
+          import json
+          import sys
+
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          counts: dict[str, int] = {}
+          for match in report.get("matches", []):
+              severity = (match.get("vulnerability", {}).get("severity") or "unknown").lower()
+              counts[severity] = counts.get(severity, 0) + 1
+          print("grype matches:", counts or "none")
+          PY
+          exit "$status"
+
+  # The only job that publishes. A tag push publishes; a dispatch publishes only when the operator
+  # sets `dry_run: false` explicitly.
+  publish:
+    name: publish
+    needs: [verify, supply-chain]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    env:
+      RELEASE_REF: ${{ inputs.ref || github.ref }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: publish requires a v* tag
+        run: |
+          set -euo pipefail
+          case "$RELEASE_REF" in
+            refs/tags/v*) ;;
+            *) echo "::error::publish requires a v* tag, got $RELEASE_REF"; exit 1 ;;
+          esac
+
+      - name: set up buildx (the Dockerfile uses a BuildKit cache mount)
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: the design pack from its build output
+        run: |
+          set -euo pipefail
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+          bash scripts/ci/build-design-pack.sh
+
+      - name: build the release image
+        run: |
+          set -euo pipefail
+          docker buildx build --file Dockerfile \
+            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "$IMG" --load .
+
+      - name: push the image to ghcr.io
+        env:
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_REF#refs/tags/}"
+          ref="ghcr.io/${GITHUB_REPOSITORY}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
+          sha="sha-${GITHUB_SHA::7}"
+          for t in "$tag" "$sha"; do
+            docker tag "$IMG" "$ref:$t"
+            docker push "$ref:$t"
+          done
+          echo "pushed $ref:$tag $ref:$sha"
+
+      - name: create the GitHub release
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_REF#refs/tags/}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists"
+          else
+            gh release create "$tag" --title "$tag" --generate-notes --verify-tag
+          fi

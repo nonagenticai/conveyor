@@ -1,0 +1,3 @@
+# BLOG-PROGRAMME — Publish and verify — the step table
+
+Action `documents.compose` from the published procedure 01a24db1-a2e7-746e-8395-25b48e9fe077.

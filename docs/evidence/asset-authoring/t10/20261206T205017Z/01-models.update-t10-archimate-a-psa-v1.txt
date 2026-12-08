@@ -1,0 +1,3 @@
+# T10 — SAFe cadence and MSP tranches solution concept (A / PSA)
+
+Action `models.update` at If-Match 2.

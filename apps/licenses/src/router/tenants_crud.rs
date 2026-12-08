@@ -726,6 +726,12 @@ pub async fn create_tenant(
         .await
         .map_err(|error| match error {
             TenantWriteError::NameTaken => name_taken(&parsed.name, " by this app"),
+            // A value outside a closed vocabulary is a malformed request, not a fault: the
+            // DAL's message names the allowed values, as `PATCH /cost-centre` already does.
+            TenantWriteError::InvalidValue(message)
+            | TenantWriteError::InvalidCostCentre(message) => {
+                Refusal::detail(StatusCode::UNPROCESSABLE_ENTITY, message)
+            }
             other => database_error(other),
         })?;
     tracing::info!(

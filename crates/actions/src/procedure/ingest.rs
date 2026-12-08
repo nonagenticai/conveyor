@@ -1199,6 +1199,7 @@ async fn open_intake_card(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 "source_asset_id": source_asset_id.to_string(),
                 "process_key": job.process_key,
@@ -2019,6 +2020,7 @@ async fn open_tool_request_card(
             due_at: None,
             parent_card_id: None,
             job_binding_id: None,
+            feature_id: None,
             meta: Some(json!({
                 "tool_request": key,
                 "tool": tool,
@@ -2063,6 +2065,7 @@ fn ingest_job_ctx(tenant: TenantId, actor_id: Uuid, actor_kind: &str) -> Handler
         approval_id: None,
         usage: None,
         build: crate::build::BuildIdentity::from_env(),
+        sources: crate::sources::IntegrationSources::from_env(),
     }
 }
 
