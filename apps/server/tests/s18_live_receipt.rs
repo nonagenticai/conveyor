@@ -11,7 +11,7 @@
 
 use serde_json::Value;
 
-const RECEIPT: &str = include_str!("../../docs/evidence/s18-live-verified50-2026-12-08.json");
+const RECEIPT: &str = include_str!("../../../docs/evidence/s18-live-verified50-2026-12-08.json");
 
 /// The fixed identity of the measured suite — `verified50-v1`.
 const SUITE: &str = "01a1d039-0d04-7568-98ab-457e1d84fab0";
