@@ -146,6 +146,8 @@ pub mod memory;
 pub mod metrics;
 pub mod migrate;
 pub mod model;
+/// conveyor#1820 U2: the tenant music library and the run's one attached audio bed.
+pub mod music;
 pub mod outbox;
 pub mod parent;
 pub mod platform;
