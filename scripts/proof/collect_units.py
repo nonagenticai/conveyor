@@ -1548,6 +1548,11 @@ def certify(run_dir: pathlib.Path, url: str, token_file: pathlib.Path) -> dict:
 
 
 def report(run_dir: pathlib.Path) -> pathlib.Path:
+    """The certified report: per-chunk verdicts, the waiver table and the unwaived-failure line.
+
+    @verify=proof-waiver.3 — a fresh run whose report shows every chunk proven and no unwaived
+    refusal.
+    """
     corpus = json.loads((run_dir / "units.json").read_text())
     certificates_path = run_dir / "certificates.json"
     certificates = (
@@ -2069,9 +2074,11 @@ def self_test() -> int:
     missing_classes = [(f["key"], f["class"]) for f in classify_findings(missing_corpus)]
     assert ("x/y#99", "issue-unreadable") in missing_classes, missing_classes
 
-    # Waivers (#1521, proof-waiver.1): a recorded, dated waiver names the rule(s) a unit fails;
-    # the unit is excluded from the certified ledger's population and the report prints it. The
-    # observed facts are untouched — `failed_rules` still names what the snapshot measured.
+    # Waivers (#1521): a recorded, dated waiver names the rule(s) a unit fails — the case this
+    # test pins is proof-waiver.1:
+    # the unit is excluded from the certified ledger's population and the report prints it
+    # (@verify=proof-waiver.1). The observed facts are untouched — `failed_rules` still names
+    # what the snapshot measured.
     def _raises_exit(fn, needle: str) -> None:
         try:
             fn()
@@ -2139,7 +2146,8 @@ def self_test() -> int:
     ), report_text
     assert "| `x/y#1` | mergeComplete |" in report_text, report_text
 
-    # A malformed or unknown-rule waiver fails closed, naming the entry (#1521, proof-waiver.2).
+    # A malformed or unknown-rule waiver fails closed, naming the entry (#1521) —
+    # @verify=proof-waiver.2.
     _raises_exit(lambda: parse_waivers({"waived": {"x/y#3": {"date": "2026-12-04",
                                                               "reason": "r"}}}), "names no rule")
     _raises_exit(
