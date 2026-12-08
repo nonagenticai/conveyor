@@ -301,8 +301,6 @@ struct AnnotationRow {
     timecode_ms: Option<i64>,
     #[serde(default)]
     state: String,
-    #[serde(default)]
-    dismiss_reason: Option<String>,
 }
 
 /// The `annotations.list` output.
@@ -482,7 +480,14 @@ fn AnnotationPanel() -> impl IntoView {
                 }
                 .into_any(),
                 Some(Ok(annotations)) => {
-                    if annotations.items.is_empty() {
+                    // The panel is the open review queue: an applied or dismissed annotation
+                    // leaves it, which is what makes the named empty state reachable.
+                    let open: Vec<AnnotationRow> = annotations
+                        .items
+                        .into_iter()
+                        .filter(|annotation| annotation.state == "open")
+                        .collect();
+                    if open.is_empty() {
                         view! {
                             <p class="muted" data-testid="studio-annotations-empty">
                                 "No annotations on this stage."
@@ -492,17 +497,14 @@ fn AnnotationPanel() -> impl IntoView {
                     } else {
                         view! {
                             <ul class="list" data-testid="studio-annotations-list">
-                                {annotations
-                                    .items
+                                {open
                                     .into_iter()
                                     .map(|annotation| {
                                         let id = annotation.id.clone();
-                                        let open = annotation.state == "open";
                                         let when = annotation
                                             .timecode_ms
                                             .map(|ms| format!("{:.1}s", ms as f64 / 1000.0))
                                             .unwrap_or_else(|| "no timecode".to_owned());
-                                        let dismissal = annotation.dismiss_reason.clone();
                                         let dismiss = move |_| {
                                             let id = id.clone();
                                             let why = reason.get_untracked();
@@ -541,16 +543,9 @@ fn AnnotationPanel() -> impl IntoView {
                                                 {annotation.body.clone()}
                                                 " "
                                                 <span class="muted">{annotation.state.clone()}</span>
-                                                {dismissal
-                                                    .map(|why| view! {
-                                                        <span class="muted">" — "{why}</span>
-                                                    })}
-                                                {open
-                                                    .then(|| view! {
-                                                        <button class="btn small" on:click=dismiss>
-                                                            "Dismiss"
-                                                        </button>
-                                                    })}
+                                                <button class="btn small" on:click=dismiss>
+                                                    "Dismiss"
+                                                </button>
                                             </li>
                                         }
                                     })
