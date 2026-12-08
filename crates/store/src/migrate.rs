@@ -664,10 +664,13 @@ mod tests {
                 // panels and byte-exact voice-over lines (0154_storyboard.sql; renumbered above
                 // main's 0152/0153).
                 (154, "storyboard".to_owned()),
+                // conveyor#1820 U2: the tenant music library and the run's one attached bed
+                // (0155_music_track.sql).
+                (155, "music track".to_owned()),
                 // #1822 U4: timecoded annotations on run stages — the author, the optional
                 // millisecond timecode and the open -> applied | dismissed lifecycle
-                // (0155_run_annotation.sql; renumbered above main's 0154_storyboard.sql).
-                (155, "run annotation".to_owned()),
+                // (0156_run_annotation.sql; renumbered above main's 0155_music_track.sql).
+                (156, "run annotation".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

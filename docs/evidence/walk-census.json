@@ -2,7 +2,7 @@
   "schema": 1,
   "baseline": {
     "date": "2026-12-08",
-    "git_sha": "47604db73364b7120cc2231bab2274b57809e059",
+    "git_sha": "e8d85cb30671fb129ca90dfb51381e5f2c0ce24a",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 65,
-    "actions": 795,
-    "attrs": 753,
+    "actions": 793,
+    "attrs": 751,
     "manual": 42
   },
   "provenance": {
     "app_sha256": "7ebe70950675e267e4244036d8a73f84b2bbbd17611d882f14461296f8c8704b",
-    "actions_sha256": "471eaf3f3b7194f6aca14b139b38e3f787675bbe2daa5a1b13f29202f663021c",
-    "actions_json_sha256": "a7c6c49b9b95d1dee53cc04988912c81dc665b6112e6c3a1f26bc8b6f5151e71",
+    "actions_sha256": "138530fbbeb1586ae32a1254ce2641f5127955556b5ac5968f9b4c3cc13dfedc",
+    "actions_json_sha256": "1f11b1299ab04ab8ce40b53c1d048b2b2779aa39fa7fd0caf0d8526e979b064f",
     "scope_map_entries": 80
   },
   "routes": [
@@ -815,81 +815,6 @@
       "timeout_ms": 30000,
       "scopes": [
         "andon:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "annotations.apply",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "annotations.create",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "annotations.dismiss",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "annotations.list",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "annotations.update",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": false,
-      "timeout_ms": 30000,
-      "scopes": [
-        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -7472,6 +7397,51 @@
       "timeout_ms": 30000,
       "scopes": [
         "model:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.attach",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "music.register",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 30000,
+      "scopes": [
+        "capabilities:write"
       ],
       "metadata_complete": true,
       "status": "absent"

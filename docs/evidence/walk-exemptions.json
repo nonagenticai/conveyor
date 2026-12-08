@@ -833,6 +833,27 @@
    "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
    "signer": "conveyor#1457 delivery author",
    "expires": "2027-03-04"
+  },
+  {
+   "surface": "music.register",
+   "disposition": "plan",
+   "reason": "web-first: the Studio Music pane registers the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
+   "signer": "conveyor#1820 delivery author",
+   "expires": "2027-03-08"
+  },
+  {
+   "surface": "music.list",
+   "disposition": "plan",
+   "reason": "web-first: the Studio Music pane lists the tenant's rights-attested track library (conveyor#1820); the walk renders no media station yet",
+   "signer": "conveyor#1820 delivery author",
+   "expires": "2027-03-08"
+  },
+  {
+   "surface": "music.attach",
+   "disposition": "plan",
+   "reason": "web-first: the Studio Music pane attaches an attested bed to a run (conveyor#1820); the walk renders no media station yet",
+   "signer": "conveyor#1820 delivery author",
+   "expires": "2027-03-08"
   }
  ]
 }

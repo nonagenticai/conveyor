@@ -552,4 +552,9 @@ and after the run is the same.
 
 **What it does not prove.** The facts' provenance: the snapshot is the collector's observation of
 GitHub, and the refinement from the database to the facts remains the assumption named in
-§ What the certificate says, and what it does not. The run is `docs/evidence/units/2026-11-30-certified/`.
+§ What the certificate says, and what it does not. The current run is
+`docs/evidence/units/2026-12-08-certified/`: 800 completed units, 26 in flight, 63 closed without a
+keyword-linked PR, 152 automation excluded, 17 waived (each named with a rule and a reason in
+`scripts/proof/adopted.json`), 9 superseded, population 781 — four chunks and the programme bundle
+proven by the deployed engine (certificates `01a25546-4bda…`, `…752b…`, `…9bae…`, `…bfa0…`;
+programme `01a25546-e0a6…`), `0` completed units failing the model unwaived.
