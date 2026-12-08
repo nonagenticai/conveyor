@@ -11,6 +11,17 @@ async function ui(page: Page): Promise<Ui> {
     ?? { nodes: {}, texts: {} });
 }
 
+// The wasm boots and streams its models before the first HUD frame exists; clicking before
+// that races a cold load and the 15 s poll expires on an empty node map. Mirror the passing
+// navigation spec: wait for a published frame, then focus the canvas so keys land on the game.
+async function ready(page: Page) {
+  await page.waitForFunction(() => {
+    const game = (window as unknown as {__walkGame?: {state?: () => {frame?: number}}}).__walkGame;
+    return (game?.state?.().frame ?? 0) > 10;
+  });
+  await page.locator("#walk-game-canvas").focus();
+}
+
 async function click(page: Page, key: string) {
   await expect.poll(async () => (await ui(page)).nodes[key]).toBeDefined();
   const [x, y, width, height] = (await ui(page)).nodes[key];
@@ -26,6 +37,29 @@ async function show(page: Page, key: string, value: string) {
   await expect.poll(async () => (await ui(page)).texts[key]).toContain(value);
 }
 
+// The inbox poll fires only with a session (shell/inbox.rs requires the read AND the session);
+// a signed-out game renders the panel but never calls approvals.list. Sign in through the
+// panel's own button (the dev cookie, then the reload) exactly like board.spec.ts::signedIn.
+async function signIn(page: Page) {
+  await ready(page);
+  const status = await page.evaluate(
+    () => (window as unknown as {__walkGame?: {platform?: () => {status: string; manifestCount: number}}})
+      .__walkGame?.platform?.().status ?? "signed-out",
+  );
+  if (status === "signed-in") return;
+  await click(page, "platform.signin");
+  // The dev sign-in reloads the page: the game is briefly absent, so the predicate must
+  // tolerate it (the same rule as ready).
+  await page.waitForFunction(
+    () => {
+      const bridge = (window as unknown as {__walkGame?: {platform?: () => {status: string; manifestCount: number}}}).__walkGame?.platform?.();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
+    },
+    undefined,
+    { timeout: t(30_000) },
+  );
+}
+
 async function fixture(page: Page, writable: boolean) {
   const calls: { action: string; input: unknown }[] = [];
   let pending = true;
@@ -36,7 +70,10 @@ async function fixture(page: Page, writable: boolean) {
   await page.context().addCookies([{
     name: "conveyor_dev", value: "inbox-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
-  await page.route("**/config.json", route => route.fulfill({ json: { devAuth: true } }));
+  await page.route("**/config.json", route => // The wire shape platform.js reads: client_id / dev_auth / issuer (snake_case).
+  // A camelCase devAuth here reads as false and the sign-in click falls through
+  // to the OIDC branch with an empty client id — a 404 the specs cannot recover from.
+  route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }));
   await page.route("**/api/me", route => route.fulfill({
     json: { principal, memberships: [tenant], active_tenant: tenant },
   }));
@@ -63,11 +100,17 @@ async function fixture(page: Page, writable: boolean) {
       expect(input).toEqual({ to_position_id: "player-seat" });
       return send({ threads: [], messages: [note] });
     }
-    expect(writable).toBe(true);
-    expect(request.headers()["idempotency-key"]).toBeTruthy();
-    calls.push({ action, input });
-    if (action === "approvals.decide") pending = false;
-    return send({ id: action === "approvals.decide" ? question.id : "reply", status: "recorded" });
+    // Only the fixture's own writes carry the manifest's idempotency rule. The game also
+    // calls reads this manifest does not name (boot's `decisions.list`) — those are reads:
+    // answer them and never assert a key (the meetings spec's writes-list pattern).
+    if (["approvals.decide", "messages.post"].includes(action)) {
+      expect(writable).toBe(true);
+      expect(request.headers()["idempotency-key"]).toBeTruthy();
+      calls.push({ action, input });
+      if (action === "approvals.decide") pending = false;
+      return send({ id: action === "approvals.decide" ? question.id : "reply", status: "recorded" });
+    }
+    return send({ items: [] });
   });
   return calls;
 }
@@ -76,6 +119,7 @@ test("the inbox receives a decision question and sends real-shaped replies as th
   test.setTimeout(t(90_000));
   const calls = await fixture(page, true);
   await page.goto("/");
+  await signIn(page);
   await click(page, "hud.inbox");
   await click(page, "inbox.list.row.0");
   await show(page, "inbox.body", "Which build should the agent review?");
@@ -109,6 +153,7 @@ test("the inbox receives a decision question and sends real-shaped replies as th
 test("the read-only inbox shows questions without write controls", async ({ page }) => {
   const calls = await fixture(page, false);
   await page.goto("/");
+  await signIn(page);
   await click(page, "hud.inbox");
   await click(page, "inbox.list.row.0");
   await show(page, "inbox.body", "Which build should the agent review?");

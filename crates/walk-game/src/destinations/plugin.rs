@@ -12,7 +12,20 @@
 use bevy::input::ButtonInput;
 use bevy::prelude::*;
 
+#[cfg(target_arch = "wasm32")]
 use crate::destinations::meetings::panel as meetings;
+
+/// The meeting-room panel is wasm-only (`meetings::panel`/`session` are cfg'd on wasm32).
+/// Native (test) builds get no-op shims so the plugin's system list and submit fan-out stay
+/// identical on both targets.
+#[cfg(not(target_arch = "wasm32"))]
+mod meetings {
+    use crate::ui::render::widgets::form::Forms;
+
+    pub(super) fn sync() {}
+    pub(super) fn submit(_forms: &mut Forms) {}
+}
+
 use crate::destinations::screen;
 use crate::destinations::screens;
 use crate::destinations::state;

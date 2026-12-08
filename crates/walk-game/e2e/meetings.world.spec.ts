@@ -18,6 +18,38 @@ type ActionInput = Record<string, unknown>;
 type Ui = { nodes: Record<string, Rect>; texts: Record<string, string> };
 type Game = { ui: () => Ui };
 
+// The wasm boots and streams its models before the first published frame; clicking or reading
+// text before that races a cold load and the 15 s poll expires on an empty node map. Mirror the
+// passing navigation spec: wait for a published frame, then focus the canvas.
+async function ready(page: Page) {
+  await page.waitForFunction(() => {
+    const game = (window as unknown as {__walkGame?: {state?: () => {frame?: number}}}).__walkGame;
+    return (game?.state?.().frame ?? 0) > 10;
+  });
+  await page.locator("#walk-game-canvas").focus();
+}
+
+// The meeting room reads (meetings.list/get, positions.list, messages.list) fire only with a
+// session; sign in through the panel's own button (the dev cookie, then the reload) exactly
+// like board.spec.ts::signedIn. Tolerates the reload gap and an already-signed-in boot.
+async function signIn(page: Page) {
+  await ready(page);
+  const status = await page.evaluate(
+    () => (window as unknown as {__walkGame?: {platform?: () => {status: string; manifestCount: number}}})
+      .__walkGame?.platform?.().status ?? "signed-out",
+  );
+  if (status === "signed-in") return;
+  await click(page, "platform.signin");
+  await page.waitForFunction(
+    () => {
+      const bridge = (window as unknown as {__walkGame?: {platform?: () => {status: string; manifestCount: number}}}).__walkGame?.platform?.();
+      return bridge !== undefined && bridge.status === "signed-in" && bridge.manifestCount > 0;
+    },
+    undefined,
+    { timeout: t(30_000) },
+  );
+}
+
 function ui(page: Page): Promise<Ui> {
   return page.evaluate(() => (window as unknown as {__walkGame?: Game }).__walkGame?.ui()
     ?? { nodes: {}, texts: {} });
@@ -51,7 +83,10 @@ async function fixture(page: Page, { mayWrite = true, ownSeat = true } = {}) {
   await page.context().addCookies([{
     name: "conveyor_dev", value: "meeting-contract-fixture", url: "http://127.0.0.1:8977",
   }]);
-  await page.route("**/config.json", route => route.fulfill({ json: { devAuth: true } }));
+  await page.route("**/config.json", route => // The wire shape platform.js reads: client_id / dev_auth / issuer (snake_case).
+  // A camelCase devAuth here reads as false and the sign-in click falls through
+  // to the OIDC branch with an empty client id — a 404 the specs cannot recover from.
+  route.fulfill({ json: { client_id: "conveyor-game", dev_auth: true, issuer: "" } }));
   await page.route("**/api/me", route => route.fulfill({
     json: { principal, memberships: [tenant], active_tenant: tenant },
   }));
@@ -131,6 +166,7 @@ test("the meeting room joins the current seat, invites an active binding, and po
   test.setTimeout(t(100_000));
   const calls = await fixture(page);
   await page.goto(meetingPath);
+  await signIn(page);
   await click(page, "dest.meeting.open.m1");
   await expect(page).toHaveURL(/#\/floor\/3\/dest\/meetings\/m1$/);
   await text(page, "dest.meeting.self", "pending");
@@ -164,6 +200,7 @@ test("the meeting room joins the current seat, invites an active binding, and po
     { action: "messages.post", input: { thread_id: "thread1", to_position_id: "pos1", intent: "ask", body: "Can you review the delivery plan?" } },
   ]);
   await page.reload();
+  await signIn(page);
   await text(page, "dest.meeting.self", "accepted");
   await click(page, "dest.meeting.thread.thread1");
   await text(page, "dest.meeting.message.note1", "Can you review the delivery plan?");
@@ -172,6 +209,7 @@ test("the meeting room joins the current seat, invites an active binding, and po
 test("meeting detail hides writes outside the manifest", async ({ page }) => {
   const calls = await fixture(page, { mayWrite: false });
   await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
   await text(page, "dest.meeting.self", "pending");
   const nodes = (await ui(page)).nodes;
   for (const key of ["join", "decline", "invite", "threads.new", "note"]) {
@@ -183,6 +221,7 @@ test("meeting detail hides writes outside the manifest", async ({ page }) => {
 test("an uninvited player can read a meeting without a Join control", async ({ page }) => {
   const calls = await fixture(page, { ownSeat: false });
   await page.goto(`${meetingPath}/m1`);
+  await signIn(page);
   await text(page, "dest.meeting.name", meeting.card_name);
   const nodes = (await ui(page)).nodes;
   expect(nodes["dest.meeting.join"]).toBeUndefined();
