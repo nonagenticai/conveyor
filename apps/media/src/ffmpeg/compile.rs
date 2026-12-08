@@ -4,7 +4,8 @@
 //! `contract/video_compiler_service/openapi.lock.json`, with its `Shot` objects carrying every
 //! field the capture pins. This port implements the **assembly** path the goldens and the job
 //! contract name — each shot's source, in-point and duration, the master cadence, and the concat
-//! into one encoded file — and refuses every other render branch **by name** with a stable
+//! into one encoded file, the optional request-level music bed and the caption overlay track —
+//! and refuses every other render branch **by name** with a stable
 //! [`CapabilityError::refused`] code. A caller that sets grading, caption burn-in, an ambient bed,
 //! cursor/focus tracks, narration, callouts, overlays, transitions, split screen or per-shot audio
 //! is told which capability is missing; nothing is accepted and silently ignored.
@@ -44,6 +45,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
+use super::music;
 use crate::common::{CapabilityError, Config, process};
 
 /// The kind slug this module implements.
@@ -72,6 +74,9 @@ pub mod code {
     pub const FIT_SCROLL: &str = "fit_scroll_not_supported";
     pub const RETIME_MOTION: &str = "retime_motion_not_supported";
     pub const RETIME_BUDGET: &str = "retime_budget_not_supported";
+    /// The captured `music` measurement knobs (`music_offset_lu`, `duck_open_lu_below_vo`) need a
+    /// measured narration level; this unit mixes with the absolute knobs only.
+    pub const MUSIC_MEASUREMENT: &str = "music_measurement_not_supported";
 }
 
 /// The render canvas when the caller does not name one. The captured `CompileRequest` does not
@@ -122,34 +127,28 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
         CapabilityError::Failed(format!("cannot write the concat list {list:?}: {error}"))
     })?;
 
-    let output = config.out_dir.join(&plan.name);
-    let args = strings(&[
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "concat",
-        "-safe",
-        "0",
-        "-i",
-        &list.display().to_string(),
-        "-c",
-        "copy",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        &output.display().to_string(),
-    ]);
-    let finished = process::run("ffmpeg", &args).await?;
-    if !finished.ok() {
-        return Err(CapabilityError::Failed(format!(
-            "ffmpeg could not join the shots: {}",
-            finished.tail()
-        )));
+    let subtitles = caption_srt(&plan.shots, &plan.captions);
+    let passes = assemble_passes(&plan, config, &subtitles);
+    if !subtitles.is_empty() {
+        let captions_file = config.work_dir.join("compile-captions.srt");
+        std::fs::write(&captions_file, &subtitles).map_err(|error| {
+            CapabilityError::Failed(format!(
+                "cannot write the caption track {captions_file:?}: {error}"
+            ))
+        })?;
+    }
+    for pass in passes {
+        let finished = process::run("ffmpeg", &pass.args).await?;
+        if !finished.ok() {
+            return Err(CapabilityError::Failed(format!(
+                "ffmpeg could not {}: {}",
+                pass.what,
+                finished.tail()
+            )));
+        }
     }
 
+    let output = config.out_dir.join(&plan.name);
     let bytes = std::fs::read(&output).map_err(|error| {
         CapabilityError::Failed(format!(
             "ffmpeg reported success but wrote no video at {output:?}: {error}"
@@ -167,6 +166,75 @@ pub async fn compile(params: &Value, config: &Config) -> Result<Value, Capabilit
     ))
 }
 
+/// One ffmpeg invocation after the per-shot encodes. `what` completes "ffmpeg could not …", so a
+/// failure names the step rather than only echoing stderr.
+struct Pass {
+    what: &'static str,
+    args: Vec<String>,
+}
+
+/// The passes after the shot encodes, in order: the concat join, the music bed mix when a bed is
+/// present, and the caption mux when cues exist. Decided in one place so the executor and its
+/// regression test cannot disagree about what a request runs.
+///
+/// A request with neither cues nor a bed keeps the single concat step writing the requested file
+/// with the argument list it has always used; either feature needs an intermediate film because
+/// a second pass reads it.
+fn assemble_passes(plan: &Plan, config: &Config, subtitles: &str) -> Vec<Pass> {
+    let output = config.out_dir.join(&plan.name);
+    let film = if subtitles.is_empty() && plan.music.is_none() {
+        output.clone()
+    } else {
+        config.work_dir.join("compile-film.mp4")
+    };
+    let list = config.work_dir.join("compile-concat.txt");
+    let mut passes = vec![Pass {
+        what: "join the shots",
+        args: concat_args(&list, &film),
+    }];
+    let mut assembled = film;
+    if let Some(bed) = &plan.music {
+        // The bed spans the whole film: size it by the encoded durations, not the declared
+        // seconds, so a retimed shot cannot leave the bed short or long.
+        let duration: f64 = plan.shots.iter().map(|shot| shot.duration).sum();
+        let mixed = if subtitles.is_empty() {
+            output.clone()
+        } else {
+            config.work_dir.join("compile-music.mp4")
+        };
+        passes.push(Pass {
+            what: "mix the music bed",
+            args: music::mix_args(&assembled, bed, &bed.path, duration, &mixed),
+        });
+        assembled = mixed;
+    }
+    if !subtitles.is_empty() {
+        let captions_file = config.work_dir.join("compile-captions.srt");
+        passes.push(Pass {
+            what: "mux the captions",
+            args: caption_mux_args(&assembled, &captions_file, &output),
+        });
+    }
+    passes
+}
+
+/// The exact post-concat ffmpeg passes [`compile`] will run for `params`, and whether a music bed
+/// was parsed. Test-only: it exists so a request-level no-op (`music: null` or `music: {}`) can
+/// be proven to leave the executor's pipeline unchanged without running ffmpeg.
+#[cfg(test)]
+pub(crate) fn plan_fingerprint(
+    params: &Value,
+    config: &Config,
+) -> Result<(bool, Vec<Vec<String>>), CapabilityError> {
+    let plan = Plan::parse(params, &config.work_dir)?;
+    let subtitles = caption_srt(&plan.shots, &plan.captions);
+    let passes = assemble_passes(&plan, config, &subtitles);
+    Ok((
+        plan.music.is_some(),
+        passes.into_iter().map(|pass| pass.args).collect(),
+    ))
+}
+
 /// One parsed `CompileRequest`, reduced to what this port honours.
 struct Plan {
     width: u32,
@@ -175,6 +243,10 @@ struct Plan {
     emit_shot_timeline: bool,
     name: String,
     shots: Vec<Shot>,
+    /// The parsed `captions` entries; empty when the request carries none.
+    captions: Vec<ShotCaptions>,
+    /// The parsed request-level music bed; absent when the request carries none.
+    music: Option<music::MusicBed>,
 }
 
 /// One shot, with the window it reads from its source and the duration it contributes.
@@ -182,6 +254,8 @@ struct Shot {
     id: String,
     line_id: Option<String>,
     source: Source,
+    /// The declared `seconds`: the span the shot's caption cues address (shot-local seconds).
+    seconds: f64,
     /// Seconds skipped at the head of a footage clip (`clip_lead_seconds`).
     lead: f64,
     /// Seconds consumed from the source (`seconds * speed`, or the explicit window).
@@ -192,6 +266,32 @@ struct Shot {
     fit: Fit,
     /// The declared source rate; only the master-cadence selector consumes it.
     target_fps: Option<f64>,
+}
+
+/// One shot's caption cues (captured `ShotCaptions`), timed on the shot's local timeline.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShotCaptions {
+    /// 0-based position of the shot in `shots`.
+    shot_index: usize,
+    /// The cue list; absent or empty renders nothing for this shot.
+    #[serde(default)]
+    cues: Vec<CaptionCue>,
+}
+
+/// One caption cue (captured `CaptionCue`), in the shot's local timeline (seconds).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CaptionCue {
+    start: f64,
+    end: f64,
+    text: String,
+    /// Optional per-word karaoke timings from the capture. They only feed `{\k}` highlight in
+    /// `burned_in` mode, which is refused; an `overlay` track muxes whole cues, so they are
+    /// accepted (the contract allows them) and ignored: karaoke is not implemented.
+    #[serde(default, rename = "words")]
+    #[allow(dead_code)]
+    _words: Option<Value>,
 }
 
 enum Source {
@@ -216,12 +316,21 @@ impl Plan {
         // Refuse every captured top-level branch this port does not implement, by name, before
         // reading anything this port does implement. `None`-equivalent values are accepted: the
         // reference itself treats null / an empty list / an all-default empty object as a no-op.
+        let mut music: Option<music::MusicBed> = None;
         for (key, value) in map {
             match key.as_str() {
                 "shots" | "cadence" | "emit_shot_timeline" | "name" | "width" | "height" => {}
                 "ambient" => no_op_or_refuse(value, code::AMBIENT_BED, "ambient", is_empty_list)?,
-                "music" => no_op_or_refuse(value, code::AMBIENT_BED, "music", is_empty_object)?,
-                "captions" => no_op_or_refuse(value, code::CAPTIONS, "captions", is_empty_list)?,
+                // A bed is parsed and resolved here; `null` and `{}` are the reference's no-ops.
+                "music" => {
+                    if !value.is_null() && !is_empty_object(value) {
+                        music = Some(music::MusicBed::parse(value, work_dir)?);
+                    }
+                }
+                // The captured default `overlay` render is implemented: the entries are parsed
+                // and validated against the shots below. `burned_in` and karaoke are still
+                // refused by name in their own arms.
+                "captions" => {}
                 "captions_karaoke" => {
                     if value.is_null() {
                         // `None` is the captured default.
@@ -300,6 +409,20 @@ impl Plan {
             shots.push(Shot::parse(index, raw, work_dir)?);
         }
 
+        let captions = match map.get("captions").filter(|value| !value.is_null()) {
+            None => Vec::new(),
+            Some(value) => {
+                let entries = value.as_array().ok_or_else(|| {
+                    CapabilityError::Invalid("captions: Input should be a valid list".to_string())
+                })?;
+                let mut captions = Vec::with_capacity(entries.len());
+                for (index, entry) in entries.iter().enumerate() {
+                    captions.push(ShotCaptions::parse(index, entry, &shots)?);
+                }
+                captions
+            }
+        };
+
         let cadence = match map.get("cadence").filter(|value| !value.is_null()) {
             Some(value) => {
                 let cadence = value.as_u64().ok_or_else(|| {
@@ -339,6 +462,8 @@ impl Plan {
             emit_shot_timeline,
             name: output_name(map)?,
             shots,
+            captions,
+            music,
         })
     }
 }
@@ -661,6 +786,7 @@ impl Shot {
             id: id.to_string(),
             line_id,
             source,
+            seconds,
             lead,
             window,
             duration,
@@ -668,6 +794,67 @@ impl Shot {
             fit,
             target_fps,
         })
+    }
+}
+
+impl ShotCaptions {
+    /// Parse one `captions` entry and validate its cues against the shot they address.
+    fn parse(index: usize, raw: &Value, shots: &[Shot]) -> Result<Self, CapabilityError> {
+        let parsed: Self = serde_json::from_value(raw.clone())
+            .map_err(|error| CapabilityError::Invalid(format!("captions.{index}: {error}")))?;
+        let shot = shots.get(parsed.shot_index).ok_or_else(|| {
+            CapabilityError::Invalid(format!(
+                "captions.{index}.shot_index: {} does not address one of the {} shots",
+                parsed.shot_index,
+                shots.len()
+            ))
+        })?;
+        // The cue timeline is the shot's declared span (`seconds`), and the cue's local times are
+        // mapped onto the film at the shot's actual start (cumulative `duration`, so a retimed
+        // earlier shot cannot shift them). A captioned shot that is itself retimed by `speed` and
+        // `clip_out_seconds` would make its declared local times ambiguous, so that variant is
+        // refused rather than silently shifted.
+        if (shot.duration - shot.seconds).abs() > 1e-9 {
+            return Err(refuse(
+                code::CAPTIONS,
+                format!(
+                    "captions.{index}: shot {} is retimed (its {:.3}s occupies {:.3}s on the \
+                     film); caption timing on a retimed shot is not implemented",
+                    parsed.shot_index, shot.seconds, shot.duration
+                ),
+            ));
+        }
+        for (cue_index, cue) in parsed.cues.iter().enumerate() {
+            let field = format!("captions.{index}.cues.{cue_index}");
+            if cue.start < 0.0 {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.start: must be a non-negative number"
+                )));
+            }
+            // `!(end > start)` is the NaN-safe form (a NaN cue is refused, not ordered); the
+            // `matches!` spelling keeps clippy's `neg_cmp_op_on_partial_ord` quiet without
+            // admitting the NaN case that `end <= start` would let through.
+            if !matches!(
+                cue.end.partial_cmp(&cue.start),
+                Some(std::cmp::Ordering::Greater)
+            ) {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.end: must be greater than start"
+                )));
+            }
+            if cue.end > shot.seconds {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.end: must not exceed the shot's seconds ({})",
+                    shot.seconds
+                )));
+            }
+            if cue.text.is_empty() {
+                return Err(CapabilityError::Invalid(format!(
+                    "{field}.text: must not be empty"
+                )));
+            }
+        }
+        Ok(parsed)
     }
 }
 
@@ -854,6 +1041,103 @@ async fn has_audio(path: &Path) -> Result<bool, CapabilityError> {
         .stdout
         .iter()
         .all(|byte| byte.is_ascii_whitespace()))
+}
+
+/// The concat join. `output` is the requested file for a captionless request, or the
+/// intermediate film the caption mux reads when cues exist.
+fn concat_args(list: &Path, output: &Path) -> Vec<String> {
+    strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        &list.display().to_string(),
+        "-c",
+        "copy",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ])
+}
+
+/// The captured `overlay` render: mux the SRT as a selectable `mov_text` track. The film's
+/// streams stay a stream copy; only the subtitle stream is encoded, and the picture is untouched.
+fn caption_mux_args(film: &Path, subtitles: &Path, output: &Path) -> Vec<String> {
+    strings(&[
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        &film.display().to_string(),
+        "-i",
+        &subtitles.display().to_string(),
+        "-map",
+        "0",
+        "-map",
+        "1",
+        "-c",
+        "copy",
+        "-c:s",
+        "mov_text",
+        "-movflags",
+        "+faststart",
+        "-f",
+        "mp4",
+        &output.display().to_string(),
+    ])
+}
+
+/// Render the shot-local caption cues as one SRT file on the film's absolute timeline.
+///
+/// Each shot's film start is the cumulative sum of the preceding shots' declared `seconds`
+/// (the contract's shot-local timeline), so a cue lands at `film_start + start` to
+/// `film_start + end`. Cues are numbered in shot order, then cue order.
+fn caption_srt(shots: &[Shot], captions: &[ShotCaptions]) -> String {
+    use std::fmt::Write;
+
+    let mut srt = String::new();
+    let mut number = 0;
+    let mut film_start = 0.0_f64;
+    for (index, shot) in shots.iter().enumerate() {
+        for entry in captions.iter().filter(|entry| entry.shot_index == index) {
+            for cue in &entry.cues {
+                number += 1;
+                let _ = write!(
+                    srt,
+                    "{number}\n{} --> {}\n{}\n\n",
+                    srt_time(film_start + cue.start),
+                    srt_time(film_start + cue.end),
+                    cue.text
+                );
+            }
+        }
+        // The film bus is the encoded parts' timeline: each shot occupies `duration` (the
+        // declared span after `clip_out_seconds`/`speed`), not the declared `seconds`. A
+        // captionless shot before a captioned one may therefore be retimed without shifting the
+        // later cues; only the captioned shot itself must be un-retimed (checked at parse).
+        film_start += shot.duration;
+    }
+    srt
+}
+
+/// An SRT timestamp: `HH:MM:SS,mmm`, rounded to the nearest millisecond.
+fn srt_time(seconds: f64) -> String {
+    let millis = (seconds.max(0.0) * 1000.0).round() as u64;
+    format!(
+        "{:02}:{:02}:{:02},{:03}",
+        millis / 3_600_000,
+        (millis / 60_000) % 60,
+        (millis / 1_000) % 60,
+        millis % 1_000
+    )
 }
 
 /// The result document: the terminal state of the captured job, with the deterministic fields the
@@ -1134,6 +1418,7 @@ mod tests {
                 id: "s1".to_string(),
                 line_id: Some("line-1".to_string()),
                 source: Source::Card,
+                seconds: 1.5,
                 lead: 0.0,
                 window: 0.0,
                 duration: 1.5,
@@ -1141,6 +1426,8 @@ mod tests {
                 fit: Fit::Contain,
                 target_fps: None,
             }],
+            captions: Vec::new(),
+            music: None,
         };
         let result = result_document(&plan, 4321, "abc");
 
@@ -1322,15 +1609,280 @@ mod tests {
         code::GRADING,
         json!({"shots": [{"id": "s1", "seconds": 1.0, "adjust": {"contrast": 1.2}}]})
     );
-    refused_by_name!(
-        captions_are_refused_by_name,
-        code::CAPTIONS,
-        json!({"shots": [{"id": "s1", "seconds": 1.0, "caption": "hello"}]})
-    );
+    /// The film start of a captioned shot is the sum of the encoded parts' `duration`, not the
+    /// declared `seconds`: a retimed (clip_out) shot before it must not shift its cues. Pure, so it
+    /// runs even where ffmpeg is absent.
+    #[test]
+    fn caption_srt_uses_the_encoded_durations() {
+        let shot = |seconds: f64, duration: f64| Shot {
+            id: "s".to_string(),
+            line_id: None,
+            source: Source::Card,
+            seconds,
+            lead: 0.0,
+            window: 0.0,
+            duration,
+            speed: 1.0,
+            fit: Fit::Contain,
+            target_fps: None,
+        };
+        // Shot 0 is declared 1.0s but occupies 0.75s on the film (a clip_out retime).
+        let shots = vec![shot(1.0, 0.75), shot(1.0, 1.0)];
+        let captions = vec![ShotCaptions {
+            shot_index: 1,
+            cues: vec![CaptionCue {
+                start: 0.2,
+                end: 0.8,
+                text: "one".to_string(),
+                _words: None,
+            }],
+        }];
+        let srt = caption_srt(&shots, &captions);
+        assert!(
+            srt.contains("00:00:00,950 --> 00:00:01,550"),
+            "the cue starts at shot 1's film start (0.75s) plus its local onset: {srt}"
+        );
+    }
+
+    /// A captioned shot that is itself retimed (clip_out) is refused: its declared-time cues
+    /// cannot be placed on a shorter film span without rearranging them. The file is a
+    /// placeholder; the refusal happens at parse, before any media is read.
+    #[tokio::test]
+    async fn a_retimed_captioned_shot_is_refused() {
+        let config = scratch("captions-retimed");
+        std::fs::write(config.work_dir.join("red.mp4"), b"").expect("a placeholder input");
+        let params = json!({
+            "shots": [
+                {"id": "s1", "seconds": 1.0, "video_url": "red.mp4",
+                 "clip_lead_seconds": 0.25, "clip_out_seconds": 1.0}
+            ],
+            "captions": [
+                {"shot_index": 0, "cues": [{"start": 0.1, "end": 0.5, "text": "x"}]}
+            ]
+        });
+        let error = compile(&params, &config)
+            .await
+            .expect_err("a retimed captioned shot must be refused");
+        assert!(
+            error.to_string().contains(code::CAPTIONS),
+            "the refusal names captions: {error}"
+        );
+    }
+
+    #[tokio::test]
+    async fn overlay_muxes_a_subtitle_track() {
+        let config = scratch("captions-overlay");
+
+        // Always-run half (no ffmpeg needed): the overlay variant parses (Card shots resolve no
+        // input), the cues map onto the film timeline, and the mux command carries the subtitle
+        // stream. The runner without ffmpeg must still exercise this half.
+        let pure = json!({
+            "shots": [{"id": "s1", "seconds": 1.0}, {"id": "s2", "seconds": 2.0}],
+            "captions": [
+                {"shot_index": 0, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]},
+                {"shot_index": 1, "cues": [{"start": 0.0, "end": 1.5, "text": "two"}]}
+            ]
+        });
+        let pure_plan = Plan::parse(&pure, &config.work_dir).expect("overlay captions parse");
+        let pure_srt = caption_srt(&pure_plan.shots, &pure_plan.captions);
+        assert!(
+            pure_srt.contains("00:00:00,200 --> 00:00:00,800"),
+            "shot 0's cue sits after shot 0's film start: {pure_srt}"
+        );
+        assert!(
+            pure_srt.contains("00:00:01,000 --> 00:00:02,500"),
+            "shot 1's cue sits after shot 0's 1.0s: {pure_srt}"
+        );
+        let pure_args = caption_mux_args(
+            Path::new("film.mp4"),
+            Path::new("captions.srt"),
+            Path::new("output.mp4"),
+        );
+        assert!(
+            pure_args
+                .windows(2)
+                .any(|pair| pair[0] == "-c:s" && pair[1] == "mov_text"),
+            "the subtitle stream is mov_text: {pure_args:?}"
+        );
+        assert!(
+            pure_args.contains(&"captions.srt".to_string()),
+            "the mux reads the generated SRT: {pure_args:?}"
+        );
+
+        if !(process::available("ffmpeg") && process::available("ffprobe")) {
+            eprintln!("ffmpeg/ffprobe not installed; skipping only the end-to-end mux");
+            return;
+        }
+        colour_clip(&config.work_dir, "red.mp4", "red").await;
+        colour_clip(&config.work_dir, "blue.mp4", "blue").await;
+        // Shot 0 is retimed by clip_out (0.25..1.0 = 0.75s); shot 1 is captioned. The cue must
+        // land at shot 1's film start (cumulative `duration`), not at the declared-seconds sum.
+        let params = json!({
+            "name": "captioned.mp4",
+            "shots": [
+                {"id": "s1", "seconds": 1.0, "video_url": "red.mp4",
+                 "clip_lead_seconds": 0.25, "clip_out_seconds": 1.0},
+                {"id": "s2", "seconds": 1.0, "video_url": "blue.mp4"}
+            ],
+            "captions": [
+                {"shot_index": 1, "cues": [{"start": 0.2, "end": 0.8, "text": "one"}]}
+            ]
+        });
+        let plan = Plan::parse(&params, &config.work_dir).expect("overlay captions parse");
+        let srt = caption_srt(&plan.shots, &plan.captions);
+        assert!(
+            srt.contains("00:00:00,950 --> 00:00:01,550"),
+            "the cue starts at shot 1's film start (0.75s) plus its local onset: {srt}"
+        );
+
+        let args = caption_mux_args(
+            Path::new("film.mp4"),
+            Path::new("captions.srt"),
+            Path::new("output.mp4"),
+        );
+        assert!(
+            args.windows(2)
+                .any(|pair| pair[0] == "-c:s" && pair[1] == "mov_text"),
+            "the subtitle stream is mov_text: {args:?}"
+        );
+        assert!(
+            args.contains(&"captions.srt".to_string()),
+            "the mux reads the generated SRT: {args:?}"
+        );
+
+        // The real proof: compile the film and read the output's subtitle stream back.
+        let result = compile(&params, &config)
+            .await
+            .expect("the captioned compile");
+        assert_eq!(result["status"], json!("completed"));
+        let output = config.out_dir.join("captioned.mp4");
+        assert!(output.is_file(), "the captioned film lands in out_dir");
+
+        let probe = process::run(
+            "ffprobe",
+            &strings(&[
+                "-v",
+                "error",
+                "-select_streams",
+                "s",
+                "-show_entries",
+                "stream=codec_name",
+                "-of",
+                "default=nw=1:nk=1",
+                &output.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffprobe runs");
+        assert!(probe.ok(), "probing the subtitle stream: {}", probe.tail());
+        assert_eq!(
+            String::from_utf8_lossy(&probe.stdout).trim(),
+            "mov_text",
+            "the output carries a selectable subtitle stream"
+        );
+
+        let extracted = config.work_dir.join("extracted.srt");
+        let finished = process::run(
+            "ffmpeg",
+            &strings(&[
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                &output.display().to_string(),
+                "-map",
+                "0:s:0",
+                "-f",
+                "srt",
+                &extracted.display().to_string(),
+            ]),
+        )
+        .await
+        .expect("ffmpeg runs");
+        assert!(
+            finished.ok(),
+            "extracting the subtitle track: {}",
+            finished.tail()
+        );
+        let track = std::fs::read_to_string(&extracted).expect("the extracted subtitle text");
+        assert!(
+            track.contains("one"),
+            "the muxed track carries the cue text: {track}"
+        );
+    }
+
+    #[tokio::test]
+    async fn absent_captions_and_unimplemented_variants_refused() {
+        let config = scratch("captions-absent");
+
+        // No captions: the concat keeps today's exact argument list and adds no subtitle input.
+        let params = json!({"shots": [{"id": "s1", "seconds": 1.0}]});
+        let plan = Plan::parse(&params, &config.work_dir).expect("a captionless plan parses");
+        assert!(
+            plan.captions.is_empty(),
+            "no captions parse into no entries"
+        );
+        assert!(
+            caption_srt(&plan.shots, &plan.captions).is_empty(),
+            "no captions write no subtitle track"
+        );
+        assert_eq!(
+            concat_args(Path::new("list.txt"), Path::new("film.mp4")),
+            strings(&[
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                "list.txt",
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                "-f",
+                "mp4",
+                "film.mp4",
+            ]),
+            "the captionless concat keeps its argument list"
+        );
+
+        for (params, branch) in [
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_render": "burned_in"}),
+                "captions_render=burned_in",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "captions_karaoke": true}),
+                "captions_karaoke=true",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0}], "caption_text_colour": "#F8FAFC"}),
+                "a caption style key",
+            ),
+            (
+                json!({"shots": [{"id": "s1", "seconds": 1.0, "caption": "hello"}]}),
+                "shots.0.caption",
+            ),
+        ] {
+            let error = compile(&params, &config)
+                .await
+                .expect_err("the unimplemented caption branch must be refused");
+            let rendered = error.to_string();
+            assert!(
+                rendered.contains(code::CAPTIONS),
+                "{branch} must be refused by name: {rendered}"
+            );
+        }
+    }
+
     refused_by_name!(
         ambient_bed_is_refused_by_name,
         code::AMBIENT_BED,
-        json!({"shots": [{"id": "s1", "seconds": 1.0}], "music": {"input": "bed.mp3"}})
+        json!({"shots": [{"id": "s1", "seconds": 1.0}], "ambient": [{"input": "bed.mp3"}]})
     );
     refused_by_name!(
         cursor_track_is_refused_by_name,

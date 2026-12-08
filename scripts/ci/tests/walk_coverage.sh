@@ -6,6 +6,7 @@
 # instrument's own --check and --gate=P6 runs):
 #   @verify=walk-parity.4 — every app-only action carries a disposition
 #   @verify=walk-parity.5 — the committed exemptions and census carry the new affordances
+#   @verify=count-derived.1 — the census is compared to a fresh --freeze, not a pinned count
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -41,37 +42,61 @@ else
   bad "output is not deterministic"
 fi
 
-# 3. The frozen census reproduces the measured set: 63 routes, 739 attributes + 42 manual = 781
-#    (739 = 735 + #1716's four blog.dossier_* actions on the merged main).
-#    Re-frozen on the merged main for #1136's eight seat-authority actions (the prior freeze
-#    covered #1141's four raci.* actions), for #1243's architecture.artifacts_retire, for
-#    #1213's architecture.waivers_list, for #1169's ten collaboration-layer actions, for
-#    #1257's four portfolios.* actions, for #1194's benefits.accountable_seat, for #1258's
-#    two andon.state|andon.history reads, for #1259's presence.list and runs.nudge, for
-#    #1317's workers.leases, for #1308's coach.list and lessons.list|get reads, for #1388's
-#    incidents.list, runbooks.mark and runbooks.list, for T20's three organisation routes
-#    (#1182, which add no action), for #1420's six `dev.*` composition actions, for
-#    #1466's console recipes route (the sixtieth route, no new action), for #1452's
-#    actions.available, for #1606's capability_agents.usage, and for #1590–#1594's fifteen
-#    MSP/TOGAF actions, and for #1595's SAFe 6.0 conformance (P2-P9: 48 actions across
-#    levels, work items, PI commitments, portfolio governance, predictability and the
-#    runway) and P8's gate_kinds.list, and for #1682's five manual media_discovery.*
-#    actions, and for #1702's /documents route (the sixty-first route; the document family was already censused); --freeze is the instrument's
-#    own maintenance path, and the drift check fails P6 until the census and the code agree.
+# 3. The committed census is exactly what --freeze derives from the sources, and the report
+#    accounts for every route and action. No count is pinned: a new action passes as soon as the
+#    census and the code agree, whatever the total. The baseline block (today's date and the
+#    freeze ref) and the provenance block (source-tree fingerprints) are re-baseline metadata,
+#    not derived census data; the committed copies are pinned and every other byte — counts,
+#    routes, actions and their metadata — must match a fresh freeze.
+census=docs/evidence/walk-census.json
+fresh=$(mktemp -d "${TMPDIR:-/tmp}/walk-census.XXXXXX")
+git archive HEAD -- \
+  apps/web/src/app.rs \
+  apps/walk/e2e \
+  apps/walk/src/router/routes \
+  crates/actions/src \
+  docs/design/data/actions.json \
+  scripts/build-v2-coverage.py \
+  scripts/build-walk-coverage.py \
+  | tar -x -C "$fresh"
+if python3 -I "$fresh/scripts/build-walk-coverage.py" --freeze --baseline "$(git rev-parse HEAD)" >/dev/null 2>&1 \
+  && python3 -I - "$fresh/docs/evidence/walk-census.json" "$census" <<'PY'
+import json
+import sys
+
+fresh_path, committed_path = sys.argv[1], sys.argv[2]
+fresh = json.loads(open(fresh_path, encoding="utf-8").read())
+committed_text = open(committed_path, encoding="utf-8").read()
+committed = json.loads(committed_text)
+# The two re-baseline blocks: today's date and the freeze ref, and the source-tree
+# fingerprints. Everything the generator derives (counts, routes, actions and their metadata)
+# must be byte-identical.
+for key in ("baseline", "provenance"):
+    fresh[key] = committed[key]
+assert json.dumps(fresh, indent=2, sort_keys=False) + "\n" == committed_text
+PY
+then
+  ok "the committed census is the generator's fresh output"
+else
+  bad "the committed census is not the generator's fresh output"
+fi
+rm -rf "$fresh"
+
 if printf '%s' "$a" | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 c = d["counts"]
-assert c["routes"] == 63, c
-assert c["actions"] == 781, c
-assert c["attrs"] == 739, c
-assert c["manual"] == 42, c
-assert len(d["routes"]) == 63, len(d["routes"])
-assert len(d["actions"]) == 781, len(d["actions"])
+assert c["actions"] == c["attrs"] + c["manual"], c
+assert len(d["routes"]) == c["routes"], (len(d["routes"]), c)
+assert len(d["actions"]) == c["actions"], (len(d["actions"]), c)
+assert sum(1 for a in d["actions"] if a["source"] == "manual") == c["manual"], c
+assert sum(1 for a in d["actions"] if a["source"] == "attr") == c["attrs"], c
+drift = d["drift"]
+assert not any(drift[k] for k in ("missing_routes", "extra_routes", "missing_actions", "extra_actions")), drift
 '; then
-  ok "counts are 63 routes / 781 actions (739 attrs + 42 manual)"
+  ok "the report accounts for every route and action; the census matches the live sources"
 else
-  bad "counts are not 63 / 781 (739 + 42)"
+  bad "the report does not account for the census, or the census drifted from the sources"
 fi
 
 # 4. The committed record passes claims integrity. At W0 every row is absent by design;

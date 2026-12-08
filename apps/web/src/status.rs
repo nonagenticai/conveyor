@@ -140,11 +140,19 @@ pub const NAV: &[Group] = &[
             gated("Procedures", "/procedures", Gate::Action("procedures.list")),
             gated("Authoring", "/authoring", Gate::Action("authoring.assets")),
             gated(
+                "Storyboards",
+                "/storyboards",
+                Gate::Action("storyboards.list"),
+            ),
+            gated(
                 "Content studio",
                 "/studio",
                 Gate::Any(&[
                     "produce.speech",
                     "media.transcribe",
+                    "music.register",
+                    "music.list",
+                    "music.attach",
                     "media.record_browser",
                     "media.run_gherkin",
                     "produce.redesign",
