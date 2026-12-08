@@ -4,7 +4,9 @@
 # Three halves, all offline and read from the workflow at the head:
 #   1. the `checks-shard` job condition selects a code pull request, skips docs-only,
 #      generated-only and body-edit PRs, still selects push and workflow_dispatch, and now
-#      EXPECTS `merge_group` to be false (the queue runs `checks-merge`);
+#      EXPECTS `merge_group` to be false (the queue runs `checks-merge`); it must NOT wait on
+#      `pr-contract` (#1910: a red contract once skipped the shards, so a DoD citing CI-produced
+#      evidence deadlocked — PR #1909);
 #   2. the `checks-merge` job condition selects a `merge_group` on a public repository and
 #      nothing else;
 #   3. the extracted `checks` aggregate refuses a pull-request run whose shards were skipped
@@ -32,6 +34,7 @@ bad() { echo "FAIL: $1"; fail=1; }
 # @verify=shard-contract.3
 # @verify=merge-gate.1
 # @verify=merge-gate.2
+# @verify=shard-no-deadlock.1
 if python3 - "$WF" "$tmp" <<'PY'
 import json
 import re
@@ -229,8 +232,21 @@ def evaluate(expr, case):
 
 
 CASES = [
-    # job, name, private, docs_only, generated_only, edited_only, event, expected selection
+    # job, name, private, docs_only, generated_only, edited_only, event, expected selection,
+    # optional pr-contract result (default: success on a PR, skipped elsewhere)
     ("checks-shard", "a code pull request selects checks-shard", False, "false", "false", "false", "pull_request", True),
+    # #1910: the shards no longer wait on the PR contract — a red contract must still run them.
+    (
+        "checks-shard",
+        "a code pull request with a red pr-contract still selects checks-shard",
+        False,
+        "false",
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "failure",
+    ),
     ("checks-shard", "a docs-only pull request skips checks-shard", False, "true", "false", "false", "pull_request", False),
     (
         "checks-shard",
@@ -275,7 +291,7 @@ CASES = [
 ]
 conditions = {"checks-shard": shard_condition, "checks-merge": merge_condition}
 problems = 0
-for job, name, private, docs, gen, edited, event, expected in CASES:
+for job, name, private, docs, gen, edited, event, expected, *contract in CASES:
     case = {
         "github.event.repository.private": private,
         "needs.classify.result": "success",
@@ -283,10 +299,11 @@ for job, name, private, docs, gen, edited, event, expected in CASES:
         "needs.classify.outputs.generated_only": gen,
         "needs.classify.outputs.edited_only": edited,
         "github.event_name": event,
-        # The shard waits on the fast gates (#B3). pr-contract is pull_request-only, so off a
-        # PR it is `skipped`, which the condition allows; lint and no-private-refs run on every
-        # event the shard runs on.
-        "needs.pr-contract.result": "success" if event == "pull_request" else "skipped",
+        # The shard waits on the fast gates (#B3) — `lint` and `no-private-refs` only.
+        # `pr-contract` is deliberately NOT a need (#1910, the PR #1909 deadlock), so a red
+        # contract must leave the shard's selection alone. The value is still modelled, with the
+        # per-event default, so the matrix would fail if the clause were ever re-added.
+        "needs.pr-contract.result": contract[0] if contract else ("success" if event == "pull_request" else "skipped"),
         "needs.lint.result": "success",
         "needs.no-private-refs.result": "success",
     }
@@ -309,6 +326,7 @@ fi
 # @verify=shard-contract.2
 # @verify=merge-gate.1
 # @verify=merge-gate.2
+# @verify=shard-no-deadlock.2
 run_case() {
   local expected_rc=$1 name=$2 expect_text=$3
   shift 3
