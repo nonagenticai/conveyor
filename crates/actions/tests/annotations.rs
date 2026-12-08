@@ -24,15 +24,15 @@ use conveyor_auth::Role;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-/// The action surface as one actor in one tenant; returns the status and the whole body.
+/// The action surface as one actor in one tenant; the outcome or the refusal.
 async fn invoke_as(
     pg: &support::Pg,
     tenant: conveyor_domain::TenantId,
     actor_id: Uuid,
     action: &str,
     input: Value,
-) -> (u16, Value) {
-    let outcome = conveyor_actions::invoke(
+) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),
         tenant,
@@ -56,20 +56,43 @@ async fn invoke_as(
         },
     )
     .await
-    .expect("the action surface answers");
-    (outcome.status, outcome.body)
 }
 
 /// A 200/201 action call; the output body or a panic naming the refusal.
 async fn call(pg: &support::Pg, seeded: &support::Seeded, action: &str, input: Value) -> Value {
-    let (status, body) = invoke_as(pg, seeded.tenant, seeded.user_id, action, input).await;
-    assert!(matches!(status, 200 | 201), "{action}: {body}");
-    body["output"].clone()
+    let outcome = invoke_as(pg, seeded.tenant, seeded.user_id, action, input)
+        .await
+        .unwrap_or_else(|error| panic!("{action}: {error:?}"));
+    assert!(
+        matches!(outcome.status, 200 | 201),
+        "{action}: {}",
+        outcome.body
+    );
+    outcome.body["output"].clone()
 }
 
-/// The refusals' `errors[].code`, flattened for an assertion that names the rule.
-fn codes(body: &Value) -> String {
-    body.to_string()
+/// An action call that must be refused; the refusal or a panic naming the success.
+async fn refused(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    action: &str,
+    input: Value,
+) -> conveyor_actions::ActionError {
+    refused_as(pg, seeded.tenant, seeded.user_id, action, input).await
+}
+
+/// The same, for an actor named explicitly (a second tenant or the reviewer seat).
+async fn refused_as(
+    pg: &support::Pg,
+    tenant: conveyor_domain::TenantId,
+    actor_id: Uuid,
+    action: &str,
+    input: Value,
+) -> conveyor_actions::ActionError {
+    invoke_as(pg, tenant, actor_id, action, input)
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("{action} unexpectedly succeeded"))
 }
 
 struct Fixture {
@@ -224,7 +247,7 @@ async fn create_list_tenant_scoped() {
         other_list["items"].as_array().expect("items").is_empty(),
         "another tenant must list nothing: {other_list}"
     );
-    let (status, body) = invoke_as(
+    let error = refused_as(
         &f.pg,
         other.tenant,
         other.user_id,
@@ -232,7 +255,7 @@ async fn create_list_tenant_scoped() {
         json!({"id": id, "body": "cross-tenant edit"}),
     )
     .await;
-    assert_eq!(status, 404, "{body}");
+    assert_eq!(error.status, 404, "{error:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -264,7 +287,7 @@ async fn update_body() {
             .fetch_one(&f.pg.super_pool)
             .await
             .expect("the reviewer fixture");
-    let (status, body) = invoke_as(
+    let error = refused_as(
         &f.pg,
         f.seeded.tenant,
         reviewer,
@@ -272,8 +295,8 @@ async fn update_body() {
         json!({"id": id, "body": "not mine to edit"}),
     )
     .await;
-    assert_eq!(status, 409, "{body}");
-    assert!(codes(&body).contains("annotation_not_author"), "{body}");
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "annotation_not_author", "{error:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -288,38 +311,35 @@ async fn timecode_validation() {
     .await;
     assert_eq!(stored["timecode_ms"], 42500);
 
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.create",
         json!({"run_step_id": f.video_step, "body": "past the end", "timecode_ms": 120000}),
     )
     .await;
-    assert_eq!(status, 422, "{body}");
-    assert!(codes(&body).contains("out_of_range"), "{body}");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].code, "out_of_range", "{error:?}");
 
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.create",
         json!({"run_step_id": f.unprobed_step, "body": "no probe", "timecode_ms": 1000}),
     )
     .await;
-    assert_eq!(status, 422, "{body}");
-    assert!(codes(&body).contains("requires_probe"), "{body}");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].code, "requires_probe", "{error:?}");
 
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.create",
         json!({"run_step_id": f.text_step, "body": "not a video", "timecode_ms": 1000}),
     )
     .await;
-    assert_eq!(status, 422, "{body}");
-    assert!(codes(&body).contains("requires_video_stage"), "{body}");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].code, "requires_video_stage", "{error:?}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -342,16 +362,15 @@ async fn lifecycle_transitions() {
     .await;
     assert_eq!(done["state"], "applied");
     assert_eq!(done["resolution_ref"], "edit/42");
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.apply",
         json!({"id": applied_id, "resolution_ref": "edit/43"}),
     )
     .await;
-    assert_eq!(status, 409, "{body}");
-    assert!(codes(&body).contains("annotation_not_open"), "{body}");
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "annotation_not_open", "{error:?}");
 
     let dismissed = call(
         &f.pg,
@@ -361,16 +380,15 @@ async fn lifecycle_transitions() {
     )
     .await;
     let dismissed_id = dismissed["id"].as_str().expect("an id").to_owned();
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.dismiss",
         json!({"id": dismissed_id, "reason": ""}),
     )
     .await;
-    assert_eq!(status, 422, "{body}");
-    assert!(codes(&body).contains("required"), "{body}");
+    assert_eq!(error.status, 422, "{error:?}");
+    assert_eq!(error.errors[0].code, "required", "{error:?}");
     let closed = call(
         &f.pg,
         &f.seeded,
@@ -380,14 +398,13 @@ async fn lifecycle_transitions() {
     .await;
     assert_eq!(closed["state"], "dismissed");
     assert_eq!(closed["dismiss_reason"], "out of scope for this cut");
-    let (status, body) = invoke_as(
+    let error = refused(
         &f.pg,
-        f.seeded.tenant,
-        f.seeded.user_id,
+        &f.seeded,
         "annotations.apply",
         json!({"id": dismissed_id, "resolution_ref": "edit/44"}),
     )
     .await;
-    assert_eq!(status, 409, "{body}");
-    assert!(codes(&body).contains("annotation_not_open"), "{body}");
+    assert_eq!(error.status, 409, "{error:?}");
+    assert_eq!(error.code, "annotation_not_open", "{error:?}");
 }
