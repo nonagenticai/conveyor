@@ -4,7 +4,7 @@
     {
       "surface": "actions.available",
       "disposition": "plan",
-      "reason": "\u00a79's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
+      "reason": "§9's S4 row names /boards and /card/:card_id; the walk's card record sheet adopts the record-actions read when S4 lands",
       "signer": "conveyor#1452 delivery author",
       "expires": "2027-03-04"
     },
@@ -44,319 +44,18 @@
       "expires": "2027-03-04"
     },
     {
-      "surface": "cards.comment",
-      "disposition": "exempt",
-      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (\u00a713 out of scope)",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "cards.spec_get",
-      "disposition": "exempt",
-      "reason": "web-only: the card spec editor is the console's; the walk hosts no card authoring",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "cards.spec_put",
-      "disposition": "exempt",
-      "reason": "web-only: the card spec editor is the console's; the walk hosts no card authoring",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "completions.create",
-      "disposition": "exempt",
-      "reason": "web-only: inline model completion is the console's; the walk's agent surfaces use the action sheets",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "metrics.flow",
-      "disposition": "exempt",
-      "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "models.traceability",
-      "disposition": "exempt",
-      "reason": "web-only read: the walk's trace affordance uses trace_links.list both ends (P3); models.traceability is the console's convenience read",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "trace_links.create",
-      "disposition": "exempt",
-      "reason": "web-only: authoring a trace link is the console's; the walk reads traceability",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "trace_links.delete",
-      "disposition": "exempt",
-      "reason": "web-only: authoring a trace link is the console's; the walk reads traceability",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "workers.list",
-      "disposition": "exempt",
-      "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "architecture.artifacts_entries",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "architecture.artifacts_links",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "architecture.board_get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "architecture.repository_search",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "decisions.list",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_audits.get",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the audit detail lands with its tab",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_climbs.compare",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_climbs.get",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_climbs.list",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the climb reads land with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_climbs.round",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_climbs.stop",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the climb write lands with the destination's climb list",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_findings.decide",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the audit findings decision lands with its audit tab",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_metrics.create",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_metrics.delete",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_metrics.update",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_results.get",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_results.label",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result labelling lands with the run detail",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_results.list",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the result reads land with the run detail",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_versions.get",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "eval_versions.list",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room and its reads; the version reads land with the New version control",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "evals.update",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /evals room; the eval update lands with the destination",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "inference_endpoint.get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding reads",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "inference_endpoint.set",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Utilities names the /settings/inference room and its corresponding writes",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "jobs.list",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "jobs.retry",
-      "disposition": "plan",
-      "reason": "room-level plan: \u00a74.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "ops.host_logs",
-      "disposition": "plan",
-      "reason": "\u00a74.2's Operations measured state names the Basement \u22123 host reads (host_status, host_logs, host_restart_unit)",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "procedures.get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a read family",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "procedures.review_source",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Procedures & authoring names procedures.* as a write family",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "prompt_recipes.activate",
-      "disposition": "exempt",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
-      "signer": "conveyor#1466 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "prompt_recipes.create",
-      "disposition": "exempt",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
-      "signer": "conveyor#1466 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "prompt_recipes.get",
-      "disposition": "exempt",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
-      "signer": "conveyor#1466 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "prompt_recipes.list",
-      "disposition": "exempt",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
-      "signer": "conveyor#1466 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "prompt_recipes.retire",
-      "disposition": "exempt",
-      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
-      "signer": "conveyor#1466 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "tool_bindings.create",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Organisation names tool_bindings.* as a write family",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
-      "surface": "tools.get",
-      "disposition": "plan",
-      "reason": "\u00a74.2 Organisation names tools.* as a read family",
-      "signer": "conveyor#1457 delivery author",
-      "expires": "2027-03-04"
-    },
-    {
       "surface": "architecture.artifacts_approve",
       "disposition": "plan",
       "reason": "web-first: the studio's artefact lifecycle; the walk's governance wing adopts it with the architecture-capability destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "architecture.artifacts_entries",
+      "disposition": "plan",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "architecture.artifacts_get",
@@ -371,6 +70,13 @@
       "reason": "web-first: the studio's artefact lifecycle; the walk's governance wing adopts it with the architecture-capability destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "architecture.artifacts_links",
+      "disposition": "plan",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders contracts and phases",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "architecture.artifacts_retire",
@@ -392,6 +98,20 @@
       "reason": "web-first: the studio's artefact lifecycle; the walk's governance wing adopts it with the architecture-capability destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "architecture.board_get",
+      "disposition": "plan",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders the board read",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "architecture.repository_search",
+      "disposition": "plan",
+      "reason": "§4.2 Govern & design names the architecture.* read family; the walk's architecture room renders repository search",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "benefits.link",
@@ -492,6 +212,27 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "cards.comment",
+      "disposition": "exempt",
+      "reason": "web-only: commenting is the board's affordance; the walk hosts no board (§13 out of scope)",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "cards.spec_get",
+      "disposition": "exempt",
+      "reason": "web-only: the card spec editor is the console's; the walk hosts no card authoring",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "cards.spec_put",
+      "disposition": "exempt",
+      "reason": "web-only: the card spec editor is the console's; the walk hosts no card authoring",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "collaboration.answer",
       "disposition": "plan",
       "reason": "web-first: the studio's structured-request surface; the walk's organisation wing adopts it with the organisation destination",
@@ -511,6 +252,20 @@
       "reason": "web-first: the studio's structured-request surface; the walk's organisation wing adopts it with the organisation destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "completions.create",
+      "disposition": "exempt",
+      "reason": "web-only: inline model completion is the console's; the walk's agent surfaces use the action sheets",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "decisions.list",
+      "disposition": "plan",
+      "reason": "§4.2 Portfolio wing has the /decisions room; the register read lands with the room, which today renders the ladder and the policies",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "documents.compose",
@@ -611,6 +366,146 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "eval_audits.get",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the audit detail lands with its tab",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.compare",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.get",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.list",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the climb reads land with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.round",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_climbs.stop",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room; the climb write lands with the destination's climb list",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_findings.decide",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room; the audit findings decision lands with its audit tab",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_metrics.create",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_metrics.delete",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_metrics.update",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the instrument metrics write lands with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_results.get",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_results.label",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result labelling lands with the run detail",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_results.list",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the result reads land with the run detail",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_versions.get",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "eval_versions.list",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room and its reads; the version reads land with the New version control",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "evals.update",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /evals room; the eval update lands with the destination",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "inference_endpoint.get",
+      "disposition": "plan",
+      "reason": "§4.2 Utilities names the /settings/inference room and its corresponding reads",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "inference_endpoint.set",
+      "disposition": "plan",
+      "reason": "§4.2 Utilities names the /settings/inference room and its corresponding writes",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "jobs.list",
+      "disposition": "plan",
+      "reason": "§4.2 Organisation names jobs.* as a read family; the /jobs room renders the catalogue, releases and bindings",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "jobs.retry",
+      "disposition": "plan",
+      "reason": "room-level plan: §4.2 names the /jobs room and jobs.* reads; the retry write lands with the room",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "messages.list",
       "disposition": "plan",
       "reason": "web-first: the studio's thread surface; the walk's organisation wing adopts it with the meeting destination",
@@ -639,6 +534,76 @@
       "expires": "2027-03-06"
     },
     {
+      "surface": "metrics.flow",
+      "disposition": "exempt",
+      "reason": "web-only: metrics.flow is the console's live flow KPI; the walk reads programme metrics",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "models.traceability",
+      "disposition": "exempt",
+      "reason": "web-only read: the walk's trace affordance uses trace_links.list both ends (P3); models.traceability is the console's convenience read",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "ops.host_logs",
+      "disposition": "plan",
+      "reason": "§4.2's Operations measured state names the Basement −3 host reads (host_status, host_logs, host_restart_unit)",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "procedures.get",
+      "disposition": "plan",
+      "reason": "§4.2 Procedures & authoring names procedures.* as a read family",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "procedures.review_source",
+      "disposition": "plan",
+      "reason": "§4.2 Procedures & authoring names procedures.* as a write family",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.activate",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.create",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.get",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.list",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "prompt_recipes.retire",
+      "disposition": "exempt",
+      "reason": "web-only: prompt recipes are authored in the operator console (the /recipes screen); the walk hosts no prompt authoring",
+      "signer": "conveyor#1466 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
       "surface": "queues.position",
       "disposition": "plan",
       "reason": "web-first: the studio's seat-queue surface; the walk's organisation wing adopts it with the seat destination",
@@ -658,6 +623,20 @@
       "reason": "web-first: the studio's seat-queue surface; the walk's organisation wing adopts it with the seat destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "review.dismiss",
+      "disposition": "exempt",
+      "reason": "web-only: dismissing a review item is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "review.inbox",
+      "disposition": "exempt",
+      "reason": "web-only: the tenant review queue is the operator console's Studio Reviews pane; the walk's content-tool destination lists and runs actions, not review state",
+      "signer": "conveyor#1821 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "stakeholders.profile_create",
@@ -686,6 +665,34 @@
       "reason": "web-first: the studio's stakeholder-profile surface; the walk's portfolio wing adopts it with the programme destination",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "tool_bindings.create",
+      "disposition": "plan",
+      "reason": "§4.2 Organisation names tool_bindings.* as a write family",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "tools.get",
+      "disposition": "plan",
+      "reason": "§4.2 Organisation names tools.* as a read family",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "trace_links.create",
+      "disposition": "exempt",
+      "reason": "web-only: authoring a trace link is the console's; the walk reads traceability",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
+    },
+    {
+      "surface": "trace_links.delete",
+      "disposition": "exempt",
+      "reason": "web-only: authoring a trace link is the console's; the walk reads traceability",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     },
     {
       "surface": "tranches.authorise",
@@ -749,6 +756,13 @@
       "reason": "web-first: the studio's programme tranche surface; the walk's portfolio wing adopts it when the programme destination is next ported",
       "signer": "conveyor#1702 delivery author",
       "expires": "2027-03-06"
+    },
+    {
+      "surface": "workers.list",
+      "disposition": "exempt",
+      "reason": "web-only: the runtime panel reads workers.leases; the full worker roster is the console's admin read",
+      "signer": "conveyor#1457 delivery author",
+      "expires": "2027-03-04"
     }
   ]
 }
