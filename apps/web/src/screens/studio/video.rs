@@ -502,6 +502,7 @@ fn AnnotationPanel() -> impl IntoView {
                                             .timecode_ms
                                             .map(|ms| format!("{:.1}s", ms as f64 / 1000.0))
                                             .unwrap_or_else(|| "no timecode".to_owned());
+                                        let dismissal = annotation.dismiss_reason.clone();
                                         let dismiss = move |_| {
                                             let id = id.clone();
                                             let why = reason.get_untracked();
@@ -540,6 +541,10 @@ fn AnnotationPanel() -> impl IntoView {
                                                 {annotation.body.clone()}
                                                 " "
                                                 <span class="muted">{annotation.state.clone()}</span>
+                                                {dismissal
+                                                    .map(|why| view! {
+                                                        <span class="muted">" — "{why}</span>
+                                                    })}
                                                 {open
                                                     .then(|| view! {
                                                         <button class="btn small" on:click=dismiss>
