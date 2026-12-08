@@ -3,7 +3,8 @@
 # @verify=w2v-ui-2 — the unbound draft is the recorded refusal, not a silent pass.
 # @verify=w2v-ui-3 — both determinations carry required:false with a reason and resolving sources.
 # @verify=w2v-ui-4 — the Leptos consuming unit is named by the artefact set (#1823).
-# @verify=w2v-ui-5 — the Bevy consuming unit is named by the artefact set (#1824).
+# @verify=w2v-ui-5 — the Bevy consuming unit is named by the artefact set (#1824), and the
+#   component view carries this unit's game studio artefact panel element.
 #
 # The artefact set is a DRAFT: no artefact binds the model, so the model check's only acceptable
 # failure is the exact "no artefact binds this model" line. Publication is programme-architect's
@@ -30,6 +31,12 @@ assert model["language"] == "uml" and model["project_key"] == "W2V-UI"
 assert len(model["views"]) == 3, [v["key"] for v in model["views"]]
 for view in model["views"]:
     assert view["objects"] and view["connections"], view["key"]
+# #1824's element: the game studio destination's artefact panel, drawn in the component view.
+element_keys = {element["key"] for element in model["elements"]}
+assert "cmp-walk-artefact-panel" in element_keys, "the game studio artefact panel element is missing"
+component_view = next(view for view in model["views"] if view["key"] == "view-w2v-ui-components")
+placed = {obj["element"] for obj in component_view["objects"]}
+assert "cmp-walk-artefact-panel" in placed, "the game studio artefact panel is not in the component view"
 print("w2v-ui artefacts: manifest, model and determinations are the legal draft shape")
 PY
 
