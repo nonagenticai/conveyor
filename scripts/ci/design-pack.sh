@@ -151,6 +151,8 @@ DATA=(
   "bash scripts/ci/tests/study_remeasure.sh"
   # #1773: serde_json stays at or above the RUSTSEC-2026-0649/-0650 patched floor, never ignored.
   "bash scripts/ci/tests/serde_json_audit.sh"
+  # #1871: the acceptance live probes retry a transient roll-window failure.
+  "bash scripts/ci/tests/acceptance_probes.sh"
   # #1775: the T20 pack, the seed agreement, the portfolio design and the driver profile.
   "bash scripts/ci/tests/t20_delivery.sh"
   # #1808: the T20 design document states its delivered typed rows; the check binds it to the pack.
