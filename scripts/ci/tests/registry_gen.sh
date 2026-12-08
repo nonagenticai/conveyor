@@ -146,6 +146,7 @@ RS
   chk "the attribute write exits 0" "$(write_rc "$tree")" "0"
   chk "EXPECTED carries the new length" \
     "$(grep -c 'const EXPECTED: \[&str; 782\]' "$tree/crates/actions/tests/registry.rs")" "1"
+  # @verify=registry-gen-labels-truthful
   chk "the kind count moves to 746 internal" \
     "$(grep -c 'assert_eq!((internal, external), (746, 36))' "$tree/crates/actions/tests/registry.rs")" "1"
   chk "the API count moves to 782" \
